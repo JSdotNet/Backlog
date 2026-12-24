@@ -33,7 +33,7 @@ Its content is shown on every channel:
   and state, and its [origin](#origin) as "System · Place".
 - The body is Markdown, with Mermaid diagrams and images. Images travel as
   attachments through the blob store
-  (`.devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md`):
+  (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`):
   the owner uploads them, the notification lists them, and the body names each as
   `backlog-attachment:<id>`
   (`.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md`, §7).
@@ -135,7 +135,7 @@ under the Brain.
 ```meta
 type: value-object
 aliases: [NotificationAction]
-related: [.devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link, .devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md]
+related: [.devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 A button an alert offers beside Acknowledge, such as Open run or Open
@@ -175,7 +175,7 @@ The subjects a notification can be about, and when each ends:
 | `sync` / `pairing` / pairing id | Sync | its pairing code expires unredeemed, or the question about the device that redeemed it is answered | "Pairing finished" |
 | `spec-manager` / `question` / question id | The spec-manager adapter, for a question whose item is no linked task | answered, deleted or reassigned away in spec-manager | "Answered in spec-manager by &lt;name&gt;: &lt;answer&gt;", or "Withdrawn in spec-manager" |
 
-- **`work` / `task`.** A notification stored before local ADR 0073 §10 names the task
+- **`work` / `task`.** A notification stored before local ADR 0085 §4 names the task
   under `tasks` / `task`, and reads as `work` / `task`.
 - **`sync` / `pairing`.** A pairing from an earlier run stays live.
 - **`sessions` / `run`.** A run still in progress ends when every pull request it
@@ -301,8 +301,7 @@ Sessions closes a schedule's or a loop session's alert when its cause clears:
 - the loop checks in again;
 - for a Failed alert, a later run of the same schedule finishes Review ready.
 
-Local [ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md)
-§5 decides it.
+Local [ADR 0094 §14](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#14-alerts-use-the-notification-centre-and-the-screens-sit-in-sessions) decides it.
 
 [Only the owner makes these transitions](domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification). Read marks are per device and not
 part of the state. A source may act on a transition outside Backlog. Acknowledging an alert

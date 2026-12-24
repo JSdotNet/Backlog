@@ -1,9 +1,17 @@
 using Backlog.Desktop.UI.Shell;
-using Backlog.Modules.Sessions.Adapters;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Sessions.DeliveryRuns;
+using Backlog.Modules.Sessions.Extensions;
+using Backlog.Modules.Sessions.FileSystem;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Sessions.Mcp;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Sessions.Subjects;
+using Backlog.Modules.Sessions.Sync;
+using Backlog.Modules.Sessions.Transcripts;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.Tasks.Services;
 using Bunit;
@@ -14,7 +22,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A popped-out window (local ADR 0043 §3, §4, §6): the slim header over one
+/// A popped-out window (local ADR 0098 §5, §6 and §9): the slim header over one
 /// surface from the catalog, "not available" for an id the catalog does not offer,
 /// a jump that switches what the window shows, and Show in main window.
 /// <para>
@@ -138,7 +146,7 @@ public sealed class SurfaceWindowTests
     }
 
     /// <summary>
-    /// Escape in a popped-out window closes nothing (local ADR 0043 §4): the window
+    /// Escape in a popped-out window closes nothing (local ADR 0098 §6): the window
     /// marks no surface for the document-level listener, registers none with it — that
     /// listener is one per WebView, and only the main window's shell owns it — and a
     /// press inside the surface neither closes the window nor asks the main window for
@@ -198,16 +206,16 @@ public sealed class SurfaceWindowTests
 
     /// <summary>
     /// A task written outside this window — the MCP server, or the main window's
-    /// list, through the process-wide task signal (local ADR 0043 §5) — reloads the
+    /// list, through the process-wide task notice (local ADR 0098 §7) — reloads the
     /// window's own list, and what the window shows follows.
     /// </summary>
     [Fact]
     public async Task A_task_written_outside_the_window_reloads_its_list_and_the_window_shows_it()
     {
-        var signal = new TaskChangeSignal();
+        var signal = new TaskChangeNotice();
         using var host = await CreateHostAsync(signal);
         var elsewhere = host.Pane.EntriesElsewhere(signal);
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(null, "# Named in the main window\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(null, "# Named in the main window\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
         await host.Pane.State.ReloadFromStoreAsync();
 
         var window = host.Render("rows");
@@ -230,8 +238,8 @@ public sealed class SurfaceWindowTests
     {
         using var temp = new TemporaryDirectory("backlog-surface-window-tests");
         using var host = await CreateHostAsync();
-        var signal = new InboxChangeSignal();
-        host.Pane.Context.Services.AddSingleton<IInboxChangeSignal>(signal);
+        var signal = new InboxChangeNotice();
+        host.Pane.Context.Services.AddSingleton<IInboxChangeNotice>(signal);
         host.Pane.Context.Services.AddSingleton(new Backlog.Infrastructure.GitHub.GitHubSettingsStore(
             temp.Combine("github.json")));
         var fake = InboxTestHost.AddInboxState(host.Pane.Context.Services);
@@ -257,10 +265,10 @@ public sealed class SurfaceWindowTests
     [Fact]
     public async Task A_closed_window_no_longer_reloads_for_a_write_made_outside_it()
     {
-        var signal = new TaskChangeSignal();
+        var signal = new TaskChangeNotice();
         using var host = await CreateHostAsync(signal);
         var elsewhere = host.Pane.EntriesElsewhere(signal);
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(null, "# Named before the window closed\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(null, "# Named before the window closed\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
         await host.Pane.State.ReloadFromStoreAsync();
 
         host.Render("rows");
@@ -412,7 +420,7 @@ public sealed class SurfaceWindowTests
 
     /// <summary>
     /// Keep on top and Remember this window live in the head's native title bar
-    /// (local ADR 0043 §4; <see cref="SurfaceWindowCaption"/> decides them), so the
+    /// (local ADR 0098 §6; <see cref="SurfaceWindowCaption"/> decides them), so the
     /// slim header draws neither, even where the head can do both. What is left reads
     /// title, scope chips, Show in main window.
     /// </summary>
@@ -446,7 +454,7 @@ public sealed class SurfaceWindowTests
     }
 
     /// <summary>
-    /// The surface is handed no close of its own (local ADR 0043 §4): the OS close
+    /// The surface is handed no close of its own (local ADR 0098 §6): the OS close
     /// button closes the window, so a ✕ the surface drew would only repeat it. A
     /// surface that offers a close while it has a delegate therefore draws none here.
     /// </summary>
@@ -482,6 +490,25 @@ public sealed class SurfaceWindowTests
         window.WaitForAssertion(() => Assert.Equal(("beta", "item=7"), host.Windows.LastShowing));
     }
 
+    /// <summary>A demo's window names its repository under a key of its own, not
+    /// <c>scope</c>, so a chip pressed there leaves the page, the demo and the place
+    /// it shows as they were, and so does what it reports for its next start.</summary>
+    [Fact]
+    public async Task A_chip_press_in_a_demo_window_keeps_the_demo_it_shows()
+    {
+        using var host = await CreateHostAsync(canRemember: true);
+        host.Pane.Context.Services.AddSingleton(new ShellSurface(
+            "demo-keys", "Demo", ShellSurfaceGroup.Takeover, 60, typeof(BetaSurface), QueryKeys: Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.Keys));
+        var window = host.Render("demo-keys", "?repo=backlog&page=tasks%2Ffeatures.md&demo=features.demo.html&place=inbox");
+        var opened = host.Windows.LastShowing;
+        Assert.Equal("demo-keys", opened?.SurfaceId);
+
+        window.FindAll("[data-testid='surface-window-scope-option']")[1].Click();
+
+        Assert.Equal(opened, host.Windows.LastShowing);
+        Assert.DoesNotContain(Backlog.Desktop.UI.Devbook.DevbookSurfaceQuery.Scope, Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.Keys);
+    }
+
     /// <summary>Show in main window keeps its name when a narrow window hides its words:
     /// the name is on the button, not only in the text the stylesheet may hide.</summary>
     [Fact]
@@ -496,7 +523,7 @@ public sealed class SurfaceWindowTests
     private static string[] RowTitles(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
 
-    private static async Task<Host> CreateHostAsync(TaskChangeSignal? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false)
+    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false)
     {
         var pane = await TasksPaneHost.CreateAsync(
             roadmapTags: null,

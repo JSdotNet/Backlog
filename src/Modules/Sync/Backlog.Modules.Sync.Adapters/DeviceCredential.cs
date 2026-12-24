@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// and never anywhere else; it is null for a device bound to its <see cref="IDeviceKey"/>.
 /// </para>
 /// </summary>
-/// <remarks>Term: .devbook/domain/sync/domain.md#registration-credential; local ADR 0058 §2</remarks>
+/// <remarks>Term: .devbook/domain/sync/domain.md#registration-credential; local ADR 0093 §16</remarks>
 public sealed record DeviceCredential(Guid OwnerId, Guid DeviceId, string DeviceName, string? Credential)
 {
     /// <summary>Whether this device proves itself with its key rather than a secret.</summary>

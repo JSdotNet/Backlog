@@ -1,7 +1,7 @@
-using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Sync;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// Roadmap's replication port, holding one copy of each document and answering
 /// whatever the test set. The sync client never sees past this port (local ADR
-/// 0018), so what the roadmap does with a copy is not this project's business —
+/// 0088 §4), so what the roadmap does with a copy is not this project's business —
 /// only that it was handed over whole, and how the answer is counted.
 /// </summary>
 internal sealed class RecordingRoadmapReplication : IRoadmapReplication

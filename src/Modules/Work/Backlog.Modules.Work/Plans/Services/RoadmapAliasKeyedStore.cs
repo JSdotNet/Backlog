@@ -1,23 +1,24 @@
-using Backlog.Modules.Work.Plans.Features.MoveRepositoryAliases;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.Plans.Services;
 
 /// <summary>
 /// The plan as a store keyed by repository alias, for the follower that re-keys such
-/// stores when the registry relabels a repository (local ADR 0060 §3). It is
+/// stores when the registry relabels a repository (local ADR 0102 §4). It is
 /// <see cref="AliasKeyedStoreKind.Replicated"/>: an <see cref="AliasMoveOrigin.Edit"/> move stamps the
 /// plan now, a <see cref="AliasMoveOrigin.Backstop"/> move keeps the copy's stamp. A move that changed
-/// the plan raises its change notice, as every write through <see cref="RoadmapPlanning"/> does.
+/// the plan raises <see cref="Domain.PlanChanged"/>, which announces it and hands it to the sync loop,
+/// as every plan command does.
 /// </summary>
-/// <remarks>A singleton: the plan's repository, gate and change notice all live as long as the host.</remarks>
+/// <remarks>A singleton: the plan's repository lives as long as the host. The move is the scoped
+/// <see cref="MoveRepositoryAliases.Handler"/>, asked for by its interface in a scope per move (local
+/// ADR 0085 §6).</remarks>
 internal sealed class RoadmapAliasKeyedStore(
     IRoadmapPlanRepository plans,
-    RoadmapPlanGate gate,
-    RoadmapPlanChanges changes) : IRepositoryAliasKeyedStore
+    IServiceScopeFactory scopes) : IRepositoryAliasKeyedStore
 {
-    private readonly MoveRepositoryAliasesCommandHandler _move = new(plans, gate);
-
     public AliasKeyedStoreKind Kind => AliasKeyedStoreKind.Replicated;
 
     /// <summary>
@@ -46,10 +47,13 @@ internal sealed class RoadmapAliasKeyedStore(
     {
         ArgumentNullException.ThrowIfNull(oldToNew);
 
-        var command = new MoveRepositoryAliasesCommand(oldToNew, KeepStamp: origin is AliasMoveOrigin.Backstop);
-        var moved = await _move.Handle(command, cancellationToken).ConfigureAwait(false);
+        var command = new MoveRepositoryAliases.Command(oldToNew, KeepStamp: origin is AliasMoveOrigin.Backstop);
+        await using var scope = scopes.CreateAsyncScope();
+        var moved = await scope.ServiceProvider
+            .GetRequiredService<ICommandHandler<MoveRepositoryAliases.Command, MoveRepositoryAliases.Response>>()
+            .Handle(command, cancellationToken)
+            .ConfigureAwait(false);
 
-        if (moved) changes.Raise();
-        return moved;
+        return moved.Moved;
     }
 }

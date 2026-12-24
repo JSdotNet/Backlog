@@ -1,39 +1,40 @@
-﻿using AngleSharp.Dom;
+using Backlog.Desktop.Composition;
+using Backlog.Modules.Repositories.GitHub;
+using AngleSharp.Dom;
 using Backlog.Desktop.UI.Devbook.Extensions;
-using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Devbook.FileSystem.Documents;
+using Backlog.Modules.Devbook.FileSystem.Instructions;
+using Backlog.Modules.Devbook.Storage;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
-using ITaskLookupCandidates = Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookupCandidates;
-using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion;
+using ITaskLookupCandidates = Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookupCandidates;
 using Backlog.SharedKernel.Changes;
 using Bunit;
 using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -157,7 +158,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// A popped-out window's Show in main window (local ADR 0043 §4) reaches this
+    /// A popped-out window's Show in main window (local ADR 0098 §6) reaches this
     /// shell through <see cref="MainWindowSurfaces"/>: the main window shows the
     /// surface it names, and answers that it did. A surface it cannot show is
     /// answered no, and a shell that is gone is no longer asked.
@@ -215,7 +216,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook's ⧉ Open in new window button (local ADR 0043 §4) asks the host
+    /// The Devbook's ⧉ Open in new window button (local ADR 0098 §6) asks the host
     /// for one more window on every press, and hands that window the one thing of
     /// this window's the Devbook reads by: its scope. This window stays as it was.
     /// </summary>
@@ -265,7 +266,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>
     /// Every header item the window draws for a catalog surface pops out, not the
-    /// Devbook alone (local ADR 0043 §4, "each shell header item"): the Inbox, the
+    /// Devbook alone (local ADR 0098 §6, "each shell header item"): the Inbox, the
     /// views, the Sessions group and the other takeovers each stand in an item of
     /// their own beside a ⧉ named as the option is. A press opens a window on that
     /// surface with no query — only the Devbook hands a scope over — and this window
@@ -309,12 +310,16 @@ public sealed class HomeWorkspaceSurfaceTests
         }
 
         // Nothing the nav draws goes without one: every option stands in an item
-        // that carries its ⧉, and there is one ⧉ per item.
-        var options = component.FindAll(".app-header__nav .header-group__option");
+        // that carries its ⧉, and there is one ⧉ per item. Dev PCs is a link to another
+        // app, not a surface of this one.
+        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'])");
         Assert.Equal(items.Length, options.Count);
         Assert.All(options, option =>
             Assert.NotNull(option.Closest(".header-surface-item")?.QuerySelector(".header-surface-item__pop")));
         Assert.Equal(items.Length, component.FindAll(".header-surface-item__pop").Count);
+
+        // A demo's window opens from the demo; the header offers no option for it.
+        Assert.Empty(component.FindAll("[data-testid='devbook-demo-header-item']"));
 
         component.Find("[data-testid='roadmap-pop-out']").Click();
         component.Find("[data-testid='tasks-pop-out']").Click();
@@ -481,7 +486,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook takes the whole screen in place of the main view (local ADR 0022,
+    /// The Devbook takes the whole screen in place of the main view (local ADR 0098 §3,
     /// amendment of 2026-10-15): nothing of the workspace renders beside it, its
     /// option reads pressed and no view does, and a second press returns to the view
     /// that was showing, kept underneath — here the Board.
@@ -678,7 +683,7 @@ public sealed class HomeWorkspaceSurfaceTests
             """{ "plugins": [], "mcpServers": [] }""");
 
         return DevToolService.CatalogOnly(
-            TasksTestHost.TaskStoreFor(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))),
+            Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
             TestMachine.DevPc);
     }
 
@@ -714,7 +719,8 @@ public sealed class HomeWorkspaceSurfaceTests
     /// The header's nav, left to right, as the design draws it: the Inbox toggle, the
     /// fused view switch, the repository scope, the Devbook toggle, the Calendar tab;
     /// then the fused Sessions group —
-    /// Sessions and Pull requests — and the loose Dashboard and Tools. No Tasks pane
+    /// Sessions and Pull requests — and the loose Dashboard and Tools; last, the link to
+    /// the Dev PCs app (local ADR 0103 §8). No Tasks pane
     /// toggle, and no "Workspace" option anywhere.
     /// </summary>
     [Fact]
@@ -727,12 +733,12 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var nav = component.Find(".app-header__nav");
             var groups = nav.Children.Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher"], groups);
+            Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher", "dev-pcs-link"], groups);
 
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
             // Each option stands in its header item, beside its ⧉ where the host
-            // opens windows (local ADR 0043 §4).
+            // opens windows (local ADR 0098 §6).
             // The repository scope follows the views it filters, the Devbook that reads
             // it follows the scope, and the Calendar tab stands alone after the Devbook
             // (interaction-guidelines.md#shell-header).
@@ -1086,7 +1092,7 @@ public sealed class HomeWorkspaceSurfaceTests
     /// <summary>
     /// The Tasks list always opens on the plan rail with Now, across plans selected and no
     /// Plans / Flat switch, and a shell navigation file that stored Flat before the switch
-    /// was retired opens the same way, without an error (local ADR 0072 §1;
+    /// was retired opens the same way, without an error (local ADR 0097 §13;
     /// <c>.devbook/domain/work/requirements.task.md#requirement-the-rail-opens-on-now-across-plans</c>).
     /// </summary>
     [Theory]
@@ -1169,7 +1175,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Calendar is a view of its own (local ADR 0056 §1, §7): its tab shows the grid in
+    /// The Calendar is a view of its own (local ADR 0099 §3 and §6): its tab shows the grid in
     /// the Calendar's own region, with no Tasks filter bar and no list, and the tab reads
     /// pressed. Its name is what the shell remembers, and a fresh shell reopens on it.
     /// </summary>
@@ -1220,7 +1226,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>The Calendar is not the task list: while it shows there is no GitHub check
-    /// (local ADR 0056 §7).</summary>
+    /// (local ADR 0099 §6).</summary>
     [Fact]
     public void While_the_calendar_shows_there_is_no_github_check()
     {
@@ -1269,7 +1275,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>Pressing a chip shows the task in Tasks, through this window's navigator:
-    /// the Tasks view on screen with that row selected and its detail open (local ADR 0056
+    /// the Tasks view on screen with that row selected and its detail open (local ADR 0099
     /// §2, Verification 8).</summary>
     [Fact]
     public void Pressing_a_calendar_chip_shows_the_task_in_tasks_selected_and_open()
@@ -1297,7 +1303,7 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    /// <summary>A Tasks type filter narrows the list, never the Calendar (local ADR 0056
+    /// <summary>A Tasks type filter narrows the list, never the Calendar (local ADR 0099
     /// §4, Verification 7).</summary>
     [Fact]
     public void A_tasks_type_filter_does_not_narrow_the_calendar()
@@ -1381,7 +1387,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>
     /// A navigation file written while the Calendar was a layout of the Tasks pane reopens
-    /// on the Calendar, now its own module's view (local ADR 0055 §4: every stored name
+    /// on the Calendar, now its own module's view (local ADR 0099 §6: every stored name
     /// stays): on its Week range, with Show plans and Show events ticked as they were, and
     /// the file still saying all of it under the same names.
     /// </summary>
@@ -1403,8 +1409,8 @@ public sealed class HomeWorkspaceSurfaceTests
             configureServices: services =>
             {
                 AddCalendarTasks(services);
-                services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(today));
-                services.AddSingleton<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>(
+                services.AddSingleton<Backlog.Modules.Calendar.ICalendarPlanReads>(new FakeCalendarPlans(today));
+                services.AddSingleton<Backlog.Modules.Calendar.ICalendarEventReads>(
                     new FakeCalendarEvents(today));
             });
         var component = Render(harness);
@@ -1417,7 +1423,7 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.True(component.Find("[data-testid='task-calendar-show-plans'] input").HasAttribute("checked"));
             Assert.NotEmpty(component.FindAll($"[data-testid='task-calendar-plan-{FakeCalendarPlans.PlanId:N}']"));
             Assert.True(component.Find("[data-testid='task-calendar-show-events'] input").HasAttribute("checked"));
-            // No calendarTasksShown in the file: the tasks are drawn (local ADR 0056 §4).
+            // No calendarTasksShown in the file: the tasks are drawn (local ADR 0099 §4).
             Assert.True(component.Find("[data-testid='task-calendar-show-tasks'] input").HasAttribute("checked"));
             Assert.Contains("Ship the calendar", component.Find($"[data-calendar-day='{today:yyyy-MM-dd}']").TextContent, StringComparison.Ordinal);
         });
@@ -1504,7 +1510,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// Changes is a main view (local ADR 0071, ADR 0022 §1) opened from the footer's
+    /// Changes is a main view (local ADR 0086 §7, ADR 0098 §3) opened from the footer's
     /// Settings menu, between Show archived and the Settings link, not from the
     /// header: it replaces the task list inside the workspace, closes the menu, and
     /// pressing it again changes nothing.
@@ -1787,7 +1793,7 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Equal("Roadmap", LabelWithoutFlag(option));
             Assert.False(option.HasAttribute("disabled"));
 
-            // In the switch, in its own header item (local ADR 0043 §4).
+            // In the switch, in its own header item (local ADR 0098 §6).
             Assert.Equal("roadmap-header-item", option.ParentElement?.GetAttribute("data-testid"));
             Assert.Equal("view-switch", option.ParentElement?.ParentElement?.GetAttribute("data-testid"));
             Assert.DoesNotContain("header-group__option--loose", option.ClassList);
@@ -2050,7 +2056,7 @@ public sealed class HomeWorkspaceSurfaceTests
             features => features.SetEnabled(GoalsFeatures.WeeklyReview, true),
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Brain.Abstractions.IBrainFolderSource>(brain);
+                services.AddSingleton<Backlog.Modules.Brain.Contracts.IBrainFolderSource>(brain);
                 services.AddSingleton<IRoadmapBrainNotes>(notes);
             });
         var component = Render(harness);
@@ -2076,13 +2082,13 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>A Brain folder with the PARA default areas that says it changed when the
     /// test says so.</summary>
-    private sealed class ScriptedBrain : Backlog.Modules.Brain.Abstractions.IBrainFolderSource
+    private sealed class ScriptedBrain : Backlog.Modules.Brain.Contracts.IBrainFolderSource
     {
         public string? BrainRoot => "brain";
 
         public bool BrainFolderPresent() => true;
 
-        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainArea> Areas() =>
+        public IReadOnlyList<Backlog.Modules.Brain.Contracts.BrainArea> Areas() =>
         [
             new("Inbox", "_inbox", 0),
             new("Projects", "projects", 1),
@@ -2091,9 +2097,9 @@ public sealed class HomeWorkspaceSurfaceTests
             new("Archive", "archive", 4),
         ];
 
-        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainArea> HiddenAreas() => [];
+        public IReadOnlyList<Backlog.Modules.Brain.Contracts.BrainArea> HiddenAreas() => [];
 
-        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainConflictCopy> ConflictCopies() => [];
+        public IReadOnlyList<Backlog.Modules.Brain.Contracts.BrainConflictCopy> ConflictCopies() => [];
 
         public event Action? Changed;
 
@@ -2372,7 +2378,7 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    private static PullRequestTaskQuestion PullRequestSubject(string repository, int number, string title = "A pull request", string head = "feature") =>
+    private static PullRequestTaskSubject PullRequestSubject(string repository, int number, string title = "A pull request", string head = "feature") =>
         new(repository, number, title, head, [], SessionId: null);
 
     // --- What a change draws again ------------------------------------------
@@ -2685,11 +2691,11 @@ public sealed class HomeWorkspaceSurfaceTests
             seed: InProgressEntryText,
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IGoals>(new GoalsHostTests.FakeGoals());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IImpediments>(new GoalsHostTests.FakeImpediments());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
+                services.AddSingleton<Backlog.SharedKernel.Handlers.IQueryHandler<Backlog.Modules.Work.Contracts.Goals.ReadStandUp.Query, Backlog.Modules.Work.Contracts.Goals.DataTransferObjects.StandUpDto>>(new GoalsHostTests.FakeStandUp());
+                new GoalsHostTests.FakeGoals().AddTo(services);
+                new GoalsHostTests.FakeImpediments().AddTo(services);
+                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
+                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
             });
         var component = Render(harness);
 
@@ -2728,7 +2734,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>The test ids of a header group's options, in order. Each member of a group is a header
-    /// item (local ADR 0043 §4), and its option leads it.</summary>
+    /// item (local ADR 0098 §6), and its option leads it.</summary>
     private static List<string?> GroupOptionIds(IRenderedComponent<Home> rendered, string group) =>
         [.. rendered.Find($"[data-testid='{group}']").Children.Select(item =>
         {
@@ -2792,7 +2798,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
         // Linked to the untagged task, and filed under backlog alone — the bar the reader
         // opens names that one repository.
-        var planning = harness.Context.Services.GetRequiredService<IRoadmapPlanning>();
+        var planning = harness.Context.Services.GetRequiredService<PlanCalls>();
         var added = await planning.AddItemAsync(
             "Plan A",
             new DateOnly(2026, 1, 5),
@@ -2833,7 +2839,7 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(
             shellNavigation: navigation,
             seed: "# Wire the importer +plan-a\n`task` `!ready` `repo:backlog`\n");
-        var planning = harness.Context.Services.GetRequiredService<IRoadmapPlanning>();
+        var planning = harness.Context.Services.GetRequiredService<PlanCalls>();
         var added = await planning.AddItemAsync(
             "Plan A",
             new DateOnly(2026, 1, 5),
@@ -3397,7 +3403,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook is a registered surface (local ADR 0043 §1): the shell draws it
+    /// The Devbook is a registered surface (local ADR 0098 §2): the shell draws it
     /// through its catalog entry, and a task followed out of a Brain note reaches the
     /// task list through the window's navigator (§3) rather than a callback the shell
     /// handed the pane — leaving the Devbook for the list, that task selected.
@@ -3434,7 +3440,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The main window answers a jump to a view (local ADR 0043 §3, §6): from the
+    /// The main window answers a jump to a view (local ADR 0098 §5 and §9): from the
     /// Roadmap, a request for Tasks with a plan shows the Tasks view, from the catalog,
     /// with that plan chip pressed; and an entry the backlog does not hold still shows
     /// Tasks, with a toast saying so.
@@ -3568,17 +3574,18 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    /// <summary>The Calendar's layers and its Tasks port over the harness's own store,
-    /// composed as the hosts compose them (local ADR 0056 §2): the adapter over the module's
-    /// <c>ITaskItems</c>, so a chip is a stored entry.</summary>
+    /// <summary>The Calendar's layers and its Tasks read port over the harness's own store,
+    /// composed as the hosts compose them (local ADR 0099 §2): the join over the Tasks
+    /// handlers, so a chip is a stored entry, and the Calendar's writes sent to the same handlers
+    /// unless the harness composed Work's own.</summary>
     private static void AddCalendarTasks(IServiceCollection services)
     {
         services.AddCalendarModule();
-        services.AddScoped<ICalendarTasks>(sp =>
-            new Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks(
-                TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
-                null,
-                null));
+        services.AddScoped<Backlog.Modules.Calendar.ICalendarTaskReads>(sp =>
+            new Backlog.Modules.Calendar.FileSystem.TasksCalendarTasks(TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>())));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.IQueryHandler<Backlog.Modules.Work.Contracts.Tasks.GetTask.Query, Backlog.Modules.Work.Contracts.Tasks.TaskView?>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Work.Contracts.Tasks.SetTaskDue.Command, Result<Backlog.Modules.Work.Contracts.Tasks.SetTaskDue.Response>>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Command, Result<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Response>>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
     }
 
     private static Harness CreateHarness(
@@ -3639,13 +3646,14 @@ public sealed class HomeWorkspaceSurfaceTests
         var devbookFolderSource = new DevbookFolderSource(gitHubSettings);
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(featureSettings);
         context.Services.AddShellSurfaces();
         context.Services.AddSingleton(shellNavigation);
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test
@@ -3659,12 +3667,12 @@ public sealed class HomeWorkspaceSurfaceTests
         context.Services.AddSingleton<IDevbookFolderSource>(devbookFolderSource);
         // The Roadmap module the way a host wires it: a real plan document under the
         // same storage root, so the band draws what was stored rather than a fixture.
-        context.Services.AddSingleton<IRoadmapPlanning>(sp =>
+        PlanCalls.AddTo(context.Services, sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         // The band gathers an item's linked and tagged work through this port before it
         // opens the editor, so a host that composes the band composes the rollup with it.
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
-            new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(
+            new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory));
         context.Services.AddSingleton<IImportedPlanSource>(sp =>
@@ -3672,7 +3680,7 @@ public sealed class HomeWorkspaceSurfaceTests
         context.Services.AddSingleton<IRoadmapWorkChanges>(TasksTestHost.WorkChanges());
         context.Services.AddSingleton(TasksTestHost.UntouchedPace());
         context.Services.AddSingleton<IRoadmapActualHours>(new ScriptedActualHours());
-        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.Adapters.FileSystem.RoadmapViewPreferences(null));
+        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.FileSystem.RoadmapViewPreferences(null));
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();
@@ -3697,7 +3705,7 @@ public sealed class HomeWorkspaceSurfaceTests
             toasts: sp.GetRequiredService<IToastChannel>(),
             clock: clock));
         // Which task a session or a pull request belongs to is Tasks' answer over the
-        // same state, composed as the application hosts compose it (local ADR 0042, V8).
+        // same state, composed as the application hosts compose it (local ADR 0102, V8).
         context.Services.AddScoped<ITaskLookupCandidates>(sp => sp.GetRequiredService<TasksDesktopState>());
         context.Services.AddTaskLookup(ServiceLifetime.Scoped);
         // Home answers the Inbox's Capture button through the module's runner and

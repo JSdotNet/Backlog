@@ -1,0 +1,67 @@
+using Azure.Security.KeyVault.Secrets;
+using Backlog.Sync.Api.Options;
+using Microsoft.Extensions.Options;
+
+namespace Backlog.Sync.Api.Security;
+
+/// <summary>
+/// The signing key from Key Vault, read with the service's managed identity
+/// (local ADR 0093 §16; the role is Key Vault Secrets User on the one vault).
+/// <para>
+/// The latest enabled version of <see cref="SyncTokenOptions.SigningKeySecretName"/> is the
+/// current key, the one before it the previous key, accepted until the current version's
+/// creation plus one token lifetime plus one refresh interval, and not fetched after that.
+/// </para>
+/// </summary>
+internal sealed class KeyVaultSigningKeySource(SecretClient client, IOptions<SyncTokenOptions> options, TimeProvider clock)
+    : ISigningKeySource
+{
+    public async Task<SigningKeys> LoadAsync(CancellationToken cancellationToken)
+    {
+        var settings = options.Value;
+        var name = SyncTokenOptions.SigningKeySecretName;
+
+        KeyVaultSecret current = await client.GetSecretAsync(name, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var currentKey = Decode(current.Value);
+
+        if (current.Properties.CreatedOn is not { } rotatedAt)
+        {
+            return new SigningKeys(currentKey);
+        }
+
+        var acceptedUntil = rotatedAt
+            + TimeSpan.FromMinutes(settings.LifetimeMinutes)
+            + TimeSpan.FromMinutes(settings.KeyRefreshMinutes);
+
+        if (clock.GetUtcNow() >= acceptedUntil)
+        {
+            return new SigningKeys(currentKey);
+        }
+
+        SecretProperties? previous = null;
+        await foreach (var version in client.GetPropertiesOfSecretVersionsAsync(name, cancellationToken).ConfigureAwait(false))
+        {
+            if (version.Enabled == true
+                && version.Version != current.Properties.Version
+                && version.CreatedOn < rotatedAt
+                && (previous is null || version.CreatedOn > previous.CreatedOn))
+            {
+                previous = version;
+            }
+        }
+
+        if (previous is null)
+        {
+            return new SigningKeys(currentKey);
+        }
+
+        KeyVaultSecret previousSecret = await client
+            .GetSecretAsync(name, previous.Version, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new SigningKeys(currentKey, Decode(previousSecret.Value), acceptedUntil);
+    }
+
+    private static byte[] Decode(string value) =>
+        new SyncTokenOptions { SigningKey = value }.DecodeSigningKey();
+}

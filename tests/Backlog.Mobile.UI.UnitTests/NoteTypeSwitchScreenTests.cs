@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Components;
 using Backlog.Mobile.UI.Components.Pages;
 using Backlog.Mobile.UI.Notes;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

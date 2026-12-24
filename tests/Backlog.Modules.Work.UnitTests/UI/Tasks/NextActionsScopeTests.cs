@@ -1,14 +1,14 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The <b>Next actions</b> slice in the filter bar, its area chips, and the open
-/// task's Area picker (local ADR 0054 §4,
+/// task's Area picker (local ADR 0100 §4,
 /// <c>.devbook/domain/work/features.task.md#next-actions</c>).
 /// <para>
 /// The slice keeps the open tasks that can be picked up now — readiness ready,

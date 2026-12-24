@@ -1,7 +1,4 @@
-using System.Net;
 using System.Text.Json.Nodes;
-
-using Backlog.Desktop.UI.Extensions;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -25,22 +22,6 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public class DevToolMcpServerTests
 {
-    /// <summary>
-    /// The URL the repository's own catalog has to carry, <em>derived</em> from
-    /// the two things that decide it rather than written out a second time.
-    ///
-    /// <para>This is the whole of the fix to two sources of truth. The hosts
-    /// serve the endpoint at <see cref="BacklogMcpServerRegistration.EndpointPath"/>
-    /// and the catalog names a path in a string; with both spelled out, moving
-    /// the constant left the catalog pointing at a 404 and nothing said so — not
-    /// the build, not the drift check (both sides agreed on the stale string),
-    /// and not a test, because the test held its own copy of the literal.
-    /// Composed here, moving the constant without moving the catalog fails this
-    /// file.</para>
-    /// </summary>
-    private static readonly string BacklogServerUrl =
-        $"http://{IPAddress.Loopback}:${{{McpPlaceholders.PortName}}}{BacklogMcpServerRegistration.EndpointPath}";
-
     /// <summary>The entry this whole file is about, exactly as
     /// <c>.tools/ai-tools.json</c> ships it.</summary>
     private const string CommandRegisteredCatalog = """
@@ -598,95 +579,19 @@ public class DevToolMcpServerTests
     }
 
     /// <summary>
-    /// The row this change exists for, read out of the file the machine actually
-    /// ships: Backlog's own server, reached over HTTP at the port this machine
-    /// chose, registered with Claude and with Claude alone.
-    ///
-    /// <para><c>hosts</c> is not decoration. Silence means
-    /// <see cref="DevToolHosts.Default"/> — Copilot and Claude both — and Copilot
-    /// has no HTTP registration path in this code, so the row would grow a half
-    /// nothing answers. Local ADR 0012 rules Claude Desktop out from the other
-    /// side, for the matching reason: its configuration file takes stdio
-    /// servers only.</para>
+    /// Backlog's own server is registered from Backlog's Settings, never from the tool list
+    /// (local ADR 0103): the list this repository ships carries no <c>backlog</c> row and
+    /// none of the placeholders that row was written with.
     /// </summary>
     [Fact]
-    public void The_repositorys_own_catalog_carries_the_backlog_server_for_claude_alone()
+    public void The_repositorys_own_catalog_has_no_backlog_server()
     {
         var json = File.ReadAllText(RepositoryRoot.File(".tools", "ai-tools.json"));
 
         Assert.True(DevToolConfiguration.TryReadCatalog(json, out var root, out var error), error);
 
-        var server = Assert.Single(DevToolConfiguration.ReadMcpServers(root), candidate => candidate.Key == "mcp:backlog");
-
-        Assert.Equal(DevToolMcpMechanism.Http, server.Mechanism);
-        Assert.Equal("name", server.IdName);
-        Assert.Equal("backlog", server.Id);
-        Assert.False(server.Installable);
-        Assert.Equal(DevToolHosts.Claude, server.Hosts);
-        Assert.Equal(BacklogServerUrl, server.Url);
-
-        // A grant's headers helper, never a static bearer: since the shared token was retired
-        // (local ADR 0058, Phase 1) the listener refuses one.
-        Assert.Empty(server.Headers);
-        Assert.Equal($"${{{McpPlaceholders.HeadersHelperName}}}", server.HeadersHelper);
-    }
-
-    /// <summary>
-    /// The path in the catalog is the path the hosts serve, and this is the only
-    /// thing that says so.
-    ///
-    /// <para>Change <see cref="BacklogMcpServerRegistration.EndpointPath"/> and
-    /// everything else stays green: the worker listens at the new path, the
-    /// catalog still names the old one, the registration points at a 404, and
-    /// <c>RegistrationDrifted</c> reports no drift because the registration and
-    /// the catalog agree with each other on the stale string. Nothing in the
-    /// build connects the two — the port crosses the endpoint port and the path
-    /// never did — so what connects them is this assertion, read off the
-    /// constant rather than restated beside it.</para>
-    /// </summary>
-    [Fact]
-    public void The_repositorys_own_catalog_points_at_the_path_the_hosts_serve()
-    {
-        var json = File.ReadAllText(RepositoryRoot.File(".tools", "ai-tools.json"));
-
-        var server = Assert.Single(
-            DevToolConfiguration.ReadMcpServers(JsonNode.Parse(json)),
-            candidate => candidate.Key == "mcp:backlog");
-
-        // The port placeholder stood in with a number so that this is a URL to
-        // parse; the path and the host are what is being read off it.
-        var url = new Uri(server.Url.Replace($"${{{McpPlaceholders.PortName}}}", "0", StringComparison.Ordinal));
-
-        Assert.Equal(BacklogMcpServerRegistration.EndpointPath, url.AbsolutePath);
-        Assert.Equal(IPAddress.Loopback.ToString(), url.Host);
-    }
-
-    /// <summary>
-    /// The catalog is a committed file, and on this machine it resolves out of a
-    /// synced folder — so nothing machine-specific about the endpoint may be
-    /// written into it literally. Not the port, which is one machine's setting and
-    /// a literal there is that machine imposing it on every other; not the
-    /// headers helper's grant id, which is one machine's grant; and no token at
-    /// all, not even the retired escape hatch's placeholder.
-    ///
-    /// <para>The placeholders are the whole mechanism rather than a convenience:
-    /// they are expanded at apply time, by a resolver that knows these two names
-    /// and refuses to read the environment.</para>
-    /// </summary>
-    [Fact]
-    public void The_repositorys_own_catalog_writes_no_literal_port_and_no_literal_token()
-    {
-        var json = File.ReadAllText(RepositoryRoot.File(".tools", "ai-tools.json"));
-
-        Assert.Contains("${BACKLOG_MCP_PORT}", json, StringComparison.Ordinal);
-        Assert.Contains("${BACKLOG_MCP_HEADERS_HELPER}", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("BACKLOG_MCP_TOKEN", json, StringComparison.Ordinal);
-
-        // Nothing bearer-shaped, no grant id, and no loopback URL that has had a
-        // port baked into it.
-        Assert.DoesNotMatch(@"Bearer\s", json);
-        Assert.DoesNotMatch(@"--grant", json);
-        Assert.DoesNotMatch(@"127\.0\.0\.1:\d", json);
+        Assert.DoesNotContain(DevToolConfiguration.ReadMcpServers(root), candidate => candidate.Id == "backlog");
+        Assert.DoesNotContain("BACKLOG_MCP_", json, StringComparison.Ordinal);
     }
 
     /// <summary>

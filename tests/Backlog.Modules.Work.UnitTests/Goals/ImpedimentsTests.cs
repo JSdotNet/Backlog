@@ -1,16 +1,17 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel;
+using Backlog.Tests;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
 /// <summary>
-/// The published <see cref="IImpediments"/> port as a host composes it through
+/// The published impediment use cases as a host composes it through
 /// <c>AddGoalsModule()</c>: each feature of
 /// <c>.devbook/domain/work/features.goals.md#tracking-an-impediment</c> end to end over an
 /// in-memory repository — raise, move, check again, note, hold back and release, and the
@@ -30,6 +31,7 @@ public sealed class ImpedimentsTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IImpedimentRepository>(_repository);
+        services.AddSingleton<IImpedimentReads>(sp => new AggregateImpedimentReads(sp.GetRequiredService<IImpedimentRepository>()));
         services.AddGoalsModule();
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
@@ -38,12 +40,12 @@ public sealed class ImpedimentsTests : IDisposable
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private IImpediments Impediments => _scope.ServiceProvider.GetRequiredService<IImpediments>();
+    private ImpedimentCalls Impediments => new(_scope.ServiceProvider);
 
     private void On(int day) => _time.SetUtcNow(new DateTimeOffset(2026, 10, day, 9, 0, 0, TimeSpan.Zero));
 
     private async Task<ImpedimentDto> RaiseAsync(string title = "Bank sample files missing", params HeldBackItemDto[] holds) =>
-        Assert.IsType<Ok<ImpedimentDto>>((await Impediments.RaiseAsync(new RaiseImpedimentRequest(title, holds), Cancellation)).Value).Value;
+        Assert.IsType<Ok<ImpedimentDto>>((await Impediments.RaiseAsync(new ImpedimentFields(title, holds), Cancellation)).Value).Value;
 
     [Fact]
     public async Task Raising_stores_a_New_impediment_dated_today_with_its_items_and_note()
@@ -51,7 +53,7 @@ public sealed class ImpedimentsTests : IDisposable
         var task = Guid.NewGuid();
 
         var raised = Assert.IsType<Ok<ImpedimentDto>>((await Impediments.RaiseAsync(
-            new RaiseImpedimentRequest(
+            new ImpedimentFields(
                 "Bank sample files missing",
                 [HeldBackItemDto.ForTask(task), HeldBackItemDto.ForPullRequest(" acme/payments ", 412), HeldBackItemDto.ForPlan("+goals-standup")],
                 "Asked twice"),
@@ -71,7 +73,7 @@ public sealed class ImpedimentsTests : IDisposable
     public async Task An_item_without_its_identity_refuses_the_raise_and_stores_nothing()
     {
         var raised = await Impediments.RaiseAsync(
-            new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(Guid.NewGuid()), new HeldBackItemDto(HeldBackKind.PullRequest, Number: 412)]),
+            new ImpedimentFields("Bank sample files missing", [HeldBackItemDto.ForTask(Guid.NewGuid()), new HeldBackItemDto(HeldBackKind.PullRequest, Number: 412)]),
             Cancellation);
 
         Assert.Equal("work.impediment.held-back-item-names-its-identity", Assert.IsType<Failure>(raised.Value).Error.Code);
@@ -137,7 +139,7 @@ public sealed class ImpedimentsTests : IDisposable
     [Fact]
     public async Task Raising_without_a_title_is_refused_and_stores_nothing()
     {
-        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Failure>((await Impediments.RaiseAsync(new RaiseImpedimentRequest(" "), Cancellation)).Value).Error.Code);
+        Assert.Equal("work.impediment.has-a-title", Assert.IsType<Failure>((await Impediments.RaiseAsync(new ImpedimentFields(" "), Cancellation)).Value).Error.Code);
         Assert.Equal(0, _repository.Saves);
     }
 

@@ -1,6 +1,6 @@
 @*
     A bounded context's class diagram, drawn as the Domain view's Model page reads
-    it (local ADR 0047): each aggregate root inside its consistency-boundary band
+    it (local ADR 0090 §4): each aggregate root inside its consistency-boundary band
     with the parts composed into it drawn as a tree around it, what the band holds
     only by identity outside it, and any service class of the fence below. The
     context's domain-service chapters are DomainModelView's strip.
@@ -192,6 +192,16 @@ else
     private IReadOnlyList<BrainNoteLink> NotesOf(DomainModelClass element) =>
         Links is { } links && ChapterReferences?.GetValueOrDefault(element.Name) is { } reference ? links.NotesOn(reference) : [];
 
+    /// <summary>The remark mark of the chapter a part is drawn from, beside its notes
+    /// badge; nothing for a part with no chapter.</summary>
+    private RenderFragment RemarkMark(DomainModelClass element) => __builder =>
+    {
+        if (ChapterReferences?.GetValueOrDefault(element.Name) is { } reference)
+        {
+            <DomainCardRemarks Reference="@reference" />
+        }
+    };
+
     private (string? Source, IReadOnlyList<DomainModelIdentity>? Identities) _arranged;
     private DomainModelArrangement? _arrangement;
 
@@ -317,6 +327,7 @@ else
             </span>
             <span class="domain-model__element-title">
                 <span class="domain-model__element-name">@element.Name</span>
+                @RemarkMark(element)
                 <BrainNotesBadge Notes="@NotesOf(element)" OnOpen="@(Links?.OnOpenNote ?? default)" TestId="domain-model-notes" />
             </span>
             @if (part.Label is not null)
@@ -379,6 +390,7 @@ else
                                TestId="domain-model-all-fields"
                                OnClick="@(() => OnAllFields.InvokeAsync())">All fields →</AppButton>
                 }
+                @RemarkMark(root)
                 <BrainNotesBadge Notes="@NotesOf(root)" OnOpen="@(Links?.OnOpenNote ?? default)" TestId="domain-model-notes" />
             </span>
         </span>

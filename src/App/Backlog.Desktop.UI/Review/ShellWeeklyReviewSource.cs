@@ -1,16 +1,16 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Brain.Contracts;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Goals.WeeklyReview;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Desktop.UI.Review;
 
@@ -32,7 +32,7 @@ public sealed class ShellWeeklyReviewSource : IWeeklyReviewSource, IDisposable
     private readonly IBrainReviewDates? _reviewDates;
     private readonly IBrainNoteLinkWriter? _linkWriter;
     private readonly IRoadmapProjectNoteArchive? _projectNotes;
-    private readonly IGoals? _goals;
+    private readonly IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>? _goals;
     private readonly ISurfaceNavigator? _navigator;
     private readonly TimeProvider _clock;
 
@@ -53,7 +53,7 @@ public sealed class ShellWeeklyReviewSource : IWeeklyReviewSource, IDisposable
         _reviewDates = services.GetService(typeof(IBrainReviewDates)) as IBrainReviewDates;
         _linkWriter = services.GetService(typeof(IBrainNoteLinkWriter)) as IBrainNoteLinkWriter;
         _projectNotes = services.GetService(typeof(IRoadmapProjectNoteArchive)) as IRoadmapProjectNoteArchive;
-        _goals = services.GetService(typeof(IGoals)) as IGoals;
+        _goals = services.GetService(typeof(IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>)) as IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>;
         _navigator = services.GetService(typeof(ISurfaceNavigator)) as ISurfaceNavigator;
         _clock = services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
 
@@ -248,8 +248,7 @@ public sealed class ShellWeeklyReviewSource : IWeeklyReviewSource, IDisposable
     {
         if (_goals is null) return null;
 
-        var listed = await _goals.ListAsync(cancellationToken: cancellationToken);
-        if (listed is not Ok<IReadOnlyList<GoalSummaryDto>>(var goals)) return null;
+        var goals = await _goals.Handle(new ListGoals.Query(), cancellationToken);
 
         return [.. goals.Select(summary => new ReviewGoal(
             summary.Goal.Id,

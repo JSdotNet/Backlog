@@ -2,10 +2,10 @@
 
   <!--
     TEST HARNESS — not deployed. See src/Harness/README.md.
-    A storybook for Backlog.UI.Components: every shared component rendered on its
-    own, with no module, infrastructure or app project in the graph. That missing
-    reference is the point — it proves the component library carries no domain,
-    and it lets a human or Playwright review the components without starting the
+    A storybook for Backlog.UI.Components, and for the parts a module keeps in its
+    .UI project's Components folder (local ADR 0085 §5): each rendered on its own,
+    with no module registered and no infrastructure or app project referenced. It
+    lets a human or Playwright review the components without starting the
     application. Publishing flags come from src/Harness/Directory.Build.props.
   -->
   <PropertyGroup>
@@ -15,6 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Aspire\Backlog.Aspire.ServiceDefaults\Backlog.Aspire.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.UI\Backlog.Modules.Capture.UI.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.UI\Backlog.Modules.Notifications.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

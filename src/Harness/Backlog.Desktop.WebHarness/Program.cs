@@ -1,40 +1,42 @@
 using Backlog.Aspire.ServiceDefaults;
+using Backlog.Channel.Mcp;
+using Backlog.Channel.Mcp.Extensions;
 using Backlog.Desktop.Composition;
-using Backlog.Desktop.UI.Extensions;
-using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.WebHarness;
 using Backlog.Desktop.WebHarness.Components;
-using Backlog.Modules.Events.Adapters.AzureMaps;
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Events.AzureMaps;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sessions.Adapters.GitHub;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
-using Backlog.Modules.DevPc.Adapters;
-using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Devbook.Storage;
+using Backlog.Modules.DevPc.Cli;
+using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -112,7 +114,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     UsageResetSettings = _ => new UsageResetSettingsStore(Path.Combine(localDevelopment, "usage-reset.settings.json")),
     SpendBudgetSettings = _ => new SpendBudgetSettingsStore(Path.Combine(localDevelopment, "spend-budgets.settings.json")),
     // Given the working week IWorkingHoursSettings answers, so the Roadmap's Days off
-    // presses have a week to block a day in (local ADR 0019).
+    // presses have a week to block a day in (local ADR 0096).
     PlanningVelocitySettings = sp => new PlanningVelocitySettingsStore(
         Path.Combine(localDevelopment, "planning-velocity.settings.json"),
         time: null,
@@ -130,7 +132,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     // Per worktree, like the device credential: a sign-in here is not the installed
     // app's, and DPAPI still keeps the refresh token out of the clear.
     SpecManagerTokenStore = _ => CreateLocalDevelopmentSpecManagerTokenStore(builder.Environment.ContentRootPath),
-    // The SpecManager section, bound by the composition (ADR 0018): SpecManager__BaseUrl in
+    // The SpecManager section, bound by the composition (inherited ADR 0003): SpecManager__BaseUrl in
     // this harness's environment points it at a local spec-manager.
     Configuration = builder.Configuration,
     InboxRoutingRules = _ => CreateLocalDevelopmentInboxRoutingRulesStore(builder.Environment.ContentRootPath),
@@ -142,10 +144,17 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     AzureMapsSettings = _ => CreateLocalDevelopmentAzureMapsSettingsStore(builder.Environment.ContentRootPath),
     // The desktop head's own tools adapter, configured to read the catalog and run
     // nothing: a browser session operates the pane without touching the machine.
-    // Dev PCs' Machine keys the per-PC folder (local ADR 0073 §7).
-    DevToolService = sp => DevToolService.CatalogOnly(
-        sp.GetRequiredService<ITaskStore>(),
-        sp.GetRequiredService<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>().Current),
+    // Sessions' Machine names the PC whose per-PC folder Dev PC keeps, by its device
+    // identity (local ADR 0085 §3, local ADR 0103).
+    DevToolService = sp =>
+    {
+        var machine = sp.GetRequiredService<Backlog.Modules.Sessions.Contracts.IMachineRegistry>().Current;
+        return DevToolService.CatalogOnly(
+            Backlog.Modules.DevPc.Contracts.DevToolConfigurationPaths.CatalogPathUnder(sp.GetRequiredService<ITaskStore>().RootDirectory),
+            new Backlog.Modules.DevPc.Contracts.PcFolder(machine.Id.ToString(), machine.Name));
+    },
+    // Per worktree: a tab chosen in a harness session is not the installed app's.
+    DevPcSettingsPath = Path.Combine(localDevelopment, "dev-pc.settings.json"),
     // Per worktree, like the other per-user files: a Brain folder picked in a
     // harness session is not the installed app's. No folder picker is registered,
     // so the card here is typed into rather than browsed.
@@ -173,7 +182,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     WindowStateLifetime = ServiceLifetime.Scoped
 });
 
-// The Events map (local ADR 0061) without Azure: when Events:FakeMap is true, the default in
+// The Events map (local ADR 0101) without Azure: when Events:FakeMap is true, the default in
 // this harness's Development settings, a geocoder answering from a fixed table of towns and
 // tiles served from this harness's own origin replace the Azure Maps adapter the composition
 // registered. After the composition on purpose: its geocoder is a typed client, registered
@@ -183,7 +192,7 @@ var fakeEventMap = builder.Configuration.GetValue<bool>(HarnessAddressGeocoder.C
 if (fakeEventMap)
 {
     builder.Services.Replace(ServiceDescriptor.Transient<Backlog.Modules.Events.IAddressGeocoder, HarnessAddressGeocoder>());
-    builder.Services.Replace(ServiceDescriptor.Singleton<Backlog.Modules.Events.Abstractions.IEventMapTiles, HarnessEventMapTiles>());
+    builder.Services.Replace(ServiceDescriptor.Singleton<Backlog.Modules.Events.Contracts.IEventMapTiles, HarnessEventMapTiles>());
 }
 
 // A connector of this harness's own, so the linked-task screens can be driven
@@ -199,7 +208,7 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 
 // The same MCP server the desktop head serves, on the Kestrel pipeline this
 // harness already has rather than a second listener of its own — which is what
-// local ADR 0012 §2 asks for, and what makes the tools reachable under Aspire
+// local ADR 0093 §2 asks for, and what makes the tools reachable under Aspire
 // where QA drives them. One registration shared with the MAUI head, so the tools
 // and their feature gates cannot differ between the two.
 //
@@ -223,7 +232,7 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 // already closing.
 builder.Services.AddBacklogMcpServer(McpAudit.HarnessCaller).WithHttpTransport();
 // The ⧉ on a header item opens /window/{surfaceId} in a new browser tab (local ADR
-// 0043 §7). Each tab is its own circuit and so its own scope; nothing more is needed
+// 0098 §10). Each tab is its own circuit and so its own scope; nothing more is needed
 // for a tab to be a window with view state of its own. It is the same class the
 // desktop app's served pages use; this host opens no tab under a window key, so
 // SurfaceWindow never asks it to close or retitle one.
@@ -231,7 +240,7 @@ builder.Services.AddScoped<IShellWindows, BrowserTabShellWindows>();
 // What open_window opens and links to: no native window, and this harness's own
 // /window/{surfaceId} page at the address it listens on, with no token.
 builder.Services.AddSingleton<Backlog.Infrastructure.Mcp.ISurfaceWindowHost, HarnessSurfaceWindowHost>();
-// Windows Hello (local ADR 0058 §6): this harness has none to ask, so it answers not
+// Windows Hello (local ADR 0093 §17): this harness has none to ask, so it answers not
 // available and an Allow is refused here. It keeps no grants and composes no access desk,
 // so request_access says that too.
 builder.Services.AddSingleton<Backlog.SharedKernel.IUserConsent, Backlog.SharedKernel.UnavailableUserConsent>();
@@ -271,7 +280,10 @@ if (app.Configuration.GetValue(EventsSeed.ConfigurationKey, false)
 // can test against the harness.
 _ = app.Services.GetRequiredService<TaskSyncWorker>();
 
-// And the journal's catch-up on start (local ADR 0076 §7), as the desktop head runs it.
+// And the outbox's dispatcher (local ADR 0086 §6), as the desktop head starts it.
+app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.OutboxDispatcher>().Start();
+
+// And the journal's catch-up on start (local ADR 0092 §15), as the desktop head runs it.
 app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
 
 // And session replication's own loop, for the same reason and with the same
@@ -287,10 +299,10 @@ _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 // And devbook subject state's loop, the annotations' sibling, on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
-// And factory configuration replication's loop (local ADR 0081 §1), on the same terms.
+// And factory configuration replication's loop (local ADR 0094 §22), on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
 
-// And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
+// And knowledge event replication's loop (local ADR 0101 §2), on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
 // And the one-time devbook import, on the same terms and for the same reason the
@@ -304,7 +316,7 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.
 // so the listener hears there is no hub and the two-minute poll carries on alone.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
 
-// And the backlog.db bootstrap (local ADR 0074 §6): every context's tables set up in one
+// And the backlog.db bootstrap (local ADR 0086 §4): every context's tables set up in one
 // order, in the background. Each store still sets its own up on open, so nothing waits on it.
 _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.SqliteBootstrapWorker>();
 
@@ -319,9 +331,9 @@ _ = app.Services.GetRequiredService<ChangeHistoryWorker>();
 // desktop head resolves it.
 _ = app.Services.GetRequiredService<LinkedTaskSyncWorker>();
 
-// And the session queue's completion sweep, for the same reason the desktop head
-// resolves it.
-_ = app.Services.GetRequiredService<SessionRequestCompletion>();
+// And the session queue's completion sweep at start, for the same reason the
+// desktop head asks for it.
+app.Services.GetRequiredService<SessionRequestCompletion>().QueueSweep();
 
 // And the Desktop clock of the Events area, on the same terms and for the same reason the
 // desktop head resolves it.
@@ -329,22 +341,22 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Events.Services.HarvestTaskW
 
 // And the spec-manager question source, on the same terms and for the same reason the
 // desktop head resolves it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Work.Adapters.SpecManager.Questions.SpecManagerQuestionSource>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Work.SpecManager.Questions.SpecManagerQuestionSource>();
 
-// And the question relay's escalation timer (local ADR 0041), as the desktop head starts it.
+// And the question relay's escalation timer (local ADR 0094 §8), as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();
 
-// And the schedule and loop alerts' sweep (local ADR 0051 §5), as the desktop head starts it.
+// And the schedule and loop alerts' sweep (local ADR 0094 §14), as the desktop head starts it.
 app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
 // And the run subject watch, as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.DeliveryRuns.RunSubjectWatch>();
 
-// And the ship flow's watch (local ADR 0081 §6), as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+// And the ship flow's watch (local ADR 0094 §2), as the desktop head starts it.
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Shipping.ShipWatchTimer>();
 
 // And the parked-run watch, as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Gates.ParkedRunWatch>();
 
 // And the notifications startup pass, on the same terms and for the same reason the desktop
 // head starts it.
@@ -362,7 +374,7 @@ _ = app.Services.GetRequiredService<DevbookDatabaseRefresher>();
 // reason: the Brain is watched from startup and follows the setting.
 app.Services.GetRequiredService<BrainFolderWatch>().Start();
 
-// And the journal's end-of-day send (local ADR 0076 §7): a minute check
+// And the journal's end-of-day send (local ADR 0092 §15): a minute check
 // that sends the day's journal task lines to the Inbox at the set time.
 app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
 
@@ -391,15 +403,15 @@ app.UseWhen(
     // behind the same Origin check.
     context => context.Request.Path.StartsWithSegments(BacklogMcpServerRegistration.EndpointPath)
         || context.Request.Path.StartsWithSegments(BacklogTelemetryEndpoint.RoutePath)
-        // And Claude Code's OTLP logs (local ADR 0024), on the same terms.
+        // And Claude Code's OTLP logs (local ADR 0093 §8), on the same terms.
         || context.Request.Path.StartsWithSegments(ClaudeCodeLogsEndpoint.RoutePath)
-        // And the session-request long poll a dispatcher waits on (local ADR 0038).
+        // And the session-request long poll a dispatcher waits on (local ADR 0094 §4).
         || context.Request.Path.StartsWithSegments(SessionRequestWaitEndpoint.RoutePath)
-        // And the report a scheduled run's hook posts (local ADR 0051).
+        // And the report a scheduled run's hook posts (local ADR 0094 §11).
         || context.Request.Path.StartsWithSegments(ScheduleRunReportEndpoint.RoutePath)
-        // And the note the herdr Changes mod leaves on a changed line (local ADR 0058 §4).
+        // And the note the herdr Changes mod leaves on a changed line (local ADR 0093 §11).
         || context.Request.Path.StartsWithSegments(ChangeNoteEndpoint.RoutePath)
-        // And the question relay's hook script (local ADR 0041).
+        // And the question relay's hook script (local ADR 0094 §10).
         || context.Request.Path.StartsWithSegments(AskBacklogHook.RoutePath),
     branch => branch.Use(async (context, next) =>
     {
@@ -417,7 +429,7 @@ app.UseWhen(
         }
 
         // No token, so no grant: the harness's caller holds every grantable scope, and the
-        // tools' scope policies (local ADR 0058 §4) still run against it. A principal already
+        // tools' scope policies (local ADR 0093 §11) still run against it. A principal already
         // on the request — a test's — is left where it is.
         if (context.User.Identity?.IsAuthenticated != true) context.User = McpScopePolicies.HarnessCaller;
 
@@ -434,7 +446,7 @@ app.MapRazorComponents<App>()
 app.MapMcp(BacklogMcpServerRegistration.EndpointPath);
 
 // And the question relay's hook script the desktop app serves beside /mcp (local ADR
-// 0041). Served only: the harness is not the installed app, so it writes no hooks folder.
+// 0094 §10). Served only: the harness is not the installed app, so it writes no hooks folder.
 app.MapGet(AskBacklogHook.RoutePath, () => Results.Bytes(AskBacklogHook.Bytes, AskBacklogHook.ContentType));
 
 // And the Events map's stand-in tiles, from this origin, while the fake map is on.
@@ -457,7 +469,7 @@ app.MapPost(BacklogTelemetryEndpoint.RoutePath, async context =>
 });
 
 // And Claude Code's OpenTelemetry logs, whose api_request events go into this
-// harness's backlog.db — the workspace's, as in the app (local ADR 0024). No token
+// harness's backlog.db — the workspace's, as in the app (local ADR 0093 §9). No token
 // here, for the reason the MCP endpoint has none.
 app.MapPost(ClaudeCodeLogsEndpoint.RoutePath, async context =>
 {
@@ -476,7 +488,7 @@ app.MapPost(ClaudeCodeLogsEndpoint.RoutePath, async context =>
     if (reply.Body.Length > 0) await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted);
 });
 
-// And the long poll a dispatcher waits on for session requests (local ADR 0038 §4),
+// And the long poll a dispatcher waits on for session requests (local ADR 0094 §4),
 // over this harness's backlog.db. No token here, for the reason the MCP endpoint has
 // none; 404 while the session-requests flag is off.
 app.MapGet(SessionRequestWaitEndpoint.RoutePath, async context =>
@@ -512,7 +524,7 @@ app.MapGet(SessionRequestWaitEndpoint.RoutePath, async context =>
     await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted);
 });
 
-// And the report a scheduled run's hook posts (local ADR 0051 §1), into this harness's
+// And the report a scheduled run's hook posts (local ADR 0094 §11), into this harness's
 // backlog.db. No token here, for the reason the MCP endpoint has none; 404 while the
 // sessions flag is off.
 app.MapPost(ScheduleRunReportEndpoint.RoutePath, async context =>
@@ -573,7 +585,7 @@ static GitHubSettingsStore CreateLocalDevelopmentGitHubSettingsStore(string cont
     }
 
     // Ensured rather than set. The registry is the workspace's shared one and
-    // travels to every paired device (local ADR 0021), so a seed that replaced the
+    // travels to every paired device (local ADR 0088 §6 and §7), so a seed that replaced the
     // list dropped every other repository and its account binding on each start,
     // and reset the folder choices of the row it kept. Upserting adds this
     // checkout when it is missing, moves only its clone directory when it is not,
@@ -803,7 +815,7 @@ static string? ResolveRepositoryRoot(string contentRootPath)
     return null;
 }
 
-/// <summary>The log messages the top-level statements above write (org ADR 0007).
+/// <summary>The log messages the top-level statements above write (org ADR 0012).
 /// LoggerMessage.Define rather than [LoggerMessage], for the reason
 /// <c>GitHubOwnerSignIn</c> in the sync service gives: a web project here sees two
 /// copies of the logging source generator.</summary>

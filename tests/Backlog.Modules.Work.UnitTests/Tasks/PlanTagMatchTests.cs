@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Whether a stored tag carries a roadmap item's slug — the tag half of Roadmap Item

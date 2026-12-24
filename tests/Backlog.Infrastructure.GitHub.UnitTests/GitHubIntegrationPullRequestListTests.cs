@@ -58,7 +58,7 @@ public sealed class GitHubIntegrationPullRequestListTests : IDisposable
 
     /// <summary>The open list names the repository's default branch, once, and every row
     /// carries it — so a listed pull request based on it is known to wait on nothing even
-    /// where the list stopped at its cap (local ADR 0042).</summary>
+    /// where the list stopped at its cap (local ADR 0102).</summary>
     [Fact]
     public async Task Every_listed_pull_request_carries_its_repositorys_default_branch()
     {
@@ -468,7 +468,7 @@ public sealed class GitHubIntegrationPullRequestListTests : IDisposable
     /// The read by number asks for the repository's default branch, once for the
     /// repository, and every pull request it answers carries it — open or merged — so a
     /// merge's landing is judged without a read of its own, and an open one based on the
-    /// default branch is known to wait on no other pull request (local ADR 0042).
+    /// default branch is known to wait on no other pull request (local ADR 0102).
     /// </summary>
     [Fact]
     public async Task Every_pull_request_read_by_number_carries_its_repositorys_default_branch()
@@ -513,7 +513,7 @@ public sealed class GitHubIntegrationPullRequestListTests : IDisposable
         Assert.Empty(transport.Paths);
     }
 
-    // --- Archived (local ADR 0029) ----------------------------------------------
+    // --- Archived (local ADR 0102) ----------------------------------------------
 
     /// <summary>An archived repository is not read from GitHub at all, so a retired
     /// repository GitHub refuses no longer puts a "Couldn't read" line on every refresh:

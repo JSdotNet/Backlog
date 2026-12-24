@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// Each mod that calls Backlog carries backlog-queue's client.
+// Each mod that calls Backlog carries backlog-queue's client; the Delivery tab only finds with it
+// whether the app is set up.
 for (const mod of ["backlog-notify", "backlog-chat", "backlog-delivery", "backlog-topbar"]) {
   test(`mods/${mod}/backlog.js is mods/backlog-queue/backlog.js, unchanged`, () => {
     const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "backlog.js"), "utf8").replace(/\r\n/g, "\n");
@@ -38,6 +39,25 @@ for (const copy of [
   });
 }
 
+// The models' names with their versions: the chat's dropdown and New session's.
+test("mods/backlog-sessions/models.js is mods/backlog-chat/models.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "models.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-sessions"), read("backlog-chat"), "edit mods/backlog-chat/models.js and copy it to mods/backlog-sessions/models.js");
+});
+
+// Showing one tab of the tool panes: the chat's delivery card and the Activity pane's change counts.
+test("mods/backlog-session/tab-commands.js is mods/backlog-chat/tab-commands.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "tab-commands.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-session"), read("backlog-chat"), "edit mods/backlog-chat/tab-commands.js and copy it to mods/backlog-session/tab-commands.js");
+});
+
+// The IDE's pickup quotas: backlog-area's quotas.js, which the settings dialog's Agents tab writes,
+// copied into the top bar for its budget meter and Stop all.
+test("mods/backlog-topbar/quotas.js is mods/backlog-area/quotas.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "quotas.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-topbar"), read("backlog-area"), "edit mods/backlog-area/quotas.js and copy it to mods/backlog-topbar/quotas.js");
+});
+
 // Which plugins a Claude folder has installed: the Agents mod's installed-plugins.js, copied into
 // backlog-area for the settings dialog's Agents tab and into Projects for a project manager's Start.
 for (const mod of ["backlog-area", "backlog-projects"]) {
@@ -50,7 +70,7 @@ for (const mod of ["backlog-area", "backlog-projects"]) {
 // Every mod that reads a Claude folder reads it through the Agents mod's claude-files.js, so an
 // account's folder outside home is read and an unreadable one degrades only itself: the Agents row's
 // resume, the settings dialog's Agents tab, New session's skills, the chat, Activity, artifacts and
-// Devbook, and the delivery run files the Delivery and Plan tabs, Projects and Notifications read.
+// Devbook, and the delivery run files the Delivery and Plan tabs, Projects and Notifications read, and the plan files the Plan tab and Projects read.
 for (const mod of ["backlog-area", "backlog-sessions", "backlog-chat", "backlog-session", "backlog-artifacts", "backlog-devbook", "backlog-delivery", "backlog-projects", "backlog-notify"]) {
   test(`mods/${mod}/claude-files.js is mods/backlog-agents/claude-files.js, unchanged`, () => {
     const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "claude-files.js"), "utf8").replace(/\r\n/g, "\n");
@@ -116,9 +136,9 @@ test("mods/backlog-chat/attachments.js is mods/backlog-sessions/attachments.js, 
 });
 
 // The New session box offers the chat's / and "+" menus from its own copies of the chat's
-// composer helpers, skill discovery and Claude's command list, and so carries Herdr Zoo's licence
+// composer helpers, skill discovery, Claude's command list and the talk button, and so carries Herdr Zoo's licence
 // and notice as the chat does.
-for (const file of ["composer.js", "skills.js", "commands.js", "LICENSE", "NOTICE"]) {
+for (const file of ["composer.js", "skills.js", "commands.js", "voice.js", "mic.svg", "LICENSE", "NOTICE"]) {
   test(`mods/backlog-sessions/${file} is mods/backlog-chat/${file}, unchanged`, () => {
     const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, file), "utf8").replace(/\r\n/g, "\n");
     assert.equal(read("backlog-sessions"), read("backlog-chat"), `edit mods/backlog-chat/${file} and copy it to mods/backlog-sessions/${file}`);
@@ -166,6 +186,24 @@ for (const mod of ["backlog-projects", "backlog-notify"]) {
     assert.equal(read(mod), read("backlog-delivery"), `edit mods/backlog-delivery/runs.js and copy it to mods/${mod}/runs.js`);
   });
 }
+
+// The Delivery tab and the Devbook open a backlog:// link the same way.
+test("mods/backlog-devbook/open-link.js is mods/backlog-delivery/open-link.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "open-link.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-devbook"), read("backlog-delivery"), "edit mods/backlog-delivery/open-link.js and copy it to mods/backlog-devbook/open-link.js");
+});
+
+// The Evidence tab and the chat hand a file to the desktop by the same rules.
+test("mods/backlog-chat/open-file.js is mods/backlog-evidence/open-file.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "open-file.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-chat"), read("backlog-evidence"), "edit mods/backlog-evidence/open-file.js and copy it to mods/backlog-chat/open-file.js");
+});
+
+// A plan's file is read by one reader: backlog-delivery's plan-file.js, copied into the Projects menu.
+test("mods/backlog-projects/plan-file.js is mods/backlog-delivery/plan-file.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "plan-file.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-projects"), read("backlog-delivery"), "edit mods/backlog-delivery/plan-file.js and copy it to mods/backlog-projects/plan-file.js");
+});
 
 // The Devbook tab keeps its chapter notes in the list the Changes tab keeps its line notes in, and
 // runs that mod's change-notes.mjs: it reads and writes them through the same change-notes.js.

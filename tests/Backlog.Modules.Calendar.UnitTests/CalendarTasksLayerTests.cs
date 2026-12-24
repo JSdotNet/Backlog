@@ -1,13 +1,15 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.Services;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Calendar.UnitTests;
 
 /// <summary>
-/// The Tasks layer's read policy (local ADR 0056 §2, after local ADR 0055 §3): the Calendar
+/// The Tasks layer's read policy (local ADR 0099 §2, after local ADR 0099 §4): the Calendar
 /// reads the tasks in its window only when a read is owed — on arriving, after a task was
 /// written, on a new day, and when the grid shows days the last read did not cover — and
 /// fails closed: no Show tasks box before the first read lands, and a read that fails
@@ -23,7 +25,7 @@ public sealed class CalendarTasksLayerTests
     [Fact]
     public async Task Without_a_port_nothing_is_offered_read_or_written()
     {
-        using var layer = new CalendarTasksLayer(null);
+        using var layer = new CalendarTasksLayer(null, null, null, null);
 
         Assert.False(layer.Offered);
         Assert.False(layer.Available);
@@ -37,7 +39,7 @@ public sealed class CalendarTasksLayerTests
     [Fact]
     public void Before_the_first_read_the_layer_is_off()
     {
-        using var layer = new CalendarTasksLayer(new FakeTasks());
+        using var layer = Layer(new FakeTasks());
 
         Assert.True(layer.Offered);
         Assert.Same(CalendarTasksDto.Off, layer.Tasks);
@@ -48,7 +50,7 @@ public sealed class CalendarTasksLayerTests
     public async Task The_first_read_is_owed_and_the_same_day_and_window_read_once()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
 
         await layer.ReadIfOwedAsync(Today, November, Ct);
         await layer.ReadIfOwedAsync(Today, November, Ct);
@@ -62,7 +64,7 @@ public sealed class CalendarTasksLayerTests
     public async Task The_read_asks_for_the_window_the_grid_shows()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
 
         await layer.ReadIfOwedAsync(Today, November, Ct);
 
@@ -73,7 +75,7 @@ public sealed class CalendarTasksLayerTests
     public async Task A_new_day_reads_again()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, November, Ct);
 
         await layer.ReadIfOwedAsync(Today.AddDays(1), November, Ct);
@@ -86,7 +88,7 @@ public sealed class CalendarTasksLayerTests
     public async Task A_window_with_days_the_last_read_did_not_cover_reads_again()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, November, Ct);
 
         var december = new CalendarWindow(new DateOnly(2026, 11, 30), new DateOnly(2027, 1, 10));
@@ -101,7 +103,7 @@ public sealed class CalendarTasksLayerTests
     public async Task A_window_inside_the_last_read_reads_nothing()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, November, Ct);
 
         await layer.ReadIfOwedAsync(Today, new CalendarWindow(new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 22)), Ct);
@@ -113,7 +115,7 @@ public sealed class CalendarTasksLayerTests
     public async Task Arriving_offers_no_tasks_until_its_own_read_lands()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, November, Ct);
         Assert.True(layer.Available);
 
@@ -132,7 +134,7 @@ public sealed class CalendarTasksLayerTests
     public async Task A_task_written_owes_a_read_and_says_so()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, November, Ct);
         var said = 0;
         layer.Changed += () => said++;
@@ -148,7 +150,7 @@ public sealed class CalendarTasksLayerTests
     public async Task Reading_now_reads_whether_or_not_one_is_owed()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, November, Ct);
 
         await layer.ReadAsync(Today, November, Ct);
@@ -160,7 +162,7 @@ public sealed class CalendarTasksLayerTests
     public async Task With_no_tasks_to_read_the_layer_offers_no_tasks()
     {
         var port = new FakeTasks { Answer = CalendarTasksDto.Off };
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
 
         await layer.ReadIfOwedAsync(Today, November, Ct);
 
@@ -174,7 +176,7 @@ public sealed class CalendarTasksLayerTests
     public async Task A_read_that_fails_leaves_the_tasks_empty_and_still_available()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, November, Ct);
 
         port.Failure = new IOException("The tasks could not be read.");
@@ -188,7 +190,7 @@ public sealed class CalendarTasksLayerTests
     public async Task A_cancelled_read_is_not_swallowed()
     {
         var port = new FakeTasks { Failure = new OperationCanceledException() };
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => layer.ReadAsync(Today, November, Ct));
     }
@@ -202,7 +204,7 @@ public sealed class CalendarTasksLayerTests
         var novemberAnswer = new TaskCompletionSource<CalendarTasksDto>();
         var decemberAnswer = new TaskCompletionSource<CalendarTasksDto>();
         var port = new FakeTasks { Reading = window => window == November ? novemberAnswer.Task : decemberAnswer.Task };
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
 
         var first = layer.ReadIfOwedAsync(Today, November, Ct);
         var second = layer.ReadIfOwedAsync(Today, december, Ct);
@@ -221,7 +223,7 @@ public sealed class CalendarTasksLayerTests
     public async Task A_cancelled_read_leaves_its_window_owed()
     {
         var port = new FakeTasks { Failure = new OperationCanceledException() };
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => layer.ReadIfOwedAsync(Today, November, Ct));
 
         port.Failure = null;
@@ -232,10 +234,10 @@ public sealed class CalendarTasksLayerTests
     }
 
     [Fact]
-    public async Task A_due_date_write_goes_through_the_port_and_answers_its_refusal()
+    public async Task A_due_date_write_is_sent_as_MoveTaskDue_and_answers_its_refusal()
     {
         var port = new FakeTasks { Refusal = "That task no longer exists." };
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         var id = Guid.NewGuid();
 
         var refusal = await layer.SetDueDateAsync(id, Today, Ct);
@@ -245,10 +247,10 @@ public sealed class CalendarTasksLayerTests
     }
 
     [Fact]
-    public async Task An_hours_write_goes_through_the_port_and_answers_its_refusal()
+    public async Task An_hours_write_is_sent_as_SetDayHours_and_answers_its_refusal()
     {
         var port = new FakeTasks();
-        using var layer = new CalendarTasksLayer(port);
+        using var layer = Layer(port);
         var id = Guid.NewGuid();
 
         Assert.Null(await layer.SetPlannedHoursAsync(id, Today, 3m, Ct));
@@ -262,7 +264,7 @@ public sealed class CalendarTasksLayerTests
     public void Disposing_stops_listening()
     {
         var port = new FakeTasks();
-        var layer = new CalendarTasksLayer(port);
+        var layer = Layer(port);
 
         layer.Dispose();
 
@@ -277,7 +279,7 @@ public sealed class CalendarTasksLayerTests
         services.AddCalendarModule();
         Assert.Equal(once, services.Count);
 
-        services.AddSingleton<ICalendarTasks, FakeTasks>();
+        services.AddSingleton<ICalendarTaskReads, FakeTasks>();
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         using var first = provider.CreateScope();
         using var second = provider.CreateScope();
@@ -299,7 +301,11 @@ public sealed class CalendarTasksLayerTests
         Assert.False(scope.ServiceProvider.GetRequiredService<ICalendarTasksLayer>().Offered);
     }
 
-    private sealed class FakeTasks : ICalendarTasks
+    /// <summary>The layer over <paramref name="port"/>, reading through the module's own query
+    /// handler and writing through the fake's own command handlers.</summary>
+    private static CalendarTasksLayer Layer(FakeTasks port) => new(port, new GetCalendarTasks.Handler(port), port, port);
+
+    private sealed class FakeTasks : ICalendarTaskReads, ICalendarTaskChanges, ICommandHandler<MoveTaskDue.Command, Result>, ICommandHandler<SetDayHours.Command, Result>
     {
         public event Action? Changed;
 
@@ -332,16 +338,20 @@ public sealed class CalendarTasksLayerTests
             return Reading is { } reading ? reading(window) : Task.FromResult(Answer);
         }
 
-        public Task<string?> SetDueDateAsync(Guid taskId, DateOnly dueOn, CancellationToken cancellationToken = default)
+        public Task<Result> Handle(MoveTaskDue.Command command, CancellationToken cancellationToken = default)
         {
-            Writes.Add($"due {taskId} {dueOn}");
-            return Task.FromResult(Refusal);
+            Writes.Add($"due {command.TaskId} {command.DueOn}");
+            return Answered();
         }
 
-        public Task<string?> SetPlannedHoursAsync(Guid taskId, DateOnly on, decimal? hours, CancellationToken cancellationToken = default)
+        public Task<Result> Handle(SetDayHours.Command command, CancellationToken cancellationToken = default)
         {
-            Writes.Add($"hours {taskId} {on} {(hours is { } figure ? figure.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")}");
-            return Task.FromResult(Refusal);
+            Writes.Add($"hours {command.TaskId} {command.On} {(command.Hours is { } figure ? figure.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")}");
+            return Answered();
         }
+
+        private Task<Result> Answered() => Task.FromResult(Refusal is { } refusal
+            ? Result.Failure(Error.Conflict("calendar.test.refused", refusal))
+            : Result.Success());
     }
 }

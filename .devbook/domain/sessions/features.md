@@ -129,7 +129,7 @@ recorded shows nothing rather than a zero.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/requirements.md#sessions-from-another-machine, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/sessions/requirements.md#sessions-from-another-machine, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 [With sync on](requirements.md#requirement-no-session-from-another-machine-shows-while-sync-is-off),
@@ -211,7 +211,7 @@ Research, Hold, Plan run, Entry, Scheduled, Other.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#environment, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/sessions/domain.md#environment, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 A section per machine that has reported, with its own count: a session sits under the
@@ -387,7 +387,7 @@ run, and an unreadable dashboard folder is named beside the unreadable agents.
 ```meta
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions]
-related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/sessions/requirements.md#record-a-run-as-it-happens]
+related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/requirements.md#record-a-run-as-it-happens]
 ```
 
 Let a session report its delivery run to this product while it runs, so the pane shows
@@ -427,7 +427,7 @@ latest sweep verdict.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/sessions/requirements.md#scenario-evidence-from-a-verify-stage, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/repositories/features.md#repository-devbook-folder-settings]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SurfaceToolsTests.Update_stage_passes_the_verify_evidence_through_per_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_verify_stage_keeps_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_scenario_evidence_is_read_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_verify_stage_shows_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_run_with_no_evidence_draws_no_evidence_list, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_scenarios_are_read_with_their_screenshots, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_links_are_read_as_recorded, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_scenarios_list_their_screenshots_in_its_panel, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_links_are_drawn_in_its_panel, e2e:dotnet:Backlog.EndToEndTests.ScenarioEvidenceTests.A_verify_stage_shows_its_scenario_evidence_and_screenshots]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SurfaceToolsTests.Update_stage_passes_the_verify_evidence_through_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_verify_stage_keeps_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_s_scenario_evidence_is_read_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_verify_stage_shows_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_run_with_no_evidence_draws_no_evidence_list, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_s_scenarios_are_read_with_their_screenshots, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_s_links_are_read_as_recorded, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_scenarios_list_their_screenshots_in_its_panel, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_links_are_drawn_in_its_panel, e2e:dotnet:Backlog.EndToEndTests.ScenarioEvidenceTests.A_verify_stage_shows_its_scenario_evidence_and_screenshots]
 ```
 
 A verify stage can report which scenario parts it ran, the scenarios it exercised with
@@ -451,8 +451,8 @@ run lacks them ([requirements](requirements.md#what-a-run-cost-reported-by-the-s
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/sessions/context.md]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.The_default_window_is_the_last_seven_days_by_start, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.A_run_carries_its_totals_and_its_uncached_figure, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.Models_are_read_from_the_requests_claude_code_reported_while_the_run_was_open, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.A_request_belongs_to_one_run_and_an_abandoned_run_ends_where_the_next_began, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.Runs_are_placed_in_a_repository_by_what_named_one]
+related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.The_default_window_is_the_last_seven_days_by_start, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.A_run_carries_its_totals_and_its_uncached_figure, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.Models_are_read_from_the_requests_claude_code_reported_while_the_run_was_open, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.A_request_belongs_to_one_run_and_an_abandoned_run_ends_where_the_next_began, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.Runs_are_placed_in_a_repository_by_what_named_one]
 ```
 
 A report about many runs, such as the weekly cost analysis, reads every run on this
@@ -575,7 +575,7 @@ any scenario evidence.
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran]
 related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/insights/features.md#what-the-sessions-cost-and-shipped]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests]
 ```
 
 A run and each of its stages show what they cost in money, and whether that was usual. A
@@ -591,8 +591,8 @@ zero.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md, .devbook/domain/sessions/context.md]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests]
+related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
+tests: [unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests]
 ```
 
 ```mermaid
@@ -614,7 +614,7 @@ a session's reporting on.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.session-log.md#model-price-table, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/domain/sessions/requirements.md#a-price-table-for-runs-without-telemetry]
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests]
 ```
 
 For runs that sent no telemetry, the person can enter a price per model under **Model
@@ -627,7 +627,7 @@ estimate is marked as one, so a reader comparing runs can tell it from a reporte
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/features.md#delivery-economics, .devbook/domain/sessions/domain.md#cost-baseline]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_run_reads_its_cost_against_the_usual_run_of_its_flow, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_runs_insight_line_opens_delivery_economics_on_its_flow]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_run_reads_its_cost_against_the_usual_run_of_its_flow, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_runs_insight_line_opens_delivery_economics_on_its_flow]
 ```
 
 Each stage row shows its cost, its share of the run and its ratio to its
@@ -641,7 +641,7 @@ on that flow.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/domain.md#weekly-usage, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/domain/sessions/requirements.md#share-of-the-week-and-the-weekly-limit]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.The_panel_and_the_run_show_their_share_of_the_week, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.After_a_weekly_refusal_the_share_carries_an_estimate_of_the_limit]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.The_panel_and_the_run_show_their_share_of_the_week, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.After_a_weekly_refusal_the_share_carries_an_estimate_of_the_limit]
 ```
 
 **Where the week ends**
@@ -665,7 +665,7 @@ size; it learns it only from a refusal ([Weekly Usage](domain.md#weekly-usage)).
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#the-cost-of-a-run-and-its-stages]
 related: [.devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran, .devbook/domain/sessions/domain.session-log.md#delivery-run, .devbook/design/effort-and-mode-chips.md#effort-chips, .devbook/design/effort-and-mode-chips.md#mode-chips, .devbook/domain/sessions/domain.md#delivery-economics]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryEconomicsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsPageTests]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsPageTests]
 ```
 
 A page under Sessions compares how the flows' configurations perform, so a person can
@@ -831,7 +831,7 @@ A broken path is a fact worth surfacing, separate from the session's own
 
 ```meta
 type: feature
-related: [.devbook/domain/work/features.goals.md#the-goals-view, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/sessions/features.md#open-on-the-session-a-task-names, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+related: [.devbook/domain/work/features.goals.md#the-goals-view, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/sessions/features.md#open-on-the-session-a-task-names, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_leads_the_view_switch, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_stored_in_progress_view_reopens_on_goals]
 ```
 
@@ -848,7 +848,7 @@ linked pull request.
 
 ```meta
 type: sub-feature
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.Unlink_in_the_side_panel_takes_a_pull_request_off_its_entry, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.UnlinkTaskFromIssueTests.Unlinking_removes_only_the_named_link, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.UnlinkTaskFromIssueTests.Unlinking_ignores_case_and_keeps_the_entry_repositories]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.Unlink_in_the_side_panel_takes_a_pull_request_off_its_entry, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.UnlinkTaskFromIssueTests.Unlinking_removes_only_the_named_link, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.UnlinkTaskFromIssueTests.Unlinking_ignores_case_and_keeps_the_entry_repositories]
 ```
 
 Every linked session and pull request in a task's side panel has an Unlink beside it,
@@ -860,7 +860,7 @@ or open is then offered again by "Link a session or pull request…".
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/context.md]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_linked_pull_request_the_open_read_did_not_list_is_read_by_number_with_its_state_merge_date_and_author, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_merged_linked_pull_request_is_read_once_and_a_closed_or_open_one_again_on_the_next_read, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_linked_number_github_cannot_find_is_not_asked_about_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_read_still_fresh_and_the_side_panels_sessions_read_ask_github_for_nothing_by_number, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.The_open_read_lands_without_waiting_for_the_read_by_number, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.The_projection_carries_the_read_state_and_author_and_the_card_draws_what_it_drew, unit:dotnet:Backlog.Modules.Repositories.Adapters.UnitTests.GitHubPullRequestStatusesTests.A_merged_pull_request_maps_with_who_merged_it, unit:dotnet:Backlog.Modules.Repositories.Adapters.UnitTests.GitHubPullRequestSourceTests.A_read_by_number_asks_github_about_at_most_twenty_five_numbers_a_query, unit:dotnet:Backlog.Modules.Repositories.UnitTests.SettledFactTests.A_merged_pull_request_reads_merged_after_a_restart_with_github_out_of_reach]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_linked_pull_request_the_open_read_did_not_list_is_read_by_number_with_its_state_merge_date_and_author, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_merged_linked_pull_request_is_read_once_and_a_closed_or_open_one_again_on_the_next_read, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_linked_number_github_cannot_find_is_not_asked_about_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_read_still_fresh_and_the_side_panels_sessions_read_ask_github_for_nothing_by_number, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.The_open_read_lands_without_waiting_for_the_read_by_number, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.The_projection_carries_the_read_state_and_author_and_the_card_draws_what_it_drew, unit:dotnet:Backlog.Modules.Repositories.UnitTests.GitHubPullRequestStatusesTests.A_merged_pull_request_maps_with_who_merged_it, unit:dotnet:Backlog.Modules.Repositories.UnitTests.GitHubPullRequestSourceTests.A_read_by_number_asks_github_about_at_most_twenty_five_numbers_a_query, unit:dotnet:Backlog.Modules.Repositories.UnitTests.SettledFactTests.A_merged_pull_request_reads_merged_after_a_restart_with_github_out_of_reach]
 ```
 
 ```mermaid
@@ -883,7 +883,7 @@ cards. No card shows these facts yet.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/requirements.md#from-a-tasks-side-panel, .devbook/domain/sessions/context.md, .devbook/domain/work/domain.md#delivered]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.The_side_panel_section_links_a_session_or_pull_request_to_its_entry, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.Linking_what_the_entry_already_holds_writes_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.A_feature_that_is_off_draws_no_column_in_the_side_panel, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_tasks_side_panel_carries_its_sessions_and_pull_requests, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_pull_request_typed_by_number_is_linked_whatever_its_state, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_merged_pull_request_linked_by_its_link_is_kept_by_the_reader, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_pull_request_in_a_repository_not_registered_is_refused_under_the_field, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_number_GitHub_does_not_know_is_refused_and_nothing_is_recorded, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_bare_number_on_a_task_with_no_registered_repository_asks_for_the_link, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_bare_number_on_a_task_with_two_repositories_asks_for_the_link, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_listed_pull_request_that_merged_before_it_was_chosen_is_still_linked, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_merged_or_closed_pull_request_opened_from_a_task_is_listed_and_scrolled_to]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.The_side_panel_section_links_a_session_or_pull_request_to_its_entry, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.Linking_what_the_entry_already_holds_writes_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkedWorkSectionTests.A_feature_that_is_off_draws_no_column_in_the_side_panel, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_tasks_side_panel_carries_its_sessions_and_pull_requests, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_pull_request_typed_by_number_is_linked_whatever_its_state, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_merged_pull_request_linked_by_its_link_is_kept_by_the_reader, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_pull_request_in_a_repository_not_registered_is_refused_under_the_field, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_number_GitHub_does_not_know_is_refused_and_nothing_is_recorded, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_bare_number_on_a_task_with_no_registered_repository_asks_for_the_link, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_bare_number_on_a_task_with_two_repositories_asks_for_the_link, unit:dotnet:Backlog.Desktop.UI.UnitTests.LinkPullRequestByReferenceTests.A_listed_pull_request_that_merged_before_it_was_chosen_is_still_linked, unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_merged_or_closed_pull_request_opened_from_a_task_is_listed_and_scrolled_to]
 ```
 
 A task's side panel lists the sessions and pull requests linked to it. **Link a session
@@ -896,7 +896,7 @@ task was linked still [delivers](../work/domain.md#delivered) it.
 ```meta
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#sessions-area
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.With_the_sessions_feature_off_there_is_no_segment_and_no_list, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_remembered_sessions_surface_falls_back_to_the_workspace_when_its_feature_is_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Opening_a_session_from_a_task_with_sessions_switched_off_says_so_and_stays, unit:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.The_delivery_surface_is_absent_while_its_feature_is_off, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.With_the_sessions_area_switched_off_the_hours_are_not_read, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.With_the_sessions_area_switched_off_the_hours_are_not_read]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.With_the_sessions_feature_off_there_is_no_segment_and_no_list, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_remembered_sessions_surface_falls_back_to_the_workspace_when_its_feature_is_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Opening_a_session_from_a_task_with_sessions_switched_off_says_so_and_stays, unit:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.The_delivery_surface_is_absent_while_its_feature_is_off, unit:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.With_the_sessions_area_switched_off_the_hours_are_not_read, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.With_the_sessions_area_switched_off_the_hours_are_not_read]
 ```
 
 Switched off, the area leaves no way in and nothing to find: not a disabled control,
@@ -910,7 +910,7 @@ The area has one switch, because "should this product show me sessions at all" i
 ```meta
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#session-requests
-related: [.devbook/domain/sessions/scenarios.md#start-a-session-on-an-entry, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#popover-button, .devbook/design/interaction-guidelines.md#drag-and-drop-reordering, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/features.task.md#plans-view, .devbook/domain/sessions/context.md]
+related: [.devbook/domain/sessions/scenarios.md#start-a-session-on-an-entry, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#popover-button, .devbook/design/interaction-guidelines.md#drag-and-drop-reordering, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/features.task.md#plans-view, .devbook/domain/sessions/context.md]
 ```
 
 Press the queue icon on a prompt entry, or on a plan, to have a coding session start in
@@ -930,7 +930,7 @@ in the person's order, and can be paused ([requirements](requirements.md#start-a
 
 ```meta
 type: feature
-related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md, .devbook/domain/sessions/domain.md#question-relay, .devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/features.md#answering-from-another-device]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#question-relay, .devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/features.md#answering-from-another-device]
 ```
 
 When a Claude session waits on the person and they are away from the keyboard, its
@@ -950,7 +950,7 @@ that opens in the session while the person is away is not built yet.
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#sessions-area
 depends-on: [.devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions]
-related: [.devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/domain/sessions/domain.md#schedule-register, .devbook/domain/sessions/requirements.md#schedules-and-their-runs, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/sessions/domain.md#scheduled-run-state]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#schedule-register, .devbook/domain/sessions/requirements.md#schedules-and-their-runs, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/sessions/domain.md#scheduled-run-state]
 ```
 
 A page in the Sessions takeover lists every schedule this machine runs, with the state
@@ -991,7 +991,7 @@ cadence, what holds it and its recent runs beside the table.
 ```meta
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#sessions-area
-related: [.devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/domain/sessions/domain.md#loop-register, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/domain.md#loop-state]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#loop-register, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/domain.md#loop-state]
 ```
 
 The Sessions list says whether each loop session is still doing its job. A loop session

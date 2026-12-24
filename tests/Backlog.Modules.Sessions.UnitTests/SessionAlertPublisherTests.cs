@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Tests;
 using Bunit;
@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The schedule and loop alerts of local ADR 0051 §5 as they reach the notification centre: each
+/// The schedule and loop alerts of local ADR 0094 §14 as they reach the notification centre: each
 /// cause publishes once however many sweeps see it, and closes once it clears — the run archived,
 /// a missed schedule's run started, the loop checked in again — while the others stay open.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class SessionAlertPublisherTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private SessionAlertPublisher Publisher() =>
-        new(_schedules, _loops, _sessions, () => _ledger, () => _ledger, () => _enabled, _requests, _questions, clock: _time, store: () => _ledger) { Zone = TimeZoneInfo.Utc };
+        new(_schedules, _loops, _sessions, () => _ledger.AsPublishing(), () => _ledger.AsScreen(), () => _enabled, _requests, _questions, clock: _time, store: () => _ledger.AsSnapshots()) { Zone = TimeZoneInfo.Utc };
 
     private Task ReportAsync(ScheduledRunEvent @event, string session, string? verdict = null, IReadOnlyList<string>? needsYou = null, string schedule = "weekly-update") =>
         _schedules.RecordAsync(
@@ -393,7 +393,7 @@ public sealed class SessionAlertPublisherTests
         Assert.Empty(_ledger.Views);
     }
 
-    // --- the session reading's window (local ADR 0051 §5) ----------------------------------
+    // --- the session reading's window (local ADR 0094 §14) ----------------------------------
 
     private Task FinishCleanAsync(string session, string schedule = "weekly-update") =>
         ReportAsync(ScheduledRunEvent.Finished, session, "review-ready", schedule: schedule);
@@ -682,7 +682,7 @@ public sealed class SessionAlertPublisherTests
     /// go of what settled more than a week ago, which the store still holds.
     /// </summary>
     // Differs from RecordingNotifications: is also the centre and replication, closing a subject's notifications.
-    private sealed class Ledger : INotifications, INotificationCentre, INotificationSnapshots
+    private sealed class Ledger : IPublishingDouble, IScreenDouble, ISnapshotsDouble
     {
         private readonly List<NotificationView> _views = [];
         private readonly HashSet<Guid> _unlisted = [];
@@ -694,9 +694,6 @@ public sealed class SessionAlertPublisherTests
 
         public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(_views.Where(view => view.Id == notificationId).Select(Snapshot).FirstOrDefault());
-
-        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Guid>>([.. _views.Where(view => !view.IsOpen && view.SettledAt >= settledSince).Select(view => view.Id)]);
 
         private static NotificationSnapshot Snapshot(NotificationView view) =>
             new(view.Id, view.OwnerInstanceId, view.Source, view.Subject, view.Kind, view.Severity, view.Title, view.Summary, view.BodyMarkdown,

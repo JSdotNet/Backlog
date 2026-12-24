@@ -4,7 +4,7 @@ using Backlog.Infrastructure.GitHub;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -173,7 +173,7 @@ public sealed class DevbookPaneAreaOverviewTests : IDisposable
         component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-document']")));
 
         // The architecture surface's left navigation is the list, and the pane's own
-        // menu stands down for this section (local ADR 0046). The panel used to carry
+        // menu stands down for this section (local ADR 0090 §1). The panel used to carry
         // a second list beside the chapter — the standalone page's left column — and
         // nothing behind it was unique.
         Assert.Empty(component.FindAll("[data-testid='arc42-chapter-option']"));

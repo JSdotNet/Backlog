@@ -1,7 +1,7 @@
 @namespace Backlog.Mobile.UI.Components.Notifications
 @using Backlog.Mobile.UI.Notifications
-@using Backlog.Modules.Notifications.Abstractions
-@using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications
+@using Backlog.Modules.Notifications.Contracts
+@using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications
 @using Backlog.UI.Components.Markdown
 @inject TimeProvider Clock
 @inject IServiceProvider Services
@@ -31,9 +31,16 @@
     from then on — waiting to send, waiting for the owner, rejected with the
     owner's reason (and the controls back, to answer or dismiss again), or the
     owner's verdict: answered or acknowledged on this phone, or elsewhere.
+
+    A stale notification (requirements.md#requirement-the-phone-marks-a-notification-its-owner-stopped-refreshing-as-stale)
+    wears a Stale tag and says it is no longer coming back from its owner. It draws
+    no answer controls and a Dismiss of its own, OnDismissHere, which hides it on
+    this phone and sends nothing. Compact leaves the body out, for the list of
+    stale cards past the pager's end.
 *@
 
 <article class="phone-notification" data-testid="notification-card" data-standing="@StandingSlug"
+         data-stale="@(Notification.IsStale ? "true" : null)"
          data-notification="@Notification.Id" aria-labelledby="@TitleId">
     @* One line: kind and severity as glyphs, where it came from, then its age. A glyph's
        word is its tooltip and, hidden, what a screen reader says, so the glyph never
@@ -42,6 +49,10 @@
         <span class="phone-notification__tags">
             <Badge BaseClass="phone-notification__tag" Kind="" Slug="@KindSlug" Title="@KindLabel" TestId="notification-kind">@Glyph(KindGlyph)<span class="sr-only">@KindLabel</span></Badge>
             <Badge BaseClass="phone-notification__tag" Kind="" Slug="@SeveritySlug" Title="@SeverityLabel" TestId="notification-severity">@Glyph(SeverityGlyph)<span class="sr-only">@SeverityLabel</span></Badge>
+            @if (Notification.IsStale)
+            {
+                <Badge BaseClass="phone-notification__flag" Kind="" Slug="stale" TestId="notification-stale">Stale</Badge>
+            }
         </span>
         @if (Item.Origin is { } origin)
         {
@@ -80,7 +91,7 @@
         <p class="phone-notification__summary" data-testid="notification-summary">@Item.Summary</p>
     }
 
-    @if (!string.IsNullOrWhiteSpace(Item.BodyMarkdown))
+    @if (!Compact && !string.IsNullOrWhiteSpace(Item.BodyMarkdown))
     {
         <div class="phone-notification__body" data-testid="notification-body">
             <MarkdownView Blocks="@MarkdownPreview.ParseDocument(Item.BodyMarkdown)" Source="@Item.BodyMarkdown" HostInlineTarget="@Screenshots" />
@@ -90,6 +101,11 @@
     @if (Notification.Standing == NotificationStanding.Rejected && !string.IsNullOrWhiteSpace(Notification.Verdict))
     {
         <Alert Message="@RejectedText" Inline="true" TestId="notification-rejected" />
+    }
+
+    @if (Notification.IsStale)
+    {
+        <Alert Message="@StaleText" Role="status" BaseClass="phone-notification__standing" CssClass="phone-notification__standing--stale" TestId="notification-stale-note" />
     }
 
     <NotificationAnswerControls Notification="@Notification" Busy="@Busy" OnReply="@OnReply" />
@@ -107,6 +123,18 @@
             </div>
         </div>
     }
+    else if (Notification.CanDismissHere)
+    {
+        <div class="phone-notification__answer" data-testid="notification-dismiss-here-bar">
+            <div class="phone-notification__choices phone-notification__choices--stack">
+                <AppButton Variant="ButtonVariant.Secondary"
+                           Busy="@Busy"
+                           BusyLabel="Dismissing"
+                           TestId="notification-dismiss-here"
+                           OnClick="() => OnDismissHere.InvokeAsync()">Dismiss</AppButton>
+            </div>
+        </div>
+    }
 
     <Alert Message="@StandingText" Role="status" BaseClass="phone-notification__standing" TestId="notification-standing" />
 
@@ -121,7 +149,7 @@
     }
 
     <p class="phone-notification__owner" data-testid="notification-owner">
-        @if (Notification.Presence != OwnerPresence.Unknown)
+        @if (Notification.Presence != OwnerPresence.Unknown && !Notification.IsStale)
         {
             <StatusDot Tone="@(Notification.Presence == OwnerPresence.Online ? FlowStepTone.Done : FlowStepTone.Pending)"
                        CssClass="phone-notification__presence" TestId="notification-presence" />
@@ -153,6 +181,14 @@
     /// <summary>Dismiss pressed on an open alert, for the host to queue its acknowledgement.</summary>
     [Parameter]
     public EventCallback OnDismiss { get; set; }
+
+    /// <summary>Dismiss pressed on a stale notification, for the host to hide it on this phone.</summary>
+    [Parameter]
+    public EventCallback OnDismissHere { get; set; }
+
+    /// <summary>True to leave the body out: the card in a list rather than on its own screen.</summary>
+    [Parameter]
+    public bool Compact { get; set; }
 
     /// <summary>A parked reply's outbox entry, to try again.</summary>
     [Parameter]
@@ -257,8 +293,11 @@
 
     private string OwnerName => string.IsNullOrWhiteSpace(Notification.OwnerName) ? "a desktop" : Notification.OwnerName!;
 
+    private string StaleText => $"No longer coming back from {OwnerName}: it has not pushed this since {Local(Notification.StampedAt)}.";
+
     private string OwnerLine => Notification.Presence switch
     {
+        _ when Notification.IsStale => $"Owned by {OwnerName} · stale",
         OwnerPresence.Online => $"Owned by {OwnerName} · online",
         OwnerPresence.Offline when Notification.OwnerSeenAt is { } seen =>
             $"Owned by {OwnerName} · offline since {Local(seen)}, delivers on wake",

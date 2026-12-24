@@ -1,13 +1,13 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The keep-up projection: every item the import sized by its effort, whose work is not
 /// finished, is laid out again from today — part by part, from the effort still open, after
 /// whatever it waits on as that now stands — and its window becomes the parts' envelope (ADR
-/// 0013, ruling 5 as amended on 2026-09-27 and 2026-10-07). Everything else is handed back
+/// 0096 §7 as amended on 2026-09-27 and 2026-10-07). Everything else is handed back
 /// as stored, and still holds back what waits on it. Every date below is on the default
 /// working week, Monday to Friday.
 /// </summary>

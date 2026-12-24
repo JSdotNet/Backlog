@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.Notes;
 
@@ -24,7 +24,7 @@ public static class NoteFold
     public const string MeetingKind = "meeting";
 
     /// <summary>The kind a journal's note document names beside its type: one day's
-    /// <c>- HH:MM</c> lines (local ADR 0076 §7). A literal duplicated from the desktop's
+    /// <c>- HH:MM</c> lines (local ADR 0092 §15). A literal duplicated from the desktop's
     /// <c>InboxEnumMap.JournalKind</c>, for the reason <see cref="NoteType"/> is one.</summary>
     public const string JournalKind = "journal";
 

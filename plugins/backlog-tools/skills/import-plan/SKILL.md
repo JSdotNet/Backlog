@@ -42,5 +42,5 @@ The run waits for the user only at the interview's rounds (`resources/interview.
 7. Show the full plan text inline, ready to paste; write it to a file only at a path the user named.
 8. Report the view's link (or fallback path), any file path, the entry count, the repositories and the dependency chain.
    - Each interview answer and the prompts it went into, the tasks or tests that became prompts, every step kept manual with its reason, and which sizing answered (`estimate`, or the fallback and its anchor step).
-   - For a Brain note source, say Import never writes into the note: the Roadmap Tag reaches its `roadmap` list only when the person writes it there (local ADR 0052).
+   - For a Brain note source, say Import never writes into the note: the Roadmap Tag reaches its `roadmap` list only when the person writes it there (local ADR 0092 §11).
    - Then stop: do not open the Backlog app, run a prompt, or create a pull request.

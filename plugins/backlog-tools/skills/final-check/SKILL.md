@@ -16,7 +16,7 @@ and merges only inside step 7's gate run, and never transitions an entry or tick
 ## Workflow
 
 1. **Plan.** The `+tag` from the request, else the plan this session wrote, else ask.
-   - `get_plan_items` on the `backlog` MCP server, else the plan text in this session.
+   - `get_plan_items` (`includeBody: true`) on the `backlog` MCP server, else the plan text in this session.
    - Per step: type, status, pull request (`gh pr list --head <entry-branch> --state all --json number,state,baseRefName,mergedAt,url`,
      the name resolved per `repository-conventions.md`).
    - Per merged pull request: its merge commit (`gh pr view <n> --json mergeCommit`) and the files it changed,

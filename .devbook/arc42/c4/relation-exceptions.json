@@ -3,27 +3,27 @@
     {
       "source": "backlog.desktop.sync",
       "destination": "backlog.desktop.inbox",
-      "reason": "Inverted in code: Sync hands documents over through a port it owns, which Inbox implements, so Inbox references Sync (ADR 0078)."
+      "reason": "Inverted in code: Sync hands documents over through a port it owns, which Inbox implements, so Inbox references Sync (ADR 0085 §11)."
     },
     {
       "source": "backlog.desktop.sync",
       "destination": "backlog.desktop.notifications",
-      "reason": "Inverted in code: Sync hands notifications over and asks its pairing question through contracts that Notifications implements, so Notifications references Sync (ADR 0078)."
+      "reason": "Inverted in code: Sync hands notifications over and asks its pairing question through contracts that Notifications implements, so Notifications references Sync (ADR 0085 §11)."
     },
     {
       "source": "backlog.desktop.sync",
       "destination": "backlog.desktop.events",
-      "reason": "Inverted in code: Sync replicates knowledge events through a port Events implements, so Events references Sync (ADR 0078)."
+      "reason": "Inverted in code: Sync replicates knowledge events through a port Events implements, so Events references Sync (ADR 0085 §11)."
     },
     {
       "source": "backlog.desktop.sync",
       "destination": "backlog.desktop.work",
-      "reason": "Inverted in code: Sync replicates tasks through a port Work implements, so Work references Sync (ADR 0078)."
+      "reason": "Inverted in code: Sync replicates tasks through a port Work implements, so Work references Sync (ADR 0085 §11)."
     },
     {
       "source": "backlog.desktop.sync",
       "destination": "backlog.desktop.devbook",
-      "reason": "Inverted in code: Sync replicates annotations through a port Devbook implements, so Devbook references Sync (ADR 0078)."
+      "reason": "Inverted in code: Sync replicates annotations through a port Devbook implements, so Devbook references Sync (ADR 0085 §11)."
     }
   ]
 }

@@ -2,7 +2,7 @@ namespace Backlog.Modules.Devbook.UnitTests;
 
 /// <summary>
 /// When a remark raises an alert and when the alerts about it end, read as Devbook's own
-/// rule (local ADR 0074 §3). The decorator that carries it to Notifications is
+/// rule (local ADR 0085 §10). The decorator that carries it to Notifications is
 /// <c>RemarkNotificationStoreTests</c>' in the adapters' suite.
 /// </summary>
 public sealed class RemarkAlertRulesTests

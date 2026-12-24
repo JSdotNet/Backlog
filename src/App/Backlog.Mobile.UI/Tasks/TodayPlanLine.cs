@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Goals;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
-using MyDayRule = Backlog.Modules.Work.Abstractions.Tasks.MyDay;
+using MyDayRule = Backlog.Modules.Work.Contracts.Tasks.MyDay;
 
 namespace Backlog.Mobile.UI.Tasks;
 
@@ -32,7 +32,7 @@ public enum TodayPlanState
 /// entries are done, and its run state, without its entries. Pure; a plan is on My Day by
 /// <see cref="MyDayRule.Includes"/>, finished on the day its last entry was ticked.
 /// </summary>
-/// <remarks>Decision: local ADR 0072 §8</remarks>
+/// <remarks>Decision: local ADR 0097 §15</remarks>
 /// <param name="Name">The plan's name: its tag without the <c>+</c>.</param>
 /// <param name="Done">Its entries ticked off.</param>
 /// <param name="Total">All its entries, open and ticked.</param>

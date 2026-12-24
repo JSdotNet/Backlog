@@ -1,5 +1,5 @@
-using Backlog.Modules.Repositories.Abstractions.Environments;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Environments;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.UnitTests;
 
 /// <summary>
 /// A repository's named environments and the no-repository group's
-/// (<c>domain/repositories</c>, local ADR 0073 §3), against the invariants the registry
+/// (<c>domain/repositories</c>, local ADR 0085 §1), against the invariants the registry
 /// keeps for them: one home, a name and one launch link for life, and arranging that
 /// leaves the link alone.
 /// </summary>

@@ -130,7 +130,7 @@ test('a generator directory missing the outline module is not a generator', asyn
 
 test('the devbook-layout database carries the repository\'s real paths and the convention order', async () => {
     const root = await writeTree(FIXTURE, { withGenerator: true });
-    // Local ADR 0015: the database lives outside the repository, wherever the
+    // Local ADR 0089 §6: the database lives outside the repository, wherever the
     // caller says, and the build writes nothing into the tree it read.
     const outside = await mkdtemp(join(tmpdir(), 'devbook-out-'));
     const target = join(outside, 'devbook.db');

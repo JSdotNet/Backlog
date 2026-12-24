@@ -1,10 +1,12 @@
+using Backlog.Desktop.Composition;
+using Backlog.SharedKernel.Storage;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 
 using Bunit;
@@ -12,9 +14,11 @@ using Bunit;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -61,8 +65,8 @@ public sealed class SettingsBackupTests
 
         var page = settings.Component.Find("section[aria-label='Storage settings']");
 
-        Assert.Null(page.QuerySelector("[data-testid='github-settings']"));
-        Assert.Null(page.QuerySelector("[data-testid='github-accounts-settings']"));
+        Assert.Null(page.QuerySelector("[data-testid='repositories-card']"));
+        Assert.Null(page.QuerySelector("[data-testid='github-accounts-card']"));
         Assert.DoesNotContain("Signed in with the GitHub CLI", page.TextContent, StringComparison.Ordinal);
     }
 
@@ -322,7 +326,7 @@ public sealed class SettingsBackupTests
     }
 
     /// <summary>The Change history card: how long the journal is kept, 90 days
-    /// until somebody picks 30 or 365 (local ADR 0071 §6).</summary>
+    /// until somebody picks 30 or 365 (local ADR 0086 §11).</summary>
     [Fact]
     public void The_change_history_card_offers_30_90_and_365_days_with_90_chosen()
     {
@@ -378,7 +382,7 @@ public sealed class SettingsBackupTests
     /// <summary>The Backup card warns once the last backup's base64 upload is past
     /// 80 MiB of GitHub's 100 MiB file limit. A 60 MiB copy encodes to exactly
     /// 80 MiB and says nothing; one byte more warns. It reads the copy, which leaves
-    /// the change journal out (local ADR 0071 §6), so it no longer offers clearing
+    /// the change journal out (local ADR 0086 §11), so it no longer offers clearing
     /// the history as the way to shrink it.</summary>
     [Theory]
     [InlineData(60L * 1024 * 1024, false)]
@@ -464,6 +468,7 @@ public sealed class SettingsBackupTests
         var gitHub = new RecordingGitHub();
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         // The change history's confirmation is a modal, which moves focus through JS.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(store);
@@ -471,7 +476,7 @@ public sealed class SettingsBackupTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));

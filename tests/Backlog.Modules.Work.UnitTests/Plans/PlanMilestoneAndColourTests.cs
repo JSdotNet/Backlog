@@ -1,7 +1,7 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// Editing a date, and reading the band colours a plan written before the choice moved

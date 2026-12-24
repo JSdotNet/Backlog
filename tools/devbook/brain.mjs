@@ -3,15 +3,15 @@
 //   node tools/devbook/build-database.mjs --brain --root <brain folder> --out <file>
 //
 // The Brain is one devbook-shaped folder per user, outside every repository
-// (local ADR 0026). It keeps the devbook's `meta` blocks and `annotation` fences
+// (local ADR 0092 §1). It keeps the devbook's `meta` blocks and `annotation` fences
 // but not its folders: instead of arc42/domain/tech/design/ai it has areas, each
 // a top folder — the ones its own `CONVENTIONS.md` declares, or the PARA set when
 // it declares none, then every other top folder holding a note, minus the
-// folders its `Ignore` section lists (local ADR 0026 §2). A note adds three
+// folders its `Ignore` section lists (local ADR 0092 §2). A note adds three
 // fields — `para`, `repos` and `tasks` — its top block may name a fourth,
-// `review` (local ADR 0054 §6), kept as written, a file keeps its `life` (local
-// ADR 0076 §1) from its field or its folders, and it may link into a repository devbook
-// with `repo:<alias>/<devbook path>[#slug]` (local ADR 0027 §6), which no Brain
+// `review` (local ADR 0100 §6), kept as written, a file keeps its `life`
+// (.devbook/domain/brain/domain.md#life) from its field or its folders, and it may link into a repository devbook
+// with `repo:<alias>/<devbook path>[#slug]` (local ADR 0092 §10), which no Brain
 // database can resolve: those links are stored as edges whose target is no node.
 //
 // Nothing here parses a chapter. `loadBrainGenerator` wraps the generator this
@@ -41,7 +41,7 @@ const IGNORE_HEADING = 'ignore';
  *  and `archive/processed`, where filing moves an original once its copy exists. */
 export const DEFAULT_IGNORED = Object.freeze(['_templates', 'archive/processed']);
 
-/** The heading the lens folders are listed under (local ADR 0076 §2). */
+/** The heading the lens folders are listed under (.devbook/domain/brain/domain.md#lens-folder). */
 const LENS_HEADING = 'lens';
 
 /** The PARA set, in reading order: the areas of a Brain that declares none. */
@@ -59,8 +59,8 @@ export const BRAIN_ATTRIBUTES = ['para', 'repos', 'tasks', 'review', 'life'];
 
 /** The lists a note may write as a YAML block list — the field with no value,
  *  then one `- item` line per value — as well as `[a, b]`. The devbook parse
- *  skips `- item` lines; the link writer keeps a block list one (local ADR 0052
- *  §1), so the Brain reads these back itself. `BlockListFields` on
+ *  skips `- item` lines; the link writer keeps a block list one (local ADR 0092
+ *  §11), so the Brain reads these back itself. `BlockListFields` on
  *  `BrainCorpusProfile.cs` is the C# twin. */
 export const BLOCK_LIST_FIELDS = Object.freeze(['repos', 'tasks', 'roadmap']);
 
@@ -257,8 +257,8 @@ export function ignoredOrDefault(markdown) {
 }
 
 /**
- * The lens folders `markdown` lists under its `Lens` heading (local ADR 0076
- * §2): table rows with a `Folder` column and a `Life` column reading `work` or
+ * The lens folders `markdown` lists under its `Lens` heading
+ * (.devbook/domain/brain/domain.md#lens-folder): table rows with a `Folder` column and a `Life` column reading `work` or
  * `personal`, in any case. A row with another life, or a folder that is not one
  * plain segment, is skipped; a folder listed twice counts once.
  * `BrainConventions.Lens` is its twin.
@@ -665,7 +665,7 @@ export async function loadBrainGenerator(brainRoot, base) {
  *  does not override it — a file always has one, a chapter only when it says.
  *  A file also keeps its top block's `review` as `String(value)` writes it:
  *  whether it is a date is the reader's question, so an unreadable one is stored
- *  and reported there as a warning, never refused here (local ADR 0054 §6). */
+ *  and reported there as a warning, never refused here (local ADR 0100 §6). */
 function applyBrainFields(node, meta, area, isFile, relPath = null, lens = []) {
     const para = meta?.para;
     if (para !== null && para !== undefined) node.para = String(para);
@@ -690,7 +690,7 @@ function applyBrainFields(node, meta, area, isFile, relPath = null, lens = []) {
     else delete node.life;
 }
 
-/** The two lives a note may have (local ADR 0076 §1). */
+/** The two lives a note may have (.devbook/domain/brain/domain.md#life). */
 const LIVES = ['work', 'personal'];
 
 /** A value as a life, trimmed and in any case, or null. */

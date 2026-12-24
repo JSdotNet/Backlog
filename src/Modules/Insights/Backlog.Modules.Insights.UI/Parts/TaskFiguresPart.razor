@@ -17,7 +17,8 @@
     are then not a number either.
 *@
 @inherits InsightsPartBase<TaskFiguresPart.Reading>
-@inject ITaskInsights Insights
+@inject IQueryHandler<GetTaskThroughput.Query, InsightResult<TaskThroughputInsight>> SendGetTaskThroughput
+@inject IQueryHandler<GetPlanOutlook.Query, InsightResult<PlanInsight>> SendGetPlanOutlook
 
 <PartFrame Title="Tasks and the plan"
            Note="@Note"
@@ -141,8 +142,8 @@
 
     protected override async Task<InsightResult<Reading>> FetchAsync(CancellationToken cancellationToken)
     {
-        var throughput = await Insights.GetThroughputAsync(Scope, cancellationToken);
-        var plan = await Insights.GetPlanAsync(Scope, cancellationToken);
+        var throughput = await SendGetTaskThroughput.Handle(new GetTaskThroughput.Query(Scope), cancellationToken);
+        var plan = await SendGetPlanOutlook.Handle(new GetPlanOutlook.Query(Scope), cancellationToken);
 
         if (!throughput.HasValue && !plan.HasValue)
         {
@@ -170,7 +171,5 @@
     protected override bool IsEmpty(Reading value) => false;
 
     // Nothing to drop: the tasks and the roadmap are read afresh on every call.
-    protected override void InvalidateSource()
-    {
-    }
+    protected override Task InvalidateSourceAsync() => Task.CompletedTask;
 }

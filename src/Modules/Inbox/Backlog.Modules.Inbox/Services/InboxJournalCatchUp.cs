@@ -1,6 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// The journal's catch-up on start (local ADR 0076 §7,
+/// The journal's catch-up on start (local ADR 0092 §15,
 /// <c>.devbook/domain/inbox/requirements.md#requirement-each-journal-line-reaches-the-days-file-once-as-the-phones</c>):
 /// every journal note of the last <see cref="Window"/> days and today is handed to
 /// <see cref="IInboxJournalSink"/> once, oldest day first, off the start-up path. A pull brings a note only when the

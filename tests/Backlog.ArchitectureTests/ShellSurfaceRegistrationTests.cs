@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// A module's shell surface is reached only through its registration (local ADR 0043
+/// A module's shell surface is reached only through its registration (local ADR 0098
 /// §1). Each module's <c>.UI</c> project registers a <c>ShellSurface</c> whose
 /// component is <c>typeof(...)</c> of one of its own components, and the shell renders
 /// it through <c>DynamicComponent</c> from the catalog. If
@@ -28,12 +28,12 @@ public partial class ShellSurfaceRegistrationTests
         var components = RegisteredSurfaceComponents().ToList();
 
         // The five views and the takeovers a module draws register one each; an empty
-        // list would pass for the wrong reason. The pull requests list is the shell's
-        // own, so it is not among them.
+        // list would pass for the wrong reason.
         foreach (var expected in new[]
         {
             "DevbookSurface", "TasksSurface", "BoardSurface", "CalendarSurface", "RoadmapSurface", "GoalsSurface",
-            "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "InsightsSurface", "NotificationsSurface", "ToolsSurface", "AtlasSurface",
+            "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "PullRequestsSurface", "InsightsSurface", "NotificationsSurface", "ToolsSurface", "AtlasSurface",
+            "DevbookDemoSurface",
         })
         {
             Assert.Contains(components, component => component.Name == expected);
@@ -59,6 +59,7 @@ public partial class ShellSurfaceRegistrationTests
 
     [Theory]
     [InlineData("AddDevbookSurface(")]
+    [InlineData("AddDevbookDemoSurface(")]
     [InlineData("AddTasksSurfaces(")]
     [InlineData("AddCalendarSurface(")]
     [InlineData("AddRoadmapSurface(")]

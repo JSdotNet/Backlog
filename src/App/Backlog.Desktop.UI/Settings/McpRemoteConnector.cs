@@ -1,11 +1,11 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 // The component's published namespace, not the folder's: see the note at the top
 // of Settings.razor for why the two must differ.
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What the MCP server page's Remote connector card says (local ADR 0058 §8): why it offers
+/// What the MCP server page's Remote connector card says (local ADR 0093 §19): why it offers
 /// nothing, where the secret stands, and the questions its destructive acts ask in place.
 /// Words only, so the card and its tests agree on them without rendering.
 /// </summary>

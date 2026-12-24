@@ -9,8 +9,8 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Sync](../sync/context.md), for remarks | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0011 | Carrying a [Remark](domain.md#remark) to the person's other desktops. |
-| [Sync](../sync/context.md), for subject states | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0044 | Carrying a [Subject State](domain.md#subject-state) to the person's other desktops. |
+| [Sync](../sync/context.md), for remarks | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0087 §8 | Carrying a [Remark](domain.md#remark) to the person's other desktops. |
+| [Sync](../sync/context.md), for subject states | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0089 §14 | Carrying a [Subject State](domain.md#subject-state) to the person's other desktops. |
 
 - **Sync, for remarks:** A remark travels on a task's terms: whole, and never
   moved backwards by a push.
@@ -24,8 +24,9 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Brain](../brain/context.md) | Customer/Supplier (Brain = customer), the devbook convention as Published Language | In-process reuse ([Devbook building block](context.md)) | The devbook convention (local ADR 0016); local ADR 0040 | Reading, indexing, rendering and searching a Brain note like a chapter. |
+| [Brain](../brain/context.md) | Customer/Supplier (Brain = customer), the devbook convention as Published Language | In-process reuse ([Devbook building block](context.md)) | The devbook convention (local ADR 0089 §2); local ADR 0092 §8 | Reading, indexing, rendering and searching a Brain note like a chapter. |
 | [Work](../work/domain.plan.md#plan) | Customer/Supplier (Work = customer) | Read-side gather | `.devbook/domain/devbook/domain.md#shared-value-objects` | Chapters resolvable by reference or tag, with their `effort` and `roadmap`. |
+| [Repositories](../repositories/dependencies.md) | Customer/Supplier (Repositories = customer) | Project references from `Backlog.Modules.Repositories.UI` ([ADR 0085 §5](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#5-a-modules-projects)); not built | `IDevbookFolderSource`, `DevbookSourceSelection` | A repository's devbook folder and the source the repository card picks. |
 
 - **Brain:** The Brain also relies on its three fields (`para`, `repos`, `tasks`)
   being carried to the note's node. A repo link into a repository chapter is read
@@ -56,8 +57,8 @@ What the block depends on:
 | --- | --- |
 | UI Components | Project reference; the C4 diagrams, zoom explorer and Code view are drawn there |
 | `Infrastructure.Copilot`, `Infrastructure.GitHub` | Project references from the module UI |
-| Work and Notifications abstractions | Project references from `Backlog.Modules.Devbook.Adapters` |
-| `Infrastructure.FileSystem`, `Infrastructure.Mcp` | Project references from `Backlog.Modules.Devbook.Adapters` |
+| Work, Notifications and Sync contracts | Project references from `Backlog.Modules.Devbook` |
+| `Infrastructure.FileSystem`, `Infrastructure.Mcp` | Project references from `Backlog.Modules.Devbook` |
 
 What depends on the block:
 
@@ -65,5 +66,5 @@ What depends on the block:
 | --- | --- |
 | Shell, `Backlog.Desktop.UI` | Offers the pane |
 | `Backlog.Desktop.Composition` | Registers the adapters in `AddDevbookAdapters` |
-| Brain, `Modules.Brain.Adapters` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts.Database` and reuse the panels through `Devbook.Contracts.UI` |
-| `Modules.Work.Adapters` | Reads the devbook database through `Devbook.Contracts.Database` |
+| Brain, `Modules.Brain` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts` and reuse the panels through `Devbook.UI` |
+| `Modules.Work` | Reads the devbook database through `Devbook.Contracts` |

@@ -327,7 +327,7 @@ public sealed class ToolsPaneRunStatesTests
         var pane = context.Render<ToolsPane>();
 
         var loading = pane.Find("[data-testid='tools-loading']");
-        Assert.Equal(6, loading.QuerySelectorAll("[data-testid='tools-loading-tabs'] .skeleton").Length);
+        Assert.Equal(8, loading.QuerySelectorAll("[data-testid='tools-loading-tabs'] .skeleton").Length);
         Assert.NotEmpty(loading.QuerySelectorAll(".tools-group .data-table__row"));
 
         reading.SetResult();

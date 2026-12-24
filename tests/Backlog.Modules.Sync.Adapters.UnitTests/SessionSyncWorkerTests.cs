@@ -1,9 +1,9 @@
 using System.Net;
 
-using Backlog.Modules.Sessions.Adapters.Sync;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
@@ -181,7 +181,7 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal(2, fixture.TokenRequests);
     }
 
-    /// <summary>Inherited ADR 0015: the one extra cycle is spent on a dropped
+    /// <summary>Inherited ADR 0013: the one extra cycle is spent on a dropped
     /// token, not on a service that refuses this device. A second refusal is
     /// shown rather than asked again.</summary>
     [Fact]

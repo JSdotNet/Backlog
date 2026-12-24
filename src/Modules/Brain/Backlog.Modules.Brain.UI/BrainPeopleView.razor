@@ -1,5 +1,6 @@
 @implements IDisposable
 @using global::Backlog.UI.Components.Badges
+@inject ICommandHandler<AddPerson.Command, BrainNoteWrite> SendAddPerson
 
 @*
     The People collection as a view of its own (.devbook/domain/brain/features.md#people,
@@ -379,7 +380,7 @@
         _addError = null;
         try
         {
-            var written = await People.AddAsync(new BrainPersonDraft(_newName, _newRole, _newOrganisation, _newLife), _disposed.Token);
+            var written = await SendAddPerson.Handle(new AddPerson.Command(new BrainPersonDraft(_newName, _newRole, _newOrganisation, _newLife)), _disposed.Token);
             if (!written.Written)
             {
                 _addError = written.Error;

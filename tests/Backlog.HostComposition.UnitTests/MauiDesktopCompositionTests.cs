@@ -1,37 +1,43 @@
 using System.Runtime.Versioning;
+using Backlog.Channel.Mcp;
 using Backlog.Aspire.ServiceDefaults;
 using Backlog.Desktop.Composition;
-using Backlog.Modules.Work.Plans;
-using Backlog.UI.Components.AppUpdate;
 using Backlog.Desktop.UI.Devbook;
+using Backlog.Desktop.Composition.Shell;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
-using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sessions.Adapters.GitHub;
-using Backlog.Modules.Work.Adapters.SpecManager;
-using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.DevPc.Contracts;
+using Backlog.Modules.DevPc.Cli;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Insights.Contracts.Services;
+using Backlog.Modules.Insights.FileSystem;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
+using Backlog.Modules.Work.Plans;
+using Backlog.Modules.Work.SpecManager;
+using Backlog.Modules.Work.Sync;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.Modules.Work.UI.Tasks;
+using Backlog.SharedKernel.Handlers;
+using Backlog.SharedKernel.Mcp;
+using Backlog.UI.Components.AppUpdate;
 using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -83,15 +89,15 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         Assert.NotNull(provider.GetRequiredService<TaskSyncSession>());
         Assert.NotNull(provider.GetRequiredService<TaskSyncWorker>());
-        Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker>());
+        Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Services.LinkedTaskSyncWorker>());
         Assert.Contains(
-            provider.GetServices<Backlog.Modules.Work.Abstractions.Tasks.Connectors.ITaskConnector>(),
-            connector => connector is Backlog.Modules.Work.Adapters.GitHub.GitHubConnector);
+            provider.GetServices<Backlog.Modules.Work.Contracts.Tasks.Connectors.ITaskConnector>(),
+            connector => connector is Backlog.Modules.Work.GitHub.GitHubConnector);
     }
 
     /// <summary>
     /// With scopes validated too, as a Debug build of the head now builds its provider,
-    /// the head is accepted: window state is scoped (local ADR 0043, §5), and nothing a
+    /// the head is accepted: window state is scoped (local ADR 0098 §7), and nothing a
     /// singleton is constructed from reaches it.
     /// <para>
     /// And every worker and service <c>MauiProgram</c> resolves from the root after
@@ -122,20 +128,21 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker),
             // The Factory map's read of .devbook/factory.json, over the clone and GitHub reads.
-            typeof(Backlog.Modules.Factory.Abstractions.IFactoryConfigurations),
+            typeof(Backlog.Modules.Factory.Contracts.IFactoryConfigurations),
             typeof(Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),
             typeof(BackupWorker),
-            typeof(Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker),
+            typeof(Backlog.Modules.Work.Tasks.Services.LinkedTaskSyncWorker),
             typeof(Backlog.Modules.Notifications.Services.NotificationsStartup),
             typeof(RepositoryAliasFollower),
-            typeof(Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher),
+            typeof(Backlog.Modules.Devbook.Storage.DevbookDatabaseRefresher),
             typeof(BrainFolderWatch),
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
-            typeof(Backlog.Modules.Notifications.Abstractions.INotificationCentre),
-            typeof(Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator),
-            typeof(IMcpEndpointSource)
+            typeof(Backlog.Modules.Notifications.Contracts.NotificationScreen),
+            typeof(Backlog.Modules.Sessions.Contracts.ISessionsSurfaceActivator),
+            typeof(IMcpEndpointSource),
+            typeof(IBacklogClaudeRegistrar)
         ];
 
         foreach (var service in rootResolved)
@@ -145,10 +152,49 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
+    /// Every port the shell's screens read and write their stores through resolves in the
+    /// head (local ADR 0085 §5), and the ones the kernel names are answered by the very store
+    /// the head registered, so a screen and the worker beside it see one file, not two.
+    /// </summary>
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Every_shell_store_port_resolves_to_the_store_the_head_registered()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var provider = BuildMauiShaped(validateScopes: true);
+
+        Assert.Same(provider.GetRequiredService<WorkspaceSettingsStore>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IWorkspaceStorage>());
+        Assert.Same(provider.GetRequiredService<WorkspaceSettingsStore>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IDesktopHostSettings>());
+        Assert.Same(provider.GetRequiredService<ShellNavigationStore>(), provider.GetRequiredService<Backlog.SharedKernel.IShellNavigation>());
+        Assert.Same(provider.GetRequiredService<BackupWorker>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IStorageBackup>());
+        Assert.Same(provider.GetRequiredService<ChangeHistoryWorker>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IChangeHistoryCleanup>());
+        Assert.Same(provider.GetRequiredService<AgentCheckpoints>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IAgentCheckpoints>());
+
+        Type[] modulePorts =
+        [
+            typeof(IClaudeAccounts),
+            typeof(Backlog.Modules.Events.Contracts.IEventMapKey),
+            typeof(Backlog.Modules.Brain.Contracts.IBrainFolderCard),
+            typeof(Backlog.Modules.Repositories.Contracts.Services.IPullRequestPins),
+            typeof(Backlog.Modules.Repositories.Contracts.Services.IPullRequestRepositories),
+            typeof(Backlog.Modules.Repositories.Contracts.Services.IIssueFiling),
+        ];
+
+        foreach (var port in modulePorts)
+        {
+            Assert.NotNull(provider.GetRequiredService(port));
+        }
+    }
+
+    /// <summary>
     /// The notification exchange the head composes holds the owner's paired devices and
     /// the head's audit log - the very instances the container hands everything else - so a
-    /// reply from a device that is not paired now is rejected and audited (local ADR 0058,
-    /// Phase 2). Both are optional to the exchange, which takes every reply without them,
+    /// reply from a device that is not paired now is rejected and audited (local ADR 0093 §16). Both are optional to the exchange, which takes every reply without them,
     /// so a registration that stopped passing them would turn the check off without a
     /// failing build: this is the test that fails instead.
     /// <para>
@@ -234,11 +280,30 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.True(captive.Count == 0, "A singleton reaches a window's state from the root:\n" + string.Join("\n", captive));
     }
 
+    /// <summary>Each listener handles both events a task raises (local ADR 0086 §6), so neither an
+    /// edit nor a status move misses a screen or the push. Resolved from the root provider, where a
+    /// Notifications command that filed a follow-up task hands its events on.</summary>
+    [Fact]
+    public void The_maui_head_hands_every_task_change_to_each_of_its_listeners()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var provider = BuildMauiShaped(validateScopes: true);
+        string[] listeners = ["AnnounceRoadmapWorkChange", "AnnounceTaskChange", "ForwardTaskChangeToSync", "SweepFinishedSessionRequests"];
+
+        Assert.Equal(listeners, provider.GetServices<IDomainEventHandler<TaskChanged>>().Select(handler => handler.GetType().Name).Order());
+        Assert.Equal(listeners, provider.GetServices<IDomainEventHandler<TaskStatusChanged>>().Select(handler => handler.GetType().Name).Order());
+    }
+
     /// <summary>
-    /// One set of window state per window (local ADR 0043, §5): each scope, as each
+    /// One set of window state per window (local ADR 0098 §7): each scope, as each
     /// window's BlazorWebView opens one, gets its own panes' state, and inside a window
     /// every pane, the footer and the toast tray ask for the same one. The data under
-    /// them is the process's: the task change signal is one object for every window.
+    /// them is the process's: the task change notice is one object for every window.
     /// </summary>
     [Fact]
     public void The_maui_head_holds_each_windows_state_in_its_scope()
@@ -258,14 +323,14 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.Same(tasks, first.ServiceProvider.GetRequiredService<ISaveStatusSource>());
         Assert.NotSame(tasks, second.ServiceProvider.GetRequiredService<TasksDesktopState>());
         // Which task a session or a pull request belongs to is Tasks' answer over that
-        // window's one state (local ADR 0042, V8): one lookup per window, as its rows are.
-        Assert.Same(tasks, first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookupCandidates>());
+        // window's one state (local ADR 0102, V8): one lookup per window, as its rows are.
+        Assert.Same(tasks, first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookupCandidates>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>(),
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookup>(),
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookup>());
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookup>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookup>());
         Assert.NotSame(
             first.ServiceProvider.GetRequiredService<InboxDesktopState>(),
             second.ServiceProvider.GetRequiredService<InboxDesktopState>());
@@ -282,38 +347,40 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             first.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>(),
             second.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<ITaskChangeSignal>(),
-            second.ServiceProvider.GetRequiredService<ITaskChangeSignal>());
+            first.ServiceProvider.GetRequiredService<ITaskChangeNotice>(),
+            second.ServiceProvider.GetRequiredService<ITaskChangeNotice>());
         // So is the delivery run change signal: the MCP listener raises it from the root,
         // and the Sessions pane in every window listens on the same one.
         Assert.Same(
-            provider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>(),
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>());
+            provider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>(),
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>());
-        // The Calendar's layers (local ADR 0055): the Plans port and its read policy are a
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>());
+        // The Calendar's layers (local ADR 0099): the Plans port and its read policy are a
         // window's, as the roadmap ports they read are; the working week is the process's.
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarPlanReads>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarPlanReads>());
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>());
         Assert.NotNull(first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
         Assert.IsType<ShellFactoryViewPreferences>(first.ServiceProvider.GetRequiredService<Backlog.Modules.Factory.UI.IFactoryViewPreferences>());
 
         Assert.IsType<DpapiDeviceCredentialStore>(provider.GetRequiredService<IDeviceCredentialStore>());
         Assert.IsType<CngDeviceKeyStore>(provider.GetRequiredService<IDeviceKeyStore>());
-        Assert.IsType<DevToolService>(provider.GetRequiredService<IDevToolService>());
+        // Backlog's pane reads the list through the head's tools service and never writes it: the
+        // list is changed in Dev PCs (local ADR 0103, Consequences).
+        Assert.IsType<Backlog.Modules.DevPc.ToolList.ListChangedInDevPcsToolService>(provider.GetRequiredService<IDevToolService>());
     }
 
     /// <summary>
     /// The key store reaches the two clients that use it, not only the container
-    /// (local ADR 0058 §2): the token provider the head resolves signs its fetch with
+    /// (local ADR 0093 §16): the token provider the head resolves signs its fetch with
     /// the key, and the pairing client it resolves sends the key's public half. Proved
     /// on the wire, through the head's own client pipelines with a recording handler at
     /// the bottom, so a registration that dropped the key would show as a request
@@ -347,16 +414,16 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         await provider.GetRequiredService<DevicePairingClient>().PairAsync("K7MN9PQR", "Workshop PC", cancellation);
 
-        var redeem = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Abstractions.SyncRoutes.RedeemPairingCode));
+        var redeem = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Contracts.SyncRoutes.RedeemPairingCode));
         Assert.Equal(keys.GetOrCreate().PublicKey, redeem.GetProperty("publicKey").GetString());
 
         await provider.GetRequiredService<IDeviceCredentialStore>().SaveAsync(
             new DeviceCredential(Guid.NewGuid(), Guid.NewGuid(), "Workshop PC", Credential: null), cancellation);
         await provider.GetRequiredService<SyncTokenProvider>().GetAccessTokenAsync(cancellation);
 
-        var token = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Abstractions.SyncRoutes.DeviceToken));
+        var token = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Contracts.SyncRoutes.DeviceToken));
         Assert.Equal(
-            Backlog.Modules.Sync.Abstractions.SyncAssertion.ClientAssertionType,
+            Backlog.Modules.Sync.Contracts.SyncAssertion.ClientAssertionType,
             token.GetProperty("clientAssertionType").GetString());
         Assert.False(string.IsNullOrEmpty(token.GetProperty("clientAssertion").GetString()));
     }
@@ -371,7 +438,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         public IEnumerable<System.Text.Json.JsonElement> Bodies(string route) =>
             _requests
-                .Where(request => request.Path == Backlog.Modules.Sync.Abstractions.SyncRoutes.Absolute(route) && request.Body.Length > 0)
+                .Where(request => request.Path == Backlog.Modules.Sync.Contracts.SyncRoutes.Absolute(route) && request.Body.Length > 0)
                 .Select(request => System.Text.Json.JsonElement.Parse(request.Body).Clone())
                 .ToList();
 
@@ -385,7 +452,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The sync merge the head composes reads a <c>sprint-series</c> document an older
-    /// desktop left on the replica and drops it (local ADR 0035): nothing is applied,
+    /// desktop left on the replica and drops it (local ADR 0097): nothing is applied,
     /// nothing is counted as unreadable, and it never lands as a draft task.
     /// </summary>
     [Fact]
@@ -400,18 +467,18 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         using var provider = BuildMauiShaped(validateScopes: false);
         var id = Guid.NewGuid();
         var document = $$"""{"version":1,"id":"{{id:D}}","name":"Platform","repositories":["backlog"]}""";
-        var change = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange(
+        var change = new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChange(
             id,
             new DateTimeOffset(2026, 10, 14, 9, 0, 0, TimeSpan.Zero),
             DeletedAt: null,
-            new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskPayload(
+            new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskPayload(
                 "Platform", document, "sprint-series", "draft", "medium", 0, null,
                 new DateTimeOffset(2026, 10, 14, 9, 0, 0, TimeSpan.Zero),
                 null, null, null, null, null, null, null, null, null, null, null,
                 [], [], [], [], [], []));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
-            [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
+            [new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, merged.Applied);
@@ -422,8 +489,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
-    /// The head keeps one My Day preferences store behind both ports (local ADR 0032,
-    /// §2), and the sync merge it composes hands a <c>my-day-preferences</c> document to
+    /// The head keeps one My Day preferences store behind both ports (local ADR 0088
+    /// §9), and the sync merge it composes hands a <c>my-day-preferences</c> document to
     /// it: the switch another desktop turned off reads off here, on the screen's port.
     /// </summary>
     [Fact]
@@ -442,11 +509,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         var stamp = new DateTimeOffset(2026, 10, 15, 8, 0, 0, TimeSpan.Zero);
         var change = MyDayReplicaDocuments.ToChange(
-            new Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.MyDayPreferencesCopyDto(
+            new Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.MyDayPreferencesCopyDto(
                 """{"updatedAt":"2026-10-15T08:00:00Z","clearsOvernight":false}""", stamp));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
-            [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
+            [new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, merged.Applied);
@@ -455,7 +522,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The head keeps one iteration settings store behind the screens' port and the
-    /// replication port (local ADR 0036, §3), so the length the Goals view sets is the
+    /// replication port (local ADR 0088 §10), so the length the Goals view sets is the
     /// document the sync sends — and it is seeded from the shell navigation file an
     /// earlier build kept the choice in (§5).
     /// </summary>
@@ -470,11 +537,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         using var provider = BuildMauiShaped(validateScopes: false);
         var store = provider.GetRequiredService<IterationSettingsStore>();
-        Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>());
-        Assert.Null(await ((Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication)store).ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettingsReplication>());
+        Assert.Null(await ((Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettingsReplication)store).ReadAsync(TestContext.Current.CancellationToken));
 
-        provider.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>()
-            .SetLength(Backlog.Modules.Work.Abstractions.Goals.IterationLength.TwoWeeks, new DateOnly(2026, 10, 21));
+        provider.GetRequiredService<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>()
+            .SetLength(Backlog.Modules.Work.Contracts.Goals.IterationLength.TwoWeeks, new DateOnly(2026, 10, 21));
 
         Assert.Equal(new IterationChoice("two-weeks", new DateOnly(2026, 10, 19)), store.Choice);
         Assert.Equal(_temp.Combine(IterationSettingsStore.FileName), store.SettingsPath);
@@ -482,7 +549,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The sync merge the head composes hands an <c>iteration-settings</c> document to
-    /// its one store (local ADR 0036, §4): two weeks chosen on another desktop reads as
+    /// its one store (local ADR 0088 §2): two weeks chosen on another desktop reads as
     /// two weeks here, on the screens' port.
     /// </summary>
     [Fact]
@@ -495,20 +562,20 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         }
 
         using var provider = BuildMauiShaped(validateScopes: false);
-        var settings = provider.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>();
-        Assert.Equal(Backlog.Modules.Work.Abstractions.Goals.IterationLength.Week, settings.Length);
+        var settings = provider.GetRequiredService<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>();
+        Assert.Equal(Backlog.Modules.Work.Contracts.Goals.IterationLength.Week, settings.Length);
 
         var stamp = new DateTimeOffset(2026, 10, 20, 8, 0, 0, TimeSpan.Zero);
         var change = IterationReplicaDocuments.ToChange(
-            new Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects.IterationSettingsCopyDto(
+            new Backlog.Modules.Work.Contracts.Goals.DataTransferObjects.IterationSettingsCopyDto(
                 """{"updatedAt":"2026-10-20T08:00:00Z","length":"two-weeks","twoWeekStart":"2026-10-19"}""", stamp));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
-            [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
+            [new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, merged.Applied);
-        Assert.Equal(Backlog.Modules.Work.Abstractions.Goals.IterationLength.TwoWeeks, settings.Length);
+        Assert.Equal(Backlog.Modules.Work.Contracts.Goals.IterationLength.TwoWeeks, settings.Length);
         Assert.Equal(new DateOnly(2026, 10, 19), settings.TwoWeekStart);
     }
 
@@ -529,16 +596,16 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         var ct = TestContext.Current.CancellationToken;
         using var provider = BuildMauiShaped(validateScopes: false);
-        var spotted = await provider.GetRequiredService<Backlog.Modules.Events.Abstractions.IKnowledgeEvents>()
-            .SpotAsync(new Backlog.Modules.Events.Abstractions.SpotKnowledgeEventDto("Techorama 2026", null, null, null, null, null, null), ct);
+        var spotted = await provider.GetRequiredService<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Command, JSdotNet.Results.Result<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Response>>>()
+            .Handle(new Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Command("Techorama 2026", null, null, null, null, null, null), ct);
         var noteId = Guid.NewGuid();
-        var change = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
-            new Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
+        var change = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
+            new Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Response>>(spotted.Value).Value.EventId, noteId, "Keynote"),
             new DateTimeOffset(2026, 10, 27, 9, 40, 0, TimeSpan.Zero));
-        var record = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
+        var record = new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
 
         var features = provider.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>();
-        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, false));
+        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Contracts.EventsFeatures.Events, false));
         var held = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         // Kept in the head's per-installation folder, so a restart before the area is on again
@@ -547,22 +614,22 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.Equal(change.Id, Assert.Single(store.ReadAll()).Id);
         Assert.True(File.Exists(_temp.Combine("held-attachment-requests.json")));
 
-        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, true));
+        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Contracts.EventsFeatures.Events, true));
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         Assert.Equal(0, held.Applied);
         Assert.Equal(1, merged.Applied);
         Assert.Empty(store.ReadAll());
-        var copy = Assert.Single(await provider.GetRequiredService<Backlog.Modules.Events.Abstractions.Services.IKnowledgeEventReplication>()
+        var copy = Assert.Single(await provider.GetRequiredService<Backlog.Modules.Events.Contracts.Services.IKnowledgeEventReplication>()
             .ListEventsChangedSinceAsync(DateTimeOffset.MinValue, ct));
         var link = Assert.Single(copy.Notes);
-        Assert.Equal((Backlog.Modules.Events.Abstractions.NoteLinkKind.Talk, noteId.ToString("D"), "Keynote"), (link.Kind, link.Reference, link.Title));
+        Assert.Equal((Backlog.Modules.Events.Contracts.NoteLinkKind.Talk, noteId.ToString("D"), "Keynote"), (link.Kind, link.Reference, link.Title));
         Assert.Equal(change.Id, Assert.Single(provider.GetRequiredService<PhoneRequestRetirements>().Waiting()).Id);
     }
 
     /// <summary>
-    /// <c>add_knowledge_event</c> in this head: <c>EventTools</c> is built out of a scope the way
-    /// the MCP listener's forwarding builds it, from <c>IEventsPane</c> and the clock, and the
+    /// <c>add_knowledge_event</c> in this head: its tool is built out of a scope the way
+    /// the MCP listener's forwarding builds it, from its own use case's handler, and the
     /// event it adds reaches an Events pane open in another scope, a window's, on that pane's
     /// <c>Changed</c> — the one notice an MCP write has to reach an open page by.
     /// </summary>
@@ -579,11 +646,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         using var provider = BuildMauiShaped(validateScopes: true);
         using var window = provider.CreateScope();
         using var request = provider.CreateScope();
-        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventsPane>();
+        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>();
         var heard = 0;
         pane.Changed += () => Interlocked.Increment(ref heard);
 
-        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.Adapters.Mcp.EventTools>(request.ServiceProvider);
+        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.AddKnowledgeEventForAgent.Tool>(request.ServiceProvider);
         var added = await tools.AddAsync("Techorama Belgium 2027", series: "Techorama", start: "2027-05-18", cancellationToken: ct);
 
         Assert.Equal(1, Volatile.Read(ref heard));
@@ -615,7 +682,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The Dashboard's hours worked are answered by the adapter over the same agent
-    /// activity (local ADR 0019, §7), one instance for every window, and the module's
+    /// activity (local ADR 0096 §11), one instance for every window, and the module's
     /// derivation over it resolves in a window's scope.
     /// </summary>
     [Fact]
@@ -639,8 +706,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The two ports the head forwards to a registration of another project's
-    /// (local ADR 0074 §2): Sync's GitHub settings replication, answered by
-    /// Repositories' adapters over the one settings store, and the devbook database
+    /// (local ADR 0085 §8): Sync's GitHub settings replication, answered by
+    /// Repositories' Sync/ folder over the one settings store, and the devbook database
     /// refresher the Brain watches through, which must be the very refresher the
     /// Devbook panes rebuild with. The sync client takes the replication port as
     /// optional, so a head that dropped <c>AddRepositoriesSync()</c> would
@@ -699,7 +766,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
-    /// The Brain beside the repositories (local ADR 0026, ADR 0027): its source is a
+    /// The Brain beside the repositories (local ADR 0092 §1 and §9): its source is a
     /// port of its own over the Brain setting, the one repository folder source is
     /// still the repository's, and the watch that ties the setting to the refresher
     /// resolves and follows the setting once started.
@@ -769,6 +836,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             SessionSyncFolder = appData,
             AnnotationSyncFolder = appData,
             BackupStatePath = Path.Combine(appData, "backup-state.json"),
+            DevPcSettingsPath = Path.Combine(appData, "DevPCs", "settings.json"),
             McpAuditLogPath = Path.Combine(appData, "mcp-audit.db"),
             SyncServiceSettingsPath = Path.Combine(appData, "sync-service.json"),
             FeatureSettings = _ => new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(appData, "features.json")),
@@ -792,18 +860,21 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             GitHubSettings = root => new GitHubSettingsStore(Path.Combine(appData, "github.settings.json"), root),
             PullRequestPins = _ => new PullRequestPinsStore(Path.Combine(appData, "pull-request-pins.json")),
             ClaudeSettings = _ => new ClaudeSettingsStore(Path.Combine(appData, "claude.settings.json")),
-            AzureMapsSettings = _ => new Backlog.Modules.Events.Adapters.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
+            AzureMapsSettings = _ => new Backlog.Modules.Events.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
             FolderEditorLauncher = _ => new VsCodeFolderEditorLauncher(),
             // MsixAppUpdateService is the head's and compiled for Windows only.
             AppUpdateService = _ => new UnsupportedAppUpdateService(),
             CopilotCliLauncher = _ => new ProcessCopilotCliLauncher(),
-            DevToolService = sp => new DevToolService(
-                sp.GetRequiredService<ITaskStore>(),
-                sp.GetRequiredService<IMcpEndpointSource>(),
-                sp.GetService<ILogger<DevToolService>>())
+            DevToolService = sp =>
             {
-                Machine = sp.GetRequiredService<IMachineRegistry>().Current
+                var machine = sp.GetRequiredService<Backlog.Modules.Sessions.Contracts.IMachineRegistry>().Current;
+                return new DevToolService(
+                    DevToolConfigurationPaths.CatalogPathUnder(sp.GetRequiredService<ITaskStore>().RootDirectory),
+                    sp.GetService<ILogger<DevToolService>>())
+                {
+                    Pc = new PcFolder(machine.Id.ToString(), machine.Name)
+                };
             },
             SessionRepositoryResolver = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             WindowStateLifetime = ServiceLifetime.Scoped
@@ -829,23 +900,27 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // DesktopMcpEndpointSource over McpServerWorker is the head's own; the
         // stand-in answers the same port so the tools adapter can be composed.
         services.TryAddSingleton<IMcpEndpointSource>(new SwitchedOffMcpEndpoint());
+        services.TryAddSingleton<IBacklogClaudeRegistrar>(sp => new BacklogClaudeRegistrar(
+            sp.GetRequiredService<IMcpEndpointSource>(),
+            sp.GetRequiredService<WorkspaceSettingsStore>(),
+            AskBacklogHook.PathUnder(WorkspaceSettingsStore.DefaultAppDataDirectory)));
 
         // The channel a press on a Windows notification opens the centre through,
         // registered by the head beside WindowsAppNotifications.
         services.TryAddSingleton<Backlog.Modules.Notifications.UI.NotificationCentreRequests>();
 
         // The link tokens the MCP listener admits a browser to its pop-out pages by,
-        // registered by the head beside McpServerWorker (local ADR 0043 §7).
-        services.TryAddSingleton<Backlog.Desktop.UI.Mcp.WindowLinkTokens>();
+        // registered by the head beside McpServerWorker (local ADR 0098 §10).
+        services.TryAddSingleton<Backlog.Channel.Mcp.WindowLinkTokens>();
 
         // What open_window opens and links to, registered by the head beside them: no
         // OS window can open in a test, so its windows are a stand-in; the link names
         // the port the listener is configured on.
-        services.TryAddSingleton<Backlog.Infrastructure.Mcp.ISurfaceWindowHost>(sp => new Backlog.Desktop.UI.Mcp.DesktopSurfaceWindowHost(
-            new NoShellWindows(),
-            sp.GetRequiredService<Backlog.Desktop.UI.Mcp.WindowLinkTokens>(),
+        services.TryAddSingleton<Backlog.Infrastructure.Mcp.ISurfaceWindowHost>(sp => new Backlog.Channel.Mcp.DesktopSurfaceWindowHost(
+            new NoShellWindows().OpenAsync,
+            sp.GetRequiredService<Backlog.Channel.Mcp.WindowLinkTokens>(),
             () => sp.GetRequiredService<WorkspaceSettingsStore>().McpServerPort,
-            sp.GetService<Microsoft.Extensions.Logging.ILogger<Backlog.Desktop.UI.Mcp.DesktopSurfaceWindowHost>>()));
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<Backlog.Channel.Mcp.DesktopSurfaceWindowHost>>()));
     }
 
     /// <summary>The head's windows, which a test cannot open.</summary>

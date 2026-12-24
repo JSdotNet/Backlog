@@ -15,7 +15,8 @@ public class HarnessBuildFooterTests
 {
     public static TheoryData<string> Shells => new(
         Path.Combine(Repository.Root.FullName, "src", "Harness", "Backlog.UI.Storybook", "Components", "Layout", "MainLayout.razor"),
-        Path.Combine(Repository.Root.FullName, "src", "Harness", "Backlog.Mobile.WebHarness", "Components", "App.razor"));
+        Path.Combine(Repository.Root.FullName, "src", "Harness", "Backlog.Mobile.WebHarness", "Components", "App.razor"),
+        Path.Combine(Repository.Root.FullName, "src", "Harness", "Backlog.DevPcs.WebHarness", "Components", "App.razor"));
 
     [Theory]
     [MemberData(nameof(Shells))]

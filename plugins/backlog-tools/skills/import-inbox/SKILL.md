@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Open and shape the reply per `../../resources/skill-reply.md`.
 
-A one-shot handoff: read the export, write one manifest and its review view, and stop. Import is the app's — **Import file…** in the Inbox's Sources panel (local ADR 0017); this skill calls neither the app, the source tool nor GitHub, and writes no file but the manifest and its view.
+A one-shot handoff: read the export, write one manifest and its review view, and stop. Import is the app's — **Import file…** in the Inbox's Sources panel (local ADR 0100); this skill calls neither the app, the source tool nor GitHub, and writes no file but the manifest and its view.
 
 Read `assets/inbox-import-manifest.md` before writing: it is the manifest's one shape, every field's rule and a worked example. Teach a new tool as another row of [Formats](#formats) plus its sniff in step 1.
 

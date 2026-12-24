@@ -1,12 +1,12 @@
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// What happens when a <c>plan</c> entry reaches the path that saves a task.
 /// <para>
-/// ADR 0013 ruling 2 gives Import the only door a roadmap item may come through,
+/// ADR 0096 §4 gives Import the only door a roadmap item may come through,
 /// and this handler is the one every other way in goes past — the entry editor, a
 /// paste, quick-add, a sub-item. Refusing here is what makes "a <c>plan</c> entry
 /// never becomes a Task" true of all of them at once, which is why these tests
@@ -37,7 +37,7 @@ public class SaveTaskFromTextPlanEntryTests
         var result = await Save(null, PlanEntry);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromTextHandler.PlanBelongsToImport, error);
     }
 
     /// <summary>The message has one job: say where the entry does belong, so the
@@ -62,7 +62,7 @@ public class SaveTaskFromTextPlanEntryTests
         var result = await Save(Guid.NewGuid(), PlanEntry);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromTextHandler.PlanBelongsToImport, error);
     }
 
     /// <summary>The whole line is read before the kind is judged, so a plan entry
@@ -80,10 +80,10 @@ public class SaveTaskFromTextPlanEntryTests
             + "What the plan is about.\n");
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromTextHandler.PlanBelongsToImport, error);
     }
 
-    private static Task<Result<SavedTaskDto>> Save(Guid? id, string rawText) =>
-        new SaveTaskFromTextCommandHandler(null!, null!)
-            .Handle(new SaveTaskFromTextCommand(id, rawText, 0));
+    private static Task<Result<SaveTaskFromText.Response>> Save(Guid? id, string rawText) =>
+        new SaveTaskFromTextHandler(null!, null!)
+            .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 }

@@ -5,7 +5,7 @@ namespace Backlog.Modules.Inbox.UI;
 
 /// <summary>
 /// Puts the Inbox in the shell as a takeover-group <see cref="ShellSurface"/> (local
-/// ADR 0043 §1), offered wherever it is registered: it carries no feature key, the
+/// ADR 0098 §2), offered wherever it is registered: it carries no feature key, the
 /// <c>inbox-pane</c> flag that gated it while it was built being retired. Escape does
 /// not close it: the Inbox's own keys use
 /// Escape to leave triage. On the precedent of <c>AddDevbookSurface</c>; safe to call

@@ -8,7 +8,7 @@ namespace Backlog.UI.Components.Buttons;
 /// <para>The owner is told to render when the act settles because <c>ComponentBase</c> does
 /// not re-render after a handler that faults, which would leave the button drawn busy.</para>
 /// </summary>
-internal sealed class PendingAct(Action onSettled)
+public sealed class PendingAct(Action onSettled)
 {
     private readonly Action _onSettled = onSettled ?? throw new ArgumentNullException(nameof(onSettled));
 

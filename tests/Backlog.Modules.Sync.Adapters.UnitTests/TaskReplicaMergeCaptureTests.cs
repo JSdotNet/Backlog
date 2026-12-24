@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Sync;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// to the task store, and how it is counted follows what the intake said —
 /// which is the only thing about a capture the merge is allowed to know. How a
 /// capture's fields reach the intake is the Inbox's mapping, proved in
-/// Inbox.Adapters.UnitTests' <c>CaptureReplicationTests</c> (local ADR 0078).
+/// Inbox.UnitTests' <c>CaptureReplicationTests</c> (local ADR 0085 §11).
 /// </summary>
 public sealed class TaskReplicaMergeCaptureTests
 {

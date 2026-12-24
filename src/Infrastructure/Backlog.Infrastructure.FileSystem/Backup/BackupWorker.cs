@@ -1,6 +1,7 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
+using Backlog.SharedKernel.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,13 +15,13 @@ namespace Backlog.Infrastructure.FileSystem;
 /// The timer is a one-shot re-armed after every run, because a schedule is a
 /// time of day rather than a period.
 /// </summary>
-/// <remarks>Decision: local ADR 0010</remarks>
-public sealed partial class BackupWorker : IDisposable
+/// <remarks>Decision: local ADR 0086 §14</remarks>
+public sealed partial class BackupWorker : IStorageBackup, IDisposable
 {
     /// <summary>Where the backup lands in the repository. A folder of its own
     /// rather than the root, so a repository somebody also keeps notes in gets
     /// one folder from this app and not a database file beside their README.</summary>
-    public const string RepositoryPath = "backlog/backlog.db";
+    public const string RepositoryPath = IStorageBackup.RepositoryPath;
 
     /// <summary>
     /// How long after arming a backup the schedule already owes is taken. Not at
@@ -321,7 +322,7 @@ public sealed partial class BackupWorker : IDisposable
     /// raw read, which in WAL mode misses the newest writes. The temporary file is
     /// deleted, or left for the operating system when it cannot be.
     /// </summary>
-    /// <remarks>Decision: local ADR 0010</remarks>
+    /// <remarks>Decision: local ADR 0086 §14</remarks>
     private async Task<byte[]?> CopyDatabaseAsync(CancellationToken cancellationToken)
     {
         var source = _settings.DatabasePath;
@@ -359,4 +360,24 @@ public sealed partial class BackupWorker : IDisposable
 
     [LoggerMessage(Level = LogLevel.Error, Message = "A backup threw.")]
     private static partial void BackupThrew(ILogger logger, Exception exception);
+
+    // ---- The Storage settings page's port (local ADR 0085 §5) ----
+
+
+    long IStorageBackup.UploadLimitBytes => BackupUploadLimit.GitHubFileLimitBytes;
+
+    StorageBackupStatus IStorageBackup.Last
+    {
+        get
+        {
+            var last = Last;
+            return new StorageBackupStatus(
+                last.SucceededAt,
+                last.Committed,
+                last.Error,
+                last.DailyCopies,
+                last.LastCopyBytes is { } bytes ? BackupUploadLimit.EncodedBytes(bytes) : null,
+                last.LastCopyBytes is { } copy && BackupUploadLimit.IsNearLimit(copy));
+        }
+    }
 }

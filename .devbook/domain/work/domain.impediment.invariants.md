@@ -20,12 +20,12 @@ related: [.devbook/domain/work/domain.impediment.md#impediment]
 ```meta
 type: invariant
 rule: work.impediment.has-a-title
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_blank_title_is_refused_and_the_impediment_keeps_its_own, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.An_impediment_has_a_title]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_blank_title_is_refused_and_the_impediment_keeps_its_own, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.An_impediment_has_a_title, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalCommandRuleProofs.An_impediment_is_not_raised_without_a_title]
 ```
 
 An impediment's title is not blank (`work.impediment.has-a-title`).
 
-Enforced at: `ImpedimentRules.HasATitle` (`work.impediment.has-a-title`), in the constructor (`Raise()`) and `Rename()`
+Enforced at: `ImpedimentFieldRules.HasATitle` (`work.impediment.has-a-title`), in the constructor (`Raise()`) and `Rename()`; the validation step of the handler pipeline asks it before the handler of `RaiseImpediment` runs
 
 ### Invariant: An impediment starts New
 
@@ -109,13 +109,13 @@ Enforced at: `ImpedimentRules.HoldsBackAnItemOnce` (`work.impediment.holds-back-
 type: invariant
 rule: work.impediment.held-back-item-names-its-identity
 related: [.devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/work/domain.goal.invariants.md#invariant-a-pull-request-attachment-names-its-repository]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_held_back_item_that_does_not_name_its_whole_identity_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_pull_request_names_its_repository_and_a_positive_number, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_plan_names_a_non_blank_tag, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_task_names_its_id_and_a_plan_is_kept_without_its_sigil]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.ImpedimentRuleProofs.A_held_back_item_that_does_not_name_its_whole_identity_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_pull_request_names_its_repository_and_a_positive_number, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_plan_names_a_non_blank_tag, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentInvariantTests.A_held_back_task_names_its_id_and_a_plan_is_kept_without_its_sigil, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalCommandRuleProofs.An_item_without_its_whole_identity_is_neither_raised_with_linked_nor_unlinked]
 ```
 
 A held-back task carries a task id, a held-back pull request a repository and a positive number, and a held-back plan a non-blank plan tag without its sigil (`work.impediment.held-back-item-names-its-identity`).
 A bare pull request number names a different pull request in every repository.
 
-Enforced at: `HeldBackItem.NamesItsWholeIdentity` (`work.impediment.held-back-item-names-its-identity`), in `Holds Back`
+Enforced at: `ImpedimentFieldRules.NamesItsWholeIdentity` (`work.impediment.held-back-item-names-its-identity`), in `Holds Back`; the validation step of the handler pipeline asks it before the handler of `RaiseImpediment`, `HoldBackItem` and `ReleaseItem` runs
 
 ### Invariant: Unlinking an item it does not hold back changes nothing
 

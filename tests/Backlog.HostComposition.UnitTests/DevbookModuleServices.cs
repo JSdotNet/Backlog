@@ -1,12 +1,12 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
-using Backlog.Modules.Devbook.Adapters.Roslyn;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem.Documents;
+using Backlog.Modules.Devbook.FileSystem.Instructions;
+using Backlog.Modules.Devbook.Roslyn;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.HostComposition.UnitTests;
 

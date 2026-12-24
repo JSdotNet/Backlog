@@ -132,7 +132,7 @@
             }
 
             @* The key this device signs in with is in software, not the TPM
-               (local ADR 0058 §2). Nothing reads it out, but a full copy of
+               (local ADR 0093 §16). Nothing reads it out, but a full copy of
                the Windows profile carries it, which a TPM key never is. The
                heading says where the key is rather than why: a TPM may be
                missing or unavailable, and a development harness keeps its key
@@ -215,8 +215,8 @@
        (.devbook/design/settings-pages.md#lists-that-expand-in-place), the focus
        follows the question and comes back to the row's Revoke, and a revocation
        that fails says why in its row. The second Revoke goes through the pairing
-       client, which asks Windows Hello where the host composed it (local ADR 0058
-       §6). One row asks at a time, and while one revocation runs the other rows'
+       client, which asks Windows Hello where the host composed it (local ADR 0093
+       §17). One row asks at a time, and while one revocation runs the other rows'
        Revoke waits for it. *@
     @if (IsPaired && _devicePairing is not null)
     {
@@ -557,7 +557,7 @@
         device.DeviceId != list.CallerDeviceId && device.PairedBy == list.CallerDeviceId;
 
     /// <summary>One line saying what a row is: this device or not, how it came in, and when.
-    /// A row this device cannot revoke names the device that can (local ADR 0058 §6).</summary>
+    /// A row this device cannot revoke names the device that can (local ADR 0093 §17).</summary>
     private static string DeviceMeta(DeviceSummary device, DeviceListResponse list)
     {
         var parts = new List<string>(3);
@@ -706,7 +706,7 @@
     private bool UpdateRequired => _compatibility?.UpdateRequired == true;
     private IDeviceCredentialStore? _deviceCredentials;
 
-    /// <summary>This device's key, on a host that keeps one (local ADR 0058 §2).</summary>
+    /// <summary>This device's key, on a host that keeps one (local ADR 0093 §16).</summary>
     private IDeviceKeyStore? _deviceKeys;
 
     /// <summary>The task sync loop; null on a host that registered no
@@ -906,7 +906,7 @@
     /// Whole minutes, rounded up. The number is read while somebody types eight
     /// characters on another device, so "expires in 4 minutes" is the useful
     /// shape and a ticking second count is not. Measured on the host's clock
-    /// (app-defaults ADR 0005), or the system's where none is registered.
+    /// (app-defaults ADR 0007), or the system's where none is registered.
     /// </summary>
     private string PairingCodeExpiry(PairingCodeResponse code)
     {

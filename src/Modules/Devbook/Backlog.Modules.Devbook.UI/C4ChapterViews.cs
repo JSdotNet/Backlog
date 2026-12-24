@@ -2,7 +2,7 @@ using Backlog.SharedKernel.C4;
 using Backlog.UI.Components.Diagrams.C4;
 using Backlog.UI.Components.Markdown;
 
-using DevbookC4Graph = Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookC4Graph;
+using DevbookC4Graph = Backlog.Modules.Devbook.Storage.Building.DevbookC4Graph;
 using DevbookMarkdown = Backlog.Modules.Devbook.Chapters.DevbookMarkdown;
 
 namespace Backlog.Desktop.UI.Devbook;

@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.ReorderTasks;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 
 using Xunit;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// A drag writes the new ranking. The list it reads is whole aggregates, so the
@@ -21,8 +21,8 @@ public sealed class ReorderTasksTests
         var third = Ranked("Third", 2);
         var store = new RecordingTaskRepository(first, second, third);
 
-        await new ReorderTasksCommandHandler(store).Handle(
-            new ReorderTasksCommand([second.Id, first.Id, third.Id]),
+        await new ReorderTasksHandler(store).Handle(
+            new ReorderTasks.Command([second.Id, first.Id, third.Id]),
             TestContext.Current.CancellationToken);
 
         var batch = Assert.Single(store.Batches);
@@ -41,8 +41,8 @@ public sealed class ReorderTasksTests
         var second = Ranked("Second", 1);
         var store = new RecordingTaskRepository(first, second);
 
-        await new ReorderTasksCommandHandler(store).Handle(
-            new ReorderTasksCommand([first.Id, second.Id]),
+        await new ReorderTasksHandler(store).Handle(
+            new ReorderTasks.Command([first.Id, second.Id]),
             TestContext.Current.CancellationToken);
 
         Assert.Empty(store.Batches);
@@ -58,8 +58,8 @@ public sealed class ReorderTasksTests
         var second = Ranked("Second", 1);
         var store = new RecordingTaskRepository(first, second);
 
-        await new ReorderTasksCommandHandler(store).Handle(
-            new ReorderTasksCommand([second.Id, second.Id]),
+        await new ReorderTasksHandler(store).Handle(
+            new ReorderTasks.Command([second.Id, second.Id]),
             TestContext.Current.CancellationToken);
 
         var batch = Assert.Single(store.Batches);
@@ -77,8 +77,8 @@ public sealed class ReorderTasksTests
         gone.MarkDeleted();
         var store = new RecordingTaskRepository(first, gone);
 
-        await new ReorderTasksCommandHandler(store).Handle(
-            new ReorderTasksCommand([Guid.NewGuid(), gone.Id, first.Id]),
+        await new ReorderTasksHandler(store).Handle(
+            new ReorderTasks.Command([Guid.NewGuid(), gone.Id, first.Id]),
             TestContext.Current.CancellationToken);
 
         var batch = Assert.Single(store.Batches);

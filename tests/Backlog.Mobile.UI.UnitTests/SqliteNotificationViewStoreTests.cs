@@ -1,7 +1,7 @@
-using Backlog.Modules.Notifications.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.Mobile.UI.Notifications;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Notifications.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
@@ -54,6 +54,21 @@ public sealed class SqliteNotificationViewStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stale_card_dismissed_here_survives_a_new_store_at_the_latest_stamp()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var id = Guid.CreateVersion7();
+
+        var store = new SqliteNotificationViewStore(_path);
+        await store.AddDismissedAsync(id, T0, ct);
+        await store.AddDismissedAsync(id, T0.AddDays(1), ct);
+
+        var dismissed = Assert.Single(new SqliteNotificationViewStore(_path).ReadDismissed());
+        Assert.Equal(id, dismissed.Key);
+        Assert.Equal(T0.AddDays(1), dismissed.Value);
+    }
+
+    [Fact]
     public async Task A_choice_that_takes_text_survives_a_new_store_over_the_same_file()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -72,7 +87,7 @@ public sealed class SqliteNotificationViewStoreTests : IDisposable
     public async Task A_notifications_origin_survives_the_store()
     {
         var ct = TestContext.Current.CancellationToken;
-        var origin = new Modules.Notifications.Abstractions.NotificationOrigin(
+        var origin = new Modules.Notifications.Contracts.NotificationOrigin(
             "spec-manager", "Billing · #7 Rounding in invoices", "Ada Lovelace", "Agent session", "https://spec-manager.example/q/7");
         var question = TestNotifications.Question("Which rounding rule?", T0) with { Origin = origin };
 

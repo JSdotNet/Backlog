@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The Tasks list's plan rail (local ADR 0072 §1, §2, §3;
+/// The Tasks list's plan rail (local ADR 0097 §13;
 /// <c>.devbook/domain/work/features.task.md#plans-view</c>).
 /// At 48rem or narrower it folds into the bar's Plan menu; the Board and a host that
 /// offers no rail draw none.
@@ -57,8 +57,8 @@ public partial class TasksPane
             : State.TagFilters;
 
     /// <summary>
-    /// What names the open impediment holding a Blocked plan back (local ADR 0035 §5), read
-    /// in process: an impediment is Work's own (local ADR 0075 §3). With no reader composed
+    /// What names the open impediment holding a Blocked plan back (local ADR 0097 §5), read
+    /// in process: an impediment is Work's own (local ADR 0097 §1). With no reader composed
     /// a Blocked plan reads plain Blocked.
     /// </summary>
     private PlanImpedimentReader? _planImpediments;
@@ -112,7 +112,7 @@ public partial class TasksPane
     private int NowAcrossPlansCount => State.ScopedRows.Count(State.IsInPlanSession);
 
     /// <summary>How many open entries are in no plan, off the same pool: Without plan's
-    /// count (local ADR 0072 §3).</summary>
+    /// count (local ADR 0097 §13).</summary>
     private int WithoutPlanCount => State.ScopedRows.Count(TasksDesktopState.IsOpenUnplanned);
 
     private void OnRailItemPressed(PlanRailItem item, string? planTag = null) =>

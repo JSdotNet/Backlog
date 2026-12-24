@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// Not thread-safe by design: the owner calls it only on its renderer's dispatcher.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §5</remarks>
+/// <remarks>Decision: local ADR 0098 §7</remarks>
 internal sealed class CoalescedReload
 {
     private bool _running;

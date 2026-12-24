@@ -26,7 +26,7 @@ public enum GitHubCredentialKind
 /// compared without regard to case. A <see cref="GitHubCredentialKind.GhCli"/> account
 /// carries no <see cref="Token"/>: its token is fetched per call and held in memory only.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §2</remarks>
+/// <remarks>Decision: local ADR 0102 §6</remarks>
 public sealed record GitHubAccount(string Login)
 {
     /// <summary>The value a repository binding stores. Named separately from
@@ -91,7 +91,7 @@ public sealed record GitHubAccount(string Login)
 /// (the bound account has no row on this machine; reported, not guessed around),
 /// a <em>repository token</em>, or <em>default</em> (this machine's signed-in identity).
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §5</remarks>
 public sealed record GitHubAccountChoice
 {
     private GitHubAccountChoice()

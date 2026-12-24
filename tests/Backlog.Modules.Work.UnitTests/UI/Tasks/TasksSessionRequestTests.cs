@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Buttons;
 using Backlog.UI.Components.Overlays;
 
@@ -10,10 +10,10 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
-/// Queueing a session on a prompt entry and the waiting chip (local ADR 0038;
+/// Queueing a session on a prompt entry and the waiting chip (local ADR 0094 §1;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>): who is
 /// offered the queue icon on the row and in the open entry, the repository choice,
 /// the disabled reason, Cancel, and the chip through Requested, Claimed and Started
@@ -317,7 +317,7 @@ public sealed class TasksSessionRequestTests
         Assert.Empty(queue.Asked);
     }
 
-    /// <summary>A plan is queued only as a whole (local ADR 0072 §4): a plan entry's own
+    /// <summary>A plan is queued only as a whole (local ADR 0097 §14): a plan entry's own
     /// icon is disabled, its name and reason say to queue the plan, and a press asks for
     /// nothing.</summary>
     [Fact]
@@ -347,7 +347,7 @@ public sealed class TasksSessionRequestTests
     }
 
 /// <summary>While the plan has a request open, a plan entry's row says Queued with
-    /// plan and its still-refused icon is lit, naming the queued plan (local ADR 0072 §4;
+    /// plan and its still-refused icon is lit, naming the queued plan (local ADR 0097 §14;
     /// the board "Row states — entry ↔ queue").</summary>
     [Fact]
     public async Task While_its_plan_is_queued_a_plan_entry_s_row_says_so_and_its_refused_icon_is_lit()
@@ -1092,7 +1092,7 @@ public sealed class TasksSessionRequestTests
         Assert.NotNull(rows[1].QuerySelector("[data-testid='session-queue-cancel']"));
     }
 
-    // --- Reordering the queue (local ADR 0038 §4, amended) -----------------------
+    // --- Reordering the queue (local ADR 0094 §4) -----------------------
 
     /// <summary>Three Requested requests in queue order — first, second, third — none of
     /// whose entries the loaded rows hold, so each row is named neutrally.</summary>

@@ -1,9 +1,9 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The click demos a Domain view page owns (local ADR 0047), each a Demo reading in the
+/// The click demos a Domain view page owns (local ADR 0090 §4), each a Demo reading in the
 /// page's Reading group, as DevbookDemos answers it. A folder row owns context.md's demo,
 /// a Behaviour row the demos of the files it replaces, each once; the context map owns none.
 /// </summary>
@@ -22,16 +22,18 @@ internal static class DomainViewDemos
             var view = await store.LoadAsync(alias);
             if (stale()) return [];
 
+            Func<IReadOnlyList<string>, Task> fetch = paths => stale() ? Task.CompletedTask : store.PrepareRepositoryFilesAsync(alias, paths);
+
             // On the pool: a context's documents are read on first access, and the
             // desktop host's dispatcher is the UI thread.
             if (DevbookMenu.BehaviourRowContext(selectedPath) is { } behaviour)
             {
                 var documents = await Task.Run(() => BehaviourPages(view, behaviour));
-                return documents.Count > 0 ? await DevbookDemos.ReadAsync(documents, view.RootPath, services) : [];
+                return documents.Count > 0 ? await DevbookDemos.ReadAsync(documents, view.RootPath, services, view.RepositoryRoot, fetch) : [];
             }
 
             return await Task.Run(() => Page(view, selectedPath)) is { } document
-                ? await DevbookDemos.ReadAsync(document, view.RootPath, services)
+                ? await DevbookDemos.ReadAsync(document, view.RootPath, services, view.RepositoryRoot, fetch)
                 : [];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

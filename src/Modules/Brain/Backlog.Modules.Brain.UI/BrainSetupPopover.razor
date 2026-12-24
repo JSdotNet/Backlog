@@ -8,8 +8,9 @@
     press here that writes a file. Read each time it opens, so it says what the
     folder holds now.
 *@
-@using global::Backlog.Modules.Brain.Adapters
+@using global::Backlog.Modules.Brain.FileSystem
 @implements IDisposable
+@inject ICommandHandler<CreateConventions.Command, CreateConventions.Response> SendCreateConventions
 
 <PopoverButton @ref="_popover"
                AriaLabel="Brain setup"
@@ -157,7 +158,7 @@
         {
             await RunAsync(work, async cancellationToken =>
             {
-                _error = await Setup.CreateConventionsAsync(cancellationToken);
+                _error = (await SendCreateConventions.Handle(new CreateConventions.Command(), cancellationToken)).Error;
                 await ReadAsync(cancellationToken);
             });
         }

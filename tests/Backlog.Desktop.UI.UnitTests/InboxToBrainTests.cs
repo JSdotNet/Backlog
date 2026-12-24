@@ -1,7 +1,7 @@
 using Backlog.Modules.Inbox.UI;
 using Backlog.UI.Components.Feedback;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;

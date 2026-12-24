@@ -16,7 +16,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
 
 ## Inputs
 
-- **Plan**: a `+tag` → `get_plan_items` on the `backlog` MCP server; a path → the plan file, statuses by `read_item` when the server is present; neither → stop and say so. Without the server, an entry's state is its pull request's.
+- **Plan**: a `+tag` → `get_plan_items` on the `backlog` MCP server, `includeBody: true` on this first read; a path → the plan file, statuses by `read_item` when the server is present; neither → stop and say so. Without the server, an entry's state is its pull request's.
 - **Landing**: *branch* (default) or *stacked*, from the request (`/backlog-desktop:execute-plan +tag stacked`). `unattended` is ignored; `attended` or *per item* stops the run: neither mode exists.
 - **Ticket** (optional): `ticket:<value>` when the plan states none, per **Repository conventions** in `assets/landing-modes.md`.
 - **Parallelism**: at most 3 entry sessions working unless the person names another number — started or messaged by this run, or an earlier run's `list_sessions` row on a `<entry-branch>` of this plan, until it returns a line.
@@ -34,7 +34,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
    - An entry ready but for its repository goes per **Handoff** in `assets/handoff.md`.
 4. **Gate.** None reaches this session: an entry session parks at its first gate and ends with `pr <url>`, a draft whose body is the review handoff. Message one only per **Talking to an entry session** in `assets/item-brief.md`.
 5. **Land** per `assets/landing-modes.md`. Branch: merge each settled entry into `<integration>`, then `transition` it to Done. Stacked: a dependent may start on its parent's open pull request; a merge into `<base>` goes per **Resume** in `assets/plan-checks.md`.
-   - Re-read the graph (`get_plan_items`) so a follow-up filed meanwhile is dispatched; go to 3. A failure blocks the entry and its dependents only. A landed entry's session and worktree are the host's and stay.
+   - Re-read the graph (`get_plan_items`, a new entry's text by `read_item`) so a follow-up filed meanwhile is dispatched; go to 3. A failure blocks the entry and its dependents only. A landed entry's session and worktree are the host's and stay.
 6. **Wait.** While entries run, end the turn: entry sessions wake this session through `wake_when_done` once none is still working, a sub-agent by finishing.
    - On every wake: `list_sessions` (`linked: true`), a row's `cwd` its worktree, a sub-agent's per **Fallback**; the delivery surface's `list_runs` per working entry's worktree, which the band reads.
    - Then `list_events` with a small `limit` per session that ended a turn: the wake note quotes only 400 characters.

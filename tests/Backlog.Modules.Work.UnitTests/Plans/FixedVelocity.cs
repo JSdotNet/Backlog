@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// A pace the test sets: one global figure, and optionally one per repository alias,
@@ -19,7 +19,7 @@ internal sealed class FixedVelocity(decimal storyPointsPerWeek) : IPlanningVeloc
     /// <summary>Per configured repository alias, its pace in use.</summary>
     public Dictionary<string, decimal> ByRepository { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The working week the paces are counted in (local ADR 0019).</summary>
+    /// <summary>The working week the paces are counted in (local ADR 0096).</summary>
     public WorkingHours Week { get; set; } = WorkingHours.Default;
 
     /// <summary>How many times the paces were read — one read per handler call is

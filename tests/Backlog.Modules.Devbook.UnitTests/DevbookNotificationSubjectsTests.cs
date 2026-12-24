@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Modules.Devbook.UnitTests;
 

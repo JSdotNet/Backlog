@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Diagrams.C4;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -66,7 +66,7 @@ public sealed class C4DevbookLinksTests : IDisposable
 
         ```meta
         c4: [backlog.desktop.devbook]
-        code: [src/Modules/Devbook, src/Modules/Devbook/Backlog.Modules.Devbook.Adapters]
+        code: [src/Modules/Devbook, src/Modules/Devbook/Backlog.Modules.Devbook]
         ```
 
         The panels.
@@ -174,7 +174,7 @@ public sealed class C4DevbookLinksTests : IDisposable
         var catalog = await LoadAsync(new() { ["arc42/building-blocks/devbook.md"] = BuildingBlock });
 
         Assert.Equal(
-            ["src/Modules/Devbook", "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters"],
+            ["src/Modules/Devbook", "src/Modules/Devbook/Backlog.Modules.Devbook"],
             catalog.CodeOf("backlog.desktop.devbook"));
         Assert.Empty(catalog.CodeOf("backlog.desktop"));
         Assert.Equal(C4RecordKind.BuildingBlock, Assert.Single(catalog.RecordsOf("backlog.desktop.devbook", C4LinkKind.About)).Record.Kind);
@@ -283,7 +283,7 @@ public sealed class C4DevbookLinksTests : IDisposable
 
     /// <summary>Devbook contract 38 took workflow state out of the chapter: this
     /// repository's records state none, so they read at rest, and the store is the only
-    /// thing that moves them (local ADRs 0044 and 0046).</summary>
+    /// thing that moves them (local ADRs 0089 §9 and 0090 §2).</summary>
     [Fact]
     public async Task This_repositorys_records_state_no_status_and_read_their_state_from_the_store()
     {

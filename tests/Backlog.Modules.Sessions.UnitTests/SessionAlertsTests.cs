@@ -1,9 +1,9 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The six causes of local ADR 0051 §5 read from the schedule and loop readings: which state
+/// The six causes of local ADR 0094 §14 read from the schedule and loop readings: which state
 /// raises an alert, the key that makes one cause one alert, and what the alert offers to open.
 /// </summary>
 public sealed class SessionAlertsTests
@@ -204,7 +204,7 @@ public sealed class SessionAlertsTests
     }
 
     /// <summary>A stalled project manager's alert names the repository it answers for, as written
-    /// (local ADR 0080 §2); a project manager that stopped raises none, since nothing waits on it.</summary>
+    /// (local ADR 0094 §16); a project manager that stopped raises none, since nothing waits on it.</summary>
     [Fact]
     public void A_stalled_project_managers_alert_names_its_repository()
     {
@@ -310,7 +310,7 @@ public sealed class SessionAlertsTests
         Assert.EndsWith("The alert closes once the run's session is archived, or once a later run of the schedule finishes Review ready.", alert.Body, StringComparison.Ordinal);
     }
 
-    // --- How far back the session reading reaches (local ADR 0051 §5) ---------------------
+    // --- How far back the session reading reaches (local ADR 0094 §14) ---------------------
 
     private static readonly DateTimeOffset Now = Due.AddDays(100);
 

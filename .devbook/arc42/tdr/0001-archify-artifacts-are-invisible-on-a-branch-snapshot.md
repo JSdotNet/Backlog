@@ -2,17 +2,17 @@
 
 ```meta
 date: 2026-09-16
-related: [".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0034-archify-renders-are-generated-on-demand-not-committed.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md"]
+related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/domain/devbook/features.md#repository-devbook-areas"]
 severity: medium
 c4: [backlog.desktop.devbook]
 ```
 
 ## Resolution
 
-Resolved 2026-11-19, by retiring the feature (local ADR 0057). Identified
+Resolved 2026-11-19, by retiring the feature (local ADR 0091). Identified
 2026-09-16; never planned.
 
-> **Resolved 2026-11-19: Archify is retired (local ADR 0057).** The app draws every
+> **Resolved 2026-11-19: Archify is retired (local ADR 0091).** The app draws every
 > chapter diagram with Mermaid, from a branch snapshot and a clone alike, and the
 > artifact lookup, the renderer and the `archify-diagrams` flag leave the code. With
 > no artifact to show, there is nothing a branch reader misses, so none of the
@@ -22,10 +22,10 @@ Resolved 2026-11-19, by retiring the feature (local ADR 0057). Identified
 
 TDR lifecycle: identified → planned → in-progress → resolved.
 
-> **Decision recorded 2026-10-15: renders are generated on demand (local ADR
-> 0034).** Issue #752 asked for the choice between drawing the renders on demand
-> and keeping them committed in Git LFS to be recorded against this debt. ADR 0034
-> chose on demand. The rendered HTML is no longer committed: the app draws each
+> **Decision recorded 2026-10-15: renders are generated on demand.**
+> Local ADR 0091 has since withdrawn that choice. Issue #752 asked for the choice between drawing the renders on demand
+> and keeping them committed in Git LFS to be recorded against this debt. The
+> answer was on demand. The rendered HTML is no longer committed: the app draws each
 > artifact from its specification into its own cache. `_archify/` now holds
 > only the specifications and `index.json`, a few kilobytes per diagram.
 >
@@ -40,7 +40,7 @@ TDR lifecycle: identified → planned → in-progress → resolved.
 
 ## The debt
 
-A repository whose Devbook source is a **branch** (local ADR 0008) never shows a
+A repository whose Devbook source is a **branch** (local ADR 0089 §3) never shows a
 rendered Archify diagram, never reports one as out of date, and never offers to
 render or author one. Every diagram in every chapter falls back to the mermaid
 fence. The same repository read through a **local clone** shows all of it.
@@ -51,14 +51,14 @@ difference.
 
 ## Origin
 
-The third amendment to local ADR 0008 (2026-09-15, *the snapshot is lazy*,
-commit `2ca1eeb0`) replaced the whole-archive branch snapshot with an index plus
+The change that made the branch snapshot lazy (2026-09-15, commit `2ca1eeb0`,
+now local ADR 0089 §3) replaced the whole-archive branch snapshot with an index plus
 files fetched on demand. As part of that, the content fetch for a knowledge
 folder deliberately **excludes `_archify/`**:
 
 - `DevbookFolderSource.PrepareContentAsync` fetches
   `Subtree(<folder>)` with `Exclude("_archify")`
-  (`src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/FileSystem/DevbookFolderSource.cs`,
+  (`src/Modules/Devbook/Backlog.Modules.Devbook/FileSystem/DevbookFolderSource.cs`,
   `RenderedArtifactsFolder`).
 - The reason given beside the constant is sound: rendered artifacts are hundreds
   of kilobytes each, were the bulk of the old archive, and were the reason it was
@@ -73,10 +73,10 @@ branch source the folder is simply absent and the answer is always "nothing
 exists for this diagram".
 
 The database path does not rescue it either: `_meta/devbook.db` is a git-ignored
-build output (local ADR 0004), so a branch snapshot can never carry one and
+build output (now in app storage, local ADR 0089 §6), so a branch snapshot can never carry one and
 `ReadDatabaseIndex` returns null for every branch-sourced chapter.
 
-Before the amendment the archive included `_archify/` and this worked. The
+Before that change the archive included `_archify/` and this worked. The
 regression is a property of the diff, not of any test — no test covers a
 branch-sourced diagram, which is also why it was not caught.
 
@@ -85,7 +85,7 @@ branch-sourced diagram, which is also why it was not caught.
 | Component | Role |
 |---|---|
 | `Backlog.Modules.Devbook.UI` — `ArchifyDiagramArtifacts` | Answers `IDiagramArtifactSource`; reads disk directly, unaware of the source kind. |
-| `Backlog.Modules.Devbook.Adapters` — `DevbookFolderSource` | Owns the lazy snapshot and the `_archify` exclusion. |
+| `Backlog.Modules.Devbook` — `DevbookFolderSource` | Owns the lazy snapshot and the `_archify` exclusion. |
 | `Backlog.UI.Components` — `DiagramView` | Renders the artifact or the mermaid fallback; has no "fetching" state for artifacts. |
 | `IDevbookFolderSource.PrepareContentAsync` | The port that can fetch explicit relative paths on demand — the mechanism the fix needs, already present. |
 
@@ -99,7 +99,7 @@ branch-sourced diagram, which is also why it was not caught.
   reader's side. A user comparing a clone and a branch view of the same
   repository has no way to learn that the source kind is the cause.
 - **Delivery.** Archify's value proposition — the picture beside the chapter —
-  does not reach the audience ADR 0008 exists for: people reading a repository
+  does not reach the audience a branch snapshot exists for: people reading a repository
   they will never clone.
 - **Operations.** None. No error, no log line, no extra network.
 - **Quality attributes.** Consistency between the two source kinds is broken;
@@ -115,7 +115,7 @@ dependencies, because then most readers never see a rendered diagram at all.
 
 ## Remediation options
 
-### Option A — fetch `_archify` lazily per diagram (preferred before local ADR 0034)
+### Option A — fetch `_archify` lazily per diagram (preferred while the renders were committed)
 
 When a diagram's chapter was resolved through a `Branch` location,
 `ArchifyDiagramArtifacts` asks `PrepareContentAsync(key, alias, [paths])` for the
@@ -130,7 +130,7 @@ chapter's `_archify/index.json` and, once the index names them, the matching
   source's `Changed` event already re-renders a panel after an index fetch.
 - *Scope note:* `RenderAsync` and `AuthorAsync` stay clone-only. Both shell out to
   `tools/diagrams/archify-artifacts.mjs` in a working tree; a snapshot has no
-  working tree and is read-only by ADR 0008's own rule.
+  working tree and is read-only by rule (local ADR 0089 §3).
 
 ### Option B — fetch `_archify/index.json` with the chapter, artifacts on show
 
@@ -142,14 +142,14 @@ only the `.html` excluded, and fetch the `.html` on demand as in A.
 - *Con:* still needs the async edge for the `.html`; the exclusion rule grows a
   second clause.
 
-### Option C — drop the exclusion (preferred since local ADR 0034)
+### Option C — drop the exclusion (preferred once renders were drawn on demand)
 
 Fetch `_archify/` with the folder again.
 
-- *Pro:* smallest change; restores the pre-amendment behaviour.
-- *Con:* reintroduces exactly the cost the amendment removed. Rejected unless
+- *Pro:* smallest change; restores the earlier behaviour.
+- *Con:* reintroduces exactly the cost that change removed. Rejected unless
   measurement shows the cost was never the artifacts.
-- *Since local ADR 0034:* the cost was the artifacts, and they are gone. The
+- *Once drawn on demand:* the cost was the artifacts, and they are gone. The
   folder is small JSON, so the con no longer applies. The renderer draws the
   picture from the fetched specification with the generator bundled beside the
   app.
@@ -174,7 +174,7 @@ and a test in `tests/` exercises a branch-sourced diagram through a fake
 
 ## Links
 
-- Local ADR 0008 — the branch snapshot and its lazy amendment.
-- Local ADR 0004 — why `_meta/devbook.db` cannot travel with a snapshot.
+- Local ADR 0089 — the branch snapshot (§3), and the database kept out of every repository (§6).
+- Local ADR 0091 — Mermaid is the only renderer.
 - `.devbook/arc42/11-risks-and-technical-debt.md`, *Technical Debt* — row D4.
 - Commit `2ca1eeb0` — *Make the Devbook branch snapshot lazy: index first, files on demand.*

@@ -67,7 +67,7 @@ public sealed record C4PlacedGroup(
 /// <para>
 /// What the zoom navigation once asked for by switch - group bands beside the picture,
 /// nested deployment frames, the wider gaps - every view is now laid out with, since the
-/// C4 tab that had to stay unchanged beside it is retired (local ADR 0046).
+/// C4 tab that had to stay unchanged beside it is retired (local ADR 0090 §1).
 /// </para>
 /// </summary>
 public sealed record C4LayoutOptions
@@ -105,7 +105,7 @@ public sealed record C4Diagram(
 
 /// <summary>
 /// Lays a C4 view out, with group bands, nested deployment frames and wide gaps
-/// (local ADR 0046 §1), where mermaid's C4 renderer sizes and routes its own way.
+/// (local ADR 0090 §1), where mermaid's C4 renderer sizes and routes its own way.
 /// <para>
 /// Deliberately small: layering on the edge direction and gridding inside the opened
 /// frame gives a C4 view's intended reading, where a general graph layout would not.

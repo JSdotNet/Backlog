@@ -1,8 +1,8 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-19
-related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
+date: 2026-12-23
+related: [".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0014-testing.md", ".devbook/arc42/adr/guidelines/0006a-immutable-domain-layer.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
 ```
@@ -31,7 +31,13 @@ Amended 2026-12-17 by plan `jsdotnet-domain-to-app-defaults`: §1 and §2 put `R
 package with its analyzers, and §1 and §9 name the domain markers.
 Amended 2026-12-19 by plan `backlog-uses-jsdotnet-packages`: §1 and Consequences take the five
 packages from nuget.org, switched in PR #2711, in place of the copy this repository built first.
-A **local** decision; bare ADR numbers are local.
+A **local** decision; bare ADR numbers are local. It applies inherited
+[ADR 0014](guidelines/0014-testing.md), which asks for a knockout proof of every named rule, and
+§10 ships the base type of inherited [ADR 0006a](guidelines/0006a-immutable-domain-layer.md).
+That one is still proposed upstream and binds only the pilot:
+`Goal` derives from `ImmutableAggregateRoot<Goal, GoalId>`, and every other class aggregate stays on
+`AggregateRoot<TId>`. `JSDOM009` holds upstream's rule that an immutable aggregate carries no
+persistence attribute, and `Goal` carries none.
 
 ## Context
 
@@ -39,7 +45,7 @@ A **local** decision; bare ADR numbers are local.
 ```
 
 The devbook holds the rule inventory as prose: some 365 `Enforced at:` lines across the contexts
-ADR 0073 drew. Each invariant's meta names its unit tests, and the rules are enforced inside the
+ADR 0085 §1 drew. Each invariant's meta names its unit tests, and the rules are enforced inside the
 aggregates — `TaskItem.ChangeStatus` throws `InvalidStatusTransitionException`. Nothing shows
 those tests would fail if a rule went missing: a test that passes whatever the rule does is
 vacuous, and today's suite cannot tell it from one that proves the rule.
@@ -64,8 +70,8 @@ five packages:
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`. It depends on no package. Under `analyzers/dotnet/cs` it carries the Roslyn rules `JSRES001` and `JSRES002` over how a result is read (§2), built from the unpackable `JSdotNet.Results.Analyzers` project |
-| `JSdotNet.Domain` | `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; the memberless markers `IEntity`, `IAggregateRoot` and `IDomainEvent`; `IEntity<TId>`, an `IEntity` with its Id; `IVersionedAggregateRoot`, an `IAggregateRoot` with the version and events both aggregate bases carry; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM008` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
+| `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`, and `HttpResults`, which reads an HTTP answer back into a `Result<T>` and which nothing here calls yet. It depends on no package. Under `analyzers/dotnet/cs` it carries the Roslyn rules `JSRES001` and `JSRES002` over how a result is read (§2), built from the unpackable `JSdotNet.Results.Analyzers` project |
+| `JSdotNet.Domain` | `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; the memberless markers `IEntity`, `IAggregateRoot` and `IDomainEvent`; `IEntity<TId>`, an `IEntity` with its Id; `IVersionedAggregateRoot`, an `IAggregateRoot` with the version and events both aggregate bases carry; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM009` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope, the verdicts and the `RuleCoverageGate` |
 | `JSdotNet.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result, for the UI and API edge |
 | `JSdotNet.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
@@ -107,9 +113,8 @@ rather than the first. `Error` is the first error, for a caller that shows one. 
 `ImmutableArray<Error>` each convert implicitly to `Result` and `Result<T>`, so behaviour keeps
 writing `return error;` and a validator writes `return errors;`.
 
-This departs from the single-`Error` union Backlog applies under inherited
-[ADR 0004](guidelines/0004-result-objects-for-expected-failures.md), in which a failure is one
-`Error`. The shape follows the union of the Nijhuis template's
+Inherited [ADR 0007](guidelines/0007-application-layer.md) asks for this: a failure carries
+its errors as data. The shape follows the union of the Nijhuis template's
 [ADR 0020](https://github.com/BasNijhuis/Awesome-Opinionated-.NET-React-SSR-Template/blob/main/docs/adr/0020-result-as-csharp-union.md).
 
 A result is read with a `switch` expression, which CS8509 checks for a missing case. Two
@@ -127,7 +132,7 @@ named object, not an inline `if`: a `Guard<T>` rejects a change, an `Effect` mak
 
 The rule id is the code inside a domain only. Each published edge — the sync API, the MCP
 tools, the HTTP Problem Details of
-[guideline 0017](guidelines/0017-http-error-contract-and-problem-details.md) — translates it to
+[guideline 0009](guidelines/0009-http-api.md) — translates it to
 the code that edge already publishes, so no client-visible code changes.
 
 The exception is a context whose edge never published a code a client relied on for that
@@ -192,7 +197,7 @@ An invariant is in one of three states:
 
 ### 7. Scope
 
-The contexts are the ones ADR 0073 redrew: Tasks, Roadmap and Progress are Work; Environment is
+The contexts are the ones ADR 0085 §1 redrew: Tasks, Roadmap and Progress are Work; Environment is
 Repositories. Insights, whose invariants are all `Enforced at: open`, adopts the package when it
 is implemented; so does every open invariant elsewhere.
 
@@ -231,10 +236,18 @@ as errors hold its subtypes immutable: no setter (`JSDOM004`), no `public` or `p
 compiler already keeps a class from deriving from a record. A subtype with state of its own
 declares `Equals` over its own type and `GetHashCode()`, both handing on to the base, or C#
 compares it field by field; `JSDOM008`, an error too, reports one that leaves either out.
+`JSDOM009`, an error, reports a persistence attribute such as `[Table]`, `[Key]` or `[Owned]` on
+the aggregate, a member of it or a record nested in it: its mapping belongs to the store.
 `JSDOM002` and `JSDOM003` hold immutable aggregates as they hold the mutable base, and
 `JSDOM002` also reports a new version — a `with` on the instance or a `Raise` — that a member of
 any return type builds and throws away. The mutable `AggregateRoot<TId>` stays for aggregates not yet moved,
 such as `TaskItem`.
+
+`Goal` is the one immutable aggregate. Its identity is the `GoalId` record struct, its attachments
+an `ImmutableArray<GoalAttachment>`, and every behaviour returns `Result<Goal>`: the next version,
+with the `GoalChanged` it raised through `Raise`. `GoalChanges` saves that version over the
+`Version` it loaded, and the store refuses the save once another write moved the row on
+([ADR 0086 §12](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#12-a-checkpoint-and-a-stale-save-is-refused)).
 
 ### 11. Value objects and command validation
 
@@ -247,7 +260,10 @@ marker names it reads in any repository.
 A command validator runs `Microsoft.Extensions.Validation` over the command, the same
 `[Rule<T>]` attributes §5 puts on a form, and returns a `Result` whose `Failure` holds every error
 it found, each coded by its rule id. A rule that needs the aggregate's current state stays in the
-aggregate.
+aggregate. The handler pipeline's validation step runs it over every `[ValidatableType]` command
+([ADR 0085 §12](0085-solution-structure-modules-use-case-files-and-contracts.md#12-the-handler-pipeline)),
+and each `RuleAdapter` on a command has a `[ProofFact]` that validates the command, as one on a
+form validates the form.
 
 ## Consequences
 
@@ -278,7 +294,7 @@ aggregate.
   a case compiled. Each area's change was reviewed for its `Failure` arms; step 3 turned the
   check back on, and it found the lone `is Error` checks and sole `Error` arms the area changes
   had missed.
-- `JSdotNet.Domain`'s analyzers grow the immutability and identity-equality rules for
+- `JSdotNet.Domain`'s analyzers grow the immutability, identity-equality and persistence rules for
   `ImmutableAggregateRoot` subtypes, reported as errors; `JSDOM002` and `JSDOM003` cover both
   bases.
 - Every caller of `ClearDomainEvents()` moves to `DequeueEvents()`.
@@ -334,6 +350,10 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §1 and §10 name `JSDOM009`, no persistence attribute on an immutable aggregate, and Status no longer waits for it. No decision changes. | Plan `backlog-solution-refactor`, entry `jsdotnet-packages-bump`: the packages moved to 1.0.32, and the rule first shipped in 1.0.30. |
+| 2026-12-21 | Built: §10's first immutable aggregate, `Goal`, on `ImmutableAggregateRoot<Goal, GoalId>`; Status names the persistence-attribute rule app-defaults has still to add. No decision changes. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
+| 2026-12-21 | §11: the handler pipeline's validation step runs the command validator, and a `RuleAdapter` on a command is proved by a `[ProofFact]` that validates the command. | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline`. |
+| 2026-12-20 | Status cites inherited ADRs 0014 and 0006a (then 0010 and 0015) and names the pilot, `Goal`. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-19 | Amended in place: §1 and Consequences take the five packages from nuget.org by `PackageReference`, published from `JSdotNet/app-defaults`. `src/Libraries/JSdotNet.Domain/`, its `JSdotNet.Domain.slnx` and the `domain-library` CI job are gone, and `JSdotNet.*` is exempt from the 72-hour minimum publish age. | Entry `amend-adr-packages` of plan `backlog-uses-jsdotnet-packages`: the packages are published, and PR #2711 replaced the copy built here. The person decided the exemption on 2026-12-19: "Exclude my own packages from the 72 hour rule". |
 | 2026-12-17 | Amended in place: §1 and §9 make `IAggregateRoot` a marker with no member, add the marker `IEntity`, and move the version and events to `IVersionedAggregateRoot`. Backlog's own `IAggregateRoot` is gone, and its eight aggregates carry the package's. | Entry `reshape-library` of plan `jsdotnet-domain-to-app-defaults`: those eight hold no version and raise no events, and moving members off an interface after the first publish would be a breaking change. |
 | 2026-12-17 | Amended in place: §1 and §2 name `JSRES001` and `JSRES002`, shipped in `JSdotNet.Results`, which replace Backlog's `ResultPayloadCastTests` and `ResultSwitchStatementTests`. | Entry `results-analyzers` of plan `jsdotnet-domain-to-app-defaults`: the two architecture tests scanned Backlog's `src/` for text, and an analyzer also reaches another application that takes the package, at build time. |

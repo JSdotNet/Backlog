@@ -1,7 +1,7 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Logging;
@@ -29,13 +29,13 @@ public sealed record KnowledgeEventSyncSummary(int Pushed, int Pulled, int Appli
     /// everything.</summary>
     public bool NotYetServed { get; init; }
 
-    /// <summary>Whether this exchange sent this desktop's <c>events</c> switch (local ADR 0050
+    /// <summary>Whether this exchange sent this desktop's <c>events</c> switch (local ADR 0101
     /// §6).</summary>
     public bool AreaSent { get; init; }
 }
 
 /// <summary>
-/// One exchange with the knowledge event replica (local ADR 0050 §2): push what this device's
+/// One exchange with the knowledge event replica (local ADR 0101 §2): push what this device's
 /// events and series changed, pull what other desktops changed.
 /// <see cref="DevbookSubjects.DevbookSubjectSyncSession"/>'s loop over this feed, copied rather
 /// than shared so the feeds fail separately; a bare 404 reads as "not yet served".
@@ -105,7 +105,7 @@ public sealed partial class KnowledgeEventSyncSession
 
     /// <summary>
     /// Sends this desktop's <c>events</c> switch when it moved and the replica does not have it
-    /// yet (local ADR 0050 §6), alone in its request, so a service that refuses the kind refuses
+    /// yet (local ADR 0101 §6), alone in its request, so a service that refuses the kind refuses
     /// nothing else. Answers whether it sent one. The switch is marked sent only while it still
     /// stands as sent: a move made during the request is sent on the next exchange.
     /// </summary>
@@ -259,7 +259,7 @@ public sealed partial class KnowledgeEventSyncSession
         async Task<Error?> AppliedAsync(PullKnowledgeEventsResponse feed)
         {
             pulled += feed.Events.Count;
-            // One applied page is one sync change set (local ADR 0071 §2).
+            // One applied page is one sync change set (local ADR 0086 §7).
             using (ChangeContext.Begin(ChangeActor.Sync, "applying a knowledge event sync page"))
             {
                 applied += (await _merge.ApplyAsync(feed.Events, cancellationToken).ConfigureAwait(false)).Applied;

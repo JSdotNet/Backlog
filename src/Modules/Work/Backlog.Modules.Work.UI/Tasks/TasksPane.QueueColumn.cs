@@ -1,12 +1,12 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Badges;
 using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The session queue docked as a column on the right of the Tasks list (local ADR 0072
-/// §6; <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>): the
+/// The session queue docked as a column on the right of the Tasks list (local ADR 0097
+/// §14; <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>): the
 /// same queue the bar's popover lists, read from the same polls and moved, cancelled and
 /// paused through the same handlers, grouped as Needs you, Running, Up next, Landed today
 /// and Long-running agents. At or under <see cref="ListNarrowRem"/> the column folds back
@@ -139,7 +139,7 @@ public partial class TasksPane
     private void OnSessionQueueDraftDismissed(SessionQueuePullRequest draft) => _dismissedDrafts.Add(draft.Key);
 
     /// <summary>Answer pressed: the session that asked opens, where its question is
-    /// answered (local ADR 0041).</summary>
+    /// answered (local ADR 0094 §8).</summary>
     private Task OnSessionQueueAnswerAsync(SessionQueueQuestion question) =>
         OnOpenSession.HasDelegate ? OnOpenSession.InvokeAsync(question.SessionId) : Task.CompletedTask;
 
@@ -161,7 +161,7 @@ public partial class TasksPane
         && string.Equals(plan.TrimStart('+'), bareTag, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// A column item selected: the list is filtered to it (local ADR 0072 §6), and
+    /// A column item selected: the list is filtered to it (local ADR 0097 §14), and
     /// selecting it again lets go. An entry request is an entry; a plan request selects
     /// that plan on the rail.
     /// </summary>

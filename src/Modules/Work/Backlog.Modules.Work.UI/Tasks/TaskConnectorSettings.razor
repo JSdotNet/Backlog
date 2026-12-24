@@ -1,6 +1,6 @@
 @*
     The Connectors page on the settings screen: connect a repository or a product
-    to a connector, and set how each one syncs (ADR 0020 §9). The shell draws it
+    to a connector, and set how each one syncs (ADR 0096 §18). The shell draws it
     because the host registered it (AddTaskConnectorSettings), not because the
     shell knows anything about connectors.
 
@@ -45,7 +45,7 @@
     settings screen's own component.
 *@
 @namespace Backlog.Modules.Work.UI.Tasks
-@using global::Backlog.Modules.Work.Abstractions.Tasks.Connectors
+@using global::Backlog.Modules.Work.Contracts.Tasks.Connectors
 @using global::Backlog.UI.Components.Settings
 @using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Logging
@@ -371,7 +371,7 @@
     /// <summary>The chosen connector's choices, less the targets of it already
     /// connected — compared the way a target is, without regard to case. Where the
     /// target is a repository, an archived one is offered only while show archived
-    /// is on, and then says so (local ADR 0029, §3), as every repository picker does.</summary>
+    /// is on, and then says so (local ADR 0102 §2), as every repository picker does.</summary>
     private IReadOnlyList<SelectorOption> AvailableChoices =>
         [.. (_choices?.Choices ?? [])
             .Where(choice => Targets?.Get(_connectorId, choice.Target) is null)
@@ -758,7 +758,7 @@
     /// <summary>The card's line for a switched-on target whose repository is
     /// archived, or null: the sync's own rule (ConnectedTarget.ArchivedRepository),
     /// read on every render so Unarchive clears it with nothing stored (local ADR
-    /// 0029 §5). A switched-off target already says why it is not syncing - its
+    /// 0102 §2). A switched-off target already says why it is not syncing - its
     /// switch - so it gets no second reason.</summary>
     private string? PausedReasonOf(ConnectedTarget target) =>
         target.Enabled
@@ -773,7 +773,7 @@
     /// <summary>
     /// The registry's repositories a target may be filed under, stored by
     /// <c>owner/name</c> and named by the alias every other picker reads. An archived
-    /// one is offered only while show archived is on (local ADR 0029, §3), and then says
+    /// one is offered only while show archived is on (local ADR 0102 §2), and then says
     /// so; the one the target is already filed under is always offered, so the card
     /// never shows it filed nowhere.
     /// </summary>

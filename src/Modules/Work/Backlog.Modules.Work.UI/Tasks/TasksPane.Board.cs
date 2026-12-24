@@ -1,7 +1,7 @@
 using System.Globalization;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Badges;
 using Backlog.UI.Components.Selects;
 using Backlog.UI.Components.Tasks;
@@ -182,7 +182,7 @@ public partial class TasksPane
         if (byAlias.TryGetValue(string.Empty, out var none))
         {
             // Titled with the name the header's scope gives the same tasks: Brain is
-            // the scope of everything filed against no repository (local ADR 0027).
+            // the scope of everything filed against no repository (local ADR 0092 §9).
             columns.Add(new TaskBoardColumn(NoRepositoryColumn, Backlog.SharedKernel.BrainScope.Name, none));
         }
 
@@ -193,7 +193,7 @@ public partial class TasksPane
     /// and the value its repository pickers hold. The first of its repositories offered
     /// right now, so an archived one hidden by show archived never gets a column or a
     /// picker value no option holds, and a task that also names an active one sits under
-    /// that one (local ADR 0029, §3).</summary>
+    /// that one (local ADR 0102 §2).</summary>
     private GitHubRepositoryRef? OfferedRepositoryFor(EntryRow row) => State.ShownRepositoryFor(row);
 
     private static IEnumerable<string> PlanTags(EntryRow row) => row.PreviewTags.Where(TagText.IsPlan);

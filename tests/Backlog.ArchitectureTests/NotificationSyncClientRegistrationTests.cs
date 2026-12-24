@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 /// <c>AddNotificationSyncClient</c> (see <c>SyncClientRegistration</c> in
 /// <c>Backlog.Modules.Sync.Adapters</c>) registers <c>NotificationSyncSession</c>, which needs
 /// Sync's <c>INotificationReplication</c> — answered by the Notifications context's
-/// <c>AddNotificationsSync</c> (local ADR 0078) together with the pairing notices and the image
+/// <c>AddNotificationsSync</c> (local ADR 0085 §11) together with the pairing notices and the image
 /// files. A head that calls the first without the second builds cleanly and dies inside provider
 /// validation the moment the exchange is asked for; with no pairing notices it also asks nothing
 /// about a redeemed pairing code. The MAUI heads cannot be composed in a test process, so this is

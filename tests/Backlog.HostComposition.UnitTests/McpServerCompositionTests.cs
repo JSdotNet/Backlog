@@ -1,9 +1,8 @@
 extern alias DesktopHarness;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Adapters.Mcp;
+using Backlog.Modules.Events.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -20,9 +19,8 @@ namespace Backlog.HostComposition.UnitTests;
 /// tool. The SDK constructs each <c>[McpServerToolType]</c> class <em>whole</em>
 /// with <c>ActivatorUtilities.CreateInstance(request.Services, …)</c> for every
 /// invocation, so one missing port is not one broken tool: it is every tool on
-/// that class. A head that composed no <c>IRoadmapPlanning</c> would break the
-/// roadmap tool and any tool sharing its class, and would do it at the first call
-/// rather than at startup.
+/// that class. A head that composed no <c>IPlanReads</c> would break the
+/// planned-work tools, and would do it at the first call rather than at startup.
 /// </para>
 /// <para>
 /// Asserted by constructing the tool classes the way the SDK does, rather than by
@@ -59,7 +57,7 @@ public class McpServerCompositionTests
         var host = scope.ServiceProvider.GetRequiredService<ISurfaceWindowHost>();
 
         // A browser has tabs and no OS windows, so open_window's target "desktop"
-        // answers that none is available here (local ADR 0043 §7).
+        // answers that none is available here (local ADR 0098 §10).
         Assert.False(await host.TryOpenWindowAsync("tasks", new Dictionary<string, string>()));
     }
 
@@ -71,7 +69,7 @@ public class McpServerCompositionTests
     /// From a scope and not from the root, because that is where it happens:
     /// <c>McpServerOptions.ScopeRequests</c> is left at its default <c>true</c>
     /// so that <c>request.Services</c> is a per-request scope, and
-    /// <c>ITaskItems</c> and <c>IRoadmapPlanning</c> are registered
+    /// <c>TaskHandlersDouble</c> and the plan's handlers are registered
     /// <c>AddScoped</c>. Resolving them from the root provider would throw here
     /// under scope validation, which is the point.
     /// </para>
@@ -109,11 +107,11 @@ public class McpServerCompositionTests
         using var harness = new Harness<DesktopHarness::Program>();
         using var window = harness.Services.CreateScope();
         using var request = harness.Services.CreateScope();
-        var pane = window.ServiceProvider.GetRequiredService<IEventsPane>();
+        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>();
         var heard = 0;
         pane.Changed += () => Interlocked.Increment(ref heard);
 
-        var tools = ActivatorUtilities.CreateInstance<EventTools>(request.ServiceProvider);
+        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.AddKnowledgeEventForAgent.Tool>(request.ServiceProvider);
         var added = await tools.AddAsync("dotNET Friday, 27 November", start: "2026-11-27T16:30+01:00", cancellationToken: ct);
 
         Assert.Equal(1, Volatile.Read(ref heard));
@@ -157,8 +155,8 @@ public class McpServerCompositionTests
             BacklogMcpTools.Groups,
             group =>
             {
-                // A group no flag gates — open_window (local ADR 0043 §7), request_access
-                // and the granting tools (local ADR 0058 §5), and the permanent areas: the
+                // A group no flag gates — open_window (local ADR 0098 §10), request_access
+                // and the granting tools (local ADR 0093 §12), and the permanent areas: the
                 // backlog, the roadmap, the devbook, Goals — has no key to ask about.
                 if (group.FeatureKey is null) return;
 
@@ -205,7 +203,7 @@ public class McpServerCompositionTests
         Assert.All(
             BacklogMcpTools.ToolNames,
             name => Assert.Equal(
-                // An ungated group (open_window, local ADR 0043 §7) is always listed.
+                // An ungated group (open_window, local ADR 0098 §10) is always listed.
                 GroupOf(name).FeatureKey is not { } key || features.IsEnabled(key),
                 BacklogMcpTools.IsExposed(name, features)));
 

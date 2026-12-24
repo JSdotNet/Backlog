@@ -1,6 +1,7 @@
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Feedback;
 
@@ -12,7 +13,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// an entry through the window's navigator. Which entry is asked of Tasks
 /// (<see cref="ITaskLookup"/>) over that window's <see cref="TasksDesktopState"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0042 §9</remarks>
+/// <remarks>Decision: local ADR 0102 §11</remarks>
 public sealed class ShellTaskReferences
 {
     /// <summary>The test id of the toast for an entry this workspace does not hold.</summary>
@@ -97,8 +98,20 @@ public sealed class ShellTaskReferences
     /// tasks are asked — open ones — which is what the list's "Mine" adds to the pull
     /// requests I opened myself.
     /// </summary>
-    public DeliveryRunReference? PullRequestTaskFor(PullRequestTaskQuestion pull, bool mineOnly) =>
-        TaskRunReference(_lookup?.TaskForPullRequest(pull, mineOnly));
+    public DeliveryRunReference? PullRequestTaskFor(PullRequestTaskSubject pull, bool mineOnly)
+    {
+        ArgumentNullException.ThrowIfNull(pull);
+
+        return TaskRunReference(_lookup?.TaskForPullRequest(
+            new PullRequestTaskQuestion(
+                pull.RepositoryFullName,
+                pull.Number,
+                pull.Title,
+                pull.HeadRefName,
+                [.. pull.ClosingIssues.Select(issue => new TaskIssueReference(issue.RepositoryFullName, issue.Number))],
+                pull.SessionId),
+            mineOnly));
+    }
 
     /// <summary>
     /// Whether an entry belongs to the plan a run names: the plan id Import stamps, or

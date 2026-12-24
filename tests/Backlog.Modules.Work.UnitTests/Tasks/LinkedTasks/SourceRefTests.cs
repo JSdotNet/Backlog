@@ -1,7 +1,7 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The sync decides whether to touch a linked task by comparing the reference it

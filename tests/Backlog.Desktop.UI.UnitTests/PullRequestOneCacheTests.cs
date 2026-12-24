@@ -1,14 +1,14 @@
 using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Goals;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// One cache for every reader of a pull request (local ADR 0042 §3, V3): a task's side
+/// One cache for every reader of a pull request (local ADR 0102 §10, V3): a task's side
 /// panel and the Goals view read the same pull request through Repositories'
 /// contract, composed as the hosts compose it over one GitHub client that counts what it
 /// is sent — and within the minute GitHub is asked about it once.

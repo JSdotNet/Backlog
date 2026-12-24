@@ -1,5 +1,5 @@
 using Backlog.Mobile.UI.Notifications;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Mobile.UI.UnitTests;
 

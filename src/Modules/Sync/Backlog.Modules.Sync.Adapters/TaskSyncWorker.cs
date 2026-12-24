@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
@@ -19,7 +19,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// constructed, not started. Holding a session would pin one <see cref="HttpClient"/>
 /// handler chain for the process.
 /// </remarks>
-public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
+public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, IDisposable
 {
     /// <summary>
     /// How long after the loop starts the first cycle runs.
@@ -37,7 +37,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>
     /// How long after a local write a cycle runs, when the host wired Work's
-    /// <see cref="ITaskReplication"/>, whose <c>Changed</c> carries the task signal. A
+    /// <see cref="ITaskReplication"/>, whose <c>Changed</c> carries every task changed here. A
     /// debounce: it restarts on every write, so a burst of saves costs one exchange.
     /// </summary>
     /// <remarks>Short because it bounds the window in which two machines can edit one
@@ -118,11 +118,11 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     private bool _disposed;
 
-    /// <param name="tasks">Work's answer to the exchange (local ADR 0078): its local-change
+    /// <param name="tasks">Work's answer to the exchange (local ADR 0085 §11): its local-change
     /// notice runs a cycle <see cref="ChangeSettleDelay"/> later, and it says which of Work's
     /// documents this head keeps. Null on a head that composed none: schedule and button only.</param>
     /// <param name="github">The GitHub settings replication port, for its local-change
-    /// notice only (local ADR 0021). Null on a head that keeps no GitHub settings.</param>
+    /// notice only (local ADR 0088 §6 and §7). Null on a head that keeps no GitHub settings.</param>
     public TaskSyncWorker(
         IServiceProvider services,
         IAppFeatureSettings features,
@@ -178,6 +178,12 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>True while a cycle is in flight, for a button to show busy.</summary>
     public bool IsSyncing => Volatile.Read(ref _cycleInFlight) == 1;
+
+    /// <inheritdoc/>
+    TaskSyncCycle? ITaskSyncCycles.LastCycle => LastSummary is { } summary ? new TaskSyncCycle(summary.At, summary.Applied) : null;
+
+    /// <inheritdoc/>
+    bool ITaskSyncCycles.LastFailed => LastError is not null;
 
     /// <summary>Where this device's progress is kept, for a settings screen to
     /// show. Passed through rather than making the screen resolve a second
@@ -251,7 +257,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// is not running or the first cycle has finished; a failed cycle counts as finished,
     /// and a timeout is logged, never thrown.
     /// </summary>
-    /// <remarks>Decision: local ADR 0078</remarks>
+    /// <remarks>Decision: local ADR 0085 §11</remarks>
     public async Task CatchUpAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         if (_firstCycle.Task.IsCompleted || !ShouldRun) return;
@@ -316,7 +322,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
             {
                 // Created on the writer's call, inside its save, so without the
                 // detachment the timer would hold the writer's execution context — its
-                // change set (local ADR 0071 §2), the Tasks pane's self-write mark — and
+                // change set (local ADR 0086 §7), the Tasks pane's self-write mark — and
                 // every cycle after would run in it for the app's life.
                 using (ChangeContext.Detach())
                 {
@@ -463,7 +469,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
             var result = await RefusedTokenRerun.RunAsync(
                 _services, () => session.SyncAsync(_lifetime.Token), _log, "task").ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             LastError = result switch
             {
                 Ok<TaskSyncSummary>(var summary) => Completed(summary),
@@ -544,7 +550,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// has not replayed yet, recorded in the same save so a restart does not take it again.
     /// </summary>
     /// <remarks>A build that could not take a kind moved its cursor past such documents;
-    /// a replayed page writes nothing. Decision: local ADR 0036 §6</remarks>
+    /// a replayed page writes nothing. Decision: local ADR 0088 §3</remarks>
     private void ApplyFeedReplays()
     {
         var state = _state.Current;

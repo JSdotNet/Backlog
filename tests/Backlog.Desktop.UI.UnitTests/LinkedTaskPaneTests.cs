@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Bunit;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Linked tasks in the Tasks pane (ADR 0020 §2, §3 and §9): the source badge on the
+/// Linked tasks in the Tasks pane (ADR 0096 §12, §13 and §18): the source badge on the
 /// row and in the detail panel, and the Source filter. All of it is drawn from the installed connectors' descriptors, so these use a fake
 /// connector and never name a real one.
 /// </summary>

@@ -49,13 +49,13 @@ This repository ships no repo-native `flow-*` skill; every flow comes from the `
 plugin. It, `delivery-schedule` and `devbook` are installed at user scope from the
 `jsdotnet-devbook` marketplace `.claude/settings.json` declares; their hooks pick the repository
 up from its `.devbook/` markers, so the project-scope `enabledPlugins` list does not name them.
-That list holds only the agent skills org ADR 0013 installs for every session: the Aspire skills
+That list holds only the agent skills org ADR 0018 installs for every session: the Aspire skills
 `aspire agent init --skills aspire` wrote (CLI first, its MCP not configured by it) and the
 `dotnet/skills` plugins. `.github/copilot/settings.json` carries the same list for Copilot.
 `.devbook/config.json` holds the bindings, phase maps, and policy the flows read, and
 `.devbook/factory.json` the lanes a run walks: steered by Backlog through
 `backlog-herdr:sequencer` when a run starts while the repository's project manager is checked in, else locally with
-every gate asked in the session (local ADR 0081 §8).
+every gate asked in the session (local ADR 0094 §28).
 
 This repository ships four plugins of its own, installed on demand rather than auto-enabled, from
 the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
@@ -82,7 +82,7 @@ when the tools are present but erroring.
 
 Never skip Personal Validation, and never mark a pull request ready or a flow complete without
 explicit user approval, or a project manager's delegated approval of work the person queued (local
-ADR 0080 §3). The draft the review handoff opens needs neither.
+ADR 0094 §17). The draft the review handoff opens needs neither.
 
 ## Runtime configuration
 
@@ -131,22 +131,22 @@ node .devbook/_tools/devbook-meta/build.mjs --check
 Never hand-edit `.devbook/_tools/`, the `AGENTS.md` markers, the `devbook-*` rule trios
 (`devbook:update` owns them), or anything under `_meta/`. The reading order is derived —
 `index: root`, the folder's convention root, then filename numbers; there is no
-`_reading-order.json` (local ADR 0016).
+`_reading-order.json` (local ADR 0089 §2).
 
 The derived layer is one SQLite database per repository path, built by the app in the
-background into its own storage and never into a repository (local ADRs 0004 and 0015) —
+background into its own storage and never into a repository (local ADR 0089 §1 and §6) —
 `%LOCALAPPDATA%\Backlog.Debug\devbook-cache\_databases\` for a debug build and the
 harness. The Devbook panels read it and degrade to the Markdown, then to scanning the
 folder, so browsing always works; search alone needs the database.
-`Backlog.Modules.Devbook.Contracts.Database` publishes the reader, its rows and the
-refresher port other contexts read through; `Backlog.Modules.Devbook.Adapters` holds the
-builder and the refresher (local ADR 0074 §2). The
+`Backlog.Modules.Devbook.Contracts`, under `Database/`, publishes the reader, its rows and the
+refresher port other contexts read through; `Backlog.Modules.Devbook`'s `Storage/` holds the
+builder and the refresher (local ADR 0085 §8). The
 product reads `.devbook/<name>` first and a root-level `.<name>` as the legacy fallback.
 
 `tools/devbook/build-database.mjs` is the reference the C# builder is held to:
 `DevbookBuilderParityTests` builds `.devbook/` both ways and compares the tables (Node
 22.5+). A devbook release that changes the parse fails it; port the change into the parser in
-`Backlog.Modules.Devbook/Chapters/` or the rows in `Backlog.Modules.Devbook.Adapters/Sqlite/Building/`
+`Backlog.Modules.Devbook/Chapters/` or the rows in `Backlog.Modules.Devbook/Storage/Building/`
 in the same pull request.
 `tools/devbook/check-metadata.mjs` is the repo-native metadata half of the gate, run by
 `.github/workflows/devbook-metadata.yml` beside the installed `devbook-meta.yml`.

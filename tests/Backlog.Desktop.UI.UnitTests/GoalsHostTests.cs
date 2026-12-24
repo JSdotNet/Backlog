@@ -1,9 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
+using Backlog.Tests;
 using Backlog.UI.Components.Goals;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,9 +45,9 @@ public sealed class GoalsHostTests : IDisposable
     {
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton(TimeProvider.System);
-        _context.Services.AddSingleton<IStandUp>(_standUp);
-        _context.Services.AddSingleton<IGoals>(_goals);
-        _context.Services.AddSingleton<IImpediments>(_impediments);
+        _context.Services.AddSingleton<IQueryHandler<ReadStandUp.Query, StandUpDto>>(_standUp);
+        _goals.AddTo(_context.Services);
+        _impediments.AddTo(_context.Services);
         _context.Services.AddSingleton<IIterationSettings>(_settings);
         _context.Services.AddSingleton<IGoalPullRequestReader>(_pulls);
     }
@@ -108,21 +110,6 @@ public sealed class GoalsHostTests : IDisposable
     }
 
     [Fact]
-    public void A_stand_up_the_module_refuses_to_read_says_why_and_offers_another_try()
-    {
-        _standUp.Failure = Error.Validation("work.plan_tag_required", "The stand-up could not be read.");
-
-        var host = Render();
-
-        host.WaitForAssertion(() => Assert.Contains("The stand-up could not be read.", host.Find("[data-testid='goals-host-error']").TextContent));
-
-        _standUp.Failure = null;
-        host.Find("[data-testid='goals-host-error'] button").Click();
-
-        host.WaitForAssertion(() => Assert.NotNull(host.Find("[data-testid='goals-board']")));
-    }
-
-    [Fact]
     public void Picking_an_iteration_sets_the_persons_length_from_today_and_reads_again()
     {
         var host = Render();
@@ -148,7 +135,7 @@ public sealed class GoalsHostTests : IDisposable
 
         host.Find("[data-testid='goals-board-iteration-twoweeks']").Click();
 
-        var monday = CalendarWeek.MondayOf(DateOnly.FromDateTime(DateTime.Now));
+        var monday = MondayWeek.MondayOf(DateOnly.FromDateTime(DateTime.Now));
         host.WaitForAssertion(() => Assert.Equal(
             monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             host.Find("[data-testid='two-week-start-dialog-start'] input").GetAttribute("value")));
@@ -245,7 +232,7 @@ public sealed class GoalsHostTests : IDisposable
 
         host.WaitForAssertion(() =>
         {
-            Assert.Equal(new SetGoalRequest("Phone capture in daily use", null, new DateOnly(2026, 11, 30)), _goals.Created.Last());
+            Assert.Equal(new GoalFields("Phone capture in daily use", null, new DateOnly(2026, 11, 30)), _goals.Created.Last());
             Assert.Empty(host.FindAll("[data-testid='goal-create-dialog-title']"));
         });
     }
@@ -264,7 +251,7 @@ public sealed class GoalsHostTests : IDisposable
             {
                 Goals = [.. _standUp.Reading.Goals, new StandUpGoalDto(goal.Id, goal.Title, goal.DueDate ?? Oct(30), progress, GoalStanding.OnTrack, null)]
             };
-            _goals.Summaries = [.. _goals.Summaries, new GoalSummaryDto(goal, progress)];
+            _goals.Summaries = [.. _goals.Summaries, new ListGoals.Summary(goal, progress)];
         };
         var host = Render();
         host.WaitForAssertion(() => host.Find("[data-testid='goals-board-new-goal']"));
@@ -519,7 +506,7 @@ public sealed class GoalsHostTests : IDisposable
     }
 
     /// <summary>The note the phone wrote shows on the desktop's row, and a note written
-    /// there is saved through IImpediments.EditNoteAsync and the view read again.</summary>
+    /// there is saved through the EditImpedimentNote handler and the view read again.</summary>
     [Fact]
     public void An_impediments_note_shows_on_its_row_and_an_edit_is_saved_through_the_module()
     {
@@ -706,7 +693,7 @@ public sealed class GoalsHostTests : IDisposable
 
         host.WaitForAssertion(() =>
         {
-            Assert.Equal((PaidId, new SetGoalRequest("Customers paid sooner", "Paid within 14 days", Oct(30))), Assert.Single(_goals.Edited));
+            Assert.Equal((PaidId, new GoalFields("Customers paid sooner", "Paid within 14 days", Oct(30))), Assert.Single(_goals.Edited));
             Assert.Equal(before + 1, _standUp.Reads);
         });
     }
@@ -739,7 +726,7 @@ public sealed class GoalsHostTests : IDisposable
 
         host.WaitForAssertion(() =>
         {
-            Assert.Equal((PaidId, new SetGoalRequest(string.Empty, null, Oct(30))), Assert.Single(_goals.Edited));
+            Assert.Equal((PaidId, new GoalFields(string.Empty, null, Oct(30))), Assert.Single(_goals.Edited));
             Assert.Contains("A goal needs a title.", host.Find($"[data-testid='goals-board-goal-{PaidId}-title']").TextContent);
             Assert.Equal("Customers get paid faster", host.Find(PaidField("title")).GetAttribute("value"));
             Assert.Empty(host.FindAll("[data-testid='goals-board-error']"));
@@ -966,7 +953,7 @@ public sealed class GoalsHostTests : IDisposable
         Assert.Single(_goals.Attached);
     }
 
-    /// <summary>Creating a task writes no goal into it (ADR 0035 §6): an attach refused after
+    /// <summary>Creating a task writes no goal into it (ADR 0097 §2): an attach refused after
     /// the create leaves the task in the backlog, and the error says so.</summary>
     [Fact]
     public void A_new_task_the_goal_refuses_stays_in_the_backlog_and_the_error_says_so()
@@ -1171,11 +1158,11 @@ public sealed class GoalsHostTests : IDisposable
 
     private static string NoGoalRow(Guid task) => $"[data-testid='goals-board-no-goal-row-task:{task}']";
 
-    private static GoalSummaryDto Paid(params GoalItemDto[] holds) =>
+    private static ListGoals.Summary Paid(params GoalItemDto[] holds) =>
         new(new GoalDto(PaidId, "Customers get paid faster", null, Oct(30), [.. holds.Select(item => new GoalAttachmentDto(item, Oct(12)))]),
             new GoalProgressDto(9, 15, 3, 1, 2, 3));
 
-    private static GoalSummaryDto Search(params GoalItemDto[] holds) =>
+    private static ListGoals.Summary Search(params GoalItemDto[] holds) =>
         new(new GoalDto(SearchId, "Devbook search ships", null, Oct(23), [.. holds.Select(item => new GoalAttachmentDto(item, Oct(12)))]),
             new GoalProgressDto(5, 6, 0, 0, 1, 0));
 
@@ -1282,7 +1269,7 @@ public sealed class GoalsHostTests : IDisposable
         Assert.NotEmpty(holder.Tasks);
 
         var phone = new GoalDto(phoneId, "Phone capture in daily use", null, new DateOnly(2026, 11, 30), [new GoalAttachmentDto(GoalItemDto.ForTask(Vat), Oct(19))]);
-        _goals.Summaries = [Paid(), Search(), new GoalSummaryDto(phone, new GoalProgressDto(0, 1, 0, 0, 0, 0))];
+        _goals.Summaries = [Paid(), Search(), new ListGoals.Summary(phone, new GoalProgressDto(0, 1, 0, 0, 0, 0))];
         reading.SetResult();
 
         host.WaitForAssertion(() =>
@@ -1359,7 +1346,7 @@ public sealed class GoalsHostTests : IDisposable
         });
     }
 
-    internal sealed class FakeStandUp : IStandUp
+    internal sealed class FakeStandUp : IQueryHandler<ReadStandUp.Query, StandUpDto>
     {
         public StandUpDto Reading { get; set; } = new(
             new IterationWindowDto(IterationLength.Week, Oct(12), Oct(16)),
@@ -1376,25 +1363,31 @@ public sealed class GoalsHostTests : IDisposable
             [new StandUpImpedimentDto(BankId, "Bank sample files missing", ImpedimentState.Escalated, "Account manager", 3, null, PaidId, "Customers get paid faster")],
             0);
 
-        public Error? Failure { get; set; }
-
         public int Reads { get; private set; }
 
         /// <summary>A reading that lands only when the test says so.</summary>
         public Task? Gate { get; set; }
 
-        public Task<Result<StandUpDto>> ReadAsync(DateOnly today, IterationLength length, CancellationToken cancellationToken = default) =>
-            ReadAsync(cancellationToken);
-
-        public async Task<Result<StandUpDto>> ReadAsync(CancellationToken cancellationToken = default)
+        public async Task<StandUpDto> Handle(ReadStandUp.Query query, CancellationToken cancellationToken = default)
         {
             Reads++;
             if (Gate is { } gate) await gate;
-            return Failure is { } error ? Result.Failure<StandUpDto>(error) : Result.Success(Reading);
+            return Reading;
         }
     }
 
-    internal sealed class FakeGoals : IGoals
+    /// <summary>The goal handlers the view sends to, and the notice it listens on, as one
+    /// double: each records what it was sent and answers what the test set.</summary>
+    internal sealed class FakeGoals :
+        IGoalChangeNotice,
+        IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>,
+        IQueryHandler<FindGoalOf.Query, Result<GoalDto?>>,
+        ICommandHandler<CreateGoal.Command, Result<CreateGoal.Response>>,
+        ICommandHandler<EditGoal.Command, Result<EditGoal.Response>>,
+        ICommandHandler<DeleteGoal.Command, Result>,
+        ICommandHandler<MoveGoal.Command, Result>,
+        ICommandHandler<AttachToGoal.Command, Result<AttachToGoal.Response>>,
+        ICommandHandler<DetachFromGoal.Command, Result<DetachFromGoal.Response>>
     {
         private Action? _changed;
 
@@ -1406,7 +1399,7 @@ public sealed class GoalsHostTests : IDisposable
 
         public int Listeners { get; private set; }
 
-        public IReadOnlyList<GoalSummaryDto> Summaries { get; set; } =
+        public IReadOnlyList<ListGoals.Summary> Summaries { get; set; } =
         [
             new(new GoalDto(PaidId, "Customers get paid faster", null, Oct(30), []), new GoalProgressDto(9, 15, 3, 1, 2, 3)),
             new(new GoalDto(SearchId, "Devbook search ships", null, Oct(23), []), new GoalProgressDto(5, 6, 0, 0, 1, 0))
@@ -1414,7 +1407,7 @@ public sealed class GoalsHostTests : IDisposable
 
         public (DateOnly?, DateOnly?) ListedOver { get; private set; }
 
-        public List<SetGoalRequest> Created { get; } = [];
+        public List<GoalFields> Created { get; } = [];
 
         public Error? CreateFailure { get; set; }
 
@@ -1428,10 +1421,10 @@ public sealed class GoalsHostTests : IDisposable
 
         public void RaiseChanged() => _changed?.Invoke();
 
-        public Task<Result<IReadOnlyList<GoalSummaryDto>>> ListAsync(DateOnly? windowStart = null, DateOnly? windowEnd = null, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<ListGoals.Summary>> Handle(ListGoals.Query query, CancellationToken cancellationToken = default)
         {
-            ListedOver = (windowStart, windowEnd);
-            return Task.FromResult(Result.Success(Summaries));
+            ListedOver = (query.WindowStart, query.WindowEnd);
+            return Task.FromResult(Summaries);
         }
 
         /// <summary>The id the next created goal takes; a new one when unset.</summary>
@@ -1440,41 +1433,39 @@ public sealed class GoalsHostTests : IDisposable
         /// <summary>Told of each goal created, so a test can have the next reading hold it.</summary>
         public Action<GoalDto>? OnCreated { get; set; }
 
-        public Task<Result<GoalDto>> CreateAsync(SetGoalRequest request, CancellationToken cancellationToken = default)
+        public Task<Result<CreateGoal.Response>> Handle(CreateGoal.Command command, CancellationToken cancellationToken = default)
         {
-            Created.Add(request);
-            if (CreateFailure is { } error) return Task.FromResult(Result.Failure<GoalDto>(error));
+            Created.Add(new GoalFields(command.Title, command.Outcome, command.DueDate));
+            if (CreateFailure is { } error) return Task.FromResult<Result<CreateGoal.Response>>(Result.Failure<CreateGoal.Response>(error));
 
-            var goal = new GoalDto(NextId ?? Guid.NewGuid(), request.Title, request.Outcome, request.DueDate, []);
+            var goal = new GoalDto(NextId ?? Guid.NewGuid(), command.Title, command.Outcome, command.DueDate, []);
             OnCreated?.Invoke(goal);
-            return Task.FromResult(Result.Success(goal));
+            return Task.FromResult<Result<CreateGoal.Response>>(new CreateGoal.Response(goal));
         }
 
         /// <summary>Each attach and detach is answered after a yield, as the module's file
         /// write is, so what the view draws between the answer and the reading after it shows.</summary>
         public bool AnswersLater { get; set; }
 
-        public async Task<Result<GoalDto>> AttachAsync(Guid goalId, GoalItemDto item, bool moveFromOtherGoal = false, CancellationToken cancellationToken = default)
+        public async Task<Result<AttachToGoal.Response>> Handle(AttachToGoal.Command command, CancellationToken cancellationToken = default)
         {
-            Attached.Add((goalId, item, moveFromOtherGoal));
+            Attached.Add((command.GoalId, command.Item, command.MoveFromOtherGoal));
             WrittenUnder.Add(ChangeContext.Current);
             if (AnswersLater) await Task.Yield();
-            if (AttachFailure is { } refused) return Result.Failure<GoalDto>(refused);
+            if (AttachFailure is { } refused) return Result.Failure<AttachToGoal.Response>(refused);
 
-            return HeldBy is { } other && !moveFromOtherGoal
-                ? Result.Failure<GoalDto>(GoalsErrors.ItemInOtherGoal(other))
-                : Result.Success(new GoalDto(goalId, "Customers get paid faster", null, Oct(30), [new GoalAttachmentDto(item, Oct(19))]));
+            return HeldBy is { } other && !command.MoveFromOtherGoal
+                ? Result.Failure<AttachToGoal.Response>(GoalsErrors.ItemInOtherGoal(other))
+                : new AttachToGoal.Response(new GoalDto(command.GoalId, "Customers get paid faster", null, Oct(30), [new GoalAttachmentDto(command.Item, Oct(19))]));
         }
 
-        public Task<Result<GoalDto>> GetAsync(Guid goalId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
         /// <summary>The goal titled <see cref="HeldBy"/>, the one a refused attach names.</summary>
-        public Task<Result<GoalDto?>> FindGoalOfAsync(GoalItemDto item, CancellationToken cancellationToken = default) =>
+        public Task<Result<GoalDto?>> Handle(FindGoalOf.Query query, CancellationToken cancellationToken = default) =>
             Task.FromResult(Result.Success<GoalDto?>(Summaries.FirstOrDefault(summary => summary.Goal.Title == HeldBy)?.Goal));
 
-        public List<(Guid, SetGoalRequest)> Edited { get; } = [];
+        public List<(Guid, GoalFields)> Edited { get; } = [];
 
-        /// <summary>The change set current at each edit and attach (local ADR 0071 §3).</summary>
+        /// <summary>The change set current at each edit and attach (local ADR 0086 §8).</summary>
         public List<ChangeSet?> WrittenUnder { get; } = [];
 
         public Error? EditFailure { get; set; }
@@ -1485,42 +1476,63 @@ public sealed class GoalsHostTests : IDisposable
 
         public Error? WriteFailure { get; set; }
 
-        public Task<Result<GoalDto>> EditAsync(Guid goalId, SetGoalRequest request, CancellationToken cancellationToken = default)
+        public Task<Result<EditGoal.Response>> Handle(EditGoal.Command command, CancellationToken cancellationToken = default)
         {
-            Edited.Add((goalId, request));
+            Edited.Add((command.GoalId, new GoalFields(command.Title, command.Outcome, command.DueDate)));
             WrittenUnder.Add(ChangeContext.Current);
-            return Task.FromResult(EditFailure is { } error
-                ? Result.Failure<GoalDto>(error)
-                : Result.Success(new GoalDto(goalId, request.Title, request.Outcome, request.DueDate, [])));
+            return Task.FromResult<Result<EditGoal.Response>>(EditFailure is { } error
+                ? Result.Failure<EditGoal.Response>(error)
+                : new EditGoal.Response(new GoalDto(command.GoalId, command.Title, command.Outcome, command.DueDate, [])));
         }
 
         public List<(Guid, int)> Moved { get; } = [];
 
         public Error? MoveFailure { get; set; }
 
-        public Task<Result> MoveAsync(Guid goalId, int toIndex, CancellationToken cancellationToken = default)
+        public Task<Result> Handle(MoveGoal.Command command, CancellationToken cancellationToken = default)
         {
-            Moved.Add((goalId, toIndex));
+            Moved.Add((command.GoalId, command.ToIndex));
             return Task.FromResult(MoveFailure is { } error ? Result.Failure(error) : Result.Success());
         }
 
-        public Task<Result> DeleteAsync(Guid goalId, CancellationToken cancellationToken = default)
+        public Task<Result> Handle(DeleteGoal.Command command, CancellationToken cancellationToken = default)
         {
-            Deleted.Add(goalId);
+            Deleted.Add(command.GoalId);
             return Task.FromResult(WriteFailure is { } error ? Result.Failure(error) : Result.Success());
         }
 
-        public async Task<Result<GoalDto>> DetachAsync(Guid goalId, GoalItemDto item, CancellationToken cancellationToken = default)
+        public async Task<Result<DetachFromGoal.Response>> Handle(DetachFromGoal.Command command, CancellationToken cancellationToken = default)
         {
-            Detached.Add((goalId, item));
+            Detached.Add((command.GoalId, command.Item));
             if (AnswersLater) await Task.Yield();
             return WriteFailure is { } error
-                ? Result.Failure<GoalDto>(error)
-                : Result.Success(new GoalDto(goalId, "Customers get paid faster", null, Oct(30), []));
+                ? Result.Failure<DetachFromGoal.Response>(error)
+                : new DetachFromGoal.Response(new GoalDto(command.GoalId, "Customers get paid faster", null, Oct(30), []));
+        }
+
+        /// <summary>Registers this double under every interface it answers.</summary>
+        public void AddTo(IServiceCollection services)
+        {
+            services.AddSingleton<IGoalChangeNotice>(this);
+            services.AddSingleton<IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>>(this);
+            services.AddSingleton<IQueryHandler<FindGoalOf.Query, Result<GoalDto?>>>(this);
+            services.AddSingleton<ICommandHandler<CreateGoal.Command, Result<CreateGoal.Response>>>(this);
+            services.AddSingleton<ICommandHandler<EditGoal.Command, Result<EditGoal.Response>>>(this);
+            services.AddSingleton<ICommandHandler<DeleteGoal.Command, Result>>(this);
+            services.AddSingleton<ICommandHandler<MoveGoal.Command, Result>>(this);
+            services.AddSingleton<ICommandHandler<AttachToGoal.Command, Result<AttachToGoal.Response>>>(this);
+            services.AddSingleton<ICommandHandler<DetachFromGoal.Command, Result<DetachFromGoal.Response>>>(this);
         }
     }
 
-    internal sealed class FakeImpediments : IImpediments
+    /// <summary>The impediment handlers the view sends to, and the notice it listens on.</summary>
+    internal sealed class FakeImpediments :
+        IImpedimentChangeNotice,
+        ICommandHandler<RaiseImpediment.Command, Result<RaiseImpediment.Response>>,
+        ICommandHandler<MoveImpediment.Command, Result<MoveImpediment.Response>>,
+        ICommandHandler<EditImpedimentNote.Command, Result<EditImpedimentNote.Response>>,
+        ICommandHandler<HoldBackItem.Command, Result<HoldBackItem.Response>>,
+        ICommandHandler<ReleaseItem.Command, Result<ReleaseItem.Response>>
     {
         private Action? _changed;
 
@@ -1534,7 +1546,7 @@ public sealed class GoalsHostTests : IDisposable
 
         public List<(Guid, ImpedimentState, string?)> Moves { get; } = [];
 
-        /// <summary>The change set current at each move (local ADR 0071 §3).</summary>
+        /// <summary>The change set current at each move (local ADR 0086 §8).</summary>
         public List<ChangeSet?> WrittenUnder { get; } = [];
 
         public Error? Failure { get; set; }
@@ -1547,46 +1559,40 @@ public sealed class GoalsHostTests : IDisposable
 
         public void RaiseChanged() => _changed?.Invoke();
 
-        public async Task<Result<ImpedimentDto>> MoveAsync(Guid impedimentId, ImpedimentState state, string? with = null, CancellationToken cancellationToken = default)
+        public async Task<Result<MoveImpediment.Response>> Handle(MoveImpediment.Command command, CancellationToken cancellationToken = default)
         {
-            Moves.Add((impedimentId, state, with));
+            Moves.Add((command.ImpedimentId, command.State, command.With));
             WrittenUnder.Add(ChangeContext.Current);
             if (Gate is { } gate) await gate;
-            if (Failure is { } error) return Result.Failure<ImpedimentDto>(error);
+            if (Failure is { } error) return Result.Failure<MoveImpediment.Response>(error);
 
             if (RaiseOnMove) _changed?.Invoke();
-            return Result.Success(new ImpedimentDto(
-                impedimentId, "Bank sample files missing", state, with, null, null, null,
-                [new ImpedimentStateChangeDto(state, Oct(19), with)], []));
+            return new MoveImpediment.Response(new ImpedimentDto(
+                command.ImpedimentId, "Bank sample files missing", command.State, command.With, null, null, null,
+                [new ImpedimentStateChangeDto(command.State, Oct(19), command.With)], []));
         }
 
-        public Task<Result<IReadOnlyList<ImpedimentDto>>> ListAsync(DateOnly? resolvedFrom = null, DateOnly? resolvedTo = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public List<ImpedimentFields> Raises { get; } = [];
 
-        public Task<Result<ImpedimentDto>> GetAsync(Guid impedimentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public List<RaiseImpedimentRequest> Raises { get; } = [];
-
-        public Task<Result<ImpedimentDto>> RaiseAsync(RaiseImpedimentRequest request, CancellationToken cancellationToken = default)
+        public Task<Result<RaiseImpediment.Response>> Handle(RaiseImpediment.Command command, CancellationToken cancellationToken = default)
         {
-            Raises.Add(request);
-            return Task.FromResult(Failure is { } error
-                ? Result.Failure<ImpedimentDto>(error)
-                : Result.Success(new ImpedimentDto(
-                    OtherId, request.Title ?? string.Empty, ImpedimentState.New, null, null, null, request.Note,
-                    [new ImpedimentStateChangeDto(ImpedimentState.New, Oct(19), null)], request.HoldsBack ?? [])));
+            Raises.Add(new ImpedimentFields(command.Title, command.HoldsBack, command.Note));
+            return Task.FromResult<Result<RaiseImpediment.Response>>(Failure is { } error
+                ? Result.Failure<RaiseImpediment.Response>(error)
+                : new RaiseImpediment.Response(new ImpedimentDto(
+                    OtherId, command.Title ?? string.Empty, ImpedimentState.New, null, null, null, command.Note,
+                    [new ImpedimentStateChangeDto(ImpedimentState.New, Oct(19), null)], command.HoldsBack ?? [])));
         }
-
-        public Task<Result<ImpedimentDto>> SetCheckAgainAsync(Guid impedimentId, DateOnly? checkAgain, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public List<(Guid, string?)> Notes { get; } = [];
 
-        public Task<Result<ImpedimentDto>> EditNoteAsync(Guid impedimentId, string? note, CancellationToken cancellationToken = default)
+        public Task<Result<EditImpedimentNote.Response>> Handle(EditImpedimentNote.Command command, CancellationToken cancellationToken = default)
         {
-            Notes.Add((impedimentId, note));
-            return Task.FromResult(Failure is { } error
-                ? Result.Failure<ImpedimentDto>(error)
-                : Result.Success(new ImpedimentDto(
-                    impedimentId, "Bank sample files missing", ImpedimentState.Escalated, "Account manager", null, null, note,
+            Notes.Add((command.ImpedimentId, command.Note));
+            return Task.FromResult<Result<EditImpedimentNote.Response>>(Failure is { } error
+                ? Result.Failure<EditImpedimentNote.Response>(error)
+                : new EditImpedimentNote.Response(new ImpedimentDto(
+                    command.ImpedimentId, "Bank sample files missing", ImpedimentState.Escalated, "Account manager", null, null, command.Note,
                     [new ImpedimentStateChangeDto(ImpedimentState.Escalated, Oct(15), "Account manager")], [])));
         }
 
@@ -1594,24 +1600,43 @@ public sealed class GoalsHostTests : IDisposable
 
         public List<(Guid, HeldBackItemDto)> Releases { get; } = [];
 
-        public Task<Result<ImpedimentDto>> HoldBackAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default)
+        public Task<Result<HoldBackItem.Response>> Handle(HoldBackItem.Command command, CancellationToken cancellationToken = default)
         {
-            HoldBacks.Add((impedimentId, item));
-            return Linked(impedimentId, [item]);
+            HoldBacks.Add((command.ImpedimentId, command.Item));
+            return Task.FromResult<Result<HoldBackItem.Response>>(Linked(command.ImpedimentId, [command.Item]) switch
+            {
+                Ok<ImpedimentDto>(var linked) => new HoldBackItem.Response(linked),
+                Failure failure => failure,
+            });
         }
 
-        public Task<Result<ImpedimentDto>> ReleaseAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default)
+        public Task<Result<ReleaseItem.Response>> Handle(ReleaseItem.Command command, CancellationToken cancellationToken = default)
         {
-            Releases.Add((impedimentId, item));
-            return Linked(impedimentId, []);
+            Releases.Add((command.ImpedimentId, command.Item));
+            return Task.FromResult<Result<ReleaseItem.Response>>(Linked(command.ImpedimentId, []) switch
+            {
+                Ok<ImpedimentDto>(var released) => new ReleaseItem.Response(released),
+                Failure failure => failure,
+            });
         }
 
-        private Task<Result<ImpedimentDto>> Linked(Guid impedimentId, IReadOnlyList<HeldBackItemDto> items) =>
-            Task.FromResult(Failure is { } error
+        private Result<ImpedimentDto> Linked(Guid impedimentId, IReadOnlyList<HeldBackItemDto> items) =>
+            Failure is { } error
                 ? Result.Failure<ImpedimentDto>(error)
-                : Result.Success(new ImpedimentDto(
+                : new ImpedimentDto(
                     impedimentId, "Bank sample files missing", ImpedimentState.Escalated, "Account manager", null, null, null,
-                    [new ImpedimentStateChangeDto(ImpedimentState.Escalated, Oct(15), "Account manager")], items)));
+                    [new ImpedimentStateChangeDto(ImpedimentState.Escalated, Oct(15), "Account manager")], items);
+
+        /// <summary>Registers this double under every interface it answers.</summary>
+        public void AddTo(IServiceCollection services)
+        {
+            services.AddSingleton<IImpedimentChangeNotice>(this);
+            services.AddSingleton<ICommandHandler<RaiseImpediment.Command, Result<RaiseImpediment.Response>>>(this);
+            services.AddSingleton<ICommandHandler<MoveImpediment.Command, Result<MoveImpediment.Response>>>(this);
+            services.AddSingleton<ICommandHandler<EditImpedimentNote.Command, Result<EditImpedimentNote.Response>>>(this);
+            services.AddSingleton<ICommandHandler<HoldBackItem.Command, Result<HoldBackItem.Response>>>(this);
+            services.AddSingleton<ICommandHandler<ReleaseItem.Command, Result<ReleaseItem.Response>>>(this);
+        }
     }
 
     internal sealed class FakeIterationSettings : IIterationSettings

@@ -1,14 +1,13 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
-/// The deleted linked tasks of a connected target, and bringing them back (ADR 0020,
-/// §5) — the settings page's "Restore deleted tasks". What is worth holding: the
+/// The deleted linked tasks of a connected target, and bringing them back (ADR 0096
+/// §15) — the settings page's "Restore deleted tasks". What is worth holding: the
 /// count covers tombstones only, per source; the restore brings back every deleted
 /// task of exactly that connector and target, whether it went with its source or on
 /// its own, and nothing else; and a pair no longer connected is refused, because
@@ -68,8 +67,8 @@ public sealed class RestoreDeletedLinkedTasksTests
 
         var result = await RestoreAsync(StubTaskConnector.Id, Repo);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        Assert.Equal(2, ok.Value);
+        var ok = Assert.IsType<Ok<RestoreDeletedLinkedTasks.Response>>(result.Value);
+        Assert.Equal(2, ok.Value.Restored);
         Assert.All([withSource, onItsOwn], task => Assert.Null(task.DeletedAt));
         Assert.All([otherTarget, otherConnector, local], task => Assert.NotNull(task.DeletedAt));
         Assert.True(withSource.UpdatedAt > tombstonedAt);
@@ -92,7 +91,7 @@ public sealed class RestoreDeletedLinkedTasksTests
         var result = await RestoreAsync(StubTaskConnector.Id, OtherRepo);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(RestoreDeletedLinkedTasksCommand.NotConnectedCode, error.Code);
+        Assert.Equal(RestoreDeletedLinkedTasks.Command.NotConnectedCode, error.Code);
         Assert.Contains(OtherRepo, error.Message, StringComparison.Ordinal);
         Assert.NotNull(task.DeletedAt);
         Assert.Equal(0, _tasks.Writes);
@@ -114,12 +113,12 @@ public sealed class RestoreDeletedLinkedTasksTests
     // --- Helpers ----------------------------------------------------------------
 
     private async Task<IReadOnlyList<DeletedLinkedSource>> ListAsync() =>
-        await new ListDeletedLinkedSourcesQueryHandler(_tasks)
-            .Handle(new ListDeletedLinkedSourcesQuery(), TestContext.Current.CancellationToken);
+        await new ListDeletedLinkedSources.Handler(new AggregateTaskReads(_tasks))
+            .Handle(new ListDeletedLinkedSources.Query(), TestContext.Current.CancellationToken);
 
-    private async Task<Result<int>> RestoreAsync(string connectorId, string target) =>
-        await new RestoreDeletedLinkedTasksCommandHandler(_tasks, _targets)
-            .Handle(new RestoreDeletedLinkedTasksCommand(connectorId, target), TestContext.Current.CancellationToken);
+    private async Task<Result<RestoreDeletedLinkedTasks.Response>> RestoreAsync(string connectorId, string target) =>
+        await new RestoreDeletedLinkedTasks.Handler(_tasks, _targets)
+            .Handle(new RestoreDeletedLinkedTasks.Command(connectorId, target), TestContext.Current.CancellationToken);
 
     private TaskItem Seed(TaskItem task)
     {

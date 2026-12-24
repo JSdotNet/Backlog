@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Desktop.UI.Devbook;

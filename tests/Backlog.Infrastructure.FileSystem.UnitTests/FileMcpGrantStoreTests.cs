@@ -8,8 +8,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
-/// The grants the desktop app keeps in <c>mcp-grants.json</c> (local ADR 0058 §3), each with
-/// a secret sealed under the Windows user the way every stored credential is (local ADR 0030).
+/// The grants the desktop app keeps in <c>mcp-grants.json</c> (local ADR 0093 §10), each with
+/// a secret sealed under the Windows user the way every stored credential is (local ADR 0102 §7).
 /// </summary>
 public sealed class FileMcpGrantStoreTests : IDisposable
 {
@@ -364,7 +364,7 @@ public sealed class FileMcpGrantStoreTests : IDisposable
         var grant = Store().Find("g_handseeded000000");
 
         // Read under the new names, at the version its tokens were minted at: no token is
-        // retired and the person approves nothing again (local ADR 0073 §10).
+        // retired and the person approves nothing again (local ADR 0085 §4).
         Assert.Equal(["work:read", "work:write", "devbook:read"], grant?.Scopes);
         Assert.Equal(3, grant?.Version);
     }

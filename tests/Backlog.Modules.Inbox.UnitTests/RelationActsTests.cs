@@ -1,9 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.ArchiveItem;
-using Backlog.Modules.Inbox.Features.LinkToTask;
-using Backlog.Modules.Inbox.Features.Related;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Services;
 
 
@@ -319,8 +316,8 @@ public sealed class RelationActsTests
         var routed = new InboxTaskReferenceDto(Guid.CreateVersion7(), null, "Read the design doc", [], [], [], item.Id, null, IsOpen: false);
         var open = new InboxTaskReferenceDto(Guid.CreateVersion7(), null, "Buy milk", [], [], []);
 
-        var result = await new RelatedQueryHandler(store, new FakeTaskReferences(routed, open))
-            .Handle(new RelatedQuery(item.Id), TestContext.Current.CancellationToken);
+        var result = await new RelatedHandler(store, new FakeTaskReferences(routed, open))
+            .Handle(new Related.Query(item.Id), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<InboxRelationsDto>>(result.Value);
         Assert.Equal(item.Id, ok.Value.ItemId);
@@ -338,7 +335,7 @@ public sealed class RelationActsTests
         store.Seed(item);
         store.Seed(Items.Manual("Read the design doc"));
 
-        var result = await new RelatedQueryHandler(store).Handle(new RelatedQuery(item.Id), TestContext.Current.CancellationToken);
+        var result = await new RelatedHandler(store).Handle(new Related.Query(item.Id), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<InboxRelationsDto>>(result.Value);
         Assert.Single(ok.Value.Items);
@@ -349,15 +346,15 @@ public sealed class RelationActsTests
     [Fact]
     public async Task Relations_of_an_item_that_is_gone_are_refused()
     {
-        var result = await new RelatedQueryHandler(new InMemoryInboxStore())
-            .Handle(new RelatedQuery(Guid.CreateVersion7()), TestContext.Current.CancellationToken);
+        var result = await new RelatedHandler(new InMemoryInboxStore())
+            .Handle(new Related.Query(Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
         Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(result.Value).Error);
     }
 
     private static Task<Result> Archive(InMemoryInboxStore store, Guid id, Guid duplicateOf) =>
-        new ArchiveItemCommandHandler(store, Clock).Handle(new ArchiveItemCommand(id, duplicateOf), TestContext.Current.CancellationToken);
+        new ArchiveItemHandler(store, Clock).Handle(new ArchiveItem.Command(id, duplicateOf), TestContext.Current.CancellationToken);
 
     private static Task<Result> Link(InMemoryInboxStore store, Guid id, Guid taskId, FakeTaskReferences? references = null) =>
-        new LinkToTaskCommandHandler(store, Clock, references).Handle(new LinkToTaskCommand(id, taskId), TestContext.Current.CancellationToken);
+        new LinkToTaskHandler(store, Clock, references).Handle(new LinkToTask.Command(id, taskId), TestContext.Current.CancellationToken);
 }

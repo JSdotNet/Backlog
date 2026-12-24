@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// A bounded context listed by unit, as the Domain view reads it (local ADR 0047): the
+/// A bounded context listed by unit, as the Domain view reads it (local ADR 0090 §4): the
 /// kinds first in reading order, a split file <c>&lt;kind&gt;.&lt;name&gt;.md</c> nested under
 /// its kind's row, a kind's row labelled by its base file's heading unless that only
 /// repeats the context's name. Files shown on another page and the <c>assets</c> folder

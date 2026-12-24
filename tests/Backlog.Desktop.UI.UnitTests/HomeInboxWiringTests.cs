@@ -1,27 +1,32 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Desktop.Composition;
+using Backlog.Modules.Repositories.GitHub;
+using System.Net;
+using System.Net.Http.Json;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Inbox;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Mcp;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Sync;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
-using Microsoft.Extensions.Time.Testing;
-using System.Net;
-using System.Net.Http.Json;
+using Backlog.SharedKernel.Handlers;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.Mcp;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -121,7 +126,7 @@ public sealed class HomeInboxWiringTests
     {
         // Given the roadmap is open with nothing grabbed and no trace pinned
         using var harness = CreateHarness(inboxOpenOnStart: false, startOnRoadmap: true);
-        var added = await harness.Context.Services.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
+        var added = await harness.Context.Services.GetRequiredService<PlanCalls>().AddItemAsync(
             "Ship sync", new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 9), cancellationToken: TestContext.Current.CancellationToken);
         Assert.IsNotType<Failure>(added.Value);
         var component = Render(harness);
@@ -306,7 +311,7 @@ public sealed class HomeInboxWiringTests
     public async Task A_task_written_outside_the_pane_reloads_the_tasks_pane()
     {
         using var harness = CreateHarness(inboxOpenOnStart: false);
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await harness.Entries.SaveFromTextAsync(null, "# Moved along by an agent\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await harness.Entries.SaveFromTextAsync(null, "# Moved along by an agent\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
 
         var component = Render(harness);
         var state = State(harness);
@@ -327,8 +332,8 @@ public sealed class HomeInboxWiringTests
     /// <summary>
     /// An assistant's "remind me to…" lands in the open Inbox, and its archive
     /// takes the row away again, without a reload by hand: the MCP tools write
-    /// through the same <c>IInboxItems</c> the pane reads, on a request thread,
-    /// and announce it on the Inbox's change signal. The row being read stays
+    /// through the same handlers the pane sends to, on a request thread, and the
+    /// write is announced on the Inbox's change notice. The row being read stays
     /// chosen and focus stays where it was.
     /// </summary>
     [Fact]
@@ -346,10 +351,14 @@ public sealed class HomeInboxWiringTests
         Assert.Equal(1, inbox.QueueHealth.Unprocessed);
         var focusCalls = harness.Context.JSInterop.Invocations["backlogFocus"].Count;
 
-        var tools = new InboxTools(harness.Inbox, harness.Context.Services.GetRequiredService<IInboxChangeSignal>());
+        // The tools over the pane's own handlers, each write announced as the module's event
+        // handler announces a committed one.
+        var notice = harness.Context.Services.GetRequiredService<InboxChangeNotice>();
+        var capture = new CaptureToInbox.Tool(new CaptureToInbox.Handler(Announced(harness.Inbox.Handlers.CaptureItem, notice)));
+        var archive = new ArchiveInboxItem.Tool(new ArchiveInboxItem.Handler(Announced(harness.Inbox.Handlers.ArchiveItem, notice), new FakeInboxReads(harness.Inbox)));
 
         // Off the renderer's thread, as a request to the MCP endpoint is.
-        var captured = await Task.Run(() => tools.CaptureAsync("Remind me to call the plumber"));
+        var captured = await Task.Run(() => capture.CaptureAsync("Remind me to call the plumber"));
 
         component.WaitForAssertion(
             () => Assert.NotEmpty(component.FindAll($"[data-testid='inbox-item-{captured.Id:D}']")),
@@ -357,7 +366,7 @@ public sealed class HomeInboxWiringTests
         Assert.Equal(2, inbox.QueueHealth.Unprocessed);
         Assert.Equal(reading.Id, inbox.SelectedItemId);
 
-        await Task.Run(() => tools.ArchiveAsync(captured.Id));
+        await Task.Run(() => archive.ArchiveAsync(captured.Id));
 
         component.WaitForAssertion(
             () => Assert.Empty(component.FindAll($"[data-testid='inbox-item-{captured.Id:D}']")),
@@ -367,7 +376,7 @@ public sealed class HomeInboxWiringTests
 
         // The row being read archived from elsewhere stays chosen, as an archive in
         // the pane leaves it: the queue count drops, the reader is not moved.
-        await Task.Run(() => tools.ArchiveAsync(reading.Id));
+        await Task.Run(() => archive.ArchiveAsync(reading.Id));
 
         component.WaitForAssertion(() => Assert.Equal(0, inbox.QueueHealth.Unprocessed), TimeSpan.FromSeconds(10));
         Assert.Equal(reading.Id, inbox.SelectedItemId);
@@ -375,7 +384,7 @@ public sealed class HomeInboxWiringTests
     }
 
     /// <summary>
-    /// The recording write-back writes a note while it is open (local ADR 0049):
+    /// The recording write-back writes a note while it is open (local ADR 0095 §8):
     /// the transcript appended to the body and the recording taken off it in one save, then
     /// the Inbox's change signal raised off the renderer's thread. The open note shows the
     /// transcript and no recording row, and the reader is not moved.
@@ -404,7 +413,7 @@ public sealed class HomeInboxWiringTests
             BodyMd = "Agenda.\n\n## Transcript\n\n[00:00:00] We agreed the budget.\n\n## Summary\n\nThe budget was agreed.",
             Attachments = [],
         });
-        var signal = harness.Context.Services.GetRequiredService<IInboxChangeSignal>();
+        var signal = harness.Context.Services.GetRequiredService<InboxChangeNotice>();
         await Task.Run(signal.Raise, TestContext.Current.CancellationToken);
 
         component.WaitForAssertion(
@@ -589,21 +598,22 @@ public sealed class HomeInboxWiringTests
         var gitHub = new GitHubIntegration(gitHubSettings, new StubGitHubClient(), new StubProbe());
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(featureSettings);
         context.Services.AddShellSurfaces();
         context.Services.AddSingleton(shellNavigation);
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource());
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings, store));
-        context.Services.AddSingleton<IRoadmapPlanning>(sp =>
+        PlanCalls.AddTo(context.Services, sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
-            new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(
+            new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory));
         context.Services.AddSingleton<IImportedPlanSource>(sp =>
@@ -611,7 +621,7 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IRoadmapWorkChanges>(TasksTestHost.WorkChanges());
         context.Services.AddSingleton(TasksTestHost.UntouchedPace());
         context.Services.AddSingleton<IRoadmapActualHours>(new ScriptedActualHours());
-        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.Adapters.FileSystem.RoadmapViewPreferences(null));
+        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.FileSystem.RoadmapViewPreferences(null));
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();
@@ -641,22 +651,23 @@ public sealed class HomeInboxWiringTests
         context.Services.AddCaptureModule();
         InboxTestHost.AddCaptureDelivery(context.Services);
 
-        // One change signal and one set of use cases for the pane and for the
+        // One change notice and one set of use cases for the pane and for the
         // test's writes outside it, which is how the hosts compose them: the
-        // MCP server's tools and the pane both hold the singleton ITaskItems.
-        var taskWrites = new TaskChangeSignal();
-        var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store, taskWrites));
+        // MCP server's tools and the pane both hold the singleton TaskHandlersDouble.
+        var taskWrites = new TaskChangeNotice();
+        var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store), changes: taskWrites);
 
         TasksTestHost.AddToastChannel(context.Services);
         context.Services.AddScoped(sp => new TasksDesktopState(
             TasksTestHost.TaskStoreFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
-            entries,
+            entries.DesktopHandlers(),
             sp.GetRequiredService<GitHubIntegration>(),
             TasksCopilotCli.Unavailable,
             taskWrites: taskWrites));
         // One Inbox change signal for the process, as the hosts compose it: the
         // MCP tools raise it and every window's Inbox state hears it.
-        context.Services.AddSingleton<IInboxChangeSignal, InboxChangeSignal>();
+        context.Services.AddSingleton<InboxChangeNotice>();
+        context.Services.AddSingleton<IInboxChangeNotice>(sp => sp.GetRequiredService<InboxChangeNotice>());
         var inbox = InboxTestHost.AddInboxState(context.Services);
 
         // A task sync worker over a scripted replica that hands back one task,
@@ -680,6 +691,8 @@ public sealed class HomeInboxWiringTests
                 new TaskSyncClient(http), new TaskFeedMerge(new TaskReplication(tasks)), new TaskReplication(tasks), syncState, credentials, TimeProvider.System));
             context.Services.AddSingleton(sp => new TaskSyncWorker(
                 sp, featureSettings, credentials, syncState, new FakeTimeProvider()));
+            // Home reads the loop through Sync's published port, as AddTaskSyncClient registers it.
+            context.Services.AddSingleton<ITaskSyncCycles>(sp => sp.GetRequiredService<TaskSyncWorker>());
         }
 
         return new Harness(temp, context, shellNavigation, entries, inbox, replica);
@@ -689,7 +702,7 @@ public sealed class HomeInboxWiringTests
         TemporaryDirectory Temp,
         BunitContext Context,
         ShellNavigationStore ShellNavigation,
-        ITaskItems Entries,
+        TaskHandlersDouble Entries,
         FakeInboxItems Inbox,
         OnePullReplica? Replica = null) : IDisposable
     {
@@ -736,5 +749,43 @@ public sealed class HomeInboxWiringTests
                 })
             });
         }
+    }
+
+    /// <summary>A handler that announces its write on <paramref name="notice"/> once it lands, as the
+    /// module's event handler does after a command over the real store commits.</summary>
+    private static ICommandHandler<CaptureItem.Command, Result<InboxItemDto>> Announced(
+        ICommandHandler<CaptureItem.Command, Result<InboxItemDto>> inner, InboxChangeNotice notice) =>
+        new AnnouncingHandler<CaptureItem.Command, Result<InboxItemDto>>(inner, notice, result => result.Value is not Failure);
+
+    private static ICommandHandler<ArchiveItem.Command, Result> Announced(
+        ICommandHandler<ArchiveItem.Command, Result> inner, InboxChangeNotice notice) =>
+        new AnnouncingHandler<ArchiveItem.Command, Result>(inner, notice, result => result.Value is not Failure);
+
+    private sealed class AnnouncingHandler<TCommand, TResult>(
+        ICommandHandler<TCommand, TResult> inner, InboxChangeNotice notice, Func<TResult, bool> landed)
+        : ICommandHandler<TCommand, TResult>
+    {
+        public async Task<TResult> Handle(TCommand command, CancellationToken cancellationToken = default)
+        {
+            var result = await inner.Handle(command, cancellationToken);
+            if (landed(result)) notice.Raise();
+            return result;
+        }
+    }
+
+    /// <summary>The fake's items, read as the tools read the module's.</summary>
+    private sealed class FakeInboxReads(FakeInboxItems inbox) : IInboxReads
+    {
+        public async Task<IReadOnlyList<InboxItemDto>> ListItemsAsync(CancellationToken cancellationToken = default) =>
+            (await inbox.GetSnapshotAsync(cancellationToken)).Items;
+
+        public Task<IReadOnlyList<InboxListDto>> ListListsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<InboxGroupDto>> ListGroupsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<InboxNoteDto>> ListPendingNotesAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<Result<string>> DownloadedAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

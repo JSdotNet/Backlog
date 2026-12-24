@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.Notifications;
 
@@ -29,4 +29,13 @@ public interface INotificationViewStore
 
     /// <summary>Keeps a reply this phone is about to send.</summary>
     Task AddSentReplyAsync(NotificationReplyPost reply, CancellationToken cancellationToken = default);
+
+    /// <summary>Every stale notification the person dismissed on this phone, by id, with the
+    /// owner's stamp it was dismissed at: a later stamp shows it again.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone</remarks>
+    IReadOnlyDictionary<Guid, DateTimeOffset> ReadDismissed();
+
+    /// <summary>Keeps that the person dismissed <paramref name="notificationId"/> at the owner's
+    /// stamp <paramref name="updatedAt"/>, over any earlier dismissal of it.</summary>
+    Task AddDismissedAsync(Guid notificationId, DateTimeOffset updatedAt, CancellationToken cancellationToken = default);
 }

@@ -1,3 +1,4 @@
+using Backlog.SharedKernel.Storage;
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>

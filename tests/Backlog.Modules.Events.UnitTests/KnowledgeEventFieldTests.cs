@@ -1,5 +1,5 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -299,7 +299,7 @@ public sealed class KnowledgeEventFieldTests
         Assert.Equal(Place.Online, webinar.Place);
     }
 
-    // Local ADR 0061 §5: Placed leaves only when the address is cleared or the place goes
+    // Local ADR 0101 §10: Placed leaves only when the address is cleared or the place goes
     // online, so a late answer that did not place it — a pass that read the address before
     // another save placed it, then failed — leaves the point where it is.
     [Theory]
@@ -315,7 +315,7 @@ public sealed class KnowledgeEventFieldTests
         Assert.Equal(Nieuwegein, meetup.Place.Point);
     }
 
-    // Local ADR 0061 §5: Address not found leaves only by a match; a retry that gets no answer
+    // Local ADR 0101 §10: Address not found leaves only by a match; a retry that gets no answer
     // back does not make it Not looked up yet.
     [Fact]
     public void A_retry_that_got_no_answer_leaves_an_address_not_found()

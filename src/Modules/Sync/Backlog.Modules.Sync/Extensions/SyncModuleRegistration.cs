@@ -1,38 +1,5 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Features.AcknowledgeInboxItem;
-using Backlog.Modules.Sync.Features.Connector;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
-using Backlog.Modules.Sync.Features.DeleteNotificationReply;
-using Backlog.Modules.Sync.Features.DescribeOwner;
-using Backlog.Modules.Sync.Features.EditCapture;
-using Backlog.Modules.Sync.Features.Devices;
-using Backlog.Modules.Sync.Features.IssueDeviceToken;
-using Backlog.Modules.Sync.Features.Enrolment;
-using Backlog.Modules.Sync.Features.IssuePairingCode;
-using Backlog.Modules.Sync.Features.ListInbox;
-using Backlog.Modules.Sync.Features.ListNotificationReplies;
-using Backlog.Modules.Sync.Features.NegotiateNotificationNudge;
-using Backlog.Modules.Sync.Features.PostNotificationReply;
-using Backlog.Modules.Sync.Features.PullAnnotations;
-using Backlog.Modules.Sync.Features.PullDevbookSubjects;
-using Backlog.Modules.Sync.Features.PullFactoryConfigurations;
-using Backlog.Modules.Sync.Features.PullKnowledgeEvents;
-using Backlog.Modules.Sync.Features.PullNotifications;
-using Backlog.Modules.Sync.Features.PullSessions;
-using Backlog.Modules.Sync.Features.PullTasks;
-using Backlog.Modules.Sync.Features.PushAnnotations;
-using Backlog.Modules.Sync.Features.PushDevbookSubjects;
-using Backlog.Modules.Sync.Features.PushFactoryConfigurations;
-using Backlog.Modules.Sync.Features.PushKnowledgeEvents;
-using Backlog.Modules.Sync.Features.PushNotifications;
-using Backlog.Modules.Sync.Features.PushSessions;
-using Backlog.Modules.Sync.Features.PushTasks;
-using Backlog.Modules.Sync.Features.ReadAttachment;
-using Backlog.Modules.Sync.Features.RedeemPairingCode;
-using Backlog.Modules.Sync.Features.RegisterPushInstallation;
-using Backlog.Modules.Sync.Features.RegisterFirstDevice;
-using Backlog.Modules.Sync.Features.StoreAttachment;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
@@ -55,53 +22,61 @@ public static class SyncModuleRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddScoped<ICommandHandler<RegisterFirstDeviceCommand, Result<DeviceRegistrationResponse>>, RegisterFirstDeviceCommandHandler>();
-        services.AddScoped<ICommandHandler<StartEnrolmentCommand, Result<EnrolmentStartResponse>>, StartEnrolmentCommandHandler>();
-        services.AddScoped<ICommandHandler<CompleteOwnerSignInCommand, Result<Uri>>, CompleteOwnerSignInCommandHandler>();
-        services.AddScoped<ICommandHandler<IssuePairingCodeCommand, Result<PairingCodeResponse>>, IssuePairingCodeCommandHandler>();
-        services.AddScoped<ICommandHandler<RedeemPairingCodeCommand, Result<DeviceRegistrationResponse>>, RedeemPairingCodeCommandHandler>();
-        services.AddScoped<ICommandHandler<IssueDeviceTokenCommand, Result<DeviceTokenResponse>>, IssueDeviceTokenCommandHandler>();
-        services.AddScoped<IQueryHandler<DescribeOwnerQuery, Result<DeviceStatusResponse>>, DescribeOwnerQueryHandler>();
-        services.AddScoped<IQueryHandler<ListDevicesQuery, Result<DeviceListResponse>>, ListDevicesQueryHandler>();
-        services.AddScoped<ICommandHandler<RevokeDeviceCommand, Result>, RevokeDeviceCommandHandler>();
+        // The metadata of this module's own [ValidatableType] commands, which the pipeline's validation
+        // step reads (local ADR 0085 §12). Called here, as the generator registers the metadata of the
+        // assembly whose code calls AddValidation.
+        services.AddValidation();
 
-        services.AddScoped<ICommandHandler<PushTasksCommand, Result<PushTasksResponse>>, PushTasksCommandHandler>();
-        services.AddScoped<IQueryHandler<PullTasksQuery, Result<PullTasksResponse>>, PullTasksQueryHandler>();
-        services.AddScoped<ICommandHandler<PushSessionsCommand, Result<PushSessionsResponse>>, PushSessionsCommandHandler>();
-        services.AddScoped<IQueryHandler<PullSessionsQuery, Result<PullSessionsResponse>>, PullSessionsQueryHandler>();
-        services.AddScoped<ICommandHandler<PushAnnotationsCommand, Result<PushAnnotationsResponse>>, PushAnnotationsCommandHandler>();
-        services.AddScoped<IQueryHandler<PullAnnotationsQuery, Result<PullAnnotationsResponse>>, PullAnnotationsQueryHandler>();
-        services.AddScoped<ICommandHandler<PushDevbookSubjectsCommand, Result<PushDevbookSubjectsResponse>>, PushDevbookSubjectsCommandHandler>();
-        services.AddScoped<IQueryHandler<PullDevbookSubjectsQuery, Result<PullDevbookSubjectsResponse>>, PullDevbookSubjectsQueryHandler>();
-        services.AddScoped<ICommandHandler<PushFactoryConfigurationsCommand, Result<PushFactoryConfigurationsResponse>>, PushFactoryConfigurationsCommandHandler>();
-        services.AddScoped<IQueryHandler<PullFactoryConfigurationsQuery, Result<PullFactoryConfigurationsResponse>>, PullFactoryConfigurationsQueryHandler>();
-        services.AddScoped<ICommandHandler<PushKnowledgeEventsCommand, Result<PushKnowledgeEventsResponse>>, PushKnowledgeEventsCommandHandler>();
-        services.AddScoped<IQueryHandler<PullKnowledgeEventsQuery, Result<PullKnowledgeEventsResponse>>, PullKnowledgeEventsQueryHandler>();
-        services.AddScoped<ICommandHandler<PushNotificationsCommand, Result<PushNotificationsResponse>>, PushNotificationsCommandHandler>();
-        services.AddScoped<IQueryHandler<PullNotificationsQuery, Result<PullNotificationsResponse>>, PullNotificationsQueryHandler>();
-        services.AddScoped<ICommandHandler<PostNotificationReplyCommand, Result<PostNotificationReplyResponse>>, PostNotificationReplyCommandHandler>();
-        services.AddScoped<IQueryHandler<ListNotificationRepliesQuery, Result<PullNotificationRepliesResponse>>, ListNotificationRepliesQueryHandler>();
-        services.AddScoped<ICommandHandler<DeleteNotificationReplyCommand, Result>, DeleteNotificationReplyCommandHandler>();
-        services.AddScoped<IQueryHandler<NegotiateNotificationNudgeQuery, Result<NotificationNudgeNegotiateResponse>>, NegotiateNotificationNudgeQueryHandler>();
-        services.AddScoped<ICommandHandler<RegisterPushInstallationCommand, Result<RegisterPushInstallationResponse>>, RegisterPushInstallationCommandHandler>();
-        services.AddScoped<IQueryHandler<ListInboxQuery, Result<IReadOnlyList<InboxItem>>>, ListInboxQueryHandler>();
-        services.AddScoped<ICommandHandler<CaptureInboxItemCommand, Result<CaptureOutcome>>, CaptureInboxItemCommandHandler>();
-        services.AddScoped<ICommandHandler<AcknowledgeInboxItemCommand, Result>, AcknowledgeInboxItemCommandHandler>();
-        services.AddScoped<ICommandHandler<EditCaptureCommand, Result<InboxItem>>, EditCaptureCommandHandler>();
-        services.AddScoped<ICommandHandler<StoreAttachmentCommand, Result<StoreAttachmentOutcome>>, StoreAttachmentCommandHandler>();
-        services.AddScoped<IQueryHandler<ReadAttachmentQuery, Result<AttachmentContent>>, ReadAttachmentQueryHandler>();
+        services.AddHandlers(handlers =>
+        {
+            handlers.AddScoped<ICommandHandler<RegisterFirstDevice.Command, Result<DeviceRegistrationResponse>>, RegisterFirstDevice.Handler>();
+            handlers.AddScoped<ICommandHandler<StartEnrolment.Command, Result<EnrolmentStartResponse>>, StartEnrolment.Handler>();
+            handlers.AddScoped<ICommandHandler<CompleteOwnerSignIn.Command, Result<Uri>>, CompleteOwnerSignIn.Handler>();
+            handlers.AddScoped<ICommandHandler<IssuePairingCode.Command, Result<PairingCodeResponse>>, IssuePairingCode.Handler>();
+            handlers.AddScoped<ICommandHandler<RedeemPairingCode.Command, Result<DeviceRegistrationResponse>>, RedeemPairingCode.Handler>();
+            handlers.AddScoped<ICommandHandler<IssueDeviceToken.Command, Result<DeviceTokenResponse>>, IssueDeviceToken.Handler>();
+            handlers.AddScoped<IQueryHandler<DescribeOwner.Query, Result<DeviceStatusResponse>>, DescribeOwner.Handler>();
+            handlers.AddScoped<IQueryHandler<ListDevices.Query, Result<DeviceListResponse>>, ListDevices.Handler>();
+            handlers.AddScoped<ICommandHandler<RevokeDevice.Command, Result>, RevokeDevice.Handler>();
+            handlers.AddScoped<ICommandHandler<PushTasks.Command, Result<PushTasksResponse>>, PushTasks.Handler>();
+            handlers.AddScoped<IQueryHandler<PullTasks.Query, Result<PullTasksResponse>>, PullTasks.Handler>();
+            handlers.AddScoped<ICommandHandler<PushSessions.Command, Result<PushSessionsResponse>>, PushSessions.Handler>();
+            handlers.AddScoped<IQueryHandler<PullSessions.Query, Result<PullSessionsResponse>>, PullSessions.Handler>();
+            handlers.AddScoped<ICommandHandler<PushAnnotations.Command, Result<PushAnnotationsResponse>>, PushAnnotations.Handler>();
+            handlers.AddScoped<IQueryHandler<PullAnnotations.Query, Result<PullAnnotationsResponse>>, PullAnnotations.Handler>();
+            handlers.AddScoped<ICommandHandler<PushDevbookSubjects.Command, Result<PushDevbookSubjectsResponse>>, PushDevbookSubjects.Handler>();
+            handlers.AddScoped<IQueryHandler<PullDevbookSubjects.Query, Result<PullDevbookSubjectsResponse>>, PullDevbookSubjects.Handler>();
+            handlers.AddScoped<ICommandHandler<PushFactoryConfigurations.Command, Result<PushFactoryConfigurationsResponse>>, PushFactoryConfigurations.Handler>();
+            handlers.AddScoped<IQueryHandler<PullFactoryConfigurations.Query, Result<PullFactoryConfigurationsResponse>>, PullFactoryConfigurations.Handler>();
+            handlers.AddScoped<ICommandHandler<PushKnowledgeEvents.Command, Result<PushKnowledgeEventsResponse>>, PushKnowledgeEvents.Handler>();
+            handlers.AddScoped<IQueryHandler<PullKnowledgeEvents.Query, Result<PullKnowledgeEventsResponse>>, PullKnowledgeEvents.Handler>();
+            handlers.AddScoped<ICommandHandler<PushNotifications.Command, Result<PushNotificationsResponse>>, PushNotifications.Handler>();
+            handlers.AddScoped<IQueryHandler<PullNotifications.Query, Result<PullNotificationsResponse>>, PullNotifications.Handler>();
+            handlers.AddScoped<ICommandHandler<PostNotificationReply.Command, Result<PostNotificationReplyResponse>>, PostNotificationReply.Handler>();
+            handlers.AddScoped<IQueryHandler<ListNotificationReplies.Query, Result<PullNotificationRepliesResponse>>, ListNotificationReplies.Handler>();
+            handlers.AddScoped<ICommandHandler<DeleteNotificationReply.Command, Result>, DeleteNotificationReply.Handler>();
+            handlers.AddScoped<IQueryHandler<NegotiateNotificationNudge.Query, Result<NotificationNudgeNegotiateResponse>>, NegotiateNotificationNudge.Handler>();
+            handlers.AddScoped<ICommandHandler<RegisterPushInstallation.Command, Result<RegisterPushInstallationResponse>>, RegisterPushInstallation.Handler>();
+            handlers.AddScoped<IQueryHandler<ListInbox.Query, Result<IReadOnlyList<InboxItem>>>, ListInbox.Handler>();
+            handlers.AddScoped<ICommandHandler<CaptureInboxItem.Command, Result<CaptureInboxItem.Response>>, CaptureInboxItem.Handler>();
+            handlers.AddScoped<ICommandHandler<AcknowledgeInboxItem.Command, Result>, AcknowledgeInboxItem.Handler>();
+            handlers.AddScoped<ICommandHandler<EditCapture.Command, Result<InboxItem>>, EditCapture.Handler>();
+            handlers.AddScoped<ICommandHandler<StoreAttachment.Command, Result<StoreAttachment.Response>>, StoreAttachment.Handler>();
+            handlers.AddScoped<IQueryHandler<ReadAttachment.Query, Result<AttachmentContent>>, ReadAttachment.Handler>();
+
+            // The remote connector's authorization server (local ADR 0093 §19).
+            handlers.AddScoped<ICommandHandler<StartConnectorAuthorization.Command, Result<Uri>>, StartConnectorAuthorization.Handler>();
+            handlers.AddScoped<ICommandHandler<CompleteConnectorSignIn.Command, Result<CompleteConnectorSignIn.Response>>, CompleteConnectorSignIn.Handler>();
+            handlers.AddScoped<IQueryHandler<DescribeConnectorConsent.Query, Result<DescribeConnectorConsent.Response>>, DescribeConnectorConsent.Handler>();
+            handlers.AddScoped<ICommandHandler<DecideConnectorConsent.Command, Result<Uri>>, DecideConnectorConsent.Handler>();
+            handlers.AddScoped<ICommandHandler<ExchangeAuthorizationCode.Command, Result<ConnectorTokenResponse>>, ExchangeAuthorizationCode.Handler>();
+            handlers.AddScoped<ICommandHandler<RefreshConnectorToken.Command, Result<ConnectorTokenResponse>>, RefreshConnectorToken.Handler>();
+            handlers.AddScoped<IQueryHandler<DescribeConnector.Query, Result<ConnectorStatusResponse>>, DescribeConnector.Handler>();
+            handlers.AddScoped<ICommandHandler<CreateConnectorSecret.Command, Result<ConnectorSecretResponse>>, CreateConnectorSecret.Handler>();
+            handlers.AddScoped<ICommandHandler<RevokeConnectorSecret.Command, Result>, RevokeConnectorSecret.Handler>();
+        });
+
         services.AddScoped<CaptureAttachmentRelease>();
-
-        // The remote connector's authorization server (local ADR 0058 §8).
-        services.AddScoped<ICommandHandler<StartConnectorAuthorizationCommand, Result<Uri>>, StartConnectorAuthorizationCommandHandler>();
-        services.AddScoped<ICommandHandler<CompleteConnectorSignInCommand, Result<ConnectorSignInOutcome>>, CompleteConnectorSignInCommandHandler>();
-        services.AddScoped<IQueryHandler<DescribeConnectorConsentQuery, Result<ConnectorConsentPrompt>>, DescribeConnectorConsentQueryHandler>();
-        services.AddScoped<ICommandHandler<DecideConnectorConsentCommand, Result<Uri>>, DecideConnectorConsentCommandHandler>();
-        services.AddScoped<ICommandHandler<ExchangeAuthorizationCodeCommand, Result<ConnectorTokenResponse>>, ExchangeAuthorizationCodeCommandHandler>();
-        services.AddScoped<ICommandHandler<RefreshConnectorTokenCommand, Result<ConnectorTokenResponse>>, RefreshConnectorTokenCommandHandler>();
-        services.AddScoped<IQueryHandler<DescribeConnectorQuery, Result<ConnectorStatusResponse>>, DescribeConnectorQueryHandler>();
-        services.AddScoped<ICommandHandler<CreateConnectorSecretCommand, Result<ConnectorSecretResponse>>, CreateConnectorSecretCommandHandler>();
-        services.AddScoped<ICommandHandler<RevokeConnectorSecretCommand, Result>, RevokeConnectorSecretCommandHandler>();
 
         services.TryAddSingleton<ICredentialHasher, Sha256CredentialHasher>();
         services.TryAddSingleton<IPairingCodeGenerator, RandomPairingCodeGenerator>();
@@ -109,14 +84,14 @@ public static class SyncModuleRegistration
         services.TryAddSingleton<IDeviceAssertionVerifier, EcdsaDeviceAssertionVerifier>();
         services.TryAddSingleton(TimeProvider.System);
 
-        // Who may enrol (local ADR 0058 §1). The host registers the configured owner
+        // Who may enrol (local ADR 0093 §15). The host registers the configured owner
         // and its GitHub sign-in first; without them enrolment signs nobody in, which
         // the host allows in Development only.
         services.TryAddSingleton(OwnerEnrolment.Open);
         services.TryAddSingleton<IGitHubOwnerSignIn, NoGitHubOwnerSignIn>();
         services.TryAddSingleton<IEnrolmentTicketStore, InMemoryEnrolmentTicketStore>();
 
-        // The remote connector (local ADR 0058 §8). The host registers its configured
+        // The remote connector (local ADR 0093 §19). The host registers its configured
         // settings and token issuer first; without them nothing is authorized. The
         // short-lived steps stay in memory in a deployment too, as enrolment tickets do; the
         // client and its refresh tokens must outlive a restart, so a deployed host registers
@@ -134,7 +109,7 @@ public static class SyncModuleRegistration
         services.TryAddSingleton<IDeviceRegistry, InMemoryDeviceRegistry>();
         services.TryAddSingleton<IPairingCodeStore, InMemoryPairingCodeStore>();
 
-        // The spent assertion ids (local ADR 0058 §2). In memory while the service
+        // The spent assertion ids (local ADR 0093 §16). In memory while the service
         // runs one replica; a restart forgets them, bounded by an assertion's five
         // minutes.
         services.TryAddSingleton<IAssertionReplayCache, InMemoryAssertionReplayCache>();

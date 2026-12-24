@@ -312,6 +312,16 @@ title bar's 32 px height, not 44 px (`interaction-guidelines.md#shell-header`).
   - The exception covers these two toggles only. Any other control in the title
     bar needs its own exception here.
 
+**Exception — the open remark count in the Devbook menu.** It is a button 44 px
+wide and 28 px tall, the height of its row
+(`interaction-guidelines.md#devbook-status-marks`).
+
+- **Why:** the menu's rows are 28 px tall, so a 44 px target would cover the counts
+  of the rows above and below it.
+- **Bounds:**
+  - The page stays reachable by pressing its row, and the count by keyboard.
+  - The exception covers this count only, at no less than 44 × 28 px.
+
 ## Iconography Accessibility
 
 ```meta
@@ -334,7 +344,7 @@ related: [".devbook/design/component-libraries.md", ".devbook/arc42/04-solution-
 
 | Channel | Accessibility notes |
 |---|---|
-| Desktop — .NET MAUI Blazor Hybrid | UI is Razor in WebView2 (ADR 0001): use ARIA for the app content, same as the IDE webviews. |
+| Desktop — .NET MAUI Blazor Hybrid | UI is Razor in WebView2 (ADR 0098 §1): use ARIA for the app content, same as the IDE webviews. |
 | Mobile — .NET MAUI Blazor Hybrid | UI is Razor in a `BlazorWebView`: use ARIA for the app content, as on desktop. |
 | IDE webviews (VS Code / VS) | Use ARIA; announce via `aria-live`; keep focus visible against the webview surface. |
 

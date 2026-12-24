@@ -6,7 +6,7 @@ using Backlog.Infrastructure.GitHub;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// The Domain view's context page, reached the way a reader reaches it: a
 /// context's row picked. The row opens one page with no
-/// tabs (local ADR 0047): the neighbours, read from <c>dependencies.md</c> or the
+/// tabs (local ADR 0090 §4): the neighbours, read from <c>dependencies.md</c> or the
 /// <c>## Dependencies</c> chapter of a <c>context.md</c> that keeps its tables
 /// inline, then the Overview — the boundary prose, the chapters per kind, the proof
 /// coverage, how settled they are and the flags and settings.

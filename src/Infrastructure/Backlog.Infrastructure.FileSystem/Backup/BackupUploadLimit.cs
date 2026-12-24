@@ -1,7 +1,7 @@
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// How close a backup is to the size GitHub refuses (local ADR 0010, local ADR 0071 §6).
+/// How close a backup is to the size GitHub refuses (local ADR 0086 §11 and §14).
 /// <para>
 /// A backup commits its copy through GitHub's Contents API, which carries the file
 /// base64-encoded, so what GitHub receives is four bytes for every three started bytes of

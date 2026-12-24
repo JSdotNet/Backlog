@@ -1,12 +1,20 @@
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sessions.Adapters;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Sessions.DeliveryRuns;
+using Backlog.Modules.Sessions.Extensions;
+using Backlog.Modules.Sessions.FileSystem;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Sessions.Mcp;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Sessions.Subjects;
+using Backlog.Modules.Sessions.Sync;
+using Backlog.Modules.Sessions.Transcripts;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The question relay (local ADR 0041): routing by presence, publishing one Question per
+/// The question relay (local ADR 0094 §8): routing by presence, publishing one Question per
 /// question, escalation once the notify delay passes, every answer accepted in Backlog a
 /// delivery through the Sessions answer handler, every close reason, and the withdrawal of a
 /// delivery not yet sent.
@@ -96,8 +104,8 @@ public sealed class QuestionRelayTests : IDisposable
     public async Task Two_relays_over_one_store_publish_a_due_question_once()
     {
         var gated = new GatedNotifications();
-        var first = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated, _clock);
-        var second = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated, _clock);
+        var first = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated.AsPublishing(), _clock);
+        var second = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated.AsPublishing(), _clock);
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await first.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
         _clock.Advance(NotifyAfter);
 
@@ -787,7 +795,7 @@ public sealed class QuestionRelayTests : IDisposable
     {
         _presence.IsAway = true;
         var refusing = new RefusingNotifications();
-        var relay = new QuestionRelay(_store, _presence, () => NotifyAfter, () => refusing, _clock);
+        var relay = new QuestionRelay(_store, _presence, () => NotifyAfter, () => refusing.AsPublishing(), _clock);
 
         var asked = await relay.AskAsync("session-1", "toolu_1", [Pick], Ct);
 
@@ -956,7 +964,7 @@ public sealed class QuestionRelayTests : IDisposable
     /// <summary>Notifications whose publish holds until <see cref="Release"/>, so a test can
     /// race a second publisher against one still publishing.</summary>
     // Differs from RecordingNotifications: holds each publish until the test releases it.
-    private sealed class GatedNotifications : INotifications
+    private sealed class GatedNotifications : IPublishingDouble
     {
         private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -987,7 +995,7 @@ public sealed class QuestionRelayTests : IDisposable
     }
 
     // Differs from RecordingNotifications: refuses every publish and counts the attempts.
-    private sealed class RefusingNotifications : INotifications
+    private sealed class RefusingNotifications : IPublishingDouble
     {
         public int Attempts { get; private set; }
 

@@ -1,11 +1,11 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -22,7 +22,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class FeatureStatusIndicatorTests
 {
     /// <summary>The unfinished, opt-in feature these tests flag: Dev and off by default.</summary>
-    private const string WeeklyReview = Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview;
+    private const string WeeklyReview = Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview;
 
     [Fact]
     public void A_released_feature_says_nothing_anywhere()
@@ -189,7 +189,7 @@ public sealed class FeatureStatusIndicatorTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));

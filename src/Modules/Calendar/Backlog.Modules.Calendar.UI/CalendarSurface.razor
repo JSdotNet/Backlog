@@ -3,7 +3,7 @@
 @inject IToastChannel Toasts
 
 @*
-    The Calendar as a shell surface (local ADR 0043 §1, local ADR 0055, local ADR 0056): a
+    The Calendar as a shell surface (local ADR 0098 §2, local ADR 0099, local ADR 0099): a
     view of its own that draws its own grid (CalendarGrid) in its own region, from the
     layers it reads — the Tasks layer, the Plans layer, the Events layer and the hours
     worked a day — with the range and the Show tasks, Show plans and Show events choices
@@ -63,7 +63,7 @@
     public const string HoursRefusedTestId = "calendar-hours-refused";
 
     /// <summary>The surface a pressed chip asks this window's navigator for: the Tasks
-    /// view's id. The Calendar may not see Work's own constants (local ADR 0056 §5), so it
+    /// view's id. The Calendar may not see Work's own constants (local ADR 0099 §5), so it
     /// keeps its own; a test pins the two equal.</summary>
     public const string TasksSurfaceId = "tasks";
 
@@ -161,7 +161,7 @@
     {
         if (range == CalendarRange.Month) return CalendarMonth.Window(today);
 
-        var monday = CalendarWeek.MondayOf(today);
+        var monday = MondayWeek.MondayOf(today);
         return new CalendarWindow(monday, monday.AddDays(6));
     }
 
@@ -205,7 +205,7 @@
 
     /// <summary>The tasks as last read, narrowed to the window's scope — the Brain
     /// included — and nothing else: the Tasks view's filter bar does not reach here
-    /// (local ADR 0056 §4).</summary>
+    /// (local ADR 0099 §4).</summary>
     private IReadOnlyList<CalendarTask> GridTasks()
     {
         if (_tasks is not { Available: true } tasks) return [];
@@ -351,7 +351,7 @@
     }
 
     /// <summary>A chip pressed: the task opens in Tasks, through this window's navigator —
-    /// the window the Calendar is shown in, popped out or not (local ADR 0056 §5).</summary>
+    /// the window the Calendar is shown in, popped out or not (local ADR 0099 §5).</summary>
     private void OpenTask(string taskId) =>
         _navigator?.Show(
             TasksSurfaceId,

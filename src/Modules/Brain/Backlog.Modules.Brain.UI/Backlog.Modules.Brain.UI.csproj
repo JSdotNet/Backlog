@@ -2,16 +2,16 @@
 
   <!--
     The Brain context's screens, drawn on the Devbook pane as the Brain's feature
-    on Devbook's pane (local ADR 0040, Consequences): the note panel, Capture, the
+    on Devbook's pane (local ADR 0092 §8): the note panel, Capture, the
     From your Brain box under a repository chapter, the atlas over the Brain,
     Show hidden, and the mode that hands them all to the pane.
 
-    Devbook draws the pane; this project conforms to what it publishes for that
-    in Backlog.Modules.Devbook.Contracts.UI - the mode extension point
-    (IDevbookPaneMode), the editor, the atlas and Lobes, the chapter content and
-    link - and to its published language in Devbook.Abstractions: the declared
-    Customer/Supplier edge between the two contexts (local ADR 0040 §2, ADR 0073
-    §9). Nothing in Devbook references this project back.
+    Devbook draws the pane; this project conforms to the extension point its UI
+    publishes in Backlog.Modules.Devbook.UI - the mode (IDevbookPaneMode), the
+    editor, the atlas and Lobes, the chapter content and link - and to its published
+    language in Backlog.Modules.Devbook.Contracts: the declared Customer/Supplier edge
+    between the two contexts (local ADR 0092 §8, ADR 0085 §3). Nothing in Devbook
+    references this project back.
 
     Its screens' own rules ship here too, in wwwroot/brain.css, served at
     _content/Backlog.Modules.Brain.UI/brain.css; every host that renders the
@@ -47,23 +47,22 @@
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- This context's own published surface. -->
-    <ProjectReference Include="..\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
     <!-- The Brain's adapters: AddBrainModule registers them, and the atlas asks
          where the Brain's database is. A screen may take an adapter. -->
-    <ProjectReference Include="..\..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
-    <!-- Devbook's published database read surface: the reader the Brain's atlas
-         reads and the refresher port the Lobes build asks. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
-    <!-- Declared edge (local ADR 0040 §2, ADR 0073 §9; .devbook/domain/context-map.md,
+    <ProjectReference Include="..\..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
+    <!-- Declared edge (local ADR 0092 §8; .devbook/domain/context-map.md,
+         Customer/Supplier): Devbook's one contract project - the personal-source port
+         the Brain answers, the published language it opens repository chapters in,
+         and the database read surface (Database/): the reader the Brain's atlas reads
+         and the refresher port the Lobes build asks. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <!-- Declared edge (local ADR 0092 §8, ADR 0085 §3; .devbook/domain/context-map.md,
          Customer/Supplier): the Brain conforms to the Devbook pane's mode
-         extension point and edits its notes with the pane's editor, through the
-         pane's published surface rather than Devbook's own screens. The viewer it
-         reads them with is the shared DevbookMarkdownView in Backlog.UI.Components. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.UI\Backlog.Modules.Devbook.Contracts.UI.csproj" />
-    <!-- Declared edge (local ADR 0040 §2; .devbook/domain/context-map.md,
-         Customer/Supplier): the Brain answers Devbook's personal-source port and
-         opens repository chapters in Devbook's published language. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+         extension point and edits its notes with the pane's editor, both published
+         by Devbook's UI since proposal R21 folded Devbook.Contracts.UI into it. The viewer it reads them with is the shared
+         DevbookMarkdownView in Backlog.UI.Components. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.UI\Backlog.Modules.Devbook.UI.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Tests;
@@ -26,6 +26,16 @@ internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFol
 
     public string? RemarkBranch(string? repositoryAlias) => repositoryAlias is null ? null : Branch;
 
+    /// <summary>What the folders are read from: a clone, or a branch snapshot whose
+    /// disk holds only what was fetched.</summary>
+    public DevbookSourceKind Source { get; init; } = DevbookSourceKind.LocalFolder;
+
+    /// <summary>The branch's listing <see cref="FileTree"/> answers, or null for the
+    /// disk — what a snapshot with no index on this machine falls back to.</summary>
+    public IDevbookFileTree? Listing { get; init; }
+
+    public IDevbookFileTree FileTree(DevbookFolderLocation location) => Listing ?? DevbookDiskFileTree.Instance;
+
     public event Action? Changed
     {
         add { }
@@ -39,7 +49,7 @@ internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFol
     public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) =>
         repositoryAlias is null ? [] : folders;
 
-    /// <summary>The repository's review folders (local ADR 0077), each read from
+    /// <summary>The repository's review folders (local ADR 0089 §4), each read from
     /// <c>rootPath</c> by its key as the real source reads it from the clone.</summary>
     public IReadOnlyList<string> ReviewFolderPaths { get; init; } = [];
 
@@ -70,7 +80,8 @@ internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFol
                 fullPath,
                 RootPath: rootPath,
                 ScopeLabel: repositoryAlias,
-                RepositoryAlias: repositoryAlias)
+                RepositoryAlias: repositoryAlias,
+                Source: Source)
             : DevbookFolderLocation.Unavailable(
                 key,
                 $"The '{folder.DisplayName}' folder is not on this machine.",

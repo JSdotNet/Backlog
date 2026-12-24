@@ -2,7 +2,7 @@ namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
 /// What <see cref="RepositoryAliasFollower"/> reads off the store beside the moves
-/// themselves (local ADR 0060 §3): a cursor per local store over the registry's alias
+/// themselves (local ADR 0102 §4): a cursor per local store over the registry's alias
 /// moves, whether the moves in memory are the ones on disk, and whether a save in
 /// progress is a moving edit. The cursors live in the per-user <c>github.json</c>,
 /// never in the registry, because every device keeps its own.

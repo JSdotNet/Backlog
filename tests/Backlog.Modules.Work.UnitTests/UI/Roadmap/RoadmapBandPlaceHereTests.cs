@@ -3,7 +3,7 @@ using Backlog.UI.Components.Roadmap;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// Adding in place: a double-click on an empty stretch of the chart opens the same

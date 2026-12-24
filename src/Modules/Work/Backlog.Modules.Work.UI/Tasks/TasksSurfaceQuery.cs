@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// The ids the Work module's task views register in the surface catalog, and the query
-/// keys they accept (local ADR 0043 §1, §6). Tasks and Board are two views of one task
+/// keys they accept (local ADR 0098 §2 and §9). Tasks and Board are two views of one task
 /// list, so the module registers both. The Calendar's id is the Calendar module's.
 /// </summary>
 public static class TasksSurfaceQuery
@@ -14,11 +14,11 @@ public static class TasksSurfaceQuery
     public const string BoardId = "board";
 
     /// <summary><c>plan=&lt;tag&gt;</c>: open on that plan chip, with or without its
-    /// <c>+</c> (local ADR 0043 §6). Tasks and Board.</summary>
+    /// <c>+</c> (local ADR 0098 §9). Tasks and Board.</summary>
     public const string Plan = "plan";
 
     /// <summary><c>entry=&lt;id&gt;</c>: open that entry in its editor, widening the
-    /// window's scope to the entry's repository when it is outside it (local ADR 0043
+    /// window's scope to the entry's repository when it is outside it (local ADR 0098
     /// §6). Tasks only.</summary>
     public const string Entry = "entry";
 

@@ -1,16 +1,29 @@
-using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Brain.Contracts;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Brain;
 
-/// <summary>Answers the Inbox's <see cref="IInboxBrainTarget"/> over the Brain's <see cref="IBrainNoteWriter"/>:
-/// an item routed To Brain becomes a note with the item's title, body and link, source <see cref="BrainNoteSource.Inbox"/>.</summary>
+/// <summary>Answers the Inbox's <see cref="IInboxBrainTarget"/> over the Brain's <see cref="WriteNote"/> use case:
+/// an item routed To Brain becomes a note with the item's title, body and link, source <see cref="BrainNoteSource.Inbox"/>.
+/// Sent from inside the route's unit of work, the note is written once the route commits, in order and tried again
+/// (<see cref="BrainNoteFiles.WriteNoteAsync"/>); the destinations are read from the <see cref="IBrainNoteWriter"/>.</summary>
 /// <remarks>Rule: .devbook/domain/brain/features.md#capture-into-the-brain</remarks>
-public sealed class InboxBrainTarget(IBrainNoteWriter writer, IDevbookPersonalSource? brain = null, IBrainFolderSource? folders = null) : IInboxBrainTarget
+/// <param name="writer">The Brain's note writer, which lists the destinations.</param>
+/// <param name="brain">Devbook's personal source, which says whether the Brain folder resolves.</param>
+/// <param name="folders">The Brain's folder source, which counts the unfiled notes.</param>
+/// <param name="write">The <see cref="WriteNote"/> handler; the module's own over <paramref name="writer"/> when null.</param>
+public sealed class InboxBrainTarget(
+    IBrainNoteWriter writer,
+    IDevbookPersonalSource? brain = null,
+    IBrainFolderSource? folders = null,
+    ICommandHandler<WriteNote.Command, BrainNoteWrite>? write = null) : IInboxBrainTarget
 {
+    private readonly ICommandHandler<WriteNote.Command, BrainNoteWrite> _write = write ?? new WriteNoteHandler(writer);
+
     /// <summary>The notes in the inbox area the writer files into, worked out the way
     /// the writer works it out (<see cref="BrainNoteText.InboxArea"/>). Null without a
     /// folder source to ask, or while the Brain folder is unset or missing. On the
@@ -41,8 +54,8 @@ public sealed class InboxBrainTarget(IBrainNoteWriter writer, IDevbookPersonalSo
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var written = await writer
-            .WriteAsync(new BrainNoteDraft(request.Title, BodyOf(request), BrainNoteSource.Inbox, request.Folder), cancellationToken)
+        var written = await _write
+            .Handle(new WriteNote.Command(new BrainNoteDraft(request.Title, BodyOf(request), BrainNoteSource.Inbox, request.Folder)), cancellationToken)
             .ConfigureAwait(false);
 
         return written.Written

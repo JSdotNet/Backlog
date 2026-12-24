@@ -1,11 +1,11 @@
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sessions.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Tests;
 
-// The Sessions half of the session exchange's doubles (local ADR 0078), shared by the Sessions
+// The Sessions half of the session exchange's doubles (local ADR 0085 §11), shared by the Sessions
 // adapters' suite, which tests that half, and Sync's, which drives the exchange over it.
 
 /// <summary>

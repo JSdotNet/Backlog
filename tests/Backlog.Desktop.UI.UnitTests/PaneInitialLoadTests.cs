@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -168,7 +168,7 @@ public sealed class PaneInitialLoadTests : IDisposable
         Assert.False(state.Reopening);
     }
 
-    private BunitContext TasksContext(ITaskItems entries, out TasksDesktopState state)
+    private BunitContext TasksContext(TaskHandlersDouble entries, out TasksDesktopState state)
     {
         var root = Root();
         var store = new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"));
@@ -178,7 +178,7 @@ public sealed class PaneInitialLoadTests : IDisposable
             new GitHubSettingsStore(Path.Combine(root, "github.json")),
             new TasksPaneHost.FakeGitHubClient(),
             new StubProbe());
-        state = new TasksDesktopState(TasksTestHost.TaskStoreFor(store), entries, gitHub);
+        state = new TasksDesktopState(TasksTestHost.TaskStoreFor(store), entries.DesktopHandlers(), gitHub);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -217,7 +217,7 @@ public sealed class PaneInitialLoadTests : IDisposable
     /// <summary>The module, with the first thing the load asks of it held until
     /// <see cref="Release"/>. Everything else delegates.</summary>
     // Differs from RecordingTaskItems: wraps the real module and holds its first load.
-    private sealed class HeldTaskItems(ITaskItems inner) : ITaskItems
+    private sealed class HeldTaskItems(TaskHandlersDouble inner) : TaskHandlersDouble
     {
         private TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -226,43 +226,43 @@ public sealed class PaneInitialLoadTests : IDisposable
         /// <summary>Holds the next load as the first one was held.</summary>
         public void Hold() => _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public async Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default)
+        public override async Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default)
         {
             await _release.Task;
             return await inner.ReconcileRepositoryIdsAsync(cancellationToken);
         }
 
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
             inner.ListAsync(cancellationToken);
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             inner.SaveFromTextAsync(id, rawText, order, sourceInboxId, cancellationToken);
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
             inner.DeleteAsync(id, cancellationToken);
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
             inner.ReorderAsync(idsInOrder, cancellationToken);
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             inner.LinkToIssueAsync(id, repoId, externalId, targetType, cancellationToken);
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             inner.UnlinkFromIssueAsync(id, repoId, externalId, targetType, cancellationToken);
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             inner.SetDevbookReferencesAsync(id, references, cancellationToken);
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) =>
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) =>
             inner.RecordUsageAsync(id, action, cancellationToken);
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
             inner.RenameRepositoryAsync(oldId, newId, cancellationToken);
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
             inner.RefileRepositoryTasksAsync(repositoryId, moveToId, drop, cancellationToken);
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(
             string rawText,
             string? defaultRepo = null,
             IReadOnlyDictionary<string, string>? repoMatches = null,

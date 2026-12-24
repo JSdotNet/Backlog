@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.Modules.Work.Goals.DomainModels.Rules;
+using Backlog.Modules.Work.Goals.Domain;
+using Backlog.Modules.Work.Goals.Domain.Rules;
 using Backlog.Modules.Work.Goals.Services;
 using JSdotNet.Domain.Testing;
 
@@ -23,7 +23,7 @@ public sealed class GoalRuleProofs
 
         Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(renamed.Value).Error.Code);
         Assert.Equal("Customers get paid faster", goal.Title);
-        Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(Goal.Create(Guid.NewGuid(), "   ", null, MakeGoal.Due).Value).Error.Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(Goal.Create(new GoalId(Guid.NewGuid()), "   ", null, MakeGoal.Due).Value).Error.Code);
     }
 
     [ProofFact("work.goal.outcome-is-one-line")]
@@ -43,8 +43,8 @@ public sealed class GoalRuleProofs
         var goal = MakeGoal.Named();
         var first = MakeGoal.Plan("bank-integration");
 
-        goal.Attach(first);
-        goal.Attach(Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPlan("+BANK-integration", MakeGoal.Today.AddDays(3)).Value).Value);
+        goal = Assert.IsType<Ok<Goal>>(goal.Attach(first).Value).Value;
+        goal = Assert.IsType<Ok<Goal>>(goal.Attach(Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPlan("+BANK-integration", MakeGoal.Today.AddDays(3)).Value).Value).Value).Value;
 
         Assert.Equal(MakeGoal.Today, Assert.Single(goal.Attachments).AttachedOn);
     }
@@ -88,8 +88,9 @@ public sealed class GoalRuleProofs
 
         var moved = GoalAssignment.Assign(all, target, task, move: true);
 
-        Assert.Same(holder, Assert.IsType<Ok<Goal?>>(moved.Value).Value);
-        Assert.False(holder.Holds(task));
-        Assert.True(target.Holds(task));
+        var (attachedTo, movedFrom) = Assert.IsType<Ok<GoalAssigned>>(moved.Value).Value;
+        Assert.Equal(holder, movedFrom);
+        Assert.False(movedFrom!.Holds(task));
+        Assert.True(attachedTo.Holds(task));
     }
 }

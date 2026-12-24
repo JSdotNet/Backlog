@@ -21,7 +21,7 @@ public sealed class SessionsPaneDetailTests
     private static readonly string Worktree = DeliveryRunWorktrees.KeyOf(Folder)!;
 
     /// <summary>How long ago a row was active is measured from the moment the list was
-    /// read, on the pane's injected clock (app-defaults ADR 0005).</summary>
+    /// read, on the pane's injected clock (app-defaults ADR 0007).</summary>
     [Fact]
     public void A_rows_age_is_measured_on_the_injected_clock()
     {
@@ -59,7 +59,7 @@ public sealed class SessionsPaneDetailTests
     }
 
     /// <summary>The selected session's Changes action hands the shell that session's
-    /// id, so the Changes view opens narrowed to it (local ADR 0071).</summary>
+    /// id, so the Changes view opens narrowed to it (local ADR 0086 §7).</summary>
     [Fact]
     public void The_selected_sessions_changes_action_opens_the_changes_of_that_session()
     {

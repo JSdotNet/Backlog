@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
-/// A plan entry's state in its plan's queue (local ADR 0072 §4; the design board "Row
+/// A plan entry's state in its plan's queue (local ADR 0097 §14; the design board "Row
 /// states — entry ↔ queue"): each state derived from the entry, the plan's session
 /// request and the plan run, the order the rules win in, and the Tasks state's reading
 /// for the row and the plan section.

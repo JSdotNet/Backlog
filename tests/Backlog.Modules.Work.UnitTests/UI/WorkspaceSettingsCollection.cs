@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI;
 
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class WorkspaceSettingsCollection

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Insights.UI;
 
 /// <summary>
-/// What the Insights surface reads from the window it is shown in (local ADR 0043 §1,
+/// What the Insights surface reads from the window it is shown in (local ADR 0098 §2,
 /// §5): the repositories in the window's scope and the hue each wears.
 /// <para>
 /// One per window, with the window's view state. The host fills the scope from the

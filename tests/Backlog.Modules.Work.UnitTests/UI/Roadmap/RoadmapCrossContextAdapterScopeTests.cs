@@ -1,28 +1,29 @@
-using Backlog.Modules.Work.Adapters;
+using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Plans.Extensions;
-using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// Both hosts compose the roadmap/backlog use cases and the adapters that answer
 /// what Roadmap asks of the world outside it. The two cross-context ones capture
 /// services the modules register as
-/// <c>Scoped</c> (<see cref="IRoadmapPlanning"/> and <see cref="ITaskItems"/>), so a
+/// <c>Scoped</c> (the plan's and the Tasks handlers), so a
 /// captive dependency — a singleton over a scoped service — makes the whole app
 /// return HTTP 500 on the first render, even though every use-case unit test still
 /// passes.
@@ -62,7 +63,9 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(store);
         services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => store.RootDirectory));
+        services.AddSingleton<ITaskReads>(_ => new SqliteTaskReads(() => store.RootDirectory));
         services.AddSingleton<IRoadmapPlanRepository>(_ => new RootedSqliteRoadmapPlanRepository(() => store.RootDirectory));
+        services.AddSingleton<IPlanReads>(_ => new SqlitePlanReads(() => store.RootDirectory));
         // Both hosts register the GitHub settings store and then the Backlog
         // adapter over it, so Import can resolve a plan's `repo:` names. It is
         // here for the same reason everything else is: a graph missing it is not
@@ -132,7 +135,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         var announced = 0;
         tagSource.Changed += () => Interlocked.Increment(ref announced);
 
-        var added = await bandScope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
+        var added = await new PlanCalls(bandScope.ServiceProvider).AddItemAsync(
             "QA472 stale",
             new DateOnly(2026, 10, 19),
             new DateOnly(2026, 10, 23),
@@ -153,7 +156,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         using var provider = BuildHostLikeProvider();
         using var scope = provider.CreateScope();
 
-        var added = Assert.IsType<Ok<RoadmapItemDto>>((await scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
+        var added = Assert.IsType<Ok<RoadmapItemDto>>((await new PlanCalls(scope.ServiceProvider).AddItemAsync(
             "Plan session",
             new DateOnly(2026, 10, 19),
             new DateOnly(2026, 10, 23),
@@ -199,10 +202,11 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         using var provider = BuildHostLikeProvider();
         using var scope = provider.CreateScope();
 
-        var import = scope.ServiceProvider.GetRequiredService<
-            ICommandHandler<ImportPlanItemsCommand, Result<PlanImportResultDto>>>();
+        object import = scope.ServiceProvider.GetRequiredService<
+            ICommandHandler<ImportPlanItems.Command, Result<ImportPlanItems.Response>>>();
+        while (import is IHandlerDecorator step) import = step.Inner; // the handler pipeline, local ADR 0085 §12
 
-        Assert.IsType<ImportPlanItemsCommandHandler>(import);
+        Assert.IsType<ImportPlanItemsHandler>(import);
     }
 
     /// <summary>
@@ -224,11 +228,11 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         {
             using var scope = provider.CreateScope();
 
-            if (backlogFirst) Assert.NotNull(scope.ServiceProvider.GetRequiredService<ITaskItems>());
+            if (backlogFirst) Assert.NotNull(scope.ServiceProvider.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>());
 
             var pace = scope.ServiceProvider.GetRequiredService<IPlanningPace>();
             Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPlanningVelocity>());
-            Assert.NotNull(scope.ServiceProvider.GetRequiredService<ITaskItems>());
+            Assert.NotNull(scope.ServiceProvider.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>());
 
             // The importer gathers the plan's work through the rollup, which reads the
             // backlog: the same loop again, closed at the rollup.
@@ -244,7 +248,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
     }
 
     /// <summary>
-    /// A plan on My Day through the real join (local ADR 0072 §8): Tasks' port puts a plan
+    /// A plan on My Day through the real join (local ADR 0097 §15): Tasks' port puts a plan
     /// tag no Roadmap Item carries on My Day, Roadmap Planning creates its item with the
     /// date, and the port reads the date back by the bare tag — then takes it off again.
     /// </summary>
@@ -254,7 +258,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         using var provider = BuildHostLikeProvider();
         using var scope = provider.CreateScope();
         var tags = scope.ServiceProvider.GetRequiredService<IRoadmapTagSource>();
-        var planning = scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>();
+        var planning = new PlanCalls(scope.ServiceProvider);
         var cancellation = TestContext.Current.CancellationToken;
         var day = new DateOnly(2026, 11, 25);
 

@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.Autonomy;
 
@@ -9,7 +9,7 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// <see cref="AutonomyRecord.LevelSetAt"/>, and a higher one is kept as
 /// <see cref="AutonomyRecord.OtherDeviceLevel"/>.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1</remarks>
+/// <remarks>Rule: local ADR 0094 §22</remarks>
 public static class AutonomyReplicas
 {
     /// <summary>
@@ -20,7 +20,7 @@ public static class AutonomyReplicas
     /// <paramref name="stampFloor"/> or one tick past this desktop's stamp, whichever is later.
     /// </summary>
     /// <remarks>The push sends only what is past its watermark, so the caller's floor lies past every
-    /// stamp this device holds and the lower travels on. Rule: local ADR 0081 §1</remarks>
+    /// stamp this device holds and the lower travels on. Rule: local ADR 0094 §22</remarks>
     public static AutonomyRecord? Merge(AutonomyRecord? held, AutonomyRecord arriving, DateTimeOffset stampFloor)
     {
         ArgumentNullException.ThrowIfNull(arriving);

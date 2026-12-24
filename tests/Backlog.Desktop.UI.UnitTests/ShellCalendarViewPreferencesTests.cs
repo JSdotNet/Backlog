@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition.Shell;
 using System.Text.Json;
 
 using Backlog.Desktop.UI.Shell;
@@ -7,7 +8,7 @@ using Backlog.Modules.Calendar.UI;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Calendar's own view choices (local ADR 0055 §1, §4) are kept in the shell's
+/// The Calendar's own view choices (local ADR 0099 §1 and §6) are kept in the shell's
 /// navigation file under the names the file always used, so moving the Calendar into a
 /// module of its own changes nothing a device already stored.
 /// </summary>
@@ -62,7 +63,7 @@ public sealed class ShellCalendarViewPreferencesTests
         Assert.Equal(CalendarRange.Week, preferences.Range);
         Assert.True(preferences.PlansShown);
         Assert.True(preferences.EventsShown);
-        // No calendarTasksShown in the file: the tasks are drawn (local ADR 0056 §4).
+        // No calendarTasksShown in the file: the tasks are drawn (local ADR 0099 §4).
         Assert.True(preferences.TasksShown);
         Assert.Equal(before, ShellNavigationStoreTests.Written(file.Path));
 

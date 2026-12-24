@@ -5,7 +5,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// chosen <em>by name</em> for, or null for an unbound repository's own token. A named
 /// credential wins over the CLI and is never substituted; an unnamed one sits under it.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §5</remarks>
 public sealed record GitHubCredential(string Token, string? ApiEndpoint, string? Account)
 {
     /// <summary>Whether this credential was chosen by name.</summary>
@@ -17,7 +17,7 @@ public sealed record GitHubCredential(string Token, string? ApiEndpoint, string?
 /// because taking a token from the <c>gh</c> CLI is a subprocess. Whether the machine
 /// holds any credential is a separate member that never picks one for a call.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §5</remarks>
 public interface IGitHubCredentialResolver
 {
     /// <summary>

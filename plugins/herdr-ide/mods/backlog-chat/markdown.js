@@ -68,6 +68,37 @@ const itemColumn = (line) => {
 export function hardBreaks(md) {
   const lines = md.replace(/\r/g, "").split("\n");
   const blank = (i) => lines[i].trim() === "";
+  const code = codeLines(lines);
+  const table = tableLines(lines, code);
+  const verbatim = lines.map((_l, i) => code[i] || table[i]);
+  const spans = codeSpans(lines, (i) => verbatim[i] || blank(i));
+  const starts = lineStarts(lines);
+  const spanned = lines.map((l, i) => spans.some((s) => starts[i] + l.length > s.start && starts[i] + l.length < s.end));
+  const plain = (i) => !verbatim[i] && !blank(i) && !BLOCK.test(lines[i]);
+  return lines.map((l, i) => (i < lines.length - 1 && plain(i) && plain(i + 1) && !spanned[i] && !/(\\| {2})$/.test(l) ? `${l}\\` : l)).join("\n");
+}
+
+// The offset each line starts at in the lines joined.
+function lineStarts(lines) {
+  let at = 0;
+  return lines.map((l) => { const start = at; at += l.length + 1; return start; });
+}
+
+// Which lines are a table's, `code` telling the lines that are none.
+function tableLines(lines, code) {
+  const blank = (i) => lines[i].trim() === "";
+  const table = [];
+  lines.forEach((l, i) => {
+    if (code[i] || table[i] || i === 0 || blank(i - 1) || code[i - 1] || table[i - 1] || !DELIMITER.test(l)) return;
+    table[i - 1] = true;
+    for (let j = i; j < lines.length && !blank(j) && !fenceOpener(lines[j]); j++) table[j] = true;
+  });
+  return table;
+}
+
+// Which lines are in a fenced block (its fences included), an indented code block or an HTML block.
+function codeLines(lines) {
+  const blank = (i) => lines[i].trim() === "";
   const verbatim = [];
   let fence = null;
   let html = null;
@@ -110,22 +141,16 @@ export function hardBreaks(md) {
       items.push(column);
     } else if (RULE.test(l) || HEADING.test(l)) items.length = 0;
   });
-  lines.forEach((l, i) => {
-    if (verbatim[i] || i === 0 || blank(i - 1) || verbatim[i - 1] || !DELIMITER.test(l)) return;
-    verbatim[i - 1] = true;
-    for (let j = i; j < lines.length && !blank(j) && !fenceOpener(lines[j]); j++) verbatim[j] = true;
-  });
-  const spanned = codeSpans(lines, (i) => verbatim[i] || blank(i));
-  const plain = (i) => !verbatim[i] && !blank(i) && !BLOCK.test(lines[i]);
-  return lines.map((l, i) => (i < lines.length - 1 && plain(i) && plain(i + 1) && !spanned[i] && !/(\\| {2})$/.test(l) ? `${l}\\` : l)).join("\n");
+  return verbatim;
 }
 
-// Which lines end inside a code span that runs on to the next line: within each paragraph (lines
-// between blank or verbatim ones; a BLOCK line starts a new one, a heading is one alone), a run of
+// The code spans, as { start, end } offsets into the lines joined: within each paragraph (lines
+// between ones `apart` tells; a BLOCK line starts a new one, a heading or a `row` is one alone), a run of
 // backticks opens a span the next run of the same length closes, and is plain backticks when none
 // does. A backslash before a backtick outside a span makes it plain.
-function codeSpans(lines, apart) {
-  const spanned = [];
+function codeSpans(lines, apart, row = () => false) {
+  const spans = [];
+  const starts = lineStarts(lines);
   let from = 0;
   const scan = (to) => {
     if (to <= from) return;
@@ -137,17 +162,99 @@ function codeSpans(lines, apart) {
       if (!length) continue;
       const close = runs.findIndex((r, j) => j > k && r.length === length);
       if (close < 0) continue;
-      let line = from;
-      for (let p = text.indexOf("\n"); p >= 0; p = text.indexOf("\n", p + 1), line++) {
-        if (p > at && p < runs[close].at) spanned[line] = true;
-      }
+      spans.push({ start: starts[from] + at, end: starts[from] + runs[close].at + length });
       k = close;
     }
   };
   lines.forEach((l, i) => {
-    if (apart(i)) { scan(i); from = i + 1; } else if (BLOCK.test(l) && i > from) { scan(i); from = i; }
-    if (!apart(i) && HEADING.test(l)) { scan(i + 1); from = i + 1; }
+    if (apart(i)) { scan(i); from = i + 1; } else if ((BLOCK.test(l) || row(i)) && i > from) { scan(i); from = i; }
+    if (!apart(i) && (HEADING.test(l) || row(i))) { scan(i + 1); from = i + 1; }
   });
   scan(lines.length);
-  return spanned;
+  return spans;
+}
+
+// What is no prose outside code: a link's address or a bare URL. A reference
+// definition needs no rule: it is never drawn.
+const ADDRESS = /\]\([^)\n]*\)|https?:\/\/[^\s<>]+/g;
+// The word alone, an emphasis's underscores beside it no part of it.
+const RECOMMENDATION = /(?<![\p{L}\p{N}]_*)Recommendations?(?!_*[\p{L}\p{N}])/gu;
+
+// Where `md` says "Recommendation" or "Recommendations", capitalised as Claude labels its advice,
+// as { start, end } offsets into `md` for TextView's highlight_range. Never in code, an HTML block
+// or a link's address.
+export function recommendationRanges(md) {
+  if (!md.includes("Recommendation")) return [];
+  const lines = md.split("\n");
+  const code = codeLines(lines);
+  const table = tableLines(lines, code);
+  const apart = codeSpans(lines, (i) => code[i] || lines[i].trim() === "", (i) => table[i]);
+  lineStarts(lines).forEach((start, i) => { if (code[i]) apart.push({ start, end: start + lines[i].length }); });
+  for (const m of md.matchAll(ADDRESS)) apart.push({ start: m.index, end: m.index + m[0].length });
+  return [...md.matchAll(RECOMMENDATION)]
+    .map((m) => ({ start: m.index, end: m.index + m[0].length }))
+    .filter((r) => !apart.some((s) => r.start < s.end && r.end > s.start));
+}
+
+// The line, or the lines, after a path.
+const LINE = /(?:(?::\d+(?:-\d+)?){1,2}|#L\d+(?:-L?\d+)?)$/;
+// A path from a drive or the root, spaces allowed past its first folder, and one from the working
+// folder or "~", with a slash and no spaces; `foo\.bar` is a pattern. No "[": it would end the
+// link's text for main.js's search marks.
+const ROOTED = /^(?:[A-Za-z]:[\\/]|\/(?=[^\s\\/]+\/))(?![\\/])[^<>:"|?*[\]\r\n]+$/;
+const RELATIVE = /^(?![\\/])(?!\w+\\\.\w+$)[\p{L}\p{N}_.@+~()\\/-]*[\\/][\p{L}\p{N}_.@+~-]+$/u;
+// A file's name: it ends in an extension that starts with a letter.
+const FILE_NAME = /(?:^|[\\/]|[^\\/.\s])\.[A-Za-z][A-Za-z0-9]{0,11}$/;
+
+// The link address for what a code span holds, or null when it names no file.
+function pathAddress(code) {
+  const line = LINE.exec(code)?.[0] ?? "";
+  const path = code.slice(0, code.length - line.length);
+  // " -" is a command's option, not a path.
+  if (!FILE_NAME.test(path) || path.includes(" -")) return null;
+  const rooted = ROOTED.test(path);
+  if (!rooted && !RELATIVE.test(path)) return null;
+  const address = path.replace(/\\/g, "/").split("/")
+    .map((part, i) => (rooted && i === 0 ? part : encodeURIComponent(part).replace(/[()*']/g, (c) => `%${c.charCodeAt(0).toString(16)}`)))
+    .join("/");
+  return `${rooted ? `file://${address.startsWith("/") ? "" : "/"}` : ""}${address}${line}`;
+}
+
+// The spans that stand in a link's or an image's text: "[…](" and "[…][", read in one pass.
+function linkedSpans(md, spans) {
+  const linked = new Set();
+  const open = [];
+  let next = 0;
+  for (let i = 0; i < md.length; i++) {
+    if (spans[next]?.start === i) { i = spans[next++].end - 1; continue; }
+    const c = md[i];
+    if (c === "\\") i++;
+    else if (c === "[") open.push(next);
+    else if (c === "]" && open.length) {
+      const first = open.pop();
+      if (md[i + 1] === "(" || md[i + 1] === "[") for (let k = first; k < next; k++) linked.add(spans[k]);
+    }
+  }
+  return linked;
+}
+
+// `md` with each code span that names a file made a link to it (./link-target.js reads the
+// address), the span kept as the link's text. None in a code block, an HTML block or a link.
+export function linkCodePaths(md) {
+  if (!md.includes("`")) return md;
+  const lines = md.split("\n");
+  const code = codeLines(lines);
+  const table = tableLines(lines, code);
+  const spans = codeSpans(lines, (i) => code[i] || lines[i].trim() === "", (i) => table[i]);
+  const linked = linkedSpans(md, spans);
+  let out = "", last = 0;
+  for (const s of spans) {
+    const span = md.slice(s.start, s.end);
+    // After a "!" the link would be an image.
+    const address = linked.has(s) || md[s.start - 1] === "!" ? null : pathAddress(span.replace(/^`+|`+$/g, "").trim());
+    if (!address) continue;
+    out += `${md.slice(last, s.start)}[${span}](${address})`;
+    last = s.end;
+  }
+  return out + md.slice(last);
 }

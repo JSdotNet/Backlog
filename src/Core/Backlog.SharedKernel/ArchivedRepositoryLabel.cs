@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel;
 
 /// <summary>
-/// How an archived repository is named wherever show archived offers it (local ADR 0029,
+/// How an archived repository is named wherever show archived offers it (local ADR 0102,
 /// §3): its alias and the word, so the mark is never a shade alone. One place, so the
 /// header's chip and every picker say it the same way.
 /// </summary>

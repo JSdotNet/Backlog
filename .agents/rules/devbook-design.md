@@ -12,7 +12,7 @@ requirements, and the component-library recommendation per channel.
 It is guideline-level only. Concrete artifacts produced *from* these
 guidelines — wireframes, user flows, prototypes, screenshots — are not stored
 here. The agreed screens of a bounded context are its demos, in
-`.devbook/domain/<context>/*.demo.html`, per `devbook-domain.md`.
+`.devbook/domain/<context>/*.demo.html`, per `devbook-demos.md`.
 
 The one HTML file `design/` holds is `demo-template.html`: the template every
 demo is built on, beside the tokens and guidelines it is built from. It changes
@@ -74,7 +74,7 @@ Add a file only when a topic genuinely does not belong to an existing one, and
 register it in `README.md`'s index in the same change. Reading order needs no
 declaration: `README.md` is `design/`'s root document and is read first, then the
 files in the order shown in the tree above, with anything extra sorted by
-filename after them. See `devbook-chapter-metadata.md`.
+filename after them. See `devbook-chapter-fields.md`.
 
 ## Folder rules
 
@@ -105,7 +105,7 @@ A rule a component either keeps or breaks — a keyboard path, a token it must
 consume, an accessibility threshold — is a `### Requirement:` chapter under that
 component's own chapter, `type: requirement`, one SHALL sentence, with
 `#### Scenario:` cases beneath it and `tests` naming what proves it. The reason
-is `devbook-domain.md`'s: the heading shape is OpenSpec's, so a tool that reads
+is `devbook-domain-behaviour.md`'s: the heading shape is OpenSpec's, so a tool that reads
 OpenSpec reads these rules without being taught anything.
 
 ```markdown

@@ -1,11 +1,11 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Badges;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
-/// <summary>The kinds of item on the Tasks list's plan rail (local ADR 0072 §2), top to bottom.</summary>
+/// <summary>The kinds of item on the Tasks list's plan rail (local ADR 0097 §13), top to bottom.</summary>
 public enum PlanRailItem
 {
     /// <summary>The entries in a session in any plan.</summary>
@@ -18,7 +18,7 @@ public enum PlanRailItem
     WithoutPlan
 }
 
-/// <summary>A plan's run state as its rail row words it (local ADR 0072 §2).</summary>
+/// <summary>A plan's run state as its rail row words it (local ADR 0097 §13).</summary>
 public enum PlanRunState
 {
     /// <summary>Nothing to say: no request, nothing ready, blocked or all draft.</summary>
@@ -50,7 +50,7 @@ public enum PlanRunState
 /// <param name="ReadyCount">How many of its open entries read under Next
 /// (<see cref="PlanSections.SectionOf"/>) and are not marked blocked.</param>
 /// <param name="Impediment">For <see cref="PlanRunState.Blocked"/>, the title of the open
-/// impediment holding back the plan or one of its open entries (local ADR 0035 §5); null
+/// impediment holding back the plan or one of its open entries (local ADR 0097 §5); null
 /// when none is linked.</param>
 public sealed record PlanRailPlan(
     string Tag,
@@ -85,7 +85,7 @@ public sealed record PlanRailPlan(
 }
 
 /// <summary>
-/// The Plans view's rail (local ADR 0072 §2): which plans it lists and the run state
+/// The Plans view's rail (local ADR 0097 §13): which plans it lists and the run state
 /// each one's row words. Pure, so the counts and states are answered from what the pane
 /// already holds — the tag filter's plan chips, the rows in scope, the plans' open
 /// session requests and the queue's order — and never read again.

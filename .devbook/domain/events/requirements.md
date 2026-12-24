@@ -84,7 +84,7 @@ The system SHALL skip a Spotted, Considering or Going event only with the reason
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.A_removed_event_leaves_the_list_and_no_longer_opens, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.An_event_with_a_harvest_task_is_refused_and_kept, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Remove_asks_to_confirm_and_takes_the_event_off_the_list, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_with_a_harvest_task_offers_no_remove, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.A_removed_event_is_neither_listed_nor_got, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventReplicaStoreTests.A_removed_event_is_still_offered_and_taken_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventReplicationTests.A_removed_event_travels_marked_removed, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventViewProjectionTests.A_removed_event_leaves_the_phone, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_remove_refused_because_the_harvest_task_was_filed_meanwhile_says_why_and_keeps_the_event, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Text_still_waiting_is_written_before_a_remove, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_removed_elsewhere_meanwhile_counts_as_removed, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.An_old_row_without_removed_reads_as_not_removed, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Sqlite.SqliteKnowledgeEventRepositoryTests.Only_a_removed_event_is_known_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventChangedTests.A_removal_is_announced_and_a_refused_one_is_not]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.A_removed_event_leaves_the_list_and_no_longer_opens, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneRemoveTests.An_event_with_a_harvest_task_is_refused_and_kept, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Remove_asks_to_confirm_and_takes_the_event_off_the_list, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_with_a_harvest_task_offers_no_remove, integration:dotnet:Backlog.Modules.Events.UnitTests.Storage.SqliteKnowledgeEventRepositoryTests.A_removed_event_is_neither_listed_nor_got, integration:dotnet:Backlog.Modules.Events.UnitTests.Storage.SqliteKnowledgeEventReplicaStoreTests.A_removed_event_is_still_offered_and_taken_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventReplicationTests.A_removed_event_travels_marked_removed, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventViewProjectionTests.A_removed_event_leaves_the_phone, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_remove_refused_because_the_harvest_task_was_filed_meanwhile_says_why_and_keeps_the_event, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Text_still_waiting_is_written_before_a_remove, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_removed_elsewhere_meanwhile_counts_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.Storage.SqliteKnowledgeEventRepositoryTests.An_old_row_without_removed_reads_as_not_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.Storage.SqliteKnowledgeEventRepositoryTests.Only_a_removed_event_is_known_as_removed, integration:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventChangedTests.A_removal_is_announced_and_a_refused_one_is_not]
 ```
 
 The system SHALL remove an event the person confirms removing, unless it holds a harvest task, from the pane, the Calendar and the phone on every device.
@@ -126,7 +126,7 @@ The system SHALL leave the tasks and notes of a removed event where they are.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_note_that_is_there_opens_in_the_devbook_and_a_moved_one_reads_missing, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_note_that_moved_shows_as_missing_with_the_title_it_had, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.EventsBrainNotesTests.A_note_that_moved_is_left_out_though_the_database_still_names_it]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_note_that_is_there_opens_in_the_devbook_and_a_moved_one_reads_missing, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_note_that_moved_shows_as_missing_with_the_title_it_had, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.EventsBrainNotesTests.A_note_that_moved_is_left_out_though_the_database_still_names_it]
 ```
 
 The system SHALL show a linked Brain note that is no longer at its path as missing.
@@ -157,7 +157,7 @@ The system SHALL show no Events pane while the `events` flag is off.
 ```meta
 type: requirement
 related: [.devbook/domain/events/features.md#add-an-event-over-mcp]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_title_alone_adds_one_spotted_event_with_no_dates_in_one_announced_save, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.Every_field_is_set_in_one_save_with_typed_dates_and_reads_back, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.An_end_before_the_start_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_time_with_no_offset_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_venue_and_online_together_are_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_negative_cost_or_one_with_no_currency_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_blank_title_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_series_named_in_another_casing_is_joined_and_none_is_started, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_series_name_that_matches_none_starts_one_with_that_name_and_joins_it, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_name_two_series_share_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests.A_title_alone_is_one_request_with_nothing_else_and_answers_the_spotted_event, unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests.Every_argument_maps_to_one_request_and_the_answer_carries_the_dates_as_iso_8601, unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests.A_start_is_read_as_iso_8601, unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests.A_date_that_is_not_iso_8601_is_refused_and_nothing_is_asked_of_the_pane, unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests.An_unknown_ticket_word_is_refused_and_nothing_is_asked_of_the_pane, unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests.A_refusal_from_the_module_reaches_the_caller_with_its_code]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_title_alone_adds_one_spotted_event_with_no_dates_in_one_announced_save, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.Every_field_is_set_in_one_save_with_typed_dates_and_reads_back, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.An_end_before_the_start_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_time_with_no_offset_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_venue_and_online_together_are_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_negative_cost_or_one_with_no_currency_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_blank_title_is_refused_and_nothing_is_written, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_series_named_in_another_casing_is_joined_and_none_is_started, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_series_name_that_matches_none_starts_one_with_that_name_and_joins_it, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests.A_name_two_series_share_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Events.UnitTests.Mcp.EventToolsTests.A_title_alone_is_one_request_with_nothing_else_and_answers_the_spotted_event, unit:dotnet:Backlog.Modules.Events.UnitTests.Mcp.EventToolsTests.Every_argument_maps_to_one_request_and_the_answer_carries_the_dates_as_iso_8601, unit:dotnet:Backlog.Modules.Events.UnitTests.Mcp.EventToolsTests.A_start_is_read_as_iso_8601, unit:dotnet:Backlog.Modules.Events.UnitTests.Mcp.EventToolsTests.A_date_that_is_not_iso_8601_is_refused_and_nothing_is_asked_of_the_pane, unit:dotnet:Backlog.Modules.Events.UnitTests.Mcp.EventToolsTests.An_unknown_ticket_word_is_refused_and_nothing_is_asked_of_the_pane, unit:dotnet:Backlog.Modules.Events.UnitTests.Mcp.EventToolsTests.A_refusal_from_the_module_reaches_the_caller_with_its_code]
 ```
 
 The system SHALL add the event an assistant's `add_knowledge_event` call describes in one write, Spotted and with its dates from the source Typed, or write nothing when a rule refuses it.
@@ -196,7 +196,7 @@ The system SHALL add the event an assistant's `add_knowledge_event` call describ
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/context.md#events-area, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md]
+related: [.devbook/domain/events/context.md#events-area, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
 tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.Tool_withdrawn, integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.A_call_to_the_withdrawn_tool, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.The_events_tool_follows_the_events_switch_and_nothing_else]
 ```
 
@@ -497,7 +497,7 @@ The system SHALL show under the editor's venue field whether the event is on the
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/domain.md#place, .devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md]
+related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/domain.md#place, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.A_new_address_is_sent_once_and_its_point_kept, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.A_changed_address_is_sent_and_moves_the_point, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.An_unchanged_address_is_not_sent_again_and_keeps_its_point, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.An_address_saved_with_no_answer_back_is_kept_not_looked_up_yet, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.The_next_save_of_a_place_not_looked_up_yet_sends_it_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.Look_up_now_sends_an_address_not_looked_up_yet, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.Look_up_now_sends_an_address_not_found_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_address_typed_part_by_part_is_saved_and_looked_up_once_when_the_focus_leaves_its_fields]
 ```
 
@@ -565,7 +565,7 @@ The system SHALL tell the person when Look up now gets no answer from the geocod
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/features.md#events-map, .devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md]
+related: [.devbook/domain/events/features.md#events-map, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_no_map_key_the_map_says_so_offers_settings_and_sends_nothing_and_the_list_still_opens_events, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.With_no_tile_source_the_map_says_so_and_loads_nothing, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.The_missing_source_note_offers_the_hosts_way_to_fix_it]
 ```
 
@@ -593,7 +593,7 @@ The system SHALL show a note offering Settings in place of the map while no map 
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/features.md#events-map, .devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md]
+related: [.devbook/domain/events/features.md#events-map, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_tiles_out_of_reach_the_map_shows_the_offline_note_and_the_list_keeps_its_numbers_and_opens_events, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.Tiles_that_cannot_be_reached_show_the_offline_note_in_place_of_the_marks]
 ```
 
@@ -730,7 +730,7 @@ The system SHALL turn an Inbox item routed To Event into a Spotted knowledge eve
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.Dates_read_from_the_page_travel_with_the_date_source_Event_page, seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_multi_day_edition_keeps_its_end, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item]
+tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.Dates_read_from_the_page_travel_with_the_date_source_Event_page, seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.A_multi_day_edition_keeps_its_end, unit:dotnet:Backlog.Modules.Capture.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item]
 ```
 
 The system SHALL give the event the dates and place its capture found, with the date source Event page.
@@ -792,7 +792,7 @@ related: [.devbook/domain/events/features.md#prep-tasks]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Add_prep_task_files_the_title_alone_and_lists_it_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_prep_task_is_filed_with_its_title_alone_and_listed_by_id_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_refused_filing_links_nothing, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Filing_appends_after_the_backlog_with_no_repository_and_answers_the_id]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Add_prep_task_files_the_title_alone_and_lists_it_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_prep_task_is_filed_with_its_title_alone_and_listed_by_id_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_refused_filing_links_nothing, integration:dotnet:Backlog.Modules.Events.UnitTests.FileSystem.EventsTaskTargetTests.Filing_appends_after_the_backlog_with_no_repository_and_answers_the_id]
 ```
 
 The system SHALL file a prep task created from an event with no repository, and link it to the event by its id.
@@ -813,7 +813,7 @@ The system SHALL file a prep task created from an event with no repository, and 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.A_prep_task_parses_back_to_its_title_alone, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Nothing_a_title_holds_becomes_structure]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.FileSystem.EventsTaskTargetTests.A_prep_task_parses_back_to_its_title_alone, integration:dotnet:Backlog.Modules.Events.UnitTests.FileSystem.EventsTaskTargetTests.Nothing_a_title_holds_becomes_structure]
 ```
 
 The system SHALL leave every task linked to an event without a field, tag or link that names the event.
@@ -855,7 +855,7 @@ The system SHALL let the person link an existing task to an event by its id, lea
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_task_this_backlog_no_longer_holds_reads_not_in_this_backlog, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_task_changing_underneath_reads_the_open_events_chips_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_linked_task_this_backlog_no_longer_holds_reads_as_not_in_this_backlog, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.A_lookup_answers_the_held_tasks_with_their_status_in_words]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_task_this_backlog_no_longer_holds_reads_not_in_this_backlog, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_task_changing_underneath_reads_the_open_events_chips_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_linked_task_this_backlog_no_longer_holds_reads_as_not_in_this_backlog, integration:dotnet:Backlog.Modules.Events.UnitTests.FileSystem.EventsTaskTargetTests.A_lookup_answers_the_held_tasks_with_their_status_in_words]
 ```
 
 The system SHALL list each task linked to an event with its title and status, and a task this backlog does not hold as not in this backlog.
@@ -921,7 +921,7 @@ The system SHALL file at most one harvest task per event, however many of the pe
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.Marking_the_event_harvested_completes_its_open_harvest_task, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.A_finished_harvest_task_is_left_as_it_is, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Completing_an_open_task_marks_it_done_where_it_stands, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Completing_an_open_task_ticks_it_off_today_with_its_steps, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Completing_a_finished_task_leaves_it_as_it_is]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.Marking_the_event_harvested_completes_its_open_harvest_task, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.A_finished_harvest_task_is_left_as_it_is, integration:dotnet:Backlog.Modules.Events.UnitTests.FileSystem.EventsTaskTargetTests.Completing_an_open_task_marks_it_done_where_it_stands, integration:dotnet:Backlog.Modules.Events.UnitTests.FileSystem.EventsTaskTargetTests.Completing_an_open_task_ticks_it_off_today_with_its_steps, integration:dotnet:Backlog.Modules.Events.UnitTests.FileSystem.EventsTaskTargetTests.Completing_a_finished_task_leaves_it_as_it_is]
 ```
 
 The system SHALL complete an event's harvest task when the event is marked Harvested, if the task is still open.
@@ -942,7 +942,7 @@ The system SHALL complete an event's harvest task when the event is marked Harve
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.Each_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_talk_link_becomes_a_brain_link_to_that_path_in_its_place, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_inbox_note_is_archived_once_the_brain_link_is_saved, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.A_brain_path_filed_away_later_shows_as_missing, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged_and_then_archived, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_with_a_photo_stays_in_the_inbox_with_it]
 ```
 
@@ -1052,7 +1052,7 @@ The system SHALL draw each Considering, Going, Attended and Harvested event with
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.Early_bird_is_a_diamond_on_its_day_naming_the_event_and_hidden_while_the_box_is_unticked, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.An_event_with_no_start_draws_no_bar_but_keeps_its_key_dates, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.Early_bird_is_a_diamond_on_its_day_naming_the_event_and_hidden_while_the_box_is_unticked, unit:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.EventsCalendarEventsTests.An_event_with_no_start_draws_no_bar_but_keeps_its_key_dates, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
 ```
 
 The system SHALL mark each key date of an event the layer draws on that date.
@@ -1082,7 +1082,7 @@ The system SHALL change no knowledge event from the Calendar.
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.With_the_events_area_off_there_is_no_box_and_nothing_drawn_whatever_was_ticked, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.No_show_events_box_is_offered_before_the_events_read_lands, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_returning_calendar_offers_no_show_events_box_before_its_own_read_lands, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests.With_the_events_area_off_the_layer_offers_no_events, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.With_the_events_area_off_nothing_is_read_and_no_events_are_offered]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.With_the_events_area_off_there_is_no_box_and_nothing_drawn_whatever_was_ticked, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.No_show_events_box_is_offered_before_the_events_read_lands, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_returning_calendar_offers_no_show_events_box_before_its_own_read_lands, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests.With_the_events_area_off_the_layer_offers_no_events, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, unit:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.EventsCalendarEventsTests.With_the_events_area_off_nothing_is_read_and_no_events_are_offered]
 ```
 
 The system SHALL offer no Show events choice on the Calendar while the `events` flag is off.

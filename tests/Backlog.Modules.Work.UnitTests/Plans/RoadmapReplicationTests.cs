@@ -1,15 +1,15 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Plans.Features.GetPlan;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel.Replication;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
-/// The port the sync client hands the plan and the pace to (local ADR 0018,
-/// Decision §3): one decision, by stamp, and a document it cannot read left alone.
+/// The port the sync client hands the plan and the pace to (local ADR 0088
+/// §2): one decision, by stamp, and a document it cannot read left alone.
 /// The stores are doubles here — what a store writes is the adapters' own tests'
 /// business; what is decided before it is asked to is this one's.
 /// </summary>
@@ -22,7 +22,7 @@ public sealed class RoadmapReplicationTests
     [Fact]
     public async Task A_document_never_saved_here_reads_as_nothing()
     {
-        var replication = new RoadmapReplication([new FakeReplicaStore(RoadmapReplicaDocument.Plan)], new RoadmapPlanChanges());
+        var replication = new RoadmapReplication([new FakeReplicaStore(RoadmapReplicaDocument.Plan)], new PlanChangeNotice());
 
         Assert.Null(await replication.ReadAsync(RoadmapReplicaDocument.Plan, Cancellation));
     }
@@ -31,7 +31,7 @@ public sealed class RoadmapReplicationTests
     public async Task A_copy_with_no_local_one_is_taken_whole()
     {
         var store = new FakeReplicaStore(RoadmapReplicaDocument.Plan);
-        var replication = new RoadmapReplication([store], new RoadmapPlanChanges());
+        var replication = new RoadmapReplication([store], new PlanChangeNotice());
         var inbound = new RoadmapReplicaCopyDto("""{"version":1,"items":[]}""", Morning);
 
         var outcome = await replication.ApplyAsync(RoadmapReplicaDocument.Plan, inbound, Cancellation);
@@ -40,7 +40,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(inbound, store.Stored);
     }
 
-    /// <summary>ADR 0018 Verification 2: the newer save wins, stored with the inbound
+    /// <summary>ADR 0088 §2: the newer save wins, stored with the inbound
     /// stamp rather than this machine's clock.</summary>
     [Fact]
     public async Task A_later_copy_replaces_the_local_one_at_its_own_stamp()
@@ -49,7 +49,7 @@ public sealed class RoadmapReplicationTests
         {
             Stored = new RoadmapReplicaCopyDto("local", Morning),
         };
-        var replication = new RoadmapReplication([store], new RoadmapPlanChanges());
+        var replication = new RoadmapReplication([store], new PlanChangeNotice());
         var inbound = new RoadmapReplicaCopyDto("remote", Morning.AddMinutes(1));
 
         var outcome = await replication.ApplyAsync(RoadmapReplicaDocument.Plan, inbound, Cancellation);
@@ -58,7 +58,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(inbound, store.Stored);
     }
 
-    /// <summary>ADR 0018 Verification 2: the older pull writes nothing.</summary>
+    /// <summary>ADR 0088 §2: the older pull writes nothing.</summary>
     [Fact]
     public async Task An_older_copy_is_refused_and_writes_nothing()
     {
@@ -66,7 +66,7 @@ public sealed class RoadmapReplicationTests
         {
             Stored = new RoadmapReplicaCopyDto("local", Morning),
         };
-        var replication = new RoadmapReplication([store], new RoadmapPlanChanges());
+        var replication = new RoadmapReplication([store], new PlanChangeNotice());
 
         var outcome = await replication.ApplyAsync(
             RoadmapReplicaDocument.Plan, new RoadmapReplicaCopyDto("remote", Morning.AddMinutes(-1)), Cancellation);
@@ -76,12 +76,12 @@ public sealed class RoadmapReplicationTests
         Assert.Equal("local", store.Stored!.Content);
     }
 
-    /// <summary>ADR 0018 Verification 3: an echo writes no row and raises no
+    /// <summary>ADR 0088 §2: an echo writes no row and raises no
     /// local-change signal — nor tells the roadmap to redraw.</summary>
     [Fact]
     public async Task An_echo_writes_nothing_and_raises_nothing()
     {
-        var changes = new RoadmapPlanChanges();
+        var changes = new PlanChangeNotice();
         var redraws = 0;
         changes.Changed += () => redraws++;
         var store = new FakeReplicaStore(RoadmapReplicaDocument.Plan)
@@ -101,7 +101,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(0, redraws);
     }
 
-    /// <summary>ADR 0018 Verification 6: a payload that is not a plan is skipped, and
+    /// <summary>ADR 0088 §2: a payload that is not a plan is skipped, and
     /// the local plan stays as it is.</summary>
     [Fact]
     public async Task A_copy_the_store_cannot_read_is_unreadable_and_leaves_the_local_one()
@@ -111,7 +111,7 @@ public sealed class RoadmapReplicationTests
             Stored = new RoadmapReplicaCopyDto("local", Morning),
             Readable = _ => false,
         };
-        var changes = new RoadmapPlanChanges();
+        var changes = new PlanChangeNotice();
         var redraws = 0;
         changes.Changed += () => redraws++;
         var replication = new RoadmapReplication([store], changes);
@@ -127,7 +127,7 @@ public sealed class RoadmapReplicationTests
     [Fact]
     public async Task A_document_this_head_keeps_no_store_for_is_unreadable()
     {
-        var replication = new RoadmapReplication([new FakeReplicaStore(RoadmapReplicaDocument.Plan)], new RoadmapPlanChanges());
+        var replication = new RoadmapReplication([new FakeReplicaStore(RoadmapReplicaDocument.Plan)], new PlanChangeNotice());
 
         var outcome = await replication.ApplyAsync(
             RoadmapReplicaDocument.Pace, new RoadmapReplicaCopyDto("{}", Morning), Cancellation);
@@ -137,12 +137,12 @@ public sealed class RoadmapReplicationTests
     }
 
     /// <summary>A taken copy redraws the roadmap — the band listens to the plan's own
-    /// change notice — but is not announced as a local change, for the loop reason
-    /// <c>ITaskChangeSignal.Suppress</c> gives (ADR 0018, Decision §3).</summary>
+    /// change notice — but is not announced as a local change, since a loop
+    /// that heard it would start a cycle after every cycle that took one (ADR 0088 §2).</summary>
     [Fact]
     public async Task A_taken_copy_redraws_the_roadmap_without_announcing_a_local_change()
     {
-        var changes = new RoadmapPlanChanges();
+        var changes = new PlanChangeNotice();
         var redraws = 0;
         changes.Changed += () => redraws++;
         var replication = new RoadmapReplication([new FakeReplicaStore(RoadmapReplicaDocument.Plan)], changes);
@@ -162,7 +162,7 @@ public sealed class RoadmapReplicationTests
     {
         var pace = new FakePaceSettings();
         var store = new FakeReplicaStore(RoadmapReplicaDocument.Pace) { OnWrite = pace.RaiseChanged };
-        var replication = new RoadmapReplication([store], new RoadmapPlanChanges(), pace);
+        var replication = new RoadmapReplication([store], new PlanChangeNotice(), pace);
         var local = 0;
         replication.Changed += () => local++;
 
@@ -174,17 +174,18 @@ public sealed class RoadmapReplicationTests
     }
 
     /// <summary>A plan saved or a pace set on this machine is a local change, so a
-    /// sync loop can push it within seconds.</summary>
+    /// sync loop can push it within seconds. A saved plan arrives through
+    /// <see cref="ForwardPlanChangeToSync"/>, which calls <see cref="RoadmapReplication.ForwardLocalChange"/>.</summary>
     [Fact]
     public void A_plan_saved_or_a_pace_set_here_is_announced_as_a_local_change()
     {
-        var changes = new RoadmapPlanChanges();
+        var changes = new PlanChangeNotice();
         var pace = new FakePaceSettings();
         var replication = new RoadmapReplication([], changes, pace);
         var local = 0;
         replication.Changed += () => local++;
 
-        changes.Raise();
+        replication.ForwardLocalChange();
         pace.RaiseChanged();
 
         Assert.Equal(2, local);
@@ -199,7 +200,7 @@ public sealed class RoadmapReplicationTests
     {
         var store = new FakeReplicaStore(RoadmapReplicaDocument.Plan) { Stored = new RoadmapReplicaCopyDto("local", Morning) };
         var gate = new RoadmapPlanGate();
-        var replication = new RoadmapReplication([store], new RoadmapPlanChanges(), gate: gate);
+        var replication = new RoadmapReplication([store], new PlanChangeNotice(), gate: gate);
 
         var writer = await gate.EnterAsync(Cancellation);
         var pulled = replication.ApplyAsync(
@@ -221,7 +222,7 @@ public sealed class RoadmapReplicationTests
     {
         var store = new FakeReplicaStore(RoadmapReplicaDocument.Pace);
         var gate = new RoadmapPlanGate();
-        var replication = new RoadmapReplication([store], new RoadmapPlanChanges(), gate: gate);
+        var replication = new RoadmapReplication([store], new PlanChangeNotice(), gate: gate);
 
         using var writer = await gate.EnterAsync(Cancellation);
         var outcome = await replication.ApplyAsync(
@@ -230,16 +231,16 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(ReplicaOutcome.Taken, outcome);
     }
 
-    /// <summary>ADR 0018, Consequences: the roadmap's first load follows a pull, so a
+    /// <summary>ADR 0088 §4: the roadmap's first load follows a pull, so a
     /// device never draws — and saves over — the plan it held before the other PC's
     /// edit arrived. The read waits for the host's catch-up, then loads.</summary>
     [Fact]
     public async Task Reading_the_plan_waits_for_the_catch_up_before_it_loads()
     {
         var order = new List<string>();
-        var handler = new GetPlanQueryHandler(new RecordingPlans(order), new RecordingCatchUp(order));
+        var handler = new GetPlanHandler(new RecordingPlans(order), new RecordingCatchUp(order));
 
-        await handler.Handle(new GetPlanQuery(), Cancellation);
+        await handler.Handle(new GetPlan.Query(), Cancellation);
 
         Assert.Equal(["catch-up", "load"], order);
     }
@@ -249,21 +250,18 @@ public sealed class RoadmapReplicationTests
     {
         var order = new List<string>();
 
-        await new GetPlanQueryHandler(new RecordingPlans(order)).Handle(new GetPlanQuery(), Cancellation);
+        await new GetPlanHandler(new RecordingPlans(order)).Handle(new GetPlan.Query(), Cancellation);
 
         Assert.Equal(["load"], order);
     }
 
-    private sealed class RecordingPlans(List<string> order) : IRoadmapPlanRepository
+    private sealed class RecordingPlans(List<string> order) : IPlanReads
     {
-        public Task<DomainModels.RoadmapPlan> LoadAsync(CancellationToken cancellationToken = default)
+        public Task<RoadmapPlanDto> ReadAsync(CancellationToken cancellationToken = default)
         {
             order.Add("load");
-            return Task.FromResult(DomainModels.RoadmapPlan.Empty());
+            return Task.FromResult(RoadmapPlanDto.Empty);
         }
-
-        public Task SaveAsync(DomainModels.RoadmapPlan plan, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
     }
 
     private sealed class RecordingCatchUp(List<string> order) : IRoadmapCatchUp

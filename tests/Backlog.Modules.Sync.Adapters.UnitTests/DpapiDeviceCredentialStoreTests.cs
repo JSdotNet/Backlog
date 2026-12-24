@@ -4,7 +4,7 @@ using System.Text;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// The store ADR 0005 calls "the OS credential store". The acceptance criterion
+/// The store ADR 0087 §11 calls "the OS credential store". The acceptance criterion
 /// behind it is not "the credential round trips" — a plaintext file would do
 /// that — it is that the credential is not readable in the file, which is why
 /// the first test reads the bytes rather than the record.

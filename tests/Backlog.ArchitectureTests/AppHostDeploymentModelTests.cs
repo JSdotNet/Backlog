@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Org ADR 0002 puts the deployed service's settings, secrets and alert rules in the AppHost.
+/// Org ADR 0003 puts the deployed service's settings, secrets and alert rules in the AppHost.
 /// <c>SyncDeployment.cs</c> models them; <c>infra/sync/main.bicep</c> still deploys the
 /// service until the deployment moves onto <c>aspire publish</c>, so for now the two name the
 /// same settings and these rules keep them from drifting apart.

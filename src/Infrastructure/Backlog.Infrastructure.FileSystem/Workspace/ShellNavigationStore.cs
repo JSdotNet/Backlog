@@ -10,14 +10,14 @@ namespace Backlog.Infrastructure.FileSystem;
 /// Remembers what the shell was showing, and how the reader last had each screen, on
 /// this device only, so it reopens there: the surface and main view, the roadmap's
 /// Hours switch and folded bands, the Calendar's range and boxes, the repository scope,
-/// the tools pane, the notification centre's choices and show archived. Its own file,
+/// the notification centre's choices and show archived. Its own file,
 /// because it changes far more often than <c>settings.json</c>. Names are plain strings:
 /// the shell owns their vocabulary. Every key is left out while at its default, so a
 /// file keeps its shape across builds; <see cref="Normalize"/> migrates a roadmap surface.
 /// </summary>
-/// <remarks>Decision: local ADR 0022 §6</remarks>
+/// <remarks>Decision: local ADR 0098 §4</remarks>
 // Reads through JsonFileStore<T>; writes stay queued, which that store's synchronous save is not.
-public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
+public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNavigation
 {
     /// <summary>The prefixes of a surface or an atlas scope that name a repository by
     /// its alias: a registered devbook's and a ghost devbook's.</summary>
@@ -32,15 +32,15 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     private static readonly string[] Empty = [];
 
     /// <summary>The main view a file with no <c>lastView</c> reopens on, by its surface
-    /// id (local ADR 0043 §2): before the view switch the workspace's main pane was the
+    /// id (local ADR 0098 §4): before the view switch the workspace's main pane was the
     /// task list.</summary>
     public const string DefaultView = "tasks";
 
-    /// <summary>The surface id the roadmap's view is stored under (local ADR 0043 §2).</summary>
+    /// <summary>The surface id the roadmap's view is stored under (local ADR 0098 §4).</summary>
     private const string RoadmapViewId = "roadmap";
 
     /// <summary>
-    /// The view names a file from before local ADR 0043 holds — the members of the
+    /// The view names a file from before local ADR 0098 holds — the members of the
     /// retired <c>ShellView</c> enum, and <c>InProgress</c>, the Goals view's name before
     /// its rename — each with the surface id it reads as now (§2). Exact names only: the
     /// enum's members were written as they were spelled.
@@ -57,7 +57,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         };
 
     /// <summary>
-    /// The surface names a file from before local ADR 0043 holds — the members of the
+    /// The surface names a file from before local ADR 0098 holds — the members of the
     /// retired <c>WorkspaceSurface</c> enum — each with the takeover's surface id it reads
     /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all.
     /// <c>Roadmap</c> is not here: it was a takeover once and reads as the Roadmap view
@@ -92,12 +92,12 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// workspace. Now nothing is written for it.</summary>
     private const string WorkspaceSurfaceName = "Workspace";
 
-    /// <summary>The Inbox's and the Devbook's surface ids (local ADR 0043 §2).</summary>
+    /// <summary>The Inbox's and the Devbook's surface ids (local ADR 0098 §4).</summary>
     private const string InboxId = "inbox";
     private const string DevbookId = "devbook";
 
     /// <summary>The Insights surface's id, and the id it was stored under while the
-    /// module was named Dashboard (local ADR 0073 §10): a file written before the
+    /// module was named Dashboard (local ADR 0085 §4): a file written before the
     /// rename reopens on Insights, and the next save writes the new id.</summary>
     private const string InsightsId = "insights";
     private const string RetiredDashboardId = "dashboard";
@@ -144,8 +144,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         CalendarEventsShown = dto?.CalendarEventsShown ?? false;
         CalendarRange = string.IsNullOrWhiteSpace(dto?.CalendarRange) ? DefaultCalendarRange : dto.CalendarRange;
         RepositoryScope = dto?.RepositoryScope ?? Empty;
-        ToolsTab = string.IsNullOrWhiteSpace(dto?.ToolsTab) ? null : dto.ToolsTab;
-        ToolsHostFilter = string.IsNullOrWhiteSpace(dto?.ToolsHostFilter) ? null : dto.ToolsHostFilter;
         NotificationsGroupBy = Blank(dto?.NotificationsGroupBy);
         NotificationsAskedBy = Blank(dto?.NotificationsAskedBy);
         NotificationsKind = Blank(dto?.NotificationsKind);
@@ -157,6 +155,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         C4ZoomHintDismissed = dto?.C4ZoomHintDismissed ?? false;
         BrainHiddenShown = dto?.BrainHiddenShown ?? false;
         FactoryPanelCollapsed = dto?.FactoryPanelCollapsed ?? false;
+        FactoryView = Blank(dto?.FactoryView);
+        FactoryMapOrientation = Blank(dto?.FactoryMapOrientation);
         BrainLifeLens = string.IsNullOrWhiteSpace(dto?.BrainLifeLens) ? null : dto.BrainLifeLens.Trim();
         BrainJournalSendAt = string.IsNullOrWhiteSpace(dto?.BrainJournalSendAt) ? null : dto.BrainJournalSendAt.Trim();
         RoadmapArchiveOffered = dto?.RoadmapArchiveOffered ?? Empty;
@@ -172,7 +172,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
 
     /// <summary>The main view the workspace was showing when last set — by its surface
     /// id, <c>tasks</c>, <c>board</c>, <c>calendar</c>, <c>roadmap</c> or <c>goals</c>
-    /// (local ADR 0043 §2) — and <see cref="DefaultView"/> when nothing has been
+    /// (local ADR 0098 §4) — and <see cref="DefaultView"/> when nothing has been
     /// remembered yet. A name the retired enum stored reads as its id
     /// (<see cref="RetiredViewNames"/>); any other value is kept as written, and the
     /// shell reads one it does not offer as Tasks.</summary>
@@ -203,7 +203,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public string BoardColumns { get; private set; }
 
     /// <summary>Whether the Calendar draws the tasks and their planned hours — its "Show
-    /// tasks" box (local ADR 0056 §4): on until the reader turns it off on this device. A
+    /// tasks" box (local ADR 0099 §4): on until the reader turns it off on this device. A
     /// file that carries no choice — every file from before the box — reads as on.</summary>
     public bool CalendarTasksShown { get; private set; }
 
@@ -214,7 +214,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public bool CalendarPlansShown { get; private set; }
 
     /// <summary>Whether the Calendar draws the knowledge events — its "Show events"
-    /// box (local ADR 0050 §7): off until the reader turns it on on this device, and a
+    /// box (local ADR 0101 §7): off until the reader turns it on on this device, and a
     /// choice apart from <see cref="CalendarPlansShown"/>. A file that carries no choice
     /// reads as off.</summary>
     public bool CalendarEventsShown { get; private set; }
@@ -233,20 +233,11 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// kept as written; the shell drops one not configured when it restores them.
     /// <para>
     /// The Brain is kept here as the reserved <see cref="BrainScope.Value"/>, the empty
-    /// string, in its place (local ADR 0027, §5): no configured alias is ever empty, so
+    /// string, in its place (local ADR 0092 §9): no configured alias is ever empty, so
     /// the value cannot be a repository's. Nothing here drops or rewrites it.
     /// </para>
     /// </summary>
     public IReadOnlyList<string> RepositoryScope { get; private set; }
-
-    /// <summary>The system tools pane's tab when it was last open on this device, by
-    /// the pane's own tab id; null until one was chosen. Read through Dev PC
-    /// Management's <c>IToolsViewPreferences</c>.</summary>
-    public string? ToolsTab { get; private set; }
-
-    /// <summary>The system tools pane's host filter, by the pane's own id; null until
-    /// one was chosen.</summary>
-    public string? ToolsHostFilter { get; private set; }
 
     /// <summary>Whether the ways-to-move hint of the C4 zoom navigation was dismissed on this
     /// device. Read through Devbook's <c>IDevbookViewPreferences</c>.</summary>
@@ -286,20 +277,30 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public string? AtlasScope { get; private set; }
 
     /// <summary>Whether the archived repositories are shown where they are otherwise
-    /// hidden — show archived (local ADR 0029, §3): off until turned on on this device.
+    /// hidden — show archived (local ADR 0102 §2): off until turned on on this device.
     /// Read through the shared kernel's <c>IShowArchivedRepositories</c>.</summary>
     public bool ShowArchivedRepositories { get; private set; }
 
     /// <summary>Whether the Brain's hidden folders — the ignored ones and the
-    /// dot-folders — show as tabs in the Devbook pane, Show hidden (local ADR 0026
+    /// dot-folders — show as tabs in the Devbook pane, Show hidden (local ADR 0092
     /// §2): off until turned on on this device. Read through the Devbook module's
     /// <c>IBrainShowHidden</c>.</summary>
     public bool BrainHiddenShown { get; private set; }
 
     /// <summary>Whether the Factory tab's settings panel is collapsed to its rail, so the
-    /// map has the pane's full width (local ADR 0081 §2): expanded until collapsed on this
+    /// map has the pane's full width (local ADR 0094 §23): expanded until collapsed on this
     /// device. Read through the Factory module's <c>IFactoryViewPreferences</c>.</summary>
     public bool FactoryPanelCollapsed { get; private set; }
+
+    /// <summary>The view the Factory tab opens on, as stored — <c>grid</c> — or null for the
+    /// default, the Map (local ADR 0094 §23). Read through the Factory module's
+    /// <c>IFactoryViewPreferences</c>, which says what a stored value means.</summary>
+    public string? FactoryView { get; private set; }
+
+    /// <summary>Which way the Factory map runs, as stored — <c>vertical</c> — or null for the
+    /// default, horizontal (local ADR 0094 §23). Read through the Factory module's
+    /// <c>IFactoryViewPreferences</c>, which says what a stored value means.</summary>
+    public string? FactoryMapOrientation { get; private set; }
 
     /// <summary>The Brain's life lens on this device (<c>.devbook/domain/brain/requirements.md#requirement-the-lens-is-kept-per-device</c>), as
     /// stored — <c>work</c> or <c>personal</c> — or null for All, the default.
@@ -308,13 +309,13 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public string? BrainLifeLens { get; private set; }
 
     /// <summary>When the Brain's journal sends its task lines to the Inbox on this
-    /// device (local ADR 0076 §7), as stored — <c>HH:mm</c> — or null for the
+    /// device (local ADR 0092 §15), as stored — <c>HH:mm</c> — or null for the
     /// default, 18:00. Read through the Brain module's <c>IBrainJournalSchedule</c>,
     /// which says what a stored value means.</summary>
     public string? BrainJournalSendAt { get; private set; }
 
     /// <summary>The roadmap items, by id, this device has offered to move a finished
-    /// plan's project note to the archive (local ADR 0052 §5): each is offered once,
+    /// plan's project note to the archive (local ADR 0092 §12): each is offered once,
     /// whatever the person did with the offer. Empty until the first offer.</summary>
     public IReadOnlyList<string> RoadmapArchiveOffered { get; private set; }
 
@@ -462,19 +463,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         });
     }
 
-    public void SetToolsTab(string tab)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(tab);
-
-        Update(() =>
-        {
-            if (tab == ToolsTab) return false;
-
-            ToolsTab = tab;
-            return true;
-        });
-    }
-
     /// <summary>Replaces the atlas's place — its way back and its scope — in one save.</summary>
     public void SetAtlasPlace(string? returnSurface, string? scope)
     {
@@ -487,19 +475,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
 
             AtlasReturnSurface = returnSurface;
             AtlasScope = scope;
-            return true;
-        });
-    }
-
-    public void SetToolsHostFilter(string hostFilter)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(hostFilter);
-
-        Update(() =>
-        {
-            if (hostFilter == ToolsHostFilter) return false;
-
-            ToolsHostFilter = hostFilter;
             return true;
         });
     }
@@ -560,6 +535,28 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         return true;
     });
 
+    /// <summary>Remembers the Factory tab's view; null or blank is the default, which writes
+    /// no key.</summary>
+    public void SetFactoryView(string? view) => Update(() =>
+    {
+        var value = Blank(view);
+        if (string.Equals(value, FactoryView, StringComparison.Ordinal)) return false;
+
+        FactoryView = value;
+        return true;
+    });
+
+    /// <summary>Remembers which way the Factory map runs; null or blank is the default, which
+    /// writes no key.</summary>
+    public void SetFactoryMapOrientation(string? orientation) => Update(() =>
+    {
+        var value = Blank(orientation);
+        if (string.Equals(value, FactoryMapOrientation, StringComparison.Ordinal)) return false;
+
+        FactoryMapOrientation = value;
+        return true;
+    });
+
     /// <summary>Remembers when the Brain's journal sends its task lines to the
     /// Inbox on this device, as <c>HH:mm</c>; null or blank is the default, which
     /// writes no key.</summary>
@@ -614,7 +611,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         });
     }
 
-    // --- A relabelled repository (local ADR 0060 §3) --------------------------
+    // --- A relabelled repository (local ADR 0102 §4) --------------------------
 
     AliasKeyedStoreKind IRepositoryAliasKeyedStore.Kind => AliasKeyedStoreKind.Local;
 
@@ -782,9 +779,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
                 // Each of these is left out while at its default, the same way.
                 CalendarRange = CalendarRange == DefaultCalendarRange ? null : CalendarRange,
                 RepositoryScope = RepositoryScope.Count == 0 ? null : [.. RepositoryScope],
-                // Left out until the tools pane has been on a tab or a filter here.
-                ToolsTab = ToolsTab,
-                ToolsHostFilter = ToolsHostFilter,
                 // Left out while at their defaults. All four keys are stored names: never
                 // rename them without reading the previous names.
                 NotificationsGroupBy = NotificationsGroupBy,
@@ -809,6 +803,10 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
                 // Left out while expanded, the default. A stored name: never rename it
                 // without reading the previous name.
                 FactoryPanelCollapsed = FactoryPanelCollapsed ? true : null,
+                // Both left out on their defaults, the Map and horizontal. Stored names:
+                // never rename them without reading the previous names.
+                FactoryView = FactoryView,
+                FactoryMapOrientation = FactoryMapOrientation,
                 // Left out on All, the default. A stored name: never rename it
                 // without reading the previous name.
                 BrainLifeLens = BrainLifeLens,
@@ -867,12 +865,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[]? RepositoryScope { get; init; }
 
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? ToolsTab { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? ToolsHostFilter { get; init; }
-
         /// <summary>Written as <c>notificationsGroupBy</c>, the centre's slug.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? NotificationsGroupBy { get; init; }
@@ -915,6 +907,14 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         /// <summary>Written as <c>factoryPanelCollapsed</c>, and only while collapsed.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? FactoryPanelCollapsed { get; init; }
+
+        /// <summary>Written as <c>factoryView</c>, and only while not the Map.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? FactoryView { get; init; }
+
+        /// <summary>Written as <c>factoryMapOrientation</c>, and only while not horizontal.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? FactoryMapOrientation { get; init; }
 
         /// <summary>Written as <c>brainLifeLens</c>, and only while not All.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

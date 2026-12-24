@@ -24,6 +24,11 @@
     evidence ref, quiet; the run committed beside scenarios.md, in the warning tone; or
     nothing yet. The graph is the host's (DomainBehaviour), so the storybook draws what
     the app draws. No word count is drawn.
+
+    A feature or requirement node is a card drawn from its chapter, so it carries that
+    chapter's remarks (DomainCardRemarks, keyed by the node's reference): the mark beside
+    the trigger, never inside it, and the thread in the unfolded body
+    (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
 *@
 
 <section class="domain-behaviour" data-testid="@TestId" data-root="@RootSlug(_root)" data-source="@SourceSlug" aria-label="@($"Behaviour of {Graph.ContextName}")">
@@ -348,7 +353,7 @@
         @<Badge Kind="behaviour-run" Slug="@DomainBehaviourWords.Slug(run.State)" TestId="@testId" data-state="@DomainBehaviourWords.Slug(run.State)">@label</Badge>;
 
     private RenderFragment Feature(DomainBehaviourFeature feature) =>
-        @<div class="domain-behaviour__node domain-behaviour__node--feature" data-testid="domain-behaviour-feature" data-key="@feature.Key">
+        @<div class="domain-behaviour__node domain-behaviour__node--feature domain-behaviour__node--remarked" data-testid="domain-behaviour-feature" data-key="@feature.Key">
             <FoldControl Expanded="@IsOpen(FeatureKey(feature.Key))"
                          ExpandedChanged="@(open => Toggle(FeatureKey(feature.Key), open))"
                          CssClass="domain-behaviour__fold"
@@ -378,6 +383,7 @@
                                 }
                             </p>
                         }
+                        <DomainCardRemarks Reference="@feature.Key" Shape="DomainCardRemarksShape.Thread" />
                         @foreach (var requirement in feature.Requirements)
                         {
                             @Requirement(requirement, belongs: false)
@@ -385,6 +391,7 @@
                     </div>
                 }
             </FoldControl>
+            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@feature.Key" /></span>
         </div>;
 
     private RenderFragment FeatureLabel(DomainBehaviourFeature feature) =>
@@ -392,7 +399,8 @@
             @Level("f")
             <span class="domain-behaviour__text">
                 <span class="domain-behaviour__name">@feature.Title</span>
-                @if (feature.Summary.Length > 0)
+                @* The summary is the lead's first sentence, and the open body draws the lead. *@
+                @if (feature.Summary.Length > 0 && !IsOpen(FeatureKey(feature.Key)))
                 {
                     <span class="domain-behaviour__first">@feature.Summary</span>
                 }
@@ -420,7 +428,7 @@
     }
 
     private RenderFragment Requirement(DomainBehaviourRequirement requirement, bool belongs) =>
-        @<div class="domain-behaviour__node domain-behaviour__node--requirement" data-testid="domain-behaviour-requirement" data-key="@requirement.Key" data-rung="@requirement.Mark.Slug">
+        @<div class="domain-behaviour__node domain-behaviour__node--requirement domain-behaviour__node--remarked" data-testid="domain-behaviour-requirement" data-key="@requirement.Key" data-rung="@requirement.Mark.Slug">
             <FoldControl Expanded="@IsOpen(RequirementKey(requirement.Key))"
                          ExpandedChanged="@(open => Toggle(RequirementKey(requirement.Key), open))"
                          CssClass="domain-behaviour__fold"
@@ -444,6 +452,7 @@
                         {
                             <Callout Tone="warning" CssClass="domain-behaviour__note" TestId="domain-behaviour-note">@note</Callout>
                         }
+                        <DomainCardRemarks Reference="@requirement.Key" Shape="DomainCardRemarksShape.Thread" />
                         @foreach (var @case in requirement.Cases)
                         {
                             @Case(requirement, @case)
@@ -451,6 +460,7 @@
                     </div>
                 }
             </FoldControl>
+            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@requirement.Key" /></span>
         </div>;
 
     private static RenderFragment RequirementLabel(DomainBehaviourRequirement requirement) =>

@@ -2,19 +2,20 @@
 @inject IServiceProvider Services
 
 @*
-    The Domain view's As written reading (local ADR 0047): the selected file itself,
+    The Domain view's As written reading (local ADR 0090 §4): the selected file itself,
     in the file view every other devbook area reads a chapter through, wired as the
     arc42 panel wires it — remarks in the margin, kept per branch and read-only on an
-    archived repository (local ADR 0029 §4); Edit behind the Devbook editing switch
+    archived repository (local ADR 0102 §2); Edit behind the Devbook editing switch
     and never on a branch snapshot; Compare against the chapter as opened and as last
     committed; the sync direction beside each heading; and the status where the
     Devbook status switch draws it.
 
-    The unit pages compose several files into one page and draw cards rather than
-    blocks, so none of this has a place on them; here the file is one file, and a
-    remark sits beside the block it was left on — the same file and block a remark
-    left before the unit view named, so those line up again. A page built from more
-    than one file opens its primary file, with a chip to each companion.
+    Here a remark sits beside the block it was left on. The unit pages' cards carry
+    the same remarks, each card those on its chapter's blocks, and one left on a card
+    goes against its chapter's heading, so it sits beside that heading here
+    (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter);
+    both write through DomainViewRemarks. A page built from more than one file opens
+    its primary file, with a chip to each companion.
 *@
 
 <section class="domain-view__written" data-testid="domain-view-written" aria-label="As written">
@@ -127,6 +128,7 @@
     private IGitFileHistoryService? _history;
     private IDevbookAnnotationStore _annotations = null!;
     private IDevbookSyncDirectionStore _directions = null!;
+    private DevbookWrites _writes = null!;
     private IDevbookSyncVerdicts? _syncVerdicts;
     private DevbookTraceStore? _traces;
     private DevbookViewerSwitches _switches = null!;
@@ -174,7 +176,7 @@
     private bool StatusShown => _switches.StatusShown;
 
     /// <summary>Whether this repository is archived, which leaves its remarks
-    /// readable and nothing more (local ADR 0029 §4).</summary>
+    /// readable and nothing more (local ADR 0102 §2).</summary>
     private bool RepositoryArchived => _view is { RepositoryArchived: true };
 
     /// <summary>The branch the folder was read from, which a remark is kept under:
@@ -198,6 +200,7 @@
 
         _directions = Services.GetService<IDevbookSyncDirectionStore>() ?? new SessionDevbookSubjectStateStore();
         _directions.Changed += OnDirectionsChanged;
+        _writes = DevbookWrites.For(Services, _annotations, directions: _directions);
 
         _syncVerdicts = Services.GetService<IDevbookSyncVerdicts>();
         if (_syncVerdicts is not null) _syncVerdicts.Changed += OnSyncVerdictsChanged;
@@ -217,6 +220,14 @@
         {
             _focusSeen = focus.Sequence;
             _wantedFile = focus.File ?? SelectedPath;
+
+            // The editor and the comparison stand where the remarks are drawn; leaving
+            // the editor keeps what was typed.
+            if (focus.Remarks.Count > 0)
+            {
+                _comparing = false;
+                if (_editing) await OnEditingChangedAsync(false);
+            }
         }
 
         if (_loaded == (RepositoryAlias, SelectedPath))
@@ -479,7 +490,7 @@
     private void RefreshComments() =>
         _comments = _shownPath is null
             ? []
-            : DevbookRemarkControls.Shown(DevbookAnnotationComments.Comments(_annotations.List(RepositoryAlias, DocumentPath, RemarkBranch)), RepositoryArchived);
+            : DomainViewRemarks.On(_annotations, RepositoryAlias, DocumentPath, RemarkBranch, RepositoryArchived);
 
     private void OnAnnotationsChanged()
     {
@@ -495,63 +506,52 @@
 
     /// <summary>An empty remark where it was asked for: the read view opens it
     /// straight into its own textarea.</summary>
-    private void AddComment(MarkdownCommentStart start)
+    private async Task AddComment(MarkdownCommentStart start)
     {
         if (_shownPath is null || RepositoryArchived) return;
 
-        _annotations.Add(
-            RepositoryAlias,
-            DocumentPath,
-            start.BlockIndex,
-            DevbookAnnotationComments.LocalAuthor,
-            _chapterView?.BlockDigestAt(start.BlockIndex),
-            branch: RemarkBranch,
-            quote: start.Quote);
+        await DomainViewRemarks.AddAsync(_writes, RepositoryAlias, DocumentPath, RemarkBranch, start, _chapterView?.BlockDigestAt(start.BlockIndex));
         RefreshComments();
     }
 
-    private void ResolveComment(string id)
-    {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
-        if (_annotations.Find(annotationId) is not { } annotation) return;
-
-        _annotations.SetResolved(annotationId, !annotation.Resolved);
-        RefreshComments();
-    }
-
-    /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
-    private void EditComment(MarkdownComment edited)
-    {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
-        if (_annotations.Find(annotationId) is not { } annotation) return;
-
-        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
-        RefreshComments();
-    }
-
-    /// <summary>The person's reply folded under the remark it answers.</summary>
-    private void ReplyToComment(MarkdownCommentReplied reply)
+    private async Task ResolveComment(string id)
     {
         if (RepositoryArchived) return;
 
-        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
+        await DomainViewRemarks.ResolveAsync(_writes, _annotations, id);
+        RefreshComments();
+    }
+
+    private async Task EditComment(MarkdownComment edited)
+    {
+        if (RepositoryArchived) return;
+
+        await DomainViewRemarks.EditAsync(_writes, _annotations, edited);
+        RefreshComments();
+    }
+
+    private async Task ReplyToComment(MarkdownCommentReplied reply)
+    {
+        if (RepositoryArchived) return;
+
+        await DomainViewRemarks.ReplyAsync(_writes, reply, Services.GetService<TimeProvider>());
         RefreshComments();
     }
 
     /// <summary>Every resolved remark on the shown file, in this view's branch.</summary>
-    private void RemoveResolvedComments()
+    private async Task RemoveResolvedComments()
     {
         if (_shownPath is null || RepositoryArchived) return;
 
-        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(RepositoryAlias, DocumentPath, RemarkBranch));
+        await _writes.RemoveResolvedRemarks.Handle(new RemoveResolvedRemarks.Command(_annotations.List(RepositoryAlias, DocumentPath, RemarkBranch)));
         RefreshComments();
     }
 
-    private void DeleteComment(string id)
+    private async Task DeleteComment(string id)
     {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
+        if (RepositoryArchived) return;
 
-        _annotations.Delete(annotationId);
+        await DomainViewRemarks.DeleteAsync(_writes, id);
         RefreshComments();
     }
 
@@ -561,21 +561,21 @@
 
     /// <summary>The scope cascaded over the file: a direction may be set wherever
     /// the repository is not archived — on a branch snapshot too, since it is the
-    /// map's and no file changes (local ADR 0029 §4).</summary>
+    /// map's and no file changes (local ADR 0102 §2).</summary>
     private DevbookSyncScope SyncScope(string documentPath, DevbookSyncReading sync) =>
         sync.Scope(documentPath, RepositoryArchived ? null : ChangeSyncAsync);
 
     /// <summary>A direction picked in the file, stated in the repository's direction
     /// map; no file is written. The map's own event rebuilds the scope.</summary>
-    private Task ChangeSyncAsync(string itemPath, string? direction)
+    private async Task ChangeSyncAsync(string itemPath, string? direction)
     {
         var hadError = _syncError is not null;
         _syncError = null;
-        if (RepositoryArchived) return Task.CompletedTask;
+        if (RepositoryArchived) return;
 
         try
         {
-            _directions.Set(RepositoryAlias, DevbookSync.Address(DevbookFolder.Domain, itemPath), direction, DevbookLocalAuthor.Name);
+            await _writes.SetSyncDirection!.Handle(new SetSyncDirection.Command(RepositoryAlias, DevbookSync.Address(DevbookFolder.Domain, itemPath), direction, DevbookLocalAuthor.Name));
         }
         catch (ArgumentException ex)
         {
@@ -585,7 +585,6 @@
 
         // The pick re-renders the record that raised it, not this view.
         if (hadError) StateHasChanged();
-        return Task.CompletedTask;
     }
 
     private void OnDirectionsChanged()

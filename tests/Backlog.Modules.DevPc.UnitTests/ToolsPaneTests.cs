@@ -48,7 +48,7 @@ public sealed class ToolsPaneTests
     }
 
     /// <summary>A run's start and finish are read from the injected clock (app-defaults
-    /// ADR 0005), so a pinned clock gives a pinned run.</summary>
+    /// ADR 0007), so a pinned clock gives a pinned run.</summary>
     [Fact]
     public void A_run_is_stamped_from_the_injected_clock()
     {
@@ -231,7 +231,7 @@ public sealed class ToolsPaneTests
     /// the registration.
     ///
     /// <para>The server does not move to another port when it cannot bind — local
-    /// ADR 0012 is explicit that every registration names the port — so the
+    /// ADR 0093 §1 is explicit that every registration names the port — so the
     /// collision is carried as a note and the registration is still judged on its
     /// own merits. The row that is both colliding and pointing elsewhere says both
     /// and still offers the repair.</para>
@@ -387,6 +387,49 @@ public sealed class ToolsPaneTests
         Assert.Empty(pane.FindAll("[data-testid='tools-add-open']"));
         Assert.Empty(pane.FindAll("[data-testid='tools-import-open']"));
         Assert.Empty(pane.FindAll("[data-testid='tools-row-remove']"));
+    }
+
+    /// <summary>Backlog's pane: the list is changed in Dev PCs (local ADR 0103, Consequences), and the pane says
+    /// so above it, with none of the acts that would change it.</summary>
+    [Fact]
+    public void A_host_that_says_why_the_list_is_read_only_is_shown_saying_it()
+    {
+        const string reason = "This list is changed in Dev PCs. Open Dev PCs to add, edit or remove an entry.";
+        var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture")) with { CanEdit = false, ReadOnlyReason = reason };
+        using var context = Context(service);
+
+        var pane = context.Render<ToolsPane>();
+
+        Assert.Equal(reason, pane.Find("[data-testid='tools-read-only']").TextContent.Trim());
+        Assert.Empty(pane.FindAll("[data-testid='tools-add-open']"));
+        Assert.Empty(pane.FindAll("[data-testid='tools-row-remove']"));
+    }
+
+    /// <summary>The reason is not shown while the host lets the list be edited, whatever it carries.</summary>
+    [Fact]
+    public void An_editable_list_says_no_read_only_reason()
+    {
+        var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture")) with { ReadOnlyReason = "Ignored while editable." };
+        using var context = Context(service);
+
+        var pane = context.Render<ToolsPane>();
+
+        Assert.Empty(pane.FindAll("[data-testid='tools-read-only']"));
+    }
+
+    /// <summary>With no list at all, the host's reason replaces the generic read-only aside.</summary>
+    [Fact]
+    public void A_missing_list_names_the_host_reason_instead_of_the_generic_aside()
+    {
+        var service = FakeDevToolService.WithoutCatalog() with { CanEdit = false, ReadOnlyReason = "Changed in Dev PCs." };
+        using var context = Context(service);
+
+        var pane = context.Render<ToolsPane>();
+
+        Assert.Equal("Changed in Dev PCs.", pane.Find("[data-testid='tools-read-only']").TextContent.Trim());
+        Assert.Empty(pane.FindAll("[data-testid='tools-start-read-only']"));
+        Assert.Equal("This PC has no tool list yet.", pane.Find(".tools-start__lead").TextContent.Trim());
+        Assert.Empty(pane.FindAll("[data-testid='tools-create-catalog']"));
     }
 
     [Fact]
@@ -1231,9 +1274,9 @@ public sealed class ToolsPaneTests
         var kinds = pane.FindAll("[data-testid='tools-kind']");
 
         // One tab per kind, every one drawn whether or not it holds rows, with the
-        // rows confirmed by hand split off as the Checklist.
+        // rows that set up the PC and those confirmed by hand split off, and command-line tools last.
         Assert.Equal(
-            [nameof(DevToolKind.Plugin), nameof(DevToolKind.Marketplace), nameof(DevToolKind.McpServer), nameof(DevToolKind.Application), "Checklist"],
+            [nameof(DevToolKind.Plugin), nameof(DevToolKind.Marketplace), nameof(DevToolKind.McpServer), nameof(DevToolKind.Application), "PcSetting", "Checklist", nameof(DevToolKind.CliTool)],
             kinds.Select(section => section.GetAttribute("data-tool-kind")));
         Assert.NotNull(kinds[0].QuerySelector("[data-tool-key='plugin:architecture']"));
         Assert.NotNull(kinds[2].QuerySelector("[data-tool-key='mcp:Guidelines']"));
@@ -1901,6 +1944,8 @@ public sealed class ToolsPaneTests
         // The modal moves focus into itself when it opens, which is a JS call.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(service);
+        // The use cases the pane sends, each a handler over the port above (local ADR 0085 §6).
+        context.Services.AddDevPcUseCases();
         return context;
     }
 
@@ -2035,6 +2080,9 @@ public sealed class ToolsPaneTests
 
         public bool CanEdit { get; init; } = true;
 
+        /// <summary>Why the host says the list cannot be edited here; null says nothing.</summary>
+        public string? ReadOnlyReason { get; init; }
+
         public bool Succeeds { get; init; } = true;
 
         /// <summary>What the host would have run. Init-only like the flags beside
@@ -2094,7 +2142,8 @@ public sealed class ToolsPaneTests
                 CanEdit)
             {
                 Commands = Commands,
-                PcConfigPath = PcConfigPath
+                PcConfigPath = PcConfigPath,
+                ReadOnlyReason = ReadOnlyReason
             };
         }
 

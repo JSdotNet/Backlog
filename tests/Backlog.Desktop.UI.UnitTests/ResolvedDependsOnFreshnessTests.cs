@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -60,7 +60,7 @@ public sealed class ResolvedDependsOnFreshnessTests
         IReadOnlyList<string>? whileSaving = null;
         calls.Before = name =>
         {
-            if (name == nameof(ITaskItems.ReorderAsync)) whileSaving = host.State.ResolvedDependsOn(waiting);
+            if (name == nameof(TaskHandlersDouble.ReorderAsync)) whileSaving = host.State.ResolvedDependsOn(waiting);
         };
 
         await host.State.MoveEntryAsync(second, first);

@@ -53,7 +53,7 @@ renders the way Blazor renders around a handler.
 No project sets `LangVersion`: the C# version is the default of the SDK `global.json` pins
 (org ADR 0001), and `BuildPolicyTests` fails a project file or props that sets one.
 
-The solution is `Backlog.slnx`, the XML solution format (org ADR 0003).
+The solution is `Backlog.slnx`, the XML solution format (org ADR 0004).
 `Backlog.WithoutAppHeads.slnf` names it and lists every project but the two MAUI heads; the
 pull request and nightly runs restore, build and test that filter.
 
@@ -103,7 +103,7 @@ The package manager for .NET dependencies.
 - **Used for** — restoring the packages `Directory.Packages.props` pins.
 - **Why** — the standard .NET package ecosystem.
 - **How** — the root `nuget.config` clears every inherited source and names
-  nuget.org alone, with `minPublishAgeHours="72"` (org ADR 0001).
+  nuget.org alone, with `minPublishAgeHours="72"` (org ADR 0002).
   - `dotnet package add` and `dotnet package update` never pick a version
     younger than 72 hours; restoring a floating version fails with NU1020.
   - The owner's own packages, `JSdotNet.*`, are the only exception: they may be
@@ -128,7 +128,7 @@ One file declaring every package version in the solution.
   reference packages by name only. A project-local `Version` attribute needs a
   justifying comment.
 - **Why** — one place to see and change what the solution resolves.
-- **How** — `CentralPackageTransitivePinningEnabled` is on (org ADR 0001).
+- **How** — `CentralPackageTransitivePinningEnabled` is on (org ADR 0002).
   - A package the file declares resolves at that version wherever it appears,
     transitively too, and each lift shows in the committed lock files.
   - A declared version below what a dependency asks for fails restore with
@@ -229,7 +229,7 @@ The provision-and-deploy driver for the cloud sync tier.
 
 - **Used for** — `azure.yaml` and `.github/workflows/deploy-sync.yml`, which
   provision `infra/sync/main.bicep` and then build, push, and deploy
-  `Backlog.Modules.Sync.Api` as a container app.
+  `Backlog.Sync.Api` as a container app.
 - **Why** — the Azure CLI deploys a template but does not build and push a
   container image. `azd` does both from one service definition, so the workflow
   needs no hand-rolled build, tag, push, and update sequence.
@@ -326,7 +326,7 @@ rating: adopted
 type: tool
 version: "1.46.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#json", ".devbook/tech/ai-development.md#devbook-plugin"]
-related: [".devbook/tech/tooling.md#github-actions", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
+related: [".devbook/tech/tooling.md#github-actions", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 ```
 
 The devbook plugin's checker for the `meta` blocks and the references between
@@ -351,12 +351,12 @@ chapters.
   reference.
 - **Caveat** — it checks the `.devbook/` layout only. The product still reads a
   root-level `.domain/` or `.arc42/` as the legacy fallback, but no check
-  covers one (local ADR 0016).
+  covers one (local ADR 0089 §2).
 
 | Workflow | Runs | Owned by | Fails a pull request on |
 |---|---|---|---|
 | `devbook-meta.yml` | `build.mjs --check` | the devbook plugin, which installs it beside the check | a reference that does not resolve |
-| `devbook-metadata.yml` | `tools/devbook/check-metadata.mjs`, a caller of the generator's exported `validateDocument` | this repository | a status outside a folder's ladder, an unknown `type`, a field no schema defines, or a dead devbook link in a code comment |
+| `devbook-metadata.yml` | `tools/devbook/check-metadata.mjs`, a caller of the generator's exported `validateDocument` | this repository | a status outside a folder's ladder, an unknown `type`, a field no schema defines, a `dotnet` `tests` entry that names no real test, or a dead devbook link in a code comment |
 
 `--check` says nothing about the values in a `meta` block, hence the second
 check. It is a separate script in a separate workflow because everything under `.devbook/_tools/` is
@@ -369,6 +369,12 @@ folder must exist, its `#anchor` must be a heading the chapter renders, and ever
 `local ADR nnnn` must have its record. A test's deliberately fake path is listed in
 `tools/devbook/comment-link-fixtures.json`, and nothing else may be: a listed path
 that exists, or that no comment cites, fails too.
+
+It also resolves every `dotnet` entry of a chapter's `tests` field, which the
+generator checks for form only. The entry must name a class under `tests/` that
+declares a `[Fact]` or `[Theory]` method, or a method of that class carrying one,
+by the namespace the source declares now. Renaming a test namespace therefore
+fails until every chapter naming its tests is updated.
 
 ## devbook-tech Inventory Scripts
 
@@ -397,22 +403,21 @@ The devbook plugin's deterministic package scanners, materialized at
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#sqlite"]
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/domain/devbook/context.md"]
+related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/domain/devbook/context.md"]
 ```
 
 The two writers of the generated devbook database: the desktop app's C# builder
-in `Backlog.Modules.Devbook.Adapters` and the repo-native Node writer it is held to.
+in `Backlog.Modules.Devbook` and the repo-native Node writer it is held to.
 Where the database lives, what it holds, how the writers stay in step and why the
 app builds it are [Devbook Database](../domain/devbook/context.md).
 
 - **Used for** — `node tools/devbook/build-database.mjs` builds the database's
   tables from the command line. `--check` builds to a temporary file and deletes
   it, `--out <file>` writes where it is told, and `--brain --root <folder>` builds
-  a Brain (local ADR 0026) by `tools/devbook/brain.mjs`. Neither writes into a
+  a Brain (local ADR 0092 §1) by `tools/devbook/brain.mjs`. Neither writes into a
   repository.
 - **Why** — the derived layer is a generated local database built in
-  app storage (local ADRs [0004](../arc42/adr/0004-knowledge-index-is-a-generated-local-database.md)
-  and [0015](../arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md)).
+  app storage ([local ADR 0089 §6](../arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#6-one-database-per-repository-path-in-the-apps-storage)).
 - **Package facts** — `node:sqlite` provides SQLite and FTS5, so the Node writer
   adds no dependency. It imports the devbook-meta generator rather than forking
   it. The schema is one text, `tools/devbook/devbook-schema.sql`, which the Node
@@ -427,7 +432,7 @@ rating: retired
 type: tool
 version: "2.16.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#mermaid"]
-related: [".devbook/tech/tooling.md#ajv", ".devbook/tech/tooling.md#simple-icons", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md"]
+related: [".devbook/tech/tooling.md#ajv", ".devbook/tech/tooling.md#simple-icons", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
 date: 2026-11-19
 ```
 
@@ -437,7 +442,7 @@ A JSON-IR diagram renderer, once vendored under `tools/archify/`.
   specification and rendered a self-contained HTML artifact from it, which the
   desktop app showed in place of the mermaid behind the `archify-diagrams` flag.
 - **Why `retired`** — Mermaid draws every chapter diagram
-  ([local ADR 0057](../arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md)).
+  ([local ADR 0091 §2](../arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md)).
 
 ## c4hero
 
@@ -487,7 +492,7 @@ JSON Schema validation.
   rendered, through the validators `tools/archify/scripts/generate-validators.mjs`
   generated.
 - **Why `retired`** — Archify was its only user, and it leaves with it (local
-  ADR 0057).
+  ADR 0091 §2).
 
 ## simple-icons
 
@@ -504,4 +509,4 @@ The brand-mark icon set.
 - **Used for** — nothing now. It supplied the technology marks Archify drew into
   an artifact, generated into the renderer by `generate-brand-marks.mjs`.
 - **Why `retired`** — Archify was its only user, and it leaves with it (local
-  ADR 0057).
+  ADR 0091 §2).

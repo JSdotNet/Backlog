@@ -1,21 +1,18 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Plans.DomainModels;
-using Backlog.Modules.Work.Plans.Features.GetPlan;
-using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
-using Backlog.Modules.Work.Plans.Features.RescheduleItem;
-using Backlog.Modules.Work.Plans.Features.UpdateItem;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
-/// Laying an imported document's plan-level entries out on the roadmap (ADR 0013,
-/// rulings 2, 4 and 5), through the handler and a store that — like the real one —
+/// Laying an imported document's plan-level entries out on the roadmap (ADR 0096
+/// §4, §6 and §7), through the handler and a store that — like the real one —
 /// hands out a fresh plan on every load, so an import that was refused can be seen to
 /// have left nothing behind.
 /// </summary>
@@ -44,13 +41,13 @@ public class ImportPlanItemsTests
     /// they land in the item's first part — replacing what the tag gathered before, the
     /// way a re-imported task document replaces its tasks.
     /// </summary>
-    private Task<Result<PlanImportResultDto>> ImportAsync(
+    private Task<Result<ImportPlanItems.Response>> ImportAsync(
         IReadOnlyList<PlanImportEntryDto> entries,
         params PlanTagEffortDto[] effort)
     {
         File(effort);
-        return new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate())
-            .Handle(new ImportPlanItemsCommand(entries, effort), TestContext.Current.CancellationToken);
+        return new ImportPlanItemsHandler(new PlanWrites(_plans, new RoadmapPlanGate()), _velocity, _work, _clock)
+            .Handle(new ImportPlanItems.Command(entries, effort), TestContext.Current.CancellationToken);
     }
 
     private void File(IEnumerable<PlanTagEffortDto> effort)
@@ -74,13 +71,13 @@ public class ImportPlanItemsTests
         DateOnly? started = null) =>
         new(key, key, effort, RollupOrigin.Tag, progress, after ?? [], repositories ?? [], started);
 
-    private async Task<PlanImportResultDto> ImportedAsync(
+    private async Task<ImportPlanItems.Response> ImportedAsync(
         IReadOnlyList<PlanImportEntryDto> entries,
         params PlanTagEffortDto[] effort)
     {
         var result = await ImportAsync(entries, effort);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Failure failure ? failure.ToString() : null);
-        return Assert.IsType<Ok<PlanImportResultDto>>(result.Value).Value;
+        Assert.True(result is Ok<ImportPlanItems.Response>, result is Failure failure ? failure.ToString() : null);
+        return Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value).Value;
     }
 
     private static PlanImportEntryDto Entry(
@@ -110,7 +107,7 @@ public class ImportPlanItemsTests
         Assert.Empty(result.Updated);
     }
 
-    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0053 §2), so an entry's <c>devbook:</c> tokens, a Brain address
+    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0092 §13), so an entry's <c>devbook:</c> tokens, a Brain address
     /// among them, become the new item's Knowledge Refs, as written.</summary>
     [Fact]
     public async Task ANewItem_TakesTheEntrysKnowledgeRefs_BrainAddressesIncluded()
@@ -123,7 +120,7 @@ public class ImportPlanItemsTests
         Assert.Equal([".devbook/domain/tasks/domain.md#task", "#brain:projects/sync.md"], Stored("plan-a").KnowledgeRefs.Refs);
     }
 
-    /// <summary>ADR 0013 ruling 5 does not list the chapters among what a re-import
+    /// <summary>ADR 0096 §7 does not list the chapters among what a re-import
     /// replaces: the refs a person set on an existing item are theirs, and a document
     /// naming others leaves them as they are.</summary>
     [Fact]
@@ -276,7 +273,7 @@ public class ImportPlanItemsTests
         // Then it runs on Wednesday 14 October alone, and the roadmap reports the contradiction
         var item = Stored("plan-a");
         Assert.Equal(PlannedWindow.Of(new DateOnly(2026, 10, 14), new DateOnly(2026, 10, 14)), item.Window);
-        var read = await new GetPlanQueryHandler(_plans).Handle(new GetPlanQuery(), TestContext.Current.CancellationToken);
+        var read = await new GetPlanHandler(new PlanReadsOver(_plans)).Handle(new GetPlan.Query(), TestContext.Current.CancellationToken);
         var contradiction = Assert.Single(read.Contradictions);
         Assert.Equal((item.Id, first.Id), (contradiction.NodeId, contradiction.DependsOnId));
     }
@@ -333,7 +330,7 @@ public class ImportPlanItemsTests
         Assert.Equal(["Nameless plan", "Blank plan"], result.SkippedWithoutTag);
     }
 
-    /// <summary>ADR 0019 Verification 2, for the importer: imported on a Saturday, an
+    /// <summary>ADR 0096 §10, for the importer: imported on a Saturday, an
     /// item waiting on nothing opens on the Monday.</summary>
     [Fact]
     public async Task ImportedOnASaturday_AnItemOpensOnTheMonday()
@@ -411,10 +408,10 @@ public class ImportPlanItemsTests
             Work("first", 7, progress: RoadmapProgress.InProgress, started: Today),
             Work("second", 7));
 
-        var result = await new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate()).Handle(
-            new ImportPlanItemsCommand([Entry("plan-a") with { Start = monday }], [new PlanTagEffortDto("plan-a", 14, 0)]),
+        var result = await new ImportPlanItemsHandler(new PlanWrites(_plans, new RoadmapPlanGate()), _velocity, _work, _clock).Handle(
+            new ImportPlanItems.Command([Entry("plan-a") with { Start = monday }], [new PlanTagEffortDto("plan-a", 14, 0)]),
             TestContext.Current.CancellationToken);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Failure failure ? failure.ToString() : null);
+        Assert.True(result is Ok<ImportPlanItems.Response>, result is Failure failure ? failure.ToString() : null);
 
         var item = Stored("plan-a");
         Assert.Equal(monday, item.Window.Start);
@@ -429,10 +426,10 @@ public class ImportPlanItemsTests
     {
         _work.File("plan-a", Work("first", 7, progress: RoadmapProgress.InProgress, started: Today.AddDays(-7)));
 
-        var result = await new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate()).Handle(
-            new ImportPlanItemsCommand([Entry("plan-a") with { Start = Today }], [new PlanTagEffortDto("plan-a", 7, 0)]),
+        var result = await new ImportPlanItemsHandler(new PlanWrites(_plans, new RoadmapPlanGate()), _velocity, _work, _clock).Handle(
+            new ImportPlanItems.Command([Entry("plan-a") with { Start = Today }], [new PlanTagEffortDto("plan-a", 7, 0)]),
             TestContext.Current.CancellationToken);
-        Assert.True(result is Ok<PlanImportResultDto>, result is Failure failure ? failure.ToString() : null);
+        Assert.True(result is Ok<ImportPlanItems.Response>, result is Failure failure ? failure.ToString() : null);
 
         Assert.Equal(Today, Stored("plan-a").Window.Start);
     }
@@ -462,7 +459,7 @@ public class ImportPlanItemsTests
         Assert.Equal([design.Id], build.Dependencies.All);
 
         // Design takes one working week, Monday to Friday; the day after is a Saturday,
-        // so build opens on the Monday (local ADR 0019, Verification 2).
+        // so build opens on the Monday (local ADR 0096, Verification 2).
         Assert.Equal(new DateOnly(2026, 3, 6), design.Window.End);
         Assert.Equal(new DateOnly(2026, 3, 9), build.Window.Start);
     }
@@ -603,10 +600,10 @@ public class ImportPlanItemsTests
     {
         await ImportedAsync([Entry("plan-a", "First title")]);
         var id = Stored("plan-a").Id;
-        var moved = await new RescheduleItemCommandHandler(_plans, new RoadmapPlanGate()).Handle(
-            new RescheduleItemCommand(id, new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 30)),
+        var moved = await new RescheduleItemHandler(new PlanWrites(_plans, new RoadmapPlanGate())).Handle(
+            new RescheduleItem.Command(id, new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 30)),
             TestContext.Current.CancellationToken);
-        Assert.IsType<Ok<RoadmapItemDto>>(moved.Value);
+        Assert.IsType<Ok<RescheduleItem.Response>>(moved.Value);
 
         var result = await ImportedAsync([Entry("plan-a", "Second title")], new PlanTagEffortDto("plan-a", 2, 0));
 
@@ -683,14 +680,14 @@ public class ImportPlanItemsTests
 
     // --- Task-level imports under an item (ruling 5) --------------------
 
-    private Task<Result<PlanImportResultDto>> ImportAsync(
+    private Task<Result<ImportPlanItems.Response>> ImportAsync(
         IReadOnlyList<PlanImportEntryDto> entries,
         IReadOnlyList<PlanImportEntryDto> createIfMissing,
         params PlanTagEffortDto[] effort)
     {
         File(effort);
-        return new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate())
-            .Handle(new ImportPlanItemsCommand(entries, effort, createIfMissing), TestContext.Current.CancellationToken);
+        return new ImportPlanItemsHandler(new PlanWrites(_plans, new RoadmapPlanGate()), _velocity, _work, _clock)
+            .Handle(new ImportPlanItems.Command(entries, effort, createIfMissing), TestContext.Current.CancellationToken);
     }
 
     /// <summary>Re-placed the way the keep-up projection places it: work nobody has begun
@@ -726,10 +723,10 @@ public class ImportPlanItemsTests
             Work("second", 7));
 
         // The tag is handed over as touched; what it gathers is the work filed above.
-        var result = await new ImportPlanItemsCommandHandler(_plans, _velocity, _work, _clock, new RoadmapPlanGate()).Handle(
-            new ImportPlanItemsCommand([], [new PlanTagEffortDto("plan-a", 14, 0)]),
+        var result = await new ImportPlanItemsHandler(new PlanWrites(_plans, new RoadmapPlanGate()), _velocity, _work, _clock).Handle(
+            new ImportPlanItems.Command([], [new PlanTagEffortDto("plan-a", 14, 0)]),
             TestContext.Current.CancellationToken);
-        Assert.IsType<Ok<PlanImportResultDto>>(result.Value);
+        Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value);
 
         var item = Stored("plan-a");
         Assert.Equal(new DateOnly(2026, 3, 3), item.Window.Start);
@@ -773,8 +770,8 @@ public class ImportPlanItemsTests
     {
         var result = await ImportAsync([], [Entry("plan-a", "Plan a")], new PlanTagEffortDto("plan-a", 3, 0));
 
-        Assert.IsType<Ok<PlanImportResultDto>>(result.Value);
-        Assert.Equal("Plan a", Assert.Single(Assert.IsType<Ok<PlanImportResultDto>>(result.Value).Value.Created).Title);
+        Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value);
+        Assert.Equal("Plan a", Assert.Single(Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value).Value.Created).Title);
         Assert.Equal(PlannedWindow.Of(Today, Today.AddDays(2)), Stored("plan-a").Window);
     }
 
@@ -787,10 +784,10 @@ public class ImportPlanItemsTests
 
         var result = await ImportAsync([], [Entry("plan-a", "Plan a")], new PlanTagEffortDto("plan-a", 8, 0));
 
-        Assert.IsType<Ok<PlanImportResultDto>>(result.Value);
-        Assert.Empty(Assert.IsType<Ok<PlanImportResultDto>>(result.Value).Value.Created);
+        Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value);
+        Assert.Empty(Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value).Value.Created);
         Assert.Equal("Chosen by a person", Stored("plan-a").Title);
-        Assert.Single(Assert.IsType<Ok<PlanImportResultDto>>(result.Value).Value.Relengthened);
+        Assert.Single(Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value).Value.Relengthened);
     }
 
     [Fact]
@@ -798,8 +795,8 @@ public class ImportPlanItemsTests
     {
         var result = await ImportAsync([Entry("plan-a", "Written")], [Entry("plan-a", "Made up")]);
 
-        Assert.IsType<Ok<PlanImportResultDto>>(result.Value);
-        Assert.Equal("Written", Assert.Single(Assert.IsType<Ok<PlanImportResultDto>>(result.Value).Value.Created).Title);
+        Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value);
+        Assert.Equal("Written", Assert.Single(Assert.IsType<Ok<ImportPlanItems.Response>>(result.Value).Value.Created).Title);
     }
 
     // --- The person's own gestures ----------------------------------------
@@ -810,12 +807,12 @@ public class ImportPlanItemsTests
         await ImportedAsync([Entry("plan-a")]);
         var item = Stored("plan-a");
 
-        var edited = await new UpdateItemCommandHandler(_plans, new RoadmapPlanGate()).Handle(
-            new UpdateItemCommand(item.Id, item.Title, Today, Today.AddDays(20), item.Priority, item.Scope.Aliases,
+        var edited = await new UpdateItemHandler(new PlanWrites(_plans, new RoadmapPlanGate())).Handle(
+            new UpdateItem.Command(item.Id, item.Title, Today, Today.AddDays(20), item.Priority, item.Scope.Aliases,
                 Tag: item.Tag.Value),
             TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<RoadmapItemDto>>(edited.Value);
+        Assert.IsType<Ok<UpdateItem.Response>>(edited.Value);
         Assert.Null(Stored("plan-a").PlacedByImport);
     }
 

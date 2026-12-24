@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using JSdotNet.Domain.Rules;
 using JSdotNet.Validation;
 using Microsoft.Extensions.Validation;

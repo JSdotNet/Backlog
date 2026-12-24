@@ -1,12 +1,12 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// Where the sync files a linked task when its target has no repository set (local
-/// ADR 0020 §9): under the target itself when the target is a repository, under
+/// ADR 0096 §18): under the target itself when the target is a repository, under
 /// none otherwise. Requirement "Without a repository the target decides",
 /// .devbook/domain/work/requirements.task.md. Kept apart from
 /// <see cref="SyncLinkedTasksTests"/>, whose "A GitHub repository with another
@@ -57,9 +57,9 @@ public sealed class LinkedTaskFilingByTargetTests
 
     private async Task SyncAsync(InMemoryConnectedTargets targets, FakeRepositoryDirectory registry, string target)
     {
-        var result = await new SyncLinkedTasksCommandHandler([_connector], _tasks, targets, _time, registry)
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, target), TestContext.Current.CancellationToken);
-        Assert.IsType<Ok<LinkedTaskSyncSummary>>(result.Value);
+        var result = await new SyncLinkedTasks.Handler([_connector], _tasks, targets, _time, registry)
+            .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, target), TestContext.Current.CancellationToken);
+        Assert.IsType<Ok<SyncLinkedTasks.Response>>(result.Value);
     }
 
     private static SourceItem Item(string externalId) =>

@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -48,7 +48,7 @@ public static class SessionsSettingsRegistration
         // ISettingsBadgeSource asks: the shell holds it while the screen is open.
         services.TryAddSingleton<ModelPriceBadgeSource>();
 
-        // Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6): the daily token
+        // Backlog's limits on the orchestrating agents (local ADR 0094 §18–§20): the daily token
         // budget and the per-item cap, the kill switch and the paused repositories. Behind
         // session-requests, the key that lets anything be dispatched for them to hold back.
         services.AddSingleton(new SettingsSection(

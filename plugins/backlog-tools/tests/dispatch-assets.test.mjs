@@ -298,7 +298,7 @@ test("the capacity probe reports CPU and free memory against the thresholds", { 
     assert.equal(busy.fits, busy.cpuPercent < 1);
 });
 
-// The mend step's decisions (local ADR 0038 §6), from mend-logic.mjs.
+// The mend step's decisions (local ADR 0094 §6), from mend-logic.mjs.
 
 const run = (conclusion, status = "COMPLETED") => ({ __typename: "CheckRun", status, conclusion });
 const pr = (number, checks, extra = {}) => ({ number, isDraft: false, isCrossRepository: false, author: { is_bot: true, login: "app/dependabot" }, headRefOid: "a68212eb6a1c", statusCheckRollup: checks, ...extra });

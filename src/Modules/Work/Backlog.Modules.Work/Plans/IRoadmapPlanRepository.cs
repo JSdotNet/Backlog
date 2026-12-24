@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Plans.Domain;
 
 namespace Backlog.Modules.Work.Plans;
 
@@ -22,10 +22,10 @@ public interface IRoadmapPlanRepository
 
     /// <summary>
     /// Writes the whole plan at the stamp the stored plan already carries, so the write
-    /// is not a newer version of the replicated document (local ADR 0018). With nothing
+    /// is not a newer version of the replicated document (local ADR 0088 §4). With nothing
     /// stored, or in a repository that keeps no stamp, it saves as <see cref="SaveAsync"/> does.
     /// </summary>
-    /// <remarks>Decision: local ADR 0060 §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §4</remarks>
     Task SaveKeepingStampAsync(RoadmapPlan plan, CancellationToken cancellationToken = default) =>
         SaveAsync(plan, cancellationToken);
 }

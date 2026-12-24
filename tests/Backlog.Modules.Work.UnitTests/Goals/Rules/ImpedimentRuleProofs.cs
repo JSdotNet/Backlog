@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.Modules.Work.Goals.DomainModels.Rules;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Goals.Domain;
+using Backlog.Modules.Work.Goals.Domain.Rules;
 using JSdotNet.Domain.Testing;
 
 using static Backlog.Modules.Work.UnitTests.Goals.MakeImpediment;
@@ -44,7 +44,7 @@ public sealed class ImpedimentRuleProofs
     {
         var impediment = Raised();
 
-        var moved = impediment.MoveTo(ImpedimentState.BeingHandled, Thu15, "Finance");
+        var moved = impediment.MoveTo(Moves.To(ImpedimentState.BeingHandled, "Finance"), Thu15);
 
         Assert.True(moved is Failure { Error: { Code: "work.impediment.moves-forward" } });
         Assert.Equal(ImpedimentState.New, impediment.State);
@@ -56,7 +56,7 @@ public sealed class ImpedimentRuleProofs
     {
         var impediment = Raised();
 
-        var moved = impediment.MoveTo(ImpedimentState.Resolved, Thu15);
+        var moved = impediment.MoveTo(Moves.To(ImpedimentState.Resolved), Thu15);
 
         Assert.True(moved is Ok);
         Assert.Equal(ImpedimentState.Resolved, impediment.State);
@@ -67,9 +67,9 @@ public sealed class ImpedimentRuleProofs
     public void A_resolved_impediment_is_refused_any_further_move()
     {
         var impediment = Raised();
-        impediment.MoveTo(ImpedimentState.Resolved, Thu15);
+        impediment.MoveTo(Moves.To(ImpedimentState.Resolved), Thu15);
 
-        var moved = impediment.MoveTo(ImpedimentState.Reported, Fri16, "Finance");
+        var moved = impediment.MoveTo(Moves.To(ImpedimentState.Reported, "Finance"), Fri16);
 
         Assert.True(moved is Failure { Error: { Code: "work.impediment.resolved-stays-resolved" } });
         Assert.Equal(ImpedimentState.Resolved, impediment.State);
@@ -80,12 +80,12 @@ public sealed class ImpedimentRuleProofs
     {
         var impediment = Raised(on: Thu15);
 
-        var backwards = impediment.MoveTo(ImpedimentState.Reported, Wed14, "Finance");
+        var backwards = impediment.MoveTo(Moves.To(ImpedimentState.Reported, "Finance"), Wed14);
 
         Assert.True(backwards is Failure { Error: { Code: "work.impediment.every-move-is-recorded" } });
         Assert.Single(impediment.History);
 
-        impediment.MoveTo(ImpedimentState.Reported, Fri16, "Finance");
+        impediment.MoveTo(Moves.To(ImpedimentState.Reported, "Finance"), Fri16);
 
         Assert.Equal(new ImpedimentStateChange(ImpedimentState.Reported, Fri16, "Finance"), impediment.History[^1]);
     }

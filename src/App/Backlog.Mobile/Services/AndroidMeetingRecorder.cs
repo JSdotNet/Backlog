@@ -13,7 +13,7 @@ using OperationCanceledException = System.OperationCanceledException;
 namespace Backlog.Mobile.Services;
 
 /// <summary>
-/// <see cref="IMeetingRecorder"/> over Android's own <see cref="MediaRecorder"/> (local ADR 0048),
+/// <see cref="IMeetingRecorder"/> over Android's own <see cref="MediaRecorder"/> (local ADR 0095 §4),
 /// split into part files by <see cref="AdtsPartWriter"/>, while <see cref="RecordingService"/>
 /// keeps the microphone open with the app in the background. A failure while recording sets
 /// <see cref="Fault"/>; <see cref="StopAsync"/> then hands back every part that reached the disk.

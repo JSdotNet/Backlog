@@ -1,17 +1,19 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.UI;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Repositories.UI.PullRequests;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,9 +25,12 @@ namespace Backlog.Desktop.UI.Shell;
 /// repository each notification is about, and the Inbox's Capture. One set per window, built
 /// from its <see cref="TasksDesktopState"/> and navigator, so jumps land in that window.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §3</remarks>
+/// <remarks>Decision: local ADR 0098 §5</remarks>
 public static class ShellSurfaceWiring
 {
+    /// <summary>The test id of the toast when the session list is switched off.</summary>
+    public const string SessionsOffTestId = "tasks-session-sessions-off";
+
     public static IServiceCollection AddShellSurfaceWiring(this IServiceCollection services, ServiceLifetime windowStateLifetime)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -54,7 +59,7 @@ public static class ShellSurfaceWiring
                     SessionTask = references.SessionTaskFor,
                     // How a pull request a session leads to stands, as its readiness
                     // verdict: read by number through Repositories' contract
-                    // (local ADR 0042) and judged the way the pull requests list judges
+                    // (local ADR 0102) and judged the way the pull requests list judges
                     // it, so one pull request wears one chip on both screens. Null
                     // without the contract or a registered repository. A pull request it
                     // finds merged or closed closes the notifications about it.
@@ -83,6 +88,24 @@ public static class ShellSurfaceWiring
             windowStateLifetime));
 
         services.Add(new ServiceDescriptor(
+            typeof(PullRequestsSurfaceWiring),
+            sp =>
+            {
+                var state = sp.GetRequiredService<TasksDesktopState>();
+                var references = sp.GetRequiredService<ShellTaskReferences>();
+                return new PullRequestsSurfaceWiring
+                {
+                    RepositoryScope = () => state.SelectedRepositoryAliases,
+                    RepositoryAlias = state.RepositoryAliasFor,
+                    RepositoryColour = state.RepositoryColourFor,
+                    PullRequestTask = references.PullRequestTaskFor,
+                    OpenTask = references.OpenTaskAsync,
+                    OpenSession = sessionId => OpenSession(sp, sessionId),
+                };
+            },
+            windowStateLifetime));
+
+        services.Add(new ServiceDescriptor(
             typeof(InsightsSurfaceWiring),
             sp =>
             {
@@ -96,14 +119,14 @@ public static class ShellSurfaceWiring
             windowStateLifetime));
 
         // The Factory tab shows one repository: the window's anchor, the first chip taken,
-        // and none while only the Brain is selected (local ADR 0081 §2).
+        // and none while only the Brain is selected (local ADR 0094 §23).
         services.Add(new ServiceDescriptor(
             typeof(FactorySurfaceWiring),
             sp =>
             {
                 var state = sp.GetRequiredService<TasksDesktopState>();
                 // The four figures are read where Sessions and Repositories meet; the map sees
-                // only the answers (local ADR 0081 §2).
+                // only the answers (local ADR 0094 §23).
                 var reads = new ShellFactoryReads(
                     state.RepositoryAliasFor,
                     state.RegisteredRepository,
@@ -168,7 +191,7 @@ public static class ShellSurfaceWiring
         services.Add(new ServiceDescriptor(
             typeof(ShellInboxCapture),
             sp => new ShellInboxCapture(
-                sp.GetRequiredService<ICaptureRunner>(),
+                sp.GetRequiredService<ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>>(),
                 sp.GetRequiredService<InboxDesktopState>(),
                 sp.GetService<IToastChannel>()),
             windowStateLifetime));
@@ -178,5 +201,23 @@ public static class ShellSurfaceWiring
             windowStateLifetime));
 
         return services;
+    }
+
+    /// <summary>A pull request's session: the session list on that session, in this window. A
+    /// list switched off is said out loud rather than forced open over a setting the reader
+    /// chose.</summary>
+    private static void OpenSession(IServiceProvider services, string sessionId)
+    {
+        if (!services.GetRequiredService<ISurfaceCatalog>().TryGet(SessionsSurfaceRegistration.SurfaceId, out _))
+        {
+            services.GetService<IToastChannel>()?.Publish(ToastMessage.Warning(
+                "The sessions list is switched off, so this session cannot be opened here.",
+                SessionsOffTestId));
+            return;
+        }
+
+        services.GetRequiredService<ISurfaceNavigator>().Show(
+            SessionsSurfaceRegistration.SurfaceId,
+            new Dictionary<string, string>(StringComparer.Ordinal) { [SessionsSurfaceRegistration.SessionKey] = sessionId });
     }
 }

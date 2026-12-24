@@ -4,7 +4,7 @@ namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
 /// A bounded context's <c>classDiagram</c>, read and arranged the way the Domain
-/// view's Model page draws it (local ADR 0047): the aggregate root in its
+/// view's Model page draws it (local ADR 0090 §4): the aggregate root in its
 /// consistency-boundary band with the parts composed into it, what it holds by
 /// identity outside the band, the domain services below — and nothing at all when
 /// the fence is not one the reader understands in full, so the page falls back to
@@ -423,7 +423,7 @@ public sealed class DomainModelArrangementTests
     /// <summary>
     /// The bounded contexts that own no aggregate, and so no model an aggregate root anchors: the Calendar
     /// reads layers its sources own and keeps no data of its own
-    /// (<c>.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md</c>
+    /// (<c>.devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md</c>
     /// §6: its core project holds no aggregate; <c>.devbook/domain/calendar/domain.md</c>:
     /// the Calendar owns no aggregate). Named one by one, so a context is never excused by
     /// accident.

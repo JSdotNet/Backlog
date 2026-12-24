@@ -4,7 +4,7 @@
 type: invariants
 ```
 
-Rules of the types on [`domain.md`](domain.md). The tests are in `Backlog.Modules.Sync.UnitTests` and, for the rules held at the service's endpoints, `Backlog.Modules.Sync.Api.UnitTests`.
+Rules of the types on [`domain.md`](domain.md). The tests are in `Backlog.Modules.Sync.UnitTests` and, for the rules held at the service's endpoints, `Backlog.Sync.Api.UnitTests`.
 
 ## Device
 
@@ -18,7 +18,7 @@ related: [.devbook/domain/sync/domain.md#device]
 ```meta
 type: invariant
 rule: sync.device.secret-compared-in-constant-time
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_credential_that_is_not_the_one_on_file_does_not_match, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_wrong_credential_gets_no_token, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_credential_belonging_to_another_device_gets_no_token, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorCodecTests.A_tampered_signature_is_malformed]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_credential_that_is_not_the_one_on_file_does_not_match, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_wrong_credential_gets_no_token, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_credential_belonging_to_another_device_gets_no_token, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorCodecTests.A_tampered_signature_is_malformed]
 ```
 
 A registration credential is checked against its stored hash, and a cursor against its signature, by a comparison whose time does not depend on how much of the secret was right (`device.credential_invalid`, `sync.cursor_malformed`).
@@ -32,12 +32,12 @@ Enforced at: `Sha256CredentialHasher.SecretComparedInConstantTime` (`sync.device
 ```meta
 type: invariant
 rule: sync.device.has-a-name
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_blank_name_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_device_has_to_be_called_something]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_blank_name_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_device_has_to_be_called_something, unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncCommandRuleProofs.A_device_does_not_enrol_without_a_name, unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncCommandRuleProofs.A_device_does_not_pair_without_a_name]
 ```
 
 A device is registered or paired only under a name that is not blank, trimmed to at most 100 characters (`device.name_required`).
 
-Enforced at: `DeviceName.DeviceHasAName` (`sync.device.has-a-name`), checked in `DeviceName.Validate()`, which refuses with `device.name_required` and trims the name it keeps
+Enforced at: `DeviceName.DeviceHasAName` (`sync.device.has-a-name`), checked in `DeviceName.Validate()`, which refuses with `device.name_required` and trims the name it keeps; the validation step of the handler pipeline asks it before the handler of `RegisterFirstDevice` and `RedeemPairingCode` runs
 
 ### Invariant: A device holds a key or a credential, never both
 
@@ -50,7 +50,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_creden
 Binding a key drops the device's credential hash in the same write, and happens once: a second binding, and the credential, are refused from then on (`device.credential_invalid`).
 A device on a credential is taken on the credential alone, and an assertion beside it is refused rather than ignored.
 
-Enforced at: `IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth` (`sync.device.key-or-credential-never-both`), checked on the credential path and on the answer of `IDeviceRegistry.BindKey()`, refused with `device.credential_invalid`
+Enforced at: `IssueDeviceToken.Handler.KeyOrCredentialNeverBoth` (`sync.device.key-or-credential-never-both`), checked on the credential path and on the answer of `IDeviceRegistry.BindKey()`, refused with `device.credential_invalid`
 
 ### Invariant: A device key is a P-256 public key
 
@@ -89,7 +89,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.The_same
 A verified assertion's id is spent before a token is minted, and kept until the assertion could no longer be taken, so the same assertion is refused however soon it comes back.
 Only an assertion that passed every other check spends its id, so a forgery cannot burn an id a real one will use. A replay store that cannot answer mints no token.
 
-Enforced at: `IssueDeviceTokenCommandHandler.AssertionTakenOnce` (`sync.device.assertion-taken-once`), checked on the answer of `IAssertionReplayCache.TryAdd()`, the `assertionReplays` container in a deployment
+Enforced at: `IssueDeviceToken.Handler.AssertionTakenOnce` (`sync.device.assertion-taken-once`), checked on the answer of `IAssertionReplayCache.TryAdd()`, the `assertionReplays` container in a deployment
 
 ## Pairing Code
 
@@ -109,7 +109,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_second
 A redemption adds a device only after it has burned the code, so a code pairs one device and every later redemption is refused (`pairing.code_used`).
 Two devices racing on one code both pass the checks before the burn, and only the one that wins it may have a device.
 
-Enforced at: `RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded` (`sync.pairing-code.burned-before-device-added`), checked on the stored code and on the answer of `IPairingCodeStore.TryBurn()`, refused with `pairing.code_used`
+Enforced at: `RedeemPairingCode.Handler.CodeBurnedBeforeDeviceAdded` (`sync.pairing-code.burned-before-device-added`), checked on the stored code and on the answer of `IPairingCodeStore.TryBurn()`, refused with `pairing.code_used`
 
 ## Connector Client
 
@@ -129,7 +129,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_code_i
 A new secret and a revoke each move the client's generation on, and a code, refresh token or access token whose generation is not the current one is refused (`invalid_grant`, or an invalid token on `/mcp`).
 Every grant carries its generation, so the revoke needs no query over what it kills.
 
-Enforced at: `ConnectorClient.GenerationOutlivesNothingEarlier` (`sync.connector-client.generation-outlives-nothing-earlier`), checked in `ExchangeAuthorizationCodeCommandHandler`, `RefreshConnectorTokenCommandHandler` and `RemoteMcpAuthentication`
+Enforced at: `ConnectorClient.GenerationOutlivesNothingEarlier` (`sync.connector-client.generation-outlives-nothing-earlier`), checked in `ExchangeAuthorizationCode.Handler`, `RefreshConnectorToken.Handler` and `RemoteMcpAuthentication`
 
 ## Connector Authorization
 
@@ -149,7 +149,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_code_t
 A code is traded only with the verifier behind its S256 challenge and the redirect it was issued for, and only once (`invalid_grant`).
 A second use revokes the refresh-token family its first use started, so a stolen code that loses the race still ends the session it raced.
 
-Enforced at: `ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce` (`sync.connector-authorization.code-works-once`), checked on the answer of the burn, beside the verifier and redirect match in `ExchangeAuthorizationCodeCommandHandler`
+Enforced at: `ExchangeAuthorizationCode.Handler.CodeWorksOnce` (`sync.connector-authorization.code-works-once`), checked on the answer of the burn, beside the verifier and redirect match in `ExchangeAuthorizationCode.Handler`
 
 ## Connector Refresh Token
 
@@ -169,7 +169,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_rotate
 A refresh token that was rotated or revoked is a replay when presented, and revokes every token of its family, the replacement included (`invalid_grant`).
 Of two calls racing on one token, only the one that wins the rotation mints anything.
 
-Enforced at: `ConnectorRefreshToken.SpentTokenRevokesFamily` (`sync.connector-refresh-token.spent-token-revokes-family`), checked in `RefreshConnectorTokenCommandHandler` on `ConnectorRefreshToken.IsSpent` and on the answer of the rotation
+Enforced at: `ConnectorRefreshToken.SpentTokenRevokesFamily` (`sync.connector-refresh-token.spent-token-revokes-family`), checked in `RefreshConnectorToken.Handler` on `ConnectorRefreshToken.IsSpent` and on the answer of the rotation
 
 ## Change Precedence
 
@@ -222,7 +222,7 @@ Enforced at: structure — `KnowledgeEventChangePrecedence.Supersedes()`, a comp
 ```meta
 type: invariant
 rule: sync.change-precedence.push-over-the-cap-refused-whole
-tests: [unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_push_over_the_cap_is_a_validation_problem_and_stores_nothing, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.TaskSyncEndpointTests.A_push_of_more_tasks_than_the_cap_is_refused, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SessionSyncEndpointTests.A_push_of_more_records_than_the_cap_is_refused, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.AnnotationSyncEndpointTests.A_push_of_more_annotations_than_the_cap_is_refused_whole, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_push_of_more_changes_than_the_cap_is_refused_whole]
+tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_push_over_the_cap_is_a_validation_problem_and_stores_nothing, unit:dotnet:Backlog.Sync.Api.UnitTests.TaskSyncEndpointTests.A_push_of_more_tasks_than_the_cap_is_refused, unit:dotnet:Backlog.Sync.Api.UnitTests.SessionSyncEndpointTests.A_push_of_more_records_than_the_cap_is_refused, unit:dotnet:Backlog.Sync.Api.UnitTests.AnnotationSyncEndpointTests.A_push_of_more_annotations_than_the_cap_is_refused_whole, unit:dotnet:Backlog.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_push_of_more_changes_than_the_cap_is_refused_whole]
 ```
 
 A push carrying more documents than its feed's cap stores none of them (`sync.push_batch_too_large`, `sync.session_batch_too_large`, `sync.annotation_batch_too_large`, `sync.devbook_subject_batch_too_large`).
@@ -235,7 +235,7 @@ Enforced at: `SyncRequestLimits.PushOverTheCapRefusedWhole` (`sync.change-preced
 ```meta
 type: invariant
 rule: sync.change-precedence.devbook-subject-unstorable-refuses-push
-tests: [unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_decision_on_a_debt_refuses_the_whole_push, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_state_outside_its_kinds_row_is_refused_with_the_whole_batch, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_refusal_names_the_field_and_never_echoes_the_value]
+tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_decision_on_a_debt_refuses_the_whole_push, unit:dotnet:Backlog.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_state_outside_its_kinds_row_is_refused_with_the_whole_batch, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_refusal_names_the_field_and_never_echoes_the_value]
 ```
 
 A push stores nothing when one subject state has no repository alias, a kind or state `devbook.decision@1` lacks, a decision on anything but a proposal, or a field past its bound (`sync.devbook_subject_invalid`).
@@ -255,7 +255,7 @@ related: [.devbook/domain/sync/domain.md#shared-value-objects]
 ```meta
 type: invariant
 rule: sync.cursor.carries-its-owner
-tests: [unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_cursor_minted_for_another_owner_is_not_yours, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorCodecTests.A_cursor_minted_for_another_owner_is_refused_by_its_own_code, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorCodecTests.A_payload_rewritten_to_another_owner_is_malformed, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorOwnerEndpointTests.A_cursor_minted_for_another_owner_is_refused]
+tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_cursor_minted_for_another_owner_is_not_yours, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorCodecTests.A_cursor_minted_for_another_owner_is_refused_by_its_own_code, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorCodecTests.A_payload_rewritten_to_another_owner_is_malformed, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorOwnerEndpointTests.A_cursor_minted_for_another_owner_is_refused]
 ```
 
 A replica cursor names the owner it was minted for, and a cursor naming another owner than the caller's is refused (`sync.cursor_not_yours`).

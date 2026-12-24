@@ -1,10 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Backlog.UI.Components.Badges;
 using Backlog.UI.Components.Feedback;
 using Backlog.UI.Components.Selects;
@@ -14,7 +15,7 @@ namespace Backlog.Modules.Inbox.UI;
 /// <summary>
 /// Drives the Inbox pane: the module's snapshot, the open slice, the chosen row, the kind filter, folded groups and
 /// the row being renamed. One object per window, with a <see cref="Changed"/> event, as <c>TasksDesktopState</c> is,
-/// since moving slots re-mounts the pane. Every decision goes through <see cref="IInboxItems"/> and comes back as a
+/// since moving slots re-mounts the pane. Every decision goes through the module's handlers (<see cref="InboxDesktopHandlers"/>) and comes back as a
 /// reload; the derivations a render needs are computed here so they can be asserted without a DOM.
 /// <see cref="Routed"/> tells the shell to refresh the Tasks pane; the Inbox never learns what a backlog row is.
 /// </summary>
@@ -38,19 +39,24 @@ public sealed class InboxDesktopState : IDisposable
     private const string NewListName = "New list";
     private const string NewGroupName = "New group";
 
-    private readonly IInboxItems _inbox;
+    private readonly InboxDesktopHandlers _handlers;
     private readonly GitHubSettingsStore _gitHubSettings;
 
-    /// <summary>Show archived, per device (local ADR 0029, §3); null in a host that
+    /// <summary>Show archived, per device (local ADR 0102 §2); null in a host that
     /// composes none, which offers the active repositories only.</summary>
     private readonly IShowArchivedRepositories? _showArchived;
     private readonly IBacklogTagSource _backlogTags;
     private readonly IToastChannel? _toasts;
     private readonly TimeProvider _clock;
 
-    /// <summary>Where a write outside the pane is announced, or null in a host
+    /// <summary>Where an item write is announced once it commits, or null in a host
     /// that composes none. See <see cref="OnWrittenElsewhere"/>.</summary>
-    private readonly IInboxChangeSignal? _writesElsewhere;
+    private readonly IInboxChangeNotice? _writesElsewhere;
+
+    /// <summary>True on the flow of a command this pane sent, so the notice its own
+    /// write raises is not passed on as one made elsewhere: the pane reloads after
+    /// its own decisions anyway. See <see cref="Send"/>.</summary>
+    private readonly AsyncLocal<bool> _writingHere = new();
     private volatile bool _disposed;
 
     private readonly HashSet<string> _kindFilter = new(StringComparer.OrdinalIgnoreCase);
@@ -66,15 +72,16 @@ public sealed class InboxDesktopState : IDisposable
     private int _reloadVersion;
 
     public InboxDesktopState(
-        IInboxItems inbox,
+        InboxDesktopHandlers handlers,
         GitHubSettingsStore gitHubSettings,
         IToastChannel? toasts = null,
         TimeProvider? clock = null,
         IBacklogTagSource? backlogTags = null,
         IShowArchivedRepositories? showArchived = null,
-        IInboxChangeSignal? writesElsewhere = null)
+        IInboxChangeNotice? writesElsewhere = null)
     {
-        _inbox = inbox;
+        ArgumentNullException.ThrowIfNull(handlers);
+        _handlers = handlers;
         _writesElsewhere = writesElsewhere;
         if (_writesElsewhere is not null) _writesElsewhere.Changed += OnWrittenElsewhere;
         _gitHubSettings = gitHubSettings;
@@ -97,7 +104,7 @@ public sealed class InboxDesktopState : IDisposable
     /// backlog" across a selection or "Move list to backlog" — rather than once
     /// per item, so the shell refreshes the Tasks pane once for the lot. Not
     /// raised when nothing was routed.</summary>
-    public event Action<InboxBatchRoutedDto>? BatchRouted;
+    public event Action<RouteBatchToBacklog.Response>? BatchRouted;
 
     /// <summary>Raised after an undo deleted the entries a route made, so the
     /// shell refreshes the Tasks pane and they leave it. Not raised for an undone
@@ -282,7 +289,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         try
         {
-            return await _inbox.BrainUnfiledNotesAsync();
+            return await (_handlers.BrainTarget is { } brain ? brain.UnfiledNotesAsync() : Task.FromResult<InboxBrainUnfiledDto?>(null));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
         {
@@ -388,7 +395,7 @@ public sealed class InboxDesktopState : IDisposable
     /// and the alias is what a reader recognises. Read on every access rather
     /// than cached, so a repository added in Settings is offered at once. An
     /// archived repository is offered only while show archived is on, and then
-    /// says so (local ADR 0029, §3).</summary>
+    /// says so (local ADR 0102 §2).</summary>
     public IReadOnlyList<SelectorOption> RepositoryOptions =>
         [.. OfferedRepositories().Select(repository =>
             new SelectorOption(repository.FullName, ArchivedRepositoryLabel.Of(repository.Alias, repository.Archived)))];
@@ -410,10 +417,22 @@ public sealed class InboxDesktopState : IDisposable
     /// belongs on the shell's dispatcher — as with the Tasks pane's <c>WrittenElsewhere</c>.</summary>
     private void OnWrittenElsewhere()
     {
-        if (_disposed || !Loaded) return;
+        if (_disposed || !Loaded || _writingHere.Value) return;
 
         WrittenElsewhere?.Invoke();
     }
+
+    /// <summary>Sends <paramref name="command"/> to the module, marked as this pane's own
+    /// write for <see cref="OnWrittenElsewhere"/>.</summary>
+    private async Task<TResult> Send<TCommand, TResult>(ICommandHandler<TCommand, TResult> handler, TCommand command)
+    {
+        _writingHere.Value = true;
+        return await handler.Handle(command);
+    }
+
+    /// <summary>Each item's new tags, one <see cref="SetTags"/> per item.</summary>
+    private Task<InboxBatchResultDto> SetTagsEachAsync(IReadOnlyDictionary<Guid, IReadOnlyList<string>> tagsByItem) =>
+        InboxBatchResultDto.EachAsync([.. tagsByItem.Keys], id => Send(_handlers.SetTags, new SetTags.Command(id, tagsByItem[id])));
 
     /// <summary>The configured repositories a picker offers: the active ones, and the
     /// archived ones too while show archived is on. An archived repository stays
@@ -476,7 +495,7 @@ public sealed class InboxDesktopState : IDisposable
     public async Task InitializeAsync()
     {
         await FollowRepositoryRenamesAsync();
-        await _inbox.EnsureDefaultOrganizerAsync();
+        await _handlers.EnsureDefaultOrganizer.Handle(new EnsureDefaultOrganizer.Command());
         await ResurfaceDueItemsAsync();
         await ReloadAsync();
         await RefreshBrainDestinationsAsync();
@@ -520,8 +539,9 @@ public sealed class InboxDesktopState : IDisposable
     /// the inbox with an old capture date would otherwise read as a glitch.</summary>
     private async Task ResurfaceDueItemsAsync()
     {
-        var resurfaced = await _inbox.ResurfaceDueAsync();
-        if (Report(resurfaced, out var count) || count == 0) return;
+        var resurfaced = await Send(_handlers.ResurfaceDueItems, new ResurfaceDueItems.Command());
+        if (Report(resurfaced, out var answer) || answer.Resurfaced == 0) return;
+        var count = answer.Resurfaced;
 
         _toasts?.Publish(ToastMessage.Info(
             $"{Counted(count, "deferred item is", "deferred items are")} back in the inbox.",
@@ -539,7 +559,7 @@ public sealed class InboxDesktopState : IDisposable
         {
             try
             {
-                _ = await _inbox.RenameRepositoryAsync(rename.OldId, rename.NewId);
+                _ = await Send(_handlers.RenameRepository, new RenameRepository.Command(rename.OldId, rename.NewId));
             }
             catch (Exception)
             {
@@ -559,7 +579,7 @@ public sealed class InboxDesktopState : IDisposable
         // Brain, or filed away in the Brain, moves the count on the next reload.
         // Started first, as it is a folder walk the other reads need not wait on.
         var brainCount = BrainUnfiledOrNoneAsync();
-        var snapshot = await _inbox.GetSnapshotAsync();
+        var snapshot = await _handlers.GetInbox.Handle(new GetInbox.Query());
         // The backlog's tags travel with the snapshot, and are dropped with it
         // when a later reload has overtaken this one.
         var backlogTags = await _backlogTags.TagsInUseAsync();
@@ -715,7 +735,7 @@ public sealed class InboxDesktopState : IDisposable
 
         if (string.IsNullOrWhiteSpace(capture.Title)) return false;
 
-        var captured = await _inbox.CaptureAsync(capture.Title.Trim(), capture.Notes);
+        var captured = await Send(_handlers.CaptureItem, new CaptureItem.Command(capture.Title.Trim(), capture.Notes));
         if (Report(captured, out var capturedItem, AddErrorTestId)) return false;
 
         // A capture lands in the unfiled inbox. Opening it there rather than in
@@ -734,7 +754,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         if (SelectedItem is not { } item) return;
 
-        if (Report(await _inbox.SetTagsAsync(item.Id, tags))) return;
+        if (Report(await Send(_handlers.SetTags, new SetTags.Command(item.Id, tags)))) return;
 
         await ReloadAsync();
     }
@@ -743,7 +763,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         if (SelectedItem is not { } item) return;
 
-        if (Report(await _inbox.AssignRepositoriesAsync(item.Id, repoIds))) return;
+        if (Report(await Send(_handlers.AssignRepositories, new AssignRepositories.Command(item.Id, repoIds)))) return;
 
         await ReloadAsync();
     }
@@ -753,12 +773,12 @@ public sealed class InboxDesktopState : IDisposable
     /// triage mode, where every decision moves on to the next item.</summary>
     public Task MoveToListAsync(Guid? listId) =>
         DecideAsync(
-            item => _inbox.MoveToListAsync(item.Id, listId),
+            item => Send(_handlers.MoveToList, new MoveToList.Command(item.Id, listId)),
             item => item.ListId == listId ? null : new InboxMoveUndoStep("Move to list", item.Id, item.ListId));
 
     public Task ArchiveAsync() =>
         DecideAsync(
-            item => _inbox.ArchiveAsync(item.Id),
+            item => Send(_handlers.ArchiveItem, new ArchiveItem.Command(item.Id)),
             item => new InboxRestoreUndoStep(InboxDecisionKind.Archive, "Archive", item.Id, DeferralOf(item)));
 
     /// <summary>Changes the selected note's title and body, the edit that reaches
@@ -769,7 +789,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         if (SelectedItem is not { } item) return false;
 
-        if (Report(await _inbox.EditNoteAsync(item.Id, title, bodyMd))) return false;
+        if (Report(await Send(_handlers.EditNote, new EditNote.Command(item.Id, title, bodyMd)))) return false;
 
         await ReloadAsync();
         return true;
@@ -781,7 +801,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         if (SelectedItem is not { } item) return;
 
-        if (Report(await _inbox.DeleteAsync(item.Id))) return;
+        if (Report(await Send(_handlers.DeleteItem, new DeleteItem.Command(item.Id)))) return;
 
         await ReloadAsync();
     }
@@ -838,7 +858,7 @@ public sealed class InboxDesktopState : IDisposable
             return;
         }
 
-        var answer = await _inbox.SuggestAsync(item.Id);
+        var answer = await _handlers.Suggest.Handle(new Suggest.Query(item.Id));
 
         // Another item was chosen, or a reload landed, while this was asked.
         if (!ReferenceEquals(item, _suggestionsFor)) return;
@@ -912,7 +932,7 @@ public sealed class InboxDesktopState : IDisposable
 
         if (SelectedItem is not { } item) return;
 
-        if (Report(await _inbox.DismissSuggestionAsync(item.Id, suggestion.Key))) return;
+        if (Report(await Send(_handlers.DismissSuggestion, new DismissSuggestion.Command(item.Id, suggestion.Key)))) return;
 
         // Gone from the row at once rather than after the reload's round trip,
         // so a second press of the same digit cannot reach a chip already refused.
@@ -962,7 +982,7 @@ public sealed class InboxDesktopState : IDisposable
                 IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>> answers;
                 try
                 {
-                    var answer = await _inbox.SuggestManyAsync(stale);
+                    var answer = await _handlers.SuggestMany.Handle(new SuggestMany.Query(stale));
                     answers = answer is Ok<IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>>>(var suggested)
                         ? suggested
                         : new Dictionary<Guid, IReadOnlyList<InboxSuggestionDto>>();
@@ -1041,7 +1061,7 @@ public sealed class InboxDesktopState : IDisposable
             return;
         }
 
-        var answer = await _inbox.RelatedAsync(item.Id);
+        var answer = await _handlers.Related.Handle(new Related.Query(item.Id));
 
         // Another item was chosen, or a reload landed, while this was asked.
         if (!ReferenceEquals(item, _relationsFor)) return;
@@ -1115,7 +1135,7 @@ public sealed class InboxDesktopState : IDisposable
     /// so triage moves on from it.</summary>
     public Task ArchiveAsDuplicateAsync(Guid duplicateOf) =>
         DecideAsync(
-            item => _inbox.ArchiveAsDuplicateAsync(item.Id, duplicateOf),
+            item => Send(_handlers.ArchiveItem, new ArchiveItem.Command(item.Id, duplicateOf)),
             item => new InboxRestoreUndoStep(InboxDecisionKind.Archive, ArchiveAsDuplicateLabel, item.Id, DeferralOf(item)));
 
     /// <summary>"Link to task…": records that the selected item is already the
@@ -1123,7 +1143,7 @@ public sealed class InboxDesktopState : IDisposable
     /// new task is made.</summary>
     public Task LinkToTaskAsync(Guid taskId) =>
         DecideAsync(
-            item => _inbox.LinkToTaskAsync(item.Id, taskId),
+            item => Send(_handlers.LinkToTask, new LinkToTask.Command(item.Id, taskId)),
             item => new InboxRouteUndoStep(InboxDecisionKind.LinkToTask, "Link to task", item.Id, DeleteTasks: false, DeferralOf(item)));
 
     private static bool Matches(string title, string? query) =>
@@ -1165,7 +1185,7 @@ public sealed class InboxDesktopState : IDisposable
         {
             if (_thumbnails.ContainsKey(attachment.Id)) continue;
 
-            var read = await _inbox.ReadAttachmentAsync(item.Id, attachment.Id);
+            var read = await _handlers.ReadAttachment.Handle(new ReadAttachment.Query(item.Id, attachment.Id));
             if (read is not Ok<byte[]>(var bytes)) continue;
 
             _thumbnails[attachment.Id] = $"data:{attachment.ContentType};base64,{Convert.ToBase64String(bytes)}";
@@ -1188,7 +1208,7 @@ public sealed class InboxDesktopState : IDisposable
     /// harness's circuit as one string.</summary>
     public async Task<Stream?> OpenAttachmentStreamAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken)
     {
-        var read = await _inbox.ReadAttachmentAsync(itemId, attachmentId, cancellationToken);
+        var read = await _handlers.ReadAttachment.Handle(new ReadAttachment.Query(itemId, attachmentId), cancellationToken);
 
         return read switch
         {
@@ -1204,13 +1224,13 @@ public sealed class InboxDesktopState : IDisposable
     {
         if (SelectedItem is not { } item) return;
 
-        Report(await _inbox.OpenAttachmentAsync(item.Id, attachmentId));
+        Report(await Send(_handlers.OpenAttachment, new OpenAttachment.Command(item.Id, attachmentId)));
     }
 
     /// <summary>Fetches one of the selected item's files again, then reloads so
     /// the row shows the file or the new reason it failed.</summary>
     public Task RetryAttachmentAsync(Guid attachmentId) =>
-        RetryAsync(attachmentId, (itemId, fileId) => _inbox.RetryAttachmentAsync(itemId, fileId));
+        RetryAsync(attachmentId, (itemId, fileId) => Send(_handlers.RetryAttachment, new RetryAttachment.Command(itemId, fileId)));
 
     /// <summary>One Retry on a file row at a time: the row shows it busy, the answer is
     /// reported, and the reload shows what came of it.</summary>
@@ -1239,7 +1259,7 @@ public sealed class InboxDesktopState : IDisposable
     /// detail still owes the reader the line that says until when.</summary>
     public Task DeferAsync(DateOnly? until) =>
         DecideAsync(
-            item => _inbox.DeferAsync(item.Id, until),
+            item => Send(_handlers.DeferItem, new DeferItem.Command(item.Id, until)),
             item => item.Status == InboxStatus.Deferred && item.DeferredUntil == until
                 ? null
                 : new InboxDeferUndoStep("Defer", item.Id, item.Status == InboxStatus.Deferred, item.DeferredUntil));
@@ -1253,7 +1273,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         if (SelectedItem is not { } item) return;
 
-        if (Report(await _inbox.ResurfaceAsync(item.Id))) return;
+        if (Report(await Send(_handlers.ResurfaceItem, new ResurfaceItem.Command(item.Id)))) return;
 
         await ReloadAsync();
     }
@@ -1310,7 +1330,7 @@ public sealed class InboxDesktopState : IDisposable
         try
         {
             var schedule = ScheduleOf(item.Id);
-            var routed = await _inbox.RouteToBacklogAsync(item.Id, schedule: schedule.IsEmpty ? null : schedule);
+            var routed = await Send(_handlers.RouteToBacklog, new RouteToBacklog.Command(item.Id, Schedule: schedule.IsEmpty ? null : schedule));
             if (Report(routed, out var routedItem)) return;
 
             _routeSchedules.Remove(item.Id);
@@ -1347,7 +1367,7 @@ public sealed class InboxDesktopState : IDisposable
     public Task RouteToBrainAsync(string? folder) => RouteToBrainAsync(folder, ToBrainLabel);
 
     /// <summary>
-    /// Someday (<c>s</c>, local ADR 0054): To Brain with the Brain's
+    /// Someday (<c>s</c>, local ADR 0100): To Brain with the Brain's
     /// <c>someday</c> area chosen, in one press — no picker. Everything else is
     /// To Brain's: routed once, the toast names the area and the note, the undo
     /// returns the item and leaves the note. A Brain whose areas have no
@@ -1370,7 +1390,7 @@ public sealed class InboxDesktopState : IDisposable
 
         try
         {
-            var routed = await _inbox.RouteToBrainAsync(item.Id, string.IsNullOrWhiteSpace(folder) ? null : folder);
+            var routed = await Send(_handlers.RouteToBrain, new RouteToBrain.Command(item.Id, string.IsNullOrWhiteSpace(folder) ? null : folder));
             if (Report(routed, out var brainRouted, BrainErrorTestId)) return;
 
             _undo.Record(new InboxRouteUndoStep(InboxDecisionKind.ToBrain, label, item.Id, DeleteTasks: false, DeferralOf(item)));
@@ -1387,7 +1407,7 @@ public sealed class InboxDesktopState : IDisposable
     }
 
     /// <summary>
-    /// Done now (<c>n</c>, local ADR 0054 — the two-minute rule): routes the
+    /// Done now (<c>n</c>, local ADR 0100 — the two-minute rule): routes the
     /// selected item to one task created already ticked, Done and
     /// <c>completed:</c> today, carrying the item's id as its provenance, and
     /// moves on as Move to backlog does. A due date or My Day chosen beside Move
@@ -1405,7 +1425,7 @@ public sealed class InboxDesktopState : IDisposable
 
         try
         {
-            var routed = await _inbox.RouteDoneNowAsync(item.Id);
+            var routed = await Send(_handlers.RouteToBacklog, new RouteToBacklog.Command(item.Id, DoneNow: true));
             if (Report(routed, out var routedItem)) return;
 
             _routeSchedules.Remove(item.Id);
@@ -1425,7 +1445,7 @@ public sealed class InboxDesktopState : IDisposable
     }
 
     /// <summary>
-    /// Waiting for (<c>w</c>, local ADR 0054 §4): routes the selected item as Move to backlog does, every task waiting on
+    /// Waiting for (<c>w</c>, local ADR 0100 §4): routes the selected item as Move to backlog does, every task waiting on
     /// <paramref name="who"/>, free text, with the optional <paramref name="followUpOn"/> day to chase them; moves on and
     /// undoes as Move to backlog does. A blank who, or one holding a backtick, is not sent. In triage the ticked
     /// repositories are written first, and the undo puts back the ones the item had.
@@ -1452,7 +1472,7 @@ public sealed class InboxDesktopState : IDisposable
         try
         {
             var schedule = ScheduleOf(item.Id);
-            var routed = await _inbox.RouteWaitingForAsync(item.Id, waitingFor, schedule.IsEmpty ? null : schedule);
+            var routed = await Send(_handlers.RouteToBacklog, new RouteToBacklog.Command(item.Id, Schedule: schedule.IsEmpty ? null : schedule, WaitingFor: waitingFor));
             if (Report(routed, out var routedItem)) return false;
 
             _routeSchedules.Remove(item.Id);
@@ -1520,7 +1540,7 @@ public sealed class InboxDesktopState : IDisposable
 
     /// <summary>What the toast after a route To Brain says: the item, the area it
     /// went into, and the note it became.</summary>
-    internal static string BrainRoutedMessage(string title, InboxBrainRoutedDto routed) =>
+    internal static string BrainRoutedMessage(string title, RouteToBrain.Response routed) =>
         $"Kept \"{title}\" in your Brain's {routed.Area} area as {routed.NotePath}.";
 
     /// <summary>
@@ -1533,7 +1553,7 @@ public sealed class InboxDesktopState : IDisposable
     /// </summary>
     public async Task<IReadOnlyList<InboxBrainDestinationDto>> LoadBrainDestinationsAsync()
     {
-        var listed = await _inbox.ListBrainDestinationsAsync();
+        var listed = await (_handlers.BrainTarget?.ListDestinationsAsync() ?? Task.FromResult<IReadOnlyList<InboxBrainDestinationDto>>([]));
         _brainDestinations = listed;
         if (listed.Count == 0) return [DefaultBrainDestination];
 
@@ -1572,7 +1592,7 @@ public sealed class InboxDesktopState : IDisposable
 
     /// <summary>Why To Brain cannot be taken now, or null while it can. Asked on
     /// render, so a Brain folder set a moment ago enables the button at once.</summary>
-    public string? ToBrainUnavailableReason => _inbox.BrainUnavailableReason;
+    public string? ToBrainUnavailableReason => (_handlers.BrainTarget is { } brain ? brain.UnavailableReason : InboxErrors.NoBrainHere);
 
     /// <summary>The test id of the toast raised when To Brain is refused.</summary>
     internal const string BrainErrorTestId = "inbox-brain-error";
@@ -1595,7 +1615,7 @@ public sealed class InboxDesktopState : IDisposable
 
         try
         {
-            var routed = await _inbox.RouteToEventAsync(item.Id);
+            var routed = await Send(_handlers.RouteToEvent, new RouteToEvent.Command(item.Id));
             if (Report(routed, out _, EventErrorTestId)) return;
 
             _undo.Record(new InboxRouteUndoStep(InboxDecisionKind.ToEvent, ToEventLabel, item.Id, DeleteTasks: false, DeferralOf(item)));
@@ -1619,7 +1639,7 @@ public sealed class InboxDesktopState : IDisposable
 
     /// <summary>Whether To Event is offered: while the Events area is on. Asked on
     /// render, so switching the flag shows or withdraws the route at once.</summary>
-    public bool ToEventOffered => _inbox.ToEventOffered;
+    public bool ToEventOffered => _handlers.EventTarget is { IsOffered: true };
 
     /// <summary>The test id of the toast raised when To Event is refused.</summary>
     internal const string EventErrorTestId = "inbox-event-error";
@@ -1832,7 +1852,7 @@ public sealed class InboxDesktopState : IDisposable
 
     private async Task<bool> TryAssignRepositoriesAsync(Guid itemId, IReadOnlyList<string> repoIds)
     {
-        if (Report(await _inbox.AssignRepositoriesAsync(itemId, repoIds))) return false;
+        if (Report(await Send(_handlers.AssignRepositories, new AssignRepositories.Command(itemId, repoIds)))) return false;
 
         await ReloadAsync();
         return true;
@@ -2261,7 +2281,7 @@ public sealed class InboxDesktopState : IDisposable
         {
             try
             {
-                Report(await _inbox.AssignRepositoriesAsync(id, previous));
+                Report(await Send(_handlers.AssignRepositories, new AssignRepositories.Command(id, previous)));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -2282,7 +2302,7 @@ public sealed class InboxDesktopState : IDisposable
             // decision that has already been taken back.
             try
             {
-                Report(await _inbox.DeferAsync(id, deferred.Until));
+                Report(await Send(_handlers.DeferItem, new DeferItem.Command(id, deferred.Until)));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -2301,12 +2321,12 @@ public sealed class InboxDesktopState : IDisposable
 
     private Task<Result> ModuleInverseAsync(InboxUndoStep step) => step switch
     {
-        InboxRestoreUndoStep restore => _inbox.RestoreAsync(restore.ItemId),
-        InboxDeferUndoStep { WasDeferred: true } defer => _inbox.DeferAsync(defer.ItemId, defer.PreviousUntil),
-        InboxDeferUndoStep defer => _inbox.ResurfaceAsync(defer.ItemId),
-        InboxMoveUndoStep move => _inbox.MoveToListAsync(move.ItemId, move.PreviousListId),
-        InboxRouteUndoStep { MadeDone: true } doneNow => _inbox.ReturnDoneNowToInboxAsync(doneNow.ItemId),
-        InboxRouteUndoStep route => _inbox.ReturnToInboxAsync(route.ItemId, route.DeleteTasks),
+        InboxRestoreUndoStep restore => Send(_handlers.RestoreItem, new RestoreItem.Command(restore.ItemId)),
+        InboxDeferUndoStep { WasDeferred: true } defer => Send(_handlers.DeferItem, new DeferItem.Command(defer.ItemId, defer.PreviousUntil)),
+        InboxDeferUndoStep defer => Send(_handlers.ResurfaceItem, new ResurfaceItem.Command(defer.ItemId)),
+        InboxMoveUndoStep move => Send(_handlers.MoveToList, new MoveToList.Command(move.ItemId, move.PreviousListId)),
+        InboxRouteUndoStep { MadeDone: true } doneNow => Send(_handlers.ReturnToInbox, new ReturnToInbox.Command(doneNow.ItemId, DeleteTasks: true, MadeDone: true)),
+        InboxRouteUndoStep route => Send(_handlers.ReturnToInbox, new ReturnToInbox.Command(route.ItemId, route.DeleteTasks)),
         _ => throw new InvalidOperationException($"No way back for {step.GetType().Name}."),
     };
 
@@ -2457,7 +2477,7 @@ public sealed class InboxDesktopState : IDisposable
             "archived",
             refuse: _ => null,
             alreadyThere: item => item.Status == InboxStatus.Archived,
-            apply: items => _inbox.ArchiveAsync(Ids(items)),
+            apply: items => InboxBatchResultDto.EachAsync(Ids(items), id => Send(_handlers.ArchiveItem, new ArchiveItem.Command(id))),
             undo: item => new InboxRestoreUndoStep(InboxDecisionKind.Archive, "Archive", item.Id, DeferralOf(item)));
 
     /// <summary>Deletes every picked item for good — the bar asks first. Nothing
@@ -2467,7 +2487,7 @@ public sealed class InboxDesktopState : IDisposable
             "deleted",
             refuse: _ => null,
             alreadyThere: _ => false,
-            apply: items => _inbox.DeleteAsync(Ids(items)));
+            apply: items => InboxBatchResultDto.EachAsync(Ids(items), id => Send(_handlers.DeleteItem, new DeleteItem.Command(id))));
 
     /// <summary>Files every picked item in one list, or back in the unfiled
     /// inbox with null. They leave the slice, and the selection with it.</summary>
@@ -2479,7 +2499,7 @@ public sealed class InboxDesktopState : IDisposable
             $"moved to {name}",
             refuse: _ => null,
             alreadyThere: item => item.ListId == listId,
-            apply: items => _inbox.MoveToListAsync(Ids(items), listId),
+            apply: items => InboxBatchResultDto.EachAsync(Ids(items), id => Send(_handlers.MoveToList, new MoveToList.Command(id, listId))),
             undo: item => new InboxMoveUndoStep("Move to list", item.Id, item.ListId));
     }
 
@@ -2506,7 +2526,7 @@ public sealed class InboxDesktopState : IDisposable
             $"tagged {string.Join(", ", added)}",
             refuse: RefuseDecided,
             alreadyThere: item => added.All(tag => HasTag(item, tag)),
-            apply: items => _inbox.SetTagsAsync(items.ToDictionary(
+            apply: items => SetTagsEachAsync(items.ToDictionary(
                 item => item.Id,
                 item => (IReadOnlyList<string>)[.. TagNames(item).Concat(added).Distinct(StringComparer.OrdinalIgnoreCase)])));
     }
@@ -2523,7 +2543,7 @@ public sealed class InboxDesktopState : IDisposable
             $"no longer tagged {removed}",
             refuse: RefuseDecided,
             alreadyThere: item => !HasTag(item, removed),
-            apply: items => _inbox.SetTagsAsync(items.ToDictionary(
+            apply: items => SetTagsEachAsync(items.ToDictionary(
                 item => item.Id,
                 item => (IReadOnlyList<string>)[.. TagNames(item).Where(name => !string.Equals(name, removed, StringComparison.OrdinalIgnoreCase))])));
     }
@@ -2548,7 +2568,7 @@ public sealed class InboxDesktopState : IDisposable
             refuse: RefuseDecided,
             alreadyThere: item => item.RepoIds.Count == chosen.Count
                 && chosen.All(id => item.RepoIds.Contains(id, StringComparer.OrdinalIgnoreCase)),
-            apply: items => _inbox.AssignRepositoriesAsync(Ids(items), chosen));
+            apply: items => InboxBatchResultDto.EachAsync(Ids(items), id => Send(_handlers.AssignRepositories, new AssignRepositories.Command(id, chosen))));
     }
 
     /// <summary>The open list's items still open to a decision — what "Move
@@ -2654,7 +2674,7 @@ public sealed class InboxDesktopState : IDisposable
 
         try
         {
-            var result = await _inbox.ProposeBatchAsync(Ids(pending), listId);
+            var result = await _handlers.ProposeBatch.Handle(new ProposeBatch.Query(Ids(pending), listId));
             if (Report(result, out var proposed, BulkResultTestId))
             {
                 // The list went while the pane was open; the reload takes the
@@ -2751,11 +2771,11 @@ public sealed class InboxDesktopState : IDisposable
 
         try
         {
-            InboxBatchRoutedDto? batch = null;
+            RouteBatchToBacklog.Response? batch = null;
 
             if (pending.Count > 0)
             {
-                var result = await _inbox.RouteToBacklogAsync(Ids(pending), listId, choices);
+                var result = await Send(_handlers.RouteBatchToBacklog, new RouteBatchToBacklog.Command(Ids(pending), listId, choices));
                 if (Report(result, out var routedBatch, BulkResultTestId))
                 {
                     // The list went while the dialog was open; the reload takes
@@ -2985,7 +3005,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         var name = UniqueName(NewListName, Lists.Where(list => list.GroupId == groupId).Select(list => list.Name));
 
-        var created = await _inbox.CreateListAsync(name, groupId);
+        var created = await Send(_handlers.CreateList, new CreateList.Command(name, groupId));
         if (Report(created, out var list)) return;
 
         if (groupId is { } group) _collapsedGroups.Remove(group);
@@ -3003,7 +3023,7 @@ public sealed class InboxDesktopState : IDisposable
     {
         var name = UniqueName(NewGroupName, Groups.Select(group => group.Name));
 
-        var created = await _inbox.CreateGroupAsync(name);
+        var created = await Send(_handlers.CreateGroup, new CreateGroup.Command(name));
         if (Report(created, out var group)) return;
 
         EditingId = GroupNavId(group.Id);
@@ -3037,11 +3057,11 @@ public sealed class InboxDesktopState : IDisposable
 
         if (TryParseListId(navId, out var listId))
         {
-            result = await _inbox.RenameListAsync(listId, name);
+            result = await Send(_handlers.RenameList, new RenameList.Command(listId, name));
         }
         else if (TryParseGroupId(navId, out var groupId))
         {
-            result = await _inbox.RenameGroupAsync(groupId, name);
+            result = await Send(_handlers.RenameGroup, new RenameGroup.Command(groupId, name));
         }
         else
         {
@@ -3058,14 +3078,14 @@ public sealed class InboxDesktopState : IDisposable
     /// the pane's business — this is the act after the question.</summary>
     public async Task DeleteListAsync(Guid listId)
     {
-        if (Report(await _inbox.DeleteListAsync(listId))) return;
+        if (Report(await Send(_handlers.DeleteList, new DeleteList.Command(listId)))) return;
 
         await ReloadAsync();
     }
 
     public async Task MoveListToGroupAsync(Guid listId, Guid? groupId)
     {
-        if (Report(await _inbox.MoveListToGroupAsync(listId, groupId))) return;
+        if (Report(await Send(_handlers.MoveListToGroup, new MoveListToGroup.Command(listId, groupId)))) return;
 
         if (groupId is { } group) _collapsedGroups.Remove(group);
 
@@ -3075,7 +3095,7 @@ public sealed class InboxDesktopState : IDisposable
     /// <summary>Dissolves a group; its lists move to the top level.</summary>
     public async Task UngroupAsync(Guid groupId)
     {
-        if (Report(await _inbox.UngroupAsync(groupId))) return;
+        if (Report(await Send(_handlers.UngroupLists, new UngroupLists.Command(groupId)))) return;
 
         _collapsedGroups.Remove(groupId);
         await ReloadAsync();

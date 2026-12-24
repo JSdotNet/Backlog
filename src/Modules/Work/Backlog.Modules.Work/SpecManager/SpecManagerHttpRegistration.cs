@@ -1,0 +1,59 @@
+using Backlog.Modules.Work.SpecManager.Api;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+
+namespace Backlog.Modules.Work.SpecManager;
+
+/// <summary>
+/// The "spec-manager" <see cref="HttpClient"/> and the pipeline on it (.devbook/arc42/adr/guidelines/0013-resilience.md).
+/// <para>
+/// The default pipeline retries every method, but a client registration and a token
+/// refresh must not go twice, so it is replaced by one that retries reads only.
+/// </para>
+/// </summary>
+internal static class SpecManagerHttpRegistration
+{
+    /// <summary>How long one attempt is waited for: a whole product's backlog in one
+    /// answer.</summary>
+    public static readonly TimeSpan AttemptBudget = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long one call is waited for across its retries.</summary>
+    public static readonly TimeSpan TotalBudget = TimeSpan.FromMinutes(2);
+
+    public static IServiceCollection AddSpecManagerHttpClient(this IServiceCollection services)
+    {
+        var client = services.AddHttpClient(SpecManagerClient.HttpClientName);
+
+        // Experimental in its shape, not its behaviour; the one published way to
+        // take the host's default pipeline off a client.
+#pragma warning disable EXTEXP0001
+        client.RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+
+        client.AddStandardResilienceHandler(ConfigurePipeline);
+
+        // The notification stream is one GET meant to stay open for a quarter of an hour:
+        // a timeout would cut it and a retry would only open it again, which the question
+        // source already does on its own growing wait. So this client carries no pipeline
+        // and no timeout at all.
+        var stream = services.AddHttpClient(SpecManagerClient.StreamHttpClientName, http => http.Timeout = Timeout.InfiniteTimeSpan);
+#pragma warning disable EXTEXP0001
+        stream.RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+
+        return services;
+    }
+
+    /// <summary>The options <see cref="AddSpecManagerHttpClient"/> applies, apart so
+    /// a test can hold the pipeline to them.</summary>
+    internal static void ConfigurePipeline(HttpStandardResilienceOptions options)
+    {
+        options.Retry.DisableForUnsafeHttpMethods();
+        options.AttemptTimeout.Timeout = AttemptBudget;
+        options.TotalRequestTimeout.Timeout = TotalBudget;
+        // The breaker must sample over at least twice the attempt or the options
+        // fail validation.
+        options.CircuitBreaker.SamplingDuration = AttemptBudget * 2;
+    }
+}

@@ -1,7 +1,7 @@
 using System.Globalization;
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Time.Testing;
@@ -196,7 +196,7 @@ public class TaskInsightsTests
     }
 
     /// <summary>The Brain in focus counts the tasks filed against no repository, beside
-    /// the repositories focused with it (local ADR 0027).</summary>
+    /// the repositories focused with it (local ADR 0092 §9).</summary>
     [Fact]
     public async Task The_brain_counts_the_tasks_that_name_no_repository()
     {
@@ -322,7 +322,7 @@ public class TaskInsightsTests
     /// <summary>
     /// Today is Thursday 24 September. The projection lays the effort left out from
     /// today at the item's own pace, through the default working week's hours (local ADR
-    /// 0019) — seven points a week is 42.5 hours, skipping the weekend — and judges the
+    /// 0096) — seven points a week is 42.5 hours, skipping the weekend — and judges the
     /// last day it lands on against the planned end.
     /// </summary>
     [Theory]

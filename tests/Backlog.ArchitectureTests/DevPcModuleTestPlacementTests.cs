@@ -9,10 +9,10 @@ namespace Backlog.ArchitectureTests;
 /// <para>They used to sit in <c>Backlog.Desktop.UI.UnitTests</c>, which also holds
 /// the shell, the other module screens and their composition, so a change to the
 /// tools pane rebuilt and reran the whole of that suite. The files that test only
-/// <c>Backlog.Modules.DevPc.Abstractions</c> and <c>Backlog.Modules.DevPc.UI</c>
-/// (with the adapter in <c>Backlog.Modules.DevPc.Adapters</c> behind the pane) live in
-/// a test project of their own now. The adapter's own tests are
-/// <c>Backlog.Modules.DevPc.Adapters.UnitTests</c> (<see cref="DevPcAdapterTests"/>),
+/// <c>Backlog.Modules.DevPc.Contracts</c>, <c>Backlog.Modules.DevPc.UI</c> and
+/// <c>Backlog.Modules.DevPc</c> (whose adapter sits behind the pane) live in a test project
+/// of their own now, <c>Backlog.Modules.DevPc.UnitTests</c>, which the adapter's own tests
+/// joined when the adapters folded into the module (<see cref="DevPcAdapterTests"/>),
 /// and the Dev PC tests that need the desktop shell or the harness composition stay
 /// where they were.</para>
 /// </summary>
@@ -124,7 +124,7 @@ public class DevPcModuleTestPlacementTests
         }
 
         var referenced = Repository.ReferencedProjectNames(project);
-        foreach (var covered in new[] { "Backlog.Modules.DevPc.Abstractions", "Backlog.Modules.DevPc.UI", "Backlog.Modules.DevPc.Adapters" })
+        foreach (var covered in new[] { "Backlog.Modules.DevPc.Contracts", "Backlog.Modules.DevPc.UI", "Backlog.Modules.DevPc" })
         {
             Assert.Contains(covered, referenced, StringComparer.OrdinalIgnoreCase);
         }
@@ -136,7 +136,7 @@ public class DevPcModuleTestPlacementTests
     }
 
     [Theory]
-    [InlineData("Backlog.Modules.DevPc.Abstractions")]
+    [InlineData("Backlog.Modules.DevPc.Contracts")]
     [InlineData("Backlog.Modules.DevPc.UI")]
     public void The_dev_pc_project_grants_its_internals_to_the_module_tests(string name)
     {

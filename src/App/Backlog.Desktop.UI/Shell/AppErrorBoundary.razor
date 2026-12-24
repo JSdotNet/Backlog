@@ -79,7 +79,7 @@ else
     protected override Task OnErrorAsync(Exception exception)
     {
         _location = Navigation.ToBaseRelativePath(Navigation.Uri) is { Length: > 0 } relative ? "/" + relative : "/";
-        // The host's clock (app-defaults ADR 0005); a test container without one gets the system's.
+        // The host's clock (app-defaults ADR 0007); a test container without one gets the system's.
         _when = (Services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
 
         // Logged here because nothing else will: the renderer's own path prints

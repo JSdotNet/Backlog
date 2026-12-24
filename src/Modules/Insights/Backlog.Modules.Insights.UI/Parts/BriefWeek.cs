@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Insights.Abstractions.Insights;
+using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Insights.UI.Parts;
@@ -59,7 +59,7 @@ public sealed record BriefWeek(int WeeksBack, DateOnly Monday, int Number)
     {
         var back = Math.Clamp(weeksBack, 0, MaxWeeksBack);
         var today = DateOnly.FromDateTime(now.UtcDateTime);
-        var thisMonday = CalendarWeek.MondayOf(today);
+        var thisMonday = MondayWeek.MondayOf(today);
         var monday = thisMonday.AddDays(-7 * (back + 1));
 
         return new BriefWeek(back, monday, ISOWeek.GetWeekOfYear(monday.ToDateTime(TimeOnly.MinValue)));

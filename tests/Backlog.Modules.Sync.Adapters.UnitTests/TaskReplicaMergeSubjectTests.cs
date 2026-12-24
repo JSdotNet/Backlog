@@ -1,10 +1,12 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Sync;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Tests;
-using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -31,7 +33,7 @@ public sealed class TaskReplicaMergeSubjectTests : IDisposable
         await store.SaveAsync(local, TestContext.Current.CancellationToken);
 
         var done = TaskChanges.Task("Answer the reviewer", Noon.AddMinutes(5), local.Id);
-        done.SetStatus(EntryStatus.Done, new DateOnly(2026, 10, 22));
+        done.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 10, 22));
         done.LoadStamps(Noon.AddMinutes(5), null);
 
         await new TaskFeedMerge(new TaskReplication(store)).ApplyAsync(

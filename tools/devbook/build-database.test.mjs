@@ -17,7 +17,7 @@
 //
 // The metadata is devbook contract 38's: a `tech/` chapter states its `rating`,
 // no other folder carries a status, and no chapter holds an `annotation` fence —
-// a review note is a thread in the app's store (local ADR 0044), so every
+// a review note is a thread in the app's store (local ADR 0089 §13), so every
 // chapter's open-note count is zero.
 
 import { after, test } from 'node:test';
@@ -64,7 +64,7 @@ const demo = (title, model) =>
 /** The fixture corpus, as repo-relative path to file content. */
 const FIXTURE = {
     // Stray reading-order files, each declaring an order the convention does
-    // not give. Local ADR 0016 retired the file: were either read, the outline
+    // not give. Local ADR 0089 §2 retired the file: were either read, the outline
     // assertions below would come out in these orders instead.
     '.devbook/_reading-order.json': JSON.stringify({
         version: 1,
@@ -178,7 +178,7 @@ const FIXTURE = {
     }),
     '.devbook/domain/billing/refunds.demo.html': demo('Refunds', {}),
 
-    // Another repository's leftover Archify renders (local ADR 0057 §4): never a
+    // Another repository's leftover Archify renders (local ADR 0091 §3): never a
     // chapter, whatever it holds.
     '.devbook/domain/inbox/_archify/leftover.md': '# Leftover\n\nNot a chapter.\n',
     '.devbook/domain/inbox/_archify/index.json': JSON.stringify({ schemaVersion: 1, entries: {} }),

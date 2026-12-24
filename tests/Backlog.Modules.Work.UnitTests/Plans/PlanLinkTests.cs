@@ -1,8 +1,8 @@
 using System.Reflection;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The plan's links outward — a Task Link and a Knowledge Ref — and the shape that keeps
@@ -36,7 +36,7 @@ public sealed class PlanLinkTests
         var bare = Nullable.GetUnderlyingType(type) ?? (type.IsArray ? type.GetElementType()! : type);
         return bare.Namespace is { } name
                && (name.StartsWith("Backlog.Modules.Work.Tasks", StringComparison.Ordinal)
-                   || name.StartsWith("Backlog.Modules.Work.Abstractions.Tasks", StringComparison.Ordinal))
+                   || name.StartsWith("Backlog.Modules.Work.Contracts.Tasks", StringComparison.Ordinal))
                || (bare.IsGenericType && bare.GetGenericArguments().Any(IsATaskType));
     }
 

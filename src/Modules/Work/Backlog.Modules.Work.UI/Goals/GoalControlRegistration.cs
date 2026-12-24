@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.Goals;
 /// <remarks>
 /// Feature: .devbook/domain/work/features.goals.md#attaching-work-to-a-goal
 /// A root-level cascading value because those screens cannot reference Work and ask only for a
-/// <see cref="GoalControlSlot"/>; Work's own screens draw <see cref="WorkGoalControl"/> (local ADR 0075 §3).
+/// <see cref="GoalControlSlot"/>; Work's own screens draw <see cref="WorkGoalControl"/> (local ADR 0097 §1).
 /// Offered only while a goal port is composed, so a host without goals draws no empty wrapper.
 /// </remarks>
 public static class GoalControlRegistration

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Devbook.Chapters;
 /// <param name="RelativePath">Where the chapter sits beneath
 /// <paramref name="RootPath"/>, with forward slashes and no area prefix.</param>
 /// <param name="CanEdit">Whether this chapter may be written to; false under a branch
-/// snapshot, whose next fetch would discard an edit (local ADR 0008). Defaults to true.</param>
+/// snapshot, whose next fetch would discard an edit (local ADR 0089 §3). Defaults to true.</param>
 public sealed record DevbookChapterRef(string AreaKey, string RootPath, string RelativePath, bool CanEdit = true)
 {
     /// <summary>

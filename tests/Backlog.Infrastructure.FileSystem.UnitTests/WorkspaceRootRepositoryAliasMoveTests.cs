@@ -4,7 +4,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
 /// The backup repository named in the workspace settings follows a relabelled
-/// repository (local ADR 0060 §3, local stores): its alias moves, its owner and name
+/// repository (local ADR 0102 §4, local stores): its alias moves, its owner and name
 /// stay. The settings file is this device's own, so the store is local.
 /// </summary>
 public sealed class WorkspaceRootRepositoryAliasMoveTests : IDisposable

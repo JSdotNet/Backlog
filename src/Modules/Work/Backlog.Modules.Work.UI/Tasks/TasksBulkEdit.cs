@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// What one field changed across a set of rows actually did.
 /// </summary>
 /// <remarks>Feature: .devbook/domain/work/features.task.md#bulk-editing. A value, never an
-/// exception (<c>.devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</c>):
+/// exception (<c>.devbook/arc42/adr/guidelines/0007-application-layer.md</c>):
 /// a refused row neither stops the rest nor unwinds the rows already saved.</remarks>
 /// <param name="Updated">Rows whose text was rewritten and saved.</param>
 /// <param name="Unchanged">Rows already at the value asked for, skipped rather than saved again.</param>

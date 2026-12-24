@@ -1,6 +1,6 @@
 using System.Globalization;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 
 namespace Backlog.Modules.Insights.Services;
 
@@ -10,7 +10,7 @@ namespace Backlog.Modules.Insights.Services;
 /// <remarks>
 /// Every provider is asked; a part renders whichever answered and goes unavailable,
 /// with every reason, only when none did. Nothing here takes a
-/// <see cref="Backlog.Modules.Insights.Abstractions.InsightsScope"/>: no provider reports spend per repository.
+/// <see cref="Backlog.Modules.Insights.Contracts.InsightsScope"/>: no provider reports spend per repository.
 /// Rule: .devbook/domain/insights/requirements.md#requirement-each-providers-spend-stands-alone
 /// </remarks>
 public sealed class CostInsights(

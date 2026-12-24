@@ -1,7 +1,7 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Services;
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
@@ -33,8 +33,12 @@ public sealed class GoalCountingTests
             completedOn: i < done ? MakeGoal.Today : null))
     ];
 
-    private static GoalProgress Count(Goal goal, IReadOnlyList<GoalsTaskDto> tasks, IReadOnlyList<LinkedPullRequestDto>? pulls = null, IReadOnlyList<Goal>? all = null, DayWindow? window = null) =>
-        GoalCounting.Count(goal, all ?? [goal], tasks, pulls ?? [], window);
+    /// <summary>The goal's progress as <see cref="GoalSummaries"/> counts it: the shared rule
+    /// (<see cref="GoalItems"/>) over the goals as a reader receives them.</summary>
+    private static GoalProgressDto Count(Goal goal, IReadOnlyList<GoalsTaskDto> tasks, IReadOnlyList<LinkedPullRequestDto>? pulls = null, IReadOnlyList<Goal>? all = null, DayWindow? window = null) =>
+        GoalItems.Count(GoalItems.Items(goal.ToDto(), Dtos(all ?? [goal]), tasks, pulls ?? []), window?.First, window?.Last);
+
+    private static List<GoalDto> Dtos(IEnumerable<Goal> goals) => [.. goals.Select(goal => goal.ToDto())];
 
     /// <summary>Scenario "A plan of nine entries": 5/9.</summary>
     [Fact]
@@ -68,7 +72,7 @@ public sealed class GoalCountingTests
         var tasks = Plan("bank-integration", 2, 0, "backlog").Concat(Plan("bank-integration", 3, 1, "docs")).ToList();
 
         Assert.Equal(5, Count(goal, tasks).Total);
-        Assert.True(GoalCounting.TaskQuery([goal]).AnyRepository);
+        Assert.True(GoalItems.TaskQuery([goal.ToDto()]).AnyRepository);
     }
 
     /// <summary>Scenario "A task with two pull requests": its total is 1.</summary>
@@ -137,7 +141,7 @@ public sealed class GoalCountingTests
 
         Assert.Equal(1, Count(search, tasks, all: all).Total);
         Assert.Equal(8, Count(paid, tasks, all: all).Total);
-        Assert.DoesNotContain(GoalCounting.TasksOf(paid, all, tasks), task => task.Id == mapping.Id);
+        Assert.DoesNotContain(GoalItems.TasksOf(paid.ToDto(), Dtos(all), tasks), task => task.Id == mapping.Id);
     }
 
     /// <summary>Done is "status Done, or every linked pull request merged".</summary>
@@ -177,7 +181,7 @@ public sealed class GoalCountingTests
 
         var progress = Count(goal, [doing, blocked, todo, done]);
 
-        Assert.Equal(new GoalProgress(Done: 1, Total: 4, Doing: 1, Blocked: 1, ToDo: 1, DoneInWindow: 0), progress);
+        Assert.Equal(new GoalProgressDto(Done: 1, Total: 4, Doing: 1, Blocked: 1, ToDo: 1, DoneInWindow: 0), progress);
     }
 
     /// <summary>The <c>+3</c>: items done inside the window, by the day the task was
@@ -207,7 +211,7 @@ public sealed class GoalCountingTests
     {
         var goal = MakeGoal.Named("G", MakeGoal.Task(Guid.NewGuid()));
 
-        Assert.Equal(GoalProgress.Nothing, Count(goal, []));
+        Assert.Equal(new GoalProgressDto(0, 0, 0, 0, 0, 0), Count(goal, []));
     }
 
     [Fact]
@@ -216,7 +220,7 @@ public sealed class GoalCountingTests
         var task = Make.Task("Invoice PDF export", pullRequests: [Pr(1338)]);
         var goal = MakeGoal.Named("G", MakeGoal.Task(task.Id), MakeGoal.PullRequest(Repo, 1338), MakeGoal.PullRequest(Repo, 1352));
 
-        var asked = GoalCounting.PullRequestsOf(goal, GoalCounting.TasksOf(goal, [goal], [task]));
+        var asked = GoalItems.PullRequestsOf(goal.ToDto(), GoalItems.TasksOf(goal.ToDto(), Dtos([goal]), [task]));
 
         Assert.Equal(["1338", "1352"], asked.Select(pull => pull.Number));
     }

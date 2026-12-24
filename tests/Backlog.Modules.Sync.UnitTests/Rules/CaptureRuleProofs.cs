@@ -1,12 +1,8 @@
 using System.Security.Cryptography;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
-using Backlog.Modules.Sync.Features.AcknowledgeInboxItem;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
-using Backlog.Modules.Sync.Features.EditCapture;
-using Backlog.Modules.Sync.Features.StoreAttachment;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Services;
 using JSdotNet.Domain.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -37,9 +33,9 @@ public sealed class CaptureRuleProofs
         var claimed = file with { Sha256 = Sha256(Bytes(10, seed: 2)) };
         var id = Guid.CreateVersion7();
 
-        var result = await Capture(new CaptureInboxItemCommand(Phone, "Keynote", "phone", Id: id, Attachments: [claimed]));
+        var result = await Capture(new CaptureInboxItem.Command(Phone, "Keynote", "phone", Id: id, Attachments: [claimed]));
 
-        Assert.Equal(CaptureInboxItemCommandHandler.AttachmentsNamedAreStored.Id, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(CaptureInboxItem.Handler.AttachmentsNamedAreStored.Id, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(await _replica.Find(Phone.OwnerId, id, Cancellation));
     }
 
@@ -48,8 +44,8 @@ public sealed class CaptureRuleProofs
     {
         var file = await Uploaded(Bytes(32));
 
-        var captured = Assert.IsType<Ok<CaptureOutcome>>(
-            (await Capture(new CaptureInboxItemCommand(Phone, "Keynote", "phone", Attachments: [file]))).Value).Value;
+        var captured = Assert.IsType<Ok<CaptureInboxItem.Response>>(
+            (await Capture(new CaptureInboxItem.Command(Phone, "Keynote", "phone", Attachments: [file]))).Value).Value;
 
         var document = (await _replica.Find(Phone.OwnerId, captured.Item.Id, Cancellation))!.Change;
         Assert.NotNull(document.Task.Attachments);
@@ -62,11 +58,11 @@ public sealed class CaptureRuleProofs
         var id = Guid.CreateVersion7();
         var bytes = Bytes(10);
 
-        var result = await new StoreAttachmentCommandHandler(_store).Handle(
-            new StoreAttachmentCommand(Phone, id, "image/png", Sha256(Bytes(10, seed: 2)), new MemoryStream(bytes), 1_000),
+        var result = await new StoreAttachment.Handler(_store).Handle(
+            new StoreAttachment.Command(Phone, id, "image/png", Sha256(Bytes(10, seed: 2)), new MemoryStream(bytes), 1_000),
             Cancellation);
 
-        Assert.Equal(StoreAttachmentCommandHandler.StoredBytesMatchTheirDigest.Id, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(StoreAttachment.Handler.StoredBytesMatchTheirDigest.Id, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(await _store.Find(Phone.OwnerId, id, Cancellation));
     }
 
@@ -74,8 +70,8 @@ public sealed class CaptureRuleProofs
     public async Task Acknowledging_a_capture_deletes_the_files_it_named()
     {
         var file = await Uploaded(Bytes(32));
-        var captured = Assert.IsType<Ok<CaptureOutcome>>(
-            (await Capture(new CaptureInboxItemCommand(Phone, "Keynote", "phone", Attachments: [file]))).Value).Value;
+        var captured = Assert.IsType<Ok<CaptureInboxItem.Response>>(
+            (await Capture(new CaptureInboxItem.Command(Phone, "Keynote", "phone", Attachments: [file]))).Value).Value;
 
         var result = await Acknowledge(captured.Item.Id);
 
@@ -89,10 +85,10 @@ public sealed class CaptureRuleProofs
         var id = await AcknowledgedCapture("Call the dentist");
         var before = await _replica.Find(Phone.OwnerId, id, Cancellation);
 
-        var result = await new EditCaptureCommandHandler(_replica, _clock)
-            .Handle(new EditCaptureCommand(Phone, id, "Reworded", null), Cancellation);
+        var result = await new EditCapture.Handler(_replica, _clock)
+            .Handle(new EditCapture.Command(Phone, id, "Reworded", null), Cancellation);
 
-        Assert.Equal(EditCaptureCommandHandler.EditChangesOnlyAWaitingCapture.Id, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(EditCapture.Handler.EditChangesOnlyAWaitingCapture.Id, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(before, await _replica.Find(Phone.OwnerId, id, Cancellation));
     }
 
@@ -111,8 +107,8 @@ public sealed class CaptureRuleProofs
 
     private async Task<Guid> AcknowledgedCapture(string title)
     {
-        var captured = Assert.IsType<Ok<CaptureOutcome>>(
-            (await Capture(new CaptureInboxItemCommand(Phone, title, "phone"))).Value).Value;
+        var captured = Assert.IsType<Ok<CaptureInboxItem.Response>>(
+            (await Capture(new CaptureInboxItem.Command(Phone, title, "phone"))).Value).Value;
         Assert.IsType<Ok>((await Acknowledge(captured.Item.Id)).Value);
         _clock.Advance(TimeSpan.FromMinutes(1));
         return captured.Item.Id;
@@ -121,21 +117,21 @@ public sealed class CaptureRuleProofs
     private async Task<AttachmentMetadata> Uploaded(byte[] bytes)
     {
         var id = Guid.CreateVersion7();
-        Assert.IsType<Ok<StoreAttachmentOutcome>>((await new StoreAttachmentCommandHandler(_store).Handle(
-            new StoreAttachmentCommand(Phone, id, "image/png", Sha256(bytes), new MemoryStream(bytes), 1_000),
+        Assert.IsType<Ok<StoreAttachment.Response>>((await new StoreAttachment.Handler(_store).Handle(
+            new StoreAttachment.Command(Phone, id, "image/png", Sha256(bytes), new MemoryStream(bytes), 1_000),
             Cancellation)).Value);
         return new AttachmentMetadata(id, "slide.png", "image/png", bytes.Length, Sha256(bytes));
     }
 
-    private Task<Result<CaptureOutcome>> Capture(CaptureInboxItemCommand command) =>
-        new CaptureInboxItemCommandHandler(_replica, _store, _clock).Handle(command, Cancellation);
+    private Task<Result<CaptureInboxItem.Response>> Capture(CaptureInboxItem.Command command) =>
+        new CaptureInboxItem.Handler(_replica, _store, _clock).Handle(command, Cancellation);
 
     private Task<Result> Acknowledge(Guid id) =>
-        new AcknowledgeInboxItemCommandHandler(
+        new AcknowledgeInboxItem.Handler(
                 _replica,
                 new CaptureAttachmentRelease(_store, NullLogger<CaptureAttachmentRelease>.Instance),
                 _clock)
-            .Handle(new AcknowledgeInboxItemCommand(Phone, id), Cancellation);
+            .Handle(new AcknowledgeInboxItem.Command(Phone, id), Cancellation);
 
     private static byte[] Bytes(int length, int seed = 1)
     {

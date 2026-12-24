@@ -6,14 +6,14 @@ using Backlog.Infrastructure.GitHub;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// A reference that names a heading — a search hit, an atlas link, a Brain chip, a
-/// task's Devbook reference — followed into the Domain view (local ADR 0047). The
+/// task's Devbook reference — followed into the Domain view (local ADR 0090 §4). The
 /// view draws a file's units, features, groups and tabs one at a time, so landing
 /// on the file is not enough: the page has to open on the part the anchor names.
 /// Each test hands the pane the request from outside, the way the shell does, and

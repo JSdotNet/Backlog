@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -26,6 +26,7 @@ internal sealed class InMemoryTaskStore : ITaskRepository
     {
         Writes.Add(task.Id);
         Tasks[task.Id] = task;
+        Backlog.SharedKernel.Handlers.UnitOfWork.Track(task, "task", task.Id.ToString());
         return Task.CompletedTask;
     }
 

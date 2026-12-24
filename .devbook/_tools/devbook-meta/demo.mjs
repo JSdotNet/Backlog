@@ -5,7 +5,7 @@
 // everything the checker knows about it comes from two places: its name, which
 // says which page it belongs to, and its `demo-model` script, which lists every
 // screen, anchor, walkthrough, and panel key an address may name. The rules are
-// devbook-domain.md's; the address is the contract `resources/demo-address.md`.
+// devbook-demos.md's; the address is the contract `resources/demo-address.md`.
 //
 // Dependency-free ESM against node built-ins. The HTML is scanned with regular
 // expressions rather than parsed: a demo is generated from one template, and
@@ -461,7 +461,7 @@ export function demoFileIssues(relPath, html) {
         error(`fetches from the network: ${fetch} — a demo is one file that opens with the network off, every style, script, and image inline.`);
     }
     // The file knows its question and nothing about its lifecycle: `demo-meta`
-    // holds `question` alone, per devbook-chapter-metadata.md.
+    // holds `question` alone, per devbook-demos.md.
     const metaScript = demo.scripts.find((s) => s.id === DEMO_META_ID);
     if (metaScript) {
         let meta;
@@ -875,7 +875,7 @@ export function stepTextMatches(text, target, collapse) {
 
 /**
  * Every linked walkthrough across the corpus, checked against the journey
- * part its `part` names, per devbook-chapter-metadata.md: the part resolves,
+ * part its `part` names, per devbook-demos.md: the part resolves,
  * each step's `step` lies within the part's steps, the `signature` is the
  * journey's current one — else the walkthrough is stale — and each step's
  * embedded `text` is the text of the part step it names — else it drifted.
@@ -1028,7 +1028,7 @@ export async function linkedWalkthroughs(repoRoot, folders, register = []) {
             problems.push({
                 severity: "warning",
                 path: relPath,
-                message: `${relPath} links walkthroughs to journeys, but the scenario tools are not installed beside devbook-meta, so their steps, signatures, and text go unchecked — run devbook:update.`,
+                message: `${relPath} links walkthroughs to journeys, but the scenario tools are not installed beside devbook-meta, so their steps, signatures, and text go unchecked — run devbook:init.`,
             });
         }
     }

@@ -2,7 +2,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.UI.Components.Diagrams;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -496,7 +496,7 @@ public sealed class TechnologyDevbookReaderTests
     /// <para>The regression this holds: the retired <c>_reading-order.json</c> was
     /// consulted as the whole list, so a layer it did not declare silently fell
     /// out of the graph. The file is written here, declaring one layer, to show it
-    /// is now ignored outright (local ADR 0016).</para>
+    /// is now ignored outright (local ADR 0089 §2).</para>
     /// </summary>
     [Fact]
     public void Every_layer_reads_in_the_convention_s_order_whatever_a_stray_reading_order_file_says()

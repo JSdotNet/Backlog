@@ -2,8 +2,8 @@
 @using System.Globalization
 @using Backlog.Mobile.UI.Goals
 @using Backlog.Mobile.UI.Tasks
-@using Backlog.Modules.Work.Abstractions.Goals
-@using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects
+@using Backlog.Modules.Work.Contracts.Goals
+@using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects
 @using Backlog.UI.Components.Goals
 @inject GoalsViewProjection GoalsView
 @inject PhoneStandUp StandUp
@@ -244,7 +244,7 @@ else if (_looked)
     private IReadOnlyList<int> Weeks(IReadOnlyList<GoalItem> items)
     {
         var today = GoalsView.Today;
-        var monday = global::Backlog.SharedKernel.CalendarWeek.MondayOf(today);
+        var monday = global::Backlog.SharedKernel.MondayWeek.MondayOf(today);
 
         return
         [

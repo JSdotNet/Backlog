@@ -5,8 +5,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AGENTS } from "../backlog-agents/agents.js";
+import { NEW_SESSION_COMMAND } from "../backlog-area/buttons.js";
+import { NEW_SESSION_FOLDER as TAKEN_FOLDER } from "../backlog-sessions/sessions.js";
 import { settingsFrom } from "./agent-settings.js";
-import { AGENT_LABEL, AGENT_SKILLS, ENTRY_LABEL, isAgentTerminal, MANAGER_KEY, PENDING_STARTS, RANK, REPOSITORY_LABEL, UNREAD, deliveryStateOf, dueWorktrees, errorLineOf, ownRun, pullRequestOf, reasonOf, inPlan, pendingPickOf, pendingStarts, pickAfterClaim, sessionIdOf, startedTerminal, withStarts, withoutStart, cloneFolderOf, markedRead, unreadOf, groupsOf, isManager, managerLabels, managerRowOf, managerStartArguments, managerStopCommand, managerTabName, managersInstalled, ownerNameOf, planTagOf, progressOf, providerOf, repositoryOf, segmentsOf, stateOf, toggled } from "./projects.js";
+import { AGENT_LABEL, AGENT_SKILLS, ENTRY_LABEL, isAgentTerminal, MANAGER_KEY, NEW_SESSION_FOLDER, OPEN_NEW_SESSION, PENDING_STARTS, RANK, REPOSITORY_LABEL, UNREAD, deliveryStateOf, duePullRequests, dueWorktrees, errorLineOf, ownRun, pullRequestOf, reasonOf, inPlan, pendingPickOf, pendingStarts, pickAfterClaim, sessionIdOf, startedTerminal, withStarts, withoutStart, cloneFolderOf, markedRead, unreadOf, groupsOf, isManager, managerLabels, managerRowOf, managerStartArguments, managerStopCommand, managerTabName, managersInstalled, ownerNameOf, planTagOf, progressOf, providerIconOf, providerOf, repositoryOf, segmentsOf, stateOf, toggled } from "./projects.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -45,6 +47,14 @@ test("providers read as people say them", () => {
   assert.equal(providerOf(null), "");
 });
 
+test("Claude shows as its icon, any other provider as its name", () => {
+  assert.equal(providerIconOf(providerOf("claude-code")), "icons/claude.svg");
+  assert.equal(providerIconOf(providerOf("claude")), "icons/claude.svg");
+  assert.equal(providerIconOf(providerOf("codex")), null);
+  assert.equal(providerIconOf(providerOf("aider")), null);
+  assert.equal(providerIconOf(providerOf(null)), null);
+});
+
 const T = (address, over = {}) => ({ address, state: "live", status: "idle", cwd: "D:/Repos/Backlog", labels: {}, ...over });
 
 test("one group per repository, in name order, rows ordered needs, working, idle, done", () => {
@@ -61,7 +71,6 @@ test("one group per repository, in name order, rows ordered needs, working, idle
   assert.deepEqual(groups.map((g) => g.repository), ["Backlog", "Brain"]);
   assert.deepEqual(groups[0].rows.map((r) => r.title), ["asks", "busy", "idle one", "done one"]);
   assert.deepEqual(groups[0].rows.map((r) => r.needs), [true, false, false, false]);
-  assert.equal(groups[0].count, 4);
   assert.equal(groups[0].needs, 1);
 });
 
@@ -85,7 +94,6 @@ test("a plan folds its sub-sessions, live and finished, and takes their most urg
   assert.equal(planRow.plan.sessions[1].provider, "Claude");
   assert.equal(planRow.plan.sessions[1].tab, "b2");
   assert.equal(own.title, "my own");
-  assert.equal(g.count, 4);
   assert.equal(g.needs, 1);
 });
 
@@ -141,12 +149,13 @@ test("a sub-session whose plan is gone stands on its own", () => {
   assert.equal(g.rows[0].plan, undefined);
 });
 
-test("a plan's progress counts Backlog's entries the way the task list marks them", () => {
+test("a plan's progress counts its entries, in either source's words, the way the task list marks them", () => {
   const entries = [
     { status: "done" }, { status: "done" }, { status: "in_progress" }, { status: "ready" },
     { status: "draft" }, { status: "archived" },
   ];
-  assert.deepEqual(progressOf({ entries }), { total: 5, done: 2, inSession: 1, ready: 1, from: "backlog" });
+  assert.deepEqual(progressOf({ entries }), { total: 5, done: 2, inSession: 1, ready: 1, from: "entries" });
+  assert.deepEqual(progressOf({ entries: [{ status: "in-progress" }, { status: "done" }, { status: "unknown" }] }), { total: 3, done: 1, inSession: 1, ready: 0, from: "entries" });
   assert.deepEqual(progressOf({ sessions: [{ state: "ended" }, { state: "working" }, { state: "done" }] }), { total: 3, done: 1, inSession: 2, ready: 0, from: "sessions" });
   assert.deepEqual(segmentsOf({ total: 4, done: 2, inSession: 1, ready: 0 }), [{ mark: "done", part: 0.5 }, { mark: "inSession", part: 0.25 }]);
   assert.deepEqual(segmentsOf({ total: 0 }), []);
@@ -169,7 +178,6 @@ test("a repository's project manager heads its group and is no session row", () 
   assert.equal(group.manager.address, "pm");
   assert.equal(group.manager.repository, "JSdotNet/Backlog");
   assert.deepEqual(group.rows.map((r) => r.address), ["s1"]);
-  assert.equal(group.count, 1);
   assert.equal(isManager(manager), true);
   assert.equal(isManager(orchestrator), false);
 });
@@ -271,12 +279,6 @@ test("managersInstalled reads each repository's own account folder once, and a r
   assert.deepEqual(first.got, { "JSdotNet/Backlog": true, "JSdotNet/Other": true, "acme/webshop": false });
   assert.deepEqual((await read({})).got, {}, "not known yet: no row");
   assert.deepEqual((await read({}, new Map([["JSdotNet/Backlog", true]]))).got, { "JSdotNet/Backlog": true });
-});
-
-test("backlog.js is backlog-queue's client, unchanged", () => {
-  const mine = fs.readFileSync(path.join(HERE, "backlog.js"), "utf8").replace(/\r\n/g, "\n");
-  const theirs = fs.readFileSync(path.join(HERE, "..", "backlog-queue", "backlog.js"), "utf8").replace(/\r\n/g, "\n");
-  assert.equal(mine, theirs, "edit mods/backlog-queue/backlog.js and copy it here");
 });
 
 test("the unread marks: a row is unread while its address is listed; opening it clears the mark", () => {
@@ -433,26 +435,25 @@ test("a claimed start takes the pick while it waits on it or nothing is picked, 
 });
 
 test("an unclaimed start shows as a Starting row in its folder's group, selected while the pick waits on it", () => {
-  const groups = [{ repository: "Backlog", rows: [{ address: "w:1", title: "old" }], count: 1, needs: 0, manager: null }];
+  const groups = [{ repository: "Backlog", rows: [{ address: "w:1", title: "old" }], needs: 0, manager: null }];
   const start = { transcriptId: ID, folder: "D:/Repos/Brain", name: "fix it" };
   const { groups: shown, selected } = withStarts(groups, [start], { repoOf: () => "Brain", terminalOf: () => null, pick: ID });
   assert.deepEqual(shown.map((g) => g.repository), ["Backlog", "Brain"]);
   assert.deepEqual(shown[1].starting, [{ key: ID, title: "fix it", selected: true }]);
-  assert.equal(shown[1].count, 1);
   assert.equal(selected, null, "no listed row is selected");
   const unnamed = withStarts(groups, [{ ...start, name: null }], { repoOf: () => "Backlog", terminalOf: () => null, pick: null });
   assert.deepEqual(unnamed.groups[0].starting, [{ key: ID, title: "New session", selected: false }]);
-  assert.equal(unnamed.groups[0].count, 2);
+  assert.equal(unnamed.groups[0].starting.length, 1);
 });
 
 test("a start whose terminal already lists is that row: no Starting row, and the row is selected for the pick", () => {
-  const groups = [{ repository: "Backlog", rows: [{ address: "w:1" }, { address: "w:9" }], count: 2, needs: 0, manager: null }];
+  const groups = [{ repository: "Backlog", rows: [{ address: "w:1" }, { address: "w:9" }], needs: 0, manager: null }];
   const start = { transcriptId: ID, folder: "D:/Repos/Backlog", name: "fix it" };
   const found = withStarts(groups, [start], { repoOf: () => "Backlog", terminalOf: () => ({ address: "w:9" }), pick: ID });
   assert.equal(found.groups[0].starting, undefined);
   assert.equal(found.selected, "w:9");
   assert.equal(withStarts(groups, [start], { repoOf: () => "Backlog", terminalOf: () => ({ address: "w:9" }), pick: null }).selected, null);
-  const plan = [{ repository: "Backlog", rows: [{ address: "w:1", plan: { sessions: [{ address: "w:9" }] } }], count: 2, needs: 0, manager: null }];
+  const plan = [{ repository: "Backlog", rows: [{ address: "w:1", plan: { sessions: [{ address: "w:9" }] } }], needs: 0, manager: null }];
   assert.equal(withStarts(plan, [start], { repoOf: () => "Backlog", terminalOf: () => ({ address: "w:9" }), pick: ID }).selected, "w:9");
 });
 
@@ -468,13 +469,23 @@ test("the project manager's row: play and stop icon buttons shipped beside the m
   const main = fs.readFileSync(path.join(HERE, "main.js"), "utf8");
   assert.match(main, /svg\("mods\/backlog-projects\/play\.svg"\)/);
   assert.match(main, /svg\("mods\/backlog-projects\/stop\.svg"\)/);
-  assert.match(main, /svg\("mods\/workspace-chrome\/spinner\.svg"\)\.size\(12\)\.spin\(900\), "Starting the project manager"/);
+  assert.match(main, /svg\("mods\/workspace-chrome\/spinner\.svg"\)\.size\(12\)\.spin\(900\), "Starting the project manager", true\)/);
   assert.match(main, /`stop-manager-\$\{group\.repository\}`[^\n]*"Stop the project manager: closes its tab"/);
   assert.match(main, /`start-manager-\$\{group\.repository\}`[^\n]*"Start the project manager"/);
   assert.match(main, /\.tooltip\(label\)\s*\.accessibility_label\(label\)/);
   assert.match(main, /managerStopCommand\(group\.manager\)/);
   assert.doesNotMatch(main, /child\("PM"\)/);
   assert.doesNotMatch(main, /\.child\(starting \? "Starting" : "Start"\)/);
+});
+
+test("a group's header carries a + that opens New session on its clone, and no session count", () => {
+  assert.ok(fs.existsSync(path.join(HERE, "new.svg")));
+  const main = fs.readFileSync(path.join(HERE, "main.js"), "utf8");
+  assert.match(main, /svg\("mods\/backlog-projects\/new\.svg"\)/);
+  assert.match(main, /cx\.stop_propagation\(\); this\.newSession\(group\)/, "a press on + does not fold the group");
+  assert.doesNotMatch(main, /group\.count/);
+  assert.equal(NEW_SESSION_FOLDER, TAKEN_FOLDER, "backlog-sessions reads the name this mod writes");
+  assert.equal(OPEN_NEW_SESSION, `backlog-area.${NEW_SESSION_COMMAND}`);
 });
 
 // Delivery state: what each row's dot says, from herdr's turn, Backlog's questions and the
@@ -503,7 +514,7 @@ test("delivery state: an ended terminal, then needs you, then running, then land
   assert.equal(deliveryStateOf(live("idle"), { known, entry: { status: "done" } }), "landed");
   assert.equal(deliveryStateOf(live("done"), { known, pr: { number: 7, state: "MERGED", isDraft: false } }), "landed");
   assert.equal(deliveryStateOf(live("done"), { known, pr: { number: 7, state: "OPEN", isDraft: true } }), "parked");
-  assert.equal(deliveryStateOf(live("idle"), { known, entry: { status: "in_progress" } }), "parked");
+  assert.equal(deliveryStateOf(live("idle"), { known, entry: { status: "in-progress" } }), "parked");
   assert.equal(deliveryStateOf(live("done"), { known, run: run() }), "parked");
   assert.equal(deliveryStateOf(live("done"), { known, run: run({ status: "parked", inProgress: false, stages: [] }) }), "parked");
   assert.equal(deliveryStateOf(live("done"), { known }), "idle", "a turn ended with nothing to show is idle, not green");
@@ -518,8 +529,7 @@ test("delivery state: a gate parked on a draft into the plan branch is parked, t
   assert.equal(deliveryStateOf(live("done"), { known, run: gate(), pr: draft("herdr-ide/e8c9925d") }), "needs", "stacked: the person merges it");
   assert.equal(deliveryStateOf(live("done"), { known, run: gate(), pr: draft("main") }), "needs");
   assert.equal(deliveryStateOf(live("done"), { known, run: gate() }), "needs", "no pull request yet");
-  const blocked = { status: "in_progress", blockedSince: "2026-12-16" };
-  assert.equal(deliveryStateOf(live("done"), { known, run: gate(), pr: draft("plan/code-comments"), entry: blocked }), "needs", "execute-plan blocked the entry");
+  assert.equal(deliveryStateOf(live("blocked"), { known, run: gate(), pr: draft("plan/code-comments") }), "needs", "its session is blocked on the person");
   assert.equal(reasonOf("needs", live("blocked"), { run: gate(), pr: draft("plan/code-comments") }), "Blocked", "the tooltip names herdr's block, not the gate the run lands");
 });
 
@@ -528,7 +538,7 @@ test("delivery state: a session at Personal Validation whose turn ended needs yo
   assert.equal(reasonOf("needs", live("done"), { run: gate("pending") }), "Personal Validation");
 });
 
-test("delivery state: without Backlog's answer every row reads as herdr says, as before", () => {
+test("delivery state: before its runs are read every row reads as herdr says, as before", () => {
   for (const status of ["blocked", "working", "idle", "done", null, "starting"]) {
     const t = live(status);
     assert.equal(deliveryStateOf(t, { known: false, run: gate() }), stateOf(t, null), `herdr ${status}`);
@@ -590,20 +600,37 @@ test("a plan row: needs you when any of its sessions does; landed only when ever
   assert.equal(stateFor([plan({ run: run({ status: "done", inProgress: false }) })], [{ id: E1, status: "ready" }]).state, "parked", "its own run done is not landed while an entry is open");
   assert.equal(stateFor([plan()], []).state, "parked", "no entries is not landed");
 
-  const running = stateFor([plan(), child("c1", E1, { status: "working" })], [{ id: E1, status: "in_progress" }]);
+  const running = stateFor([plan(), child("c1", E1, { status: "working" })], [{ id: E1, status: "in-progress" }]);
   assert.equal(running.state, "running");
-  const parked = stateFor([plan(), child("c1", E1, { status: "idle" })], [{ id: E1, status: "in_progress" }, { id: E2, status: "ready" }]);
+  const parked = stateFor([plan(), child("c1", E1, { status: "idle" })], [{ id: E1, status: "in-progress" }, { id: E2, status: "ready" }]);
   assert.equal(parked.state, "parked");
   assert.equal(parked.plan.sessions[0].state, "parked");
   assert.equal(parked.plan.sessions[0].reason, "Entry in progress");
 });
 
-test("a plan row without Backlog takes its most urgent session's state, as before", () => {
+test("a plan row with nothing read takes its most urgent session's state, as before", () => {
   const plan = T("p1", { name: "+herdr-ide:execute-plan", status: "idle" });
   const child = (address, over) => T(address, { parent: "p1", labels: { [ENTRY_LABEL]: address }, ...over });
   const [g] = groupsOf([plan, child("c1", { status: "done" }), child("c2", { status: "working" })], { facts: () => ({ known: false }), entries: () => null });
   assert.equal(g.rows[0].state, "working");
   assert.equal(g.rows[0].reason, null);
+});
+
+test("between two writes of the plan file, a merged pull request and an open run count on the plan row", () => {
+  const E = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"];
+  const plan = T("p1", { name: "+herdr-ide:execute-plan", status: "idle" });
+  const child = (address, entry, over = {}) => T(address, { parent: "p1", status: "done", labels: { [ENTRY_LABEL]: entry }, ...over });
+  const rowOf = (terminals, entries) => groupsOf(terminals, { facts: (t) => ({ known: true, run: t.run ?? null, pr: t.pr ?? null }), entries: () => entries })[0].rows[0];
+  const merged = { number: 7, state: "MERGED", isDraft: false };
+  const row = rowOf([plan, child("c1", E[0].toUpperCase(), { pr: merged }), child("c2", E[1], { run: run() })], E.map((id) => ({ id, status: "ready" })));
+  assert.deepEqual(row.plan.entries.map((e) => e.status), ["done", "in-progress", "ready"]);
+  assert.deepEqual(progressOf({ entries: row.plan.entries }), { total: 3, done: 1, inSession: 1, ready: 1, from: "entries" });
+  assert.equal(rowOf([plan, child("c0", E[0]), child("c1", E[0], { pr: merged })], [{ id: E[0], status: "in-progress" }]).state, "landed", "a second session of an entry counts too");
+  const exited = rowOf([plan, child("c1", E[0], { state: "finished", status: null, pr: merged })], [{ id: E[0], status: "in-progress" }]);
+  assert.deepEqual([exited.state, exited.plan.sessions[0].state, exited.plan.entries[0].status], ["landed", "ended", "done"], "its session exited after the merge");
+  const closed = groupsOf([plan], { facts: () => ({ known: true }), entries: () => [{ id: E[0], status: "in-progress" }], merged: (tag, id) => tag === "+herdr-ide" && id === E[0] })[0].rows[0];
+  assert.equal(closed.state, "landed", "its session is gone, the merge was seen");
+  assert.equal(rowOf([plan, child("c1", E[0])], null).plan.entries, null, "no plan file: the bar counts the sessions");
 });
 
 test("a row's reason: the gate, a question or a block; a pull request, a stage or an entry; nothing else", () => {
@@ -615,7 +642,7 @@ test("a row's reason: the gate, a question or a block; a pull request, a stage o
   assert.equal(reasonOf("parked", t, { pr: { number: 12, state: "OPEN", isDraft: true }, run: run() }), "PR #12 draft");
   assert.equal(reasonOf("parked", t, { pr: { number: 12, state: "OPEN", isDraft: false } }), "PR #12 open");
   assert.equal(reasonOf("parked", t, { run: run() }), "Implement");
-  assert.equal(reasonOf("parked", t, { entry: { status: "in_progress" } }), "Entry in progress");
+  assert.equal(reasonOf("parked", t, { entry: { status: "in-progress" } }), "Entry in progress");
   assert.equal(reasonOf("landed", t, { pr: { number: 12, state: "MERGED" } }), "PR #12 merged");
   assert.equal(reasonOf("landed", t, { entry: { status: "done" } }), "Entry done");
   assert.equal(reasonOf("landed", t, { run: run({ status: "done", inProgress: false }) }), "Run done");
@@ -630,6 +657,14 @@ test("the worktrees to list this tick: the longest unlisted first, at most max, 
   assert.deepEqual(dueWorktrees(worktrees, new Map([["D:\\w\\a", { listedAt: 990, busy: false }]]), 1000, 30, 4).due, ["D:\\w\\b", "D:\\w\\c", "D:\\w\\new"]);
   assert.deepEqual(dueWorktrees(["x"], new Map([["x", { listedAt: 0, busy: true }]]), 1000, 30, 4).due, [], "one being read is not asked again");
   assert.deepEqual(dueWorktrees(null, null, 1000, 30, 4), { due: [], gone: [] });
+});
+
+test("a plan's finished session is asked for its pull request until that merged, and the merge is kept", () => {
+  const at = (cwd, over) => ({ cwd, state: "live", status: "idle", ...over });
+  const exited = { state: "finished", status: null };
+  const list = [at("idle"), at("busy", { status: "working" }), at("open", exited), at("merged", exited), at("again")];
+  const held = new Map([["open", { listedAt: 1, pr: { state: "OPEN" } }], ["merged", { listedAt: 1, pr: { state: "MERGED" } }], ["again", { listedAt: 2, pr: { state: "MERGED" } }], ["left", { listedAt: 1, pr: { state: "MERGED" } }]]);
+  assert.deepEqual(duePullRequests(list, (t) => t.cwd, held, 1000, 30, 9), { due: ["idle", "open", "again"], gone: ["left"] });
 });
 
 test("a pull request from gh pr view: its number, state and draft flag, else none", () => {
@@ -650,4 +685,13 @@ test("the view draws each delivery state's dot, the parked one in the brand yell
   assert.doesNotMatch(main, /"list_runs"|"get_run"/);
   assert.match(main, /"--show-toplevel"/);
   assert.match(main, /\["pr", "view", "--json", "number,state,isDraft,baseRefName"\]/);
+});
+
+test("a repository's + and its project manager's button show on hover only, the starting spinner always", () => {
+  const main = fs.readFileSync(path.join(HERE, "main.js"), "utf8");
+  assert.equal(main.match(/hoverItem\(h_flex\(\)\.id\(id\), this, id\)/g)?.length, 2);
+  assert.match(main, /"Stop the project manager: closes its tab", shown\)/);
+  assert.match(main, /"Start the project manager", shown\)/);
+  assert.match(main, /"New session", this\.hovered === id\)/);
+  assert.match(main, /hoverButton\(button\(div\(\)\.id\(id\)\), shown\)/);
 });

@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.Cosmos.Extensions;
 /// <summary>
 /// Wires the one Cosmos client for the account into a host — the client, its
 /// options and the readiness gate every container handle waits on — and no
-/// store. The stores that read it are a context's adapters (local ADR 0074 §2),
+/// store. The stores that read it are a context's adapters (local ADR 0085 §8),
 /// and they call this before registering themselves.
 /// </summary>
 /// <remarks>
@@ -77,7 +77,7 @@ public static class CosmosClientRegistration
                 // the five paths that container indexes.
                 options.UseSystemTextJsonSerializerWithOptions = ReplicaDocumentSerialization.Options;
 
-                // Resilience per inherited ADR 0015. The standard HTTP resilience
+                // Resilience per inherited ADR 0013. The standard HTTP resilience
                 // handler does not reach this dependency — CosmosClient owns its
                 // own transport and never goes through IHttpClientFactory — so
                 // the timeout and the retry policy have to be stated on the

@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Chapters;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
 using Backlog.SharedKernel.Markdown;
@@ -196,7 +196,7 @@ public sealed class DomainDevbookStore : IDisposable
     /// convention reads them (<see cref="DevbookReadingConvention"/>): the
     /// context map is the root and is not a context, so the contexts follow by
     /// name — or by number, should a repository number its context folders.
-    /// Names only; no <c>_reading-order.json</c> is read (local ADR 0016).
+    /// Names only; no <c>_reading-order.json</c> is read (local ADR 0089 §2).
     /// </summary>
     private IReadOnlyList<DomainDevbookContext> ReadContexts(string root)
     {
@@ -333,7 +333,7 @@ public sealed class DomainDevbookStore : IDisposable
     /// <summary>
     /// The Markdown of a document <paramref name="view"/> listed, as it is on disk
     /// — for a page that reads its chapters whole rather than as this store's
-    /// excerpts: the Domain view's Domain page (local ADR 0047). Read from the
+    /// excerpts: the Domain view's Domain page (local ADR 0090 §4). Read from the
     /// folder the view was prepared from, so a branch snapshot reads the branch.
     /// </summary>
     public static string ReadText(DomainDevbookView view, DomainDevbookDocument document) =>
@@ -349,6 +349,44 @@ public sealed class DomainDevbookStore : IDisposable
             ? document.Path[".domain/".Length..]
             : document.Path;
         return Path.Combine(view.RootPath, within.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    /// <summary>
+    /// Puts repository-relative files of the repository's other devbook folders on disk,
+    /// each through the enabled folder whose path it lies under, the innermost: a branch snapshot
+    /// fetched the domain folder alone. A clone has every file already, and a path no
+    /// folder holds or the branch's listing lacks is not asked for.
+    /// </summary>
+    public async Task PrepareRepositoryFilesAsync(string? repositoryAlias, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+
+        var folders = source.Folders(repositoryAlias)
+            .Where(folder => folder.Enabled)
+            .Select(folder => (folder.Key, Prefix: DevbookPaths.NormalizeKeepingDotFolder(folder.EffectivePath).TrimEnd('/')))
+            .Where(folder => folder.Prefix.Length > 0)
+            .OrderByDescending(folder => folder.Prefix.Length)
+            .ToList();
+
+        var byFolder = paths
+            .Select(path => DevbookPaths.NormalizeKeepingDotFolder(path))
+            .Select(path => (Path: path, Folder: folders.FirstOrDefault(folder => path.StartsWith(folder.Prefix + "/", StringComparison.OrdinalIgnoreCase))))
+            .Where(file => file.Folder.Key is not null)
+            .GroupBy(file => file.Folder);
+
+        foreach (var group in byFolder)
+        {
+            var location = await source.PrepareListingAsync(group.Key.Key, repositoryAlias, cancellationToken).ConfigureAwait(false);
+            if (!location.Available || location.FullPath is null || location.Source is not DevbookSourceKind.Branch) continue;
+
+            var files = source.FileTree(location);
+            var wanted = group
+                .Select(file => file.Path[(group.Key.Prefix.Length + 1)..])
+                .Where(relative => files.FileExists(Path.Combine(location.FullPath, relative.Replace('/', Path.DirectorySeparatorChar))))
+                .ToList();
+
+            if (wanted.Count > 0) await source.PrepareContentAsync(group.Key.Key, repositoryAlias, wanted, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -659,7 +697,7 @@ public sealed class DomainDevbookStore : IDisposable
 
 /// <param name="CanEdit">Whether this view's documents may be written to; false for a
 /// branch snapshot, where the panel offers no status selectors, editor or launchers.</param>
-/// <param name="RepositoryArchived">Whether the repository is archived (local ADR 0029 §4):
+/// <param name="RepositoryArchived">Whether the repository is archived (local ADR 0102 §2):
 /// the panel then takes no new remark, which <paramref name="CanEdit"/> does not decide.</param>
 /// <param name="Branch">The branch this view was read from, as the remark store
 /// keys it: the name for a named-branch snapshot, null for a clone or the default

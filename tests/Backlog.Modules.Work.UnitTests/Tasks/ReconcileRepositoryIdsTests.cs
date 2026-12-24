@@ -1,9 +1,9 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.ReconcileRepositoryIds;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The startup pass that settles what an entry's <c>repo_ids</c> holds.
@@ -94,7 +94,7 @@ public class ReconcileRepositoryIdsTests
     }
 
     /// <summary>
-    /// Where ADR 0007's line now sits. A typo'd <c>repo:xyz</c> is alias-shaped,
+    /// Where ADR 0096's line now sits. A typo'd <c>repo:xyz</c> is alias-shaped,
     /// resolves to nothing, and the shape guard means it is never registered — so
     /// a mistyped token never quietly adds a repository somebody then has to go
     /// and delete.
@@ -249,11 +249,11 @@ public class ReconcileRepositoryIdsTests
 
     private static async Task<int> Reconcile(InMemoryTaskRepository store, FakeRepositoryDirectory directory)
     {
-        var result = await new ReconcileRepositoryIdsCommandHandler(store, directory)
-            .Handle(new ReconcileRepositoryIdsCommand());
+        var result = await new ReconcileRepositoryIdsHandler(store, directory)
+            .Handle(new ReconcileRepositoryIds.Command());
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        return ok.Value;
+        var ok = Assert.IsType<Ok<ReconcileRepositoryIds.Response>>(result.Value);
+        return ok.Value.Changed;
     }
 
     private static InMemoryTaskRepository StoreWith(IEnumerable<string> repoIds)

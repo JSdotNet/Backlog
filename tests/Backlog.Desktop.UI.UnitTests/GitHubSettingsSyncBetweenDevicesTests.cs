@@ -1,21 +1,23 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Repositories.Adapters.Sync;
+using Backlog.Modules.Repositories.Sync;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Work.Tasks;
 
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// Two paired desktops sharing their repository registry and GitHub accounts through
-/// the task feed (local ADR 0021, Verification 1, 2, 5, 7 and 8 end to end).
+/// the task feed (local ADR 0088 §2, §6 and §7 end to end).
 /// <para>
 /// Each device is composed the way a host composes itself — its own per-user
 /// <c>github.json</c> over its own workspace root, the port <c>AddRepositoriesSync</c>

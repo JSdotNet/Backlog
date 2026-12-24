@@ -212,7 +212,7 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>Picks the All status. The List draws the plans bar, whose status
-    /// tabs are <c>flat-status-tab</c> (local ADR 0072 §1); the Board's chip bar
+    /// tabs are <c>flat-status-tab</c> (local ADR 0097 §13); the Board's chip bar
     /// draws <c>#status-filter-all</c>. Only one bar is drawn at a time, so the
     /// first of the two present is the one in force.</summary>
     private Task ShowEveryStatusAsync()
@@ -228,7 +228,7 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>Picks a quick view above the list (Everything, MyDay, InTheQueue,
-    /// Waiting); picking My Day lets go of the rail item (local ADR 0072 §2).</summary>
+    /// Waiting); picking My Day lets go of the rail item (local ADR 0097 §13).</summary>
     private Task SetQuickViewAsync(string view)
     {
         var tab = Page.Locator($"[data-testid='flat-quick-view'][data-view='{view}']");
@@ -242,7 +242,7 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>Lets go of whatever the plan rail has selected — it opens on Now,
-    /// across plans (local ADR 0072 §1) — so the list shows every entry.</summary>
+    /// across plans (local ADR 0097 §13) — so the list shows every entry.</summary>
     private Task ClearPlanRailAsync()
     {
         var pressed = Page.Locator("[data-testid^='plan-rail'][aria-pressed='true']");

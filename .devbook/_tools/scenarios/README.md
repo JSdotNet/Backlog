@@ -4,7 +4,7 @@ Connect a repository's e2e suite to its journeys — each `##` typed `scenario` 
 `scenarios.md`, `scenarios.<name>.md`, or `scenarios.<name>.<page>.md` under `.devbook/domain/<context>/` — through a file
 contract: each spec names the journey it implements, as `<scenarios file>#<journey>`, and the
 signature it was derived from, and each run writes `run.json` and one PNG per screenshot label
-into the journey's run folder beside its scenarios file. `devbook:init` and `devbook:update` materialize this folder
+into the journey's run folder beside its scenarios file. `devbook:init` materializes this folder
 to `.devbook/_tools/scenarios/` where `domain/` is adopted. Edit the plugin, never the copy.
 
 | File | Does |

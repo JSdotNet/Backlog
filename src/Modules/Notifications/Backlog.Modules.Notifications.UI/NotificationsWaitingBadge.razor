@@ -1,5 +1,5 @@
 @implements IDisposable
-@inject INotificationCentre Centre
+@inject NotificationScreen Centre
 
 @*
     How many questions wait for an answer, on the shell's Notifications option.
@@ -28,11 +28,11 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Centre.Changed += OnChanged;
+        Centre.Notice.Changed += OnChanged;
         await CountAsync();
     }
 
-    public void Dispose() => Centre.Changed -= OnChanged;
+    public void Dispose() => Centre.Notice.Changed -= OnChanged;
 
     private void OnChanged(object? sender, NotificationChanged change) =>
         _ = InvokeAsync(async () =>
@@ -45,7 +45,7 @@
     {
         try
         {
-            _waiting = (await Centre.ListAsync()).Count(n => n.IsOpenQuestion);
+            _waiting = (await Centre.List.Handle(new ListNotifications.Query())).Count(n => n.IsOpenQuestion);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

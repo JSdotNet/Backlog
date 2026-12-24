@@ -8,7 +8,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// folds names through: a second copy that drifted would file entries elsewhere and
 /// put everything already filed out of reach.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2</remarks>
+/// <remarks>Decision: local ADR 0085 §8</remarks>
 public static class CachePaths
 {
     /// <summary>

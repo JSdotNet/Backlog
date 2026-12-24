@@ -17,7 +17,7 @@ namespace Backlog.Mobile;
 /// without actions.
 /// </summary>
 /// <remarks>Decision: local ADR 0039 §4. The work is waited for under <see cref="Budget"/>, since
-/// Firebase may end the process once <see cref="OnMessageReceived"/> returns (guideline ADR 0015).</remarks>
+/// Firebase may end the process once <see cref="OnMessageReceived"/> returns (.devbook/arc42/adr/guidelines/0013-resilience.md).</remarks>
 [Service(Exported = false)]
 [IntentFilter(new[] { "com.google.firebase.MESSAGING_EVENT" })]
 public sealed partial class BacklogFirebaseMessagingService : FirebaseMessagingService

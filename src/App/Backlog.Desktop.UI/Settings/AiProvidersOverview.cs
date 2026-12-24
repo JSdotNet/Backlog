@@ -1,4 +1,4 @@
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 
 // The component's published namespace, not the folder's: see the note at the top
 // of Settings.razor for why the two must differ.

@@ -1,12 +1,13 @@
 @*
     One page of the Settings screen: this machine's own MCP server (local ADR
-    0012) - whether it holds its port, the address a client registers, the port
-    itself, why nothing is listening when nothing is, the agents that can reach it
-    each by a grant of its own (local ADR 0058 §3), and the latest tool calls the
-    audit log holds (local ADR 0058, Phase 0).
+    0093 §1) - whether it holds its port, the address a client registers, the port
+    itself, why nothing is listening when nothing is, Backlog's own registration in
+    Claude's folders (local ADR 0103), the agents that can reach it
+    each by a grant of its own (local ADR 0093 §10), and the latest tool calls the
+    audit log holds (local ADR 0093 §14).
 
     The Agents card took the Bearer token card's place. The shared token is retired
-    (local ADR 0058, Phase 1): a registration made from here names a grant, and the
+    (local ADR 0093 §10): a registration made from here names a grant, and the
     first start after the upgrade made three for what the app installs itself.
 
     Offered whatever any feature says. The server is always on while the app runs,
@@ -18,7 +19,7 @@
     harness - serves the endpoint on its own origin behind no token, and Aspire
     owns its port, so there the page draws that address and nothing to edit.
 
-    The third card is the app's life beside its window (local ADR 0043 §5): keep
+    The third card is the app's life beside its window (local ADR 0098 §8): keep
     running in the tray, and start at sign-in through IStartupRegistration. Only
     the desktop head composes that port; elsewhere the card says there is no
     window to keep running.
@@ -28,11 +29,7 @@
 *@
 @namespace Backlog.Desktop.UI.Shell
 @inherits SettingsPageBase
-@using Backlog.Desktop.UI.Extensions
-@using Backlog.Desktop.UI.Mcp
-@using Backlog.Infrastructure.Mcp
-@using Backlog.Infrastructure.FileSystem
-@using Backlog.Modules.DevPc.Abstractions
+@using Backlog.SharedKernel.Storage
 @using Backlog.SharedKernel
 @using Backlog.SharedKernel.Mcp
 @using Backlog.UI.Components.Data
@@ -90,7 +87,7 @@
                field and leaves the stored port alone. *@
             <TextField Bare="true"
                        LabelCssClass="setting__label"
-                       InputCssClass="@SettingsScreenContext.SettingInputClass(_portError)"
+                       InputCssClass="@SettingsInput.ClassFor(_portError)"
                        Label="Port"
                        Id="mcp-server-port"
                        Type="number"
@@ -120,7 +117,86 @@
         }
     </SettingsCard>
 
-    @* The agents waiting for the person (local ADR 0058 §5): one row each, with Trim scopes,
+    @* Backlog's own registration in Claude (local ADR 0103): the backlog server and its
+       question hooks, in this user's Claude folder and each herdr account folder listed here.
+       The states are read when the page opens and again when the port moves; nothing is
+       rewritten until Register is pressed. A host that composes no writer - the browser
+       harness - registers nothing. *@
+    <SettingsCard Title="@RegistrationCardTitle"
+                  Id="mcp-server-registration-title"
+                  Description="Registers Backlog as Claude's backlog MCP server, with its question hooks, in your Claude folder and in each herdr account folder listed here."
+                  TestId="mcp-server-registration-card">
+        @if (_registrar is null)
+        {
+            <p class="setting__note" data-testid="mcp-server-registration-note">
+                Backlog registers itself with Claude from the desktop app.
+            </p>
+        }
+        else
+        {
+            @if (_registrationError is not null)
+            {
+                <Alert BaseClass="setting__status"
+                       CssClass="setting__status--error"
+                       Role="status"
+                       TestId="mcp-server-registration-error"
+                       Message="@_registrationError" />
+            }
+
+            <DataTable TItem="BacklogClaudeOutcome"
+                       Items="@_registrations"
+                       Columns="@RegistrationColumns"
+                       AriaLabel="@RegistrationCardTitle"
+                       RowNoun="folder"
+                       EmptyMessage="Reading the Claude folders."
+                       TestId="mcp-server-registrations">
+                <Row Context="row">
+                    <td class="data-table__mono" data-testid="mcp-server-registration-folder">@row.Folder</td>
+                    <td data-testid="mcp-server-registration-state">
+                        <Badge Kind="tone" Slug="@RegistrationTone(row.State)">@RegistrationLabel(row.State)</Badge>
+                        @if (row.Problem is { } problem)
+                        {
+                            <span data-testid="mcp-server-registration-problem">@problem</span>
+                        }
+                    </td>
+                </Row>
+            </DataTable>
+
+            <div class="setting__actions">
+                <AppButton Variant="ButtonVariant.Primary"
+                           TestId="mcp-server-register"
+                           Busy="@_registering"
+                           OnClick="() => ApplyRegistrationAsync(register: true)">
+                    Register
+                </AppButton>
+                <AppButton TestId="mcp-server-unregister"
+                           Busy="@_registering"
+                           OnClick="() => ApplyRegistrationAsync(register: false)">
+                    Unregister
+                </AppButton>
+            </div>
+
+            @* Saved when the field is left, as every typed setting is: Enter is a new line here,
+               one folder per line, and a half-typed folder is not one to read states from. *@
+            <TextArea Label="herdr account folders"
+                      Id="mcp-server-herdr-folders"
+                      HelpText="One folder per line: each herdr account's CLAUDE_CONFIG_DIR. A %NAME% variable is read on this machine."
+                      Rows="3"
+                      TestId="mcp-server-herdr-folders"
+                      Value="@_draftFolders"
+                      ValueChanged="value => _draftFolders = value"
+                      @onblur="CommitHerdrFoldersAsync" />
+            @if (_foldersNote is not null)
+            {
+                <Alert BaseClass="setting__status"
+                       Role="status"
+                       TestId="mcp-server-herdr-status"
+                       Message="@_foldersNote" />
+            }
+        }
+    </SettingsCard>
+
+    @* The agents waiting for the person (local ADR 0093 §12): one row each, with Trim scopes,
        Decline and Allow with Hello. Drawn only while one waits, so the page says nothing
        about requests while there are none; the headline counts them either way. *@
     @if (_waiting.Count > 0)
@@ -156,7 +232,7 @@
         </SettingsCard>
     }
 
-    @* The agents that can reach Backlog, each by a grant of its own (local ADR 0058 §3),
+    @* The agents that can reach Backlog, each by a grant of its own (local ADR 0093 §10),
        in the Bearer token card's old place. Grants are made, changed and revoked here and
        nowhere else: nothing in Dev PC or the Tools pane reads or writes one. A host that
        composes no grant store - the browser harness, which asks for no token - says so
@@ -191,7 +267,7 @@
                     </header>
                     <TextField Bare="true"
                                LabelCssClass="setting__label"
-                               InputCssClass="@SettingsScreenContext.SettingInputClass(_newError)"
+                               InputCssClass="@SettingsInput.ClassFor(_newError)"
                                Label="Name"
                                Id="mcp-agent-name"
                                data-testid="mcp-agent-name-input"
@@ -255,7 +331,7 @@
                 <ul class="agent-list" aria-label="@AgentsCardTitle" data-testid="mcp-server-agents">
                     @* A grant another agent made sits indented under its granter, saying who
                        granted it and when it expires, with Revoke alone: its scopes are its
-                       granter's to set, and trimming the granter trims it (local ADR 0058 §5). *@
+                       granter's to set, and trimming the granter trims it (local ADR 0093 §12). *@
                     @foreach (var listed in McpAgents.Listed(_agents))
                     {
                         var grant = listed.Grant;
@@ -283,10 +359,10 @@
                 </ul>
             }
 
-            @* The Unauthenticated row (local ADR 0059 §1), last and in a list of its own: it is
+            @* The Unauthenticated row (local ADR 0093 §13), last and in a list of its own: it is
                no agent, so neither the headline nor the empty sentence counts it. It holds no
                token, so it has no Revoke; switching every scope off closes it. Opening a scope
-               asks Windows Hello first (§4); the six it never offers are drawn locked (§2). *@
+               asks Windows Hello first (§17); the ones it never offers are drawn locked (§13). *@
             @if (_workspace is not null)
             {
                 <ul class="agent-list" aria-label="@McpAgents.UnauthenticatedName" data-testid="mcp-server-agents-unauthenticated">
@@ -310,7 +386,7 @@
         }
     </SettingsCard>
 
-    @* The claude.ai connector (local ADR 0058 §8): what to enter in claude.ai, where the
+    @* The claude.ai connector (local ADR 0093 §19): what to enter in claude.ai, where the
        secret stands, and Create, Replace and Revoke over the sync service. A host with no
        sync client, or a device not paired, says so and offers nothing. A secret just made
        is shown once, under the state line, until Done; the desktop keeps no copy. *@
@@ -477,7 +553,7 @@
         </DataTable>
     </SettingsCard>
 
-    @* The app's life beside its window (local ADR 0043 §5): whether closing the
+    @* The app's life beside its window (local ADR 0098 §8): whether closing the
        main window keeps the server answering, and whether Backlog starts at
        sign-in. Here because the reason to want either is the MCP server. *@
     <SettingsCard Title="@BackgroundCardTitle"
@@ -535,7 +611,7 @@
 
     /// <summary>The per-machine settings the tray switch writes, or null in a host
     /// without them.</summary>
-    private WorkspaceSettingsStore? _settings;
+    private IDesktopHostSettings? _settings;
 
     /// <summary>What Windows last said about starting at sign-in; null until it answered.</summary>
     private StartupRegistrationState? _startupState;
@@ -569,6 +645,102 @@
     /// <summary>The card with the listener's state, its address and its port -
     /// one of the page's <c>SettingsSection.CardTitles</c>.</summary>
     public const string EndpointCardTitle = "MCP endpoint";
+
+    /// <summary>The card that registers Backlog in Claude's folders.</summary>
+    public const string RegistrationCardTitle = "Claude registration";
+
+    private static readonly IReadOnlyList<DataTableColumn> RegistrationColumns =
+    [
+        new("Claude folder"),
+        new("State"),
+    ];
+
+    private IBacklogClaudeRegistrar? _registrar;
+    private IDesktopHostSettings? _registrationSettings;
+    private IReadOnlyList<BacklogClaudeOutcome> _registrations = [];
+    private bool _registering;
+    private string _draftFolders = string.Empty;
+    private string? _foldersNote;
+    private string? _registrationError;
+
+    private static string RegistrationLabel(BacklogClaudeState state) => state switch
+    {
+        BacklogClaudeState.Registered => "Registered",
+        BacklogClaudeState.NotRegistered => "Not registered",
+        BacklogClaudeState.PointsElsewhere => "Points elsewhere",
+        BacklogClaudeState.ProjectScope => "A project registers it",
+        _ => "Failed",
+    };
+
+    private static string RegistrationTone(BacklogClaudeState state) => state switch
+    {
+        BacklogClaudeState.Registered => "settled",
+        BacklogClaudeState.NotRegistered or BacklogClaudeState.ProjectScope => "quiet",
+        BacklogClaudeState.PointsElsewhere => "alert",
+        _ => "fault",
+    };
+
+    /// <summary>Reads each folder's state, writing nothing. Whatever stops the read is said on
+    /// the card and the rows it had stay.</summary>
+    private async Task DescribeRegistrationsAsync()
+    {
+        if (_registrar is null) return;
+
+        try
+        {
+            _registrations = await _registrar.DescribeAllAsync();
+            _registrationError = null;
+        }
+#pragma warning disable CA1031 // A page handler: whatever the files do, the page stays up and says so.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _registrationError = $"The Claude folders could not be read: {ex.Message}";
+        }
+    }
+
+    /// <summary>Registers Backlog in every folder, or takes it out of every one; each row then
+    /// shows what that folder was left in, a failure with its reason.</summary>
+    private async Task ApplyRegistrationAsync(bool register)
+    {
+        if (_registrar is null || _registering) return;
+
+        _registering = true;
+        try
+        {
+            _registrations = await _registrar.ApplyAllAsync(register);
+            _registrationError = null;
+        }
+#pragma warning disable CA1031 // A page handler: whatever the files do, the page stays up and says so.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            // The rows are read again first, so they show what the folders were left in; the
+            // sentence about the failure is what the card then says.
+            await DescribeRegistrationsAsync();
+            _registrationError = register
+                ? $"Backlog could not be registered: {ex.Message}"
+                : $"Backlog could not be unregistered: {ex.Message}";
+        }
+        finally
+        {
+            _registering = false;
+        }
+    }
+
+    /// <summary>Stores the herdr folders, one per line, when the field is left with a list other
+    /// than the stored one, and reads the states again.</summary>
+    private async Task CommitHerdrFoldersAsync()
+    {
+        if (_registrationSettings is null) return;
+
+        var folders = _draftFolders.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (folders.SequenceEqual(_registrationSettings.McpServerHerdrAccounts, StringComparer.Ordinal)) return;
+
+        _foldersNote = _registrationSettings.SetMcpServerHerdrAccounts(folders) ?? "Saved.";
+        _draftFolders = string.Join('\n', _registrationSettings.McpServerHerdrAccounts);
+        await DescribeRegistrationsAsync();
+    }
 
     /// <summary>The card with the agents and their grants - the second of the page's
     /// <c>SettingsSection.CardTitles</c>.</summary>
@@ -612,7 +784,7 @@
     /// <summary>Where the browser harness serves the endpoint, under its own
     /// origin: the path both hosts share, without its leading slash so it is
     /// resolved under the page's base rather than the server root.</summary>
-    private static readonly string HostRelativeEndpoint = BacklogMcpServerRegistration.EndpointPath.TrimStart('/');
+    private static readonly string HostRelativeEndpoint = McpEndpoint.Path.TrimStart('/');
 
     /// <summary>The listener as the page tells it. Starting is the moment between
     /// a bind being asked for and its outcome: no error, not bound yet.</summary>
@@ -670,11 +842,11 @@
     /// listener holds its port, the configured one while it does not - a
     /// registration is written from that whether or not anything is listening -
     /// and the page's own origin in a host with no listener of its own. Both
-    /// desktop forms come from <c>BacklogMcpServerRegistration.EndpointUri</c>,
+    /// desktop forms come from <c>McpEndpoint.Uri</c>,
     /// the helper a registration is written with.</summary>
     private Uri Address => _source is null
         ? new Uri(new Uri(Navigation.BaseUri), HostRelativeEndpoint)
-        : _source.Endpoint ?? BacklogMcpServerRegistration.EndpointUri(_source.Port);
+        : _source.Endpoint ?? McpEndpoint.Uri(_source.Port);
 
     /// <summary>The sentence the frame shows over this page: how many agents can reach
     /// Backlog while the listener holds its port, and the listener's state and port while it
@@ -694,11 +866,12 @@
         _audit = Services.GetService<IMcpAuditLog>();
         if (_audit is not null) _audit.Changed += OnAuditChanged;
         _startup = Services.GetService<IStartupRegistration>();
-        _settings = _startup is null ? null : Services.GetService<WorkspaceSettingsStore>();
+        _settings = _startup is null ? null : Services.GetService<IDesktopHostSettings>();
         if (_settings is not null) _settings.TrayChanged += OnTrayChanged;
 
         StartSource();
         StartGrants();
+        await StartRegistrationAsync();
 
         // The connector's status is a network call; the activity is a local read and
         // never waits on it.
@@ -706,6 +879,16 @@
         await LoadActivityAsync();
 
         if (_startup is not null && _settings is not null) _startupState = await _startup.GetStateAsync();
+    }
+
+    private async Task StartRegistrationAsync()
+    {
+        _registrar = Services.GetService<IBacklogClaudeRegistrar>();
+        _registrationSettings = _registrar is null ? null : Services.GetService<IDesktopHostSettings>();
+        if (_registrar is null) return;
+
+        if (_registrationSettings is not null) _draftFolders = string.Join('\n', _registrationSettings.McpServerHerdrAccounts);
+        await DescribeRegistrationsAsync();
     }
 
     private void StartSource()
@@ -786,7 +969,7 @@
 
     /// <summary>The workspace settings holding the Unauthenticated row's scopes, or null in a host
     /// that keeps no grants or composes no workspace settings - then the row is not drawn.</summary>
-    private WorkspaceSettingsStore? _workspace;
+    private IDesktopHostSettings? _workspace;
 
     /// <summary>Whether the Unauthenticated row's switches are open. One editor at a time, so
     /// opening it closes a grant's, and the other way round.</summary>
@@ -832,7 +1015,7 @@
     /// <summary>Whether this is a Debug build, whose broker answers on a pipe of its own, so a
     /// registration written here must ask the helper for it.</summary>
     private static readonly bool DebugBroker =
-        !string.Equals(Backlog.Infrastructure.FileSystem.WorkspaceSettingsStore.DefaultAppDataFolderName, "Backlog", StringComparison.Ordinal);
+        !string.Equals(AppDataPaths.HeadFolderName, "Backlog", StringComparison.Ordinal);
 
     /// <summary>The headline while the listener holds its port and this host keeps grants: how
     /// many agents can reach Backlog, which is the list the Agents card draws.</summary>
@@ -862,8 +1045,8 @@
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
         // The Unauthenticated row's scopes live in the workspace settings, never in the grants
-        // file, so the broker can never mint a token for them (local ADR 0059).
-        _workspace = Services.GetService<WorkspaceSettingsStore>();
+        // file, so the broker can never mint a token for them (local ADR 0093 §13).
+        _workspace = Services.GetService<IDesktopHostSettings>();
 
         // The row follows a change made anywhere, on any thread: the store announces it.
         if (_workspace is not null) _workspace.McpChanged += OnWorkspaceMcpChanged;
@@ -872,16 +1055,16 @@
         // an agent that registers itself: the card follows both.
         _grants.Changed += OnGrantsChanged;
 
-        // The requests waiting for the person (local ADR 0058 §5), made over the pipe or by
+        // The requests waiting for the person (local ADR 0093 §12), made over the pipe or by
         // request_access off this thread: the waiting card follows them.
-        _desk = Services.GetService<McpAccessDesk>();
+        _desk = Services.GetService<IMcpAccessDesk>();
         if (_desk is not null) _desk.Changed += OnGrantsChanged;
 
         LoadAgents();
     }
 
     /// <summary>The access desk, or null in a host that keeps no grants.</summary>
-    private McpAccessDesk? _desk;
+    private IMcpAccessDesk? _desk;
 
     /// <summary>The requests waiting for the person, oldest first, as last read.</summary>
     private IReadOnlyList<McpAccessRequest> _waiting = [];
@@ -1010,7 +1193,7 @@
     }
 
     /// <summary>
-    /// Windows Hello before <c>agents:grant</c> is switched on (local ADR 0058 §5 and §6): true
+    /// Windows Hello before <c>agents:grant</c> is switched on (local ADR 0093 §12 and §17): true
     /// when <paramref name="scopes"/> hold none that asks for it, or the person confirmed it.
     /// Otherwise the card says why, and nothing is written.
     /// </summary>
@@ -1021,7 +1204,7 @@
 
     /// <summary>
     /// Asks Windows Hello <paramref name="question"/> every time, never answered from a remembered
-    /// confirmation, so UI automation cannot pass it (local ADR 0058 §5, §6): true when the person
+    /// confirmation, so UI automation cannot pass it (local ADR 0093 §12 and §17): true when the person
     /// confirmed it. Otherwise the card says <paramref name="notConfirmed"/>, or
     /// <paramref name="unavailable"/> where Windows Hello cannot ask, and the caller writes nothing.
     /// </summary>
@@ -1044,7 +1227,7 @@
         if (_editingUnauthenticated) _editing = null;
     }
 
-    /// <summary>Stores one of the Unauthenticated row's switches at once (local ADR 0059 §1, §4).
+    /// <summary>Stores one of the Unauthenticated row's switches at once (local ADR 0093 §13).
     /// Opening a scope asks Windows Hello first and a cancelled or unavailable prompt leaves the
     /// row as it was; closing one asks nothing.</summary>
     private async Task SetUnauthenticatedScopeAsync(AgentScopeChange change)
@@ -1198,11 +1381,16 @@
     /// it marshals. A port moved elsewhere replaces the field's draft only while
     /// the draft is the port the field last showed: what somebody is halfway
     /// through typing, or a refusal they have still to act on, is theirs.</summary>
-    private void OnSourceChanged() => _ = InvokeAsync(() =>
+    private void OnSourceChanged() => _ = InvokeAsync(async () =>
     {
         if (_source is not null && _portError is null && _draftPort == _shownPort) _draftPort = PortText(_source.Port);
         _shownPort = _source is null ? string.Empty : PortText(_source.Port);
         StateHasChanged();
+
+        // A moved port is drift: the states say so, and nothing is rewritten until Register.
+        if (_disposed) return;
+        await DescribeRegistrationsAsync();
+        if (!_disposed) StateHasChanged();
     });
 
     /// <summary>Reads the latest records. A read that fails says so on the card and

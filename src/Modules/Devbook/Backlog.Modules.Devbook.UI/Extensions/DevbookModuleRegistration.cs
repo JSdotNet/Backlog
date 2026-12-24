@@ -1,10 +1,11 @@
 using Backlog.Infrastructure.Copilot;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
-using Backlog.Modules.Devbook.Adapters.Roslyn;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem.Documents;
+using Backlog.Modules.Devbook.FileSystem.Instructions;
+using Backlog.Modules.Devbook.Roslyn;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Extensions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,6 +37,9 @@ public static class DevbookModuleRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(copilotCliLauncher);
 
+        // The writes the panes send and the MCP tools' handlers, each in its pipeline.
+        services.AddDevbookUseCases();
+
         services.AddSingleton<DesignDevbookProvider>();
         services.AddSingleton<AiDevbookProvider>();
         services.AddSingleton<TechnologyDevbookService>();
@@ -45,7 +49,7 @@ public static class DevbookModuleRegistration
         services.AddSingleton(sp => new DevbookCopilotCli(copilotCliLauncher(sp)));
         services.AddSingleton<DevbookScope>();
         // The Lobes atlas's one read, IDevbookLobesSource, is the personal
-        // devbook's to register (local ADR 0040 §2); the takeover resolves it, so
+        // devbook's to register (local ADR 0092 §8); the takeover resolves it, so
         // a host that composes none draws an atlas with nothing to map.
         // One search over the Brain and every configured repository's devbook.
         // Built from what the host composed, so a host with no Brain or no model
@@ -73,7 +77,7 @@ public static class DevbookModuleRegistration
         // clone.
         services.AddSingleton<C4DevbookStore>();
         // The Code level of the C4 zoom navigation: a component's types read from its C#
-        // source when the level is opened (local ADR 0046 §3). One reader per app,
+        // source when the level is opened (local ADR 0090 §3). One reader per app,
         // because it remembers each folder until a file in it moves.
         services.AddSingleton<CSharpCodeReader>();
         services.AddSingleton<C4DevbookCode>();

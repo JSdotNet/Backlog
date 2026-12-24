@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// all, and the names those tools carry on the wire. A group whose feature is off is absent
 /// from <c>tools/list</c>, not present and refusing.
 /// </summary>
-/// <remarks>Decision: local ADR 0012 §7</remarks>
+/// <remarks>Decision: local ADR 0093 §7</remarks>
 /// <param name="FeatureKey">The <c>IAppFeatureSettings</c> key, which two groups may share,
 /// or null for a group no flag gates, which is always listed.</param>
 /// <param name="ToolType">The attributed class. The host hands this to <c>WithTools</c>;
@@ -24,7 +24,7 @@ public sealed record McpToolGroup(string? FeatureKey, Type ToolType, IReadOnlyLi
 }
 
 /// <summary>
-/// An argument that needs a scope beyond its tool's own (local ADR 0058 §4): <c>images</c>
+/// An argument that needs a scope beyond its tool's own (local ADR 0093 §11): <c>images</c>
 /// on <c>notify</c> and <c>ask</c> needs <c>runs:write</c> (local ADR 0039 §8).
 /// </summary>
 /// <param name="Tool">The tool's wire name.</param>
@@ -34,11 +34,11 @@ public sealed record McpArgumentScope(string Tool, string Argument, string Scope
 
 /// <summary>
 /// One module's MCP tool groups and what the channel needs to know about each tool: the
-/// scope a grant must hold to call it (local ADR 0058 §4) and, for a tool that writes, the
+/// scope a grant must hold to call it (local ADR 0093 §11) and, for a tool that writes, the
 /// notice that refreshes the pages it changes. Scopes are per tool, not per group: one
 /// flag's group may hold reads and writes.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2</remarks>
+/// <remarks>Decision: local ADR 0085 §8</remarks>
 /// <param name="Groups">The module's groups, in the order a host should register them.</param>
 /// <param name="Scopes">Every tool of <paramref name="Groups"/> and the scope it requires,
 /// but a requester tool, which no scope serves.</param>
@@ -56,12 +56,12 @@ public sealed record McpToolSet(
     public IReadOnlyList<McpArgumentScope> ArgumentScopes { get; init; } = [];
 
     /// <summary>The tools served under no scope that a requester may call
-    /// (local ADR 0058 §5).</summary>
+    /// (local ADR 0093 §12).</summary>
     public IReadOnlyList<string> RequesterTools { get; init; } = [];
 
     /// <summary>Each former tool name that still answers, and the tool of this set it runs: a
     /// caller written against the old name keeps working, while <c>tools/list</c> names the
     /// tool once.</summary>
-    /// <remarks>Decision: local ADR 0073 §10</remarks>
+    /// <remarks>Decision: local ADR 0085 §4</remarks>
     public IReadOnlyDictionary<string, string> FormerNames { get; init; } = new Dictionary<string, string>();
 }

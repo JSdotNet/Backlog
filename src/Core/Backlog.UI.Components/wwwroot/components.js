@@ -165,6 +165,25 @@
             return null;
         };
 
+        // A scenario part its page has marked is that page's to reveal.
+        const taken = scope => scope.querySelector('[data-testid="devbook-scenario-part"][aria-current="true"]') !== null;
+
+        revealWhenDrawn(scopeSelector, find, taken);
+    };
+
+    // The first of the named remarks in the order the reading draws them — the
+    // Devbook menu's remark count, pressed — brought to the top of the reading as a
+    // heading is. Named by id, so a remark in the file the reading is leaving is
+    // never the one found.
+    window.backlogRevealRemark = (scopeSelector, ids) => {
+        if (!ids?.length) return;
+        const cards = ids.map(id => `[data-testid="markdown-comment-body-${id}"]`).join(', ');
+        revealWhenDrawn(scopeSelector, scope => scope.querySelector(cards), () => false);
+    };
+
+    // The waiting, settling and focus both reveals above share: find answers the
+    // element in the scope or null, taken whether the scope is someone else's to scroll.
+    const revealWhenDrawn = (scopeSelector, find, taken) => {
         const scrollerOf = heading => {
             let container = heading.parentElement;
             while (container && container !== document.body) {
@@ -183,7 +202,7 @@
 
         const attempt = (waitLeft, settleLeft, found) => {
             const scope = document.querySelector(scopeSelector);
-            if (!scope || readerMoved || scope.querySelector('[data-testid="devbook-scenario-part"][aria-current="true"]')) return done();
+            if (!scope || readerMoved || taken(scope)) return done();
 
             if (watched !== scope) {
                 done();
@@ -3590,7 +3609,7 @@
             // The cards, lines and labels the Domain view draws its own flows with
             // (.domain-flow__box, __line, __label): a raised card in a strong
             // border, a muted line, a muted label on the page. Mermaid is the only
-            // renderer of a fence (local ADR 0057), so this is how a chapter's
+            // renderer of a fence (local ADR 0091 §1), so this is how a chapter's
             // diagram and the figure drawn from the same chapter look alike.
             primaryColor: raised,
             primaryTextColor: ink,
@@ -7325,7 +7344,7 @@
           screen and at least one failed, or the browser says it went offline;
           TilesReachable(true) when a tile loads again. Tiles that fail beside
           drawn ones — a 429 on the strip a pan uncovered — stay blank and say
-          nothing (ADR 0061 §6). "On screen" is the tiles Leaflet loaded and has
+          nothing (ADR 0101 §11). "On screen" is the tiles Leaflet loaded and has
           not unloaded since, from its public tileload and tileunload events;
         - MapUnavailable() when Leaflet itself could not be loaded.
 
@@ -7334,7 +7353,7 @@
         the newest of each winning, so marks that arrive during the first load
         are still framed and the map does not open on a stale URL.
 
-        The tile URL may carry a key (ADR 0061 §4). It is handed to Leaflet and
+        The tile URL may carry a key (ADR 0101 §9). It is handed to Leaflet and
         nowhere else: never logged, never put on an attribute of ours.
     */
     const backlogTileMaps = new Map();
@@ -8199,7 +8218,7 @@
     // A read view that takes remarks floats one button beside text the reader
     // selects inside a block, so a remark can be started from the words that
     // prompted it rather than from the block's corner. The remark is still
-    // anchored to a block (ADR 0011): pressing the button asks the view for a
+    // anchored to a block (ADR 0087 §8): pressing the button asks the view for a
     // remark on the block the selection starts in, through the same path the
     // corner button takes. The selected text goes with it as the remark's quote,
     // clipped to that block's own text — never its corner controls — with its

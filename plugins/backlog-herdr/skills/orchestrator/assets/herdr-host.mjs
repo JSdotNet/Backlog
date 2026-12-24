@@ -1,4 +1,4 @@
-// The herdr adapter of the session-host port (session-host-port.mjs, local ADR 0038 §4): each of
+// The herdr adapter of the session-host port (session-host-port.mjs, local ADR 0094 §4): each of
 // the five operations as the herdr command that does it, measured in herdr-ide's docs/rehearsal.md against
 // herdr-app 0.1.18 and hc 0.1.23.
 //
@@ -20,8 +20,8 @@
 //               refuses a blocked program; a dialog's answer to a terminal blocked on a question
 //               (`hc get`'s status kind) is preceded by `hc interrupt`, Esc, which ends the dialog
 //               as the person's own Esc does — Claude records the question as declined — so the
-//               send lands as the next turn (local ADR 0041 §3)
-//   Clean Up    the project manager's Release (pm-call.mjs release, local ADR 0080 §2 item 9):
+//               send lands as the next turn (local ADR 0094 §9)
+//   Clean Up    the project manager's Release (pm-call.mjs release, local ADR 0094 §16 item 9):
 //               once the session's tab ended (its terminal gone, finished or back to a bare shell)
 //               and its worktree holds no uncommitted change (`git status --porcelain`): the
 //               Docker resources labelled backlog.worktree=<worktree> — `docker compose -p <project>
@@ -33,7 +33,7 @@
 //               (`terminal.kill` where it has none); the record keeps `cleanedAt`. It names, and
 //               leaves, each unlabelled container whose compose folder or devcontainer folder lies
 //               inside the worktree. The project manager runs it (pm-call.mjs release, local ADR
-//               0080 §2 item 9) over records whose writes go to its own state, never the orchestrator's
+//               0094 §16 item 9) over records whose writes go to its own state, never the orchestrator's
 //
 // A tab.new terminal has no parent, so stopping the orchestrator never stops a session it
 // started: the `--outlive-parent` semantics hold without the flag, which only `hc run` takes.
@@ -135,7 +135,7 @@ export function launchArgv({ launcher, transcriptId, shell = "pwsh", profile = n
 const DESKTOP_PLAN_BRIEF = /^\/backlog-(?:desktop|tools):execute-plan (\+[A-Za-z][\p{L}\p{Nd}_-]*) (branch|stacked)$/u;
 
 // The prompt a herdr tab runs for a brief. The app names Desktop's execute-plan, which cannot start
-// herdr tabs; a herdr plan tab runs herdr's own (local ADR 0038 §4: each host's adapter runs the
+// herdr tabs; a herdr plan tab runs herdr's own (local ADR 0094 §4: each host's adapter runs the
 // fixed brief with its own commands). Only the skill's qualifier changes, and only for a brief of
 // exactly that shape; every other brief — an entry, a ship, a fixer — passes unchanged.
 export function herdrBrief(brief) {
@@ -378,7 +378,7 @@ export async function removeWorktreeDocker({ call, folder }) {
 // ── The target branch and the account a start leaves behind ────────────────────────────────
 
 // Names `base` as `branch`'s merge base in `folder` (`branch.<branch>.gh-merge-base`): the branch
-// the Factory reads as the run's target when the branch has no upstream (local ADR 0081 §1), and
+// the Factory reads as the run's target when the branch has no upstream (local ADR 0094 §22), and
 // the base `gh pr create` opens the pull request on. Never the tracking upstream, which would make
 // `base` the branch's push target. Answers {} once written, else { mergeBaseUnset: why } — the run
 // then reads its target as unknown and its gates go to the person; the start goes on.
@@ -491,7 +491,7 @@ export function herdrHost({ run, records, newId, launcher, root = WORKTREE_ROOT,
         },
         // Beyond the port: resumes a recorded session whose Claude ended — a usage limit it stopped
         // on reset — through the launcher's resume command, in a new tab on its own worktree, under
-        // the account it started on (local ADR 0080 §1): its transcript is in that account's folder.
+        // the account it started on (local ADR 0094 §15): its transcript is in that account's folder.
         async relaunch(id) {
             const record = recordOf(id);
             if (!record?.folder) throw new Error(`No recorded worktree for session ${id}.`);
@@ -552,7 +552,7 @@ export function herdrHost({ run, records, newId, launcher, root = WORKTREE_ROOT,
             const { row } = await resolve(id);
             if (!row || row.state !== "live") return { delivered: false, reason: `No live terminal runs session ${id}.` };
             // A dialog's answer to a terminal still blocked on that question: Esc ends the dialog, as
-            // the person's own would, so the message lands as the next turn (local ADR 0041 §3). Only
+            // the person's own would, so the message lands as the next turn (local ADR 0094 §9). Only
             // a question block — Esc on a permission or auth block would refuse what the person is asked.
             if (dialog && row.status === "blocked") {
                 const got = await call("hc", ["get", "--json", row.address]);

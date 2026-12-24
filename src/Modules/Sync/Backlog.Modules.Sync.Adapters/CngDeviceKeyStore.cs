@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// an opened key is kept, so a TPM that refused once is asked again on the next call.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §2</remarks>
+/// <remarks>Decision: local ADR 0093 §16</remarks>
 [SupportedOSPlatform("windows")]
 public sealed partial class CngDeviceKeyStore : IDeviceKeyStore, IDisposable
 {

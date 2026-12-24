@@ -1,13 +1,14 @@
-using Backlog.Modules.Work.Adapters.FileSystem;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
-/// A roadmap item's Brain notes (local ADR 0053 §1, §3 and §5): a Knowledge Ref written
+/// A roadmap item's Brain notes (local ADR 0092 §13): a Knowledge Ref written
 /// <c>#brain:&lt;path&gt;</c> resolves from this device's Brain alone and reads as
 /// unresolved everywhere else, and gathering by tag reaches the notes whose
 /// <c>roadmap</c> list names the item's tag. Never matched against a repository's
@@ -32,7 +33,7 @@ public class RoadmapItemRollupBuilderBrainTests
     private static RoadmapBrainNote Note(string path, string title, int? effort, string? slug = null, string? titleSlug = null, params string[] roadmap) =>
         new(path, slug, title, effort, roadmap, titleSlug);
 
-    private static TaskItemDto Entry(string title, string tag, int? effort, EntryStatus status) =>
+    private static TaskView Entry(string title, string tag, int? effort, EntryStatus status) =>
         new(Guid.NewGuid(), title, "", EntryType.Task, Priority.Medium, status, null, [tag], 0, 0, 0, [], Effort: effort);
 
     [Fact]

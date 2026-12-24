@@ -1,7 +1,5 @@
 using Backlog.Desktop.UI.Shell;
-using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Mcp;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
@@ -16,7 +14,7 @@ namespace Backlog.Desktop.UI.Changes;
 /// <b>Restore</b> shows the main window's Changes view on that change set's confirmation
 /// panel and restores nothing; <b>Keep</b> and every other answer do nothing.
 /// </summary>
-/// <remarks>Decision: local ADR 0071 §5. With no main window yet, the answer is taken and the jump only logged, so a later start opens nothing unasked.</remarks>
+/// <remarks>Decision: local ADR 0086 §10. With no main window yet, the answer is taken and the jump only logged, so a later start opens nothing unasked.</remarks>
 /// <param name="surfaces">The main window's shell, which shows the view.</param>
 public sealed partial class RestoreProposalAnswers(
     MainWindowSurfaces surfaces,

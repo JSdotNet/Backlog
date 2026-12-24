@@ -1,7 +1,7 @@
 // herdr-call.mjs' `idle` and `flagged` commands run as the orchestrator runs them — a process over a
 // scratch home holding its record and the session's transcript — with Backlog and `hc` stood in for:
 // `idle` names the notification's title within Backlog's limit and records nothing, and only
-// `flagged`, called once the notify answered, stops the next tick notifying again (local ADR 0080 §1).
+// `flagged`, called once the notify answered, stops the next tick notifying again (local ADR 0094 §15).
 //   node --test plugins/backlog-herdr/tests/herdr-call-idle.test.mjs
 
 import assert from "node:assert/strict";

@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Services;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The configuration use case of local ADR 0081 as amended: the repository's committed
+/// The configuration use case of local ADR 0094 §22: the repository's committed
 /// <c>.devbook/factory.json</c> is the configuration, read from the clone or the default branch;
 /// with none the map draws the built-in order; an unreadable source is said, never thrown; an
 /// edit the checker refuses stays a draft on this device and is never proposed; one the file

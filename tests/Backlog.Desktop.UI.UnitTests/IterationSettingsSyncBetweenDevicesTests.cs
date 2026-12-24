@@ -1,13 +1,13 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Goals.FileSystem;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// Two paired desktops sharing their iteration — the length and the two-week start —
-/// through the task feed (local ADR 0036, Verification 1, 3, 4 and 5, end to end).
+/// through the task feed (local ADR 0088 §2 and §10, end to end).
 /// <para>
 /// Each device is composed the way a host composes itself — its own per-user
 /// <c>iteration-settings.json</c>, seeded at the floor stamp where a test says, as an
@@ -75,7 +75,7 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
         Assert.Equal(new IterationChoice("two-weeks", Monday19), new IterationSettingsStore(b.SettingsPath).Choice);
     }
 
-    /// <summary>ADR 0075 §5: a desktop still on a build from before the iteration moved into
+    /// <summary>ADR 0097 §12: a desktop still on a build from before the iteration moved into
     /// Work writes its settings in the shape that build knew, under the kind
     /// <c>iteration-settings</c> and the constant id. A desktop on this build applies them
     /// through Work's replication port, reads two weeks from that Monday, and reads the copy

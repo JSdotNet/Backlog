@@ -1,11 +1,11 @@
-using Backlog.Modules.Devbook.Adapters.Sync;
 using System.Net;
+using Backlog.Modules.Devbook.Sync;
 
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
@@ -132,7 +132,7 @@ public sealed class DevbookSubjectSyncWorkerTests
 
     /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs
     /// with no change set, so what it writes is not filed under the person's (local
-    /// ADR 0071 §2).</summary>
+    /// ADR 0086 §7).</summary>
     [Fact]
     public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
     {

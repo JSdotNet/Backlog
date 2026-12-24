@@ -1,9 +1,9 @@
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.UI.Components.Tasks;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The pane's two halves: a list of entries and the open one beside it.
@@ -611,6 +611,23 @@ public sealed class TasksDetailPaneTests
             ["1 Plain number", "1.2 - Sub step", "9 - Land", "10 - Move", "3 - Waits on ten", "Unnumbered", "2. Decide", "3D printer"],
             host.State.Rows.Select(row => row.PreviewTitle));
         Assert.False(host.State.CanSortVisibleByStatus);
+    }
+
+    /// <summary>Two rows that wait for each other can never be unblocked, so they follow the
+    /// rest, the better-ranked one first.</summary>
+    [Fact]
+    public async Task Sorting_by_status_puts_rows_that_wait_for_each_other_after_the_rest()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var second = await host.WriteEntryAsync("# 2 - Second\n`task` `!ready`\n");
+        var first = await host.WriteEntryAsync("# 1 - First\n`task` `!ready`\n");
+        await host.WriteEntryAsync("# Free\n`task` `!draft`\n");
+        second.RawText = $"# 2 - Second\n`task` `!ready` `after:{first.Id!.Value}`\n";
+        first.RawText = $"# 1 - First\n`task` `!ready` `after:{second.Id!.Value}`\n";
+
+        await host.State.SortVisibleByStatusAsync();
+
+        Assert.Equal(["Free", "1 - First", "2 - Second"], host.State.Rows.Select(row => row.PreviewTitle));
     }
 
     [Fact]

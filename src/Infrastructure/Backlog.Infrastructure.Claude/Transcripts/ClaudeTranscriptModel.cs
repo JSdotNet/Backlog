@@ -5,7 +5,7 @@ namespace Backlog.Infrastructure.Claude.Transcripts;
 /// when, whether it carried a <c>promptSource</c>, the rate-limit refusal it recorded if
 /// it was one, and whether the person made it (<see cref="ClaudeTranscriptEvents"/> says
 /// how each is read). Claude's own model: what a context makes of it is that context's
-/// adapter's business (local ADR 0074 §1).
+/// adapter's business (local ADR 0085 §9).
 /// </summary>
 public readonly record struct ClaudeTranscriptEvent(
     DateTimeOffset At,

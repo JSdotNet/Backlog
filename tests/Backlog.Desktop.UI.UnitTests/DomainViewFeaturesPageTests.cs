@@ -6,7 +6,7 @@ using Backlog.Infrastructure.GitHub;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// The Domain view's Features and Requirements pages, reached the way a reader
 /// reaches them: a context opened, its Features or
-/// Requirements row picked (local ADR 0047). Features stand in columns by what
+/// Requirements row picked (local ADR 0090 §4). Features stand in columns by what
 /// they build on with their proved requirements; Requirements reads a feature's
 /// requirements and scenarios, and its Always true link opens the aggregate's
 /// Always true tab on the Domain page.

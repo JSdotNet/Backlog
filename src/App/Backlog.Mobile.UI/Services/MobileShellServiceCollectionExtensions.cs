@@ -103,7 +103,7 @@ public static class MobileShellServiceCollectionExtensions
 
     /// <summary>
     /// Dictation as the screens inject it: <typeparamref name="TOnDevice"/>, the host's own
-    /// recogniser, the only engine (local ADR 0083). Scoped, like the recognisers: one turn per
+    /// recogniser, the only engine (local ADR 0095 §3). Scoped, like the recognisers: one turn per
     /// screen's circuit or web view.
     /// </summary>
     public static IServiceCollection AddDictation<TOnDevice>(this IServiceCollection services)
@@ -180,7 +180,7 @@ public static class MobileShellServiceCollectionExtensions
         services.AddSingleton(_ => new RecordingFiles(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "notes", "recordings")));
         services.AddSingleton<RecordingRecovery>();
 
-        // Goals, impediments and the stand-up (local ADR 0035 §8): their own view and
+        // Goals, impediments and the stand-up (local ADR 0097 §7): their own view and
         // cursor over the task feed, the stand-up read from it with the desktop's rules, and
         // the impediment edits the phone queues for a desktop to apply.
         services.AddSingleton<IGoalsViewStore>(_ => new SqliteGoalsViewStore(databasePath));
@@ -196,7 +196,7 @@ public static class MobileShellServiceCollectionExtensions
         services.TryAddSingleton<INotificationAttachmentSource, NotificationAttachmentSource>();
         services.AddSingleton<IOutboxKind, ReplyOutboxKind>();
 
-        // Knowledge events as a reader (local ADR 0050 §2): the owner's knowledge event feed
+        // Knowledge events as a reader (local ADR 0101 §2): the owner's knowledge event feed
         // folded into its own view and cursor, and the one thing the phone asks about an event —
         // attaching a Talk note — queued as its own outbox kind on the task feed.
         services.AddSingleton<IEventViewStore>(_ => new SqliteEventViewStore(databasePath));

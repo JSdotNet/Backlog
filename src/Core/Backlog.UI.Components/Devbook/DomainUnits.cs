@@ -7,7 +7,7 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>
-/// One chapter of a <c>.domain</c> file as the Domain view reads it (local ADR 0047):
+/// One chapter of a <c>.domain</c> file as the Domain view reads it (local ADR 0090 §4):
 /// its heading, the <c>meta</c> fields it needs, its own prose, and the chapters beneath.
 /// </summary>
 /// <param name="Title">The heading as written.</param>
@@ -31,7 +31,7 @@ public sealed record DomainChapter(
     IReadOnlyList<DomainChapter> Children)
 {
     /// <summary>The chapter's first sentence as plain text — markdown links read
-    /// as their words, code spans as their text. What ADR 0047 §5 makes a unit's
+    /// as their words, code spans as their text. What ADR 0090 §4 makes a unit's
     /// summary.</summary>
     public string Summary => DomainUnits.FirstSentence(Prose);
 
@@ -153,7 +153,7 @@ public sealed record DomainEnum(string Title, IReadOnlyList<string> Values, stri
 }
 
 /// <summary>A domain event a unit raises, as one line: what it is and who listens.
-/// Never its payload, which is Model's (ADR 0047 §6).</summary>
+/// Never its payload, which is Model's (ADR 0090 §4).</summary>
 public sealed record DomainEventLine(string Name, string Summary, IReadOnlyList<string> Consumers)
 {
     /// <summary>Whether the chapters say it is sent, by the rule Model's Events
@@ -174,7 +174,7 @@ public sealed record DomainTerm(string Title, string Summary);
 /// Reads the units of a <c>.domain</c> file for the Domain view (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>). Pure: text in, records out, so the storybook draws the same pages from a
 /// sample string that the app draws from a repository.
 /// <para>
-/// Everything is read from what the chapters already say, as §5 decides: headings
+/// Everything is read from what the chapters already say, as ADR 0090 §4 decides: headings
 /// as written, first sentences as summaries, <c>related</c> as the edges. No field
 /// is asked of a chapter for the view.
 /// </para>
@@ -182,6 +182,12 @@ public sealed record DomainTerm(string Title, string Summary);
 public static partial class DomainUnits
 {
     private static readonly Regex Heading = HeadingPattern();
+
+    /// <summary>The anchor <see cref="Parse"/> gives the chapter whose heading is
+    /// written on <paramref name="line"/>, taken from the heading as written; null when
+    /// the line is no <c>#</c> heading.</summary>
+    internal static string? AnchorOfHeadingLine(string line) =>
+        Heading.Match(line) is { Success: true } match ? HeadingAnchor.Of(match.Groups[2].Value.Trim()) : null;
 
     /// <summary>Reads <paramref name="markdown"/>, the content of the file at
     /// <paramref name="path"/>, into chapters.</summary>

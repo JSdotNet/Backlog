@@ -38,7 +38,7 @@ The system is split into independent functional domains, each designed, built an
 | **Notifications** | Let any domain tell the person something or ask a question, and hand the answer back |
 | **Sync** | Keep one person's data the same across their devices |
 
-The change journal is generic too, shared across these domains the way Sync is. The Calendar and the desktop shell are compositions and the MCP server is a channel; none of them is a domain (local ADR 0073 §6).
+The change journal is generic too, shared across these domains the way Sync is. The Calendar and the desktop shell are compositions and the MCP server is a channel; none of them is a domain (local ADR 0085 §2).
 
 Capture delivers normalized `InboxItem`s to the Inbox incoming queue; Inbox does not know how items were captured. See `.devbook/arc42/03-context-and-scope.md#business-context` for the boundaries and `.devbook/arc42/05-building-block-view.md` for the container mapping.
 

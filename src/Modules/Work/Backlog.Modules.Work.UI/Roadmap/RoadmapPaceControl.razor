@@ -1,7 +1,7 @@
 @*
     The pace a band's plans are placed at: how many story points a week an imported
     plan with no due date is drawn at, and an in-flight plan is forecast to finish
-    at (ADR 0013, ruling 4).
+    at (ADR 0096 §6).
 
     A slider, because the figure that matters is a place between two others: what
     the lane measured over the last two weeks and what the reader typed in the
@@ -22,7 +22,7 @@
     which pace is placing it. Every figure is a whole number of points.
 
     Kept per repository band, because productivity differs from one project to the
-    next (ADR 0013, ruling 4 as amended), under the band's name in the chart's
+    next (ADR 0096 §6 as amended), under the band's name in the chart's
     sidebar, above the band's named lanes, in the rows the band reserves for it
     (RoadmapPlanView.PaceRows). A repository's band carries that repository's pace
     (Repository set), measured over its own finished work. The unfiled band carries
@@ -31,8 +31,8 @@
 
     A change here that alters the pace in use is reported through OnPaceChanged. The
     band redraws on the pace's own change notice instead, every bar still sized by
-    its effort, each at its own repository's pace (ADR 0013, ruling 5 as amended).
-    Those windows are read, not stored (local ADR 0018), so the choice writes the
+    its effort, each at its own repository's pace (ADR 0096 §7 as amended).
+    Those windows are read, not stored (local ADR 0088 §5), so the choice writes the
     pace and nothing else — once: letting go of the thumb sets the pace and chooses
     it in one save, and the thumb stays where it was let go while that is read back.
 *@

@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// to them rather than a proxy for it.</para>
 ///
 /// <para>The cache itself, <c>DevbookFileCache</c>, lives in
-/// <c>Backlog.Modules.Devbook.Adapters</c> with the index reader that also keeps one,
+/// <c>Backlog.Modules.Devbook</c> with the index reader that also keeps one,
 /// and its own tests are there.</para>
 /// </summary>
 public sealed class DevbookStoreParseCacheTests : IDisposable

@@ -4,7 +4,7 @@ using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -79,7 +79,7 @@ public static class SyncClientRegistration
         services.AddHttpClient<DevicePairingClient>((sp, client) => client.BaseAddress = baseAddress(sp))
             .AddSyncPipeline();
 
-        // The claude.ai connector's owner calls (local ADR 0058 §8), all bearer: the
+        // The claude.ai connector's owner calls (local ADR 0093 §19), all bearer: the
         // Remote connector card resolves the port, and a host with no sync client none.
         services.AddHttpClient<RemoteConnectorClient>((sp, client) => client.BaseAddress = baseAddress(sp))
             .AddSyncPipeline();
@@ -93,7 +93,7 @@ public static class SyncClientRegistration
         // are resolved when they are needed, not here: a host that composed no
         // notifications asks and closes nothing. What is asked and closed is the Notifications
         // context's (IPairingNotices, its AddNotificationsSync), and its answer handler and probe
-        // ask back through IPairings, which the pairings answer (local ADR 0078, Q2).
+        // ask back through IPairings, which the pairings answer (local ADR 0085 §11, Q2).
         services.TryAddSingleton(sp => new PairingSubjects(
             sp.GetService<IPairingNotices>,
             sp.GetService<TimeProvider>(),
@@ -174,7 +174,7 @@ public static class SyncClientRegistration
             .AddSyncPipeline()
             .WithReplicationPipeline();
 
-        // Where a pulled capture's files come from (local ADR 0014). Here and
+        // Where a pulled capture's files come from (local ADR 0087 §9). Here and
         // not in AddSyncClient because the intake that asks for them is part of
         // task replication — a capture arrives on the task feed — and a head
         // without that feed has no capture to fetch files for. Bearer, like the
@@ -189,7 +189,7 @@ public static class SyncClientRegistration
         // pin one handler chain for the life of the process. The state they share
         // is the host's ITaskSyncStateStore, which is where the singleton belongs.
         // The phone's requests a pull dealt with — impediment edits and attachment requests —
-        // waiting for the push that retires them (local ADR 0035 §8, ADR 0050 §3). A
+        // waiting for the push that retires them (local ADR 0097 §7, ADR 0101 §3). A
         // singleton: the merge that adds and the session that sends are transient, and must
         // meet in one queue. It takes the held-request store AddKnowledgeEventSyncStore
         // registers, where a head registered one.
@@ -203,12 +203,16 @@ public static class SyncClientRegistration
         // than the session for the reason the two lines above are transient.
         services.TryAddSingleton<TaskSyncWorker>();
 
-        // What an owner may ask of the loop (local ADR 0078, decision Q6): Work's roadmap
-        // waits for its first pull before its first read (local ADR 0018), answering its own
+        // What an owner may ask of the loop (local ADR 0085 §11, decision Q6): Work's roadmap
+        // waits for its first pull before its first read (local ADR 0088 §4), answering its own
         // IRoadmapCatchUp over this in AddWorkSync. Here because the loop is: a head without
         // task replication has no pull to wait for and registers none, and the roadmap reads
         // at once.
         services.TryAddSingleton<ITaskFeedTrigger>(sp => sp.GetRequiredService<TaskSyncWorker>());
+
+        // What a screen outside Sync reads of the loop (local ADR 0085 §5): the desktop shell's
+        // Home reloads on a cycle that applied something, and sees no adapter to do it.
+        services.TryAddSingleton<ITaskSyncCycles>(sp => sp.GetRequiredService<TaskSyncWorker>());
 
         return services;
     }
@@ -226,7 +230,7 @@ public static class SyncClientRegistration
     /// <c>TryAdd</c>, so a host or a test that has already chosen its own store keeps it.
     /// </para>
     /// </summary>
-    /// <remarks>Decision: local ADR 0078</remarks>
+    /// <remarks>Decision: local ADR 0085 §11</remarks>
     /// <param name="folderPath">A per-user, per-installation folder. Never the workspace root,
     /// which a file-sync product may carry to a device that would adopt this watermark.</param>
     public static IServiceCollection AddSessionSyncStores(this IServiceCollection services, string folderPath)
@@ -249,7 +253,7 @@ public static class SyncClientRegistration
     /// </summary>
     /// <remarks>A head starts the loop by resolving <see cref="SessionSyncWorker"/> once after
     /// <c>Build()</c>: it is a singleton with a timer, not an <c>IHostedService</c>.</remarks>
-    /// <remarks>Decision: local ADR 0078 §2</remarks>
+    /// <remarks>Decision: local ADR 0085 §11</remarks>
     public static IServiceCollection AddSessionSyncClient(this IServiceCollection services, Uri baseAddress)
     {
         ArgumentNullException.ThrowIfNull(baseAddress);
@@ -284,7 +288,7 @@ public static class SyncClientRegistration
         // cycles its own guard exists to prevent.
         services.TryAddSingleton<SessionSyncWorker>();
 
-        // What the Sessions context may ask of the loop (local ADR 0078 §3): send every
+        // What the Sessions context may ask of the loop (local ADR 0085 §11): send every
         // record again once the pane's update button amended them. The Sessions adapters
         // answer ISessionRecordPublisher over it, so neither side sees the other.
         services.TryAddSingleton<ISessionSyncTrigger, SessionSyncTrigger>();
@@ -417,7 +421,7 @@ public static class SyncClientRegistration
     private const string FactoryConfigurationSyncStateFileName = "factory-configuration-sync-state.json";
 
     /// <summary>
-    /// The one file factory configuration replication keeps (local ADR 0081 §1), inside
+    /// The one file factory configuration replication keeps (local ADR 0094 §22), inside
     /// <paramref name="folderPath"/> — the per-installation folder the other feeds' progress
     /// sits in. One file, because the configurations themselves live in the Factory store the
     /// host composes. <c>TryAdd</c>, so a host or a test that chose its store keeps it.
@@ -434,7 +438,7 @@ public static class SyncClientRegistration
     }
 
     /// <summary>
-    /// Adds factory configuration replication (local ADR 0081 §1) on top of
+    /// Adds factory configuration replication (local ADR 0094 §22) on top of
     /// <see cref="AddSyncClient"/>: the replica client, the merge, the exchange and the loop
     /// that runs it.
     /// <para>
@@ -498,11 +502,11 @@ public static class SyncClientRegistration
     }
 
     /// <summary>
-    /// Adds knowledge event replication (local ADR 0050 §2) on top of <see cref="AddSyncClient"/>:
+    /// Adds knowledge event replication (local ADR 0101 §2) on top of <see cref="AddSyncClient"/>:
     /// the replica client, the merge, the exchange and the loop that runs it.
     /// <para>
     /// Opt-in: it takes the <see cref="IEventReplication"/> Events answers (<c>AddEventsSync()</c>,
-    /// local ADR 0078) and an <see cref="IKnowledgeEventSyncStateStore"/> (<see cref="AddKnowledgeEventSyncStore"/>).
+    /// local ADR 0085 §11) and an <see cref="IKnowledgeEventSyncStateStore"/> (<see cref="AddKnowledgeEventSyncStore"/>).
     /// A head resolves <see cref="KnowledgeEventSyncWorker"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
@@ -556,7 +560,7 @@ public static class SyncClientRegistration
     /// the client, the exchange and the two-minute loop that runs it on an owner desktop.
     /// <para>
     /// Opt-in: it takes <see cref="INotificationReplication"/> (<c>AddNotificationsSync()</c> on an
-    /// owner head, local ADR 0078) and an <see cref="INotificationSyncStateStore"/> (<see cref="AddNotificationSyncStore"/>).
+    /// owner head, local ADR 0085 §11) and an <see cref="INotificationSyncStateStore"/> (<see cref="AddNotificationSyncStore"/>).
     /// A head resolves <see cref="NotificationSyncWorker"/> and <see cref="NotificationNudgeListener"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
@@ -571,7 +575,7 @@ public static class SyncClientRegistration
 
         // The exchange takes IPairedDevices from AddSyncClient and the head's IMcpAuditLog when
         // they are composed, so a reply from a device not paired now is rejected and audited
-        // before it is accepted (ADR 0058, Phase 2); without them it takes every reply.
+        // before it is accepted (ADR 0093 §16); without them it takes every reply.
         services.TryAddTransient<NotificationSyncSession>();
         services.TryAddSingleton<NotificationSyncWorker>();
 
@@ -608,7 +612,7 @@ public static class SyncClientRegistration
     /// <para>
     /// The host default retries every method at ten seconds an attempt; a resent push that had
     /// landed is refused item by item, so the session reports as refused what the service kept.
-    /// Guideline ADR 0015: never retry a non-idempotent command.
+    /// Guideline ADR 0013: never retry a non-idempotent command.
     /// </para>
     /// </summary>
     private static IHttpClientBuilder WithReplicationPipeline(this IHttpClientBuilder client)
@@ -625,7 +629,7 @@ public static class SyncClientRegistration
         // HttpClient.Timeout wraps the whole chain, the token fetch in
         // SyncAuthenticationHandler included. The resilience handler leaves it
         // infinite so the pipeline's total is the budget; this puts a finite
-        // outer bound back (guideline ADR 0015: no infinite timeouts), past the
+        // outer bound back (guideline ADR 0013: no infinite timeouts), past the
         // pipeline's total so it never clips it. After the handler, so it is the
         // setting that stands.
         client.ConfigureHttpClient(http => http.Timeout = ReplicationTotalBudget + ReplicationClientMargin);

@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Components;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Time.Testing;
@@ -10,7 +10,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// The Inbox as today's stream (.devbook/domain/inbox/features.md#journal-on-the-phone,
-/// local ADR 0076 §7): the date line alone over today's journal field, whose Enter or send
+/// local ADR 0092 §15): the date line alone over today's journal field, whose Enter or send
 /// stamps the time and writes the line into today's journal note; the day's lines in the
 /// stream, read-only; the Journal chip; and the tray that folds earlier days' waiting
 /// captures. There is no Journal tab.

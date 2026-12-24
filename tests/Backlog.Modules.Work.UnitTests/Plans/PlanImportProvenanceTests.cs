@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
-/// <c>placed_by_import</c> on the aggregate (ADR 0013, ruling 5): set by an import,
+/// <c>placed_by_import</c> on the aggregate (ADR 0096 §7): set by an import,
 /// cleared the moment a person moves the window, and never overruled after that.
 /// </summary>
 public class PlanImportProvenanceTests

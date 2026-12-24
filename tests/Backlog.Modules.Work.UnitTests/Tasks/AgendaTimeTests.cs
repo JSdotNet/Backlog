@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The agenda time — <c>at:HH:MM</c> and <c>for:&lt;minutes&gt;m</c> beside
@@ -107,7 +107,7 @@ public sealed class AgendaTimeTests
     {
         var entry = InMyDay(new AgendaTime(new TimeOnly(10, 45), 45));
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`myday:2026-10-07` `at:10:45` `for:45m`", raw, StringComparison.Ordinal);
     }
@@ -117,7 +117,7 @@ public sealed class AgendaTimeTests
     {
         var entry = InMyDay(new AgendaTime(new TimeOnly(9, 0)));
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`myday:2026-10-07` `at:09:00`", raw, StringComparison.Ordinal);
         Assert.DoesNotContain("for:", raw, StringComparison.Ordinal);
@@ -130,7 +130,7 @@ public sealed class AgendaTimeTests
 
         var entry = TaskEntryFields.CreateFrom(EntryTextParser.Parse(raw), order: 0, TimeProvider.System);
 
-        Assert.Equal(raw, EntryTextParser.ToRawText(entry.ToDto()));
+        Assert.Equal(raw, EntryTextParser.ToRawText(entry.ToView()));
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class AgendaTimeTests
 
         Assert.Null(entry.InMyDayOn);
         Assert.Null(entry.AgendaTime);
-        Assert.DoesNotContain("at:", EntryTextParser.ToRawText(entry.ToDto()), StringComparison.Ordinal);
+        Assert.DoesNotContain("at:", EntryTextParser.ToRawText(entry.ToView()), StringComparison.Ordinal);
     }
 
     [Fact]

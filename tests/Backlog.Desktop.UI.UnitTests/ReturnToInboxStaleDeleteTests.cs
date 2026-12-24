@@ -1,11 +1,11 @@
-using Backlog.Modules.Inbox.Adapters;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Inbox;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
+using Backlog.Modules.Inbox.Extensions;
+using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -44,8 +44,8 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
         using var scope = services.CreateScope();
         var target = scope.ServiceProvider.GetRequiredService<IInboxBacklogTarget>();
 
-        var result = await new ReturnToInboxCommandHandler(store, target, TimeProvider.System)
-            .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true), Ct);
+        var result = await new ReturnToInboxHandler(store, target, TimeProvider.System)
+            .Handle(new ReturnToInbox.Command(item.Id, DeleteTasks: true), Ct);
 
         var refusal = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(TaskEntryErrorCodes.StaleWrite, refusal.Code);
@@ -79,10 +79,10 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
     }
 
     /// <summary>The backlog target as the hosts compose it, over the given Tasks port.</summary>
-    private static ServiceProvider Target(ITaskItems tasks)
+    private static ServiceProvider Target(TaskHandlersDouble tasks)
     {
         var services = new ServiceCollection();
-        services.AddSingleton(tasks);
+        tasks.RegisterIn(services);
         services.AddSingleton<IRepositoryDirectory>(new NoRepositories());
 
         services.AddInboxAdapters(ServiceLifetime.Scoped);

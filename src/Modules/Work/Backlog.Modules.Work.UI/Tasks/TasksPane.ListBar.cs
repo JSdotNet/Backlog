@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Badges;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// The controls above the Tasks list beside the plan rail, whatever rail item is selected
-/// (local ADR 0072 §2; <c>.devbook/domain/work/features.task.md#plans-view</c>): a quiet bar of
+/// (local ADR 0097 §13; <c>.devbook/domain/work/features.task.md#plans-view</c>): a quiet bar of
 /// text tabs — the quick views, the Type, Source and #tag menus, the status tabs and the
 /// sort — and Select → new plan, which turns selection on with one line of text actions
 /// in place of the bulk bar's groups.
@@ -60,7 +60,7 @@ public partial class TasksPane
     /// <summary>A quick view's count off the rows the repository scope leaves in view.
     /// Everything counts the open rows, by the rule My Day's count uses, so the four
     /// numbers read alike; My Day counts today's plans beside its tasks, as the header's
-    /// My Day always has (local ADR 0072 §8).</summary>
+    /// My Day always has (local ADR 0097 §15).</summary>
     private int QuickViewCount(QuickView view) => view switch
     {
         QuickView.MyDay => MyDayCount,
@@ -84,8 +84,8 @@ public partial class TasksPane
         [.. State.TagFilters.Where(tag => tag.Value != TasksDesktopState.NoPlanTag && TagText.Kind(tag.Value) is not TagKind.Plan)];
 
     /// <summary>
-    /// Select → new plan (local ADR 0072 §2). Promote to plan was dropped (local ADR 0020
-    /// §7), so this is the way the pane already files entries under a plan: selection on
+    /// Select → new plan (local ADR 0097 §13). Promote to plan was dropped (local ADR 0096
+    /// §16), so this is the way the pane already files entries under a plan: selection on
     /// over the entries the view lists, the picked rows then made a plan through the
     /// selection's Make a plan.
     /// </summary>

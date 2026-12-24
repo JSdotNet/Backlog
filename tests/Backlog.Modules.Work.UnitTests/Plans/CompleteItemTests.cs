@@ -1,10 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Plans.DomainModels;
-using Backlog.Modules.Work.Plans.Features.CompleteItem;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Services;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// Completing an item by hand: the day a person says work no task carries was done, kept
@@ -21,7 +22,7 @@ public class CompleteItemTests
     /// <summary>Noon on 10 March 2026, the day the handlers read as today.</summary>
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero));
 
-    private CompleteItemCommandHandler Completing() => new(_plans, new RoadmapPlanGate(), _clock);
+    private CompleteItemHandler Completing() => new(new PlanWrites(_plans, new RoadmapPlanGate()), _clock);
 
     private Guid Added()
     {
@@ -104,8 +105,8 @@ public class CompleteItemTests
             "reschedule" => _plans.Plan.Reschedule(id, PlannedWindow.Of(Day(12), Day(16))),
             "pin-end" => _plans.Plan.PinEnd(id, Day(20)),
             "unpin-end" => _plans.Plan.UnpinEnd(id),
-            "update" => _plans.Plan.UpdateItem(id, "Write the launch post, again", PlannedWindow.Of(Day(3), Day(8)), Backlog.Modules.Work.Abstractions.Plans.PlanningPriority.High),
-            _ => _plans.Plan.Prioritise(id, Backlog.Modules.Work.Abstractions.Plans.PlanningPriority.Low)
+            "update" => _plans.Plan.UpdateItem(id, "Write the launch post, again", PlannedWindow.Of(Day(3), Day(8)), Backlog.Modules.Work.Contracts.Plans.PlanningPriority.High),
+            _ => _plans.Plan.Prioritise(id, Backlog.Modules.Work.Contracts.Plans.PlanningPriority.Low)
         };
 
         Assert.IsType<Ok<RoadmapItem>>(changed.Value);
@@ -122,10 +123,10 @@ public class CompleteItemTests
         var id = Added();
 
         var result = await Completing()
-            .Handle(new CompleteItemCommand(id, Day(9)), TestContext.Current.CancellationToken);
+            .Handle(new CompleteItem.Command(id, Day(9)), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<RoadmapItemDto>>(result.Value);
-        Assert.Equal(Day(9), Assert.IsType<Ok<RoadmapItemDto>>(result.Value).Value.CompletedOn);
+        Assert.IsType<Ok<CompleteItem.Response>>(result.Value);
+        Assert.Equal(Day(9), Assert.IsType<Ok<CompleteItem.Response>>(result.Value).Value.Item.CompletedOn);
         Assert.Equal(1, _plans.Saves);
     }
 
@@ -133,7 +134,7 @@ public class CompleteItemTests
     public async Task TheCompleteCommand_SavesNothing_ForAnUnknownItem()
     {
         var result = await Completing()
-            .Handle(new CompleteItemCommand(Guid.NewGuid(), Day(9)), TestContext.Current.CancellationToken);
+            .Handle(new CompleteItem.Command(Guid.NewGuid(), Day(9)), TestContext.Current.CancellationToken);
 
         Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);
@@ -145,10 +146,10 @@ public class CompleteItemTests
         var id = Added();
 
         var result = await Completing()
-            .Handle(new CompleteItemCommand(id, Day(10)), TestContext.Current.CancellationToken);
+            .Handle(new CompleteItem.Command(id, Day(10)), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<RoadmapItemDto>>(result.Value);
-        Assert.Equal(Day(10), Assert.IsType<Ok<RoadmapItemDto>>(result.Value).Value.CompletedOn);
+        Assert.IsType<Ok<CompleteItem.Response>>(result.Value);
+        Assert.Equal(Day(10), Assert.IsType<Ok<CompleteItem.Response>>(result.Value).Value.Item.CompletedOn);
     }
 
     [Fact]
@@ -157,7 +158,7 @@ public class CompleteItemTests
         var id = Added();
 
         var result = await Completing()
-            .Handle(new CompleteItemCommand(id, Day(11)), TestContext.Current.CancellationToken);
+            .Handle(new CompleteItem.Command(id, Day(11)), TestContext.Current.CancellationToken);
 
         Assert.IsType<Failure>(result.Value);
         Assert.Equal("work.plan.a-completion-day-is-not-after-today", Assert.IsType<Failure>(result.Value).Error.Code);
@@ -171,19 +172,19 @@ public class CompleteItemTests
         var id = Added();
         _plans.Plan.CompleteItem(id, Day(9));
 
-        var result = await new ReopenItemCommandHandler(_plans, new RoadmapPlanGate())
-            .Handle(new ReopenItemCommand(id), TestContext.Current.CancellationToken);
+        var result = await new ReopenItemHandler(new PlanWrites(_plans, new RoadmapPlanGate()))
+            .Handle(new ReopenItem.Command(id), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<RoadmapItemDto>>(result.Value);
-        Assert.Null(Assert.IsType<Ok<RoadmapItemDto>>(result.Value).Value.CompletedOn);
+        Assert.IsType<Ok<ReopenItem.Response>>(result.Value);
+        Assert.Null(Assert.IsType<Ok<ReopenItem.Response>>(result.Value).Value.Item.CompletedOn);
         Assert.Equal(1, _plans.Saves);
     }
 
     [Fact]
     public async Task TheReopenCommand_FailsForAnUnknownItem()
     {
-        var result = await new ReopenItemCommandHandler(_plans, new RoadmapPlanGate())
-            .Handle(new ReopenItemCommand(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        var result = await new ReopenItemHandler(new PlanWrites(_plans, new RoadmapPlanGate()))
+            .Handle(new ReopenItem.Command(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
         Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);

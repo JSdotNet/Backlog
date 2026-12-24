@@ -117,7 +117,7 @@ public sealed class DevbookAnnotationNoteTests
     [Fact]
     public void A_note_does_not_wear_the_margin_remarks_classes()
     {
-        // Local ADR 0011: the person's remark and the repository's note are two
+        // Local ADR 0087 §8: the person's remark and the repository's note are two
         // things, and a reader must be able to tell them apart on one page.
         using var context = new BunitContext();
 

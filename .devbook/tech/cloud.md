@@ -7,7 +7,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/07-deployment-vie
 
 > The Azure side of the system: a deliberately thin sync service (sync
 > coordination, webhook forwarding, push, and the machine registry). Backlog
-> calls no hosted model ([local ADR 0083](../arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md)).
+> calls no hosted model ([local ADR 0095 §1](../arc42/adr/0095-model-calls-and-audio.md)).
 >
 > [.NET Aspire](shared.md#net-aspire) runs this service locally. It composes
 > every channel, so it lives in `shared.md`.
@@ -24,13 +24,13 @@ alternatives: ["Azure Functions", "Controller-based ASP.NET Core"]
 
 The HTTP surface of the cloud service.
 
-- **Used for** — `Backlog.Modules.Sync.Api`, which serves two groups of endpoints.
+- **Used for** — `Backlog.Sync.Api`, which serves two groups of endpoints.
   `/api/sync/devices/*` handles registration, pairing-code, pairing, and token.
   The bearer-protected `/api/sync/inbox` handles capture, list, edit, and acknowledge.
   Webhook intake, push dispatch, and the remote PC registry are to follow.
 - **Why** — the organization's governed .NET stack for services; minimal APIs fit
   a handful of endpoints. The API head sits over the `Backlog.Modules.Sync`
-  module, with its stores and Azure channels in `Backlog.Modules.Sync.Api.Adapters`
+  module, with its stores and Azure channels folded into it
   (the Cosmos stores over `Backlog.Infrastructure.Cosmos`).
 
 ## Microsoft.AspNetCore.Authentication.JwtBearer
@@ -40,16 +40,16 @@ rating: adopted
 type: package
 version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core"]
-related: [".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/domain/sync/context.md"]
+related: [".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/domain/sync/context.md"]
 ```
 
 Validates the device token on every sync request.
 
-- **Used for** — `Backlog.Modules.Sync.Api`'s authentication pipeline. On every
+- **Used for** — `Backlog.Sync.Api`'s authentication pipeline. On every
   request, with no server-side session, it checks issuer, audience, lifetime,
   signature, and a pinned signing algorithm, ahead of the owner-scoping
   authorization filter.
-- **Why** — inherited ADR 0012 requires stateless validation of every field on a
+- **Why** — inherited ADR 0011 requires stateless validation of every field on a
   device-session JWT, and this is the governed package that does it.
 
 ## Microsoft.IdentityModel.JsonWebTokens
@@ -83,7 +83,7 @@ depends-on: [".devbook/tech/shared.md#aspnet-core"]
 Generates the OpenAPI document for the sync API.
 
 - **Used for** — `AddOpenApi()` and an anonymous `MapOpenApi()` in
-  `Backlog.Modules.Sync.Api`.
+  `Backlog.Sync.Api`.
 - **Why** — the first-party generator for minimal APIs, with no Swashbuckle
   dependency.
 
@@ -99,9 +99,9 @@ related: [".devbook/domain/sync/context.md#interfaces"]
 
 Renders the sync API's OpenAPI document as an interactive API reference.
 
-- **Used for** — `MapScalarApiReference()` at `/scalar` in `Backlog.Modules.Sync.Api`, in
+- **Used for** — `MapScalarApiReference()` at `/scalar` in `Backlog.Sync.Api`, in
   Development only, beside `MapOpenApi()`.
-- **Why** — the API reference org ADR 0004 names; it reads the
+- **Why** — the API reference org ADR 0009 names; it reads the
   first-party document and adds no generator of its own.
 
 ## Azure.Identity
@@ -116,7 +116,7 @@ related: [".devbook/tech/cloud.md#azure-web-pubsub"]
 
 Microsoft Entra token credentials.
 
-- **Used for** — `Backlog.Modules.Sync.Api.Adapters/WebPubSub` reaches the hub
+- **Used for** — `Backlog.Sync.Api/WebPubSub` reaches the hub
   through `Aspire.Azure.Messaging.WebPubSub`, which registers the service client
   with `DefaultAzureCredential`. In Azure that resolves to the sync service's
   managed identity.
@@ -129,7 +129,7 @@ Microsoft Entra token credentials.
 rating: trial
 type: platform
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Azure App Service"]
 ```
 
@@ -138,7 +138,7 @@ scaled to zero, as [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deplo
 and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-delivery) describe.
 
 - **Why** — scale-to-zero costs nothing while nobody syncs
-  ([local ADR 0005](../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+  ([local ADR 0087](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`: the `Deploy Sync` workflow has completed only a `preview`
   run, and no second device has synced against the service in real use.
 
@@ -147,26 +147,26 @@ and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-
 ```meta
 rating: candidate
 type: service
-related: [".devbook/tech/desktop.md#leaflet", ".devbook/arc42/03-context-and-scope.md#external-interfaces", ".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md"]
+related: [".devbook/tech/desktop.md#leaflet", ".devbook/arc42/03-context-and-scope.md#external-interfaces", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
 alternatives: ["MapTiler", "OpenStreetMap tiles and Nominatim", "OpenFreeMap"]
 ```
 
 The map service behind the Events map, on the EU endpoint, called from the Events
-adapters, `Backlog.Modules.Events.Adapters/AzureMaps/`. Built; the account is not yet provisioned.
+module's `AzureMaps/` folder, `Backlog.Modules.Events/AzureMaps/`. Built; the account is not yet provisioned.
 
 - **Used for** — two calls the desktop makes itself, with the key it stores:
   - **Render**, Get Map Tile: the raster road tiles the map shows.
   - **Search**, Get Geocoding: the point for an event address, once per saved change.
 - **Why** — Backlog already runs in Azure, the free tier covers one person's map, and
   the EU endpoint keeps the address in the EU
-  ([local ADR 0061](../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)).
+  ([local ADR 0101](../arc42/adr/0101-events-its-own-context-and-its-map.md)).
 
 ## Azure Cosmos DB
 
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Azure PostgreSQL", "Azure Table Storage"]
 ```
 
@@ -177,7 +177,7 @@ names and whose keys, identity and retention are
 Local runs use the Cosmos vNext emulator the Aspire AppHost starts.
 
 - **Why** — serverless billing and the change feed as the sync protocol
-  ([local ADR 0005](../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+  ([local ADR 0087](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`: the hand-deployed sync service reaches it, but no real
   multi-device use has validated it.
 
@@ -187,16 +187,16 @@ Local runs use the Cosmos vNext emulator the Aspire AppHost starts.
 rating: trial
 type: service
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/cloud.md#azure-cosmos-db"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/cloud.md#azure-cosmos-db"]
 ```
 
 The attachment store beside the Cosmos replica, provisioned as
 [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
-`Backlog.Modules.Sync.Api.Adapters/BlobStorage` uses `Azure.Storage.Blobs` through the
+`Backlog.Sync.Api/BlobStorage` uses `Azure.Storage.Blobs` through the
 `Aspire.Azure.Storage.Blobs` client integration; locally the AppHost runs Azurite.
 
 - **Why** — a capture carries metadata only, and a device holds no storage
-  credential ([local ADR 0014](../arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md)).
+  credential ([local ADR 0087 §9](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`, like the rest of the Azure tier: provisioned and running,
   not validated by real use.
 
@@ -205,21 +205,21 @@ The attachment store beside the Cosmos replica, provisioned as
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0011-security.md"]
 ```
 
 The secret store for the cloud service; what it holds and who reads it are
 [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure).
 
 - **Why** — no secret lives in app configuration, a Bicep parameter or a GitHub
-  secret ([local ADR 0058](../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md)).
+  secret ([local ADR 0093 §16](../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
 
 ## Azure Monitor
 
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Aspire dashboard only"]
 ```
 
@@ -256,7 +256,7 @@ The realtime channel to the desktops (local ADR 0039).
   resource with local auth off and a `notifications` hub that refuses anonymous
   connects. The sync service reaches it with its managed identity, which holds
   the Web PubSub Service Owner role. The service-side client is
-  `Aspire.Azure.Messaging.WebPubSub`, in `Backlog.Modules.Sync.Api.Adapters` alone.
+  `Aspire.Azure.Messaging.WebPubSub`, in `Backlog.Sync.Api` alone.
   A desktop holds a plain `ClientWebSocket` on the URL that negotiate hands it.
   There is no emulator, so the Aspire run has no hub and polls.
 - **Rating** — `candidate`: built and deployed on 2026-11-04, but not yet used
@@ -286,7 +286,7 @@ ADR 0039).
   [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
   The service-side client is
   `Microsoft.Azure.NotificationHubs` 4.2.0, in
-  `Backlog.Modules.Sync.Api.Adapters` alone. It keeps one FCM v1
+  `Backlog.Sync.Api` alone. It keeps one FCM v1
   installation per phone and sends to the owner's tag. There is no emulator, so
   the Aspire run has no hub and pushes nothing.
 - **Rating** — `candidate`: built and deployed on 2026-11-04, but not yet used

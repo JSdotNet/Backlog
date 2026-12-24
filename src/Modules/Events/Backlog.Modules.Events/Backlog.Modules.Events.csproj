@@ -2,16 +2,25 @@
 
   <!--
     Events module — the Events bounded context (.devbook/domain/events, local
-    ADR 0050). Clean architecture, inside out:
-      DomainModels/  the Knowledge Event and Event Series aggregates and the
-                     value objects a knowledge event owns
-      Services/      KnowledgeEventReader, which answers the published read
-                     contract from the repository
-      Extensions/    AddEventsModule()
-    IKnowledgeEventRepository and IEventSeriesRepository are ports declared here;
-    their adapters are tables in backlog.db, under src/Infrastructure. This
-    project may reference the shared kernel and its own Abstractions, and
-    nothing else in the solution.
+    ADR 0101), its adapters folded in (local ADR 0085 §8):
+      Domain/        the Knowledge Event and Event Series aggregates and the
+                     value objects a knowledge event owns; no technology
+      Services/      the module's services: the Harvest Task Policy and its worker,
+                     the replication port's answer
+      Storage/       the SQLite repositories behind its knowledge events and event
+                     series, the events_knowledge_events and events_series tables in
+                     backlog.db (local ADR 0101 §2), and their replica stores
+      AzureMaps/     the Azure Maps geocoder an in-person event's address is sent to
+                     once, on save, the tile source the Events map draws from, and the
+                     sealed map key (local ADR 0101 §9)
+      FileSystem/    the joins over another context's published surface: Tasks' task
+                     target, and no-Brain answers (local ADR 0101 §3)
+      Sync/          Events' answer to the exchange's IEventReplication (local ADR 0085 §11)
+      Mcp/           the tool set the channel composes (local ADR 0085 §8)
+      Extensions/    AddEventsModule(), AddEventsSqlite(), AddEventsSync(), AddEventsAdapters()
+    The tables are the context's own (inherited ADR 0005) and keep their names (local
+    ADR 0085 §4); the file, the open, the stamp and the change journal they share are
+    Backlog.Infrastructure.Sqlite's, which knows no context.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Events</RootNamespace>
@@ -23,12 +32,41 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- Tasks' published port, for the prep task an event files and its task chips (FileSystem/EventsTaskTarget, local ADR 0101 §3). -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <!-- Sync/: Events' answer to the exchanges' IEventReplication, mapping Events' replica shapes
+         to the wire copies Sync publishes (local ADR 0085 §11). Sync's published surface only. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
+    <!-- Its MCP tool group (Mcp/): the tool set the channel composes into its catalog (local
+         ADR 0085 §8). Backlog.Infrastructure.Mcp holds the group shape and the gating. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- AzureMaps/: Events alone uses Azure Maps, so it has no technology project of its own
+         (local ADR 0085 §9). -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <!-- DPAPI, for the linked SecretEnvelope below (local ADR 0102 §7). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one envelope every settings file seals its secret in (local ADR 0102 §7),
+         compiled in from the GitHub adapter as the Claude adapter does. -->
+    <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\SecretEnvelope.cs" Link="AzureMaps\SecretEnvelope.cs" />
+    <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="AzureMaps\UserDpapi.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Events.UnitTests" />
+    <!-- Sync/KnowledgeEventWireMap, so the knowledge event exchange's tests build the documents a
+         desktop sends from Events' own replica shapes (local ADR 0085 §11). -->
+    <InternalsVisibleTo Include="Backlog.Modules.Sync.Adapters.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
 
 </Project>

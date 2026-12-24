@@ -1,7 +1,7 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The tag every roadmap item carries: derived from the title, editable, and held
@@ -225,7 +225,7 @@ public class PlanTaggingTests
     [Fact]
     public void ABrainNoteAddress_IsKeptAsWritten_OnAddAndOnUpdate()
     {
-        // Local ADR 0053 §2: a Knowledge Ref may name a note in its owner's Brain. The
+        // Local ADR 0092 §13: a Knowledge Ref may name a note in its owner's Brain. The
         // plan holds the string by value and never reads it, so the address, its case
         // and its slug survive both writes untouched.
         var plan = RoadmapPlan.Empty();

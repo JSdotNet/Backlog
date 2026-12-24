@@ -27,22 +27,19 @@
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
     <!-- Dev PC Management's published surface: the port and the catalog format,
          from here rather than from the UI project that renders the answer. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <!-- And its adapter, the same DevToolService the desktop head composes, in
          its catalog-only configuration: it answers from the JSON alone and
          starts no process. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
-    <!-- The feed readers behind the Inbox's Capture button, and the delivery
-         that hands what they found to the Inbox. -->
-    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Adapters\Backlog.Modules.Capture.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The Brain's adapters (local ADR 0040): the harness names where the Brain
+    <!-- The Brain's adapters (local ADR 0092 §7): the harness names where the Brain
          setting is kept, per worktree, and starts the Brain folder watch. -->
-    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- The Sessions context's disk readers, which this harness composes. -->
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <!-- The device half of cloud sync. The harness keeps its credential under
          its own content root, so it and the mobile harness are two devices. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
@@ -74,6 +71,9 @@
          through WebApplicationFactory<Program> to prove the host still composes,
          which is a thing only its own entry point can prove. -->
     <InternalsVisibleTo Include="Backlog.HostComposition.UnitTests" />
+    <!-- The MCP channel (local ADR 0085 §2): the one tool list and server registration
+         both MCP hosts serve, so they cannot list different tools. -->
+    <ProjectReference Include="..\..\App\Backlog.Channel.Mcp\Backlog.Channel.Mcp.csproj" />
   </ItemGroup>
 
 </Project>

@@ -26,7 +26,8 @@
     being trusted, and there is no version of that worth the tidier sentence.
 *@
 @inherits InsightsPartBase<ReworkInsight>
-@inject IProductivityInsights Insights
+@inject IQueryHandler<GetRework.Query, InsightResult<ReworkInsight>> SendGetRework
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
 
 <PartFrame Title="Rework after review"
            Note="@Note"
@@ -168,7 +169,7 @@
             : [];
 
     protected override Task<InsightResult<ReworkInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetReworkAsync(Scope, cancellationToken);
+        SendGetRework.Handle(new GetRework.Query(Scope), cancellationToken);
 
     /// <summary>
     /// Empty when nothing was reviewed and nothing was synced. Zero churn over
@@ -184,5 +185,5 @@
         + "That is not the same as none: work nobody reviewed cannot come back from a review, "
         + "and a branch that never synced never risked a conflict.";
 
-    protected override void InvalidateSource() => Insights.Invalidate(Scope);
+    protected override Task InvalidateSourceAsync() => SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
 }

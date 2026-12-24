@@ -1,6 +1,6 @@
 namespace Backlog.Desktop.UI.Shell;
 
-/// <summary>What closing the main window does (local ADR 0043 §5).</summary>
+/// <summary>What closing the main window does (local ADR 0098 §8).</summary>
 public enum MainWindowCloseAction
 {
     /// <summary>Cancel the close and hide the window to the notification area: the
@@ -12,7 +12,7 @@ public enum MainWindowCloseAction
 }
 
 /// <summary>
-/// Decides whether closing the main window hides it or quits the app (local ADR 0043
+/// Decides whether closing the main window hides it or quits the app (local ADR 0098
 /// §5). Hide while the person keeps the app running in the tray, nothing asked to
 /// quit, and the tray icon is there to bring the window back; Quit when the setting is
 /// off, the tray's Quit, sign-out or shutdown asked, or Windows refused the icon — a

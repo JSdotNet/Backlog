@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using System.Text.RegularExpressions;
 
@@ -10,7 +10,7 @@ namespace Backlog.Modules.Devbook.Chapters;
 /// <c>meta</c> fence, and the fields in it — one set of helpers, so every writer
 /// (<see cref="DevbookMarkdownRatingWriter"/>, <see cref="DevbookSyncReading"/>,
 /// <see cref="DevbookChapterStatusText"/>) finds and slugs a heading the same way.
-/// <para>None writes a chapter's workflow state or <c>sync</c> direction (local ADR 0044).</para>
+/// <para>None writes a chapter's workflow state or <c>sync</c> direction (local ADR 0089 §11).</para>
 /// </summary>
 internal static class DevbookHeadingDocument
 {

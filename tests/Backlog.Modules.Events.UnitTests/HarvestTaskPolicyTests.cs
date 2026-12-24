@@ -1,7 +1,7 @@
 using System.Reflection;
 
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Services;
 
 namespace Backlog.Modules.Events.UnitTests;

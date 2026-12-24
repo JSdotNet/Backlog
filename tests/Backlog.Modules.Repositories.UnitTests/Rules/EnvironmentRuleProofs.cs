@@ -1,4 +1,4 @@
-using Backlog.Modules.Repositories.Abstractions.Environments;
+using Backlog.Modules.Repositories.Contracts.Environments;
 using Backlog.Modules.Repositories.Services;
 using JSdotNet.Domain.Testing;
 

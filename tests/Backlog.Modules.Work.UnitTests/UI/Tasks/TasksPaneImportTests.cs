@@ -1,13 +1,13 @@
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Import as the pane wires it: the button beside "New entry", the dialog it
 /// opens, and where the sentence the module hands back is shown.
 /// <para>
 /// The handler's own behaviour is covered where it lives
-/// (<c>Backlog.Modules.Work.Tasks.UnitTests.ImportPlanTests</c>). What is under test
+/// (<c>Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests</c>). What is under test
 /// here is only the routing <c>TasksPane.OnImportAsync</c> performs — a result
 /// closes the dialog and moves to the pane, a refusal stays under the paste box
 /// with the text that caused it — because that decision is the pane's alone and

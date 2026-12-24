@@ -1,146 +1,30 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
-/// The catalog spells an HTTP entry the way a person pastes it out of a
-/// <c>.mcp.json</c> — <c>${BACKLOG_MCP_PORT}</c> in the URL and
-/// <c>${BACKLOG_MCP_TOKEN}</c> in the header — and something has to turn that
-/// into the two strings a registration is made of.
+/// The catalog spells an HTTP entry the way a person pastes it out of a <c>.mcp.json</c>, and
+/// something has to turn that into the strings a registration is made of.
 ///
-/// <para>These are the facts that expander rests on. The load-bearing one is the
-/// last: the vocabulary is closed. The catalog is a hand-edited file in a synced
-/// folder, so a general <c>${VAR}</c> expander would be a way to put any
-/// environment variable of the machine that syncs it onto a command line, and
-/// this file asserts that it is not one.</para>
+/// <para>These are the facts that expander rests on. The load-bearing one: nothing is read off
+/// this machine. The catalog is a hand-edited file in a synced folder, so a general
+/// <c>${VAR}</c> expander would be a way to put any environment variable of the machine that
+/// syncs it onto a command line, and this file asserts that it is not one. Backlog's own server,
+/// whose port and helper are this machine's, is registered from Backlog's Settings
+/// (local ADR 0103).</para>
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
 public class McpEndpointExpansionTests
 {
-    private const string EndpointUrl = "http://127.0.0.1:${BACKLOG_MCP_PORT}/mcp";
-    private const string AuthorizationHeader = "Bearer ${BACKLOG_MCP_TOKEN}";
-
-    /// <summary>The port is the machine's, not the file's: whatever this PC's
-    /// MCP server is configured to listen on is what the registration is
-    /// written with.</summary>
-    [Theory]
-    [InlineData(5757)]
-    [InlineData(6000)]
-    public void The_port_comes_from_this_machines_server(int port)
-    {
-        var source = new FakeEndpointSource(port);
-
-        var expanded = McpPlaceholders.Expand(EndpointUrl, McpPlaceholders.Describing(source));
-
-        Assert.True(expanded.Resolved);
-        Assert.Null(expanded.Problem);
-        Assert.Equal($"http://127.0.0.1:{port}/mcp", expanded.Text);
-    }
-
-    /// <summary>
-    /// <c>${NAME:-default}</c> is accepted so that a line copied out of a
-    /// <c>.mcp.json</c> works unaltered — and the source wins wherever it
-    /// answers, because the default in the file is what that file guessed and the
-    /// source is what this machine is actually doing.
-    /// </summary>
+    /// <summary>A placeholder with a default is that default, which is the whole point of
+    /// writing one: the literal, never the placeholder.</summary>
     [Fact]
-    public void A_default_in_the_file_loses_to_the_machine_that_answers()
+    public void A_default_is_what_a_placeholder_takes()
     {
-        var expanded = McpPlaceholders.Expand(
-            "http://127.0.0.1:${BACKLOG_MCP_PORT:-5757}/mcp",
-            McpPlaceholders.Describing(new FakeEndpointSource(6000)));
-
-        Assert.Equal("http://127.0.0.1:6000/mcp", expanded.Text);
-        Assert.True(expanded.Resolved);
-    }
-
-    /// <summary>And is what is left when nothing answers, which is the whole
-    /// point of writing one: the literal, never the placeholder.</summary>
-    [Fact]
-    public void A_default_is_used_when_nothing_answers()
-    {
-        var expanded = McpPlaceholders.Expand("http://127.0.0.1:${BACKLOG_MCP_PORT:-5757}/mcp", _ => null);
+        var expanded = McpPlaceholders.Expand("http://127.0.0.1:${PORT:-5757}/mcp");
 
         Assert.Equal("http://127.0.0.1:5757/mcp", expanded.Text);
         Assert.True(expanded.Resolved);
-    }
-
-    /// <summary>The token is the fake's, and it is minted exactly once — the
-    /// resolver is the only thing that may ask for one, and asking twice would be
-    /// two writes of a file for one registration.</summary>
-    [Fact]
-    public void The_apply_resolver_mints_the_token_once()
-    {
-        var source = new FakeEndpointSource(5757, "t0ken");
-
-        var expanded = McpPlaceholders.Expand(AuthorizationHeader, McpPlaceholders.Applying(source));
-
-        Assert.Equal("Bearer t0ken", expanded.Text);
-        Assert.True(expanded.Resolved);
-        Assert.Equal(1, source.TokensMinted);
-    }
-
-    /// <summary>
-    /// And the describing resolver mints none. Describing a row is something the
-    /// pane does on every refresh, for every host, whether or not anybody ever
-    /// presses Re-register — minting a secret to draw a table with would persist
-    /// a token nobody asked for.
-    ///
-    /// <para>The placeholder is left exactly as it was, and the expansion says so,
-    /// so nothing downstream can mistake the literal for a URL it may
-    /// register.</para>
-    /// </summary>
-    [Fact]
-    public void The_describing_resolver_mints_no_token_at_all()
-    {
-        var source = new FakeEndpointSource(5757, "t0ken");
-
-        var expanded = McpPlaceholders.Expand(AuthorizationHeader, McpPlaceholders.Describing(source));
-
-        Assert.Equal(0, source.TokensMinted);
-        Assert.False(expanded.Resolved);
-        Assert.Equal(AuthorizationHeader, expanded.Text);
-        Assert.DoesNotContain("t0ken", expanded.Text, StringComparison.Ordinal);
-        Assert.NotNull(expanded.Problem);
-    }
-
-    /// <summary>
-    /// Backlog's own row runs the app's headers helper for its delivery grant (local ADR 0058 §3)
-    /// rather than sending a static token. The command names a grant id, a label and no secret,
-    /// so describing a row answers it as readily as registering one does, and neither mints a
-    /// token on the way.
-    /// </summary>
-    [Fact]
-    public void The_headers_helper_is_the_machines_command_for_its_delivery_grant()
-    {
-        const string command = "node \"C:/Users/me/AppData/Local/Backlog/hooks/backlog-mcp-headers.mjs\" --grant g_9xq1";
-        var source = new FakeEndpointSource(5757, headersHelper: command);
-
-        foreach (var resolve in new[] { McpPlaceholders.Applying(source), McpPlaceholders.Describing(source) })
-        {
-            var expanded = McpPlaceholders.Expand("${BACKLOG_MCP_HEADERS_HELPER}", resolve);
-
-            Assert.True(expanded.Resolved);
-            Assert.Equal(command, expanded.Text);
-        }
-
-        Assert.Equal(0, source.TokensMinted);
-    }
-
-    /// <summary>Before the app has made its delivery grant there is no command to run: the
-    /// placeholder stays literal and the row says to start the app first, rather than
-    /// registering a server that sends no credential.</summary>
-    [Fact]
-    public void No_delivery_grant_yet_leaves_the_headers_helper_unresolved()
-    {
-        var source = new FakeEndpointSource(5757);
-
-        var expanded = McpPlaceholders.Expand("${BACKLOG_MCP_HEADERS_HELPER}", McpPlaceholders.Applying(source));
-
-        Assert.False(expanded.Resolved);
-        Assert.Equal("${BACKLOG_MCP_HEADERS_HELPER}", expanded.Text);
-        Assert.Contains("Backlog delivery", expanded.Problem, StringComparison.Ordinal);
-        Assert.Equal(0, source.TokensMinted);
     }
 
     /// <summary>
@@ -151,7 +35,7 @@ public class McpEndpointExpansionTests
     /// expander that read <c>Environment.GetEnvironmentVariable</c> would let
     /// anything that file names — a key, a connection string, a password sitting
     /// in the user's environment — be lifted onto that command line and into the
-    /// host's own config. So the vocabulary is closed to two names, and a real
+    /// host's own config. So only the file's own defaults are used, and a real
     /// environment variable by the placeholder's name is set here to prove the
     /// difference is not accidental.</para>
     ///
@@ -170,9 +54,7 @@ public class McpEndpointExpansionTests
 
         try
         {
-            var expanded = McpPlaceholders.Expand(
-                "http://127.0.0.1:5757/${SOMETHING_ELSE}",
-                McpPlaceholders.Applying(new FakeEndpointSource(5757)));
+            var expanded = McpPlaceholders.Expand("http://127.0.0.1:5757/${SOMETHING_ELSE}");
 
             Assert.DoesNotContain(Secret, expanded.Text, StringComparison.Ordinal);
             Assert.Equal("http://127.0.0.1:5757/${SOMETHING_ELSE}", expanded.Text);
@@ -210,9 +92,7 @@ public class McpEndpointExpansionTests
 
         try
         {
-            var expanded = McpPlaceholders.Expand(
-                "http://127.0.0.1:${SOMETHING_ELSE:-5757}/mcp",
-                McpPlaceholders.Applying(new FakeEndpointSource(6000)));
+            var expanded = McpPlaceholders.Expand("http://127.0.0.1:${SOMETHING_ELSE:-5757}/mcp");
 
             Assert.Equal("http://127.0.0.1:5757/mcp", expanded.Text);
             Assert.True(expanded.Resolved);
@@ -230,8 +110,7 @@ public class McpEndpointExpansionTests
     /// <summary>
     /// An empty default is not a resolution.
     ///
-    /// <para><c>${BACKLOG_MCP_PORT:-}</c> against a source that does not answer
-    /// produced <c>""</c> and called the expansion resolved — which describes the
+    /// <para><c>${PORT:-}</c> once produced <c>""</c> and called the expansion resolved — which describes the
     /// row as <c>http://127.0.0.1:/mcp</c>, reports no problem against it, and
     /// offers to register it. The pattern matches an empty default because
     /// <c>[^}]*</c> matches empty; what makes it not a value is read here rather
@@ -239,14 +118,14 @@ public class McpEndpointExpansionTests
     /// <see cref="McpExpansion.Resolved"/>.</para>
     /// </summary>
     [Theory]
-    [InlineData("http://127.0.0.1:${BACKLOG_MCP_PORT:-}/mcp")]
-    [InlineData("http://127.0.0.1:${BACKLOG_MCP_PORT:-   }/mcp")]
+    [InlineData("http://127.0.0.1:${PORT:-}/mcp")]
+    [InlineData("http://127.0.0.1:${PORT:-   }/mcp")]
     public void An_empty_default_is_not_a_resolution(string url)
     {
-        var expanded = McpPlaceholders.Expand(url, _ => null);
+        var expanded = McpPlaceholders.Expand(url);
 
         Assert.False(expanded.Resolved);
-        Assert.Equal(McpPlaceholders.PortName, expanded.Unresolved);
+        Assert.Equal("PORT", expanded.Unresolved);
         Assert.NotNull(expanded.Problem);
 
         // Left exactly as the file spelled it, so nothing downstream can mistake
@@ -254,24 +133,12 @@ public class McpEndpointExpansionTests
         Assert.Equal(url, expanded.Text);
     }
 
-    /// <summary>The same rule one level up: a resolver that answered with blank
-    /// has not answered. A port is a number or it is nothing.</summary>
-    [Fact]
-    public void A_blank_answer_from_the_source_is_no_answer()
-    {
-        var expanded = McpPlaceholders.Expand(EndpointUrl, _ => string.Empty);
-
-        Assert.False(expanded.Resolved);
-        Assert.Equal(McpPlaceholders.PortName, expanded.Unresolved);
-        Assert.Equal(EndpointUrl, expanded.Text);
-    }
-
     /// <summary>Text with nothing to expand in it comes back as itself, which is
     /// every catalog entry written before any of this existed.</summary>
     [Fact]
     public void Text_with_no_placeholder_in_it_is_left_alone()
     {
-        var expanded = McpPlaceholders.Expand("http://127.0.0.1:5757/mcp", _ => null);
+        var expanded = McpPlaceholders.Expand("http://127.0.0.1:5757/mcp");
 
         Assert.Equal("http://127.0.0.1:5757/mcp", expanded.Text);
         Assert.True(expanded.Resolved);
@@ -300,41 +167,5 @@ public class McpEndpointExpansionTests
         Assert.Contains(definition.NamedArguments, a =>
             a.MemberName == nameof(CollectionDefinitionAttribute.DisableParallelization)
             && Equals(a.TypedValue.Value, true));
-    }
-
-    /// <summary>A stand-in for the worker, which lives in the desktop head no
-    /// test project references. It counts the mints, because "how many times was
-    /// a secret written" is the fact two of these tests are about.</summary>
-    private sealed class FakeEndpointSource(int port, string token = "t0ken", string? headersHelper = null) : IMcpEndpointSource
-    {
-        public int TokensMinted { get; private set; }
-
-        public string? HeadersHelper => headersHelper;
-
-        public int Port => port;
-
-        public string? Unavailable => null;
-
-        public bool IsListening => true;
-
-        public Uri? Endpoint => new($"http://127.0.0.1:{port}/mcp");
-
-        public string? SetPort(int newPort) => throw new NotSupportedException();
-
-        public void Retry() => throw new NotSupportedException();
-
-        public string EnsureToken()
-        {
-            TokensMinted++;
-            return token;
-        }
-
-        public string? CurrentToken => TokensMinted > 0 ? token : null;
-
-        public event Action? Changed
-        {
-            add { }
-            remove { }
-        }
     }
 }

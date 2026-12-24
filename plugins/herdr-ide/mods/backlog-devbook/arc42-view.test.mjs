@@ -1,9 +1,9 @@
-// node --test arc42-view.test.mjs — a numbered arc42 chapter read as the arc42 view: the 01–12
-// strip, the sections and their C4 marks, the breadcrumb, the body's blocks, the module chips and
+// node --test arc42-view.test.mjs — a numbered arc42 chapter read as the arc42 view:
+// the sections and their C4 marks, the breadcrumb, the body's blocks, the module chips and
 // the chapter "Open view" falls back to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arc42NumberOf, blocksOf, breadcrumbOf, c4ChapterOf, contextsOf, modulesIn, sectionsOf, stripOf } from "./arc42-view.js";
+import { arc42NumberOf, blocksOf, breadcrumbOf, c4ChapterOf, contextsOf, modulesIn, relatedTo, sectionsOf } from "./arc42-view.js";
 import { bodyStart } from "./reading-header.js";
 
 const CH05 = ".devbook/arc42/05-building-block-view.md";
@@ -68,20 +68,6 @@ test("only a numbered arc42 chapter is one", () => {
   assert.equal(arc42NumberOf(".devbook/domain/work/context.md"), null);
 });
 
-test("the strip has twelve cells: the open one, the session's, and the missing ones", () => {
-  const strip = stripOf(CH05, { paths, related: [".devbook/arc42/09-architecture-decisions.md#adrs"] });
-  assert.equal(strip.length, 12);
-  assert.deepEqual(strip.map((c) => c.n), ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]);
-  assert.equal(strip[4].open, true);
-  assert.equal(strip[4].path, CH05);
-  assert.equal(strip.filter((c) => c.open).length, 1);
-  assert.equal(strip[8].mine, true);
-  assert.equal(strip[8].path, ".devbook/arc42/09-architecture-decisions.md");
-  assert.equal(strip[1].path, null);
-  assert.equal(strip[1].mine, false);
-  assert.equal(strip[1].title, "Constraints");
-});
-
 test("the sections are the ## and ### headings, a C4 view marked on the one holding it", () => {
   const sections = sectionsOf(chapter);
   assert.deepEqual(sections.map((s) => [s.anchor, s.level, s.views.map((v) => v.view)]), [
@@ -129,8 +115,9 @@ test("a picked section shows itself and its subsections only", () => {
 test("one module named is no listing, and a session's context is marked", () => {
   const lines = ["Backlog.Modules.Work and Backlog.Modules.Sessions"];
   assert.deepEqual(modulesIn(["Only Backlog.Modules.Work"], 0, 1, contexts), []);
-  const chips = modulesIn(lines, 0, 1, contexts, [".devbook/domain/sessions/context.md"]);
-  assert.deepEqual(chips.map((c) => [c.key, c.mine]), [["work", false], ["sessions", true]]);
+  const chips = modulesIn(lines, 0, 1, contexts);
+  const related = relatedTo([".devbook/domain/sessions/context.md"]);
+  assert.deepEqual(chips.map((c) => [c.key, related(c.path)]), [["work", false], ["sessions", true]]);
 });
 
 test("Open view falls back to a c4/ chapter named for the view, or one whose c4 lists it", () => {

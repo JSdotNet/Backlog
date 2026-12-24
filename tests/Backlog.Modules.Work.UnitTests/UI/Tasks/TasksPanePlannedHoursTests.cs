@@ -1,9 +1,9 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.UI.Components.Tasks;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Planned hours in the Tasks detail panel, over a real store in a temporary folder: a

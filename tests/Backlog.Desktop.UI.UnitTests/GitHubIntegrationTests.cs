@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -551,7 +551,7 @@ public sealed class GitHubLinkTests
         Assert.Equal(42, TasksIssues.FindLink(pushedThenMerged)!.IssueNumber);
     }
 
-    private static TaskItemDto Entry(params EntryProjectionDto[] projections) => new(
+    private static TaskView Entry(params EntryProjectionDto[] projections) => new(
         Guid.NewGuid(),
         "Add GitHub support",
         string.Empty,

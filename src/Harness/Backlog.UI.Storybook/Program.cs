@@ -20,8 +20,8 @@ builder.Services.AddScoped<IToastChannel>(sp => sp.GetRequiredService<ToastChann
 
 // Nothing else is registered on purpose: a storybook that needed the
 // application's services would stop being evidence that the components run
-// without it. No module, adapter or application project is referenced, and
-// UiLibraryBoundaryTests holds the line.
+// without it. No module is registered, only the .UI projects whose parts it shows
+// are referenced (local ADR 0085 §5), and UiLibraryBoundaryTests holds the line.
 
 var app = builder.Build();
 

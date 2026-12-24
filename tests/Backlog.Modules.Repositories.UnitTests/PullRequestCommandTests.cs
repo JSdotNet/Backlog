@@ -1,6 +1,6 @@
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Services;
 using Backlog.Modules.Repositories.UnitTests.Fakes;
 using Microsoft.Extensions.Time.Testing;
@@ -9,7 +9,7 @@ using static Backlog.Modules.Repositories.UnitTests.Fakes.Statuses;
 namespace Backlog.Modules.Repositories.UnitTests;
 
 /// <summary>
-/// The commands of <see cref="IPullRequests"/> (local ADR 0042 §3): each acts on the
+/// The commands of <see cref="IPullRequests"/> (local ADR 0102 §10): each acts on the
 /// status kept for the pull request, reads its repository again once — whether GitHub
 /// took the act or refused it — and says what changed, so every reader then sees the
 /// new state with no call of its own (V10).

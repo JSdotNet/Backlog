@@ -1,8 +1,7 @@
 using System.Text.Json;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
-using Backlog.Modules.Sync.Features.PushNotifications;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -27,16 +26,16 @@ public class PushNotificationsSendBudgetTests
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero));
         var hub = new SlowPushChannel(clock, TimeSpan.FromSeconds(10));
-        var handler = new PushNotificationsCommandHandler(
+        var handler = new PushNotifications.Handler(
             new InMemoryNotificationReplica(),
             new InMemoryAttachmentStore(),
             new NoNotificationNudgeChannel(),
             hub,
             clock,
-            NullLogger<PushNotificationsCommandHandler>.Instance);
+            NullLogger<PushNotifications.Handler>.Instance);
 
         var result = Assert.IsType<Ok<PushNotificationsResponse>>((await handler.Handle(
-            new PushNotificationsCommand(Desktop, [.. Enumerable.Range(0, 5).Select(_ => Published())]),
+            new PushNotifications.Command(Desktop, [.. Enumerable.Range(0, 5).Select(_ => Published())]),
             Cancellation)).Value).Value;
 
         Assert.Equal(5, result.Accepted);

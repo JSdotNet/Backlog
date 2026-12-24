@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Calendar module's public surface (.devbook/domain/calendar, local ADR 0099) —
+    everything another context or a host is allowed to see:
+      (root)                the use cases the Calendar's surface sends (local ADR 0085 §7):
+                            StartShelfPlan, MoveTaskDue and SetDayHours, each a Command the
+                            module's <UseCase>Handler answers
+      Services/             ICalendarPlansLayer, ICalendarEventsLayer and ICalendarTasksLayer,
+                            the layers' read policies the surface draws from, and
+                            ICalendarCapacity and ICalendarWindowScope, the ports a host answers
+      DataTransferObjects/  the shapes the layers answer in, the Calendar's own
+    The Calendar owns no data (ADR 0099 §3), so there is no aggregate behind this.
+    Nothing here may reference the implementation, or anything else in the solution
+    beyond the shared kernel.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Calendar.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

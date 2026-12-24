@@ -1,11 +1,13 @@
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Desktop.Composition;
+using Backlog.Modules.Repositories.GitHub;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using AngleSharp.Dom;
 
 using Backlog.Modules.Insights.UI;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.UI.Tasks;
@@ -15,8 +17,8 @@ using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -553,7 +555,7 @@ public sealed class HomeRepositoryScopeTests
 
     // --- The Brain ---------------------------------------------------------------------
     //
-    // The scope leads with a permanent Brain chip (local ADR 0027): the scope of
+    // The scope leads with a permanent Brain chip (local ADR 0092 §9): the scope of
     // everything filed against no repository, pressed and remembered as a repository is.
 
     /// <summary>The Brain chip leads the scope, behind a divider, wearing band 2 as its
@@ -666,7 +668,7 @@ public sealed class HomeRepositoryScopeTests
 
     /// <summary>The Brain is written into shell-navigation.json as its reserved empty
     /// value, in its place, and a fresh shell reopens on it — the anchor when it was
-    /// first (ADR 0027, §5).</summary>
+    /// first (ADR 0092 §9).</summary>
     [Fact]
     public void The_brain_is_remembered_in_its_place()
     {
@@ -681,7 +683,7 @@ public sealed class HomeRepositoryScopeTests
             Assert.Equal([BrainScope.Value, "backlog"], new ShellNavigationStore(path).RepositoryScope));
     }
 
-    /// <summary>A relabel (local ADR 0060) re-keys the remembered scope, and the
+    /// <summary>A relabel (local ADR 0102) re-keys the remembered scope, and the
     /// state's own scope follows it only at its next filter. A change the state
     /// announces before then - here selection mode, which filters nothing - writes
     /// the scope as the registry names it now, not the old alias back over the
@@ -813,7 +815,7 @@ public sealed class HomeRepositoryScopeTests
 
     // --- Links that opened the side pane open the Devbook surface ---------------------
     //
-    // Local ADR 0022, amendment of 2026-10-15: the task row's Brain badge and an
+    // Local ADR 0098 §3, amendment of 2026-10-15: the task row's Brain badge and an
     // entry's Devbook reference give the Devbook the screen, over the list they were
     // pressed from, which the Devbook option then returns to.
 
@@ -885,8 +887,8 @@ public sealed class HomeRepositoryScopeTests
         File.WriteAllText(Path.Combine(work, "scenarios.md"),
             "# Scenarios\n\n```meta\ntype: scenarios\n```\n\n## Plan the week\n\n```meta\ntype: scenario\n```\n\nA planner fills the board.\n\n"
             + "### The board is filled\n- **Given** an empty board\n\n### A card is opened\n- **When** I open a card\n\n### The card is moved\n- **When** I move the card\n");
-        static Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartEvidence Part(string anchor, string title) =>
-            new($"{Page}#{anchor}", Page, "Plan the week", "scenarios", anchor, title, Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null);
+        static Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartEvidence Part(string anchor, string title) =>
+            new($"{Page}#{anchor}", Page, "Plan the week", "scenarios", anchor, title, Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartState.NeverRun, null);
         var devbook = new FakeDevbookReferenceResolver().Scenario(
             Page,
             "Plan the week",
@@ -947,9 +949,9 @@ public sealed class HomeRepositoryScopeTests
         var devbook = new FakeDevbookReferenceResolver().Scenario(
             Part,
             "A card is opened",
-            new Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartEvidence(
+            new Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartEvidence(
                 Part, Page, "Plan the week", "scenarios", "a-card-is-opened", "A card is opened",
-                Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null));
+                Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartState.NeverRun, null));
         using var harness = CreateHarness(
             configureRepositories: settings => Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone.Path).Value),
             devbookReferences: devbook);
@@ -1095,7 +1097,7 @@ public sealed class HomeRepositoryScopeTests
     [Fact]
     public void Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope()
     {
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-repo-link-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
@@ -1125,7 +1127,7 @@ public sealed class HomeRepositoryScopeTests
     [Fact]
     public void Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain()
     {
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-repo-link-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
@@ -1206,7 +1208,7 @@ public sealed class HomeRepositoryScopeTests
     /// devbook, handed to <paramref name="act"/> and cleaned up after.</summary>
     private void WithRepoLinkBrain(Action<IRenderedComponent<Home>> act)
     {
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-repo-link-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
@@ -1237,7 +1239,7 @@ public sealed class HomeRepositoryScopeTests
     public async Task A_repository_chapter_found_on_the_Brain()
     {
         // Given: the pane shows the Brain, and a search lists a chapter of backlog.
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-search-result-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
@@ -1552,7 +1554,7 @@ public sealed class HomeRepositoryScopeTests
 
     private static string ShellNavigationPath(string root) => Path.Combine(root, "shell", "shell-navigation.json");
 
-    // --- Archived repositories (local ADR 0029) ----------------------------------------
+    // --- Archived repositories (local ADR 0102) ----------------------------------------
     //
     // requirements.md#archiving-a-repository: "Pickers and the scope hide an archived
     // repository", "Show archived is remembered on this device" and "A remembered scope
@@ -2067,7 +2069,7 @@ public sealed class HomeRepositoryScopeTests
         string? repositoriesText = null,
         IBrainSettings? brain = null,
         bool composeBrain = false,
-        Backlog.Modules.Work.Abstractions.Tasks.Services.IDevbookReferenceResolver? devbookReferences = null)
+        Backlog.Modules.Work.Contracts.Tasks.Services.IDevbookReferenceResolver? devbookReferences = null)
     {
         var temp = new TemporaryDirectory("backlog-repository-scope-tests");
         var root = temp.Path;
@@ -2104,6 +2106,7 @@ public sealed class HomeRepositoryScopeTests
         var devbookFolderSource = new DevbookFolderSource(gitHubSettings, store);
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         if (brain is not null) context.Services.AddSingleton(brain);
 
         // The Brain the Devbook pane reads, over the setting above, the way the
@@ -2126,7 +2129,7 @@ public sealed class HomeRepositoryScopeTests
             new ShowArchivedRepositories(sp.GetRequiredService<ShellNavigationStore>()));
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test
@@ -2137,18 +2140,18 @@ public sealed class HomeRepositoryScopeTests
         // And no delivery runs behind it, for the same reason.
         context.Services.AddSingleton<IDeliveryRunSource>(new EmptyRunSource());
         // An empty notification centre, offered only where a test turns its flag on.
-        context.Services.AddSingleton<INotificationCentre>(new EmptyNotificationCentre());
+        context.Services.AddSingleton<NotificationScreen>(new EmptyNotificationCentre().AsScreen());
         context.Services.TryAddSingleton(TimeProvider.System);
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(devbookFolderSource);
         // The Roadmap module the way a host wires it: a real plan document under the
         // same storage root, so the band draws what was stored rather than a fixture.
-        context.Services.AddSingleton<IRoadmapPlanning>(sp =>
+        PlanCalls.AddTo(context.Services, sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         // The band gathers an item's linked and tagged work through this port before it
         // opens the editor, so a host that composes the band composes the rollup with it.
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
-            new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(
+            new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory));
         context.Services.AddSingleton<IImportedPlanSource>(sp =>
@@ -2156,7 +2159,7 @@ public sealed class HomeRepositoryScopeTests
         context.Services.AddSingleton<IRoadmapWorkChanges>(TasksTestHost.WorkChanges());
         context.Services.AddSingleton(TasksTestHost.UntouchedPace());
         context.Services.AddSingleton<IRoadmapActualHours>(new ScriptedActualHours());
-        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.Adapters.FileSystem.RoadmapViewPreferences(null));
+        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.FileSystem.RoadmapViewPreferences(null));
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();
@@ -2240,7 +2243,7 @@ public sealed class HomeRepositoryScopeTests
     }
 
     /// <summary>An owner's centre holding nothing, so the notification centre can open.</summary>
-    private sealed class EmptyNotificationCentre : INotificationCentre
+    private sealed class EmptyNotificationCentre : IScreenDouble
     {
         public DeviceIdentity ThisDevice { get; } = new(Guid.NewGuid(), "This desktop");
 

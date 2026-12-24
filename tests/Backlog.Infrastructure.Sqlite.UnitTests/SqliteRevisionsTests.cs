@@ -1,17 +1,19 @@
 using System.Globalization;
 using System.Text.Json;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.RecordTaskUsage;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.Goals.Storage;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// The change journal's <c>revisions</c> (local ADR 0071 §2): the triggers on
+/// The change journal's <c>revisions</c> (local ADR 0086 §7): the triggers on
 /// <c>tasks</c> keep one before-image per document per change set, file a write the
 /// app did not name under an unknown writer, and skip a write kept out of the journal.
 /// </summary>
@@ -64,20 +66,20 @@ public sealed class SqliteRevisionsTests : IDisposable
     [Fact]
     public async Task The_roadmap_plan_goals_and_impediments_are_journalled_under_their_own_kinds()
     {
-        var roadmap = new Backlog.Modules.Work.Adapters.Sqlite.SqliteRoadmapPlanRepository(_temp.Path);
-        var goals = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteGoalRepository(_temp.Path);
-        var impediments = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteImpedimentRepository(_temp.Path);
+        var roadmap = new Backlog.Modules.Work.Plans.Storage.SqliteRoadmapPlanRepository(_temp.Path);
+        var goals = new Backlog.Modules.Work.Goals.Storage.SqliteGoalRepository(_temp.Path);
+        var impediments = new Backlog.Modules.Work.Goals.Storage.SqliteImpedimentRepository(_temp.Path);
 
-        var goal = Assert.IsType<Ok<Backlog.Modules.Work.Goals.DomainModels.Goal>>(
-            Backlog.Modules.Work.Goals.DomainModels.Goal.Create(Guid.NewGuid(), "Goal", null, null).Value).Value;
-        var impediment = Assert.IsType<Ok<Backlog.Modules.Work.Goals.DomainModels.Impediment>>(
-            Backlog.Modules.Work.Goals.DomainModels.Impediment.Raise(Guid.NewGuid(), "Impediment", new DateOnly(2026, 11, 25)).Value).Value;
+        var goal = Assert.IsType<Ok<Backlog.Modules.Work.Goals.Domain.Goal>>(
+            Backlog.Modules.Work.Goals.Domain.Goal.Create(new Backlog.Modules.Work.Goals.Domain.GoalId(Guid.NewGuid()), "Goal", null, null).Value).Value;
+        var impediment = Assert.IsType<Ok<Backlog.Modules.Work.Goals.Domain.Impediment>>(
+            Backlog.Modules.Work.Goals.Domain.Impediment.Raise(Guid.NewGuid(), "Impediment", new DateOnly(2026, 11, 25)).Value).Value;
 
         var change = ChangeSet.Start(ChangeActor.Person, "planning");
         using (ChangeContext.Enter(change))
         {
-            await roadmap.SaveAsync(Backlog.Modules.Work.Plans.DomainModels.RoadmapPlan.Empty(), Token);
-            await goals.SaveAsync(goal, Token);
+            await roadmap.SaveAsync(Backlog.Modules.Work.Plans.Domain.RoadmapPlan.Empty(), Token);
+            await goals.SaveAsync(goal, goal.Version, Token);
             await impediments.SaveAsync(impediment, Token);
             await goals.DeleteAsync(goal.Id, Token);
         }
@@ -175,8 +177,8 @@ public sealed class SqliteRevisionsTests : IDisposable
 
         using (ChangeContext.Begin(ChangeActor.Agent, "copying"))
         {
-            await new RecordTaskUsageCommandHandler(repository)
-                .Handle(new RecordTaskUsageCommand(task.Id, "copied"), Token);
+            await new RecordTaskUsageHandler(repository)
+                .Handle(new RecordTaskUsage.Command(task.Id, "copied"), Token);
         }
 
         Assert.Single(await ReadAsync(repository.DatabasePath));

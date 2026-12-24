@@ -3,11 +3,11 @@
 @inject IServiceProvider Services
 
 @*
-    The Factory tab (local ADR 0081 §2): the Factory map of the repository the window's scope
+    The Factory tab (local ADR 0094 §23): the Factory map of the repository the window's scope
     has selected — the shared start, the Which lane? decision and its branches, each lane's
     steps and gates with a plus between two steps — or the same lanes as a Grid, and beside
     either the panel for what is selected. The lanes are the repository's committed
-    .devbook/factory.json, read through IFactoryConfigurations from its clone or its default
+    .devbook/factory.json, read by the Factory's use cases from its clone or its default
     branch — devbook's default lanes when it commits none — and the header says which and at
     what commit. Every edit is checked as it lands: a discrete one immediately, typing 750 ms after
     the last key or on leaving the field. One that passes is proposed as a pull request; one the
@@ -21,7 +21,7 @@
                     Description="The Factory map shows one repository. Select it in the header."
                     TestId="factory-no-repository" />
     }
-    else if (Configurations is null)
+    else if (SendRead is null)
     {
         <EmptyState Title="The Factory is not available here"
                     Description="This window has no factory store to read the lanes from."
@@ -51,9 +51,16 @@
             <h1 class="factory-pane__title">Factory map</h1>
             <span class="factory-pane__repository" data-testid="factory-repository">@_alias</span>
             <ButtonGroup Radio="true" AriaLabel="View" CssClass="factory-pane__views" TestId="factory-views">
-                <ToggleButton Pressed="@(_view == MapView)" OnClick="@(() => SetView(MapView))" TestId="factory-view-map">Map</ToggleButton>
-                <ToggleButton Pressed="@(_view == GridView)" OnClick="@(() => SetView(GridView))" TestId="factory-view-grid">Grid</ToggleButton>
+                <ToggleButton Pressed="@(_view == FactoryView.Map)" OnClick="@(() => SetView(FactoryView.Map))" CssClass="factory-pane__toggle" TestId="factory-view-map">Map</ToggleButton>
+                <ToggleButton Pressed="@(_view == FactoryView.Grid)" OnClick="@(() => SetView(FactoryView.Grid))" CssClass="factory-pane__toggle" TestId="factory-view-grid">Grid</ToggleButton>
             </ButtonGroup>
+            @if (_view == FactoryView.Map)
+            {
+                <ButtonGroup Radio="true" AriaLabel="Map orientation" CssClass="factory-pane__views" TestId="factory-orientation">
+                    <ToggleButton Pressed="@(_orientation == FactoryMapOrientation.Horizontal)" OnClick="@(() => SetOrientation(FactoryMapOrientation.Horizontal))" CssClass="factory-pane__toggle" TestId="factory-orientation-horizontal">Horizontal</ToggleButton>
+                    <ToggleButton Pressed="@(_orientation == FactoryMapOrientation.Vertical)" OnClick="@(() => SetOrientation(FactoryMapOrientation.Vertical))" CssClass="factory-pane__toggle" TestId="factory-orientation-vertical">Vertical</ToggleButton>
+                </ButtonGroup>
+            }
             @if (_autonomy is not null)
             {
                 <AppButton BaseClass="@("factory-autonomy-button" + (AutonomyOpen ? " factory-autonomy-button--open" : string.Empty))"
@@ -97,7 +104,7 @@
 
         @if (_read?.Draft is not null)
         {
-            @* The draft is this device's alone (local ADR 0081 as amended): discarding it is the
+            @* The draft is this device's alone (local ADR 0094 §22): discarding it is the
                only way back to what the pull request proposes or the file commits, so it is
                offered for as long as one is kept, refused or not. *@
             <AppButton CssClass="factory-discard" OnClick="@(() => _confirmingDiscard = true)" TestId="factory-discard-draft">Discard draft</AppButton>
@@ -126,7 +133,7 @@
 
         @if (_read?.Pending is { } pendingPullRequest)
         {
-            @* The one pull request the repository's edits wait in (local ADR 0081 as amended):
+            @* The one pull request the repository's edits wait in (local ADR 0094 §22):
                every later edit that passes is committed onto its branch. Runs keep following the
                committed file until it merges. *@
             <Callout Heading="@($"Pull request #{pendingPullRequest.Number} · {PendingStateName(pendingPullRequest.State)}")"
@@ -150,7 +157,7 @@
         else if (_read?.CanExport == true)
         {
             @* Offered while the store Backlog kept before holds a configuration, nothing was
-               exported and the repository commits no file (local ADR 0081 as amended). *@
+               exported and the repository commits no file (local ADR 0094 §22). *@
             <Callout Heading="Export to repository" CssClass="factory-pending" TestId="factory-export"
                      ActionLabel="@(_exporting ? null : "Export to repository")"
                      OnAction="@ExportAsync"
@@ -166,7 +173,7 @@
 
         @if (_pause is { } pause)
         {
-            @* A pause stops the repository's factory (local ADR 0081 §7). One after failures in a
+            @* A pause stops the repository's factory (local ADR 0094 §27). One after failures in a
                row is the person's to lift, in one click: resuming changes no level, so no
                Windows Hello. A red target's lifts on its own once the target is green. *@
             <Alert Message="@(pause.ResumedByPerson
@@ -185,11 +192,11 @@
         }
 
         @* The panel collapses to a rail at the body's right edge so the map has the full width
-           (local ADR 0081 §2). Collapsed, the aside stays in the DOM, hidden, so every
+           (local ADR 0094 §23). Collapsed, the aside stays in the DOM, hidden, so every
            aria-controls naming it still resolves. *@
         <div class="@("factory-pane__body" + (_panelCollapsed ? " factory-pane__body--panel-collapsed" : string.Empty))">
             <main class="@("factory-pane__main" + (_panelCollapsed ? " factory-pane__main--full" : string.Empty))">
-                @if (_view == MapView)
+                @if (_view == FactoryView.Map)
                 {
                     @MapContent
                 }
@@ -236,8 +243,6 @@
 </div>
 
 @code {
-    private const string MapView = "map";
-    private const string GridView = "grid";
     private const int TypingDelayMs = 750;
 
     /// <summary>The query the surface was shown with. The tab takes no key: it always shows
@@ -250,7 +255,12 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private IFactoryConfigurations? Configurations;
+    // The Factory's use cases the tab sends (local ADR 0085 §6), each null where the host keeps no
+    // store behind it: the configuration's, the autonomy record's or the pauses'.
+    private IQueryHandler<ReadFactoryConfiguration.Query, FactoryConfigurationRead>? SendRead;
+    private ICommandHandler<SaveFactoryConfiguration.Command, FactorySaveResult>? SendSave;
+    private ICommandHandler<ExportFactoryConfiguration.Command, FactoryExportResult>? SendExport;
+    private ICommandHandler<DiscardFactoryDraft.Command, FactoryConfigurationRead>? SendDiscardDraft;
     private FactorySurfaceWiring? _wiring;
 
     private string? _alias;
@@ -264,10 +274,13 @@
     /// <summary>Why the last edit that passed was kept as a draft rather than proposed, or
     /// null.</summary>
     private string? _saveNote;
-    private string _view = MapView;
+    // The Map or the Grid, and which way the map runs (local ADR 0094 §23): remembered by the host
+    // as the panel is, held here when it keeps no view preferences.
+    private FactoryView _view = FactoryView.Map;
+    private FactoryMapOrientation _orientation = FactoryMapOrientation.Horizontal;
     private Selection _selection = new(SelectionKind.Route, null, null);
 
-    // The settings panel collapsed to its rail (local ADR 0081 §2): remembered by the host when
+    // The settings panel collapsed to its rail (local ADR 0094 §23): remembered by the host when
     // it keeps view preferences, held here for as long as the tab is shown when it does not.
     private IFactoryViewPreferences? _viewPreferences;
     private bool _panelCollapsed;
@@ -312,10 +325,14 @@
 
     private sealed record Selection(SelectionKind Kind, string? LaneId, string? StepId);
 
-    // Autonomy (local ADR 0081 §3): the record, the level previewed on the map, what raising to
+    // Autonomy (local ADR 0094 §24): the record, the level previewed on the map, what raising to
     // it needs, and the panel's settings as typed until the field is left.
-    private IFactoryAutonomy? Autonomy;
-    private IAutonomyLevelChanges? LevelChanges;
+    private IQueryHandler<ReadEditedAutonomy.Query, AutonomyRecord>? SendReadAutonomy;
+    private IQueryHandler<CheckAutonomyRaise.Query, AutonomyPreconditions>? SendCheckRaise;
+    private ICommandHandler<ProposeAutonomyPolicy.Command, AutonomySettingsResult>? SendProposePolicy;
+    private ICommandHandler<SaveProtectedPaths.Command, AutonomySettingsResult>? SendSaveProtectedPaths;
+    private ICommandHandler<RaiseAutonomy.Command, AutonomyChangeResult>? SendRaise;
+    private ICommandHandler<LowerAutonomy.Command, AutonomyChangeResult>? SendLower;
     private AutonomyRecord? _autonomy;
     private AutonomyLevel? _preview;
     private AutonomyPreconditions? _checks;
@@ -348,8 +365,9 @@
     private Task? _figuresRead;
     private bool _disposed;
 
-    // The repository's pause (local ADR 0081 §7), and the person's Resume while it runs.
-    private IFactoryPauses? Pauses;
+    // The repository's pause (local ADR 0094 §27), and the person's Resume while it runs.
+    private IQueryHandler<FindFactoryPause.Query, FactoryPause?>? SendFindPause;
+    private ICommandHandler<ResumeFactory.Command, bool>? SendResume;
     private FactoryPause? _pause;
 
     /// <summary>What the person's last Resume did when it did not simply lift the pause, or
@@ -359,13 +377,42 @@
 
     protected override void OnInitialized()
     {
-        Configurations = Services.GetService<IFactoryConfigurations>();
-        Autonomy = Services.GetService<IFactoryAutonomy>();
-        LevelChanges = Services.GetService<IAutonomyLevelChanges>();
-        Pauses = Services.GetService<IFactoryPauses>();
+        // A host without one of the Factory's stores - a test of one panel - sends none of its use
+        // cases, and the tab draws without what that store holds.
+        var hosted = Services.GetService<IServiceProviderIsService>();
+        bool Hosts<TPort>() => hosted?.IsService(typeof(TPort)) ?? Services.GetService(typeof(TPort)) is not null;
+        if (Hosts<IFactoryConfigurations>())
+        {
+            SendRead = Services.GetService<IQueryHandler<ReadFactoryConfiguration.Query, FactoryConfigurationRead>>();
+            SendSave = Services.GetService<ICommandHandler<SaveFactoryConfiguration.Command, FactorySaveResult>>();
+            SendExport = Services.GetService<ICommandHandler<ExportFactoryConfiguration.Command, FactoryExportResult>>();
+            SendDiscardDraft = Services.GetService<ICommandHandler<DiscardFactoryDraft.Command, FactoryConfigurationRead>>();
+        }
+
+        if (Hosts<IFactoryAutonomy>())
+        {
+            SendReadAutonomy = Services.GetService<IQueryHandler<ReadEditedAutonomy.Query, AutonomyRecord>>();
+            SendCheckRaise = Services.GetService<IQueryHandler<CheckAutonomyRaise.Query, AutonomyPreconditions>>();
+            SendProposePolicy = Services.GetService<ICommandHandler<ProposeAutonomyPolicy.Command, AutonomySettingsResult>>();
+            SendSaveProtectedPaths = Services.GetService<ICommandHandler<SaveProtectedPaths.Command, AutonomySettingsResult>>();
+        }
+
+        if (Hosts<IAutonomyLevelChanges>())
+        {
+            SendRaise = Services.GetService<ICommandHandler<RaiseAutonomy.Command, AutonomyChangeResult>>();
+            SendLower = Services.GetService<ICommandHandler<LowerAutonomy.Command, AutonomyChangeResult>>();
+        }
+
+        if (Hosts<IFactoryPauses>())
+        {
+            SendFindPause = Services.GetService<IQueryHandler<FindFactoryPause.Query, FactoryPause?>>();
+            SendResume = Services.GetService<ICommandHandler<ResumeFactory.Command, bool>>();
+        }
         _wiring = Services.GetService<FactorySurfaceWiring>();
         _viewPreferences = Services.GetService<IFactoryViewPreferences>();
         _panelCollapsed = _viewPreferences?.PanelCollapsed ?? false;
+        _view = _viewPreferences?.View ?? FactoryView.Map;
+        _orientation = _viewPreferences?.Orientation ?? FactoryMapOrientation.Horizontal;
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
     }
 
@@ -421,13 +468,12 @@
         _figures = FactoryFigures.Unknown;
         _pause = null;
         _resumeNote = null;
-        if (_alias is null || Configurations is null) return;
+        if (_alias is null || SendRead is not { } sendRead) return;
 
-        var configurations = Configurations;
         var alias2 = _alias;
-        var read = await Task.Run(() => configurations.ReadAsync(alias2));
-        var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.GetEdited(alias2)) : null;
-        var pause = Pauses is { } pauses ? await Task.Run(() => pauses.Find(alias2)) : null;
+        var read = await Task.Run(() => sendRead.Handle(new ReadFactoryConfiguration.Query(alias2)));
+        var autonomyRecord = SendReadAutonomy is { } sendAutonomy ? await Task.Run(() => sendAutonomy.Handle(new ReadEditedAutonomy.Query(alias2))) : null;
+        var pause = SendFindPause is { } sendPause ? await Task.Run(() => sendPause.Handle(new FindFactoryPause.Query(alias2))) : null;
 
         // Another repository was picked while these were read: its own pass draws it.
         if (!string.Equals(alias2, _alias, StringComparison.Ordinal)) return;
@@ -535,10 +581,17 @@
         lane.Steps.FirstOrDefault(step => step.Phase is { } phase && FactoryMap.BlockOf(phase) == "phase-implement")
         ?? lane.Steps.FirstOrDefault();
 
-    private void SetView(string view)
+    private void SetView(FactoryView view)
     {
         _view = view;
-        if (view == GridView && (_gridLane is null || _map?.Lane(_gridLane) is null)) _gridLane = _map?.Lanes.FirstOrDefault()?.Id;
+        _viewPreferences?.SetView(view);
+        if (view == FactoryView.Grid && (_gridLane is null || _map?.Lane(_gridLane) is null)) _gridLane = _map?.Lanes.FirstOrDefault()?.Id;
+    }
+
+    private void SetOrientation(FactoryMapOrientation orientation)
+    {
+        _orientation = orientation;
+        _viewPreferences?.SetOrientation(orientation);
     }
 
     // ------------------------------------------------------------- saving
@@ -623,10 +676,10 @@
 
     private async Task SaveOneAsync(string alias, string configuration)
     {
-        if (Configurations is not { } configurations) return;
+        if (SendSave is not { } send) return;
 
         var by = Author;
-        var save = Task.Run(() => configurations.SaveAsync(alias, configuration, by));
+        var save = Task.Run(() => send.Handle(new SaveFactoryConfiguration.Command(alias, configuration, by)));
         FactorySaveResult result;
         try
         {
@@ -683,7 +736,7 @@
     /// before the draft is dropped. The map then draws what the read answers.</summary>
     private async Task DiscardDraftAsync()
     {
-        if (_alias is not { } alias || Configurations is not { } configurations)
+        if (_alias is not { } alias || SendDiscardDraft is not { } send)
         {
             _confirmingDiscard = false;
             return;
@@ -697,7 +750,7 @@
 
         try
         {
-            var read = await Task.Run(() => configurations.DiscardDraftAsync(alias));
+            var read = await Task.Run(() => send.Handle(new DiscardFactoryDraft.Command(alias)));
             if (alias != _alias) return;
 
             _read = read;
@@ -735,11 +788,11 @@
         // A pending edit is saved when the tab goes, as on leaving its field: after any save
         // still running, off the render thread, and never thrown out of Dispose.
         var left = _pending is { } typed && _alias is { } current ? (current, typed) : _queued;
-        if (left is { } pending && Configurations is { } configurations)
+        if (left is { } pending && SendSave is { } send)
         {
             var by = Author;
             _ = (_saving ?? Task.CompletedTask).ContinueWith(
-                _ => configurations.SaveAsync(pending.Alias, pending.Configuration, by),
+                _ => send.Handle(new SaveFactoryConfiguration.Command(pending.Alias, pending.Configuration, by)),
                 CancellationToken.None,
                 TaskContinuationOptions.None,
                 TaskScheduler.Default);
@@ -814,8 +867,8 @@
 
     /// <summary>
     /// The map's keys on a step card. The arrows move the focus, never the selection: along the
-    /// lane, or to the same position in the lane above or below, else that lane's last card.
-    /// Escape closes the panel, then clears the selection to the route. Delete removes a selected
+    /// lane the way it runs, or across to the next lane's card at the same slot, else that lane's
+    /// nearest (interaction-guidelines.md#map-keys). Escape closes the panel, then clears the selection to the route. Delete removes a selected
     /// gate as its Remove gate button does, which asks no confirmation. A key held with a
     /// modifier is not the map's (accessibility.md#roving-button-groups), and a field in the
     /// panel keeps its own keys, Escape included, because no card holds it. While Discard draft
@@ -829,7 +882,7 @@
         switch (args.Key)
         {
             case "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown":
-                _cardFocus = CardBeside(map, lane, step, args.Key);
+                _cardFocus = CardBeside(map, lane, step, args.Key, _orientation);
                 break;
             case "Escape":
                 LeaveWithEscape();
@@ -856,12 +909,14 @@
     /// clear. While Discard draft asks its question the map takes no key.</summary>
     private bool MapTakesEscape => !_confirmingDiscard && (!_panelCollapsed || _selection.Kind != SelectionKind.Route);
 
-    private static string? CardBeside(FactoryMap map, FactoryLane lane, FactoryStep step, string key)
+    private static string? CardBeside(FactoryMap map, FactoryLane lane, FactoryStep step, string key, FactoryMapOrientation orientation)
     {
-        var at = IndexOf(lane, step);
-        if (key is "ArrowLeft" or "ArrowRight")
+        var vertical = orientation == FactoryMapOrientation.Vertical;
+        var along = vertical ? key is "ArrowUp" or "ArrowDown" : key is "ArrowLeft" or "ArrowRight";
+        var back = key is "ArrowLeft" or "ArrowUp";
+        if (along)
         {
-            var next = at + (key == "ArrowLeft" ? -1 : 1);
+            var next = IndexOf(lane, step) + (back ? -1 : 1);
             return next >= 0 && next < lane.Steps.Count ? Key(lane.Id, lane.Steps[next].Id) : null;
         }
 
@@ -871,9 +926,12 @@
             if (map.Lanes[l].Id == lane.Id) row = l;
         }
 
-        row += key == "ArrowUp" ? -1 : 1;
-        if (row < 0 || row >= map.Lanes.Count || map.Lanes[row] is not { Steps.Count: > 0 } other) return null;
-        return Key(other.Id, other.Steps[Math.Min(at, other.Steps.Count - 1)].Id);
+        row += back ? -1 : 1;
+        // A step the slots do not place has no slot to land on across: no move rather than slot 0.
+        var slot = map.Slots.SlotOf(lane.Id, step.Id);
+        if (slot < 0 || row < 0 || row >= map.Lanes.Count) return null;
+        var other = map.Lanes[row];
+        return map.Slots.NearestStep(other.Id, slot) is { } landing ? Key(other.Id, landing.Id) : null;
     }
 
     private static int IndexOf(FactoryLane lane, FactoryStep step)
@@ -1056,26 +1114,33 @@
         _ => string.Empty,
     };
 
-    private static string Who(FactoryStep step) => step.Kind switch
+    /// <summary>Who answers a step that is no phase, as its card's second line names it.</summary>
+    private static string Answerer(FactoryStep step) => step.Kind switch
     {
         FactoryStepKind.PersonalValidation => "You",
         FactoryStepKind.Check => "Check",
-        FactoryStepKind.Gate => step.Tone == FactoryGateTone.You ? "You" : "Backlog",
-        _ => (step.Agent ?? "Agent") + (string.IsNullOrWhiteSpace(step.Model) ? string.Empty : " · " + step.Model),
+        _ => step.Tone == FactoryGateTone.You ? "You" : "Backlog",
     };
 
-    private static string Note(FactoryLane lane, FactoryStep step)
-    {
-        if (step.BackTo is { } back)
-        {
-            var name = lane.Step(back)?.Name ?? back;
-            return "↺ " + name + (step.Budget is { } budget ? $", {budget} {(budget == 1 ? "round" : "rounds")}" : string.Empty);
-        }
+    /// <summary>The agent or skill a phase names, a skill written as its slash command; null
+    /// when the phase names neither and runs delivery's default.</summary>
+    private static string? Runner(FactoryStep step) =>
+        string.IsNullOrWhiteSpace(step.Agent) ? null
+        : step.Runner == FactoryRunnerKind.Skill ? "/" + step.Agent
+        : step.Agent;
 
-        if (step.TakesTimeout && step.Timeout is not null) return "waits " + FactoryMap.DescribeDuration(step.Timeout);
-        if (step.Kind == FactoryStepKind.PersonalValidation) return "draft opens here";
-        if (step.WhenKinds.Count > 0) return "only for " + string.Join(", ", step.WhenKinds);
-        return string.Empty;
+    private static string RunnerDefault(FactoryStep step) =>
+        step.Runner == FactoryRunnerKind.Skill ? "default skill" : "default agent";
+
+    /// <summary>The short note beside a step's name: what it waits on or opens, the kinds it
+    /// runs for, and the condition it applies under.</summary>
+    private static string Note(FactoryStep step)
+    {
+        var what = step.TakesTimeout && step.Timeout is not null ? "waits " + FactoryMap.DescribeDuration(step.Timeout)
+            : step.Kind == FactoryStepKind.PersonalValidation ? "draft opens here"
+            : step.WhenKinds.Count > 0 ? string.Join(", ", step.WhenKinds) + " only"
+            : null;
+        return string.Join(" · ", new[] { what, When(step) }.Where(part => part is { Length: > 0 }));
     }
 
     private static string? When(FactoryStep step) =>
@@ -1083,6 +1148,20 @@
         : !string.IsNullOrWhiteSpace(step.AppliesTarget) ? "if target is " + step.AppliesTarget
         : step.AppliesPaths.Count > 0 ? "if " + string.Join(", ", step.AppliesPaths) + " change"
         : null;
+
+    /// <summary>The rounds a step that goes back may take, as its round count reads them.</summary>
+    private static string RoundsText(FactoryStep step) =>
+        step.Budget is { } budget ? $"{budget} {(budget == 1 ? "round" : "rounds")}" : "no limit";
+
+    /// <summary>Where a cell sits on its lane's slots: the first slot and how many it spans.</summary>
+    private static string SlotPlacement(int slot, int span) =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"--factory-slot: {slot + 1}; --factory-span: {span}");
+
+    /// <summary>Where a loop's bracket sits: the slots it joins, its grid track — the innermost,
+    /// depth 0, next to the steps — and its depth.</summary>
+    private static string LoopPlacement(FactoryLoop loop, int tracks) =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"--factory-loop-to: {loop.ToSlot + 1}; --factory-loop-end: {loop.FromSlot + 2}; --factory-loop-track: {tracks - loop.Depth}; --factory-loop-depth: {loop.Depth}");
 
     /// <summary>The level the map draws: the one previewed, else the repository's own.</summary>
     private AutonomyLevel ShownLevel => _preview ?? _autonomy?.Level ?? AutonomyRecord.DefaultLevel;
@@ -1106,53 +1185,129 @@
         _ => "You queue",
     };
 
+    /// <summary>A card's second line for a phase: the agent or skill on the left, cut off with
+    /// its full text in the tooltip, and on the right a tag with the model and the effort that
+    /// are set — none when neither is, so the agent's name keeps the line.</summary>
+    private RenderFragment RunnerLine(FactoryStep? step, string? whoTestId) => __builder =>
+    {
+        var runner = step is null ? null : Runner(step);
+        var skill = step?.Runner == FactoryRunnerKind.Skill;
+        var shown = runner ?? (step is null ? "default agent" : RunnerDefault(step));
+        var model = string.IsNullOrWhiteSpace(step?.Model) ? null : step?.Model;
+        var effort = string.IsNullOrWhiteSpace(step?.Effort) ? null : step?.Effort;
+        <span class="factory-card__line factory-card__line--who">
+            @if (skill)
+            {
+                <SparklesIcon Size="14" CssClass="factory-card__glyph" />
+            }
+            else
+            {
+                <CpuIcon Size="14" CssClass="factory-card__glyph" />
+            }
+            <span class="@("factory-card__who" + (runner is null ? " factory-card__unset" : string.Empty))" title="@shown" data-testid="@whoTestId">@shown</span>
+            @if (model is not null || effort is not null)
+            {
+                <span class="factory-card__tune" title="@($"Model {model ?? "default"}, effort {effort ?? "default"}")">
+                    @string.Join(" · ", new[] { model, effort }.Where(part => part is not null))
+                </span>
+            }
+        </span>
+    };
+
     private RenderFragment StepCard(FactoryLane lane, FactoryStep step) => __builder =>
     {
         var selected = IsSelected(lane.Id, step.Id);
         var skipped = FactoryTargetPreview.Skips(step, _target);
         var standIn = !skipped && StandsIn(lane, step);
-        var tone = skipped ? " factory-card--skipped" : standIn ? " factory-card--fact" : ToneClass(step);
-        var who = skipped ? "Skipped" : standIn ? "Reviewer + checks" : Who(step);
         var note = skipped
             ? step.Kind == FactoryStepKind.PersonalValidation ? "validated when this branch goes to the default branch" : "not for " + FactoryTargetPreview.BranchOf(_target)
-            : standIn ? "stands in for you" : Note(lane, step);
+            : standIn ? "stands in for you" : Note(step);
+        var back = step.BackTo is { } backTo ? lane.Step(backTo)?.Name ?? backTo : null;
+        var rounds = back is null ? null : RoundsText(step);
         var key = Key(lane.Id, step.Id);
         var deletes = selected && DeleteRemoves(step);
+        var label = $"{step.Name}, {FactoryMap.LaneLabel(lane)}{(skipped ? ", skipped" : string.Empty)}{(back is null ? string.Empty : $", goes back to {back}, {rounds}")}";
+        var keys = deletes ? CardKeys + " Delete" : CardKeys;
+        var hint = deletes ? CardKeysHint + " Delete: remove this gate." : CardKeysHint;
+        var count = step.Budget?.ToString(System.Globalization.CultureInfo.InvariantCulture);
         @* A key the map takes ends here, as Combobox and C4ZoomExplorer end theirs: the shell's
            takeover closes on any Escape that reaches it (Home.razor, OnSurfaceKeyDown). Bound to
            whether the map has an Escape to use, so with nothing left to close or clear, Escape
-           still reaches the shell and closes the tab. *@
-        <div class="@("factory-card" + tone + (selected ? " factory-card--selected" : string.Empty))" data-testid="@($"factory-step-{lane.Id}-{step.Id}")"
-             @onkeydown:stopPropagation="@MapTakesEscape">
-            @* The step cards are one tab stop, the arrows moving among them (OnCardKeyDownAsync).
-               The keys are named in the tooltip and aria-keyshortcuts (interaction-guidelines.md#map-keys). *@
-            <AppButton @ref="_cards[key]"
-                       BaseClass="factory-card__pick"
-                       aria-pressed="@(selected ? "true" : "false")"
-                       aria-label="@($"{step.Name}, {FactoryMap.LaneLabel(lane)}{(skipped ? ", skipped" : string.Empty)}")"
-                       aria-keyshortcuts="@(deletes ? CardKeys + " Delete" : CardKeys)"
-                       title="@(deletes ? CardKeysHint + " Delete: remove this gate." : CardKeysHint)"
-                       tabindex="@(key == CardStop ? "0" : "-1")"
-                       OnClick="@(() => SelectStep(lane.Id, step.Id))"
-                       @onkeydown="@(args => OnCardKeyDownAsync(args, lane.Id, step.Id))"
-                       TestId="@($"factory-pick-{lane.Id}-{step.Id}")">
-                <span class="factory-card__who" data-testid="@($"factory-who-{lane.Id}-{step.Id}")">@who</span>
-                <strong class="factory-card__name">@step.Name</strong>
-            </AppButton>
-            @if (note is { Length: > 0 })
-            {
-                <span class="factory-card__note">@note</span>
-            }
-            @if (When(step) is { } when)
-            {
-                <span class="factory-card__when">@when</span>
-            }
-        </div>
+           still reaches the shell and closes the tab. The step cards are one tab stop, the arrows
+           moving among them (OnCardKeyDownAsync); the keys are named in the tooltip and
+           aria-keyshortcuts (interaction-guidelines.md#map-keys). *@
+        if (step.Kind == FactoryStepKind.Check)
+        {
+            @* The ready check is a checkpoint on the flow, not a card: a pill with its rounds. *@
+            <div class="@("factory-checkpoint" + (selected ? " factory-checkpoint--selected" : string.Empty))" data-testid="@($"factory-step-{lane.Id}-{step.Id}")"
+                 @onkeydown:stopPropagation="@MapTakesEscape">
+                <AppButton @ref="_cards[key]"
+                           BaseClass="factory-checkpoint__pick"
+                           aria-pressed="@(selected ? "true" : "false")"
+                           aria-label="@label"
+                           aria-keyshortcuts="@keys"
+                           title="@hint"
+                           tabindex="@(key == CardStop ? "0" : "-1")"
+                           OnClick="@(() => SelectStep(lane.Id, step.Id))"
+                           @onkeydown="@(args => OnCardKeyDownAsync(args, lane.Id, step.Id))"
+                           TestId="@($"factory-pick-{lane.Id}-{step.Id}")">
+                    <span class="factory-checkpoint__name">@step.Name</span>
+                    @if (back is not null)
+                    {
+                        <span class="factory-card__rounds">↺ @(count ?? "∞")</span>
+                    }
+                </AppButton>
+            </div>
+        }
+        else
+        {
+            var tone = skipped ? " factory-card--skipped" : standIn ? " factory-card--fact" : ToneClass(step);
+            var skill = step.Kind == FactoryStepKind.Phase && step.Runner == FactoryRunnerKind.Skill;
+            var who = skipped ? "Skipped" : standIn ? "Reviewer + checks" : Answerer(step);
+            <div class="@("factory-card factory-card--step" + tone + (skill ? " factory-card--skill" : string.Empty) + (selected ? " factory-card--selected" : string.Empty))"
+                 data-testid="@($"factory-step-{lane.Id}-{step.Id}")"
+                 @onkeydown:stopPropagation="@MapTakesEscape">
+                <AppButton @ref="_cards[key]"
+                           BaseClass="factory-card__pick"
+                           aria-pressed="@(selected ? "true" : "false")"
+                           aria-label="@label"
+                           aria-keyshortcuts="@keys"
+                           title="@hint"
+                           tabindex="@(key == CardStop ? "0" : "-1")"
+                           OnClick="@(() => SelectStep(lane.Id, step.Id))"
+                           @onkeydown="@(args => OnCardKeyDownAsync(args, lane.Id, step.Id))"
+                           TestId="@($"factory-pick-{lane.Id}-{step.Id}")">
+                    <span class="factory-card__line">
+                        <strong class="factory-card__name">@step.Name</strong>
+                        @if (note.Length > 0)
+                        {
+                            <span class="factory-card__note" title="@note">@note</span>
+                        }
+                        @if (back is not null)
+                        {
+                            <span class="factory-card__rounds" title="@($"Goes back to {back}, {rounds}")">↺ @(count ?? "∞")</span>
+                        }
+                    </span>
+                    @if (step.Kind == FactoryStepKind.Phase)
+                    {
+                        @RunnerLine(step, $"factory-who-{lane.Id}-{step.Id}")
+                    }
+                    else
+                    {
+                        <span class="factory-card__line factory-card__line--who">
+                            <span class="factory-card__who" data-testid="@($"factory-who-{lane.Id}-{step.Id}")">@who</span>
+                        </span>
+                    }
+                </AppButton>
+            </div>
+        }
     };
 
     private RenderFragment AddButton(FactoryLane lane, FactoryStep after) => __builder =>
     {
         var adding = IsAddingAfter(lane.Id, after.Id);
+        @* Shown on hover or focus within the cell, never hidden from the keyboard: it stays a
+           focusable button whose opacity alone changes (interaction-guidelines.md#factory-map). *@
         <AppButton BaseClass="@("factory-add" + (adding ? " factory-add--active" : string.Empty))"
                    aria-label="@($"Add a gate after {after.Name} in {FactoryMap.LaneLabel(lane)}")"
                    title="Add a gate here"
@@ -1161,99 +1316,153 @@
                    TestId="@($"factory-add-{lane.Id}-{after.Id}")">+</AppButton>
     };
 
+    /// <summary>
+    /// The map (interaction-guidelines.md#factory-map): the shared start running the lanes' way
+    /// into Which lane?, its branches into the lanes, and each lane's steps on the slots every
+    /// lane lines up on (<see cref="FactoryMap.Slots"/>) — a role a lane skips drawn as a dashed
+    /// slot, its loops as brackets beside the steps — in rows left to right, or in boxes side by
+    /// side top to bottom.
+    /// </summary>
     private RenderFragment MapContent => __builder =>
     {
         var map = _map!;
-        <div class="factory-map" data-testid="factory-map">
-            <section class="factory-start" aria-label="Shared start">
-                <div class="factory-card factory-card--start">
-                    <span class="factory-card__who" data-testid="factory-queue-who">@QueueWho</span>
-                    <strong class="factory-card__name">Queue</strong>
-                </div>
-                @foreach (var phase in map.Start)
-                {
-                    <span class="factory-start__arrow" aria-hidden="true">↓</span>
-                    <div class="factory-card factory-card--start">
-                        <span class="factory-card__who">Agent</span>
-                        <strong class="factory-card__name">@FactoryMap.PhaseName(phase.StartsWith("phase-", StringComparison.Ordinal) ? phase : "phase-" + phase)</strong>
+        var slots = map.Slots;
+        var vertical = _orientation == FactoryMapOrientation.Vertical;
+        var way = vertical ? "vertical" : "horizontal";
+        var arrow = vertical ? "↓" : "→";
+        <div class="@("factory-map factory-map--" + way)" data-orientation="@way" data-testid="factory-map">
+            <div class="factory-flow">
+                <section class="factory-start" aria-label="Shared start">
+                    <div class="factory-card factory-card--step factory-card--start">
+                        <span class="factory-card__line"><strong class="factory-card__name">Queue</strong></span>
+                        <span class="factory-card__line factory-card__line--who">
+                            <span class="factory-card__who" data-testid="factory-queue-who">@QueueWho</span>
+                        </span>
                     </div>
-                }
-                <span class="factory-start__arrow" aria-hidden="true">↓</span>
-                <AppButton BaseClass="@("factory-decision" + (_selection.Kind == SelectionKind.Route ? " factory-decision--selected" : string.Empty))"
-                           aria-label="Which lane? Open the decision"
-                           aria-pressed="@(_selection.Kind == SelectionKind.Route ? "true" : "false")"
-                           OnClick="@SelectRoute"
-                           TestId="factory-route">
-                    <span class="factory-decision__text"><strong>Which lane?</strong><span>flow and kind</span></span>
-                </AppButton>
-            </section>
+                    @foreach (var phase in map.Start)
+                    {
+                        <span class="factory-start__arrow" aria-hidden="true">@arrow</span>
+                        <div class="factory-card factory-card--step factory-card--start">
+                            <span class="factory-card__line">
+                                <strong class="factory-card__name">@FactoryMap.PhaseName(phase.StartsWith("phase-", StringComparison.Ordinal) ? phase : "phase-" + phase)</strong>
+                            </span>
+                            @RunnerLine(null, null)
+                        </div>
+                    }
+                    <span class="factory-start__arrow" aria-hidden="true">@arrow</span>
+                    <AppButton BaseClass="@("factory-decision" + (_selection.Kind == SelectionKind.Route ? " factory-decision--selected" : string.Empty))"
+                               aria-label="Which lane? Open the decision"
+                               aria-pressed="@(_selection.Kind == SelectionKind.Route ? "true" : "false")"
+                               OnClick="@SelectRoute"
+                               TestId="factory-route">
+                        <span class="factory-decision__text"><strong>Which lane?</strong><span>flow and kind</span></span>
+                    </AppButton>
+                </section>
 
-            <div class="factory-lanes">
-                @for (var l = 0; l < map.Lanes.Count; l++)
-                {
-                    var lane = map.Lanes[l];
-                    var first = l == 0;
-                    var last = l == map.Lanes.Count - 1;
-                    <div class="factory-lane-row" data-testid="@($"factory-lane-{lane.Id}")">
-                        <span class="factory-lane-row__trunk" aria-hidden="true">
-                            <span class="@(first ? "factory-lane-row__line" : "factory-lane-row__line factory-lane-row__line--on")"></span>
-                            <span class="@(last ? "factory-lane-row__line" : "factory-lane-row__line factory-lane-row__line--on")"></span>
-                        </span>
-                        <span class="factory-lane-row__branch">
-                            <span class="factory-lane-row__stub" aria-hidden="true"></span>
-                            <AppButton BaseClass="factory-branch" OnClick="@SelectRoute"
-                                       aria-label="@($"{lane.RouteLabel} go to the {FactoryMap.LaneLabel(lane)}. Open the decision")"
-                                       TestId="@($"factory-branch-{lane.Id}")">@lane.RouteLabel</AppButton>
-                        </span>
-                        <section class="@("factory-lane" + (_selection.LaneId == lane.Id ? " factory-lane--current" : string.Empty))" aria-label="@FactoryMap.LaneLabel(lane)">
-                            <div class="factory-lane__head">
-                                <AppButton BaseClass="factory-lane__name"
-                                           aria-pressed="@(_selection.Kind == SelectionKind.Lane && _selection.LaneId == lane.Id ? "true" : "false")"
-                                           OnClick="@(() => SelectLane(lane.Id))"
-                                           TestId="@($"factory-lane-name-{lane.Id}")">@lane.Name <span aria-hidden="true">›</span></AppButton>
-                                <span class="factory-lane__flow">@lane.Flow · @(lane.Kinds.Count == 0 ? "no kind yet" : string.Join(", ", lane.Kinds))</span>
-                            </div>
-                            <ol class="factory-lane__steps">
-                                @for (var i = 0; i < lane.Steps.Count; i++)
-                                {
-                                    var step = lane.Steps[i];
-                                    if (lane.PairsAt(i))
+                <div class="factory-lanes">
+                    @for (var l = 0; l < map.Lanes.Count; l++)
+                    {
+                        var lane = map.Lanes[l];
+                        var first = l == 0;
+                        var last = l == map.Lanes.Count - 1;
+                        var cells = slots.Cells(lane.Id);
+                        var loops = map.Loops(lane.Id).Where(loop => loop.FromSlot >= 0 && loop.ToSlot >= 0).ToList();
+                        var tracks = loops.Count == 0 ? 0 : loops.Max(loop => loop.Depth) + 1;
+                        <div class="factory-lane-row" data-testid="@($"factory-lane-{lane.Id}")"
+                             style="@string.Create(System.Globalization.CultureInfo.InvariantCulture, $"--factory-slots: {slots.Slots.Count}; --factory-tracks: {tracks}")">
+                            <span class="factory-lane-row__trunk" aria-hidden="true">
+                                <span class="@(first ? "factory-lane-row__line" : "factory-lane-row__line factory-lane-row__line--on")"></span>
+                                <span class="@(last ? "factory-lane-row__line" : "factory-lane-row__line factory-lane-row__line--on")"></span>
+                            </span>
+                            <span class="factory-lane-row__branch">
+                                <span class="factory-lane-row__stub" aria-hidden="true"></span>
+                                <AppButton BaseClass="factory-branch" OnClick="@SelectRoute"
+                                           title="@lane.RouteLabel"
+                                           aria-label="@($"{lane.RouteLabel} go to the {FactoryMap.LaneLabel(lane)}. Open the decision")"
+                                           TestId="@($"factory-branch-{lane.Id}")"><span class="factory-branch__label">@lane.RouteLabel</span></AppButton>
+                            </span>
+                            <section class="@("factory-lane" + (_selection.LaneId == lane.Id ? " factory-lane--current" : string.Empty))" aria-label="@FactoryMap.LaneLabel(lane)">
+                                <div class="factory-lane__head">
+                                    <AppButton BaseClass="factory-lane__name"
+                                               aria-pressed="@(_selection.Kind == SelectionKind.Lane && _selection.LaneId == lane.Id ? "true" : "false")"
+                                               OnClick="@(() => SelectLane(lane.Id))"
+                                               TestId="@($"factory-lane-name-{lane.Id}")">@lane.Name <span aria-hidden="true">›</span></AppButton>
+                                    @{ var flow = $"{lane.Flow} · {(lane.Kinds.Count == 0 ? "no kind yet" : string.Join(", ", lane.Kinds))}"; }
+                                    <span class="factory-lane__flow" title="@flow">@flow</span>
+                                </div>
+                                <div class="factory-lane__body">
+                                    @if (tracks > 0)
                                     {
-                                        var review = lane.Steps[i + 1];
-                                        var sliced = review.WithPrevious == FactoryMap.Sliced;
-                                        <li class="factory-lane__item factory-lane__item--pair">
-                                            <div class="factory-pair" role="group" aria-label="@($"{step.Name} and {review.Name} {(sliced ? "slice by slice" : "at the same time")}")" data-testid="@($"factory-pair-{lane.Id}")">
-                                                <span class="factory-pair__label">@(sliced ? "At the same time, slice by slice" : "At the same time")</span>
-                                                <div class="factory-pair__cards">
+                                        <div class="factory-lane__loops" aria-hidden="true">
+                                            @foreach (var loop in loops)
+                                            {
+                                                <span class="@("factory-loop" + (loop.Check ? " factory-loop--check" : string.Empty))"
+                                                      style="@LoopPlacement(loop, tracks)"
+                                                      data-testid="@($"factory-loop-{lane.Id}-{loop.From}")"></span>
+                                            }
+                                        </div>
+                                    }
+                                    <ol class="factory-lane__steps">
+                                        @for (var s = 0; s < cells.Count; s++)
+                                        {
+                                            var step = cells[s];
+                                            if (step is null)
+                                            {
+                                                @* Another lane's added gate or extra phase leaves this slot blank. *@
+                                                if (slots.Absent(lane.Id, s))
+                                                {
+                                                    var role = slots.Slots[s];
+                                                    <li class="factory-slot factory-slot--absent" style="@SlotPlacement(s, 1)"
+                                                        title="@($"The {FactoryMap.LaneLabel(lane)} has no {role.Name} step")"
+                                                        data-testid="@($"factory-slot-{lane.Id}-{role.Id}")">
+                                                        <span class="factory-slot__name">@role.Name</span>
+                                                    </li>
+                                                }
+
+                                                continue;
+                                            }
+
+                                            var at = IndexOf(lane, step);
+                                            if (lane.PairsAt(at))
+                                            {
+                                                var review = lane.Steps[at + 1];
+                                                var sliced = review.WithPrevious == FactoryMap.Sliced;
+                                                var end = Math.Max(slots.SlotOf(lane.Id, review.Id), s);
+                                                <li class="factory-lane__item factory-lane__item--pair" style="@SlotPlacement(s, end - s + 1)">
+                                                    <div class="factory-pair" role="group" aria-label="@($"{step.Name} and {review.Name} {(sliced ? "slice by slice" : "at the same time")}")" data-testid="@($"factory-pair-{lane.Id}")">
+                                                        <span class="factory-pair__label">@(sliced ? "At the same time, slice by slice" : "At the same time")</span>
+                                                        <div class="factory-pair__cards">
+                                                            @StepCard(lane, step)
+                                                            <span class="factory-pair__link" aria-hidden="true"><span>@(sliced ? "slice →" : "both →")</span><span>← hands back</span></span>
+                                                            @StepCard(lane, review)
+                                                        </div>
+                                                    </div>
+                                                    @if (at + 2 < lane.Steps.Count)
+                                                    {
+                                                        @AddButton(lane, review)
+                                                    }
+                                                </li>
+                                                s = end;
+                                            }
+                                            else
+                                            {
+                                                <li class="@("factory-lane__item" + (step.Kind == FactoryStepKind.Check ? " factory-lane__item--checkpoint" : string.Empty))" style="@SlotPlacement(s, 1)">
                                                     @StepCard(lane, step)
-                                                    <span class="factory-pair__link" aria-hidden="true"><span>@(sliced ? "slice →" : "both →")</span><span>← hands back</span></span>
-                                                    @StepCard(lane, review)
-                                                </div>
-                                            </div>
-                                            @if (i + 2 < lane.Steps.Count)
-                                            {
-                                                @AddButton(lane, review)
+                                                    @if (at + 1 < lane.Steps.Count)
+                                                    {
+                                                        @AddButton(lane, step)
+                                                    }
+                                                </li>
                                             }
-                                        </li>
-                                        i++;
-                                    }
-                                    else
-                                    {
-                                        <li class="factory-lane__item">
-                                            @StepCard(lane, step)
-                                            @if (i + 1 < lane.Steps.Count)
-                                            {
-                                                @AddButton(lane, step)
-                                            }
-                                        </li>
-                                    }
-                                }
-                            </ol>
-                        </section>
-                    </div>
-                }
-                <AppButton BaseClass="factory-new-lane" OnClick="@AddLaneAsync" TestId="factory-new-lane">New lane</AppButton>
+                                        }
+                                    </ol>
+                                </div>
+                            </section>
+                        </div>
+                    }
+                </div>
             </div>
+            <AppButton BaseClass="factory-new-lane" OnClick="@AddLaneAsync" TestId="factory-new-lane">New lane</AppButton>
 
             @if (ShownLevel >= AutonomyLevel.Dark)
             {
@@ -1657,7 +1866,7 @@
         _autonomyMessage = null;
         _preview = level == _autonomy?.Level ? null : level;
         _checks = null;
-        if (_preview is not { } target || _autonomy is not { } record || target != record.Level + 1 || Autonomy is not { } autonomy || _alias is not { } alias)
+        if (_preview is not { } target || _autonomy is not { } record || target != record.Level + 1 || SendCheckRaise is not { } sendCheck || _alias is not { } alias)
         {
             // A check still out for an earlier pick must not answer.
             _checkVersion++;
@@ -1672,7 +1881,7 @@
         AutonomyPreconditions? checks = null;
         try
         {
-            checks = await autonomy.CheckAsync(alias, target);
+            checks = await sendCheck.Handle(new CheckAutonomyRaise.Query(alias, target));
         }
 #pragma warning disable CA1031 // A check that fails reads as unknown: the raise itself re-checks.
         catch (Exception)
@@ -1709,7 +1918,7 @@
 
     private async Task ApplyLevelAsync()
     {
-        if (_alias is not { } alias || LevelChanges is not { } changes || _changing) return;
+        if (_alias is not { } alias || SendRaise is not { } sendRaise || SendLower is not { } sendLower || _changing) return;
 
         var shown = ShownLevel;
         var action = ActionFor(shown);
@@ -1720,12 +1929,12 @@
         {
             var by = Author;
             var result = action == LevelAction.Lower
-                ? changes.Lower(alias, shown, by)
-                : await changes.RaiseAsync(alias, by);
+                ? await sendLower.Handle(new LowerAutonomy.Command(alias, shown, by))
+                : await sendRaise.Handle(new RaiseAutonomy.Command(alias, by));
             if (alias != _alias) return;
 
             // The panel shows the policy as this device edits it beside the level that changed.
-            _autonomy = Autonomy?.GetEdited(alias) ?? result.Record;
+            _autonomy = SendReadAutonomy is { } sendAutonomy ? await sendAutonomy.Handle(new ReadEditedAutonomy.Query(alias)) : result.Record;
             if (result.Outcome is AutonomyChangeOutcome.Raised or AutonomyChangeOutcome.Lowered) _preview = null;
             if (result.Preconditions is { } preconditions) _checks = preconditions;
             _autonomyMessage = FactoryAutonomyText.Outcome(result);
@@ -1816,8 +2025,9 @@
         var pathsEdited = _autonomyDrafts.ContainsKey(ProtectedPathsField);
         var policyEdited = _autonomyDrafts.Keys.Any(field => field != ProtectedPathsField);
         var problems = new List<string>();
-        var saved = (!pathsEdited || SaveProtectedPaths(paths, problems))
-                    & (!policyEdited || await ProposePolicyAsync(limits, switches, record.AutoMerge, problems));
+        var pathsSaved = !pathsEdited || await SaveProtectedPathsAsync(paths, problems);
+        var policySaved = !policyEdited || await ProposePolicyAsync(limits, switches, record.AutoMerge, problems);
+        var saved = pathsSaved && policySaved;
         _autonomyProblems = problems;
 
         // What was typed stays in the fields when it was refused, beside the problems.
@@ -1826,11 +2036,11 @@
 
     /// <summary>Saves the protected paths in the record on this device; they never enter the
     /// file.</summary>
-    private bool SaveProtectedPaths(IReadOnlyList<string> paths, List<string> problems)
+    private async Task<bool> SaveProtectedPathsAsync(IReadOnlyList<string> paths, List<string> problems)
     {
-        if (_alias is not { } alias || Autonomy is not { } autonomy) return false;
+        if (_alias is not { } alias || SendSaveProtectedPaths is not { } send) return false;
 
-        var result = autonomy.SaveProtectedPaths(alias, paths, Author);
+        var result = await send.Handle(new SaveProtectedPaths.Command(alias, paths, Author));
         _autonomy = result.Record;
         problems.AddRange(result.Problems);
 
@@ -1846,7 +2056,7 @@
     /// </summary>
     private async Task<bool> ProposePolicyAsync(AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, List<string>? problems = null)
     {
-        if (_alias is not { } alias || Autonomy is not { } autonomy || _autonomy is not { } record) return false;
+        if (_alias is not { } alias || SendProposePolicy is not { } send || _autonomy is not { } record) return false;
 
         await FlushAsync();
         if (_saving is { } saving) await AwaitQuietly(saving);
@@ -1855,7 +2065,7 @@
         AutonomySettingsResult result;
         try
         {
-            result = await Task.Run(() => autonomy.SavePolicyAsync(alias, limits, switches, record.Reviewer, autoMerge, by));
+            result = await Task.Run(() => send.Handle(new ProposeAutonomyPolicy.Command(alias, limits, switches, record.Reviewer, autoMerge, by)));
         }
 #pragma warning disable CA1031 // A proposal that fails is said in the panel; the file is as it was.
         catch (Exception exception)
@@ -2012,7 +2222,7 @@
             }
 
             <AppButton Variant="@(action is LevelAction.Lower or LevelAction.Raise ? ButtonVariant.Primary : ButtonVariant.Secondary)"
-                       Disabled="@(LevelChanges is null || _changing || action is not (LevelAction.Lower or LevelAction.Raise))"
+                       Disabled="@(SendRaise is null || SendLower is null || _changing || action is not (LevelAction.Lower or LevelAction.Raise))"
                        OnClick="@ApplyLevelAsync" TestId="factory-apply-level">@label</AppButton>
             <p class="factory-panel__hint" data-testid="factory-apply-note">@note</p>
             @if (_autonomyMessage is { } message)
@@ -2077,7 +2287,7 @@
     /// is the pending pull request the map then draws and edits.</summary>
     private async Task ExportAsync()
     {
-        if (_alias is not { } alias || Configurations is not { } configurations || _exporting) return;
+        if (_alias is not { } alias || SendExport is not { } sendExport || _exporting) return;
 
         // An edit still being typed or saved is the map's own: saved, it opens the pull request
         // that adds the file, and exporting beside it would open a second one.
@@ -2091,7 +2301,7 @@
         try
         {
             var by = Author;
-            var result = await Task.Run(() => configurations.ExportAsync(alias, by));
+            var result = await Task.Run(() => sendExport.Handle(new ExportFactoryConfiguration.Command(alias, by)));
             if (alias != _alias) return;
 
             _read = result.Read;
@@ -2130,13 +2340,13 @@
     /// stands.</summary>
     private async Task ResumeAsync()
     {
-        if (_alias is not { } alias || Pauses is not { } pauses || _resuming) return;
+        if (_alias is not { } alias || SendResume is not { } sendResume || SendFindPause is not { } sendFind || _resuming) return;
 
         _resuming = true;
         try
         {
-            var resumed = await pauses.ResumeAsync(alias, CancellationToken.None);
-            var pause = await Task.Run(() => pauses.Find(alias));
+            var resumed = await sendResume.Handle(new ResumeFactory.Command(alias), CancellationToken.None);
+            var pause = await Task.Run(() => sendFind.Handle(new FindFactoryPause.Query(alias)));
             if (alias != _alias) return;
 
             _pause = pause;

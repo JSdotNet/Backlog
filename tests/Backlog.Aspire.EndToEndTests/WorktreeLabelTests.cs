@@ -9,7 +9,7 @@ namespace Backlog.Aspire.EndToEndTests;
 /// <summary>
 /// The containers an AppHost run in a session worktree starts carry
 /// <c>backlog.worktree=&lt;path&gt;</c>, the label the project manager's release removes a
-/// worktree's containers by (local ADR 0080 §1 and §2 item 9).
+/// worktree's containers by (local ADR 0094 §15 and §16 item 9).
 ///
 /// <para>Closed box: the app model starts through <see cref="DistributedApplicationTestingBuilder"/>
 /// with <c>BACKLOG_WORKTREE</c> set, and the label is read back off the containers with the

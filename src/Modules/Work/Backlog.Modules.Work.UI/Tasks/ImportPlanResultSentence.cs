@@ -1,9 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The sentence an import reports, both halves of it (ADR 0013, ruling 3).
+/// The sentence an import reports, both halves of it (ADR 0096 §5).
 /// <para>
 /// The task half stands alone for an ordinary task-level import. The roadmap half
 /// follows only when something crossed, and it
@@ -14,7 +15,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// </summary>
 public static class ImportPlanResultSentence
 {
-    public static string Describe(ImportPlanResultDto result)
+    public static string Describe(ImportPlan.Response result)
     {
         ArgumentNullException.ThrowIfNull(result);
 
@@ -55,7 +56,7 @@ public static class ImportPlanResultSentence
         }
 
         // Filed there all the same, and the repository is left archived (local ADR
-        // 0029): this sentence is the only place the reader learns the work went
+        // 0102): this sentence is the only place the reader learns the work went
         // somewhere Backlog does not read.
         if (result.ArchivedRepositories is { Count: > 0 } archived)
         {

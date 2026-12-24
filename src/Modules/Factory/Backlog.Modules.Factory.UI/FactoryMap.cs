@@ -15,6 +15,14 @@ public enum FactoryStepKind
     Gate,
 }
 
+/// <summary>What runs a phase step: an agent, under the step's <c>agent</c> key, or a skill,
+/// under its <c>skill</c> key.</summary>
+public enum FactoryRunnerKind
+{
+    Agent,
+    Skill,
+}
+
 /// <summary>Who answers a gate, as the map colours it: the person, Backlog watching a fact,
 /// or Backlog telling the person and carrying on.</summary>
 public enum FactoryGateTone
@@ -48,6 +56,10 @@ public sealed record FactoryStep(
     IReadOnlyList<string> WhenKinds,
     string? Forward)
 {
+    /// <summary>Whether <see cref="Agent"/> names an agent or a skill, as the step's key says;
+    /// a step that names neither runs delivery's default agent.</summary>
+    public FactoryRunnerKind Runner { get; init; }
+
     /// <summary>The gate the step holds, as the gate catalogue names it: a notification by its
     /// mode, any other gate by its kind; null for a step that is no added gate.</summary>
     public string? GateId => Kind != FactoryStepKind.Gate ? null
@@ -128,7 +140,7 @@ public static class FactoryGates
 }
 
 /// <summary>
-/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0081 §2):
+/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0094 §23):
 /// the shared start and the lanes, each lane's steps in forward-edge order, and every edit as the
 /// next configuration's JSON text. It never decides validity — the checker behind
 /// <c>IFactoryConfigurations</c> does — but keeps each edit inside the contract's shape where it
@@ -284,7 +296,8 @@ public sealed partial class FactoryMap
     // ------------------------------------------------------------------ edits
 
     /// <summary>Sets a phase's agent, model or effort; an empty value removes the key, so the
-    /// step uses delivery's default.</summary>
+    /// step uses delivery's default. The agent goes under the key the step's runner already
+    /// uses, so a skill step stays a skill step (<see cref="FactoryStep.Runner"/>).</summary>
     public string SetStepValue(string laneId, string stepId, string field, string? value)
     {
         if (field is not ("agent" or "model" or "effort")) throw new ArgumentOutOfRangeException(nameof(field), field, "Only agent, model and effort are a step's values.");
@@ -292,8 +305,9 @@ public sealed partial class FactoryMap
         return Edit(root =>
         {
             var step = StepNode(root, laneId, stepId);
-            if (string.IsNullOrWhiteSpace(value)) step.Remove(field);
-            else step[field] = value.Trim();
+            var key = field == "agent" && RunnerOf(step) == FactoryRunnerKind.Skill ? "skill" : field;
+            if (string.IsNullOrWhiteSpace(value)) step.Remove(key);
+            else step[key] = value.Trim();
         });
     }
 
@@ -641,10 +655,14 @@ public sealed partial class FactoryMap
             whenKinds,
             forward);
 
-        return draft with { Name = NameOf(draft) };
+        return draft with { Name = NameOf(draft), Runner = RunnerOf(step) };
     }
 
-    private static readonly Dictionary<string, string> PhaseNames = new(StringComparer.Ordinal)
+    /// <summary>A skill when the step names a skill and no agent, as the agent wins the read.</summary>
+    private static FactoryRunnerKind RunnerOf(JsonObject step) =>
+        step["agent"] is null && step["skill"] is not null ? FactoryRunnerKind.Skill : FactoryRunnerKind.Agent;
+
+    private static readonly Dictionary<string, string> PhaseNames =new(StringComparer.Ordinal)
     {
         ["phase-update-base"] = "Update base",
         ["phase-scope"] = "Scope",

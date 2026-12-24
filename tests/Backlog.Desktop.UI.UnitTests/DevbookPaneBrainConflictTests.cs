@@ -3,7 +3,7 @@ using Bunit;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// OneDrive's conflict copies (local ADR 0026 §5): when the Brain holds
+/// OneDrive's conflict copies (local ADR 0092 §5): when the Brain holds
 /// <c>plan-LAPTOP.md</c> beside <c>plan.md</c>, the pane says so — passively, as a
 /// status — names both files, and changes neither.
 /// </summary>

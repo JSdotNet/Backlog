@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
-/// What a review folder may be, and the one way it is spelled (local ADR 0077 §1):
+/// What a review folder may be, and the one way it is spelled (local ADR 0089 §4):
 /// relative, forward slashes, no leading or trailing slash, so it means the same folder
 /// on every device. The rules are
 /// .devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository.

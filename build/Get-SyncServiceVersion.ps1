@@ -24,11 +24,12 @@
       wanted     Asks the repository. Not the tip of origin/main — a deploy after
                  every unrelated merge would be a row that is never current — but
                  the newest origin/main commit that touches what the deployed
-                 image is built from: the Sync module, infra/sync, azure.yaml,
-                 the service defaults and the props files. The deploy is built
-                 at some later HEAD, so when that commit is already an ancestor
-                 of the deployed one the deployed sha is printed back, and the
-                 row reads as current.
+                 image is built from: the service host and every project it
+                 references, directly or through another, as Get-ReleasePaths.ps1
+                 reads them from this checkout, plus infra/sync, azure.yaml, the
+                 props files, global.json and nuget.config. The deploy is built at some later HEAD, so when
+                 that commit is already an ancestor of the deployed one the
+                 deployed sha is printed back, and the row reads as current.
 
     Exit code is non-zero when the side cannot be answered: the service is not
     reachable, the container app is not there, or the fetch failed. The pane
@@ -85,15 +86,15 @@ Set-StrictMode -Version Latest
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 
-# What the deployed image is built from. The same set the Deploy Sync workflow's
-# parked push trigger filtered on; a commit outside it does not change the image.
-$syncPaths = @(
-    'src/Modules/Sync',
+# What a deploy reads that no project reference leads to. The projects themselves are
+# never listed here: a hand-kept list misses the next one the host references.
+$extraPaths = @(
     'infra/sync',
     'azure.yaml',
-    'src/Aspire/Backlog.Aspire.ServiceDefaults',
     'Directory.Build.props',
-    'Directory.Packages.props'
+    'Directory.Packages.props',
+    'global.json',
+    'nuget.config'
 )
 
 function Get-ShortSha([string] $Sha) {
@@ -172,6 +173,10 @@ function Get-WantedCommit {
     if (-not $NoFetch) {
         Invoke-Git @('fetch', $Remote, $Branch, '--quiet') | Out-Null
     }
+
+    $syncPaths = @(& (Join-Path $PSScriptRoot 'Get-ReleasePaths.ps1') `
+            -HeadProject 'src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj' `
+            -Extra $extraPaths)
 
     $tip = "$Remote/$Branch"
     $wanted = [string](Invoke-Git (@('log', '-1', '--format=%H', $tip, '--') + $syncPaths))

@@ -34,7 +34,7 @@ public sealed record SyncServiceAddress(Uri Address, SyncServiceAddressSource So
 /// <remarks>
 /// Resolved on every call, not once at startup: it is the factory's base-address
 /// callback, so a URL saved on the Settings page reaches the next client without a restart.
-/// Decision: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md#deviations-and-gaps
+/// Decision: .devbook/arc42/adr/guidelines/0003-aspire-configuration-and-infrastructure.md#deviations-and-gaps
 /// </remarks>
 public sealed class SyncServiceEndpoint
 {

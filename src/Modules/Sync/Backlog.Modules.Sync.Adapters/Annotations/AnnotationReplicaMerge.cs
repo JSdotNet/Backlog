@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Modules.Sync.Adapters.Annotations;
 
@@ -15,7 +15,7 @@ public sealed record AnnotationMergeOutcome(int Applied);
 /// flap. Against the local copy, Devbook decides behind <see cref="IAnnotationReplication"/>.
 /// </para>
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie; local ADR 0074 §3</remarks>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie; local ADR 0085 §10</remarks>
 public sealed class AnnotationReplicaMerge
 {
     private readonly IAnnotationReplication _replication;

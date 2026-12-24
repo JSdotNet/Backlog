@@ -10,7 +10,7 @@ namespace Backlog.Desktop.Services;
 
 /// <summary>
 /// Starting Backlog at sign-in through the MSIX <c>StartupTask</c> the packaged head
-/// declares in <c>Package.appxmanifest</c> (local ADR 0043 §5). A process with no
+/// declares in <c>Package.appxmanifest</c> (local ADR 0098 §8). A process with no
 /// package identity — a Debug or Aspire build — has no task to read, and answers
 /// <see cref="StartupRegistrationState.Unavailable"/>.
 /// </summary>

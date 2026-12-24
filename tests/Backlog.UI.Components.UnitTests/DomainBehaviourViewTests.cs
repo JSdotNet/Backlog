@@ -126,6 +126,29 @@ public sealed class DomainBehaviourViewTests
     }
 
     [Fact]
+    public void An_unfolded_feature_s_line_drops_its_first_sentence_its_lead_opens_with()
+    {
+        using var context = new BunitContext();
+        var view = View(context, Graph());
+
+        view.Find("[data-testid='domain-behaviour-feature-trigger']").Click();
+
+        var trigger = view.Find("[data-testid='domain-behaviour-feature-trigger']");
+        Assert.Null(trigger.QuerySelector(".domain-behaviour__first"));
+        Assert.DoesNotContain("Write a task down in one line.", trigger.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Capture", trigger.QuerySelector(".domain-behaviour__name")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("2 R", trigger.QuerySelector("[data-testid='domain-behaviour-feature-counts']")!.TextContent, StringComparison.Ordinal);
+        Assert.NotNull(trigger.QuerySelector("[data-testid='domain-behaviour-weakest']"));
+        var lead = view.Find("[data-testid='domain-behaviour-feature-body'] .domain-behaviour__lead");
+        Assert.Equal("Write a task down in one line.", lead.TextContent.Trim());
+
+        trigger.Click();
+
+        var folded = view.Find("[data-testid='domain-behaviour-feature-trigger']");
+        Assert.Equal("Write a task down in one line.", folded.QuerySelector(".domain-behaviour__first")!.TextContent.Trim());
+    }
+
+    [Fact]
     public void A_chip_shows_only_the_requirements_on_its_rung_and_the_faults_carry_their_tone()
     {
         using var context = new BunitContext();

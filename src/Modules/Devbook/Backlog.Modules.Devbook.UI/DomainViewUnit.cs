@@ -2,7 +2,7 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The page a Domain menu row opens in the Domain view: one per kind of file a
-/// row can be (local ADR 0047). A file shown on another page —
+/// row can be (local ADR 0090 §4). A file shown on another page —
 /// <c>dependencies.md</c>, a <c>domain.&lt;name&gt;.invariants.md</c> — answers the page
 /// it shows on, so a path that reaches the view some other way still lands on a page.
 /// </summary>
@@ -35,7 +35,7 @@ public enum DomainViewPage
 
     /// <summary>Any other file the menu lists — <c>actors.md</c>, <c>skills.md</c>, a
     /// page the convention does not name, a legacy <c>index.md</c> or <c>flow.md</c>
-    /// (devbook contract 37 retired the Flow page, local ADR 0047): the file as
+    /// (devbook contract 37 retired the Flow page, local ADR 0090 §4): the file as
     /// written (domain/devbook requirement "Any other file opens as written").</summary>
     File
 }
@@ -44,7 +44,7 @@ public enum DomainViewPage
 /// Which <see cref="DomainViewPage"/> a selected Domain menu path opens. The path is
 /// the one the Devbook pane's menu holds — relative to the Domain folder, so
 /// <c>context-map.md</c>, <c>tasks</c> for a context's folder, <c>tasks/domain.md</c>
-/// for a file in it. Derived from the file name alone, as ADR 0047 decides: no
+/// for a file in it. Derived from the file name alone, as ADR 0090 §4 decides: no
 /// chapter carries a field for the view.
 /// </summary>
 public static class DomainViewUnit

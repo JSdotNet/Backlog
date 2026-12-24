@@ -1,9 +1,7 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
-using Backlog.Modules.Sync.Features.Connector;
-using Backlog.Modules.Sync.Features.Enrolment;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -41,20 +39,20 @@ internal sealed class ConnectorFixture
         Settings = new ConnectorSettings(
             ConnectorSettings.DefaultClientId, ConnectorSettings.DefaultRedirectUri, Resource, TimeSpan.FromDays(30));
 
-        Start = new StartConnectorAuthorizationCommandHandler(Authorizations, Clients, new StubGitHubOwnerSignIn(), Owner, Settings, Hasher, Clock);
-        SignIn = new CompleteConnectorSignInCommandHandler(
-            Authorizations, new StubGitHubOwnerSignIn(), Owner, Hasher, Clock, NullLogger<CompleteConnectorSignInCommandHandler>.Instance);
-        DescribeConsent = new DescribeConnectorConsentQueryHandler(Authorizations, Settings, Hasher, Clock);
-        Decide = new DecideConnectorConsentCommandHandler(Authorizations, Hasher, Clock);
+        Start = new StartConnectorAuthorization.Handler(Authorizations, Clients, new StubGitHubOwnerSignIn(), Owner, Settings, Hasher, Clock);
+        SignIn = new CompleteConnectorSignIn.Handler(
+            Authorizations, new StubGitHubOwnerSignIn(), Owner, Hasher, Clock, NullLogger<CompleteConnectorSignIn.Handler>.Instance);
+        DescribeConsent = new DescribeConnectorConsent.Handler(Authorizations, Settings, Hasher, Clock);
+        Decide = new DecideConnectorConsent.Handler(Authorizations, Hasher, Clock);
         var tokenStore = refreshTokens?.Invoke(RefreshTokens) ?? RefreshTokens;
-        Exchange = new ExchangeAuthorizationCodeCommandHandler(
-            Authorizations, Clients, tokenStore, Tokens, Settings, Hasher, Clock, NullLogger<ExchangeAuthorizationCodeCommandHandler>.Instance);
+        Exchange = new ExchangeAuthorizationCode.Handler(
+            Authorizations, Clients, tokenStore, Tokens, Settings, Hasher, Clock, NullLogger<ExchangeAuthorizationCode.Handler>.Instance);
         Refresh = RefreshUnder(Owner, Settings, tokenStore);
-        CreateSecret = new CreateConnectorSecretCommandHandler(
-            Clients, Owner, Settings, Hasher, Clock, NullLogger<CreateConnectorSecretCommandHandler>.Instance);
-        RevokeSecret = new RevokeConnectorSecretCommandHandler(
-            Clients, Owner, Settings, NullLogger<RevokeConnectorSecretCommandHandler>.Instance);
-        Describe = new DescribeConnectorQueryHandler(Clients, Owner, Settings);
+        CreateSecret = new CreateConnectorSecret.Handler(
+            Clients, Owner, Settings, Hasher, Clock, NullLogger<CreateConnectorSecret.Handler>.Instance);
+        RevokeSecret = new RevokeConnectorSecret.Handler(
+            Clients, Owner, Settings, NullLogger<RevokeConnectorSecret.Handler>.Instance);
+        Describe = new DescribeConnector.Handler(Clients, Owner, Settings);
     }
 
     internal OwnerEnrolment Owner { get; }
@@ -73,30 +71,30 @@ internal sealed class ConnectorFixture
 
     internal ConnectorSettings Settings { get; }
 
-    internal StartConnectorAuthorizationCommandHandler Start { get; }
+    internal StartConnectorAuthorization.Handler Start { get; }
 
-    internal CompleteConnectorSignInCommandHandler SignIn { get; }
+    internal CompleteConnectorSignIn.Handler SignIn { get; }
 
-    internal DescribeConnectorConsentQueryHandler DescribeConsent { get; }
+    internal DescribeConnectorConsent.Handler DescribeConsent { get; }
 
-    internal DecideConnectorConsentCommandHandler Decide { get; }
+    internal DecideConnectorConsent.Handler Decide { get; }
 
-    internal ExchangeAuthorizationCodeCommandHandler Exchange { get; }
+    internal ExchangeAuthorizationCode.Handler Exchange { get; }
 
-    internal RefreshConnectorTokenCommandHandler Refresh { get; }
+    internal RefreshConnectorToken.Handler Refresh { get; }
 
-    internal CreateConnectorSecretCommandHandler CreateSecret { get; }
+    internal CreateConnectorSecret.Handler CreateSecret { get; }
 
-    internal RevokeConnectorSecretCommandHandler RevokeSecret { get; }
+    internal RevokeConnectorSecret.Handler RevokeSecret { get; }
 
-    internal DescribeConnectorQueryHandler Describe { get; }
+    internal DescribeConnector.Handler Describe { get; }
 
     /// <summary>A refresh handler over this fixture's stores, as a service configured with
     /// <paramref name="owner"/> and <paramref name="settings"/> would build it — a restart
     /// after the configuration changed.</summary>
-    internal RefreshConnectorTokenCommandHandler RefreshUnder(
+    internal RefreshConnectorToken.Handler RefreshUnder(
         OwnerEnrolment owner, ConnectorSettings settings, IConnectorRefreshTokenStore? store = null) =>
-        new(Clients, store ?? RefreshTokens, Tokens, owner, settings, Hasher, Clock, NullLogger<RefreshConnectorTokenCommandHandler>.Instance);
+        new(Clients, store ?? RefreshTokens, Tokens, owner, settings, Hasher, Clock, NullLogger<RefreshConnectorToken.Handler>.Instance);
 
     /// <summary>A device of the configured owner, as its token would scope it.</summary>
     internal OwnerScope OwnerDevice => new(Owner.Owner!.Value, new DeviceId(Guid.CreateVersion7()));
@@ -106,12 +104,12 @@ internal sealed class ConnectorFixture
     /// <summary>The owner makes a secret and the test keeps its plaintext.</summary>
     internal async Task<string> Secret()
     {
-        var created = Assert.IsType<Ok<ConnectorSecretResponse>>((await CreateSecret.Handle(new CreateConnectorSecretCommand(OwnerDevice), Cancellation)).Value).Value;
+        var created = Assert.IsType<Ok<ConnectorSecretResponse>>((await CreateSecret.Handle(new CreateConnectorSecret.Command(OwnerDevice), Cancellation)).Value).Value;
         return created.ClientSecret;
     }
 
     /// <summary>A well-formed authorize request for <paramref name="verifier"/>.</summary>
-    internal static StartConnectorAuthorizationCommand Authorize(string verifier) => new(
+    internal static StartConnectorAuthorization.Command Authorize(string verifier) => new(
         ResponseType: "code",
         ClientId: ConnectorSettings.DefaultClientId,
         RedirectUri: ConnectorSettings.DefaultRedirectUri,
@@ -133,7 +131,7 @@ internal sealed class ConnectorFixture
     internal async Task<string> ConsentTicket(string verifier)
     {
         var state = await StartedSignIn(verifier);
-        var outcome = Assert.IsType<Ok<ConnectorSignInOutcome>>((await SignIn.Handle(new CompleteConnectorSignInCommand(state, OwnerCode), Cancellation)).Value).Value;
+        var outcome = Assert.IsType<Ok<CompleteConnectorSignIn.Response>>((await SignIn.Handle(new CompleteConnectorSignIn.Command(state, OwnerCode), Cancellation)).Value).Value;
         return outcome.ConsentTicket!;
     }
 
@@ -141,17 +139,17 @@ internal sealed class ConnectorFixture
     internal async Task<string> AuthorizationCode(string verifier)
     {
         var ticket = await ConsentTicket(verifier);
-        var decided = Assert.IsType<Ok<Uri>>((await Decide.Handle(new DecideConnectorConsentCommand(ticket, Allow: true), Cancellation)).Value).Value;
+        var decided = Assert.IsType<Ok<Uri>>((await Decide.Handle(new DecideConnectorConsent.Command(ticket, Allow: true), Cancellation)).Value).Value;
         return Query(decided, "code")!;
     }
 
     /// <summary>A code exchanged for tokens under <paramref name="secret"/>.</summary>
-    internal async Task<Result<Backlog.Modules.Sync.Abstractions.DataTransferObjects.ConnectorTokenResponse>> Exchanged(string? secret)
+    internal async Task<Result<Backlog.Modules.Sync.Contracts.DataTransferObjects.ConnectorTokenResponse>> Exchanged(string? secret)
     {
         var verifier = EnrolmentPkce.CreateVerifier();
         var code = await AuthorizationCode(verifier);
         return await Exchange.Handle(
-            new ExchangeAuthorizationCodeCommand(Credentials(secret), code, ConnectorSettings.DefaultRedirectUri, verifier),
+            new ExchangeAuthorizationCode.Command(Credentials(secret), code, ConnectorSettings.DefaultRedirectUri, verifier),
             Cancellation);
     }
 

@@ -1,4 +1,4 @@
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Modules.Events;
 
@@ -9,7 +9,7 @@ public sealed record StoredKnowledgeEvent(KnowledgeEvent Event, DateTimeOffset U
 /// <summary>
 /// What knowledge event replication needs of the store beside
 /// <see cref="IKnowledgeEventRepository"/>: the events saved since a watermark, and a write
-/// that keeps the stamp a copy from another desktop arrived with (local ADR 0050 §2, the
+/// that keeps the stamp a copy from another desktop arrived with (local ADR 0101 §2, the
 /// latest write wins). Its own port so the module's other services never see replication; the
 /// host registers it beside the repository.
 /// </summary>

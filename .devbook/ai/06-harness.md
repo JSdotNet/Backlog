@@ -35,16 +35,17 @@ comes from a plugin, out of three marketplaces:
   `JSdotNet/ai-plugins` agents are installed per machine, at user scope. Two more
   marketplaces, `microsoft/aspire-skills` and `dotnet/skills`, are declared and enabled for
   everyone in `.claude/settings.json` and `.github/copilot/settings.json` alike (org ADR
-  0013). The hooks that run are the ones the enabled plugins ship; `.claude/settings.json`
+  0018). The hooks that run are the ones the enabled plugins ship; `.claude/settings.json`
   registers none of its own.
 - **Adopted by** — every session on every machine that works on the repository.
 - **Evidence** — the two settings files and the stamps under `components` in
   `.devbook/config.json`.
-- **Limits** — `devbook-derived` is not used, because local ADR 0004 keeps the derived layer a
+- **Limits** — `devbook-derived` is not used, because local ADR 0089 §1 keeps the derived layer a
   build output and commits nothing under `_meta/`. Neither the `knowledge-base` nor the
   `claude-desktop` plugin appears in the repository or in any instruction file.
-  `.tools/ai-tools.json` still records the retired `JSdotNet/Copilot` marketplace and its
-  plugin set: a stale inventory, not a description of what runs.
+  `.tools/ai-tools.json` is the one tool list a development PC is set up from, with its scripts
+  and setup guide beside it; it names the marketplaces and plugins the PC installs, not the
+  ones this repository's sessions enable.
 
 ## Skills loaded on demand
 
@@ -67,13 +68,13 @@ needs it.
   - **Aspire skills** — `aspire describe`, `aspire logs`, `aspire otel` and the AppHost's
     resource commands, in every Claude Code and Copilot session. `aspire agent init --agents
     claude,copilot --skills aspire --mcp=false` declared the marketplace and enabled the
-    plugin in each host's project settings, CLI first (org ADR 0013). It also installs
+    plugin in each host's project settings, CLI first (org ADR 0018). It also installs
     Aspire's usage-telemetry hooks in each host's user-level configuration, outside the
     repository. `.mcp.json` declares no `aspire` server: the `run` recipe and the QA agent read
     resource state through the CLI.
   - **.NET skills** — `dotnet`, `dotnet11`, `dotnet-aspnetcore`, `dotnet-blazor`,
     `dotnet-maui`, `dotnet-nuget` and `dotnet-test`, enabled for Claude Code and Copilot at
-    project scope beside the Aspire skills (org ADR 0013).
+    project scope beside the Aspire skills (org ADR 0018).
 - **Adopted by** — every session; the flows invoke their phases as skills.
 - **Evidence** — the enabled plugin lists in `.claude/settings.json` and
   `.github/copilot/settings.json`.
@@ -89,7 +90,7 @@ type: mcp-server
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
+related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-12-08
 ```
 
@@ -97,11 +98,11 @@ An MCP server exposes live state an agent cannot read from the repository.
 
 - **Used for** — the servers `.mcp.json` declares:
   - `backlog`, served by the running desktop app, with a 15-minute token for the Backlog
-    delivery grant that `tools/mcp/backlog-mcp-headers.mjs` prints (local ADRs 0012 and 0058
-    §3);
+    delivery grant that `tools/mcp/backlog-mcp-headers.mjs` prints (local ADR 0093 §1 and
+    §10);
   - `microsoft-learn`, for .NET and Azure API reference;
   - `jsdotnet-app-defaults`, the organization's defaults a checked-in guideline record cites,
-    which that record overrides where the two differ (org ADR 0013).
+    which that record overrides where the two differ (org ADR 0018).
 
   Plugins add the delivery surfaces.
 - **Adopted by** — every session; the flows name `backlog` under `mcp` on their scope and
@@ -110,7 +111,7 @@ An MCP server exposes live state an agent cannot read from the repository.
 - **Limits** — repository guidance is never read from a server: it is checked in, as
   [Guidance from MCP servers](02-code.md#guidance-from-mcp-servers) records. Aspire and the
   browser are driven through their CLIs, `aspire` and `playwright-cli`, never a server
-  (org ADR 0013, CLI first).
+  (org ADR 0018, CLI first).
 
 ## Flows configured by the stack config
 
@@ -150,7 +151,7 @@ type: plugin
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin", ".devbook/tech/ai-development.md#claude-code-hooks"]
-related: [".devbook/ai/01-plan.md#import-plans", ".devbook/ai/02-code.md#plan-items-pasted-into-a-session", ".devbook/ai/02-code.md#session-telemetry-to-the-app", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md"]
+related: [".devbook/ai/01-plan.md#import-plans", ".devbook/ai/02-code.md#plan-items-pasted-into-a-session", ".devbook/ai/02-code.md#session-telemetry-to-the-app", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md"]
 date: 2026-12-01
 ```
 
@@ -185,7 +186,7 @@ type: plugin
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#devbook-plugin", ".devbook/tech/ai-development.md#devbook-procedures"]
-related: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec", ".devbook/ai/03-test.md#devbook-checks-around-a-flow", ".devbook/ai/03-test.md#repository-procedures", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
+related: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec", ".devbook/ai/03-test.md#devbook-checks-around-a-flow", ".devbook/ai/03-test.md#repository-procedures", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 date: 2026-12-01
 ```
 
@@ -204,6 +205,5 @@ repository procedures.
 - **Adopted by** — every devbook change and every flow that checks one.
 - **Evidence** — the stamp and its migration ledger; the `devbook-meta.yml` and
   `devbook-metadata.yml` workflows on every pull request.
-- **Limits** — the plugin also ships `prototype`, which this repository has not adopted;
-  how the procedures came into it is in
-  [local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status).
+- **Limits** — the plugin also ships `prototype`, which this repository has not adopted.
+  `components.devbook.procedures` names the four it has.

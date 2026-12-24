@@ -1,17 +1,19 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Repositories.GitHub;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.UI.Components.AppUpdate;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.UI;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.UI.Components.AppUpdate;
 
 using Bunit;
 
@@ -248,12 +250,16 @@ public sealed class AppFooterSyncTests
 
         context.Services.AddSingleton<IAppUpdateService>(new UnsupportedAppUpdateService(currentVersion: "1.2.3"));
         context.Services.AddSingleton<IAppFeatureSettings>(features);
-        context.Services.AddSingleton(new FeedbackReporter(
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(
             new GitHubIntegration(
                 new GitHubSettingsStore(Path.Combine(root, "github.json")),
                 new StubGitHubClient(),
-                new StubProbe())));
+                new StubProbe()))));
         context.Services.AddSingleton<FeedbackReportChannel>();
+
+        // The footer draws Sync's phrase only as the item Sync registers, the way the
+        // composition root registers it; a host without the loops still has the item.
+        context.Services.AddSyncFooter();
 
         // The one task this machine has to send, shared with the wire so the
         // page it hands back can carry that task's own echo — same id, same

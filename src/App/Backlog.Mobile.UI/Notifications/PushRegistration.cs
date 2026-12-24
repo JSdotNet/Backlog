@@ -18,7 +18,7 @@ public sealed partial class PushRegistration : IDisposable
 {
     /// <summary>The most each outbound step of a registration may take — reading the token from
     /// Play Services, then the call to the sync service — so neither can hold the background work
-    /// that started it (guideline ADR 0015).</summary>
+    /// that started it (guideline ADR 0013).</summary>
     public static readonly TimeSpan CallBudget = TimeSpan.FromSeconds(30);
 
     private readonly IPushTokenSource _tokens;

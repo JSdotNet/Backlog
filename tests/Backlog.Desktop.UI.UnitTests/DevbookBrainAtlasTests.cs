@@ -1,8 +1,8 @@
 using System.Text.Json;
 
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 using Bunit;
 
@@ -12,7 +12,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Brain's atlas (local ADR 0027 §6,
+/// The Brain's atlas (local ADR 0092 §10,
 /// <c>.devbook/domain/brain/features.md#atlas-edges</c>): the Brain's notes and
 /// the links between them, with every <c>repo:</c> link drawn as an edge to a node
 /// for the repository chapter it names — labelled with the repository alias, and

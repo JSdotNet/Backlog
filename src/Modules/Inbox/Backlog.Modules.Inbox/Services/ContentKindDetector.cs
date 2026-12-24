@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 
 namespace Backlog.Modules.Inbox.Services;
 

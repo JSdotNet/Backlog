@@ -2,9 +2,9 @@ namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
 /// The two spellings a devbook path comes in — <c>.devbook/arc42</c> and the root-level
-/// <c>.arc42</c> (local ADR 0016) — and the one every comparison of two paths reads them
+/// <c>.arc42</c> (local ADR 0089 §2) — and the one every comparison of two paths reads them
 /// in. Kept in the kernel so the Brain compares paths the way Devbook does without
-/// referencing it (local ADR 0040 §2). Pure: nothing here asks the disk.
+/// referencing it (local ADR 0092 §8). Pure: nothing here asks the disk.
 /// </summary>
 public static class DevbookPaths
 {
@@ -12,7 +12,7 @@ public static class DevbookPaths
     public const string DevbookRoot = ".devbook";
 
     /// <summary>The folder of rendered diagram artifacts another repository may still
-    /// keep beside a chapter (local ADR 0057 §4): generated, never authored. Here so
+    /// keep beside a chapter (local ADR 0091 §3): generated, never authored. Here so
     /// that a technology project skipping it needs no module.</summary>
     public const string RenderedArtifactsDirectory = "_archify";
 

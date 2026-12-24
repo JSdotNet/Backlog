@@ -6,6 +6,7 @@
 import { verdictTones } from "./backlog-theme.js";
 import { canonicalPath, chapterKey } from "./delivery-state.js";
 import { chapterName } from "./devbook.js";
+import { statusOf } from "./devbook-source.js";
 import { areaOf, kindTagOf } from "./navigator.js";
 
 // The verdicts the header draws a badge for, each with its tone; unresolved draws none.
@@ -28,7 +29,7 @@ export function chapterVerdict(verdicts = [], titleAnchor = null) {
   return VERDICTS[best.verdict];
 }
 
-// The backlog:// link that opens a surface in the installed app (local ADR 0043 §7), spelt as
+// The backlog:// link that opens a surface in the installed app (local ADR 0098 §10), spelt as
 // SurfaceLink.Protocol spells it: backlog://window/<surface>?<key>=<value>&…, each escaped, the
 // pairs in the order given and an empty value left out. The Herdr mods grant may not call
 // open_window, and the link needs no grant: the app's protocol handler opens it.
@@ -69,7 +70,8 @@ export function bodyStart(markdown) {
   return Math.min(at, text.length);
 }
 
-const listOf = (value) => (Array.isArray(value) ? value : typeof value === "string" && value.trim() ? [value.trim()] : [])
+// A meta value as a list of its words: a list's entries, a string alone, [] for none.
+export const listOf = (value) => (Array.isArray(value) ? value : typeof value === "string" && value.trim() ? [value.trim()] : [])
   .map((v) => String(v).trim()).filter(Boolean);
 
 // A record's number from its file name: 0072-the-tasks… → 0072.
@@ -79,7 +81,7 @@ const numberOf = (path) => /^(\d{3,})-/.exec(String(path).split("/").at(-1) ?? "
 // org one under adr/guidelines/ (both folders number from 0001), else its kind tag and name, and
 // the section it points into.
 export function chapterLabel(path, anchor = "") {
-  if (areaOf(path) === "adr" && numberOf(path)) {
+  if (kindTagOf(path) === "ADR" && numberOf(path)) {
     return /\/adr\/guidelines\//i.test(String(path).replace(/\\/g, "/")) ? `Guideline ${numberOf(path)}` : `ADR ${numberOf(path)}`;
   }
   const tag = kindTagOf(path);
@@ -88,13 +90,14 @@ export function chapterLabel(path, anchor = "") {
 }
 
 // The header: { path, tag, title, status } of one chapter's model (devbook-source.js's chapterOf),
-// or of a path alone when the chapter has no model yet.
+// or of a path alone when the chapter has no model yet. The status is the title's `status`, or its
+// `rating` in the folders that rate instead.
 export function headerOf(path, model = null, status = null) {
   return {
     path,
     tag: kindTagOf(path) || String(model?.meta?.type ?? model?.folder ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase(),
     title: model?.title ?? chapterName(path),
-    status: model?.status ?? status ?? null,
+    status: model?.status ?? statusOf(model?.folder, model?.meta?.rating) ?? status ?? null,
   };
 }
 
@@ -122,7 +125,7 @@ export function linksOf(model, { models = [], entries = [] } = {}) {
   };
 
   const documenting = (element) => {
-    const rank = (m) => (areaOf(m.path) === "c4" ? 0 : areaOf(m.path) === "arc42" ? 1 : 2);
+    const rank = (m) => (kindTagOf(m.path) === "C4" ? 0 : areaOf(m.path) === "arc42" && kindTagOf(m.path) !== "ADR" ? 1 : 2);
     return models
       .filter((m) => canonicalPath(m.path).toLowerCase() !== self && listOf(m.meta?.c4).includes(element))
       .sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path))[0]?.path ?? null;
@@ -142,7 +145,7 @@ export function linksOf(model, { models = [], entries = [] } = {}) {
   const ownFiles = new Set(own.map((c) => (c.path ?? "").toLowerCase()).filter(Boolean));
 
   for (const m of models) {
-    if (areaOf(m.path) !== "adr" || canonicalPath(m.path).toLowerCase() === self) continue;
+    if (kindTagOf(m.path) !== "ADR" || canonicalPath(m.path).toLowerCase() === self) continue;
     if (!listOf(m.meta?.related).some((r) => canonicalPath(r).toLowerCase() === self)) continue;
     if (ownFiles.has(m.path.toLowerCase())) continue;
     push({ key: `ch:${m.path.toLowerCase()}#`, kind: "adr", label: chapterLabel(m.path), tooltip: m.title ? `${m.path} — ${m.title}` : m.path, path: m.path });

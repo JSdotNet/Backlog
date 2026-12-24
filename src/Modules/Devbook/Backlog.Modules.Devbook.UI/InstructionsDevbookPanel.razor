@@ -1,6 +1,6 @@
-@using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters
-@using Backlog.Modules.Devbook.Adapters.FileSystem.Fingerprints
-@using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions
+@using Backlog.Modules.Devbook.FileSystem.Chapters
+@using Backlog.Modules.Devbook.FileSystem.Fingerprints
+@using Backlog.Modules.Devbook.FileSystem.Instructions
 @implements IDisposable
 @inject GitHubSettingsStore Repositories
 @inject InstructionSourceDiscovery InstructionSources
@@ -127,7 +127,7 @@
                         }
 
                         @* The person's decisions on the repository's change
-                           proposals (local ADR 0058 §7): Approve and Accept left MCP
+                           proposals (local ADR 0093 §18): Approve and Accept left MCP
                            for here. A tab of this area because a change lives under
                            openspec/changes/ at the repository root, which is this
                            area's folder. Absent, not empty, with no proposal. *@

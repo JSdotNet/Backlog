@@ -6,7 +6,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Which remembered windows reopen at start (local ADR 0043 §5): every one whose
+/// Which remembered windows reopen at start (local ADR 0098 §7): every one whose
 /// surface the catalog still offers, in the order they were remembered, and none whose
 /// surface it no longer offers — those are dropped, so they are not tried again.
 /// </summary>
@@ -17,7 +17,7 @@ public sealed class ShellWindowReopenPlanTests
     [Fact]
     public void Nothing_remembered_opens_nothing_and_drops_nothing()
     {
-        var plan = ShellWindowReopenPlan.For([], new Catalog("devbook"));
+        var plan = ShellWindowReopenPlan.For<RememberedShellWindow>([], new Catalog("devbook"));
 
         Assert.Empty(plan.Open);
         Assert.Empty(plan.Drop);

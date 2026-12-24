@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <remarks>
 /// Reads the store on every access, never a snapshot, so a repository added in
 /// Settings while a plan is pasted resolves. Import triggers registration and this
-/// performs it (local ADR 0007).
+/// performs it (local ADR 0096).
 /// </remarks>
 internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) : IRepositoryDirectory
 {
@@ -23,7 +23,7 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     /// <see cref="GitHubSettings.Find"/>'s rule, asked of the store itself: a
     /// name with a <c>/</c> is an id, anything else an alias, and an id the
     /// registry remembers renaming away answers with the repository it became
-    /// (local ADR 0060). No bare-name fallback onto <c>Name</c>: an alias-less line
+    /// (local ADR 0102). No bare-name fallback onto <c>Name</c>: an alias-less line
     /// already takes the name as its alias, and a third branch lets two repositories
     /// answer to one word.</summary>
     public TasksRepositoryRef? Resolve(string name)
@@ -88,8 +88,8 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     }
 
     /// <summary>A configured repository in Work's terms, its archived flag included
-    /// (local ADR 0029).</summary>
-    private static TasksRepositoryRef ToTasks(GitHubRepositoryRef repository) =>
+    /// (local ADR 0102).</summary>
+    internal static TasksRepositoryRef ToTasks(GitHubRepositoryRef repository) =>
         new(repository.Alias, repository.Owner, repository.Name) { IsArchived = repository.Archived };
 
     public bool WasRemoved(string id) => settings.Current.WasRemoved(id);
@@ -101,6 +101,6 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     /// regard to case, anything else against the alias exactly — both sides of
     /// that comparison having been through the same normalization, the stored one
     /// when it was configured and this one just now. The store's own lookup, so an id
-    /// a rename retired still resolves (local ADR 0060).</summary>
+    /// a rename retired still resolves (local ADR 0102).</summary>
     private GitHubRepositoryRef? Find(string name) => settings.Current.Find(name);
 }

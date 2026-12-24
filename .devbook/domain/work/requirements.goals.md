@@ -282,7 +282,7 @@ The system SHALL show what a goal now holds as soon as an attach, a move or a de
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.GoalsViewTests.Goals_are_listed_in_the_persons_order_a_rank_ahead_of_when_they_were_set, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.Goals_list_in_the_persons_order_and_the_copies_too, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderTests.A_rank_places_a_goal_among_the_creation_keys_of_the_others]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.GoalsViewTests.Goals_are_listed_in_the_persons_order_a_rank_ahead_of_when_they_were_set, integration:dotnet:Backlog.Modules.Work.UnitTests.Goals.Storage.SqliteGoalRepositoryTests.Goals_list_in_the_persons_order_and_the_copies_too, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderTests.A_rank_places_a_goal_among_the_creation_keys_of_the_others]
 ```
 
 The system SHALL list goals in the order they were set, with each goal the person moved at the place they gave it, on the desktop and on the phone alike.
@@ -297,7 +297,7 @@ The system SHALL list goals in the order they were set, with each goal the perso
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.Goals_list_in_the_order_they_were_set_and_a_save_replaces_the_row, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_a_move_to_the_bottom, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_the_goals_at_the_bottom_were_ranked_again]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.Goals.Storage.SqliteGoalRepositoryTests.Goals_list_in_the_order_they_were_set_and_a_save_replaces_the_row, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_a_move_to_the_bottom, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_the_goals_at_the_bottom_were_ranked_again]
 ```
 
 The system SHALL list a new goal below every other goal, even after the person moved one to the bottom.
@@ -589,7 +589,7 @@ The system SHALL attach a No goal row's item, on Attach…, to the open goal, or
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#goals-for-agents]
-tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Update_changes_only_the_fields_it_is_given]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Update_changes_only_the_fields_it_is_given]
 ```
 
 The system SHALL let an agent, through MCP, read, set, change and delete goals, and attach or detach a plan, task or pull request, moving an item another goal holds only when the agent asks to.
@@ -919,7 +919,7 @@ The system SHALL put the four blocks on the clipboard on the desktop as plain te
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#reading-the-stand-up-as-an-agent]
-tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
 ```
 
 The system SHALL let an agent read the goals and the stand-up through MCP, by the person's own iteration length or a named one, and refuse any other length.
@@ -1108,7 +1108,7 @@ The system SHALL let a person, on the desktop stand-up, link a task, a pull requ
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#impediments-for-agents]
-tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
 ```
 
 The system SHALL let an agent, through MCP, raise an impediment holding back tasks, pull requests and plans, and link or unlink a task, a pull request or a plan on an existing one.
@@ -1255,7 +1255,7 @@ related: [.devbook/domain/work/features.goals.md#pull-request-status, .devbook/d
 > What the checks and approvals marks show, and how a screen reader hears them, is
 > [Repositories'](../repositories/requirements.md#pull-request-status),
 > which publishes the status (local
-> [ADR 0042](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#5-progresss-reader-goes-through-the-contract)).
+> [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)).
 > Goals promises only that its rows carry that status.
 
 ### Requirement: A goal's pull request row shows the status Repositories publishes
@@ -1579,7 +1579,7 @@ related: [.devbook/domain/work/features.goals.md#syncing-goals-and-impediments]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.GoalSyncBetweenDevicesTests.A_goal_set_on_one_desktop_appears_on_the_other, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.An_impediment_raised_on_one_desktop_appears_on_the_other, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.A_sprint_series_on_the_replica_is_still_dropped_beside_an_impediment, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.A_version_1_write_keeps_the_pull_requests_and_plans_a_version_2_desktop_holds]
+tests: [integration:dotnet:Backlog.Sync.Api.UnitTests.GoalSyncBetweenDevicesTests.A_goal_set_on_one_desktop_appears_on_the_other, integration:dotnet:Backlog.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.An_impediment_raised_on_one_desktop_appears_on_the_other, integration:dotnet:Backlog.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.A_sprint_series_on_the_replica_is_still_dropped_beside_an_impediment, integration:dotnet:Backlog.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.A_version_1_write_keeps_the_pull_requests_and_plans_a_version_2_desktop_holds]
 ```
 
 The system SHALL carry each goal as one `goal` document and each impediment as one `impediment` document on the task feed, under its own id, while sync is on and the device is paired.
@@ -1612,7 +1612,7 @@ The system SHALL carry each goal as one `goal` document and each impediment as o
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.GoalSyncBetweenDevicesTests.The_newer_change_wins_per_goal_on_both_desktops, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.The_newer_move_wins_per_impediment_on_both_desktops]
+tests: [integration:dotnet:Backlog.Sync.Api.UnitTests.GoalSyncBetweenDevicesTests.The_newer_change_wins_per_goal_on_both_desktops, integration:dotnet:Backlog.Sync.Api.UnitTests.ImpedimentSyncBetweenDevicesTests.The_newer_move_wins_per_impediment_on_both_desktops]
 ```
 
 The system SHALL keep, when two devices both changed one goal or one impediment since they last synced, the copy with the newer change on every device.
@@ -1643,7 +1643,7 @@ The system SHALL keep, when two devices both changed one goal or one impediment 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.GoalSyncBetweenDevicesTests.A_goal_deleted_on_one_desktop_is_deleted_on_the_other]
+tests: [integration:dotnet:Backlog.Sync.Api.UnitTests.GoalSyncBetweenDevicesTests.A_goal_deleted_on_one_desktop_is_deleted_on_the_other]
 ```
 
 The system SHALL delete a goal or impediment on every paired device once its deletion is the newer change.

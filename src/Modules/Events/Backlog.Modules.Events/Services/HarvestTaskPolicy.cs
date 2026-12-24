@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Domain;
 
 using JSdotNet.Domain.Rules;
 
@@ -14,18 +14,19 @@ namespace Backlog.Modules.Events.Services;
 /// <summary>
 /// The Harvest Task Policy: files the harvest task the day after a Going event ends, completes it
 /// when the event is marked Harvested, and on that move files each linked Talk note into the Brain
-/// (local ADR 0073 §8). Its rules are enforced at <see cref="FileDueAsync"/> and
-/// <see cref="OnHarvestedAsync"/>; none refuses a caller (local ADR 0079). Scoped, for the task target.
+/// (local ADR 0085 §3). Its rules are enforced at <see cref="FileDueAsync"/>, which the worker reaches
+/// through <see cref="FileDueHarvestTasks"/>, and <see cref="OnHarvestedAsync"/>; none refuses a caller
+/// (local ADR 0079). Scoped, for the task target. Its saves are tracked like any handler's, so the
+/// command that ran it announces them.
 /// </summary>
 /// <remarks>
 /// Term: .devbook/domain/events/domain.md#harvest-task-policy
 /// Invariant: .devbook/domain/events/domain.invariants.md#harvest-task-policy
 /// </remarks>
-internal sealed partial class HarvestTaskPolicy(
+public sealed partial class HarvestTaskPolicy(
     IKnowledgeEventRepository events,
     IEventTaskTarget tasks,
     ILogger<HarvestTaskPolicy>? log = null,
-    KnowledgeEventSaved? saved = null,
     IEventTalkNotes? talkNotes = null)
 {
     /// <summary>
@@ -147,8 +148,9 @@ internal sealed partial class HarvestTaskPolicy(
     /// <summary>
     /// Writes each Talk note <paramref name="harvested"/> links as a new note in the Brain's
     /// inbox, words unchanged, replaces its link in place with a Brain link to that path, saves
-    /// the event once, and then archives each Inbox note that moved (local ADR 0073 §8). A note
-    /// the Brain does not take — no Brain set, a refusal, a note gone from the Inbox —
+    /// the event once, and then archives each Inbox note that moved (local ADR 0085 §3). A note
+    /// the Brain does not take — no Brain set, a refusal, a note gone from the Inbox, a write that
+    /// still failed after <see cref="IEventTalkNotes.FileIntoBrainAsync"/> tried it again —
     /// keeps its Talk link and stays in the Inbox. Every fault is logged and none is the
     /// move's: the event is already Harvested.
     /// </summary>
@@ -192,7 +194,6 @@ internal sealed partial class HarvestTaskPolicy(
         try
         {
             await events.SaveAsync(harvested, CancellationToken.None).ConfigureAwait(false);
-            saved?.Raise();
         }
 #pragma warning disable CA1031 // Best effort: the event is already Harvested, and a fault here is logged.
         catch (Exception ex)
@@ -269,7 +270,6 @@ internal sealed partial class HarvestTaskPolicy(
         }
 
         await events.SaveAsync(current, cancellationToken).ConfigureAwait(false);
-        saved?.Raise();
         return filedNow;
     }
 

@@ -147,7 +147,7 @@
                            falls to the section list below. DevbookDocumentPath is the
                            repository path, so a sibling link resolves inside the folder.
                            CanEdit is conditional: a branch snapshot is not the clone
-                           (local ADR 0008).
+                           (local ADR 0089 §3).
                            Rule: .devbook/design/content-editing.md#knowledge-metadata-blocks *@
                         @if (IsRoot(file) && RootPicture is not null)
                         {
@@ -247,7 +247,7 @@
     private bool CanEdit => _model?.CanEdit ?? true;
 
     /// <summary>Whether the repository is archived, which refuses a sync direction
-    /// too (local ADR 0029 §4); a branch snapshot of an active one takes it.</summary>
+    /// too (local ADR 0102 §2); a branch snapshot of an active one takes it.</summary>
     private bool RepositoryArchived => _model is { RepositoryArchived: true };
 
     /// <summary>
@@ -421,6 +421,7 @@
     /// <summary>Where a component's sync direction is kept: Backlog's map, not the
     /// chapter (devbook's branch-true decision).</summary>
     private IDevbookSyncDirectionStore _directions = null!;
+    private Backlog.SharedKernel.Handlers.ICommandHandler<SetSyncDirection.Command, DevbookSyncStatement?> _setSyncDirection = null!;
 
     protected override void OnInitialized()
     {
@@ -431,6 +432,7 @@
         // as the panels fall back for remarks.
         _directions = Services.GetService<IDevbookSyncDirectionStore>() ?? new SessionDevbookSubjectStateStore();
         _directions.Changed += OnDirectionsChanged;
+        _setSyncDirection = DevbookWrites.SyncDirection(Services, _directions);
 
         // Optional both: a host that keeps no sync verdicts, or has no folder source
         // to say which repository the alias is, draws the chapters without badges.
@@ -734,7 +736,7 @@
 
     /// <summary>The scope cascaded over <paramref name="file"/>: a direction may be
     /// set wherever the repository is not archived — on a branch snapshot too,
-    /// since it is the map's and no file changes (local ADR 0029 §4).</summary>
+    /// since it is the map's and no file changes (local ADR 0102 §2).</summary>
     private DevbookSyncScope SyncScope(DocumentDevbookFile file, DevbookSyncReading sync) =>
         sync.Scope(DocumentPath(file), RepositoryArchived ? null : WriteSyncAsync);
 
@@ -743,15 +745,15 @@
     /// written, so an open editor is left as it is. The map's own event rebuilds
     /// the scope (<see cref="OnDirectionsChanged"/>), as it does for any other
     /// writer.</summary>
-    private Task WriteSyncAsync(string itemPath, string? direction)
+    private async Task WriteSyncAsync(string itemPath, string? direction)
     {
         var hadError = _statusError is not null;
         _statusError = null;
-        if (RepositoryArchived) return Task.CompletedTask;
+        if (RepositoryArchived) return;
 
         try
         {
-            _directions.Set(RepositoryAlias, DevbookSync.Address(Folder.Folder, itemPath), direction, DevbookLocalAuthor.Name);
+            await _setSyncDirection.Handle(new SetSyncDirection.Command(RepositoryAlias, DevbookSync.Address(Folder.Folder, itemPath), direction, DevbookLocalAuthor.Name));
         }
         catch (ArgumentException ex)
         {
@@ -763,8 +765,6 @@
         // record and not this pane — so an alert raised or cleared would never be
         // drawn.
         if (hadError) StateHasChanged();
-
-        return Task.CompletedTask;
     }
 
     /// <summary>Reads the open file's sync state again, from the map as it is now,

@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <remarks>
 /// It sits after <see cref="SyncAuthenticationHandler"/> in each pipeline, so its
 /// <c>GET /</c> probe carries no token and never passes through itself.
-/// Decision: local ADR 0005 §Version compatibility
+/// Decision: local ADR 0087 §14
 /// </remarks>
 public sealed class SyncCompatibilityHandler(SyncCompatibility compatibility) : DelegatingHandler
 {

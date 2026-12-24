@@ -88,8 +88,8 @@
 
                             @* A repository chapter in the Brain atlas opens that
                                repository's devbook the way a chip in a note does,
-                               and says why not where it cannot (local ADR 0027
-                               §6); a Brain note opens in the pane. *@
+                               and says why not where it cannot (local ADR 0092
+                               §10); a Brain note opens in the pane. *@
                             @if (node.RepositoryLink is { } repository)
                             {
                                 <div class="devbook-atlas-open">
@@ -183,7 +183,7 @@
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
 
-    /// <summary>The pane's other devbook (local ADR 0040 §2), whose atlas is read
+    /// <summary>The pane's other devbook (local ADR 0092 §8), whose atlas is read
     /// when <see cref="Scope"/> is <see cref="DevbookAtlasScope.Brain"/>.</summary>
     [Parameter]
     public IDevbookPaneMode? Mode { get; set; }

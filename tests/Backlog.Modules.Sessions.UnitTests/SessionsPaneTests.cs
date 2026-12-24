@@ -845,7 +845,7 @@ public sealed class SessionsPaneTests
     /// <summary>
     /// A replicated row has no folder to put on its second line, and it does not
     /// leave the line empty: it says which machine recorded the session and that the
-    /// detail stayed there. That sentence is the whole affordance — ADR 0005 keeps a
+    /// detail stayed there. That sentence is the whole affordance — ADR 0087 keeps a
     /// transcript on the machine that produced it, so this row can be counted and
     /// never opened, and the reader has to be able to see that from the row.
     /// </summary>
@@ -1518,7 +1518,7 @@ public sealed class SessionsPaneTests
     /// <summary>
     /// The Brain in the scope keeps the sessions worked against no configured
     /// repository — the Claude session that recorded none and was placed in no clone —
-    /// and none of a configured repository's (local ADR 0027).
+    /// and none of a configured repository's (local ADR 0092 §9).
     /// </summary>
     [Fact]
     public void The_brain_keeps_the_sessions_of_no_configured_repository()

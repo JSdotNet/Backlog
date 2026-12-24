@@ -1,9 +1,9 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Tasks' repository directory, over the repositories Settings
@@ -35,7 +35,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
 
     /// <summary>An archived repository stays in the directory, marked, so finished work
     /// keeps counting and the reconcile pass neither re-registers nor orphans its ids
-    /// (local ADR 0029). Hiding it is each picker's question, not the directory's.</summary>
+    /// (local ADR 0102). Hiding it is each picker's question, not the directory's.</summary>
     [Fact]
     public void An_archived_repository_is_still_offered_and_resolved_marked_archived()
     {
@@ -98,7 +98,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
     }
 
     /// <summary>
-    /// Per ADR 0007 a plan may introduce a repository just by mentioning it. What
+    /// Per ADR 0096 a plan may introduce a repository just by mentioning it. What
     /// the plan states about it is its name and nothing else, so that is what it
     /// is registered with — owner and name standing in as the alias until
     /// somebody corrects them in Settings, which is a placeholder that reads as

@@ -1,0 +1,27 @@
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Goals.Domain;
+
+namespace Backlog.Modules.Work.Goals.Services;
+
+/// <summary>From the aggregate to what a caller receives, and back for an item.</summary>
+public static class GoalMapper
+{
+    public static GoalDto ToDto(this Goal goal)
+    {
+        ArgumentNullException.ThrowIfNull(goal);
+
+        return new GoalDto(
+            goal.Id.Value,
+            goal.Title,
+            goal.Outcome,
+            goal.DueDate,
+            [.. goal.Attachments.Select(attachment => new GoalAttachmentDto(attachment.ToItem(), attachment.AttachedOn))]);
+    }
+
+    public static GoalItemDto ToItem(this GoalAttachment attachment)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+
+        return new GoalItemDto(attachment.Kind, attachment.Plan, attachment.TaskId, attachment.Repository, attachment.Number);
+    }
+}

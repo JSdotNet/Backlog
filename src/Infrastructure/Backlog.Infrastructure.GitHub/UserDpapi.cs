@@ -12,7 +12,7 @@ namespace Backlog.Infrastructure;
 /// <see cref="FormatException"/> or <see cref="CryptographicException"/>, which each
 /// caller reads its own way.
 /// </summary>
-/// <remarks>Decision: local ADR 0030 §1; linked into the Claude, Events, file-system, Sync and spec-manager adapters as a <c>Compile</c> item.</remarks>
+/// <remarks>Decision: local ADR 0102 §7; linked into the Claude, Events, file-system, Sync and spec-manager adapters as a <c>Compile</c> item.</remarks>
 [SupportedOSPlatform("windows")]
 internal static class UserDpapi
 {

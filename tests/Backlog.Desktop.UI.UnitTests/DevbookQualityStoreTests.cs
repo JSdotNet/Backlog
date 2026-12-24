@@ -1,7 +1,7 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Devbook.Quality;
 using Backlog.SharedKernel.Devbook;
 using Microsoft.Extensions.Time.Testing;

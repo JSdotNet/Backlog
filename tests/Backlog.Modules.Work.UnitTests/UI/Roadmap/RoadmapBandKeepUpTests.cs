@@ -1,17 +1,17 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.UI.Components.Roadmap;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The keep-up projection where the band reads the plan: opening the roadmap and a task
 /// changing store the window an effort-placed item's unfinished work makes from today; a
-/// pace change redraws it and stores nothing (ADR 0013, ruling 5 as amended on 2026-09-27;
-/// local ADR 0018). Over the real stored plan and the real backlog the module gathers
+/// pace change redraws it and stores nothing (ADR 0096 §7 as amended on 2026-09-27;
+/// local ADR 0088 §4). Over the real stored plan and the real backlog the module gathers
 /// from, so what the band stored is read back from the store.
 /// <para>
 /// The import runs on the harness clock, Friday 25 September 2026, and lays the item out

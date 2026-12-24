@@ -30,7 +30,7 @@ public sealed class C4WorkspaceTests
     private const string IncludeFolder = "c4";
 
     /// <summary>The folder that held the workspaces and the authored reference map
-    /// before contract 33; retired here (local ADR 0046).</summary>
+    /// before contract 33; retired here (local ADR 0090 §2).</summary>
     private const string ReferenceFolder = "_c4";
 
     /// <summary>A reference to a workspace as a chapter would spell one. Present in a

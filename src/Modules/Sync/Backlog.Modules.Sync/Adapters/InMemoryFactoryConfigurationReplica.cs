@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 
 namespace Backlog.Modules.Sync.Adapters;
@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <see cref="FactoryRecordKinds.Configuration"/> kind is kept if written, as the Cosmos
 /// container keeps them, but never handed out on a read.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public sealed class InMemoryFactoryConfigurationReplica : IFactoryConfigurationReplica
 {
     private readonly ConcurrentDictionary<OwnerId, OwnerPartition> _byOwner = new();

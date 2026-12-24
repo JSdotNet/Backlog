@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- The Dev PCs mark: a monitor with two of Backlog's gold pills on its screen.
+
+     The silver outline sets it apart from Backlog's icon in the taskbar; the
+     pills say the two apps belong together.
+
+     Every fill is a token from .devbook/design/color-scheme.md: text-secondary
+     and secondary for the hardware, background for the screen, primary-light and
+     primary for the pills.
+
+     All ink sits within radius 137 of the canvas centre (228,228), inside the
+     139.3 Android adaptive-icon safe radius. -->
+<svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <rect x="118" y="133" width="220" height="148" rx="22" fill="#CED4DA" />
+    <rect x="140" y="155" width="176" height="104" rx="6" fill="#121214" />
+    <rect x="160" y="177" width="80" height="22" rx="11" fill="#FFD166" />
+    <rect x="160" y="215" width="132" height="22" rx="11" fill="#F2C14E" />
+    <rect x="212" y="281" width="32" height="24" fill="#ADB5BD" />
+    <rect x="168" y="301" width="120" height="22" rx="11" fill="#ADB5BD" />
+</svg>

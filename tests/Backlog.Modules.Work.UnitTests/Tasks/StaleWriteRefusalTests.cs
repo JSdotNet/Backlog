@@ -1,12 +1,13 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Extensions;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The published port answers a save the store refused as stale with
@@ -42,9 +43,12 @@ public sealed class StaleWriteRefusalTests
     {
         var (entries, _, id) = Port();
 
-        var commented = await TaskComments.CommentAsync(entries, id, "A note.", new DateOnly(2026, 11, 24), "test", Token);
+        var comment = new CommentOnItem.Handler(entries, entries, entries, entries);
 
-        AssertStale(commented.Value);
+        var refused = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() =>
+            comment.Handle(new CommentOnItem.Command(id, "A note."), Token));
+
+        Assert.Contains(TaskEntryErrorCodes.StaleWrite, refused.Message, StringComparison.Ordinal);
     }
 
     /// <summary>A delete the store refuses answers the refusal rather than throwing
@@ -96,7 +100,7 @@ public sealed class StaleWriteRefusalTests
         Assert.Contains("Read the entry again", error.Message, StringComparison.Ordinal);
     }
 
-    private static (ITaskItems Entries, InMemoryTaskRepository Store, Guid Id) Port(int refusals = int.MaxValue)
+    private static (TaskHandlersDouble Entries, InMemoryTaskRepository Store, Guid Id) Port(int refusals = int.MaxValue)
     {
         var entry = new TaskItem("Shared entry", string.Empty, EntryType.Task);
         var neighbour = new TaskItem("Its neighbour", string.Empty, EntryType.Task);
@@ -106,12 +110,13 @@ public sealed class StaleWriteRefusalTests
         var services = new ServiceCollection();
         services.AddTasksModule();
         services.AddSingleton<ITaskRepository>(new RefusingStore(store, refusals));
+        services.AddSingleton<ITaskReads>(new AggregateTaskReads(store));
         services.AddSingleton<IRepositoryDirectory>(new FakeRepositoryDirectory("JSdotNet/Backlog"));
 
         var provider = services.BuildServiceProvider();
         var scope = provider.CreateScope();
 
-        return (scope.ServiceProvider.GetRequiredService<ITaskItems>(), store, entry.Id);
+        return (new ModuleTasks(scope.ServiceProvider), store, entry.Id);
     }
 
     /// <summary>A store that reads like the in-memory one and refuses its first

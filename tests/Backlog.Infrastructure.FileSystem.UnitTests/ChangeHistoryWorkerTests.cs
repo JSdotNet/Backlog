@@ -1,16 +1,18 @@
 using System.Globalization;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
-/// The change journal's retention (local ADR 0071 §6): 90 days unless the person picks
+/// The change journal's retention (local ADR 0086 §11): 90 days unless the person picks
 /// 30 or 365, a daily prune by that period driven by the clock, and a clear that
 /// takes everything.
 /// </summary>

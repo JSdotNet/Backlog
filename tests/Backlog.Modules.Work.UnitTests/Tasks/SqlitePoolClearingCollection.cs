@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Tests that call <c>SqliteConnection.ClearAllPools()</c>, which clears every

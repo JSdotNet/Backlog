@@ -26,13 +26,13 @@ classDiagram
         +Guid? AcknowledgedFromDeviceId
         +bool IsOpen
         +bool AwaitsDelivery
-        +Acknowledge(Guid actingInstanceId, DateTimeOffset at) Result
-        +Acknowledge(NotificationReply acknowledgement, Guid actingInstanceId, DateTimeOffset at) Result
-        +Accept(NotificationReply reply, Guid actingInstanceId, DateTimeOffset at) Result~NotificationAnswer~
-        +Close(Guid actingInstanceId, string? reason, DateTimeOffset at) Result
+        +Acknowledge(Guid actingInstanceId, DateTimeOffset now) Result
+        +Acknowledge(NotificationReply acknowledgement, Guid actingInstanceId, DateTimeOffset now) Result
+        +Accept(NotificationReply reply, Guid actingInstanceId, DateTimeOffset now) Result~NotificationAnswer~
+        +Close(Guid actingInstanceId, string? reason, DateTimeOffset now) Result
         +IsAbout(NotificationSubject subject) bool
-        +CloseForSubject(NotificationSubject subject, string reason, Guid actingInstanceId, DateTimeOffset at) Result
-        +MarkAnswerDelivered(DateTimeOffset at) Result
+        +CloseForSubject(ISubjectCloseSpec spec, Guid actingInstanceId, DateTimeOffset now) Result
+        +MarkAnswerDelivered(DateTimeOffset now) Result
     }
     class NotificationSource {
         <<value object>>

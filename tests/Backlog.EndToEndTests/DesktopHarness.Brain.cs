@@ -181,7 +181,7 @@ internal sealed partial class DesktopHarness
         Page.GetByTestId("brain-note").And(Page.Locator($"[aria-label='{title.Replace("'", "\\'", StringComparison.Ordinal)}']"));
 
     /// <summary>The note the inbox tab's clarify queue has picked, by its title.
-    /// The desktop composes the inbox, so that tab is the queue (local ADR 0076 §5)
+    /// The desktop composes the inbox, so that tab is the queue (local ADR 0092 §14)
     /// and a note in it opens there, not in the note panel <see cref="BrainNote"/> reads.</summary>
     public ILocator InboxQueueNote(string title) =>
         Page.GetByTestId("brain-inbox-title").Filter(new LocatorFilterOptions { HasText = title });

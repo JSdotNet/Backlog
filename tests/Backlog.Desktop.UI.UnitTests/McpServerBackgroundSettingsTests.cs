@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.UI.Components.Inputs;
 
@@ -8,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The MCP server page's third card (local ADR 0043 §5): keep running in the tray
+/// The MCP server page's third card (local ADR 0098 §8): keep running in the tray
 /// when the main window closes, and start Backlog at sign-in. The startup task is a
 /// stand-in at <see cref="IStartupRegistration"/>; the tray switch writes a real
 /// <see cref="WorkspaceSettingsStore"/> over a folder of the test's own.
@@ -124,6 +125,7 @@ public sealed class McpServerBackgroundSettingsTests : IDisposable
     public void A_host_without_a_startup_registration_draws_the_card_with_a_note_and_no_switches()
     {
         using var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
 
         var page = context.Render<McpServerSettingsPage>();
@@ -137,6 +139,7 @@ public sealed class McpServerBackgroundSettingsTests : IDisposable
         settings =new WorkspaceSettingsStore(_root, Path.Combine(_root, "settings.json"), _ => null);
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<IStartupRegistration>(startup);
         context.Services.AddSingleton(settings);

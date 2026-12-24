@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.Autonomy;
 
 /// <summary>
 /// The autonomy policy a repository commits in <c>.devbook/factory.json</c> (devbook ADR 0099 as
-/// amended, local ADR 0081): its limits, switches, stand-in reviewer and whether the merge queue
+/// amended, local ADR 0094 §22): its limits, switches, stand-in reviewer and whether the merge queue
 /// merges at Factory. The level and the protected paths are each person's and stay in the
 /// autonomy record; the file never carries them.
 /// </summary>

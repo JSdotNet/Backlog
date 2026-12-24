@@ -14,7 +14,7 @@ public sealed class RoadmapDayHeadWeekdayTests
 {
     // Sunday 20 September 2026: the week after it, Monday the 21st to Sunday the 27th, is
     // ruled a day a column and still to come, so a worked day there says its planned hours
-    // (local ADR 0019, §4) rather than the actual hours a begun day would.
+    // (local ADR 0096 §11) rather than the actual hours a begun day would.
     private static readonly DateOnly Today = new(2026, 9, 20);
 
     /// <summary>A day 2.75rem wide, the narrow width the app draws: too narrow for

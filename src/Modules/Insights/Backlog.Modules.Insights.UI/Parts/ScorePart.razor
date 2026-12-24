@@ -33,7 +33,8 @@
     series, and a unit test holds the two formulas to the same answer.
 *@
 @inherits InsightsPartBase<ProductivityScoreInsight>
-@inject IProductivityInsights Insights
+@inject IQueryHandler<GetProductivityScore.Query, InsightResult<ProductivityScoreInsight>> SendGetProductivityScore
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
 
 <PartFrame Title="Score"
            Note="@Note"
@@ -213,7 +214,7 @@
             new MetricScoreComponent(input.Label, input.Value, input.Max, input.Weight))];
 
     protected override Task<InsightResult<ProductivityScoreInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetScoreAsync(Scope, cancellationToken);
+        SendGetProductivityScore.Handle(new GetProductivityScore.Query(Scope), cancellationToken);
 
     /// <summary>
     /// Empty when there were no inputs at all — a window in which nothing happened
@@ -225,5 +226,5 @@
     protected override string EmptyMessage =>
         "Nothing happened in this window that any of the seven inputs could read.";
 
-    protected override void InvalidateSource() => Insights.Invalidate(Scope);
+    protected override Task InvalidateSourceAsync() => SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
 }

@@ -1,4 +1,4 @@
-using global::Backlog.Modules.Notifications.Abstractions;
+using global::Backlog.Modules.Notifications.Contracts;
 using global::Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

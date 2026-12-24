@@ -49,7 +49,7 @@ public interface IRunWorkspace
 }
 
 /// <summary>
-/// A person's Personal Validation answer as the run's own record holds it (local ADR 0081 §5):
+/// A person's Personal Validation answer as the run's own record holds it (local ADR 0094 §26):
 /// the question's four answers, or a decision taken at the desktop.
 /// </summary>
 /// <param name="Decision"><c>pending</c>, <c>approved</c> or <c>rejected</c>, or null.</param>
@@ -84,7 +84,7 @@ public interface IRunRecords
     Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default);
 
     /// <summary>Asks the person the run's Personal Validation question its stage report held back
-    /// for the project manager, now that the hold ended undecided (local ADR 0080 §3). Asks nothing
+    /// for the project manager, now that the hold ended undecided (local ADR 0094 §17). Asks nothing
     /// when no question is held or the run's approval was decided meanwhile. Answers whether the
     /// held question is settled — asked, or nothing held any more — or false while it is still
     /// held, as after a publish that failed.</summary>
@@ -109,7 +109,7 @@ public sealed record StandInRequest(
     IReadOnlyCollection<string> ChangedPaths);
 
 /// <summary>The stand-in reviewer's answer: a reviewer on another provider than the builder's,
-/// and the draft pull request's checks (local ADR 0081 §5).</summary>
+/// and the draft pull request's checks (local ADR 0094 §26).</summary>
 /// <param name="Approved">Whether the reviewer approves the change against the entry, its spec
 /// and its chapters.</param>
 /// <param name="Provider">The reviewer's provider.</param>
@@ -139,7 +139,7 @@ public sealed class UnavailableStandInReviewer : IStandInReviewer
 /// <summary>
 /// How many pull requests a repository has open — open and draft, the count the Factory map's
 /// figure shows — for <c>start_run</c>'s open pull requests limit at Factory and Dark (local ADR
-/// 0081 §7).
+/// 0094 §27).
 /// </summary>
 public interface IOpenPullRequestCount
 {

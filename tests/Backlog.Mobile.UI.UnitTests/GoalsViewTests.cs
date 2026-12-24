@@ -1,9 +1,9 @@
 using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.Time.Testing;
@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// Goals, impediments and the stand-up on the phone (local ADR 0035 §8,
+/// Goals, impediments and the stand-up on the phone (local ADR 0097 §7,
 /// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>): the task feed's goal,
 /// impediment and stand-up context documents folded into their own read model with their
 /// own cursor, the goals' pull requests carrying the statuses a desktop read, the stand-up
@@ -619,7 +619,7 @@ public sealed class SqliteGoalsViewStoreTests : IDisposable
     }
 
     /// <summary>A phone on a build before the rename kept this view as <c>progress_view</c>
-    /// and <c>progress_cursor</c> (local ADR 0073 §10): the first store over that file renames
+    /// and <c>progress_cursor</c> (local ADR 0085 §4): the first store over that file renames
     /// them, so its rows and its cursor carry over, and a cursor reset later stays reset.</summary>
     [Fact]
     public async Task A_view_kept_under_the_progress_name_is_carried_over_and_never_set_back()

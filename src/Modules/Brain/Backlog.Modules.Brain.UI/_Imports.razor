@@ -1,4 +1,4 @@
-@* Brain UI: the Brain's screens on the Devbook pane (local ADR 0040).
+@* Brain UI: the Brain's screens on the Devbook pane (local ADR 0092 §7).
 
    Every Backlog.* import is written as @@using global::Backlog.Something, for
    the reason Capture.UI's imports give: this project's root namespace is
@@ -7,13 +7,14 @@
    Backlog.Modules.
 
    No Devbook pane namespace is named here: the components that take the pane's
-   published surface (Backlog.Modules.Devbook.Contracts.UI, local ADR 0073 §9) -
+   published surface (Backlog.Modules.Devbook.UI, local ADR 0085 §3) -
    its mode extension point, editor, atlas and Lobes - import it in their own
    file, so the declared edge stays visible where it is taken. The viewer itself,
    DevbookMarkdownView, is the shared library's (Backlog.UI.Components.Devbook). *@
-@using global::Backlog.Modules.Brain.Abstractions
-@using global::Backlog.Modules.Devbook.Abstractions
+@using global::Backlog.Modules.Brain.Contracts
+@using global::Backlog.Modules.Devbook.Contracts
 @using global::Backlog.SharedKernel
+@using global::Backlog.SharedKernel.Handlers
 @using global::Backlog.SharedKernel.Markdown
 @using global::Backlog.UI.Components.Buttons
 @using global::Backlog.UI.Components.Devbook

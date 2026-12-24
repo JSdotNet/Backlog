@@ -1,8 +1,10 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.UI.Components.Roadmap;
 
@@ -11,14 +13,14 @@ using Bunit;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The reader's paces. Their own — "Mine" — typed once in the roadmap's heading, the
 /// fallback every band shares; and per band, under its name in the chart's sidebar, a
 /// slider between what the lane measured over the last two weeks and what was typed,
 /// with the managed effort per week over the last two, four and eight weeks in an
-/// info mark, and a "Measured" reset (ADR 0013, ruling 4, as amended) — and a change
+/// info mark, and a "Measured" reset (ADR 0096 §6, as amended) — and a change
 /// to one redrawing every bar still sized by its effort, each at its own pace
 /// (ruling 5 as amended).
 /// <para>
@@ -741,7 +743,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// A pace change is the pace's document and nothing else (local ADR 0018): the
+    /// A pace change is the pace's document and nothing else (local ADR 0088 §5): the
     /// plan's stored document and its <c>updated_at</c> are what they were, and no plan
     /// change is announced — so a plan edit another PC made in the same interval is
     /// never overwritten by a newer plan stamp from this one.
@@ -772,7 +774,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// Local ADR 0019 §4, through the band: the axis is handed the working week the
+    /// Local ADR 0096 §11, through the band: the axis is handed the working week the
     /// paces are counted in, so every Saturday and Sunday ruled in days is shaded and
     /// every other day carries its hours in its tooltip — planned, and named so on a day
     /// that has begun, since this host states no actual hours.

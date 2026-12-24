@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -6,10 +6,10 @@ namespace Backlog.Modules.Sessions.UI;
 
 /// <summary>
 /// Puts the Sessions context's session list in the shell as a takeover-group
-/// <see cref="ShellSurface"/> (local ADR 0043 §1), offered behind
+/// <see cref="ShellSurface"/> (local ADR 0098 §2), offered behind
 /// <see cref="SessionFeatures.Sessions"/>. It accepts <see cref="SessionKey"/>, the session
 /// to open on (§6). Safe to call twice. The open pull requests beside it are Repositories'
-/// screen (local ADR 0042), drawn by the host; its id is named here for the header.
+/// screen (local ADR 0102); its id is named here for the header.
 /// </summary>
 public static class SessionsSurfaceRegistration
 {
@@ -17,7 +17,7 @@ public static class SessionsSurfaceRegistration
     public const string SurfaceId = "sessions";
 
     /// <summary>The pull requests list's id: Repositories' screen (local ADR
-    /// 0042), offered beside the session list.</summary>
+    /// 0102), offered beside the session list.</summary>
     public const string PullRequestsSurfaceId = "pull-requests";
 
     /// <summary>The query key naming the session the list opens on.</summary>
@@ -27,8 +27,8 @@ public static class SessionsSurfaceRegistration
     /// <see cref="SchedulesPage"/>, or the list when it is absent.</summary>
     public const string PageKey = "page";
 
-    /// <summary>The <see cref="PageKey"/> value that opens the Schedules page (local ADR 0051
-    /// §6) — what a schedule alert's Open Schedules links to.</summary>
+    /// <summary>The <see cref="PageKey"/> value that opens the Schedules page (local ADR 0094
+    /// §14) — what a schedule alert's Open Schedules links to.</summary>
     public const string SchedulesPage = "schedules";
 
     /// <summary>The query key naming the schedule the Schedules page opens on, picked in its

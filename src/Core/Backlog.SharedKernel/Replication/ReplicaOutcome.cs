@@ -2,7 +2,7 @@ namespace Backlog.SharedKernel.Replication;
 
 /// <summary>
 /// What a whole-document replication port did with an inbound copy from another device
-/// (local ADR 0018): the goals', the impediments', the iteration settings', the roadmap's,
+/// (local ADR 0088 §4): the goals', the impediments', the iteration settings', the roadmap's,
 /// the GitHub settings' and the My Day preferences'. Four answers rather than a bool,
 /// because the sync client counts the first as work applied, the last as a document this
 /// build could not read, and the two between as nothing to do.
@@ -29,7 +29,7 @@ public enum ReplicaOutcome
 
 /// <summary>
 /// The stamp comparison every whole-document replication decides by: the later stamp
-/// wins, an equal one is an echo, and an older one is refused (local ADR 0018).
+/// wins, an equal one is an echo, and an older one is refused (local ADR 0088 §2).
 /// </summary>
 public static class LastWriteWins
 {

@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// What is attached to a task: one place, as a path, written on the metadata line
@@ -111,7 +111,7 @@ public class AttachmentTests
         var entry = new TaskItem("Review the panel", string.Empty, EntryType.Task);
         entry.SetAttachment(new Attachment("D:/reviews/panel-review"));
 
-        var dto = new TaskItemDto(
+        var dto = new TaskView(
             entry.Id,
             entry.Title,
             entry.ContentMd,

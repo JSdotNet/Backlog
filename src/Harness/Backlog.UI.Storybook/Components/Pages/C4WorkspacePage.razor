@@ -90,7 +90,7 @@ The navigation is the host's: the explorer knows nothing of chapters. Here it is
     </Story>
 
     <Story Name="The Code level"
-           Description="`C4CodeView`, level 4 of the zoom navigation: one component's types **drawn from its C# source when it is opened**, never authored (local ADR 0046 §3). Each class box carries its stereotype — the kind with its modifiers and its base list — its name, and its members as the detail shows them, in UML's marks: + public, # protected, ~ internal, - private. A box lists up to eight members; past eight it lists seven and says how many more there are.
+           Description="`C4CodeView`, level 4 of the zoom navigation: one component's types **drawn from its C# source when it is opened**, never authored (local ADR 0090 §3). Each class box carries its stereotype — the kind with its modifiers and its base list — its name, and its members as the detail shows them, in UML's marks: + public, # protected, ~ internal, - private. A box lists up to eight members; past eight it lists seven and says how many more there are.
 
 This component's code marks no domain model, so the level opens on the **Application** lens, a tab per namespace — one here, at Public, so no tab strip; **Everything** draws every type and every use as an arrow, as the level was drawn before the lenses. Arrows are laid out by `C4LayoutEngine` as a relationship is a level up: solid where a type holds another, dashed where it inherits it, and what else a type uses is the count on its badge. **− / Fit / +** size the boxes, as they size the picture on every other level, and Fit draws them at their own size again.
 
@@ -809,46 +809,46 @@ That behaviour is the whole safeguard. This reader is a second implementation of
     /// <summary>The design's Code screen: the build path of the Devbook component.</summary>
     private static readonly C4CodeLevel SampleCodeLevel = WithReaderFacts(new(
         "Devbook",
-        ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters"],
+        ["src/Modules/Devbook/Backlog.Modules.Devbook"],
         [
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "DevbookDatabaseRefresher", "sealed class", "«sealed class» : IDisposable",
-                ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Sqlite/DevbookDatabaseRefresher.cs"],
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseRefresher", "DevbookDatabaseRefresher", "sealed class", "«sealed class» : IDisposable",
+                ["src/Modules/Devbook/Backlog.Modules.Devbook/Storage/DevbookDatabaseRefresher.cs"],
                 ["+ Request(string repositoryRoot) : void", "+ NotifyChanged(string root) : void", "+ WatchBrain(string brainRoot) : IDisposable", "+ RefreshAsync(string root, CancellationToken ct) : Task<bool>"],
                 ["+ Request(string repositoryRoot) : void", "+ NotifyChanged(string root) : void", "+ WatchBrain(string brainRoot) : IDisposable", "+ RefreshAsync(string root, CancellationToken ct) : Task<bool>", "- _pending : ConcurrentDictionary<string, byte>", "- _gate : SemaphoreSlim", "- Debounce : TimeSpan"])
             {
                 Debt = [RefresherDebt]
             },
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseLocation", "DevbookDatabaseLocation", "static class", "«static class»",
-                ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Sqlite/DevbookDatabaseLocation.cs"],
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseLocation", "DevbookDatabaseLocation", "static class", "«static class»",
+                ["src/Modules/Devbook/Backlog.Modules.Devbook/Storage/DevbookDatabaseLocation.cs"],
                 ["+ Configure(string cacheDirectory, bool requested) : void", "+ ForRepositoryRoot(string root) : string?", "+ KindFor(string root) : DevbookCorpusKind", "+ PathFor(string databases, string root) : string?"],
                 ["+ Configure(string cacheDirectory, bool requested) : void", "+ ForRepositoryRoot(string root) : string?", "+ KindFor(string root) : DevbookCorpusKind", "+ PathFor(string databases, string root) : string?", "- _cacheDirectory : string?"]),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", "DevbookDatabaseBuilder", "static class", "«static class»",
-                ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Sqlite/DevbookDatabaseBuilder.cs"],
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseBuilder", "DevbookDatabaseBuilder", "static class", "«static class»",
+                ["src/Modules/Devbook/Backlog.Modules.Devbook/Storage/DevbookDatabaseBuilder.cs"],
                 ["+ Build(string root, string target, DevbookCorpusKind kind, CancellationToken ct) : bool", "+ IsCurrent(string root, string databasePath, DevbookCorpusKind kind) : bool", "+ HasDevbook(string root, DevbookCorpusKind kind) : bool"],
                 ["+ Build(string root, string target, DevbookCorpusKind kind, CancellationToken ct) : bool", "+ IsCurrent(string root, string databasePath, DevbookCorpusKind kind) : bool", "+ HasDevbook(string root, DevbookCorpusKind kind) : bool", "- Stamp(string root) : string"])
             {
                 Reference = new C4CodeReference("tools/devbook/build-database.mjs", "DevbookBuilderParityTests")
             },
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabase", "DevbookDatabase", "sealed partial class", "«sealed partial class» : IDisposable",
-                ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Sqlite/DevbookDatabase.cs", "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Sqlite/DevbookDatabase.Retrieval.cs"],
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabase", "DevbookDatabase", "sealed partial class", "«sealed partial class» : IDisposable",
+                ["src/Modules/Devbook/Backlog.Modules.Devbook/Storage/DevbookDatabase.cs", "src/Modules/Devbook/Backlog.Modules.Devbook/Storage/DevbookDatabase.Retrieval.cs"],
                 ["+ Open(string path) : DevbookDatabase?", "+ Dispose() : void"],
                 ["+ Open(string path) : DevbookDatabase?", "+ Dispose() : void", "- _connection : SqliteConnection"]),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraphBuilder", "DevbookGraphBuilder", "internal static class", "«internal static class»",
-                ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Sqlite/Building/DevbookGraphBuilder.cs"],
+            new("Backlog.Modules.Devbook.Storage.Building.DevbookGraphBuilder", "DevbookGraphBuilder", "internal static class", "«internal static class»",
+                ["src/Modules/Devbook/Backlog.Modules.Devbook/Storage/Building/DevbookGraphBuilder.cs"],
                 [],
                 ["~ Build(string root, DevbookLayout layout) : DevbookGraph"]),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraph", "DevbookGraph", "internal sealed record", "«internal sealed record»",
-                ["src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Sqlite/Building/DevbookGraph.cs"],
+            new("Backlog.Modules.Devbook.Storage.Building.DevbookGraph", "DevbookGraph", "internal sealed record", "«internal sealed record»",
+                ["src/Modules/Devbook/Backlog.Modules.Devbook/Storage/Building/DevbookGraph.cs"],
                 ["+ Nodes : IReadOnlyList<DevbookGraphNode>", "+ Edges : IReadOnlyList<DevbookGraphEdge>"],
                 ["+ Nodes : IReadOnlyList<DevbookGraphNode>", "+ Edges : IReadOnlyList<DevbookGraphEdge>"])
         ],
         [
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseLocation", C4CodeUseKind.References),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", C4CodeUseKind.References),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabase", C4CodeUseKind.Holds),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabase", C4CodeUseKind.References),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraphBuilder", C4CodeUseKind.References),
-            new("Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraphBuilder", "Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookGraph", C4CodeUseKind.Holds)
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Storage.DevbookDatabaseLocation", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Storage.DevbookDatabaseBuilder", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseRefresher", "Backlog.Modules.Devbook.Storage.DevbookDatabase", C4CodeUseKind.Holds),
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Storage.DevbookDatabase", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Storage.DevbookDatabaseBuilder", "Backlog.Modules.Devbook.Storage.Building.DevbookGraphBuilder", C4CodeUseKind.References),
+            new("Backlog.Modules.Devbook.Storage.Building.DevbookGraphBuilder", "Backlog.Modules.Devbook.Storage.Building.DevbookGraph", C4CodeUseKind.Holds)
         ],
         [
             new("0004", "Knowledge index is a generated database", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-database.md"),

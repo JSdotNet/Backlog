@@ -1,9 +1,7 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.DismissSuggestion;
-using Backlog.Modules.Inbox.Features.Suggest;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Services;
 
 namespace Backlog.Modules.Inbox.UnitTests;
@@ -267,17 +265,17 @@ public sealed class SuggestionTests
         var store = new InMemoryInboxStore();
         var item = Item("The sync service", channel: "mobile");
         store.Seed(item);
-        var query = new SuggestQueryHandler(store, new StubTags("sync"), new StubRules(new InboxRoutingRule("mobile", "JSdotNet/Phone")));
+        var query = new SuggestHandler(store, new StubTags("sync"), new StubRules(new InboxRoutingRule("mobile", "JSdotNet/Phone")));
         var ct = TestContext.Current.CancellationToken;
 
-        var first = await query.Handle(new SuggestQuery(item.Id), ct);
+        var first = await query.Handle(new Suggest.Query(item.Id), ct);
 
         var firstOk = Assert.IsType<Ok<IReadOnlyList<InboxSuggestionDto>>>(first.Value);
         Assert.Equal(["tag:sync", "repository:jsdotnet/phone", "destination:tasks"], firstOk.Value.Select(s => s.Key));
         Assert.Empty(store.ItemWrites);
 
-        var dismissed = await new DismissSuggestionCommandHandler(store).Handle(new DismissSuggestionCommand(item.Id, "tag:sync"), ct);
-        var second = await query.Handle(new SuggestQuery(item.Id), ct);
+        var dismissed = await new DismissSuggestionHandler(store).Handle(new DismissSuggestion.Command(item.Id, "tag:sync"), ct);
+        var second = await query.Handle(new Suggest.Query(item.Id), ct);
 
         Assert.IsType<Ok>(dismissed.Value);
         Assert.Equal([item.Id], store.ItemWrites);
@@ -290,13 +288,13 @@ public sealed class SuggestionTests
         var store = new InMemoryInboxStore();
         var item = Item("Note");
         store.Seed(item);
-        var handler = new DismissSuggestionCommandHandler(store);
+        var handler = new DismissSuggestionHandler(store);
         var ct = TestContext.Current.CancellationToken;
 
-        await handler.Handle(new DismissSuggestionCommand(item.Id, "tag:sync"), ct);
-        var again = await handler.Handle(new DismissSuggestionCommand(item.Id, "TAG:Sync "), ct);
-        var blank = await handler.Handle(new DismissSuggestionCommand(item.Id, " "), ct);
-        var missing = await handler.Handle(new DismissSuggestionCommand(Guid.CreateVersion7(), "tag:sync"), ct);
+        await handler.Handle(new DismissSuggestion.Command(item.Id, "tag:sync"), ct);
+        var again = await handler.Handle(new DismissSuggestion.Command(item.Id, "TAG:Sync "), ct);
+        var blank = await handler.Handle(new DismissSuggestion.Command(item.Id, " "), ct);
+        var missing = await handler.Handle(new DismissSuggestion.Command(Guid.CreateVersion7(), "tag:sync"), ct);
 
         Assert.IsType<Ok>(again.Value);
         Assert.Single(store.ItemWrites);
@@ -312,7 +310,7 @@ public sealed class SuggestionTests
         var item = Item("About #sync");
         store.Seed(item);
 
-        var answer = await new SuggestQueryHandler(store).Handle(new SuggestQuery(item.Id), TestContext.Current.CancellationToken);
+        var answer = await new SuggestHandler(store).Handle(new Suggest.Query(item.Id), TestContext.Current.CancellationToken);
 
         Assert.Equal(["tag:sync", "destination:tasks"], Assert.IsType<Ok<IReadOnlyList<InboxSuggestionDto>>>(answer.Value).Value.Select(s => s.Key));
     }
@@ -329,10 +327,10 @@ public sealed class SuggestionTests
         store.Seed(sync);
         store.Seed(note);
         var tags = new StubTags("sync");
-        var query = new SuggestQueryHandler(store, tags);
+        var query = new SuggestManyHandler(store, tags);
         var missing = Guid.CreateVersion7();
 
-        var answer = await query.Handle(new SuggestManyQuery([sync.Id, note.Id, missing]), TestContext.Current.CancellationToken);
+        var answer = await query.Handle(new SuggestMany.Query([sync.Id, note.Id, missing]), TestContext.Current.CancellationToken);
 
         var answerOk = Assert.IsType<Ok<IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>>>>(answer.Value);
         Assert.Equal(new[] { sync.Id, note.Id }.Order(), answerOk.Value.Keys.Order());
@@ -352,10 +350,10 @@ public sealed class SuggestionTests
         archived.Archive(Noon);
         store.Seed(open);
         store.Seed(archived);
-        var query = new SuggestQueryHandler(store, new StubTags("sync"));
+        var query = new SuggestManyHandler(store, new StubTags("sync"));
 
         var answer = await query.Handle(
-            new SuggestManyQuery([open.Id, archived.Id, open.Id, Guid.CreateVersion7()]),
+            new SuggestMany.Query([open.Id, archived.Id, open.Id, Guid.CreateVersion7()]),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, store.GetManyReads);
@@ -377,8 +375,8 @@ public sealed class SuggestionTests
         store.Seed(archived);
         var tags = new StubTags("sync");
 
-        var answer = await new SuggestQueryHandler(store, tags).Handle(
-            new SuggestManyQuery([archived.Id]),
+        var answer = await new SuggestManyHandler(store, tags).Handle(
+            new SuggestMany.Query([archived.Id]),
             TestContext.Current.CancellationToken);
 
         Assert.Empty(Assert.IsType<Ok<IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>>>>(answer.Value).Value[archived.Id]);
@@ -486,10 +484,10 @@ public sealed class SuggestionTests
         store.Seed(item);
         store.Seed(task);
         var target = new StubBrain("Pick a folder for your Brain in Settings › Storage.");
-        var query = new SuggestQueryHandler(store, brainTarget: target);
+        var query = new SuggestManyHandler(store, brainTarget: target);
 
-        var one = await query.Handle(new SuggestQuery(item.Id), TestContext.Current.CancellationToken);
-        var many = await query.Handle(new SuggestManyQuery([item.Id, task.Id]), TestContext.Current.CancellationToken);
+        var one = await new SuggestHandler(store, brainTarget: target).Handle(new Suggest.Query(item.Id), TestContext.Current.CancellationToken);
+        var many = await query.Handle(new SuggestMany.Query([item.Id, task.Id]), TestContext.Current.CancellationToken);
 
         var keep = Assert.Single(Assert.IsType<Ok<IReadOnlyList<InboxSuggestionDto>>>(one.Value).Value, s => s.Key == "destination:devbook");
         Assert.False(keep.Available);
@@ -508,8 +506,8 @@ public sealed class SuggestionTests
         var item = Item("Local-first patterns", kind: ContentKind.Article);
         store.Seed(item);
 
-        var answer = await new SuggestQueryHandler(store, brainTarget: new StubBrain(null))
-            .Handle(new SuggestQuery(item.Id), TestContext.Current.CancellationToken);
+        var answer = await new SuggestHandler(store, brainTarget: new StubBrain(null))
+            .Handle(new Suggest.Query(item.Id), TestContext.Current.CancellationToken);
 
         Assert.True(Assert.Single(Assert.IsType<Ok<IReadOnlyList<InboxSuggestionDto>>>(answer.Value).Value, s => s.Key == "destination:devbook").Available);
     }
@@ -523,7 +521,7 @@ public sealed class SuggestionTests
         var item = Item("Local-first patterns", kind: ContentKind.Article);
         store.Seed(item);
 
-        var answer = await new SuggestQueryHandler(store).Handle(new SuggestQuery(item.Id), TestContext.Current.CancellationToken);
+        var answer = await new SuggestHandler(store).Handle(new Suggest.Query(item.Id), TestContext.Current.CancellationToken);
 
         Assert.Equal(InboxErrors.NoBrainHere, Assert.Single(Assert.IsType<Ok<IReadOnlyList<InboxSuggestionDto>>>(answer.Value).Value, s => s.Key == "destination:devbook").UnavailableReason);
     }

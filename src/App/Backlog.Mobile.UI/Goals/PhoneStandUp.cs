@@ -1,8 +1,8 @@
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.SharedKernel;
 
 namespace Backlog.Mobile.UI.Goals;
@@ -12,7 +12,7 @@ namespace Backlog.Mobile.UI.Goals;
 /// read from the goals and impediments the phone holds, its synced tasks, and the pull
 /// request statuses, pace and working week a desktop last sent in the stand-up context —
 /// by <see cref="StandUpReading"/>, the rule code the desktop reads it with, so the two never
-/// disagree about the same work (local ADR 0035 §8). Stores nothing and decides nothing of
+/// disagree about the same work (local ADR 0097 §7). Stores nothing and decides nothing of
 /// its own: the mapping of a synced task into the words the rules read is all it adds.
 /// </summary>
 public sealed class PhoneStandUp(GoalsViewProjection progress, TaskViewProjection tasks)

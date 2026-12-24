@@ -1,13 +1,13 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Tests;
 
 /// <summary>The Tasks facade, recording what it is asked and answering the
 /// way the real one would in shape: a saved entry with a fresh id, and an
 /// import result naming one entry per top-level heading.</summary>
-internal sealed class RecordingTaskItems(int existing = 0) : ITaskItems
+internal sealed class RecordingTaskItems(int existing = 0) : TaskHandlersDouble
 {
     public List<(Guid Id, string RawText, int Order, string? SourceInboxId)> Saves { get; } = [];
 
@@ -17,7 +17,7 @@ internal sealed class RecordingTaskItems(int existing = 0) : ITaskItems
     public Error? FailImportWith { get; init; }
 
     /// <summary>Every entry an import answered with.</summary>
-    public List<TaskItemDto> Created { get; } = [];
+    public List<TaskView> Created { get; } = [];
 
     /// <summary>An <c>id:</c> the import leaves out of its answer, as if it
     /// had made no entry for it.</summary>
@@ -30,27 +30,27 @@ internal sealed class RecordingTaskItems(int existing = 0) : ITaskItems
     /// title a test gave them.</summary>
     public List<(Guid Id, string Title)> Held { get; } = [];
 
-    public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<TaskItemDto>>(
+    public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<TaskView>>(
             [.. Enumerable.Range(0, existing).Select(i => Entry(Guid.NewGuid(), $"Existing {i}")), .. Held.Select(held => Entry(held.Id, held.Title))]);
 
-    public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
+    public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
     {
         if (FailOnSave == Saves.Count + 1)
         {
-            return Task.FromResult(Result.Failure<SavedTaskDto>(Error.Validation("entry.needs_title", "An entry needs a title line before it can be saved.")));
+            return Task.FromResult(Result.Failure<SaveTaskFromText.Response>(Error.Validation("entry.needs_title", "An entry needs a title line before it can be saved.")));
         }
 
         var created = Guid.NewGuid();
         Saves.Add((created, rawText, order, sourceInboxId));
-        return Task.FromResult(Result.Success(new SavedTaskDto(Entry(created, EntryTextParser.Parse(rawText).Title))));
+        return Task.FromResult(Result.Success(new SaveTaskFromText.Response(Entry(created, EntryTextParser.Parse(rawText).Title))));
     }
 
-    public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default)
+    public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default)
     {
         Imports.Add((rawText, defaultRepo, sourceInboxId, sourceInboxIds));
 
-        if (FailImportWith is { } error) return Task.FromResult(Result.Failure<ImportPlanResultDto>(error));
+        if (FailImportWith is { } error) return Task.FromResult(Result.Failure<ImportPlan.Response>(error));
 
         // Answered in reverse, so a caller that matched entries to items by
         // position rather than by id would be caught.
@@ -62,7 +62,7 @@ internal sealed class RecordingTaskItems(int existing = 0) : ITaskItems
             .ToList();
         Created.AddRange(entries);
 
-        return Task.FromResult(Result.Success(new ImportPlanResultDto(entries.Count, 0, 0, 0, 0, entries)));
+        return Task.FromResult(Result.Success(new ImportPlan.Response(entries.Count, 0, 0, 0, 0, entries)));
     }
 
     /// <summary>What every delete answers with instead of success — the way the real port
@@ -77,35 +77,35 @@ internal sealed class RecordingTaskItems(int existing = 0) : ITaskItems
     /// <summary>Every id a delete was asked for, in order, refused or not.</summary>
     public List<Guid> Deletes { get; } = [];
 
-    public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         Deletes.Add(id);
 
         return Task.FromResult(RefuseDeletesWith is { } refusal && Deletes.Count > DeletesBeforeRefusing ? Result.Failure(refusal) : Result.Success());
     }
 
-    public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
+    public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
 
-    public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+    public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
-    public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+    public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
-    public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+    public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
-    public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-    public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
+    public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(Result.Success(0));
 
-    public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
+    public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Result.Success(0));
 
-    public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+    public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
         Task.FromResult(Result.Success(0));
 
-    private static TaskItemDto Entry(Guid id, string title) =>
+    private static TaskView Entry(Guid id, string title) =>
         new(id, title, string.Empty, EntryType.Task, Priority.Medium, EntryStatus.Draft, null, [], 0, 0, 0, []);
 }

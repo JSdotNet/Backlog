@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Brain.Contracts;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Modules.Brain.UI;
 
@@ -18,7 +18,7 @@ internal static class BrainAtlasReader
 
     /// <summary>The Brain's atlas from its graph rows: the notes and their links, and one node per repository chapter a <c>repo:</c> link names, the edge
     /// labelled with the alias and dashed where <paramref name="resolve"/> says this machine cannot follow it. A link that does not parse is dropped.</summary>
-    /// <remarks>The builder stores a <c>repo:</c> link as an edge with no node behind it (local ADR 0027 §6); here each target gets one node per alias and
+    /// <remarks>The builder stores a <c>repo:</c> link as an edge with no node behind it (local ADR 0092 §10); here each target gets one node per alias and
     /// chapter, whatever layout spelling or alias case the note used, grouped by alias.</remarks>
     public static DevbookAtlasGraph ReadBrain(
         DevbookAtlasScope scope,

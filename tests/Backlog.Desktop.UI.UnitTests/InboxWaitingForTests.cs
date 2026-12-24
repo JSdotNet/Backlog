@@ -1,5 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.UI;
 using Backlog.UI.Components.Feedback;
 using Bunit;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Waiting for (<c>w</c>) decision on the Inbox pane (local ADR 0054 §4;
+/// The Waiting for (<c>w</c>) decision on the Inbox pane (local ADR 0100 §4;
 /// <c>.devbook/domain/inbox/features.md#route-to-tasks</c>): on the decision bar,
 /// in triage mode and from the keyboard, it asks who the work waits on —
 /// required — and an optional follow-up date, then routes as Move to backlog

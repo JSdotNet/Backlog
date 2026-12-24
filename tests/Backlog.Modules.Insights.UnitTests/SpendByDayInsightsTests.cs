@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Services;
 using Microsoft.Extensions.Time.Testing;
 
@@ -223,12 +223,6 @@ public sealed class SpendByDayInsightsTests
 
     private sealed class FixedBudgets : Dictionary<SpendProvider, decimal>, ISpendBudgetSettings
     {
-        public event Action? Changed
-        {
-            add { }
-            remove { }
-        }
-
         public string SettingsPath => "in memory";
 
         public decimal? BudgetFor(SpendProvider provider) => TryGetValue(provider, out var amount) ? amount : null;

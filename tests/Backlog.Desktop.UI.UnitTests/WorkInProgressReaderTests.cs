@@ -1,9 +1,9 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Integrations;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +20,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// GitHub for work that has already landed.
 /// <para>
 /// Through Repositories' contract composed over the test's GitHub client
-/// (<see cref="RepositoriesChain"/>, local ADR 0042): what is kept, and for how
+/// (<see cref="RepositoriesChain"/>, local ADR 0102): what is kept, and for how
 /// long, is the contract's one cache, so these count the pinned reads GitHub was sent.
 /// </para>
 /// </summary>
@@ -95,7 +95,7 @@ public sealed class WorkInProgressReaderTests
         Assert.Empty(reader.LinkedPullRequests);
     }
 
-    /// <summary>A link into an archived repository is not read (local ADR 0029), and is
+    /// <summary>A link into an archived repository is not read (local ADR 0102), and is
     /// not taken for a number GitHub could not find either: once the repository is
     /// unarchived, the link is read again.</summary>
     [Fact]
@@ -251,7 +251,7 @@ public sealed class WorkInProgressReaderTests
     }
 
     /// <summary>The reader the shell builds over what the host composed asks Tasks which
-    /// pull requests the tasks link (local ADR 0042, V8), at the start of every read —
+    /// pull requests the tasks link (local ADR 0102, V8), at the start of every read —
     /// and with no lookup composed, reads none by number.</summary>
     [Fact]
     public async Task The_reader_the_shell_builds_reads_the_pull_requests_tasks_link_through_the_tasks_lookup()

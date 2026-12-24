@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 

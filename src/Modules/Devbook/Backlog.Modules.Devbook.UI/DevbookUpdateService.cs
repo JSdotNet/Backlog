@@ -1,5 +1,6 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
@@ -15,13 +16,13 @@ public sealed class DevbookUpdateService(
     ILocalGitRepositoryService git,
     IDevbookFolderSource folders,
     IDevbookSnapshotCache? snapshots = null,
-    DevbookBranchOverview? overview = null)
+    DevbookBranchOverview? overview = null,
+    IDevbookDatabaseRefresher? databases = null)
 {
     /// <summary>
     /// Whether this scope reads its local clone, which is the one source the
-    /// pane offers a version control for. A branch snapshot is kept current by
-    /// its own cadence (<c>DevbookSnapshotAutoFetch</c>), so a control there would
-    /// only hurry along what happens anyway.
+    /// pane offers a version control for. A branch snapshot has no local work to
+    /// weigh a pull against: <see cref="RefreshAsync(string?, CancellationToken)"/> is enough there.
     /// </summary>
     public bool CanUpdateClone(string? repositoryAlias) =>
         Repository(repositoryAlias) is { DevbookSource: DevbookSourceKind.LocalFolder };
@@ -41,7 +42,7 @@ public sealed class DevbookUpdateService(
 
     /// <summary>
     /// Whether this scope has a latest version at all: not for no scope, which has no
-    /// remote, nor for an archived repository (local ADR 0029 §4); a branch snapshot has
+    /// remote, nor for an archived repository (local ADR 0102 §2); a branch snapshot has
     /// one. The pane leaves the control out where there is none.
     /// </summary>
     public bool CanCheck(string? repositoryAlias) => Updatable(repositoryAlias) is not null;
@@ -134,6 +135,86 @@ public sealed class DevbookUpdateService(
             : DevbookUpdateState.From(result.State) with { Message = result.Message };
     }
 
+    /// <summary>Whether this scope has a source to read again: its branch snapshot, or
+    /// a clone directory.</summary>
+    public bool CanRefresh(string? repositoryAlias) =>
+        Repository(repositoryAlias) is { } repository
+        && (repository.DevbookSource is DevbookSourceKind.Branch || !string.IsNullOrWhiteSpace(repository.CloneDirectory));
+
+    /// <summary>Whether a refresh of this scope asks GitHub, rather than reading the files
+    /// on disk alone.</summary>
+    public bool RefreshFetches(string? repositoryAlias) =>
+        Repository(repositoryAlias) is { DevbookSource: DevbookSourceKind.Branch, Archived: false };
+
+    /// <summary>
+    /// Reads the devbook again from its source and announces it on the folder source.
+    /// Runs on the pool; a failure comes back in the result. An archived repository is not
+    /// fetched (local ADR 0102 §2).
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-refresh-reads-the-source-again</remarks>
+    public Task<DevbookRefreshResult> RefreshAsync(string? repositoryAlias, CancellationToken cancellationToken = default) =>
+        // On the pool: the snapshot cache reads its files before its first await.
+        CanRefresh(repositoryAlias) && Repository(repositoryAlias) is { } repository
+            ? Task.Run(() => RefreshAsync(repository, cancellationToken), cancellationToken)
+            : Task.FromResult(new DevbookRefreshResult(true, null));
+
+    private async Task<DevbookRefreshResult> RefreshAsync(GitHubRepositoryRef repository, CancellationToken cancellationToken)
+    {
+        var branch = repository.DevbookSource is DevbookSourceKind.Branch;
+        var message = "Read again from disk.";
+
+        if (branch && !repository.Archived)
+        {
+            var fetched = await snapshots!.FetchAsync(repository, repository.DevbookBranch, cancellationToken).ConfigureAwait(false);
+            if (fetched.IsFailure) return new DevbookRefreshResult(false, fetched.Message);
+
+            // The database is built from the files on disk, and a new commit's changed
+            // files are not there until asked for: built before this, it would list
+            // neither the renamed chapters nor the new ones.
+            var filled = await snapshots.EnsureAsync(repository, repository.DevbookBranch, DevbookFiles(repository), cancellationToken).ConfigureAwait(false);
+            if (filled.Message is not null)
+            {
+                // The new commit's listing is already in, and the files it changed are gone.
+                if (fetched.Updated) folders.NotifyContentChanged();
+                return new DevbookRefreshResult(false, filled.Message);
+            }
+
+            message = fetched.Message ?? message;
+        }
+
+        var succeeded = true;
+        if (databases is not null)
+        {
+            var root = branch ? snapshots!.SnapshotPath(repository, repository.DevbookBranch) : repository.CloneDirectory!;
+            try
+            {
+                await databases.RefreshAsync(root, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not (OperationCanceledException or OutOfMemoryException))
+            {
+                // The files are there whatever the index says, so the panels still re-read.
+                succeeded = false;
+                message = $"Its index could not be rebuilt: {exception.Message}";
+            }
+        }
+
+        folders.NotifyContentChanged();
+        return new DevbookRefreshResult(succeeded, message);
+    }
+
+    /// <summary>Every enabled devbook folder of the repository, wherever it may sit, as a
+    /// snapshot selection. The instructions section has no folder of its own and a review
+    /// folder is not in the database, so their panels fetch what they show.</summary>
+    private static string[] DevbookFiles(GitHubRepositoryRef repository) =>
+    [
+        .. repository.DevbookFolders
+            .Where(folder => folder.Enabled && folder.DefaultRelativePath.Length > 0)
+            .SelectMany(folder => folder.CandidatePaths)
+            .Where(path => !Path.IsPathRooted(path))
+            .Select(DevbookSnapshotSelection.Subtree),
+        DevbookSnapshotSelection.Exclude(DevbookSnapshotSelection.RenderedArtifactsFolder)
+    ];
+
     /// <summary>
     /// A snapshot result as the pane's four states.
     /// <para>
@@ -151,6 +232,12 @@ public sealed class DevbookUpdateService(
         _ => new DevbookUpdateState(DevbookUpdateAvailability.UpToDate, 0, result.Message)
     };
 }
+
+/// <summary>What a refresh came to.</summary>
+/// <param name="Succeeded">False when the source could not be fetched or its index not
+/// rebuilt.</param>
+/// <param name="Message">The sentence to show, or null when there is nothing to say.</param>
+public sealed record DevbookRefreshResult(bool Succeeded, string? Message);
 
 /// <summary>
 /// What the pane can do about the version it is reading.

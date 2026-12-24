@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <!--
-    The web as a technology (local ADR 0074 §1): fetching a document over HTTP and
+    The web as a technology (local ADR 0085 §9): fetching a document over HTTP and
     reading what it says, each reader returning its own model and knowing no
     bounded context:
       Feeds/      FeedFetcher, the one capped, timed HTTP path through the named
@@ -20,8 +20,8 @@
       YouTube/    YouTubeChannelPages, a channel page and its spellings read for
                   the channel's Atom feed
     The named client itself — its timeout, resilience pipeline and handler — is
-    registered by whoever fetches through it (inherited ADR 0015); today that is
-    Backlog.Modules.Capture.Adapters. This project references no module.
+    registered by whoever fetches through it (inherited ADR 0013); today that is
+    Backlog.Modules.Capture's Extensions/. This project references no module.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.Web</RootNamespace>

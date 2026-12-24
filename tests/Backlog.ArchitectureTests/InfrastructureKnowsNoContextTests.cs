@@ -5,15 +5,16 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Infrastructure knows technology, never a bounded context (local ADR 0074 §1,
-/// §2, §4, enforced as §5 names). A project under <c>src/Infrastructure</c>
+/// Infrastructure knows technology, never a bounded context (local ADR 0085 §9,
+/// §5, §8, enforced as §13 names). A project under <c>src/Infrastructure</c>
 /// references no module project and is named, foldered and namespaced for a
 /// technology; the code that binds a context's port to a technology lives in
-/// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project; a
-/// module sees neither its adapters nor a technology; and Sync's client adapters,
-/// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0078
-/// §4) — an owner's decision reaches the exchange as a participant port in
-/// <c>Sync.Abstractions/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
+/// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project, or in
+/// adapter folders of the module once it folded (<see cref="Repository.FoldedModules"/>); a
+/// module not yet folded sees neither its adapters nor a technology; and Sync's client adapters,
+/// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0085
+/// §11) — an owner's decision reaches the exchange as a participant port in
+/// <c>Sync.Contracts/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
 ///
 /// <para>Each rule reads both the project files and the compiled assemblies, the
 /// way <see cref="ModuleAssemblyReferenceTests"/> does: a module reached through
@@ -23,7 +24,12 @@ namespace Backlog.ArchitectureTests;
 ///
 /// <para>The exception lists were a ratchet, seeded with every offender on the
 /// day the rules landed and emptied by the <c>+infra-by-technology</c> moves.
-/// The ratchet is closed: every list is empty, and a new offender fails.</para>
+/// The ratchet is closed: every infrastructure list is empty, and a new offender fails.</para>
+///
+/// <para>Plan entry <c>r20-kernel-names-no-context</c> holds <c>src/Core</c> to the naming rule too: the kernel and the component
+/// library name no context in a folder or namespace, and no kernel type begins with a context's
+/// name. What still does is listed with the reason it stays (<see cref="CoreContextNameExceptions"/>,
+/// <see cref="KernelContextTypeExceptions"/>); a new one fails.</para>
 /// </summary>
 public class InfrastructureKnowsNoContextTests
 {
@@ -72,9 +78,9 @@ public class InfrastructureKnowsNoContextTests
     [
     ];
 
-    /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind:
-    /// none, since Devbook published its database read surface
-    /// (<c>Backlog.Modules.Devbook.Contracts.Database</c>).</summary>
+    /// <summary>The <c>.Adapters</c> references local ADR 0085 §5 forbids that a move left behind:
+    /// none, since Devbook publishes its database read surface in
+    /// <c>Backlog.Modules.Devbook.Contracts</c>.</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions =
     [
     ];
@@ -84,7 +90,7 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Project, string Reference, string Reason)[] ModuleTechnologyExceptions = [];
 
     /// <summary>The modules other than Sync that Sync's client adapters reference: none, since the
-    /// owners answer Sync's participant ports in their own adapters (local ADR 0078 §4).</summary>
+    /// owners answer Sync's participant ports in their own adapters (local ADR 0085 §11).</summary>
     internal static readonly (string Project, string Reference, string Reason)[] SyncClientModuleExceptions = [];
 
     private const string SyncClientAdapters = "Backlog.Modules.Sync.Adapters";
@@ -108,7 +114,7 @@ public class InfrastructureKnowsNoContextTests
             found,
             ModuleReferenceExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(ModuleReferenceExceptions),
-            "An infrastructure project knows technology only (local ADR 0074 §1). Answer the port in the "
+            "An infrastructure project knows technology only (local ADR 0085 §9). Answer the port in the "
             + "context's Backlog.Modules.<Context>.Adapters project instead");
     }
 
@@ -132,7 +138,7 @@ public class InfrastructureKnowsNoContextTests
             ContextNameExceptions.Select(row => row.Name),
             nameof(ContextNameExceptions),
             "An infrastructure project, folder or namespace is named for a technology, never for a context "
-            + "under src/Modules (local ADR 0074 §1)");
+            + "under src/Modules (local ADR 0085 §9)");
     }
 
     [Fact]
@@ -151,9 +157,9 @@ public class InfrastructureKnowsNoContextTests
             found,
             AdapterReferenceExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(AdapterReferenceExceptions),
-            "A context's .Adapters project references its own module and .Abstractions, other modules' "
-            + ".Abstractions and .Contracts.*, and technology projects — never another module's "
-            + "implementation or .Adapters, and never a .UI (local ADR 0074 §4)");
+            "A context's .Adapters project references its own module and contract project (.Abstractions or .Contracts), other modules' "
+            + "contract projects and .Contracts.*, and technology projects — never another module's "
+            + "implementation or .Adapters, and never a .UI (local ADR 0085 §5)");
     }
 
     [Fact]
@@ -166,7 +172,9 @@ public class InfrastructureKnowsNoContextTests
         var missing = new List<string>();
         var found = modules
             .SelectMany(project => References(project, missing)
-                .Where(IsAdaptersOrTechnology)
+                .Where(reference => Repository.IsFoldedModule(project)
+                    ? AdapterReferenceViolation(Name(project), reference) is not null
+                    : IsAdaptersOrTechnology(reference))
                 .Select(reference => Edge(Name(project), reference)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -176,7 +184,38 @@ public class InfrastructureKnowsNoContextTests
             ModuleTechnologyExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(ModuleTechnologyExceptions),
             "A module declares ports; its .Adapters project answers them over a technology, and the module "
-            + "sees neither (local ADR 0074 §4)");
+            + "sees neither (local ADR 0085 §5). A module in Repository.FoldedModules holds its adapters in its own "
+            + "folders and may reference technology, but what an .Adapters project may not reference it may not either: "
+            + "an .Adapters project, a .UI or Backlog.UI.Components, or another module's implementation (§5, §8)");
+    }
+
+    /// <summary>
+    /// A module in <see cref="Repository.FoldedModules"/> has folded its adapters in, so it has no
+    /// <c>.Adapters</c> project left for the project rules to read, and its folder rules stand in for
+    /// them (local ADR 0085 §8). Sync's adapters never fold (§11), and every listed adapter folder
+    /// exists, so a rename cannot leave the signal scan reading nothing.
+    /// </summary>
+    [Fact]
+    public void A_folded_module_has_no_adapters_project_and_its_adapter_folders_exist()
+    {
+        Assert.NotEmpty(Repository.FoldedModules);
+        Assert.DoesNotContain("Sync", Repository.FoldedModules.Keys);
+
+        foreach (var (module, folders) in Repository.FoldedModules)
+        {
+            var projects = Repository.ProjectsUnder("src", "Modules", module).ToList();
+
+            Assert.Contains(projects, project => Repository.IsFoldedModule(project));
+            Assert.DoesNotContain(projects, IsAdapters);
+
+            var implementation = new DirectoryInfo(Path.Combine(Repository.Root.FullName, "src", "Modules", module, ModulesPrefix + module));
+            var present = implementation.EnumerateDirectories("*", SearchOption.AllDirectories)
+                .Where(folder => !Path.GetRelativePath(implementation.FullName, folder.FullName).Split(Path.DirectorySeparatorChar)[0].Equals("bin", StringComparison.Ordinal)
+                              && !Path.GetRelativePath(implementation.FullName, folder.FullName).Split(Path.DirectorySeparatorChar)[0].Equals("obj", StringComparison.Ordinal))
+                .Where(folder => folder.EnumerateFiles("*.cs", SearchOption.AllDirectories).Any())
+                .Select(folder => folder.Name).ToHashSet(StringComparer.Ordinal);
+            Assert.All(folders, folder => Assert.Contains(folder, present));
+        }
     }
 
     [Fact]
@@ -196,7 +235,188 @@ public class InfrastructureKnowsNoContextTests
             SyncClientModuleExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(SyncClientModuleExceptions),
             "Sync's client adapters are owner-blind: an owner's decision is a participant port in "
-            + "Sync.Abstractions/Services answered in the owner's .Adapters/Sync (local ADR 0078 §4)");
+            + "Sync.Contracts/Services answered in the owner's .Adapters/Sync (local ADR 0085 §11)");
+    }
+
+    /// <summary>
+    /// The context names still carried in <c>src/Core</c>, which plan entry
+    /// <c>r20-kernel-names-no-context</c> brings under this rule. A row is keyed the way
+    /// <see cref="ContextNameExceptions"/> is. Unlike the infrastructure lists, a row is kept with
+    /// the reason it stays rather than emptied by a planned move: each names a reader that may not
+    /// reach the owner's <c>.Contracts</c> or <c>.UI</c> (local ADR 0085 §5).
+    /// </summary>
+    internal static readonly (string Name, string Reason)[] CoreContextNameExceptions =
+    [
+        ("Backlog.SharedKernel/Devbook", KernelDevbookReason),
+        ("Backlog.UI.Components/Brain",
+            "BrainNoteChip is rendered by the Desktop shell's, Devbook's and Work's screens; one context's .UI may not be "
+            + "what three others reference (local ADR 0085 §5)"),
+        ("Backlog.UI.Components/Devbook",
+            "Devbook's, the Brain's and Work's screens render these chapter components; one context's .UI may not be what "
+            + "the others reference (local ADR 0085 §5)"),
+    ];
+
+    /// <summary>
+    /// The kernel types outside an excepted folder whose name begins with a context's, kept with their
+    /// reason. A new one fails: it belongs in its owner's <c>.Contracts</c>, or under a name no context
+    /// owns, as <c>MondayWeek</c> is. A type in a folder <see cref="CoreContextNameExceptions"/>
+    /// lists is that row's.
+    /// </summary>
+    internal static readonly (string Type, string Reason)[] KernelContextTypeExceptions =
+    [
+        ("BrainNoteAddress",
+            "Work.Contracts parses and formats #brain: addresses (FinishedProjectNote, IDevbookReferenceResolver, RepositoryScope); "
+            + "a .Contracts project references only the kernel (local ADR 0085 §5)"),
+        ("BrainScope",
+            "Insights.Contracts (RepositoryFocus) and Backlog.UI.Components (RepositorySelector, BrainNoteChip) read the Brain's "
+            + "reserved scope member; neither may reference Backlog.Modules.Brain.Contracts (local ADR 0085 §5)"),
+        ("EventsDecorator",
+            "the handler pipeline's domain-events step (local ADR 0085 §12), named for domain events, not for the Events context"),
+    ];
+
+    private const string KernelDevbookReason =
+        "Backlog.UI.Components renders the chapter model (Markdown, Metadata, Layout and Devbook folders), and "
+        + "Backlog.Infrastructure.GitHub reads the folder settings, paths, source kinds and review folder; neither may "
+        + "reference Backlog.Modules.Devbook.Contracts (local ADR 0085 §5, Nothing_in_core_depends_on_the_solution)";
+
+    private const string KernelName = "Backlog.SharedKernel";
+
+    [Fact]
+    public void No_core_project_folder_or_namespace_names_a_context()
+    {
+        var contexts = Contexts();
+        var core = Repository.ProjectsUnder("src", "Core").ToList();
+
+        Assert.NotEmpty(contexts);
+        Assert.Contains(core, project => Name(project) == KernelName);
+
+        var missing = new List<string>();
+        var found = core
+            .SelectMany(project => ContextNamesIn(project, contexts, missing))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        AssertBuilt(missing);
+        AssertRatchet(
+            found,
+            CoreContextNameExceptions.Select(row => row.Name),
+            nameof(CoreContextNameExceptions),
+            "The kernel and the component library name no context (local ADR 0085 §5): move a kernel type to its "
+            + "owner's .Contracts and a component to its context's .UI, or name it for what it is");
+    }
+
+    [Fact]
+    public void No_kernel_type_is_named_for_a_context()
+    {
+        var contexts = Contexts();
+        var kernel = Repository.ProjectsUnder("src", "Core").Single(project => Name(project) == KernelName);
+
+        var missing = new List<string>();
+        var types = CompiledTypes(kernel, missing).ToList();
+        AssertBuilt(missing);
+        Assert.NotEmpty(types);
+
+        var excusedFolders = CoreContextNameExceptions
+            .Where(row => row.Name.StartsWith(KernelName + "/", StringComparison.Ordinal))
+            .Select(row => KernelName + "." + row.Name[(KernelName.Length + 1)..].Replace('/', '.'))
+            .ToList();
+
+        var found = types
+            .Where(type => !excusedFolders.Any(ns => type.Namespace == ns || type.Namespace.StartsWith(ns + ".", StringComparison.Ordinal)))
+            .Select(type => type.Name)
+            .Where(name => StartsWithAContext(name, contexts))
+            .ToHashSet(StringComparer.Ordinal);
+
+        AssertRatchet(
+            found,
+            KernelContextTypeExceptions.Select(row => row.Type),
+            nameof(KernelContextTypeExceptions),
+            "A kernel type is named for no context (local ADR 0085 §5): move it to its owner's .Contracts, or name it "
+            + "for what it is");
+    }
+
+    [Fact]
+    public void Every_core_exception_gives_its_reason()
+    {
+        var unexplained = CoreContextNameExceptions.Select(row => (Key: row.Name, row.Reason))
+            .Concat(KernelContextTypeExceptions.Select(row => (Key: row.Type, row.Reason)))
+            .Where(row => string.IsNullOrWhiteSpace(row.Reason))
+            .Select(row => row.Key)
+            .ToList();
+
+        Assert.True(unexplained.Count == 0, "These src/Core exceptions give no reason:\n" + string.Join('\n', unexplained));
+    }
+
+    [Theory]
+    [InlineData("BrainNoteAddress", true)]
+    [InlineData("CalendarWeek", true)]
+    [InlineData("IDevbookFolderSource", true)]
+    [InlineData("DevPcTool", true)]
+    [InlineData("MondayWeek", false)]
+    [InlineData("Synchronizer", false)]
+    [InlineData("Inboxes", false)]
+    [InlineData("IShellNavigation", false)]
+    public void A_type_names_a_context_by_its_first_word(string type, bool matches)
+    {
+        string[] contexts = ["Brain", "Calendar", "Devbook", "DevPc", "Sync", "Inbox"];
+
+        Assert.Equal(matches, StartsWithAContext(type, contexts.ToHashSet(StringComparer.Ordinal)));
+    }
+
+    /// <summary>The kernel's own compiled types, nested ones too, as the rule reads them: their
+    /// generic arity dropped, and what the compiler generated left out. Fed the kernel itself, it
+    /// finds delegates and implicitly internal types a scan of the source would miss.</summary>
+    [Fact]
+    public void The_kernel_type_scan_reads_the_compiled_assembly()
+    {
+        var kernel = Repository.ProjectsUnder("src", "Core").Single(project => Name(project) == KernelName);
+
+        var missing = new List<string>();
+        var names = CompiledTypes(kernel, missing).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
+        AssertBuilt(missing);
+
+        Assert.Contains("C4IncludeResolver", names);   // a delegate
+        Assert.Contains("DevbookSyncPlace", names);    // a readonly record struct
+        Assert.Contains("MondayWeek", names);
+        Assert.DoesNotContain(names, name => name.Contains('<') || name.Contains('`'));
+    }
+
+    /// <summary>Whether a type's name, an interface's <c>I</c> left off, begins with a context's
+    /// name as a whole PascalCase word: <c>DevbookFolder</c> names Devbook's, <c>Inboxes</c> and
+    /// <c>Synchronizer</c> name none. A singular (<c>Session</c>, <c>Repository</c>) is not read as
+    /// its plural context.</summary>
+    internal static bool StartsWithAContext(string type, IReadOnlySet<string> contexts)
+    {
+        var name = type.Length > 1 && type[0] == 'I' && char.IsUpper(type[1]) ? type[1..] : type;
+
+        return contexts.Any(context =>
+            name.StartsWith(context, StringComparison.Ordinal)
+            && (name.Length == context.Length || char.IsUpper(name[context.Length])));
+    }
+
+    /// <summary>The <c>Backlog.*</c> types a project's built assembly defines, with the namespace
+    /// of the outermost type for a nested one.</summary>
+    private static IEnumerable<(string Namespace, string Name)> CompiledTypes(FileInfo project, List<string> missing)
+    {
+        var path = AssemblyOf(project, missing);
+        if (path is null) return [];
+
+        using var stream = File.OpenRead(path);
+        using var image = new PEReader(stream);
+        var metadata = image.GetMetadataReader();
+
+        string NamespaceOf(TypeDefinition definition)
+        {
+            while (definition.GetDeclaringType() is { IsNil: false } outer) definition = metadata.GetTypeDefinition(outer);
+            return metadata.GetString(definition.Namespace);
+        }
+
+        return [.. metadata.TypeDefinitions
+            .Select(handle => metadata.GetTypeDefinition(handle))
+            .Select(definition => (Namespace: NamespaceOf(definition), Name: metadata.GetString(definition.Name)))
+            .Where(type => type.Namespace.StartsWith("Backlog.", StringComparison.Ordinal))
+            .Where(type => !type.Name.Contains('<'))
+            .Select(type => (type.Namespace, Name: type.Name.Split('`')[0]))
+            .Distinct()];
     }
 
     /// <summary>A ratchet row that does not say which move removes it is a
@@ -236,31 +456,31 @@ public class InfrastructureKnowsNoContextTests
     }
 
     [Theory]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Work", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Work.Abstractions", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Inbox.Abstractions", true)]
-    [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Infrastructure.Sqlite", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.SharedKernel", true)]
-    [InlineData("Backlog.Modules.Sync.Api.Adapters", "Backlog.Modules.Sync", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Inbox", false)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Inbox.Adapters", false)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Work.UI", false)]
-    [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.UI", false)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.UI.Components", false)]
-    public void An_adapters_reference_is_judged_by_section_4(string adapters, string reference, bool allowed)
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Factory", true)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Sessions.Contracts", true)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Work.Contracts", true)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Infrastructure.Sqlite", true)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.SharedKernel", true)]
+    [InlineData("Backlog.Modules.Sync.Adapters", "Backlog.Modules.Sync", true)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Work", false)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.DevPc.Adapters", false)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Factory.UI", false)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Devbook.UI", false)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.UI.Components", false)]
+    public void An_adapters_reference_is_judged_by_the_reference_table(string adapters, string reference, bool allowed)
     {
         Assert.Equal(allowed, AdapterReferenceViolation(adapters, reference) is null);
     }
 
     [Theory]
-    [InlineData("Backlog.Modules.Sync.Abstractions", true)]
+    [InlineData("Backlog.Modules.Sync.Contracts", true)]
     [InlineData("Backlog.Modules.Sync", true)]
     [InlineData("Backlog.SharedKernel", true)]
     [InlineData("Backlog.Infrastructure.FileSystem", true)]
-    [InlineData("Backlog.Modules.Work.Abstractions", false)]
-    [InlineData("Backlog.Modules.Notifications.Abstractions", false)]
-    [InlineData("Backlog.Modules.Devbook.Contracts.Database", false)]
+    [InlineData("Backlog.Modules.Work.Contracts", false)]
+    [InlineData("Backlog.Modules.Notifications.Contracts", false)]
+    [InlineData("Backlog.Modules.Devbook.Contracts", false)]
     [InlineData("Backlog.Modules.SyncPoint.Abstractions", false)]
     [InlineData("Backlog.Desktop.Composition", false)]
     [InlineData("Backlog.Desktop.UI", false)]
@@ -274,8 +494,8 @@ public class InfrastructureKnowsNoContextTests
 
     [Theory]
     [InlineData("Backlog.Infrastructure.Sqlite", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", true)]
-    [InlineData("Backlog.Modules.Inbox.Abstractions", false)]
+    [InlineData("Backlog.Modules.Factory.Adapters", true)]
+    [InlineData("Backlog.Modules.Inbox.Contracts", false)]
     [InlineData("Backlog.SharedKernel", false)]
     public void A_modules_reference_to_an_adapter_or_technology_is_found(string reference, bool found)
     {
@@ -319,7 +539,7 @@ public class InfrastructureKnowsNoContextTests
     internal static bool NamesAContext(string name, IReadOnlySet<string> contexts) =>
         name.Split(['.', '/', '\\'], StringSplitOptions.RemoveEmptyEntries).Any(contexts.Contains);
 
-    /// <summary>Every context name one infrastructure project carries, as the
+    /// <summary>Every context name one infrastructure or core project carries, as the
     /// keys <see cref="ContextNameExceptions"/> uses.</summary>
     private static IEnumerable<string> ContextNamesIn(FileInfo project, IReadOnlySet<string> contexts, List<string> missing)
     {
@@ -445,7 +665,7 @@ public class InfrastructureKnowsNoContextTests
         return null;
     }
 
-    /// <summary>Why <paramref name="reference"/> breaks §4 for the
+    /// <summary>Why <paramref name="reference"/> breaks local ADR 0085 §5 for the
     /// <paramref name="adapters"/> project, or <see langword="null"/> when it may
     /// take it. Core, technology and hosting projects are not a context's and
     /// are allowed.</summary>
@@ -462,7 +682,7 @@ public class InfrastructureKnowsNoContextTests
         var own = ContextOf(adapters);
         var context = ContextOf(reference);
         var module = ModulesPrefix + context;
-        var published = reference.Equals(module + ".Abstractions", StringComparison.Ordinal)
+        var published = Repository.ContractSuffixes.Any(suffix => reference.Equals(module + suffix, StringComparison.Ordinal))
                      || reference.StartsWith(module + ".Contracts.", StringComparison.Ordinal);
 
         if (published) return null;
@@ -472,11 +692,11 @@ public class InfrastructureKnowsNoContextTests
     }
 
     /// <summary>Why Sync's client adapters may not take <paramref name="reference"/>, or
-    /// <see langword="null"/> when they may. An allow-list (local ADR 0078 §4): the shared kernel,
+    /// <see langword="null"/> when they may. An allow-list (local ADR 0085 §11): the shared kernel,
     /// technology projects and Sync's own projects pass; every other <c>Backlog.*</c> project — any
     /// other context's, published surfaces included, an app or a UI project — is refused. What is
-    /// not <c>Backlog.*</c> (the runtime, packages) is not this rule's. The other §4 rules (local
-    /// ADR 0074) still judge the Sync ones.</summary>
+    /// not <c>Backlog.*</c> (the runtime, packages) is not this rule's. The other rules on adapters (local
+    /// ADR 0085 §5) still judge the Sync ones.</summary>
     internal static string? SyncClientReferenceViolation(string reference)
     {
         if (!reference.StartsWith("Backlog.", StringComparison.Ordinal)) return null;
@@ -503,12 +723,11 @@ public class InfrastructureKnowsNoContextTests
     private static bool IsAdapters(FileInfo project) =>
         project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A module and its published contract — not its screens, its host,
-    /// or its adapters.</summary>
+    /// <summary>A module and its published contract — not its screens or its
+    /// adapters.</summary>
     private static bool IsModule(FileInfo project) =>
         !Repository.IsUserInterface(project)
-        && !IsAdapters(project)
-        && !project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase);
+        && !IsAdapters(project);
 
     private static string Name(FileInfo project) => Path.GetFileNameWithoutExtension(project.Name);
 

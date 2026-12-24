@@ -1,11 +1,14 @@
+using Backlog.SharedKernel.Storage;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
@@ -548,7 +551,7 @@ public sealed class BackupWorkerTests : IDisposable
         Assert.Equal(6, new FileBackupStateStore(_state.StorePath).Current.DailyCopies);
     }
 
-    /// <summary>The backup copy leaves the change journal out (local ADR 0071 §6): the
+    /// <summary>The backup copy leaves the change journal out (local ADR 0086 §11): the
     /// committed file holds the tasks and no revision or change set, and is smaller
     /// than the live database, which keeps every revision it had.</summary>
     [Fact]

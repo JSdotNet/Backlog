@@ -4,8 +4,8 @@ using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.Mcp;
-using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.SharedKernel;
@@ -18,7 +18,7 @@ using Microsoft.Playwright;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// The pop-out pages the desktop app's MCP listener serves (local ADR 0043 §7):
+/// The pop-out pages the desktop app's MCP listener serves (local ADR 0098 §10):
 /// <c>/window/{surfaceId}</c> rendered from the MAUI head's own container, through
 /// the real <see cref="McpServerWorker"/>, compiled here from the head's source.
 /// <para>
@@ -200,7 +200,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
     /// <summary>The routes assembly also holds the main window and the Settings screen;
     /// the listener serves popped-out surfaces and nothing else. Neither path is a
     /// page's, so it is held to the bearer token first, and with one it still meets the
-    /// fallback-deny policy no caller passes (local ADR 0058 §4).</summary>
+    /// fallback-deny policy no caller passes (local ADR 0093 §11).</summary>
     [Theory]
     [InlineData("/")]
     [InlineData("/settings")]
@@ -269,7 +269,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
     }
 
     /// <summary>
-    /// <c>open_window</c> with <c>target: "web"</c> on the real listener (local ADR 0043
+    /// <c>open_window</c> with <c>target: "web"</c> on the real listener (local ADR 0098
     /// §7): called over <c>/mcp</c> with the bearer token, it answers a
     /// <c>localhost</c> link carrying a token this listener redeems, and that link's
     /// first load sets the cookie and the page renders.
@@ -382,7 +382,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
     }
 
     /// <summary>
-    /// The cookie a link buys expires after 8 idle hours (local ADR 0058 §4): a page
+    /// The cookie a link buys expires after 8 idle hours (local ADR 0093 §11): a page
     /// asked for with it after that is 401 and shows the page that asks for the window
     /// to be opened again, and the page's files are refused as plainly as with no
     /// cookie. Within the 8 hours the same cookie still admits it.
@@ -564,7 +564,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
         services.AddSingleton(new ShellSurface("probe", "Probe", ShellSurfaceGroup.Takeover, 900, typeof(ProbeSurface), QueryKeys: ["keep"]));
         services.AddSingleton(new ShellSurface("probe-target", "Probe target", ShellSurfaceGroup.Takeover, 901, typeof(ProbeTargetSurface)));
         services.AddSingleton<ProbeSingleton>();
-        // The grants the listener validates bearer tokens against (local ADR 0058 §3): the
+        // The grants the listener validates bearer tokens against (local ADR 0093 §10): the
         // shared token they replaced is retired, so a test's token is one minted here.
         var grants = new FileMcpGrantStore(Path.Combine(_temp.Path, "grants-" + Guid.NewGuid().ToString("N"), FileMcpGrantStore.FileName));
         services.AddSingleton<Backlog.SharedKernel.Mcp.IMcpGrantStore>(grants);

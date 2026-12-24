@@ -15,7 +15,7 @@ namespace Backlog.Desktop.Mcp;
 /// </summary>
 /// <remarks>
 /// Asked through <c>UserConsentVerifierInterop</c> for the main window's handle, on the UI
-/// thread: an unpackaged process has no core window for the prompt. Decision: local ADR 0058 §6.
+/// thread: an unpackaged process has no core window for the prompt. Decision: local ADR 0093 §17.
 /// </remarks>
 public sealed class WindowsHelloUserConsent(ShellWindows windows) : IUserConsent
 {

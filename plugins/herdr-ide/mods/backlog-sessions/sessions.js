@@ -8,6 +8,7 @@
 
 import { randomUUID } from "crypto";
 import { folderName } from "./attachments.js";
+import { modelName } from "./models.js";
 import { shownOf } from "./repositories.js";
 
 // The labels the menu column reads: a long-running agent (backlog-agents, and a repository's
@@ -161,6 +162,15 @@ export function projectChoices({ repositories, picked = [], recent = [], limit =
     }
   }
   return [...out, ...folders.slice(0, Math.max(0, limit))];
+}
+
+// The folder the view is asked to open on, { folder }, by a project header's + in the menu
+// (backlog-projects); null once taken.
+export const NEW_SESSION_FOLDER = "backlog.newSessionFolder";
+
+// The folder an ask names, else null.
+export function askedFolder(ask) {
+  return typeof ask?.folder === "string" && slashed(ask.folder) ? slashed(ask.folder) : null;
 }
 
 // The folder the view starts on: the last one used while it is still offered, else the first
@@ -366,6 +376,13 @@ const BRANCH_MAX = 40;
 const firstLine = (message) => String(message ?? "").split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
 const words = (text, n) => text.split(/\s+/).filter(Boolean).slice(0, n).join(" ");
 
+// The line over the New session box, for an hour of the day (0-23).
+export function greeting(hour) {
+  if (hour < 5 || hour >= 22) return "Working late?";
+  if (hour < 12) return "Good morning";
+  return hour < 18 ? "Good afternoon" : "Good evening";
+}
+
 // The tab name a first message gives: its first words; a Shaping prefix it starts with is kept
 // as `<PREFIX>: …`, so the session lists in Shaping. Null for an empty message.
 export function sessionNameFrom(message) {
@@ -406,9 +423,10 @@ export const modeLabel = (mode) => MODE_LABELS[mode] ?? String(mode);
 export const modeDescription = (mode) => MODE_DESCRIPTIONS[mode] ?? "";
 export const effortLabel = (effort) => (effort === "xhigh" ? "Extra high" : capital(String(effort)));
 
-// The model chip: the model, then the effort when one is set.
-export function modelLabel(model, effort) {
-  const m = !model || model === DEFAULT ? "Default model" : capital(model);
+// The model chip: the model with its version (models.js; `names` is Claude's own list, when read),
+// then the effort when one is set.
+export function modelLabel(model, effort, names) {
+  const m = !model || model === DEFAULT ? "Default model" : modelName(model, names);
   return !effort || effort === DEFAULT ? m : `${m} · ${effortLabel(effort)}`;
 }
 

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 

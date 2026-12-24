@@ -60,30 +60,32 @@ calls an `execute-plan` run makes.
   session; changes no file.
   - It turns each session request the app queues into a new session whose whole prompt is the app's
     fixed `run-plan-item` or `execute-plan` brief, so that session meets the gate like a pasted entry
-    (local ADR 0038).
+    (local ADR 0094 §1).
   - It hands each answer the app accepted for a waiting session back to that session as a message
-    (local ADR 0041), which runs nothing new.
+    (local ADR 0094 §9), which runs nothing new.
   - With the queue empty it starts a fixer session, on a fixed brief from the repository, number and
     head commit alone, for each bot-opened pull request whose checks failed and that no session
-    watches (local ADR 0038 §6); the fixer meets the gate itself.
+    watches (local ADR 0094 §6); the fixer meets the gate itself.
 - **`orchestrator`** (`backlog-herdr`) — the same dispatcher for herdr, started by the person as
   `/loop /backlog-herdr:orchestrator` in a pinned herdr tab: each session it starts is a herdr tab in
   its own worktree whose whole prompt is the same fixed brief, a plan brief mapped to
   `/backlog-herdr:execute-plan` with its tag and landing kept.
 - **`project-manager`** (`backlog-herdr`) — started by the person once per repository, as
-  `/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2); changes no
+  `/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0094 §16); changes no
   repository file and queues nothing.
   - It answers its own sessions' waiting questions through Backlog, from the plan and arc42 chapters
     1, 2 and 10.
   - It approves a step's gate Backlog holds for it only inside work the person queued and when every
     check passes, judged in a fresh context, and passes every other gate to the person (local ADR
-    0080 §3). A pull request into `main` whose Personal Validation it approved then leaves draft,
+    0094 §17). A pull request into `main` whose Personal Validation it approved then leaves draft,
     and `.github/workflows/auto-merge.yml` may merge it without the person.
   - It steers a stuck session of its repository with a message that never answers a gate or changes
     its brief, and follows up a blocked run with a proposal to the person.
   - It reviews its repository's open pull requests read only, with a verdict note on the entry and a
     proposed merge order, moves merged entries to Done, and releases the worktree, tab and labelled
     Docker resources of its repository's finished sessions.
+  - It answers a herdr note left on its own session and marks it resolved under the herdr app home,
+    or leaves it open and reports the chapter or code change it needs; it never adds a note.
 - **`sequencer`** (`backlog-herdr`) — invoked by delivery's flow-runner, once per operation, where a
   repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog — a run's
   start only while the repository's project manager is checked in, else unavailable, and every later
@@ -103,15 +105,16 @@ calls an `execute-plan` run makes.
 ## The person's own records
 
 - **`tend-brain`** — model- or user-invoked, once or under `/loop`; changes only the Brain folder it
-  runs in (local ADR 0026), outside every repository, by the rules that folder carries, plus the
+  runs in (local ADR 0092), outside every repository, by the rules that folder carries, plus the
   Backlog `task` and `plan` entries it files for the follow-ups the person routes there or the app's
-  inbox holds, and the app inbox items it archives once their Brain copy exists.
+  inbox holds, and the app inbox items it archives once their Brain copy exists. For a YouTube item it
+  runs the `watch:watch` skill, when installed, on captions alone, in a temporary folder it deletes.
 - **`track-goals`** — model- or user-invoked, once or under `/loop`; changes no file. It attaches a
   task or plan whose dependencies, one or more, one goal holds, through the `backlog` server — and
   writes an impediment, a goal, a pull request link or a move between goals only on the person's yes
-  (local ADR 0035) — then reports where each goal stands and its next step.
+  (local ADR 0097) — then reports where each goal stands and its next step.
 - **`weekly-review`** — model- or user-invoked and changes nothing: it reads the Inbox, the Brain and
-  the backlog over the `backlog` server and ends on the GTD weekly review checklist (local ADR 0054
+  the backlog over the `backlog` server and ends on the GTD weekly review checklist (local ADR 0100
   §8) — each line an entry or note and the action to take.
 - **`weekly-cost-analysis`** — model-invoked and changes nothing: it reads the `backlog` server's
   `list_run_usage` and ends on a report of what the window's runs cost, across every repository.

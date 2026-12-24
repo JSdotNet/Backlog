@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
 /// An issue snapshot says when it was read, and that moment comes from the injected clock
-/// (app-defaults ADR 0005), so a test can tell a fresh snapshot from a stale one.
+/// (app-defaults ADR 0007), so a test can tell a fresh snapshot from a stale one.
 /// </summary>
 public sealed class GitHubClientGetIssueTests
 {

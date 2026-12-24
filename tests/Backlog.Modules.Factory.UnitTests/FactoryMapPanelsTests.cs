@@ -1,5 +1,6 @@
+using Backlog.Modules.Factory.Extensions;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.Shipping;
@@ -15,7 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The Factory map's panels of local ADR 0081 §2 and §3, over the real configuration and
+/// The Factory map's panels of local ADR 0094 §23 and §24, over the real configuration and
 /// autonomy use cases: the Autonomy button and panel — levels previewed on the map, what each
 /// hands over, the preconditions, the switches and limits, Raise with Windows Hello and Lower —
 /// the Show for target preview that marks skipped gates, the ship flow band at Dark, the map at
@@ -40,6 +41,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
 
     public FactoryMapPanelsTests()
     {
+        _context.Services.AddFactoryUseCases();
         var time = _time;
         _configurations = new FactoryConfigurations(_store, new FakeConfigurationFiles(), time, _proposals);
         _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time, _store, _configurations);
@@ -157,7 +159,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
     }
 
     /// <summary>A higher level another device holds is shown on one line and never applied
-    /// here (local ADR 0081 §1 and §3).</summary>
+    /// here (local ADR 0094 §22 and §24).</summary>
     [Fact]
     public void A_higher_level_on_another_device_is_shown_and_not_applied()
     {
@@ -308,7 +310,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Null(_store.Read(Repository)!.Draft);
     }
 
-    /// <summary>The policy is the repository's (local ADR 0081 as amended): a switch is proposed
+    /// <summary>The policy is the repository's (local ADR 0094 §22): a switch is proposed
     /// as a pull request to <c>.devbook/factory.json</c>, a limit after it is committed onto that
     /// pull request, the record is never written, and the panel shows what was proposed.</summary>
     [Fact]

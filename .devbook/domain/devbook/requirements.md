@@ -81,7 +81,7 @@ The system SHALL open a result in the devbook it came from, moving the pane to t
 
 ```meta
 type: requirements
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
 > What a [review folder](domain.md#review-folder) promises. An archived
@@ -125,7 +125,7 @@ The system SHALL save a review folder only as a forward-slash path inside the re
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_section_points_into_the_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_record_s_state_from_either_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.No_section_reads_the_file]
 ```
 
@@ -207,7 +207,7 @@ The system SHALL open a review folder page's relative link at its heading, in th
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/devbook/domain.md#devbook-subject]
+related: [.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#devbook-subject]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_decision_record_in_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file]
 ```
 
@@ -232,7 +232,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md]
 tests: [seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.ReviewFolderSettingsTests.A_device_with_no_clone, seam:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_device_with_no_clone]
 ```
 
@@ -316,7 +316,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_records_state_is_drawn_read_only_from_the_store, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_state_that_arrives_while_the_record_is_open_is_drawn, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.With_the_status_display_off_no_record_state_is_drawn, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.The_authored_status_reads_as_a_badge_and_nothing_writes_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPanelsReadOnlyBranchTests.The_arc42_panel_sets_a_debt_records_state_on_a_branch_and_writes_no_file, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.The_line_states_the_kind_who_and_when, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.A_subject_with_options_is_offered_where_the_status_cannot_be_edited, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.A_subject_with_no_options_is_shown_and_not_offered, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.With_the_status_hidden_the_subject_state_is_not_drawn]
 ```
 
@@ -424,7 +424,7 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_linked_debt_shows_its_severity_and_its_file_lifecycle, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.The_stored_state_wins_over_the_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.With_status_switched_off_no_state_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_link_that_resolves_to_no_debt_record_has_no_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_consequence_resolves_its_debt_link_to_a_repository_path]
 ```
 
@@ -481,7 +481,7 @@ The system SHALL offer a decision record's Markdown behind a Markdown toggle, an
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_on_a_decision_record_shows_in_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_added_from_the_parts_view_keeps_its_passages_digest, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_follows_its_passage_by_digest_after_an_edit_above_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_whose_passage_is_gone_stays_an_orphan]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_on_a_decision_record_shows_in_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_added_from_the_parts_view_keeps_its_passages_digest, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownRemarkedPassagesTests.A_remark_follows_its_passage_by_digest_after_an_edit_above_it, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownRemarkedPassagesTests.A_remark_whose_passage_is_gone_stays_an_orphan]
 ```
 
 The system SHALL show each remark on a decision record in a Remarks part of its parts, beside the passage it was left on, and store a remark added there against that passage of the file.
@@ -590,7 +590,7 @@ The chapter view SHALL draw nothing for a chapter's `issue`, `effort`, `roadmap`
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/requirements.md#evidence-source]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.A_run_on_the_evidence_ref_is_read_before_the_chapter_s_own, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.Without_the_evidence_ref_the_chapter_s_own_run_is_read, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.A_run_published_on_the_evidence_ref_is_read_before_the_chapter_s_own, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.Without_a_published_run_for_the_journey_the_chapter_s_own_run_answers, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_evidence_ref_is_fetched_on_demand_and_names_its_commit, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_repository_without_the_evidence_ref_has_no_evidence, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.Evidence_files_are_fetched_only_inside_the_evidence_and_only_when_missing, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookEvidenceTests.A_run_published_at_its_repository_path_is_the_journey_s]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.A_run_on_the_evidence_ref_is_read_before_the_chapter_s_own, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.Without_the_evidence_ref_the_chapter_s_own_run_is_read, integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_run_published_on_the_evidence_ref_is_read_before_the_chapter_s_own, integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.Without_a_published_run_for_the_journey_the_chapter_s_own_run_answers, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_evidence_ref_is_fetched_on_demand_and_names_its_commit, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_repository_without_the_evidence_ref_has_no_evidence, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.Evidence_files_are_fetched_only_inside_the_evidence_and_only_when_missing, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookEvidenceTests.A_run_published_at_its_repository_path_is_the_journey_s]
 ```
 
 The system SHALL read a journey's run and screenshots from the run the evidence branch publishes for it, falling back to the run beside the scenarios file when that branch holds none or does not exist.
@@ -817,7 +817,7 @@ Below the narrow breakpoint, the read view SHALL stack each block's margin remar
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#invariant-an-import-never-overwrites-a-remark-the-store-holds]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMarkdownImportTests.An_open_fence_becomes_a_remark_anchored_to_the_block_above_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMarkdownImportTests.A_question_keeps_its_kind_and_its_replies_fold_into_the_body, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMarkdownImportTests.An_unknown_kind_reads_as_a_comment_and_a_resolved_fence_imports_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookImportWorkerTests.A_repository_is_imported_from_its_default_branch_and_marked, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookImportWorkerTests.A_second_run_reads_nothing_writes_nothing_and_raises_no_changed, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.RemarkNotificationStoreTests.An_imported_open_remark_is_written_and_raises_no_alert]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMarkdownImportTests.An_open_fence_becomes_a_remark_anchored_to_the_block_above_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMarkdownImportTests.A_question_keeps_its_kind_and_its_replies_fold_into_the_body, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMarkdownImportTests.An_unknown_kind_reads_as_a_comment_and_a_resolved_fence_imports_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookImportWorkerTests.A_repository_is_imported_from_its_default_branch_and_marked, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookImportWorkerTests.A_second_run_reads_nothing_writes_nothing_and_raises_no_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.RemarkNotificationStoreTests.An_imported_open_remark_is_written_and_raises_no_alert]
 ```
 
 The system SHALL import each open review note on a registered repository's default branch once, as a remark of the same kind beside the passage the note follows, and SHALL import no resolved note.
@@ -848,7 +848,7 @@ The system SHALL import each open review note on a registered repository's defau
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark]
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.List_answers_only_the_remarks_for_the_branch_asked, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_keeps_its_kind_and_branch_across_a_new_store, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionDevbookAnnotationStoreTests.A_remark_keeps_its_kind_and_is_listed_only_on_its_own_branch]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.List_answers_only_the_remarks_for_the_branch_asked, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_keeps_its_kind_and_branch_across_a_new_store, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionDevbookAnnotationStoreTests.A_remark_keeps_its_kind_and_is_listed_only_on_its_own_branch]
 ```
 
 The read view SHALL show a remark left on a named branch only while that branch is read, and one left on the default branch only while that branch or the clone is read.
@@ -895,12 +895,34 @@ The Devbook menu and the arc42 navigation SHALL mark each non-Brain row whose pa
 - **Then** the page row shows the resolved mark with no count
 - **And** the menu was not reopened
 
+### Requirement: The open count in the menu goes to the first open remark
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.The_first_open_remarks_are_the_first_pages_in_menu_order_past_resolved_ones, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_a_pages_count_opens_it_as_written_at_its_open_remarks, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_a_folders_count_opens_the_first_page_beneath_it_with_an_open_remark, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_the_count_again_goes_to_the_remark_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_the_count_leaves_a_comparison_the_page_is_read_in, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_page_with_only_resolved_remarks_has_no_count_to_press, unit:dotnet:Backlog.UI.Components.UnitTests.BacklogRevealHeadingScriptTests.The_first_drawn_of_the_named_remarks_is_scrolled_to_and_focused]
+```
+
+When the reader presses an open count in the Devbook menu of an area that shows remarks, the system SHALL open the first page at or beneath that row with an open remark, at its first one.
+
+#### Scenario: A page's count
+
+- **Given** a domain page with a resolved remark and, further down, an open one
+- **When** the reader presses the page's count in the Devbook menu
+- **Then** the page opens as written, scrolled to the open remark
+
+#### Scenario: A folder's count
+
+- **Given** a collapsed folder whose second page has the only open remark
+- **When** the reader presses the folder's count
+- **Then** the folder expands and its second page opens at that remark
+
 ### Requirement: A remark keeps the passage the reader selected
 
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark]
-tests: [e2e:dotnet:Backlog.EndToEndTests.DevbookRemarkTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookAnnotationQuoteTests.A_selection_is_kept_as_one_trimmed_line, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookAnnotationQuoteTests.A_longer_selection_is_cut_to_the_limit_and_says_so, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_keeps_the_passage_selected_across_a_new_store_an_edit_and_a_resolve, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_with_no_words_selected_has_no_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.The_selection_button_hands_the_selected_words_over_as_the_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.The_corner_button_keeps_the_words_selected_in_its_block, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_remark_with_a_quote_shows_it_above_its_body_with_the_whole_on_the_title, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_remark_without_a_quote_draws_no_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.An_orphan_in_the_end_group_keeps_its_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentMarginOrphanTests.A_margin_remark_and_a_margin_approximate_both_show_their_quote]
+tests: [e2e:dotnet:Backlog.EndToEndTests.DevbookRemarkTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookAnnotationQuoteTests.A_selection_is_kept_as_one_trimmed_line, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookAnnotationQuoteTests.A_longer_selection_is_cut_to_the_limit_and_says_so, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_keeps_the_passage_selected_across_a_new_store_an_edit_and_a_resolve, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_with_no_words_selected_has_no_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.The_selection_button_hands_the_selected_words_over_as_the_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.The_corner_button_keeps_the_words_selected_in_its_block, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_remark_with_a_quote_shows_it_above_its_body_with_the_whole_on_the_title, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_remark_without_a_quote_draws_no_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.An_orphan_in_the_end_group_keeps_its_quote, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentMarginOrphanTests.A_margin_remark_and_a_margin_approximate_both_show_their_quote]
 ```
 
 When a reader starts a remark with words selected in its block, the system SHALL keep up to 300 characters of them as the remark's quote and show it above the remark's body, also after the passage changes.
@@ -982,7 +1004,7 @@ The read view SHALL draw a remark's or reply's body as inline Markdown with its 
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/design/interaction-guidelines.md#margin-remarks, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
-tests: [seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.The_person_replies_to_an_open_remark, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.The_person_replies_under_a_reply_from_an_agent_on_a_resolved_orphaned_remark, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Escape_or_an_empty_reply_raises_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Focus_leaving_the_reply_box_posts_nothing_and_keeps_the_draft, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Reply_is_offered_only_when_the_host_listens_and_never_on_a_draft, seam:dotnet:Backlog.UI.Components.UnitTests.FileViewFrontmatterTests.A_reply_below_the_frontmatter_reaches_the_host_with_the_remarks_id, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookAnnotationCommentsTests.A_reply_posted_from_the_view_reads_back_as_the_last_reply_by_you, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookAnnotationCommentsTests.A_reply_to_an_id_the_view_did_not_make_writes_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_reply_shows_as_the_last_reply_by_you_and_the_remark_stays_resolved, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_reply_from_a_decision_records_parts_is_stored_under_its_remark, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_reply_on_a_review_folders_file_shows_as_the_last_reply_by_you, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_is_the_last_of_the_remarks_replies_by_its_author_at_a_utc_instant, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_keeps_the_earlier_replies_in_order_and_the_remark_as_it_was, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_with_nothing_said_writes_nothing, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_to_a_remark_the_store_does_not_hold_live_writes_nothing]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.The_person_replies_to_an_open_remark, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.The_person_replies_under_a_reply_from_an_agent_on_a_resolved_orphaned_remark, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Escape_or_an_empty_reply_raises_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Focus_leaving_the_reply_box_posts_nothing_and_keeps_the_draft, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Reply_is_offered_only_when_the_host_listens_and_never_on_a_draft, seam:dotnet:Backlog.UI.Components.UnitTests.FileViewFrontmatterTests.A_reply_below_the_frontmatter_reaches_the_host_with_the_remarks_id, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookAnnotationCommentsTests.A_reply_posted_from_the_view_reads_back_as_the_last_reply_by_you, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookAnnotationCommentsTests.A_reply_to_an_id_the_view_did_not_make_writes_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_reply_shows_as_the_last_reply_by_you_and_the_remark_stays_resolved, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_reply_from_a_decision_records_parts_is_stored_under_its_remark, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_reply_on_a_review_folders_file_shows_as_the_last_reply_by_you, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_is_the_last_of_the_remarks_replies_by_its_author_at_a_utc_instant, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_keeps_the_earlier_replies_in_order_and_the_remark_as_it_was, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_with_nothing_said_writes_nothing, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_to_a_remark_the_store_does_not_hold_live_writes_nothing]
 ```
 
 The read view SHALL offer Reply on every written remark, resolved or orphaned, and show the person's posted reply last among its replies, by "You", leaving the remark otherwise unchanged.
@@ -1030,7 +1052,7 @@ related: [.devbook/domain/devbook/features.md#review-notes-in-a-chapter]
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#review-note]
-tests: [seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsTests.An_ordinary_read_leaves_out_only_the_meta_and_annotation_fences, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.PrivateFenceTests.An_annotation_fence_quoting_a_code_sample_is_cut_whole]
+tests: [seam:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsTests.An_ordinary_read_leaves_out_only_the_meta_and_annotation_fences, seam:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.PrivateFenceTests.An_annotation_fence_quoting_a_code_sample_is_cut_whole]
 ```
 
 The system SHALL leave a chapter's review notes out of everything it hands on as the chapter's content: an assistant's ordinary read, the text it searches, and an excerpt.
@@ -1053,7 +1075,7 @@ related: [.devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DevbookSyncVerdictStoreTests.A_later_run_replaces_the_chapters_it_names_and_leaves_the_rest]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.DevbookSyncVerdictStoreTests.A_later_run_replaces_the_chapters_it_names_and_leaves_the_rest]
 ```
 
 The system SHALL show beside a chapter the verdict of the latest sweep that checked it, and keep every other chapter's verdict when a sweep checks only some.
@@ -1285,7 +1307,7 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#choosing-where-the-devbook-is-read-from]
 ```
 
-> The source field is the local clone or a branch, read from GitHub (local ADR 0008).
+> The source field is the local clone or a branch, read from GitHub (local ADR 0089 §3).
 
 ### Requirement: Typing narrows the sources
 
@@ -1442,6 +1464,38 @@ The system SHALL show the version control only while the pane reads the local cl
 - **Given** the pane reads the branch `main` of `backlog`
 - **When** the reader looks under the area strip
 - **Then** no version control is shown
+
+### Requirement: A refresh reads the source again
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/features.md#reading-the-devbook-again]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.Refreshing_lists_the_renamed_and_new_chapters_a_stale_index_hid, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.Refreshing_from_any_tab_fetches_the_branch_and_rebuilds_its_index, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.The_open_chapter_stays_open_when_it_still_exists, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_refused_fetch_is_reported_and_keeps_what_is_on_screen, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_press_while_a_refresh_runs_starts_no_second_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_file_refused_after_the_fetch_is_reported_and_the_new_listing_is_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_build_that_fails_is_reported_and_the_files_are_still_read_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.What_a_refresh_said_goes_when_the_source_moves_elsewhere, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.Refreshing_a_clone_indexes_it_again_and_fetches_nothing]
+```
+
+The system SHALL, when the reader refreshes, fetch the branch in view, prepare its chapters again and show them with the open chapter kept, and on a refused fetch say why and leave the screen as it is.
+
+#### Scenario: Chapters renamed and added on the branch
+
+- **Given** the pane lists the chapters of an earlier `main`
+- **And** `main` has since renamed one chapter and added another
+- **When** the reader refreshes
+- **Then** the pane lists the renamed and the added chapter
+- **And** the old name is gone
+
+#### Scenario: Refreshing offline
+
+- **Given** the machine is offline
+- **When** the reader refreshes
+- **Then** the pane says why the branch could not be read
+- **And** the chapters on screen stay
+
+#### Scenario: Refreshing a clone
+
+- **Given** the pane reads the local clone
+- **When** the reader refreshes
+- **Then** the pane shows the clone's files as they stand
+- **And** nothing is fetched or pulled
 
 ### Requirement: A typed branch is checked before it is refused
 
@@ -1638,7 +1692,7 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#c4-zoom-navigation]
 ```
 
-> No switch gates these (local ADR 0046). Each has its cases written
+> No switch gates these (local ADR 0090 §1). Each has its cases written
 > inline until a journey proves it.
 
 ### Requirement: The architecture panel is always the architecture surface
@@ -1825,7 +1879,7 @@ The system SHALL draw a component's Code level when opened, from the source in t
 
 #### Scenario: A component with a code link
 
-- **Given** `building-blocks/devbook.md` names `src/Modules/Devbook/Backlog.Modules.Devbook.Adapters` in `code` for the Devbook component
+- **Given** `building-blocks/devbook.md` names `src/Modules/Devbook/Backlog.Modules.Devbook` in `code` for the Devbook component
 - **When** the reader zooms into Devbook
 - **Then** the Code view lists that project's types with their members, read from the source as it is now
 
@@ -1839,7 +1893,7 @@ The system SHALL draw a component's Code level when opened, from the source in t
 
 #### Scenario: The source changed
 
-- **Given** a public type was added to `Backlog.Modules.Devbook.Adapters` since the last look
+- **Given** a public type was added to `Backlog.Modules.Devbook` since the last look
 - **When** the reader opens Devbook's Code view again on the lens and tab holding it
 - **Then** the new type is shown
 - **And** a non-public or nested type shows under the All detail
@@ -1854,7 +1908,7 @@ The system SHALL draw a component's Code level when opened, from the source in t
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Roots_that_share_a_name_are_titled_with_their_namespace, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Another_root_is_a_stub_drawn_by_name]
 ```
 
@@ -1878,7 +1932,7 @@ The Domain lens SHALL give each aggregate root a tab that draws what the root ho
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_domain_without_shared_or_unowned_types_has_neither_tab, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned]
 ```
 
@@ -1900,7 +1954,7 @@ The Domain lens SHALL draw types that two or more roots hold on a Shared tab, an
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_application_lens_has_a_tab_per_namespace, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_namespace_that_is_the_shared_one_is_titled_by_its_last_segment, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_application_lens_has_a_tab_per_namespace]
 ```
 
@@ -1922,7 +1976,7 @@ The Application lens SHALL draw the types the Domain lens leaves out in one tab 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Only_holds_and_inherits_are_arrows_and_none_ends_on_an_enum, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_not_drawn_is_counted_on_the_badge_with_the_names_it_stands_for, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_across_namespaces_is_counted_on_the_badge, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_badge_counts_only_the_types_the_detail_draws, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Everything_at_the_all_detail_is_every_type_and_every_use, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.A_badge_counts_the_uses_not_drawn_and_names_them, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Everything_is_opt_in_and_draws_every_use]
 ```
 
@@ -1993,8 +2047,8 @@ The system SHALL show beside an ADR or TDR on the surface where it lands on the 
 
 #### Scenario: A decision record
 
-- **Given** ADR 0005 names Cloud Service and Cloud Database
-- **When** the reader opens ADR 0005 on the surface
+- **Given** ADR 0087 names Cloud Service and Cloud Database
+- **When** the reader opens ADR 0087 on the surface
 - **Then** a container view beside it marks the elements it decides and touches
 - **And** its chain shows what it builds on and what builds on it
 
@@ -2690,10 +2744,10 @@ The system SHALL list beside the Complexity scatter the six technologies that re
 
 ```meta
 type: requirements
-related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md]
+related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
 ```
 
-> The requirements of the Domain area read by unit (local ADR 0047), the only
+> The requirements of the Domain area read by unit (local ADR 0090 §4), the only
 > Domain view since the [New domain view](context.md#new-domain-view) switch was retired: the
 > Context map, a context's page with its neighbours and its Overview, Domain,
 > Features, Requirements, Model, the Glossary and the Brain and task links.
@@ -2905,6 +2959,63 @@ The system SHALL show the page without a Demo option when its demo cannot be rea
 - **When** the reader opens Features
 - **Then** the Features page shows
 - **And** the view switch offers no Demo option
+
+### Requirement: A shown demo opens in a window of its own
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.A_host_that_cannot_open_a_window_is_offered_no_New_window_control, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.New_window_hands_the_host_the_place_the_reader_picked, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.New_window_on_a_demo_with_no_places_hands_the_host_no_place, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.A_demo_opens_at_the_place_it_is_asked_to_when_that_place_is_one_of_its_own, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.A_place_to_open_at_that_the_demo_does_not_name_opens_the_first_address, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.New_window_on_the_shown_demo_opens_it_at_the_place_picked, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.A_host_that_opens_no_windows_offers_no_New_window_on_the_demo, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookDemoSurfaceTests, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellDevbookDemoWindowsTests]
+```
+
+The system SHALL open a shown demo, on New window, in one more window that shows that demo alone, at the place the reader last picked, and only where the host opens windows.
+
+#### Scenario: A host that opens windows
+
+- **Given** the reader chose Demo on Features
+- **And** the host opens windows
+- **Then** the demo offers New window beside Full screen
+
+#### Scenario: A host that opens no windows
+
+- **Given** the reader chose Demo on Features
+- **And** the host opens no windows
+- **Then** the demo offers no New window
+
+#### Scenario: Each press opens another window
+
+- **Given** a Features demo window is already open
+- **When** the reader presses New window again
+- **Then** one more `devbook-demo` window opens
+
+#### Scenario: The window shows the demo alone
+
+- **Given** the reader pressed New window on the Features demo
+- **When** the window opens
+- **Then** it shows that demo alone, filling the window, in the sandboxed frame
+- **And** the places its chapters name are chips above it
+
+#### Scenario: The window opens at the place picked
+
+- **Given** the reader picked the place `checkout-declined` on the Features demo
+- **When** the reader presses New window
+- **Then** the window opens at `checkout-declined`
+
+#### Scenario: A place the demo does not name
+
+- **Given** a demo window opened at a place its demo does not name
+- **Then** it shows the demo's first place
+
+#### Scenario: Only a demo the page offers is shown
+
+- **Given** a demo window whose repository, page or demo the devbook does not offer
+- **Then** it shows the empty state **No demo to show**
+- **And** it reads no file the page does not list
+
+#### Scenario: The devbook folder changes
+
+- **Given** a Features demo window is open
+- **When** `features.demo.html` changes on disk
+- **Then** the window shows the demo as it now reads
 
 ### Requirement: Dependencies are the neighbours atop the context's page
 
@@ -3580,7 +3691,7 @@ The system SHALL draw each `stateDiagram-v2` a domain chapter opens with, unless
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.About_draws_the_lifecycle_and_the_members_flows_the_chapter_opens_with, seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.A_service_page_draws_the_process_its_chapter_opens_with, seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.A_unit_that_draws_nothing_has_no_flow_section, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.A_chapter_opens_with_its_flows_titled_by_their_bold_line, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.A_flow_with_no_bold_line_is_titled_by_its_chapter, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.Every_diagram_in_the_repository_domain_files_is_drawn_in_the_lifecycle_style]
 ```
 
@@ -3645,7 +3756,7 @@ The system SHALL offer from the Domain page's chapter bar a Glossary listing the
 ```meta
 type: requirement
 related: [.devbook/domain/brain/requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_unit_lists_the_notes_linking_to_it_or_to_a_chapter_inside_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_glossary_term_carries_its_notes_badge_and_box_and_a_term_with_none_carries_neither, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_model_part_counts_the_notes_linking_to_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.Links_to_a_whole_file_name_no_chapter_and_a_note_is_listed_once_per_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_feature_card_counts_the_notes_its_detail_lists, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFeatureBoardTests.A_card_counts_the_brain_notes_linking_to_it_or_a_sub_feature, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.A_repository_s_links_read_per_heading_once_per_note_and_heading]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_unit_lists_the_notes_linking_to_it_or_to_a_chapter_inside_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_glossary_term_carries_its_notes_badge_and_box_and_a_term_with_none_carries_neither, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_model_part_counts_the_notes_linking_to_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.Links_to_a_whole_file_name_no_chapter_and_a_note_is_listed_once_per_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_feature_card_counts_the_notes_its_detail_lists, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFeatureBoardTests.A_card_counts_the_brain_notes_linking_to_it_or_a_sub_feature, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repository_s_links_read_per_heading_once_per_note_and_heading]
 ```
 
 The system SHALL show under each unit, feature and glossary term the owner's Brain notes linking to it or a chapter inside it, with a teal note count on cards, parts and terms, and neither without notes.
@@ -3687,6 +3798,68 @@ The system SHALL show on a feature's detail and on each requirement the tasks wh
 - **When** the reader picks *Capture*
 - **Then** the held task shows as a gold chip reading its title
 - **And** the other is a dashed chip reading *not in this backlog*
+
+### Requirement: A card carries the remarks of its chapter
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Leaving_a_remark_on_a_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_in_as_written_on_the_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_on_a_paragraph_inside_the_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Replying_to_and_resolving_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Editing_and_deleting_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_on_a_named_branch, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.An_archived_repository]
+```
+
+The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing a new one on the chapter's heading.
+
+#### Scenario: Leaving a remark on a card
+
+Proved by: scenarios.md#the-card-counts-the-remark-left-on-it
+
+#### Scenario: A remark left on a card shows in As written
+
+Proved by: scenarios.md#as-written-shows-the-remark-beside-the-chapters-heading
+
+#### Scenario: Resolving a card's only remark
+
+Proved by: scenarios.md#resolving-it-from-the-card-leaves-the-resolved-ring
+
+#### Scenario: A remark left in As written on the heading
+
+- **Given** a remark left in As written on Capture's heading
+- **When** the reader opens Features in Unit view
+- **Then** Capture's card shows that remark
+
+#### Scenario: A remark on a paragraph inside the chapter
+
+- **Given** an open remark on the second paragraph of *Capture*
+- **When** the reader opens Features
+- **Then** Capture's card counts 1 and shows the remark
+
+#### Scenario: Replying to and resolving a remark from the card
+
+- **Given** Capture's card shows two open remarks
+- **When** the reader replies "Agreed." to one and resolves it there
+- **Then** the reply shows under it, by "You"
+- **And** the card's remark count reads 1
+
+#### Scenario: Editing and deleting a remark from the card
+
+- **Given** Capture's card shows the reader's remarks "Is this right?" and "Drop this"
+- **When** the reader edits the first to "Right?" and deletes the second
+- **Then** As written shows "Right?" beside Capture's heading
+- **And** "Drop this" shows on neither
+
+#### Scenario: A remark left on a named branch
+
+- **Given** Capture's chapter has one remark left on the default branch and one on `feature/remark-kinds`
+- **When** the reader opens Features from `feature/remark-kinds`
+- **Then** Capture's card shows only the remark left on `feature/remark-kinds`
+- **And** a remark left on the card is kept under that branch
+
+#### Scenario: An archived repository
+
+- **Given** `budgetbeheer` is archived and its chapter *Capture* has an open remark
+- **When** the reader opens Features
+- **Then** Capture's card shows the remark and its count
+- **And** offers no way to leave, reply to, edit, resolve or delete a remark
 
 ### Requirement: An enum row reads the words before its values
 
@@ -3877,6 +4050,22 @@ The system SHALL draw every feature, requirement, case, journey and part folded,
 - **When** the reader opens the Features root
 - **Then** *Capture* shows its title, its first sentence and its weakest mark
 - **And** its requirements are hidden until it is unfolded
+
+### Requirement: An unfolded feature's line drops its first sentence
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.An_unfolded_feature_s_line_drops_its_first_sentence_its_lead_opens_with]
+```
+
+The system SHALL show a feature's first sentence under its title only while the feature is folded, and an unfolded feature's line only its title, counts and weakest mark, because its body opens with the full lead.
+
+#### Scenario: An unfolded feature's line drops its first sentence its lead opens with
+
+- **Given** a folded feature *Capture* showing its first sentence
+- **When** the reader unfolds it
+- **Then** its line shows its title, counts and weakest mark only
+- **And** its body opens with that sentence
 
 ### Requirement: Unfold one level opens the next level down
 

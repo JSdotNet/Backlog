@@ -19,7 +19,8 @@
     a narrower panel drops a column instead.
 *@
 @inherits InsightsPartBase<ReworkInsight>
-@inject IProductivityInsights Insights
+@inject IQueryHandler<GetRework.Query, InsightResult<ReworkInsight>> SendGetRework
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
 
 <PartFrame Title="Size and rework"
            Note="@Note"
@@ -103,7 +104,7 @@
             : $"{MetricFormat.Compact(count)} merged pull requests have no size read, so they are in no bucket.";
 
     protected override Task<InsightResult<ReworkInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetReworkAsync(Scope, cancellationToken);
+        SendGetRework.Handle(new GetRework.Query(Scope), cancellationToken);
 
     /// <summary>Empty when no bucket holds a merge: nothing merged, or nothing merged had
     /// its size read. A bucket of zero beside a full one is a reading; five of them is
@@ -118,5 +119,5 @@
             ? "No merged pull request in this window had its size read, so there is nothing to cut by size."
             : "No pull request merged in this window, so there is nothing to cut by size.";
 
-    protected override void InvalidateSource() => Insights.Invalidate(Scope);
+    protected override Task InvalidateSourceAsync() => SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
 }

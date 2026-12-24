@@ -25,7 +25,7 @@ public sealed record CapturedEntry(
 }
 
 /// <summary>
-/// The capture facts a source states beside an item's text (an import manifest, local ADR 0017, or an
+/// The capture facts a source states beside an item's text (an import manifest, local ADR 0100, or an
 /// event page on <see cref="Event"/>), carried through the run untouched.
 /// </summary>
 /// <param name="ContentKind">The content kind's slug, or null to let the receiving side read it off the capture.</param>

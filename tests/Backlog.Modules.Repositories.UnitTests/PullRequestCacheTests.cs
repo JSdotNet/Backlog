@@ -1,6 +1,6 @@
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Services;
 using Backlog.Modules.Repositories.UnitTests.Fakes;
 using Microsoft.Extensions.Time.Testing;
@@ -9,7 +9,7 @@ using static Backlog.Modules.Repositories.UnitTests.Fakes.Statuses;
 namespace Backlog.Modules.Repositories.UnitTests;
 
 /// <summary>
-/// The one cache behind <see cref="IPullRequests.ReadAsync"/> (local ADR 0042 §3), case
+/// The one cache behind <see cref="IPullRequests.ReadAsync"/> (local ADR 0102 §10), case
 /// for case where the two caches it replaces were tested: what it keeps, for how long,
 /// that a read still out is waited for rather than sent twice, and that a refusal is
 /// kept nowhere.

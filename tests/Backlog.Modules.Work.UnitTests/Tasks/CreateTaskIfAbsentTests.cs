@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Creating a task from its text under an id the caller chose, only when this machine holds no
@@ -28,7 +28,7 @@ public sealed class CreateTaskIfAbsentTests
 
         var result = await Handle(store, "# Harvest Techorama Belgium\n`task`\n", order: 7);
 
-        Assert.True(Assert.IsType<Ok<bool>>(result.Value).Value);
+        Assert.True(Assert.IsType<Ok<CreateTaskIfAbsent.Response>>(result.Value).Value.Created);
         var created = store.Entries[Id];
         Assert.Equal("Harvest Techorama Belgium", created.Title);
         Assert.Equal(EntryType.Task, created.Type);
@@ -43,8 +43,8 @@ public sealed class CreateTaskIfAbsentTests
 
         var result = await Handle(store, "# Harvest Techorama Belgium\n`task`\n");
 
-        var ok = Assert.IsType<Ok<bool>>(result.Value);
-        Assert.False(ok.Value);
+        var ok = Assert.IsType<Ok<CreateTaskIfAbsent.Response>>(result.Value);
+        Assert.False(ok.Value.Created);
         Assert.Equal(0, store.Writes);
         Assert.Equal("Harvest Techorama", store.Entries[Id].Title);
     }
@@ -58,8 +58,8 @@ public sealed class CreateTaskIfAbsentTests
 
         var result = await Handle(store, "# Harvest Techorama Belgium\n`task`\n");
 
-        var ok = Assert.IsType<Ok<bool>>(result.Value);
-        Assert.False(ok.Value);
+        var ok = Assert.IsType<Ok<CreateTaskIfAbsent.Response>>(result.Value);
+        Assert.False(ok.Value.Created);
         Assert.Equal(0, store.Writes);
         Assert.NotNull(store.Entries[Id].DeletedAt);
     }
@@ -88,17 +88,17 @@ public sealed class CreateTaskIfAbsentTests
     }
 
     /// <summary>The creation stamp and the started date come from the handler's clock
-    /// (app-defaults ADR 0005), not from a direct clock read.</summary>
+    /// (app-defaults ADR 0007), not from a direct clock read.</summary>
     [Fact]
     public async Task The_created_task_is_stamped_with_the_handlers_clock()
     {
         var store = new InMemoryTaskRepository();
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 3, 14, 9, 26, 0, TimeSpan.Zero));
 
-        var result = await new CreateTaskIfAbsentCommandHandler(store, new FakeRepositoryDirectory(), clock)
-            .Handle(new CreateTaskIfAbsentCommand(Id, "# Harvest Techorama Belgium\n`task` `!in-progress`\n", 0), TestContext.Current.CancellationToken);
+        var result = await new CreateTaskIfAbsentHandler(store, new FakeRepositoryDirectory(), clock)
+            .Handle(new CreateTaskIfAbsent.Command(Id, "# Harvest Techorama Belgium\n`task` `!in-progress`\n", 0), TestContext.Current.CancellationToken);
 
-        Assert.True(Assert.IsType<Ok<bool>>(result.Value).Value);
+        Assert.True(Assert.IsType<Ok<CreateTaskIfAbsent.Response>>(result.Value).Value.Created);
         var created = store.Entries[Id];
         Assert.Equal(clock.GetUtcNow(), created.CreatedAt);
         Assert.Equal(new DateOnly(2026, 3, 14), created.StartedOn);
@@ -107,7 +107,7 @@ public sealed class CreateTaskIfAbsentTests
     private static TaskItem Held(string title) =>
         new(Id, title, string.Empty, EntryType.Task, EntryStatus.Draft, Priority.Medium, null, null, null, DateTimeOffset.UtcNow);
 
-    private static Task<Result<bool>> Handle(InMemoryTaskRepository store, string rawText, int order = 0) =>
-        new CreateTaskIfAbsentCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new CreateTaskIfAbsentCommand(Id, rawText, order), TestContext.Current.CancellationToken);
+    private static Task<Result<CreateTaskIfAbsent.Response>> Handle(InMemoryTaskRepository store, string rawText, int order = 0) =>
+        new CreateTaskIfAbsentHandler(store, new FakeRepositoryDirectory())
+            .Handle(new CreateTaskIfAbsent.Command(Id, rawText, order), TestContext.Current.CancellationToken);
 }

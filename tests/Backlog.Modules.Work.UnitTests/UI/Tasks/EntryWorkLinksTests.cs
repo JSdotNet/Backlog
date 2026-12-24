@@ -1,10 +1,10 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Integrations;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// What an entry shows of the work done on it: the pull requests a session linked
@@ -266,7 +266,7 @@ public sealed class EntryWorkLinksTests
 
     /// <summary>
     /// The task row wears the verdict the Pull requests pane gives the same pull request
-    /// (local ADR 0042, V2): read through the list's port over Repositories'
+    /// (local ADR 0102, V2): read through the list's port over Repositories'
     /// contract, the verdict's label leads the tooltip — the badge's accessible name —
     /// and its tone is a modifier on the badge, which keeps its own icons and words
     /// rather than becoming a second verdict banner. The words after the label say
@@ -761,7 +761,7 @@ public sealed class EntryWorkLinksTests
         Assert.Empty(pane.FindAll("[data-testid='row-work-links']"));
     }
 
-    private static TaskItemDto Dto(params EntryProjectionDto[] projections) => new(
+    private static TaskView Dto(params EntryProjectionDto[] projections) => new(
         Guid.NewGuid(),
         "Record the adoption decision",
         string.Empty,

@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Settings;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +9,7 @@ using static Backlog.Desktop.UI.UnitTests.LinkedTaskSourcesTests;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Connectors settings page (ADR 0020 §9): connect a repository or a product,
+/// The Connectors settings page (ADR 0096 §18): connect a repository or a product,
 /// edit how it syncs, disconnect it. Drawn from the connectors' descriptors and the
 /// connected targets alone, so it is rendered here with a fake connector.
 /// </summary>
@@ -1544,7 +1544,7 @@ public sealed class TaskConnectorSettingsTests
 
     /// <summary>A target filed under an archived repository says on its card that it
     /// is paused, and keeps its switch on; one filed under an active repository says
-    /// nothing (local ADR 0029 §5).</summary>
+    /// nothing (local ADR 0102 §2).</summary>
     [Fact]
     public void A_target_filed_under_an_archived_repository_says_it_is_paused()
     {
@@ -1571,7 +1571,7 @@ public sealed class TaskConnectorSettingsTests
 
     /// <summary>
     /// Scenario "Show archived is on" for the Connectors page's repository picker (local
-    /// ADR 0029, §3): an archived repository is offered only while show archived is on,
+    /// ADR 0102 §2): an archived repository is offered only while show archived is on,
     /// and then says so.
     /// </summary>
     [Fact]
@@ -1620,7 +1620,7 @@ public sealed class TaskConnectorSettingsTests
     /// <summary>
     /// Scenario "Show archived is on" for "Connect a task source": a connector whose
     /// target is a repository offers an archived one only while show archived is on,
-    /// and then says so (local ADR 0029, §3).
+    /// and then says so (local ADR 0102 §2).
     /// </summary>
     [Fact]
     public void Connect_a_task_source_offers_an_archived_repository_only_while_show_archived_is_on()

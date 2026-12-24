@@ -83,7 +83,7 @@ public sealed class NoteViewProjectionTests : IDisposable
     {
         var meeting = await _notes.CreateMeetingAsync("Weekly sync", Cancellation);
         var note = await _notes.CreateAsync("Standup", null, cancellationToken: Cancellation);
-        var recording = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.AttachmentMetadata(
+        var recording = new Backlog.Modules.Sync.Contracts.DataTransferObjects.AttachmentMetadata(
             Guid.CreateVersion7(), "Recording · 12:00.aac", "audio/aac", 12, new string('a', 64));
 
         var edited = await _notes.EditAsync(meeting.Id, "Weekly sync", "decided", cancellationToken: Cancellation);
@@ -181,7 +181,7 @@ public sealed class NoteViewProjectionTests : IDisposable
     {
         _service.State = InboxServiceState.Unreachable;
         var created = await _notes.CreateAsync("Standup", "before", cancellationToken: Cancellation);
-        var recording = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
+        var recording = new Backlog.Modules.Sync.Contracts.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
 
         // The recording was readied while the page saved newer words: attaching takes the note
         // as it stands when it writes, not as it stood before.
@@ -208,7 +208,7 @@ public sealed class NoteViewProjectionTests : IDisposable
         // Record on a new note creates it empty before anything is typed, and the desktop
         // files no note that has no title.
         var created = await _notes.CreateAsync(string.Empty, string.Empty, cancellationToken: Cancellation);
-        var recording = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
+        var recording = new Backlog.Modules.Sync.Contracts.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
 
         _clock.Advance(TimeSpan.FromMinutes(1));
         await _notes.AttachAsync(created.Id, [recording], Cancellation);
@@ -222,7 +222,7 @@ public sealed class NoteViewProjectionTests : IDisposable
     {
         _service.State = InboxServiceState.Unreachable;
         var created = await _notes.CreateAsync("Standup", "text", cancellationToken: Cancellation);
-        var recording = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
+        var recording = new Backlog.Modules.Sync.Contracts.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
         await _notes.AttachAsync(created.Id, [recording], Cancellation);
         var queued = _outbox.Entries.Count;
 
@@ -236,7 +236,7 @@ public sealed class NoteViewProjectionTests : IDisposable
     [Fact]
     public async Task Files_cannot_be_attached_to_a_note_the_phone_does_not_hold()
     {
-        var recording = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
+        var recording = new Backlog.Modules.Sync.Contracts.DataTransferObjects.AttachmentMetadata(Guid.CreateVersion7(), "Recording · 0:12", "audio/aac", 300, new string('a', 64));
 
         Assert.Null(await _notes.AttachAsync(Guid.CreateVersion7(), [recording], Cancellation));
     }

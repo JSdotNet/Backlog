@@ -6,12 +6,12 @@
   </PropertyGroup>
 
   <!--
-    Cosmos DB, the technology (local ADR 0074 §1): the account's one client and
+    Cosmos DB, the technology (local ADR 0085 §9): the account's one client and
     its registration, the options that name the database and every container,
     the readiness gate, the lazy container handle, the JSON contract the
     documents are written with and the bounded per-document batch writer. It
     knows no context and implements no port: the stores that answer the sync
-    service's ports over it are Sync's own, in Backlog.Modules.Sync.Api.Adapters.
+    service's ports over it are Sync's own, in Backlog.Sync.Api.
 
     The two Cosmos packages are referenced here and nowhere else in the solution.
     The Aspire package is the wiring - it reads the connection string the AppHost

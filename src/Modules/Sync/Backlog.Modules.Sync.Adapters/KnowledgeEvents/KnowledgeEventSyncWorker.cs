@@ -1,6 +1,6 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
@@ -18,7 +18,7 @@ namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 /// </summary>
 /// <remarks>A loop of its own, so one feed failing never stops another; the mechanism is
 /// <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/>'s, copied.</remarks>
-/// <remarks>Decision: local ADR 0050 §6</remarks>
+/// <remarks>Decision: local ADR 0101 §6</remarks>
 public sealed partial class KnowledgeEventSyncWorker : IDisposable
 {
     /// <summary>How long after the loop starts the first cycle runs — staggered behind every
@@ -354,7 +354,7 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
                     _services, () => session.SyncAsync(_lifetime.Token), _log, "knowledge event").ConfigureAwait(false)
                 : await WithdrawAsync(session).ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             LastError = result switch
             {
                 Ok<KnowledgeEventSyncSummary>(var summary) => Completed(summary),

@@ -1,8 +1,8 @@
-﻿using Backlog.Modules.Work.Tasks.DomainModels;
+﻿using Backlog.Modules.Work.Tasks.Domain;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// When the detail pane is on screen, and how the keyboard gets in and out of it.

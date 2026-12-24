@@ -15,9 +15,9 @@ public enum SyncDirection
 /// travel by different rules and a person reading the log asks different
 /// questions of each: a task is the backlog, a capture is the Inbox's, a
 /// session is a record of what an agent did somewhere, a roadmap document is
-/// the whole plan or the pace it is drawn at (local ADR 0018), and a GitHub
+/// the whole plan or the pace it is drawn at (local ADR 0088 §4 and §5), and a GitHub
 /// settings document is the repository registry or the account identities (local
-/// ADR 0021). Appended, never reordered: nothing stores the ordinal, but a log line
+/// ADR 0088 §6 and §7). Appended, never reordered: nothing stores the ordinal, but a log line
 /// read beside an older one should name the same kind.</summary>
 public enum SyncItemKind
 {
@@ -31,19 +31,19 @@ public enum SyncItemKind
     Note,
 
     /// <summary>The My Day preferences: the Clear My Day overnight switch, as one whole
-    /// document (local ADR 0032).</summary>
+    /// document (local ADR 0088 §9).</summary>
     MyDayPreferences,
 
     /// <summary>A goal: its title, outcome, due date and attachments, as one whole
-    /// document (local ADR 0035 §9).</summary>
+    /// document (local ADR 0097 §8).</summary>
     Goal,
 
     /// <summary>An impediment: its state, history, check-again date, note and the tasks it
-    /// holds back, as one whole document (local ADR 0035 §9).</summary>
+    /// holds back, as one whole document (local ADR 0097 §8).</summary>
     Impediment,
 
     /// <summary>The iteration settings: the iteration length and the two-week start, as
-    /// one whole document (local ADR 0036).</summary>
+    /// one whole document (local ADR 0088 §10).</summary>
     IterationSettings,
 }
 

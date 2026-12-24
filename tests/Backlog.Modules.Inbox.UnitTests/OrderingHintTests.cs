@@ -1,8 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.ProposeBatch;
-using Backlog.Modules.Inbox.Features.RouteBatchToBacklog;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -230,8 +228,8 @@ public sealed class OrderingHintTests
         foreach (var item in batch) store.Seed(item);
         IReadOnlyList<Guid> ids = [.. batch.Select(item => item.Id)];
 
-        var proposal = Assert.IsType<Ok<InboxBatchProposalDto>>((await new ProposeBatchQueryHandler(store, store)
-            .Handle(new ProposeBatchQuery(ids), TestContext.Current.CancellationToken)).Value).Value;
+        var proposal = Assert.IsType<Ok<InboxBatchProposalDto>>((await new ProposeBatchHandler(store, store)
+            .Handle(new ProposeBatch.Query(ids), TestContext.Current.CancellationToken)).Value).Value;
 
         Assert.Equal(
             [OrderingHintKind.Duplicate, OrderingHintKind.SetupFirst, OrderingHintKind.SameRepository, OrderingHintKind.CaptureOrder],
@@ -246,9 +244,9 @@ public sealed class OrderingHintTests
         // And the route, handed the proposal's choices, sends every item in that
         // order with that one after: token — no hint became one, nothing merged.
         var target = new FakeBacklogTarget();
-        var routed = await new RouteBatchToBacklogCommandHandler(store, store, target, new FakeTimeProvider(Items.Noon))
+        var routed = await new RouteBatchToBacklogHandler(store, store, target, new FakeTimeProvider(Items.Noon))
             .Handle(
-                new RouteBatchToBacklogCommand(ids, null, new InboxBatchRouteChoicesDto(proposal.PlanTag, Dependencies: proposal.Dependencies)),
+                new RouteBatchToBacklog.Command(ids, null, new InboxBatchRouteChoicesDto(proposal.PlanTag, Dependencies: proposal.Dependencies)),
                 TestContext.Current.CancellationToken);
 
         var request = Assert.Single(target.BatchRequests);
@@ -256,7 +254,7 @@ public sealed class OrderingHintTests
         Assert.Equal([work.Id], request.Items.Single(item => item.InboxItemId == deploy.Id).AfterItems);
         Assert.All(request.Items.Where(item => item.InboxItemId != deploy.Id), item => Assert.Empty(item.AfterItems ?? []));
         Assert.All(request.Items, item => Assert.Empty(item.AfterTasks ?? []));
-        var routedOk = Assert.IsType<Ok<InboxBatchRoutedDto>>(routed.Value);
+        var routedOk = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(routed.Value);
         Assert.Empty(routedOk.Value.Archived);
         Assert.Equal(4, routedOk.Value.Routed.Count);
     }

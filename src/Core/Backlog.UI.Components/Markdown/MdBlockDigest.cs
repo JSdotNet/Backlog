@@ -6,7 +6,7 @@ namespace Backlog.UI.Components.Markdown;
 
 /// <summary>
 /// A short digest of what one block says — the second half of a comment's anchor,
-/// beside its block index (local ADR 0011).
+/// beside its block index (local ADR 0087 §8).
 /// <para>
 /// Taken from the block's text through <see cref="MarkdownRender.PlainText"/>, not its
 /// source lines, so rewrapping or re-marking a paragraph keeps the digest and only a

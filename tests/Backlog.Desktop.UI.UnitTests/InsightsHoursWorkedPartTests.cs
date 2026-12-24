@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Insights.UI.Parts;
@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The dashboard's Hours worked part (local ADR 0019, §7): the hours worked split into
+/// The dashboard's Hours worked part (local ADR 0096 §11): the hours worked split into
 /// inside and outside office hours against the hours planned, per day over four weeks and
 /// per calendar week over twelve, and "unavailable" rather than a zero when the hours
 /// cannot be read.
@@ -206,6 +206,7 @@ public sealed class InsightsHoursWorkedPartTests
     public void The_pane_shows_the_part_in_the_sessions_section()
     {
         using var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
 
         var pane = context.Render<InsightsPane>();
@@ -221,6 +222,7 @@ public sealed class InsightsHoursWorkedPartTests
     private static BunitContext Context(IHoursWorkedSource source)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
 
         var time = new FakeTimeProvider(Now);
         time.SetLocalTimeZone(Amsterdam);

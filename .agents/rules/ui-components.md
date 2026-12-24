@@ -131,3 +131,8 @@ component's behaviour is checked and where a new hook is demonstrated. See
 `UiLibraryBoundaryTests` keeps that possible by proving the library references no
 module, adapter, or application — a component that reads state instead of taking
 a parameter cannot be rendered there.
+
+A part named for one context, which no other context draws, sits in the
+`Components/` folder of that context's `.UI` project instead (local ADR 0085 §5):
+the quick capture sheet in Capture's, the notification card in Notifications'. It
+needs a story too, and injects nothing but the script runtime.

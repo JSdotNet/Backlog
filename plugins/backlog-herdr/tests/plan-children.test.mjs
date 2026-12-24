@@ -342,7 +342,7 @@ test("with no account configured a child's start says nothing of accounts; Defau
     assert.deepEqual(chosen.ran.slice(-5), ["id-4", "--default-account", "--permission-mode", "auto", "brief"]);
 });
 
-// Gates through the project manager (local ADR 0080 §3): checked in while its heartbeat is fresh.
+// Gates through the project manager (local ADR 0094 §17): checked in while its heartbeat is fresh.
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 const minutesAgo = (m) => new Date(NOW - m * 60_000).toISOString();
 
@@ -392,7 +392,7 @@ test("a child's launcher shell is not kept open, so its exit still reaches the p
     assert.ok(!args.some((a) => /^[-/]noe/i.test(a)), args.join(" "));
 });
 
-// ── The target branch a child's run reads (local ADR 0081 §1) ───────────────────────────────
+// ── The target branch a child's run reads (local ADR 0094 §22) ───────────────────────────────
 
 test("a child cut from its plan or parent branch names that branch, without origin/, as its merge base", async () => {
     const folder = `D:/worktrees/herdr/Backlog/herdr-ide-${ENTRY}`;
@@ -421,7 +421,7 @@ test("a child whose merge base cannot be written still starts, and says why", as
     assert.match(started.mergeBaseUnset, /could not lock config file/);
 });
 
-// ── A child the project manager can release (local ADR 0080 §2) ─────────────────────────────
+// ── A child the project manager can release (local ADR 0094 §16) ─────────────────────────────
 
 test("a child is handed its worktree as --backlog-worktree when the launcher takes it, before its conversation", async () => {
     const folder = `D:/worktrees/herdr/Backlog/herdr-ide-${ENTRY}`;

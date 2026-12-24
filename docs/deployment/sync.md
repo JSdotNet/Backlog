@@ -2,8 +2,8 @@
 
 Backlog deploys the cloud sync tier through Bicep in `infra/sync/` and the Azure
 Developer CLI (`azd`), driven by the `Deploy Sync` GitHub Actions workflow. The
-decision this implements is local ADR 0005,
-[`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`](../../.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md);
+decision this implements is local ADR 0087,
+[`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`](../../.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md);
 read that first for *why* the containers are split, why the TTLs are what they are,
 and why nothing domain-shaped is allowed into the telemetry.
 
@@ -116,7 +116,7 @@ Devices page saved in `%LOCALAPPDATA%\Backlog\sync-service.json`.
 
 ### 4. Set a budget alert
 
-ADR 0005 puts the expected cost well under €5/month, and the point of a budget alert
+ADR 0087 puts the expected cost well under €5/month, and the point of a budget alert
 is to be told when that stops being true — Cosmos serverless bills per request, so a
 sync bug that loops is a cost bug before it is anything else.
 
@@ -125,7 +125,7 @@ az consumption budget create --budget-name backlog-sync --amount 10 --time-grain
 ```
 
 > **Still outstanding:** current Cosmos serverless pricing has not been re-verified
-> against the numbers ADR 0005 quotes. Check it before the first `provision` run.
+> against the numbers ADR 0087 quotes. Check it before the first `provision` run.
 
 ### 5. Create the Key Vault and seed the device-token signing key
 
@@ -134,7 +134,7 @@ refuses to start without one. The key lives in Key Vault **`kv-backlog-sync-we`*
 `kv-backlog-sync` is taken globally by a vault outside this tenant; RBAC mode,
 same resource group and region as the container app) as the secret
 **`sync-token-signing-key`**, and the service reads it with its managed identity
-(local ADR 0058). Nothing in GitHub carries it.
+(local ADR 0093 §16). Nothing in GitHub carries it.
 
 The vault and the identity's *Key Vault Secrets User* role are declared in
 `infra/sync/main.bicep`, so a `provision` creates or keeps them. Creating them by hand first
@@ -164,7 +164,7 @@ The GitHub OAuth App's client secret goes into the same vault as
 
 ### 6. The owner and the OAuth App's client id
 
-Only the owner enrols a device (local ADR 0058 §1): a first device, and a recovery that
+Only the owner enrols a device (local ADR 0093 §15): a first device, and a recovery that
 re-enrols a new device and revokes every other one, both start with a GitHub sign-in
 through the "Backlog sync" OAuth App, whose callback is `/oauth/github/callback`. The
 template sets the two public halves on the container app from its parameters:
@@ -211,7 +211,7 @@ what the running app carries with
 ### 7. The claude.ai remote connector
 
 The sync service is also the authorization server of the claude.ai custom connector
-(local ADR 0058 §8). The template sets its two settings on the container app from the
+(local ADR 0093 §19). The template sets its two settings on the container app from the
 ingress fqdn, so there is nothing to enter at deploy time:
 
 | Setting | Value |
@@ -261,7 +261,7 @@ state. Since then the workflow has completed a run: Deploy Sync succeeded from
 | 2. Federated credential | Not created. No `backlog-sync-deploy` app registration exists in the tenant. |
 | 3. Environment variables | All five unset on `backlog-sync`. |
 | 4. Budget alert | Not created. |
-| 5. Signing key secret | Not set. (Since local ADR 0058 the key is a Key Vault secret, not a GitHub one; see prerequisite 5.) |
+| 5. Signing key secret | Not set. (Since local ADR 0093 §16 the key is a Key Vault secret, not a GitHub one; see prerequisite 5.) |
 
 So every run then failed in `Verify deployment target`, before touching Azure, with:
 
@@ -304,7 +304,7 @@ closes; the first revision provisioned with a key is the first one that can come
 | Notification Hubs namespace `ntfns-<token>` | Free tier; the Android push (local ADR 0039 §4) |
 | Notification hub `backlog` | Rules `sync-send` (Send) and `sync-manage` (Listen, Manage, Send); no FCM credential |
 
-The container registry is not in ADR 0005's resource list. It is there because `azd`
+The container registry is there because `azd`
 deploying a container app has to push the built image somewhere; it issues no
 credentials of its own, and the container app pulls from it with the same managed
 identity it uses for everything else.
@@ -321,15 +321,15 @@ identity it uses for everything else.
 | `assertionReplays` | `defaultTtl: -1` | TTL enabled; every spent assertion id carries its own |
 
 `sessions` is straightforward: the whole record is history, and the retention is a
-container setting exactly as ADR 0005 describes.
+container setting exactly as ADR 0087 describes.
 
 `tasks` is not, and the difference matters. A Cosmos container has **one** TTL, and
-ADR 0005 wants two behaviours out of it — tombstones expiring at 180 days while *"a
-live task document carries no expiry"*. A container-level 180 days would delete live
+ADR 0087 wants two behaviours out of it — tombstones expiring at 180 days while a
+live document never expires. A container-level 180 days would delete live
 tasks. So the container enables TTL without a default, and the 180 days is stamped on
 the individual document by the write that sets `deleted_at`. Cosmos still performs the
 deletion — no reaper runs, and no scheduled job can fail silently, which is the
-property ADR 0005 was buying — but the value comes from the writer.
+property ADR 0087 was buying — but the value comes from the writer.
 
 That value is provisioned, not hard-coded: the container app receives it as
 `Sync__Cosmos__TaskTombstoneTtlSeconds` (15552000), from the `taskTombstoneTtlSeconds`
@@ -343,7 +343,7 @@ service issued" for a while after the window closes. Reaping is lazy and the
 emulator does not do it at all, so the service's own expiry check — not the TTL —
 is what turns a stale code away.
 
-`connectorCredentials` holds the remote connector's credentials (local ADR 0058 §8).
+`connectorCredentials` holds the remote connector's credentials (local ADR 0093 §19).
 The client document — the secret hash, its generation and when it was last used — carries
 no `ttl`: losing it disconnects claude.ai. A refresh token is written with its remaining
 life plus a day, recomputed on every write. Revoking a family after a replayed refresh
@@ -354,7 +354,7 @@ connector's short-lived authorization steps (sign-in state, consent ticket, code
 in memory, like the enrolment tickets: a restart mid-authorization costs one more attempt.
 
 `assertionReplays` holds the ids of the device assertions already traded for a token
-(local ADR 0058 §2), so a restart or a second revision during a deploy does not forget
+(local ADR 0093 §16), so a restart or a second revision during a deploy does not forget
 them. Spending an id is one create; a second spend is a conflict, and refused. Each
 document lives until the assertion could no longer be taken, at most its five-minute
 lifetime plus a two-minute clock skew on either end, and a one-minute grace. When the
@@ -417,7 +417,7 @@ so no person handles either, and no output echoes them. The service sends with t
 Send-only rule; it keeps the phones' installations with the Manage rule, because Notification
 Hubs requires Manage to create or delete one.
 
-**The data-plane role is account-scoped**, and ADR 0005 says plainly why that is not
+**The data-plane role is account-scoped**, and ADR 0087 says plainly why that is not
 per-partition isolation: Cosmos cannot authorize device-session JWTs it has never
 heard of, so keeping a device inside its own partition is a check in the service code,
 in front of a credential that can see everything. Nothing in this template changes
@@ -427,7 +427,7 @@ that, and nothing in it can.
 
 The identity model above is about how the service reaches Cosmos; it says nothing
 about how the service signs the device tokens it issues. That key — at least 32 bytes,
-base64 — is the Key Vault secret `sync-token-signing-key` (local ADR 0058). Deployed,
+base64 — is the Key Vault secret `sync-token-signing-key` (local ADR 0093 §16). Deployed,
 it travels like this:
 
 | Step | Where | What |
@@ -596,7 +596,7 @@ Two things about the local resource are deliberate:
 
 - **The TTLs and the `sessions` indexing policy are not declared in the AppHost.** The
   emulator honours neither, and declaring them there would create a second place for
-  them to drift from `infra/sync/main.bicep`, which is where ADR 0005 puts them.
+  them to drift from `infra/sync/main.bicep`, which is where ADR 0087 puts them.
 - **Nothing waits on the emulator.** `sync` references it but does not `WaitFor` it,
   because `mobile-web-harness` waits on `sync` — a wait here would put the emulator's
   startup in front of an unrelated harness on every run.
@@ -630,7 +630,7 @@ own job:
 
 | Field | Comes from | What reads it |
 | --- | --- | --- |
-| `version` | `<Version>` in `Backlog.Modules.Sync.Api.csproj` (`0.1.0`) | every desktop and phone: the compatibility check below |
+| `version` | `<Version>` in `Backlog.Sync.Api.csproj` (`0.1.0`) | every desktop and phone: the compatibility check below |
 | `release` | the release number Release All deployed the build under (`0.1.123`), `null` when none did | Release All's post-deploy check, and anyone asking which release is live |
 | `commit` | the sha the build was cut from | `build/Get-SyncServiceVersion.ps1` and the System tools row: is a deploy due |
 
@@ -811,8 +811,11 @@ lookups:
   `-Endpoint <url>` in the `args` to skip that and make the check a single unauthenticated
   request.
 - **`-Side wanted`** asks the repository: the newest `origin/main` commit touching what
-  the image is built from (`src/Modules/Sync`, `infra/sync`, `azure.yaml`, the service
-  defaults, the props files). When that commit is already in the deployed build's
+  the image is built from. The projects are not listed by hand: `build/Get-ReleasePaths.ps1`
+  follows the project references from `src/App/Backlog.Sync.Api` in your checkout, as the
+  Release All gate does, so a project the service starts to reference counts from then on.
+  `infra/sync`, `azure.yaml`, `Directory.Build.props`, `Directory.Packages.props`,
+  `global.json` (the SDK that builds the image) and `nuget.config` are added to them. When that commit is already in the deployed build's
   history it prints the deployed sha back, so a merge that touched nothing the service
   ships does not read as an update due.
 
@@ -823,11 +826,11 @@ that reports.
 
 ## Cost
 
-Indicative, at single-user volume, per ADR 0005: Cosmos serverless a few cents per
+Indicative, at single-user volume, per ADR 0087: Cosmos serverless a few cents per
 month, Container Apps nothing while scaled to zero, Key Vault and Log Analytics inside
 the free grants. Well under €5/month. The daily ingestion cap bounds the one line that
 could run away: even a day of runaway logging costs about $3, not hundreds.
 
-The container registry is the one line item ADR 0005 did not budget for — Basic is a
+The container registry is the one line item that is not usage-based — Basic is a
 small fixed monthly charge rather than a consumption one, so it is the only thing here
 that costs money while nobody is syncing.

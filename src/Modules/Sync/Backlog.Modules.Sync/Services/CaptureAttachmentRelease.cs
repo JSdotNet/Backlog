@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using JSdotNet.Domain.Rules;
 using Microsoft.Extensions.Logging;
@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sync.Services;
 
 /// <summary>
-/// Deletes a capture's files once its acknowledgement tombstone is stored (local ADR 0014
-/// §Lifecycle). The list comes from the capture the service already held, never from the
+/// Deletes a capture's files once its acknowledgement tombstone is stored (local ADR 0087
+/// §9). The list comes from the capture the service already held, never from the
 /// tombstone, so a tombstone can only release what that capture named.
 /// <para>
 /// Best effort: the tombstone is already written when this runs, and a failed delete is

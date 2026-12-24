@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
@@ -18,7 +18,7 @@ public sealed record SessionStartTarget(string Repository, string? CloneFolder)
 }
 
 /// <summary>
-/// Whether an entry offers Start session, and on what terms (local ADR 0038 §1;
+/// Whether an entry offers Start session, and on what terms (local ADR 0094 §1;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).
 /// Only a saved prompt offers it; one without a clone folder or repository offers it
 /// disabled with the reason (.devbook/design/interaction-guidelines.md#action-density-and-overflow).
@@ -26,7 +26,7 @@ public sealed record SessionStartTarget(string Repository, string? CloneFolder)
 /// <param name="Targets">Every repository the entry names that resolves, in order, with its clone folder.</param>
 /// <param name="DisabledReason">Why the action cannot be taken, or null when it can.</param>
 /// <param name="PlanTag">The plan the entry belongs to, <c>+</c> and all, when the
-/// action is refused because a plan is queued only as a whole (local ADR 0072 §4).</param>
+/// action is refused because a plan is queued only as a whole (local ADR 0097 §14).</param>
 public sealed record SessionStartOffer(IReadOnlyList<SessionStartTarget> Targets, string? DisabledReason, string? PlanTag = null)
 {
     /// <summary>The reason given when the entry names no repository.</summary>
@@ -51,7 +51,7 @@ public sealed record SessionStartOffer(IReadOnlyList<SessionStartTarget> Targets
     /// <param name="planTag">The plan the entry belongs to — a plan tag a roadmap item
     /// carries — or null. A plan entry's own
     /// queue is refused: the plan is queued only as a whole, so the action is offered
-    /// disabled with the sentence that says so (local ADR 0072 §4).</param>
+    /// disabled with the sentence that says so (local ADR 0097 §14).</param>
     public static SessionStartOffer? For(EntryType type, bool persisted, IEnumerable<GitHubRepositoryRef?> repositories, string? planTag = null)
     {
         ArgumentNullException.ThrowIfNull(repositories);

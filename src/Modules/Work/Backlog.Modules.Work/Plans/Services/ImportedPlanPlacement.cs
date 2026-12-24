@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Work.Plans.Services;
@@ -23,7 +23,7 @@ public static class ImportedPlanPlacement
 
     /// <summary>
     /// The window from the first worked day on or after <paramref name="start"/>
-    /// (local ADR 0019 §1), and the rule that placed it. A <paramref name="due"/> before that
+    /// (local ADR 0096 §9), and the rule that placed it. A <paramref name="due"/> before that
     /// gives a one-day window on the due date; the plan reports the contradiction, never corrects it.
     /// </summary>
     /// <param name="gatheredEffort">The story points the plan's tasks registered;

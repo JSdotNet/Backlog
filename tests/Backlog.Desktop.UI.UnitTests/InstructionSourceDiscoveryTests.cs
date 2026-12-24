@@ -176,7 +176,7 @@ public sealed class InstructionSourceDiscoveryTests : IDisposable
     }
 
     /// <summary>An archived repository's clone reads as before, but no edit is offered
-    /// (local ADR 0029 §4): the instructions area asks the folder port the same
+    /// (local ADR 0102 §2): the instructions area asks the folder port the same
     /// question every other devbook area asks.</summary>
     [Fact]
     public void An_archived_repositorys_clone_reads_its_instructions_without_offering_an_edit()

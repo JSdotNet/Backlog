@@ -10,20 +10,17 @@ namespace Backlog.Modules.Sessions.UI;
 /// the person to paste. It holds no token, so the block is no secret. HTTP protobuf, because
 /// Claude Code applies <c>otelHeadersHelper</c>'s headers to HTTP alone.
 /// </summary>
-/// <remarks>Decision: local ADR 0024 §5</remarks>
+/// <remarks>Decision: local ADR 0093 §8</remarks>
 public static class ClaudeCodeTelemetrySnippet
 {
     /// <summary>The path OTLP/HTTP fixes for logs, relative to a listener's root.</summary>
     public const string LogsPath = "v1/logs";
 
-    /// <summary>The environment key that sets how often Claude Code reruns
-    /// <c>otelHeadersHelper</c>.</summary>
-    public const string HeadersRefreshKey = "CLAUDE_CODE_OTEL_HEADERS_HELPER_DEBOUNCE_MS";
+    /// <summary><see cref="Contracts.ClaudeCodeTelemetryHeaders.RefreshKey"/>.</summary>
+    public const string HeadersRefreshKey = Contracts.ClaudeCodeTelemetryHeaders.RefreshKey;
 
-    /// <summary>How often it reruns it here: under the 15-minute life of a grant token, where
-    /// Claude Code's own default of 29 minutes would leave every export refused for the second
-    /// half of each interval.</summary>
-    public const int HeadersRefreshMilliseconds = 10 * 60 * 1000;
+    /// <summary><see cref="Contracts.ClaudeCodeTelemetryHeaders.RefreshMilliseconds"/>.</summary>
+    public const int HeadersRefreshMilliseconds = Contracts.ClaudeCodeTelemetryHeaders.RefreshMilliseconds;
 
     /// <summary>The block, as indented JSON, for <paramref name="endpoint"/> and — when the host
     /// asks for a token — the <paramref name="headersHelper"/> command that fetches one.</summary>

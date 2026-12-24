@@ -1,13 +1,13 @@
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// Clear My Day overnight on the phone (.devbook/arc42/adr/0032, §4 and §5): the
+/// Clear My Day overnight on the phone (.devbook/arc42/adr/0088 §9): the
 /// projection keeps the preferences document a desktop synced, later stamp first, in
 /// the same write as the page that carried it, and reads My Day under the one rule both
 /// heads share. No document means the switch is on, which is the rule as it was.
@@ -65,7 +65,7 @@ public sealed class TaskViewProjectionMyDayTests : IDisposable
         Assert.Null(_store.ReadMyDayPreferences());
     }
 
-    /// <summary>ADR 0032 Verification 4: the document is kept in the same write as the
+    /// <summary>ADR 0088 §9: the document is kept in the same write as the
     /// page's cursor, so a pull cut short never moves past a document it did not keep.</summary>
     [Fact]
     public async Task A_page_carrying_the_preferences_keeps_them_in_the_same_write_as_its_cursor()
@@ -93,7 +93,7 @@ public sealed class TaskViewProjectionMyDayTests : IDisposable
         Assert.Equal(content, _store.ReadMyDayPreferences()!.Content);
     }
 
-    /// <summary>ADR 0032 §1: last write wins on the document's own stamp, whichever
+    /// <summary>ADR 0088 §9: last write wins on the document's own stamp, whichever
     /// page brings it — a later flip on an earlier page beats an older one after it.</summary>
     [Theory]
     [InlineData(1)]
@@ -158,7 +158,7 @@ public sealed class TaskViewProjectionMyDayTests : IDisposable
         Assert.True(test._view.ClearsOvernight);
     }
 
-    /// <summary>ADR 0032 Verification 4: a restarted phone reads the switch it kept,
+    /// <summary>ADR 0088 §9: a restarted phone reads the switch it kept,
     /// before any pull answers.</summary>
     [Fact]
     public async Task A_restarted_phone_keeps_the_switch_it_pulled()
@@ -173,7 +173,7 @@ public sealed class TaskViewProjectionMyDayTests : IDisposable
         Assert.Equal("Carried", Assert.Single(restarted.MyDay(Today)).Task.Title);
     }
 
-    /// <summary>ADR 0032 Verification 6, on the phone: with the switch off a task picked
+    /// <summary>ADR 0088 §9, on the phone: with the switch off a task picked
     /// on an earlier day stays until it is finished, and on the day it is finished it is
     /// in the Today screen's day, ticked, but not in My Day's open list.</summary>
     [Fact]
@@ -207,7 +207,7 @@ public sealed class TaskViewProjectionMyDayTests : IDisposable
         Assert.Equal(["Picked today"], _view.Day(Today).Select(Title));
     }
 
-    /// <summary>Local ADR 0072 §8: the roadmap plan document is folded off the feed, kept in
+    /// <summary>Local ADR 0097 §15: the roadmap plan document is folded off the feed, kept in
     /// the same write as its page's cursor, and read for today's plans — never as a row.</summary>
     [Fact]
     public async Task The_roadmap_plan_is_kept_with_its_page_and_puts_its_plans_on_Today()

@@ -1,22 +1,22 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Settings;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// Settings › Tasks: the My Day card and its one switch, Clear My Day overnight (local
-/// ADR 0032). On by default, saved as it is changed, kept across a restart, and found
+/// ADR 0088 §9). On by default, saved as it is changed, kept across a restart, and found
 /// by the search under its card's title.
 /// <para>
 /// Most of these render the page on its own; the last render the settings screen to
@@ -203,7 +203,7 @@ public sealed class SettingsTasksMyDayTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(System.IO.Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(System.IO.Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(System.IO.Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(System.IO.Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(System.IO.Path.Combine(root, "claude", "claude.json")));
@@ -212,7 +212,7 @@ public sealed class SettingsTasksMyDayTests
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(githubSettings, store));
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
-        context.Services.AddSingleton<Backlog.Modules.Inbox.Abstractions.Services.IInboxRoutingRules>(
+        context.Services.AddSingleton<Backlog.Modules.Inbox.Contracts.Services.IInboxRoutingRules>(
             new InboxRoutingRulesStore(System.IO.Path.Combine(root, "inbox", "inbox-routing-rules.json")));
         context.Services.AddSingleton<IMyDayPreferences>(preferences);
         context.Services.AddInboxSettings();

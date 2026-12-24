@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel.Changes;
 
 /// <summary>
-/// The change set the current asynchronous flow writes under (local ADR 0071 §2).
+/// The change set the current asynchronous flow writes under (local ADR 0086 §7).
 /// <para>
 /// Ambient, because the ports the writes go through carry no actor; a disposed scope
 /// puts back the change set current before it. Work started inside a scope inherits

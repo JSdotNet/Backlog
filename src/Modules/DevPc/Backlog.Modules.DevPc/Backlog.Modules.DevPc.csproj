@@ -1,13 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Dev PC Management module - the DevPc bounded context's rules (local ADR 0074 §3):
-    what the tool catalog is and how one is seeded from a machine, which commands a
-    tool is checked and changed with and in what order its sources are refreshed,
-    what goes into an "Update all" and the last-run record it leaves, and what a
-    row's status line says. None of it starts a process or reads a CLI's answer:
-    Backlog.Modules.DevPc.Adapters runs the commands this project names and hands
-    the answers back.
+    Dev PC Management module - the DevPc bounded context (local ADR 0085). Its use cases sit at
+    the module root, one file each (local ADR 0085 §6): the tools pane's reads and writes, each a
+    handler over IDevToolService. Its rules sit beside them: what the tool catalog is and how one
+    is seeded from a machine, which commands a tool is checked and changed with and in what order
+    its sources are refreshed, what goes into an "Update all" and the last-run record it leaves,
+    and what a row's status line says.
       DevToolCatalogSeed          the first catalog, built from the hosts' manifests
       DevToolClaudeDesktopConfig  the Claude Desktop config merge
       DevToolCommands             the command line each check and change runs
@@ -15,23 +14,42 @@
       DevToolUpdateAll            which rows an "Update all" runs, and its steps
       DevToolLastRunRecord        what a kept last run must carry and what it masks
       DevToolStatus               a row's status line and version columns
-    This project may reference the shared kernel and its own Abstractions, and
-    nothing else in the solution (local ADR 0074 §4).
+
+    Its adapters folded in from Backlog.Modules.DevPc.Adapters (local ADR 0085 §8), each in a
+    folder named for what it does: Cli/ what starts a process - the one DevToolService both apps
+    compose, which shells out to the copilot, claude, dotnet, winget and code CLIs (a web harness
+    composes it catalog-only: it reads the catalog JSON and starts none), with the drive, worktree
+    and Docker readers in Cli/Disk/ and the setup steps in Cli/Setup/; ToolList/ the list the Dev
+    PCs app reads, from a checkout or GitHub; Mcp/ the MCP server that app publishes; FileSystem/
+    the last-run record, the tools view preferences and the Dev PCs app's own files; Extensions/
+    the registrations and the Dev PCs app's composition. Disk/ and Setup/ hold the rules those
+    readers and steps run under.
+    It reads no other Backlog module: the Dev PCs app ships without them (local ADR 0103).
+    DevPc holds no aggregate - a tool is a row of a catalog file the person edits by hand - so it
+    has no Domain/ folder.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.DevPc</RootNamespace>
+    <!-- The Dev PC Management component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>The tools installed on this PC and their configuration.</Description>
+    <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The adapter that runs what these rules name, and the suites that check
-         the internal catalog seed directly. -->
-    <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters" />
-    <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters.UnitTests" />
+    <!-- The tools the Dev PCs app publishes over MCP (Mcp/, local ADR 0103 §6). The
+         dependency-injection half of the SDK only: the app's own process hosts it. -->
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The suite that checks the internal catalog seed, the adapter's internals and the pane
+         tests that create a catalog from this machine over a temporary home. -->
     <InternalsVisibleTo Include="Backlog.Modules.DevPc.UnitTests" />
   </ItemGroup>
 

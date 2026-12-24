@@ -15,7 +15,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// and a new agent's registration. Words and shapes only, so page and tests agree on them.
 /// A role is a preset: the row names the role whose preset the stored scopes equal, else Custom.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §3</remarks>
+/// <remarks>Decision: local ADR 0093 §10</remarks>
 public static class McpAgents
 {
     /// <summary>What a grant made on the Agents card records as its creator, so its row can
@@ -23,11 +23,11 @@ public static class McpAgents
     public const string CreatedInSettings = "Settings";
 
     /// <summary>The scopes drawn locked: <see cref="McpScopes.DevbookDecide"/>, which no grant
-    /// holds and no tool serves (ADR 0058 §7), so the boundary shows; and
+    /// holds and no tool serves (ADR 0093 §18), so the boundary shows; and
     /// <see cref="McpScopes.AppOnly"/>, which only the grant the app makes on start holds.</summary>
     public static IReadOnlyList<string> Locked { get; } = [McpScopes.DevbookDecide, .. McpScopes.AppOnly];
 
-    /// <summary>The scopes whose switching on asks for Windows Hello first (ADR 0058 §5 and §6):
+    /// <summary>The scopes whose switching on asks for Windows Hello first (ADR 0093 §12 and §17):
     /// <see cref="McpScopes.AgentsGrant"/>, which lets an agent grant others.</summary>
     public static IReadOnlyList<string> NeedsHello { get; } = [McpScopes.AgentsGrant];
 
@@ -61,20 +61,20 @@ public static class McpAgents
         [McpScopes.HerdrMods] = "Only the app's Herdr mods grant holds it: read work, sessions and the devbook; answer, start a session, pause",
     };
 
-    /// <summary>Every scope ADR 0058 §4 names, as <see cref="McpScopes.All"/> orders them, with
+    /// <summary>Every scope ADR 0093 §11 names, as <see cref="McpScopes.All"/> orders them, with
     /// what each lets the agent do and whether it is drawn locked. A scope added there without a
     /// line here fails the first read of this list.</summary>
     public static IReadOnlyList<AgentScopeOption> Scopes { get; } =
         [.. McpScopes.All.Select(name => new AgentScopeOption(name, Descriptions[name], Locked.Contains(name, StringComparer.Ordinal)))];
 
-    /// <summary>The built-in row a call with no token is judged by (local ADR 0059 §1).</summary>
+    /// <summary>The built-in row a call with no token is judged by (local ADR 0093 §13).</summary>
     public const string UnauthenticatedName = "Unauthenticated";
 
     /// <summary>The Unauthenticated row's line: what it is, and how it is closed, since it has
     /// no Revoke.</summary>
     public const string UnauthenticatedMeta = "Built in · what a call with no token gets · switch every scope off to close it";
 
-    /// <summary>The Unauthenticated row's switches (local ADR 0059 §2): every scope in
+    /// <summary>The Unauthenticated row's switches (local ADR 0093 §13): every scope in
     /// <see cref="McpScopes.All"/>'s order, with <see cref="McpScopes.NeverUnauthenticated"/>
     /// drawn locked so the boundary shows.</summary>
     public static IReadOnlyList<AgentScopeOption> UnauthenticatedScopes { get; } =
@@ -83,7 +83,7 @@ public static class McpAgents
             : option with { Locked = true, Description = UnauthenticatedLockedReason(option.Name) })];
 
     /// <summary>Why <paramref name="scope"/> is never opened to calls with no token (local ADR
-    /// 0059 §2), shown on its locked switch in place of the agent-worded description.</summary>
+    /// 0093 §13), shown on its locked switch in place of the agent-worded description.</summary>
     public static string UnauthenticatedLockedReason(string scope) => scope switch
     {
         McpScopes.WorkAdmin => "Never without a token: deletes and bulk changes need a grant",
@@ -98,7 +98,7 @@ public static class McpAgents
     };
 
     /// <summary>What Windows Hello asks before <paramref name="scope"/> is opened to calls with
-    /// no token (local ADR 0059 §4).</summary>
+    /// no token (local ADR 0093 §13).</summary>
     public static string UnauthenticatedConsent(string scope) =>
         $"Let calls with no token use {scope}?";
 
@@ -114,19 +114,11 @@ public static class McpAgents
     /// <summary>The scopes drawn in the alert tone on a row: the ones that reach furthest.</summary>
     public static IReadOnlyList<string> Highlighted { get; } = [McpScopes.AgentsGrant, McpScopes.WorkAdmin];
 
-    /// <summary>The role that matches no preset, and the one a changed switch turns any role into.</summary>
-    public const string Custom = "Custom";
+    /// <summary><see cref="McpAgentRoles.Custom"/>.</summary>
+    public const string Custom = McpAgentRoles.Custom;
 
-    /// <summary>The roles the Add agent form offers, each with the scopes it fills in, Custom last.
-    /// Every preset holds only <see cref="McpScopes.Grantable"/> scopes that are not locked.</summary>
-    public static IReadOnlyList<McpAgentRole> Roles { get; } =
-    [
-        new("Coding agent", [McpScopes.WorkRead, McpScopes.WorkWrite, McpScopes.DevbookRead, McpScopes.DevbookWrite, McpScopes.NotifyAsk, McpScopes.UiOpen]),
-        new("Delivery flow", [McpScopes.WorkRead, McpScopes.WorkWrite, McpScopes.RunsWrite, McpScopes.DevbookRead, McpScopes.NotifyAsk]),
-        new("Read-only + capture", [McpScopes.WorkRead, McpScopes.DevbookRead, McpScopes.InboxCapture]),
-        new("Manager", [McpScopes.SessionsDispatch, McpScopes.WorkRead, McpScopes.WorkWrite]),
-        new(Custom, []),
-    ];
+    /// <summary>The roles the Add agent form offers: <see cref="McpAgentRoles.All"/>.</summary>
+    public static IReadOnlyList<McpAgentRole> Roles => McpAgentRoles.All;
 
     /// <summary>The scopes a grant may be written with: <paramref name="scopes"/> in the switches'
     /// order, less any the store would refuse — a name a hand-written grant carries that no
@@ -160,10 +152,8 @@ public static class McpAgents
         return Roles.FirstOrDefault(role => role.Name != Custom && held.SetEquals(role.Scopes))?.Name ?? Custom;
     }
 
-    /// <summary>The preset scopes of <paramref name="role"/>, or null for Custom or a name no
-    /// role has: those keep the switches as they are.</summary>
-    public static IReadOnlyList<string>? PresetOf(string? role) =>
-        Roles.FirstOrDefault(candidate => candidate.Name == role && candidate.Name != Custom)?.Scopes;
+    /// <inheritdoc cref="McpAgentRoles.PresetOf"/>
+    public static IReadOnlyList<string>? PresetOf(string? role) => McpAgentRoles.PresetOf(role);
 
     /// <summary>Where a grant came from, as its row says it.</summary>
     public static string? Source(McpGrant grant) => grant.CreatedBy switch
@@ -174,7 +164,7 @@ public static class McpAgents
     };
 
     /// <summary>
-    /// The line under a delegated agent's name (ADR 0058 §5): who granted it, when it expires,
+    /// The line under a delegated agent's name (ADR 0093 §12): who granted it, when it expires,
     /// and when it was last used. No role: its scopes are its granter's to set.
     /// </summary>
     public static string DelegatedMeta(McpGrant grant, string granterName, DateTimeOffset? lastUsed, DateTimeOffset now)
@@ -201,7 +191,7 @@ public static class McpAgents
     }
 
     /// <summary>
-    /// The agents in the order the card lists them (ADR 0058 §5): each grant the person made,
+    /// The agents in the order the card lists them (ADR 0093 §12): each grant the person made,
     /// followed by the grants it delegated, indented under it. A delegated grant whose granter is
     /// not in the list is drawn last, on its own, so nothing is hidden.
     /// </summary>
@@ -230,7 +220,7 @@ public static class McpAgents
     }
 
     /// <summary>The role a grant bound to one repository goes by: a project manager's (local ADR
-    /// 0080 §2), whose tools are a fixed list rather than its scopes.</summary>
+    /// 0094 §16), whose tools are a fixed list rather than its scopes.</summary>
     public const string ProjectManagerRole = "Project manager";
 
     /// <summary>The line under an agent's name: its role — a grant bound to one repository is a
@@ -320,6 +310,3 @@ public sealed record McpAgentListed(McpGrant Grant, McpGrant? Granter)
     /// <summary>Whether it is drawn as delegated — indented, Revoke only.</summary>
     public bool Delegated => Grant.IsDelegated;
 }
-
-/// <summary>A role the Add agent form offers, and the scopes it fills the switches with.</summary>
-public sealed record McpAgentRole(string Name, IReadOnlyList<string> Scopes);

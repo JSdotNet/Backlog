@@ -1,6 +1,6 @@
 using System.Reflection;
 
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -56,7 +56,7 @@ public sealed class AttachmentRequestInvariantTests
 
         var link = request.ToNoteLink();
 
-        Assert.Equal(NoteLink.Create(Abstractions.NoteLinkKind.Talk, "0c3a5e7f-3333-4b2c-9d8e-000000000003", "ignored"), link);
+        Assert.Equal(NoteLink.Create(Contracts.NoteLinkKind.Talk, "0c3a5e7f-3333-4b2c-9d8e-000000000003", "ignored"), link);
         Assert.Equal("Keynote", link.Title);
     }
 

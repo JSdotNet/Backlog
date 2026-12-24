@@ -1,6 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Services;
 
@@ -8,29 +10,38 @@ namespace Backlog.Modules.Work.Services;
 /// Answers the task side's <see cref="IRoadmapTagSource"/> from the roadmap plan.
 /// The join lives in an adapter on purpose: the backlog UI may not reach into the plan
 /// side of Work, so it asks its own port and this adapter, which may see both, reads
-/// the plan through <see cref="IRoadmapPlanning"/>.
+/// the plan through the handlers of the plan's published use cases.
 /// </summary>
 public sealed class RoadmapPlanTagSource : IRoadmapTagSource
 {
-    private readonly IRoadmapPlanning _planning;
+    private readonly IQueryHandler<GetPlan.Query, RoadmapPlanDto> _getPlan;
+    private readonly ICommandHandler<PutPlanOnMyDay.Command, Result<PutPlanOnMyDay.Response>> _putPlanOnMyDay;
+    private readonly IPlanChangeNotice _changes;
 
-    public RoadmapPlanTagSource(IRoadmapPlanning planning)
+    public RoadmapPlanTagSource(
+        IQueryHandler<GetPlan.Query, RoadmapPlanDto> getPlan,
+        ICommandHandler<PutPlanOnMyDay.Command, Result<PutPlanOnMyDay.Response>> putPlanOnMyDay,
+        IPlanChangeNotice changes)
     {
-        ArgumentNullException.ThrowIfNull(planning);
-        _planning = planning;
+        ArgumentNullException.ThrowIfNull(getPlan);
+        ArgumentNullException.ThrowIfNull(putPlanOnMyDay);
+        ArgumentNullException.ThrowIfNull(changes);
+        _getPlan = getPlan;
+        _putPlanOnMyDay = putPlanOnMyDay;
+        _changes = changes;
     }
 
-    /// <summary>The plan's own change signal, which is held across scopes, so a save
+    /// <summary>The plan's own change notice, which is held across scopes, so a save
     /// from the roadmap band's scope reaches the task list in its own.</summary>
     public event Action? Changed
     {
-        add => _planning.Changed += value;
-        remove => _planning.Changed -= value;
+        add => _changes.Changed += value;
+        remove => _changes.Changed -= value;
     }
 
     public async Task<IReadOnlyList<string>> TagsInUseAsync(CancellationToken cancellationToken = default)
     {
-        var plan = await _planning.GetPlanAsync(cancellationToken).ConfigureAwait(false);
+        var plan = await _getPlan.Handle(new GetPlan.Query(), cancellationToken).ConfigureAwait(false);
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var tags = new List<string>();
@@ -52,7 +63,7 @@ public sealed class RoadmapPlanTagSource : IRoadmapTagSource
 
     public async Task<IReadOnlyDictionary<string, DateOnly>> PlansOnMyDayAsync(CancellationToken cancellationToken = default)
     {
-        var plan = await _planning.GetPlanAsync(cancellationToken).ConfigureAwait(false);
+        var plan = await _getPlan.Handle(new GetPlan.Query(), cancellationToken).ConfigureAwait(false);
 
         var stamps = new Dictionary<string, DateOnly>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in plan.Items)
@@ -71,7 +82,7 @@ public sealed class RoadmapPlanTagSource : IRoadmapTagSource
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(planTag);
 
-        var put = await _planning.PutPlanOnMyDayAsync(planTag, on, cancellationToken).ConfigureAwait(false);
-        return put is Ok<IReadOnlyList<RoadmapItemDto>>;
+        var put = await _putPlanOnMyDay.Handle(new PutPlanOnMyDay.Command(planTag, on), cancellationToken).ConfigureAwait(false);
+        return put is Ok<PutPlanOnMyDay.Response>;
     }
 }

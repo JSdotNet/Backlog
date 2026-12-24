@@ -1,11 +1,11 @@
-using global::Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+using global::Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using global::Backlog.SharedKernel;
 
 namespace Backlog.Modules.Calendar.UI;
 
 /// <summary>
 /// One task as the Calendar's grid places it, on its due date; mapped from
-/// <c>CalendarTaskDto</c>. A task with no due date is not on the Calendar (local ADR 0056 §2).
+/// <c>CalendarTaskDto</c>. A task with no due date is not on the Calendar (local ADR 0099 §2).
 /// </summary>
 /// <param name="Id">The task's id; what a click and a drop report back.</param>
 /// <param name="Title">What the chip says.</param>
@@ -67,7 +67,7 @@ public static class CalendarMonth
     {
         var first = FirstOf(month);
         var last = first.AddMonths(1).AddDays(-1);
-        var start = CalendarWeek.MondayOf(first);
+        var start = MondayWeek.MondayOf(first);
 
         var weeks = new List<DateOnly>(6);
         for (var week = start; week <= last; week = week.AddDays(7)) weeks.Add(week);
@@ -90,7 +90,7 @@ public static class CalendarMonth
     public static DateOnly OpeningWeek(DateOnly month, DateOnly today)
     {
         var first = FirstOf(month);
-        return FirstOf(today) == first ? CalendarWeek.MondayOf(today) : CalendarWeek.MondayOf(first);
+        return FirstOf(today) == first ? MondayWeek.MondayOf(today) : MondayWeek.MondayOf(first);
     }
 
     /// <summary>
@@ -99,5 +99,5 @@ public static class CalendarMonth
     /// week that spans two months lands in the one holding most of its days.
     /// </summary>
     public static DateOnly MonthOfWeek(DateOnly weekStart) =>
-        FirstOf(CalendarWeek.MondayOf(weekStart).AddDays(3));
+        FirstOf(MondayWeek.MondayOf(weekStart).AddDays(3));
 }

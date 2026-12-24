@@ -12,7 +12,8 @@
 *@
 @inherits InsightsPartBase<AssistantSessionsInsight>
 @using global::Backlog.SharedKernel
-@inject ISessionInsights Insights
+@inject IQueryHandler<GetAssistantSessions.Query, InsightResult<AssistantSessionsInsight>> SendGetAssistantSessions
+@inject ICommandHandler<RefreshAssistantSessions.Command> SendRefreshAssistantSessions
 @inject IUsageResetSettings UsageReset
 
 <PartFrame Title="Assistant sessions"
@@ -1400,7 +1401,7 @@
     private const string AgentsAreClaudes = "Claude's alone, because Copilot spawns none.";
 
     protected override Task<InsightResult<AssistantSessionsInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetSessionsAsync(Scope, cancellationToken);
+        SendGetAssistantSessions.Handle(new GetAssistantSessions.Query(Scope), cancellationToken);
 
     /// <summary>
     /// Empty when nothing touched the window. Not "when the agent-active time is zero": a
@@ -1412,5 +1413,5 @@
 
     protected override string EmptyMessage => "No assistant session touched this window.";
 
-    protected override void InvalidateSource() => Insights.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshAssistantSessions.Handle(new RefreshAssistantSessions.Command());
 }

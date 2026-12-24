@@ -1,6 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Features.ReceiveCapture;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Services;
@@ -10,14 +10,14 @@ namespace Backlog.Modules.Inbox.Services;
 /// The handler never fails — every capture has an outcome — so the
 /// <see cref="Result"/> is unwrapped here and the caller sees the outcome alone.
 /// </summary>
-internal sealed class InboxIntake(ICommandHandler<ReceiveCaptureCommand, Result<InboxIntakeOutcome>> receive)
+internal sealed class InboxIntake(ICommandHandler<ReceiveCapture.Command, Result<InboxIntakeOutcome>> receive)
     : IInboxIntake
 {
     public async Task<InboxIntakeOutcome> ReceiveAsync(InboxCaptureDto capture, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(capture);
 
-        var result = await receive.Handle(new ReceiveCaptureCommand(capture), cancellationToken).ConfigureAwait(false);
+        var result = await receive.Handle(new ReceiveCapture.Command(capture), cancellationToken).ConfigureAwait(false);
 
         return result switch
         {

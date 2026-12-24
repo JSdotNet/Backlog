@@ -1,11 +1,11 @@
-using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Notifications;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 
 namespace Backlog.Mobile.UI.Notifications;
 
@@ -33,6 +33,7 @@ public sealed class NotificationViewProjection : IDisposable
     private readonly Lock _rowsLock = new();
     private readonly Dictionary<Guid, NotificationChangeRecord> _rows;
     private readonly List<NotificationReplyPost> _sent;
+    private readonly Dictionary<Guid, DateTimeOffset> _dismissed;
 
     public NotificationViewProjection(
         INotificationViewStore store,
@@ -50,6 +51,7 @@ public sealed class NotificationViewProjection : IDisposable
         // Read once, here: the pages are drawn from this before any pull answers.
         _rows = store.ReadRows().ToDictionary(row => row.Change.Id);
         _sent = [.. store.ReadSentReplies()];
+        _dismissed = new Dictionary<Guid, DateTimeOffset>(store.ReadDismissed());
 
         _outbox.Changed += OnOutboxChanged;
     }
@@ -65,8 +67,9 @@ public sealed class NotificationViewProjection : IDisposable
 
     /// <summary>
     /// Every notification the phone shows: the open ones first, newest first, then the settled
-    /// ones by when they settled, newest first. A record this build cannot read, and a settled
-    /// one the replica has expired by now, are passed over.
+    /// ones by when they settled, newest first. A record this build cannot read, a settled
+    /// one the replica has expired by now, and a stale one dismissed here at its current stamp
+    /// are passed over.
     /// </summary>
     public IReadOnlyList<PhoneNotification> Notifications()
     {
@@ -74,7 +77,12 @@ public sealed class NotificationViewProjection : IDisposable
         lock (_rowsLock) rows = [.. _rows.Values];
 
         List<NotificationReplyPost> sent;
-        lock (_rowsLock) sent = [.. _sent];
+        Dictionary<Guid, DateTimeOffset> dismissed;
+        lock (_rowsLock)
+        {
+            sent = [.. _sent];
+            dismissed = new Dictionary<Guid, DateTimeOffset>(_dismissed);
+        }
 
         var now = _clock.GetUtcNow();
         var queued = _outbox.Entries
@@ -99,6 +107,7 @@ public sealed class NotificationViewProjection : IDisposable
         return
         [
             .. read
+                .Where(item => !dismissed.TryGetValue(item.Row.Change.Id, out var at) || item.Row.Change.UpdatedAt > at)
                 .Select(item => View(item.Row, item.Payload, sent, queued, deviceId, seen, now))
                 .OrderByDescending(view => view.IsOpen)
                 .ThenByDescending(view => view.IsOpen ? view.Notification.CreatedAt : view.Notification.SettledAt ?? view.Notification.CreatedAt)
@@ -207,6 +216,23 @@ public sealed class NotificationViewProjection : IDisposable
         return await SendAsync(notification, [], text: null, note: null, cancellationToken);
     }
 
+    /// <summary>
+    /// Dismisses a stale notification on this phone alone: keeps its id with the owner's stamp
+    /// it holds, and queues nothing, since its owner is gone or no longer tracks it. A later push
+    /// from the owner shows it again. Answers false when the notification is not stale here.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone</remarks>
+    public async Task<bool> DismissHereAsync(Guid notificationId, CancellationToken cancellationToken = default)
+    {
+        if (Find(notificationId) is not { CanDismissHere: true } notification) return false;
+
+        await _store.AddDismissedAsync(notification.Id, notification.StampedAt, cancellationToken);
+        lock (_rowsLock) _dismissed[notification.Id] = notification.StampedAt;
+
+        Changed?.Invoke();
+        return true;
+    }
+
     private async Task<NotificationReplyPost> SendAsync(
         PhoneNotification notification,
         IReadOnlyList<string> choiceIds,
@@ -263,8 +289,10 @@ public sealed class NotificationViewProjection : IDisposable
             : OwnerPresence.Unknown;
 
         var waiting = mine.LastOrDefault() is { } last && queued.TryGetValue(last.Id, out var entry) ? entry : null;
+        var stale = notification.State == NotificationState.Open && now - row.Change.UpdatedAt > NotificationSyncSession.StaleAfter;
 
-        return new PhoneNotification(notification, payload.OwnerName, presence, seenAt, standing, verdict, waiting, payload.Repository, row.Change.Attachments);
+        return new PhoneNotification(notification, payload.OwnerName, presence, seenAt, standing, verdict, waiting, payload.Repository, row.Change.Attachments,
+            row.Change.UpdatedAt, stale);
     }
 
     /// <summary>A reply leaving the outbox, or parking there, moves its card.</summary>

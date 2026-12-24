@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Tests;
 
@@ -24,7 +24,7 @@ internal sealed class InMemoryTaskRepository(params IEnumerable<TaskItem> entrie
     public TaskItem Successor(Guid completedId) =>
         Assert.Single(Entries.Values, entry => entry.Id != completedId);
 
-    /// <summary>The change set each entry was last saved under (local ADR 0071 §2),
+    /// <summary>The change set each entry was last saved under (local ADR 0086 §7),
     /// null for a save under none.</summary>
     public Dictionary<Guid, Backlog.SharedKernel.Changes.ChangeSet?> SavedUnder { get; } = [];
 
@@ -33,6 +33,7 @@ internal sealed class InMemoryTaskRepository(params IEnumerable<TaskItem> entrie
         Writes++;
         Entries[task.Id] = task;
         SavedUnder[task.Id] = Backlog.SharedKernel.Changes.ChangeContext.Current;
+        Backlog.SharedKernel.Handlers.UnitOfWork.Track(task, "task", task.Id.ToString());
         return Task.CompletedTask;
     }
 

@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Markdown;

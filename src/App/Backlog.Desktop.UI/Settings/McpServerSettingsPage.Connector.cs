@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// <see cref="_connectorSecret"/> until Done, a revoke, a replacement or the page going away.
 /// The port is resolved, not injected: a host with no sync client still renders the page.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §8</remarks>
+/// <remarks>Decision: local ADR 0093 §19</remarks>
 public partial class McpServerSettingsPage
 {
     /// <summary>The card with the claude.ai connector - one of the page's
@@ -90,7 +90,7 @@ public partial class McpServerSettingsPage
             var status = await _connector.GetStatusAsync(_connectorCancel.Token);
             if (_disposed) return;
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             _connectorError = status switch
             {
                 Ok<ConnectorStatusResponse>(var read) => Shown(read),

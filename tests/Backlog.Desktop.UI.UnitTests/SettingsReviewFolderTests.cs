@@ -5,7 +5,7 @@ using Bunit;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The repository card's Review folders block (local ADR 0077 §1, the feature
+/// The repository card's Review folders block (local ADR 0089 §4, the feature
 /// <c>.devbook/domain/repositories/features.md#repository-devbook-folder-settings</c>):
 /// after the devbook sections, one row and status line per folder, with add and
 /// remove. Asserted against the store, which is what the Devbook menu reads.

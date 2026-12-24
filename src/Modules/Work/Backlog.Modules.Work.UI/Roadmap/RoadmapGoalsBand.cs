@@ -1,8 +1,8 @@
 using System.Globalization;
 
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.UI.Components.Roadmap;
 
 namespace Backlog.Modules.Work.UI.Roadmap;
@@ -31,7 +31,7 @@ public sealed record RoadmapGoalsReading(
 /// </summary>
 /// <remarks>
 /// Rule: .devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates
-/// Feature: .devbook/domain/work/features.plan.md#the-goals-band (local ADR 0075 §4)
+/// Feature: .devbook/domain/work/features.plan.md#the-goals-band (local ADR 0097 §11)
 /// </remarks>
 public static class RoadmapGoalsBand
 {

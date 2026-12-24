@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
 
 using Microsoft.Extensions.Logging;
 

@@ -2,7 +2,7 @@ namespace Backlog.SharedKernel;
 
 /// <summary>
 /// A store that keeps data under a repository alias, re-keyed when the registry
-/// relabels a repository (local ADR 0060 §3).
+/// relabels a repository (local ADR 0102 §4).
 /// <para>
 /// In the shared kernel because the stores that answer it sit in modules and adapters
 /// that may not see each other, and the follower that drives them sits in the GitHub

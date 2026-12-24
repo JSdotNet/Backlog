@@ -1,12 +1,13 @@
 using System.Text.RegularExpressions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Chapters;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Desktop.UI.Devbook;
 
@@ -70,16 +71,18 @@ public sealed class Arc42DevbookStore : IDisposable
 
     /// <summary>
     /// Set a decision or debt record's state in the subject store, never the chapter
-    /// (local ADR 0044 §4), so a branch snapshot takes it too; an archived repository
-    /// refuses it before the store is asked (local ADR 0029 §4). The store is handed in
-    /// so the panel's own resolution is the one written to.
-    /// Every no is an outcome, never a throw (guideline ADR 0004):
+    /// (local ADR 0089 §11), so a branch snapshot takes it too; an archived repository
+    /// refuses it before the store is asked (local ADR 0102 §2). Sent as
+    /// <see cref="SetSubjectState"/> through the handler handed in, so the panel's own
+    /// resolution is the store written to.
+    /// Every no is an outcome, never a throw (guideline ADR 0007):
     /// <see cref="DevbookSubjectOutcome.Refused"/> or <see cref="DevbookSubjectOutcome.Archived"/>,
     /// either making <see cref="DevbookSubjectOutcome.IsRefused"/> true.
     /// </summary>
-    public DevbookSubjectOutcome SetSubjectState(IDevbookSubjectStateStore subjects, string? repositoryAlias, DevbookSubject subject, string state)
+    public async Task<DevbookSubjectOutcome> SetSubjectStateAsync(
+        ICommandHandler<SetSubjectState.Command, DevbookSubjectOutcome> send, string? repositoryAlias, DevbookSubject subject, string state)
     {
-        ArgumentNullException.ThrowIfNull(subjects);
+        ArgumentNullException.ThrowIfNull(send);
         ArgumentNullException.ThrowIfNull(subject);
 
         if (_source.Resolve(".arc42", repositoryAlias).RepositoryArchived)
@@ -87,7 +90,7 @@ public sealed class Arc42DevbookStore : IDisposable
             return DevbookSubjectOutcome.Archived(DevbookWriteGuard.ArchivedMessage("Architecture"));
         }
 
-        return subjects.SetState(repositoryAlias, subject, state, DevbookLocalAuthor.Name);
+        return await send.Handle(new SetSubjectState.Command(repositoryAlias, subject, state, DevbookLocalAuthor.Name)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -211,9 +214,9 @@ public static class Arc42DevbookReader
     /// <summary>
     /// The chapters on disk, for a folder nothing has indexed: recursive, so <c>adr/</c>,
     /// <c>tdr/</c> and <c>adr/guidelines/</c> are found as the menu finds them, and
-    /// underscored segments left out on the menu's rule (<c>_archify</c>: local ADR 0057 §4).
+    /// underscored segments left out on the menu's rule (<c>_archify</c>: local ADR 0091 §3).
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md#how-a-reader-degrades</remarks>
+    /// <remarks>Rule: .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#8-a-refresh-is-never-a-precondition-and-every-reader-degrades-to-the-markdown</remarks>
     private static List<string> ScannedPaths(string arc42Directory, string rootDirectory) =>
         [.. Directory.EnumerateFiles(arc42Directory, "*.md", Recursive)
             .Where(path => !IsUnderscored(Path.GetRelativePath(arc42Directory, path)))
@@ -246,7 +249,7 @@ public static class Arc42DevbookReader
 /// branch snapshot; the panel then leaves out the status selector and renders
 /// the chapter read-only.</param>
 /// <param name="RepositoryArchived">Whether the repository these documents
-/// belong to is archived (local ADR 0029 §4). The panel then takes no new
+/// belong to is archived (local ADR 0102 §2). The panel then takes no new
 /// remark, which <paramref name="CanEdit"/> alone does not decide: a branch
 /// snapshot of an active repository still takes remarks.</param>
 /// <param name="Branch">The branch these documents were read from, as the remark

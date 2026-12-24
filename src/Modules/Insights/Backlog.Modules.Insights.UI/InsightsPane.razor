@@ -229,7 +229,7 @@
                               BaseClass="dashboard-tab" TabTestId="dashboard-tab-sessions" TestId="dashboard-sessions-section">
                         <SessionsPart Scope="_scope" RepositoryColour="@RepositoryColour" OnOpenSessions="@OnOpenSessions" />
                         @* The person's own hours, read from the same sessions' prompts and split
-                           by office hours (local ADR 0019, §7). Beside the sessions because it is
+                           by office hours (local ADR 0096 §11). Beside the sessions because it is
                            their record, after them because it answers a second question. *@
                         <HoursWorkedPart Scope="_scope" />
                     </TabPanel>
@@ -341,7 +341,7 @@
     /// shape of "not asked yet", and the option the filter falls back to anyway.</summary>
     private IReadOnlyList<SelectorOption> _machineOptions = [];
 
-    /// <summary>Dev PCs owns the Machine and Insights reads it (local ADR 0073 §7).</summary>
+    /// <summary>Sessions owns the Machine and Insights reads it (local ADR 0085 §3, local ADR 0103).</summary>
     [Inject]
     private IMachineRegistry Machines { get; set; } = default!;
 

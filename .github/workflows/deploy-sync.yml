@@ -1,13 +1,13 @@
 name: Deploy Sync
 
-# Provisions and deploys the cloud sync tier (local ADR 0005) from infra/sync/
+# Provisions and deploys the cloud sync tier (local ADR 0087) from infra/sync/
 # with the Azure Developer CLI.
 #
 # This workflow runs on a GitHub-hosted runner and
 # authenticates with an OIDC federated credential: there is no publish profile
 # and no service principal secret. It carries no secret of the service's either:
 # the key the sync service signs device tokens with lives in Key Vault
-# kv-backlog-sync-we, read by the service's managed identity (local ADR 0058). The
+# kv-backlog-sync-we, read by the service's managed identity (local ADR 0093 §16). The
 # federated credential, the resource group and that vault secret are created by
 # hand once — see docs/deployment/sync.md.
 
@@ -112,7 +112,7 @@ jobs:
       AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
-      # The existing owner id the owner's devices join (local ADR 0058 §1), mapped to the
+      # The existing owner id the owner's devices join (local ADR 0093 §15), mapped to the
       # template's ownerId by main.parameters.json. Unset, a deployed service refuses
       # enrolment and recovery while devices of another owner are on record.
       SYNC_OWNER_ID: ${{ vars.SYNC_OWNER_ID }}
@@ -394,7 +394,7 @@ jobs:
 
           throw "The sync service at $endpoint/ never reported release $env:RELEASE_NUMBER at commit $env:GITHUB_SHA; last answer: $last."
 
-      # A phone uploads a meeting recording as audio/aac (local ADR 0049). The compiled
+      # A phone uploads a meeting recording as audio/aac (local ADR 0095 §4). The compiled
       # allowlist holds it, but a Modules:Sync:Attachments:AllowedContentTypes setting
       # replaces that list rather than adding to it, so an override set on the app before
       # recordings existed would refuse every upload. Signs in itself, as Keep the running

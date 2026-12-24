@@ -1,7 +1,7 @@
 @page "/"
 @using System.Globalization
 @using Backlog.Mobile.UI.Tasks
-@using AgendaTime = Backlog.Modules.Work.Abstractions.Tasks.AgendaTime
+@using AgendaTime = Backlog.Modules.Work.Contracts.Tasks.AgendaTime
 @inject TaskViewProjection View
 @inject TaskEdits Edits
 @inject DeviceOutbox Outbox
@@ -14,7 +14,7 @@
 @*
     Today: the day at a glance, and what the app opens on. Today's My Day as one list
     with no headings — the plans in it first, one line each with done of total and run
-    state and never their entries (local ADR 0072 §8), then the open tasks, timed ones
+    state and never their entries (local ADR 0097 §15), then the open tasks, timed ones
     by their start and the untimed after them in My Day order — under a line saying how
     far through it the person is. Done today stays its own group below.
 
@@ -135,7 +135,7 @@ else
             var today = View.Today;
 
             // Read on today, so a task carried over from an earlier day shows no
-            // slot — it sits among the untimed tasks (.devbook/arc42/adr/0032, §5).
+            // slot — it sits among the untimed tasks (.devbook/arc42/adr/0088 §9).
             return TodayPlan.For(View.Day(today), today);
         }
     }
@@ -221,8 +221,8 @@ else
     };
 
     /// <summary>
-    /// A plan in today's My Day, one line at the head of the open list (local ADR 0072
-    /// §8): the plan's name, how many of its entries are done and its run state. No entry
+    /// A plan in today's My Day, one line at the head of the open list (local ADR 0097
+    /// §15): the plan's name, how many of its entries are done and its run state. No entry
     /// of a plan is listed, and the line opens nothing — the phone has no plan page.
     /// </summary>
     private static RenderFragment PlanLine(TodayPlanLine line) => __builder =>

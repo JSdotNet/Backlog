@@ -1,12 +1,13 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.UI.Goals;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Goals.Storage;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 using Backlog.UI.Components.Goals;
 
 using Backlog.Tests;
@@ -19,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Goals view's writes name the person (local ADR 0071 §3), read back from the journal
+/// The Goals view's writes name the person (local ADR 0086 §8), read back from the journal
 /// the real goal and impediment stores write into this test's own <c>backlog.db</c>: an
 /// edit of a goal and a move of an impediment are each one <c>person</c> change set, and
 /// neither leaves an unknown-writer one.
@@ -43,11 +44,13 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IGoalRepository>(new SqliteGoalRepository(_temp.Path));
         _context.Services.AddSingleton<IImpedimentRepository>(new SqliteImpedimentRepository(_temp.Path));
+        _context.Services.AddSingleton<IGoalReads>(new SqliteGoalReads(() => _temp.Path));
+        _context.Services.AddSingleton<IImpedimentReads>(new SqliteImpedimentReads(() => _temp.Path));
         _context.Services.AddSingleton<IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
         _context.Services.AddSingleton<IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
         _context.Services.AddGoalsModule();
         // The board's reading is the double's, registered after the module's own.
-        _context.Services.AddSingleton<IStandUp>(_standUp);
+        _context.Services.AddSingleton<IQueryHandler<ReadStandUp.Query, StandUpDto>>(_standUp);
     }
 
     public void Dispose()
@@ -122,8 +125,8 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         using var scope = _context.Services.CreateScope();
         using (ChangeContext.Begin(ChangeActor.System, "seeding the test"))
         {
-            var created = await scope.ServiceProvider.GetRequiredService<IGoals>()
-                .CreateAsync(new SetGoalRequest(title, null, new DateOnly(2026, 10, 30)), Ct);
+            var created = await new GoalCalls(scope.ServiceProvider)
+                .CreateAsync(new GoalFields(title, null, new DateOnly(2026, 10, 30)), Ct);
             return Assert.IsType<Ok<GoalDto>>(created.Value).Value.Id;
         }
     }
@@ -133,8 +136,8 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         using var scope = _context.Services.CreateScope();
         using (ChangeContext.Begin(ChangeActor.System, "seeding the test"))
         {
-            var raised = await scope.ServiceProvider.GetRequiredService<IImpediments>()
-                .RaiseAsync(new RaiseImpedimentRequest(title), Ct);
+            var raised = await new ImpedimentCalls(scope.ServiceProvider)
+                .RaiseAsync(new ImpedimentFields(title), Ct);
             return Assert.IsType<Ok<ImpedimentDto>>(raised.Value).Value.Id;
         }
     }

@@ -1,14 +1,14 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
+using Backlog.Modules.Events.Contracts.Services;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Modules.Events.Services;
 
 /// <summary>
 /// The published <see cref="IKnowledgeEventReplication"/> port: each event and each series one
-/// whole document, the later stamp winning per id (local ADR 0050 §2, the devbook subject
-/// feed's terms of local ADR 0044).
+/// whole document, the later stamp winning per id (local ADR 0101 §2, the devbook subject
+/// feed's terms of local ADR 0089 §14).
 /// Which copy wins is decided where it is written
 /// (<see cref="IKnowledgeEventReplicaStore.SaveReplicatedAsync"/>), so a pane save during a merge is
 /// never overwritten. A copy is trusted like a stored event, except a value or link the aggregate
@@ -22,12 +22,12 @@ internal sealed class KnowledgeEventReplication : IKnowledgeEventReplication
     /// <param name="events">Where this host keeps its events, or null on a head that keeps
     /// none — then there is nothing to send, and every copy reads as unreadable.</param>
     /// <param name="series">Where this host keeps its series, or null, on the same terms.</param>
-    /// <param name="saved">The notice every local save raises, forwarded as
+    /// <param name="saved">The notice every committed local save raises, forwarded as
     /// <see cref="Changed"/>; null where nothing announces one.</param>
     public KnowledgeEventReplication(
         IKnowledgeEventReplicaStore? events = null,
         IEventSeriesReplicaStore? series = null,
-        KnowledgeEventSaved? saved = null)
+        IKnowledgeEventChangeNotice? saved = null)
     {
         _events = events;
         _series = series;

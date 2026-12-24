@@ -1,9 +1,9 @@
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
-/// The pane geocodes an address once, when it is saved (local ADR 0061 §5,
+/// The pane geocodes an address once, when it is saved (local ADR 0101 §10,
 /// <c>.devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved</c>):
 /// a new or changed address is sent and its answer kept on the event; an unchanged one is not;
 /// no answer leaves it Not looked up yet, which the next save of its place or Look up now sends
@@ -443,7 +443,7 @@ public sealed class EventsPaneLookupTests : EventsPaneFixture
     }
 
     // Offline, no key or a failed call on an address not found: the event stays not found (ADR
-    // 0061 §5 has no edge back), and the answer says no answer came back, so the editor does not
+    // 0101 §10 has no edge back), and the answer says no answer came back, so the editor does not
     // read it as the geocoder refusing the address a second time.
     [Fact]
     public async Task Look_up_now_that_gets_no_answer_says_so_and_keeps_the_address_not_found()

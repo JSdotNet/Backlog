@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -49,8 +49,8 @@ internal sealed class FixedStandUpContext : IStandUpContextSource
 }
 
 /// <summary>
-/// The two documents the desktop exchanges with the phone on the task feed (local ADR 0035
-/// §8): the <c>stand-up-context</c> it writes for the phone, and the <c>impediment-edit</c>
+/// The two documents the desktop exchanges with the phone on the task feed (local ADR 0097
+/// §7): the <c>stand-up-context</c> it writes for the phone, and the <c>impediment-edit</c>
 /// the phone writes for it — applied through Progress, then retired with a tombstone. Neither
 /// is ever a task.
 /// </summary>
@@ -170,7 +170,7 @@ public sealed class PhoneGoalsSyncTests
 
     /// <summary>
     /// The phone restarted with an edit sent but not applied: its next edit of the field names
-    /// what the first asked (the phone keeps its sent edits, local ADR 0035 §8), so the desktop
+    /// what the first asked (the phone keeps its sent edits, local ADR 0097 §7), so the desktop
     /// is offered the two in the order they were asked, in one page, and retires both.
     /// </summary>
     [Fact]

@@ -1,0 +1,132 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDevPcsSettingsStore SettingsStore
+@inject IDevPcsToolList ToolList
+@inject ISetupRun SetupRun
+@implements IDisposable
+
+@*
+    The Dev PCs app (local ADR 0103 §1): the first start until a list is chosen, then the setup run,
+    the overview, disk space (§7), the setup guide and Settings, which holds the tool list, under one header. A setup run left unfinished, by a
+    restart or by the app closing, opens again where it stood. The app head and its harness both render this as
+    their root, so the two show the same screens.
+*@
+<div class="devpcs-app" data-testid="devpcs-app">
+    <header class="devpcs-header">
+        <span class="devpcs-header__name">Dev PCs</span>
+        @if (_started)
+        {
+            <nav class="devpcs-header__nav" aria-label="Main">
+                @foreach (var (view, label) in Views)
+                {
+                    <AppButton Variant="ButtonVariant.None"
+                               BaseClass="@(view == _view ? "devpcs-header__link devpcs-header__link--current" : "devpcs-header__link")"
+                               aria-current="@(view == _view ? "page" : null)"
+                               OnClick="() => Show(view)"
+                               TestId="@($"devpcs-nav-{view.ToString().ToLowerInvariant()}")">@label</AppButton>
+                }
+            </nav>
+            @if (ToolList.Current is { Origin: ToolListOrigin.OfflineCopy or ToolListOrigin.None } reading)
+            {
+                <span class="devpcs-header__note" role="status" data-testid="devpcs-offline">@reading.Message</span>
+            }
+        }
+        else
+        {
+            <span class="devpcs-quiet">Setting up this PC</span>
+        }
+    </header>
+
+    @if (!_started)
+    {
+        <DevPcsStartScreen Finished="OnStarted" />
+    }
+    else
+    {
+        @switch (_view)
+        {
+            case View.Setup:
+                <DevPcsSetupScreen OpenOverview="() => Show(View.Overview)" OpenGuide="ShowGuide" />
+                break;
+            case View.Overview:
+                <DevPcsOverviewScreen OpenTools="_ => ShowToolList()" OpenDisk="() => Show(View.Disk)" OpenSetup="() => Show(View.Setup)" OpenGuide="ShowGuide" />
+                break;
+            case View.Disk:
+                <DevPcsDiskScreen OpenOverview="() => Show(View.Overview)" />
+                break;
+            case View.Guide:
+                <DevPcsGuideScreen Heading="@_guideHeading" />
+                break;
+            case View.Settings:
+                <DevPcsSettingsScreen @bind-Page="_settingsPage" />
+                break;
+        }
+    }
+</div>
+
+@code {
+    private enum View
+    {
+        Setup,
+        Overview,
+        Disk,
+        Guide,
+        Settings
+    }
+
+    private static readonly (View View, string Label)[] Views =
+    [
+        (View.Overview, "Overview"),
+        (View.Disk, "Disk space"),
+        (View.Setup, "Set up this PC"),
+        (View.Guide, "Guide"),
+        (View.Settings, "Settings")
+    ];
+
+    private bool _started;
+    private View _view = View.Overview;
+    private string? _guideHeading;
+    private DevPcsSettingsPage _settingsPage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _started = SettingsStore.Load().FirstStartDone;
+        ToolList.Reloaded += OnReloaded;
+
+        if (_started && await SetupRun.ResumeAsync())
+        {
+            _view = View.Setup;
+        }
+    }
+
+    /// <summary>The first start ends on the check of this PC: the setup run's Review.</summary>
+    private void OnStarted()
+    {
+        _started = true;
+        _view = View.Setup;
+    }
+
+    private void Show(View view)
+    {
+        _view = view;
+        _guideHeading = null;
+        _settingsPage = DevPcsSettingsPage.General;
+    }
+
+    /// <summary>Settings on its Tool list page.</summary>
+    private void ShowToolList()
+    {
+        Show(View.Settings);
+        _settingsPage = DevPcsSettingsPage.ToolList;
+    }
+
+    /// <summary>The Guide page at <paramref name="heading"/>, or at its start when null.</summary>
+    private void ShowGuide(string? heading)
+    {
+        _view = View.Guide;
+        _guideHeading = heading;
+    }
+
+    private void OnReloaded() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => ToolList.Reloaded -= OnReloaded;
+}

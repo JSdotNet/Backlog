@@ -1,6 +1,6 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.Devbook;
@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// One question asked of the Brain and every configured repository's devbook at
 /// once (<c>.devbook/domain/devbook/features.md#unified-search</c>), each through its own
 /// <see cref="IDevbookSearch"/> and merged by <see cref="DevbookSearchMerge"/>. Words only,
-/// synchronously on the keystroke (local ADR 0083).
+/// synchronously on the keystroke (local ADR 0089 §6).
 /// </summary>
 public sealed class DevbookUnifiedSearch
 {

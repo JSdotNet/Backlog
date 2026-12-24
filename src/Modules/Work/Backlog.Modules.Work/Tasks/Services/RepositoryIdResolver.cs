@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 
@@ -40,7 +40,7 @@ internal sealed class RepositoryIdResolver(IRepositoryDirectory repositories)
     /// A failure, carrying the registry's error, when a registration failed: an id the registry
     /// could not keep would point at nothing after a restart.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/work/features.task.md#repository-resolution-on-import (local ADR 0007)</remarks>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#repository-resolution-on-import (local ADR 0096)</remarks>
     /// <param name="matches">What the reader said in the Import dialog: the name
     /// as the plan wrote it, mapped to the repository they meant; consulted before the registry.</param>
     public Result<IReadOnlyList<string>> ResolveOrRegister(IEnumerable<string>? names, IReadOnlyDictionary<string, string>? matches) =>

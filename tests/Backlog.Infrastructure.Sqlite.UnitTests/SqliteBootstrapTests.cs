@@ -1,17 +1,20 @@
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Notifications.Adapters.Sqlite;
-using Backlog.Modules.Sessions.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
+using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Notifications.Extensions;
+using Backlog.Modules.Notifications.Storage;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// The bootstrap runner (local ADR 0074 §6, ADR 0006): every owner the hosts register sets
+/// The bootstrap runner (local ADR 0086 §4): every owner the hosts register sets
 /// its tables up in the order the stores were registered in before they left this
 /// project, the shared journal's tables first, and a second run changes nothing.
 /// </summary>

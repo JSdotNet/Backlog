@@ -10,10 +10,10 @@ What each aggregate on [`domain.md`](domain.md) enforces, one chapter per aggreg
 
 ```meta
 type: invariants
-related: [.devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/domain/dev-pc-management/domain.md#machine, .devbook/domain/dev-pc-management/domain.md#tool-catalog-entry, .devbook/domain/dev-pc-management/domain.md#version-authority]
+related: [.devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/domain/dev-pc-management/domain.md#pc-folder, .devbook/domain/dev-pc-management/domain.md#tool-catalog-entry, .devbook/domain/dev-pc-management/domain.md#version-authority]
 ```
 
-> The rules the Machine Registry holds its machines, their [updates](domain.md#pending-update) and their [catalog entries](domain.md#tool-catalog-entry) to.
+> The rules the Machine Registry holds each [PC folder](domain.md#pc-folder), the [updates](domain.md#pending-update) and the [catalog entries](domain.md#tool-catalog-entry) to.
 
 No code yet keeps the fleet half of the registry, so its rules are not invariants yet. Once built, the registry is to hold that:
 
@@ -24,32 +24,18 @@ No code yet keeps the fleet half of the registry, so its rules are not invariant
 - a machine's `pending_updates` holds no more than a fixed number of updates;
 - a completed or failed update leaves `pending_updates` and joins `updates_history` as an [Update Record](domain.md#update-record).
 
-### Invariant: A machine is known by its device identity
-
-```meta
-type: invariant
-rule: dev-pc-management.machine-registry.machine-is-known-by-its-device-identity
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Rules.DevPcRuleProofs.A_machine_that_sent_two_records_and_this_device_echoed_back_are_one_row_each, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.SessionMachineRegistryTests]
-```
-
-A machine's `MachineId` is the device identity Sync pairs on, never its name. The
-registry lists a machine once per id, this device first, and passes over a
-record whose environment id is not a device identity.
-
-Enforced at: `SessionMachineRegistry.MachineIsKnownByItsDeviceIdentity` (`dev-pc-management.machine-registry.machine-is-known-by-its-device-identity`), in `SessionMachineRegistry.GetMachinesAsync()`
-
 ### Invariant: Per-PC choices follow the machine
 
 ```meta
 type: invariant
 rule: dev-pc-management.machine-registry.per-pc-choices-follow-the-machine
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Rules.DevPcRuleProofs.The_choices_kept_under_the_machines_name_are_read_under_its_id, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolMachineFolderTests]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Rules.DevPcRuleProofs.The_choices_kept_under_the_machines_name_are_read_under_its_id, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMachineFolderTests]
 ```
 
-The tools pane keeps a machine's choices and last run under its `MachineId`, so a
-rename keeps them. A folder named after the machine is copied under the id once,
-when none exists there yet. The copy never overwrites the id's folder and
-leaves the name's folder for older builds. A copy the disk refuses reads and
+The tools pane keeps a PC's choices and last run under the key of its
+[PC folder](domain.md#pc-folder), so a rename keeps them. A folder named after the PC is
+copied under the key once, when none exists there yet. The copy never overwrites the key's
+folder and leaves the name's folder for older builds. A copy the disk refuses reads and
 writes the name's folder instead, so no choice is lost.
 
 Enforced at: `DevToolConfiguration.PerPcChoicesFollowTheMachine` (`dev-pc-management.machine-registry.per-pc-choices-follow-the-machine`), in `DevToolConfiguration.AdoptLegacyPcFolder()`
@@ -59,7 +45,7 @@ Enforced at: `DevToolConfiguration.PerPcChoicesFollowTheMachine` (`dev-pc-manage
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#version-authority]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionAuthorityTests]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionAuthorityTests]
 ```
 
 A tool's installed and available versions are compared only when both come from the
@@ -74,7 +60,7 @@ Enforced at: structure — `DevToolHostState.ComparableAuthorities`, which `Repo
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.An_installed_version_ahead_of_the_available_one_is_not_an_update, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.A_newer_available_version_is_an_update, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.The_same_number_at_two_widths_is_the_same_version]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.An_installed_version_ahead_of_the_available_one_is_not_an_update, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.A_newer_available_version_is_an_update, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.The_same_number_at_two_widths_is_the_same_version]
 ```
 
 Between two versions made only of dotted numbers, the available one is an update only
@@ -88,7 +74,7 @@ Enforced at: structure — `DevToolInfo.VersionDiffers()`; its ordinary test is 
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.A_version_that_is_not_a_dotted_number_compares_as_text, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.Two_different_commits_differ_in_either_direction, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.The_same_commit_twice_is_not_an_update]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.A_version_that_is_not_a_dotted_number_compares_as_text, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.Two_different_commits_differ_in_either_direction, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.The_same_commit_twice_is_not_an_update]
 ```
 
 Between two versions of which at least one is not a dotted number, such as two commits,
@@ -115,7 +101,7 @@ Enforced at: structure — `DevToolOutput.ParseMarketplaceExtensionVersions()`; 
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolRunProgressTests.Update_all_takes_a_row_behind_a_missing_marketplace_and_an_installable_application, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolRunProgressTests.Update_all_leaves_out_a_missing_plugin_and_what_is_switched_off_or_not_installable]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolRunProgressTests.Update_all_takes_a_row_behind_a_missing_marketplace_and_an_installable_application, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolRunProgressTests.Update_all_leaves_out_a_missing_plugin_and_what_is_switched_off_or_not_installable]
 ```
 
 Update all takes every switched-on tool with an update the app can install, and a missing
