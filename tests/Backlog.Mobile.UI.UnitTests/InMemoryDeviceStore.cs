@@ -21,6 +21,10 @@ internal sealed class InMemoryDeviceStore : IDeviceStore
 
     public InMemoryDeviceStore(CachedInbox? inbox = null) => _inbox = inbox;
 
+    /// <summary>How many more entries the phone's file takes before it is full, or null for no
+    /// limit.</summary>
+    public int? RoomFor { get; set; }
+
     public IReadOnlyList<OutboxEntry> ReadOutbox()
     {
         lock (_outbox) return [.. _outbox.OrderBy(entry => entry.CreatedAt)];
@@ -28,6 +32,9 @@ internal sealed class InMemoryDeviceStore : IDeviceStore
 
     public Task AddAsync(OutboxEntry entry, CancellationToken cancellationToken = default)
     {
+        if (RoomFor is 0) throw new IOException("The disk is full.");
+        RoomFor--;
+
         lock (_outbox) _outbox.Add(entry);
         return Task.CompletedTask;
     }

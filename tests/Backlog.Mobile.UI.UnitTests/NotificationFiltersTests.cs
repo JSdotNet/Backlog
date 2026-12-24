@@ -122,6 +122,16 @@ public sealed class NotificationFiltersTests
         Assert.Equal(["About Backlog", "Not known"], Titles(kept));
     }
 
+    [Fact]
+    public void A_hidden_question_counts_in_no_option_and_not_among_what_waits()
+    {
+        var items = new[] { Phone("A", "spec-manager", Backlog), Phone("B", "spec-manager", Backlog) with { IsHidden = true } };
+
+        Assert.Equal(1, NotificationFilters.CountFrom(items, NotificationFilter.None, "spec-manager"));
+        Assert.Equal(1, NotificationFilters.CountRepository(items, NotificationFilter.None, "Backlog"));
+        Assert.Equal(1, NotificationFilters.CountWaiting(items, NotificationFilter.None));
+    }
+
     // Both filters together (criterion 2)
 
     [Fact]

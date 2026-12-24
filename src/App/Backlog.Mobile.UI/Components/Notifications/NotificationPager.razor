@@ -38,7 +38,7 @@
 
     An answer is a tap on the controls, a dismissal a tap on Dismiss. The reply is
     queued through NotificationViewProjection.ReplyAsync, or AcknowledgeAsync for an
-    alert — the only writes; the confirmation names the answer, or says Dismissed,
+    alert — the only replies; the confirmation names the answer, or says Dismissed,
     the card stays for ConfirmationPause, then the pager lands on the next
     item and the confirmation goes with the card it was about. The card slides in on
     the motion tokens, and not at all under reduced motion. After every move the focus
@@ -51,6 +51,15 @@
     since, with a way through them again. Under it, the stale notifications
     (NotificationStack.Stale), never counted in the stack: each a compact card with
     the Dismiss that hides it on this phone.
+
+    Hide on this phone puts a question away without answering it: nothing is queued, so
+    the pager moves on at once. Hidden questions leave the stack and its count; the end
+    screen says how many there are, with Show again, which returns them all to the stack
+    and lands on the oldest item.
+
+    Clear all, at the row's end and only while there is something to clear, asks first
+    in a dialog that counts what happens to each kind (NotificationClearing). Confirming
+    clears what was counted; what arrived since stays in the stack.
 *@
 
 <section class="notifications-pager" aria-label="Notifications, one at a time" data-testid="notifications-pager">
@@ -94,6 +103,18 @@
                         OnClick="Next">
                 <ChevronUpIcon Size="20" CssClass="notifications-pager__chevron notifications-pager__chevron--next" />
             </IconButton>
+
+            @if (_clearable.Total > 0)
+            {
+                <IconButton AriaLabel="Clear all"
+                            aria-disabled="@Blocked"
+                            aria-haspopup="dialog"
+                            CssClass="notifications-pager__clear"
+                            TestId="notifications-pager-clear"
+                            OnClick="AskToClear">
+                    <ListXIcon Size="20" />
+                </IconButton>
+            }
         }
     </div>
 
@@ -114,7 +135,8 @@
                                        Href="@($"notifications/{current.Id}")"
                                        Busy="_answering"
                                        OnReply="pick => ReplyAsync(current, pick)"
-                                       OnDismiss="() => DismissAsync(current)" />
+                                       OnDismiss="() => DismissAsync(current)"
+                                       OnHide="() => HideAsync(current)" />
             </div>
         }
         else if (_stack.End is { } end)
@@ -138,6 +160,15 @@
                     </EmptyState>
                 }
 
+                @if (_stack.Hidden.Count > 0)
+                {
+                    <div class="notifications-pager__hidden" data-testid="notifications-pager-hidden">
+                        <p class="notifications-pager__hidden-text">@_stack.Hidden.Count hidden on this phone</p>
+                        <AppButton Variant="ButtonVariant.Secondary" CssClass="notifications-pager__action"
+                                   TestId="notifications-pager-show-again" OnClick="ShowAgainAsync">Show again</AppButton>
+                    </div>
+                }
+
                 @if (_stack.Stale.Count > 0)
                 {
                     <section class="notifications-pager__stale" aria-label="No longer coming back" data-testid="notifications-pager-stale">
@@ -156,6 +187,17 @@
             </div>
         }
     </div>
+
+    <ConfirmDialog Open="@(_clearing is not null)"
+                   OpenChanged="OnClearDialogChanged"
+                   Title="Clear all notifications?"
+                   Message="@ClearMessage"
+                   ConfirmText="Clear all"
+                   CssClass="notifications-pager__clear-dialog"
+                   OnConfirm="ClearAsync"
+                   TestId="notifications-clear-dialog"
+                   ConfirmTestId="notifications-clear-confirm"
+                   CancelTestId="notifications-clear-cancel" />
 </section>
 
 @code {
@@ -166,6 +208,11 @@
     private readonly CancellationTokenSource _disposing = new();
     private NotificationStack _stack = new([]);
     private IReadOnlyList<PhoneNotification>? _shown;
+    private NotificationClearing _clearable = NotificationClearing.Of([]);
+
+    /// <summary>What the open dialog counted, or null while it is closed.</summary>
+    private NotificationClearing? _clearing;
+    private bool _cleared;
     private bool _answering;
     private bool _moved;
     private bool _disposed;
@@ -220,6 +267,7 @@
         else _stack.Refresh(Notifications);
 
         _shown = Notifications;
+        _clearable = NotificationClearing.Of(Notifications);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -347,6 +395,113 @@
         {
             _replyError = NotificationStandings.CouldNotKeepAnswer;
         }
+    }
+
+    /// <summary>Hides the question on screen on this phone and moves on: nothing is queued, so
+    /// there is no pause.</summary>
+    private async Task HideAsync(PhoneNotification item)
+    {
+        if (_answering) return;
+
+        try
+        {
+            if (!await Projection.HideAsync(item.Id)) return;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _replyError = NotificationStandings.CouldNotKeepHidden;
+            return;
+        }
+
+        Moved();
+        _stack.AfterAnswer(item.Id);
+    }
+
+    /// <summary>Returns every hidden question the filters keep to the stack, and lands on the
+    /// oldest item in it.</summary>
+    private async Task ShowAgainAsync()
+    {
+        HashSet<Guid> ids = [.. _stack.Hidden.Select(hidden => hidden.Id)];
+
+        try
+        {
+            await Projection.ShowAgainAsync(ids);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _replyError = NotificationStandings.CouldNotKeepHidden;
+            return;
+        }
+
+        Moved();
+
+        // Ahead of the host's refresh, which may not have reached the pager yet.
+        _stack.Refresh([.. Notifications.Select(item => ids.Contains(item.Id) ? item with { IsHidden = false } : item)]);
+        _stack.Restart();
+    }
+
+    /// <summary>What the pager says when the phone's file refused part of a clear.</summary>
+    public const string CouldNotClear = "This phone could not clear everything. Try again.";
+
+    private void AskToClear()
+    {
+        if (_answering || _clearable.Total == 0) return;
+
+        _replyError = null;
+        _clearing = _clearable;
+    }
+
+    /// <summary>The dialog's words: one line per kind it clears, with how many and what happens
+    /// to them.</summary>
+    private string ClearMessage
+    {
+        get
+        {
+            if (_clearing is not { } counted) return string.Empty;
+
+            var lines = new List<string>(3);
+            if (counted.Alerts.Count is > 0 and var alerts)
+                lines.Add(alerts == 1 ? "1 alert is dismissed on every device." : $"{alerts} alerts are dismissed on every device.");
+            if (counted.Questions.Count is > 0 and var questions)
+            {
+                lines.Add(questions == 1
+                    ? "1 question is hidden on this phone. It stays open and unanswered on its desktop."
+                    : $"{questions} questions are hidden on this phone. They stay open and unanswered on their desktop.");
+            }
+            if (counted.Stale.Count is > 0 and var stale)
+                lines.Add(stale == 1 ? "1 stale card is removed from this phone." : $"{stale} stale cards are removed from this phone.");
+
+            return string.Join('\n', lines);
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        if (_clearing is not { } counted) return;
+
+        _replyError = null;
+
+        try
+        {
+            await Projection.ClearAsync(counted);
+            _cleared = true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _replyError = CouldNotClear;
+        }
+    }
+
+    private void OnClearDialogChanged(bool open)
+    {
+        if (open) return;
+
+        _clearing = null;
+
+        // Closing gives the focus back to Clear all, which is gone once nothing is left to
+        // clear, so it goes to the card or the end screen instead.
+        if (_cleared) Moved();
+        _cleared = false;
     }
 
     /// <summary>Keeps one reply — an answer or a dismissal — confirms it, and moves on.</summary>

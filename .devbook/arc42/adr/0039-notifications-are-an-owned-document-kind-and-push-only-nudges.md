@@ -122,6 +122,14 @@ before this amendment rejects it the same way, and the alert stays open. The
 acknowledged alert leaves every device's open stack on the next pull, so no viewer
 keeps a dismiss of its own.
 
+**Clarified 2026-12-24.** That last sentence is about alerts their owner still pushes. A viewer
+may put two other things away on itself, as view state that is never sent and leaves the
+notification open on its owner:
+
+- [an open question](../../domain/notifications/requirements.md#requirement-a-question-is-hidden-on-the-phone-alone);
+- [a stale card](../../domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone),
+  a stale alert included, until its owner pushes it again.
+
 ### 3. Notifications get their own replica containers
 
 Notification documents live in a fourth Cosmos container, `notifications`, and
@@ -644,6 +652,7 @@ entered, so no test or device check has yet seen a push reach a phone.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | §2 clarified: "no viewer keeps a dismiss of its own" is about alerts their owner still pushes. A viewer may hide an open question on itself, and dismiss a stale card, a stale alert included. | A question only its owner answers could not be put away on the phone, and an acknowledgement addressed to a question is rejected. The phone already dismissed a [stale card](../../domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone) on itself, because nobody would take its acknowledgement. |
 | 2026-12-15 | The §2 amendment built. The phone's Dismiss sends a reply with nothing in it through the outbox and the replies route; the owner takes the first, records the device it came from, ignores a later one and rejects one after the alert closed. The owner lists the replies, and re-pushes for presence every ten minutes, while any notification is open, not only a question. Both withdrawn requirements are restored with their tests. | Flow-code run `run-mxp6xsik-hi5rmm`. An acknowledgement waits on the owner as an answer does, so the reply poll and the stamp a phone reads "delivers on wake" from had to cover an open alert. No desktop shows a notification another desktop owns, so Dismiss is the phone's alone. |
 | 2026-12-14 | The §2 amendment's build deferred. Its two requirements, "A viewer acknowledges an alert through its owner" and "An alert's actions stay on its owner", leave the notifications requirements chapter; the entry that builds the amendment restores them with their tests. | Neither is built, so neither could name a test at `testing.level` 2. Building the viewer's acknowledgement spans the domain, the owner exchange, the phone's outbox and pager, and another desktop's centre, larger than plan `three-level-spec` entry 28 allowed. The second requirement's one scenario is the phone's Dismiss, so it waits with the first. |
 | 2026-12-01 | §8 built. A stored image path is the file's final spelling, and every later read compares it with the real path of the handle it opened. | Flow-code run `run-mx3wgfus-z4ahro`: comparing with a path derived at read time let a swap inside the read pass. |
