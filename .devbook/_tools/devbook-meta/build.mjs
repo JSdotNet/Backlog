@@ -6,6 +6,9 @@
 //                                                         # demo-template.mjs --check and
 //                                                         # code-links.mjs included
 //   node .devbook/_tools/devbook-meta/build.mjs --print   # check, and emit the documents as JSON on stdout
+//   node .devbook/_tools/devbook-meta/build.mjs --select "src/Orders, confirm an order"
+//                                                         # check nothing: list the chapters and
+//                                                         # journeys that name these paths or terms
 //   node .devbook/_tools/devbook-meta/build.mjs --write   # check, and write the derived _meta/ artifacts
 //   node .devbook/_tools/devbook-meta/build.mjs --scope tech     # .tech and .devbook/tech spell the same scope
 //   node .devbook/_tools/devbook-meta/build.mjs --root ../other-repo
@@ -62,17 +65,32 @@ import { buildScenariosDocument, scenariosPathFor } from "./scenarios-index.mjs"
 import { templateProblems } from "./demo-template.mjs";
 import { writeTrace } from "./trace.mjs";
 import { checkCodeLinks } from "./code-links.mjs";
+import { parseTerms, renderSelection, selectChapters } from "./select.mjs";
 
 const args = process.argv.slice(2);
 const printMode = args.includes("--print");
 const writeMode = args.includes("--write") && !printMode;
 const checkOnly = !writeMode;
+const selectMode = args.includes("--select");
 // Diagnostics go to stderr in print mode so stdout stays one parseable document.
-const log = printMode ? console.error : console.log;
+const log = printMode || selectMode ? console.error : console.log;
+
+function valuesAfter(name) {
+    const rest = args.slice(args.indexOf(name) + 1);
+    const end = rest.findIndex((value) => value.startsWith("--"));
+    return end === -1 ? rest : rest.slice(0, end);
+}
 
 function optionValue(name) {
     const index = args.indexOf(name);
     return index !== -1 ? args[index + 1] : null;
+}
+
+// Every value up to the next option, so a shell that split the terms still works.
+const terms = selectMode ? parseTerms(valuesAfter("--select")) : [];
+if (selectMode && !terms.length) {
+    console.error("--select needs at least one path or term, separated by commas.");
+    process.exit(2);
 }
 
 // Defaults to the working directory, which is the repository root in CI and in
@@ -109,6 +127,15 @@ log(`folders: ${folders.join(", ")}`);
 
 // Parse the corpus once and project it per scope.
 const graph = await buildGraph(REPO_ROOT, folders);
+
+// A query over the graph, not a check: a broken reference elsewhere is no reason
+// to withhold the chapters a task asked for.
+if (selectMode) {
+    const scope = requestedScope === REPO_SCOPE ? null : requestedScope;
+    process.stdout.write(renderSelection(await selectChapters(REPO_ROOT, graph, terms, scope), graph));
+    process.exit(0);
+}
+
 let errorCount = 0;
 const printed = { folders, scopes: {} };
 

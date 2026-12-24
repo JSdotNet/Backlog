@@ -33,6 +33,9 @@ node .devbook/_tools/devbook-meta/code-links.mjs
 # Rewrite every demo's region from the template, after the template changed
 node .devbook/_tools/devbook-meta/demo-template.mjs --refresh
 
+# The chapters and journeys that name these paths or terms, best match first; checks nothing
+node .devbook/_tools/devbook-meta/build.mjs --select "src/Orders/Checkout.cs, guest checkout"
+
 # Write the derived indexes, for a reader outside the marketplace; never in a session
 node .devbook/_tools/devbook-meta/build.mjs --write
 
@@ -73,6 +76,24 @@ the repository has not adopted, and a root-level
 `tech/` is reported as an error and never indexed — the only layout is
 `.devbook/`.
 
+### Selecting chapters
+
+`--select` is how a session finds the chapters a task needs: `--print` emits the whole graph,
+which is megabytes on a real corpus. It takes paths and terms separated by commas and prints
+text, about 16 KB at most, with a count of what was left out:
+
+- One entry per chapter that names a term: its address, type, and first sentence, the terms it
+  names, and its `related`, `depends-on`, `feature-flag`, and `setting` links. A rare term
+  counts for more than a common one, a heading for more than the text.
+- A path no chapter names falls back to its nearest parent folder one does, and a phrase to the
+  chapters holding all of its words. The entry says which.
+- The journeys the terms name by address, part, or label, or whose part proves a chapter shown,
+  with their profile and the parts referenced.
+- The terms no chapter names.
+
+It exits `0` with nothing selected and reports no problem in the corpus: checking is
+`--check`'s. `--scope` limits it to one folder.
+
 ### When to run it
 
 **Not in a session.** Regenerating the indexes in the same pull request that edits a
@@ -112,6 +133,7 @@ followed, so a scoped graph stays about its own folder.
 | `graph.mjs` | Graph construction, scope discovery, and scope projection. Imported by the CLI, so the check and the written indexes are one parser. |
 | `outline.mjs` | Outline generation: root-document resolution (`index: root`, else the `DIRECTORY_CONVENTION` table), numbered ordering, and the per-file lede and diagram count a list view needs. |
 | `naming.mjs` | Derives `naming.json` from the graph `buildGraph` already holds — its nodes and the chapter ledes it keeps beside them — so the register costs no second read of the corpus. |
+| `select.mjs` | Answers `--select`: the chapters and journeys a task's paths and terms name, within a size a session can read. |
 | `scenarios-index.mjs` | Derives `scenarios.json` from the register `buildGraph` keeps beside its nodes, which `scenario.mjs`'s pass builds while it checks the pages — so the register costs no second read of the corpus, and `graph.json` keeps its shape. |
 | `build.mjs` | CLI wrapper: writes all four artifacts per scope, deletes the retired `annotations.json` where an earlier release left one, runs `demo-template.mjs`'s and `code-links.mjs`'s checks, prints stats, exits non-zero on errors. |
 | `trace.mjs` | The trace table behind `build.mjs --results <manifest>`: validates the manifest with `evidence-manifest.mjs`, joins it with every chapter's `tests`, and writes `trace.md` and `trace.json` beside the manifest. See [The trace table](#the-trace-table). |
@@ -119,7 +141,7 @@ followed, so a scoped graph stays about its own folder.
 | `delta.mjs` | The change folder's merge. `--check <change>` resolves every delta under `openspec/changes/<change>/devbook-delta/` to its target file and heading and lints each merged result; `--apply <change>` does the same, then, given `--accepted-hash <fingerprint>` equal to the change's current hash, writes the merges and moves the folder to `archive/<date>-<name>/`. A `*.demo.html` directly in a `devbook-delta/domain/<context>/` folder is the one other file allowed there: `--check` runs `demo.mjs`'s `demoFileIssues` over it and `--apply` replaces its target whole. Once every delta merges, `--check` lays the change's merges over the corpus in memory and runs `scenario.mjs`'s pass over the result, reporting each journey problem the change introduces — a `Proved by:` naming no part, an `actor`, `flags`, or `settings` entry that does not resolve — against the delta that causes it, so it surfaces before the change is decided rather than at archive. The graph build imports `checkDelta`, so every open delta is checked exactly as a merge would check it. `gateCheck`, before the merge, refuses unless `--accepted-hash` — the fingerprint a host recorded the acceptance at, through `devbook.decision@1` — equals the change's current hash; the host refuses the acceptance itself while a `question` note is open anywhere in the change. The merge stamps nothing on the chapters it lands in. |
 | `chapter-hash.mjs` | CLI over `metadata.mjs`'s `chapterFingerprint`: prints the content fingerprint of an addressed chapter, or of a change over its proposal and every delta, with every demo the block belongs to folded in — `<page>.demo.html` into `<page>.md`'s file block, the context's `demo.html` into `context.md`'s, and any demo a block's `demo` field names into that block — each without its managed region, so `demo-template.mjs --refresh` moves no fingerprint. A host records a decision against it, so the value recorded and the value checked come from one function. Run it from the repository root. The value is `devbook.chapter.fingerprint@1`, stated in `../../resources/chapter-fingerprint.md` for a host to recompute; `metadata.mjs` exports the text each value digests — `chapterText`, `chapterFingerprintText`, `changeText` — beside the value. |
 | `chapter-fingerprint.vector.json` | The shared vector every implementation of the fingerprint is tested against: block and change cases, each with its canonical text and value. `chapter-fingerprint.test.mjs` runs it in-process and through `chapter-hash.mjs`, with `node --test chapter-fingerprint.test.mjs`. |
-| `demo.mjs` | The click demos. Lints each `*.demo.html` against the HTML contract in `devbook-domain.md`, pairs a page-named demo with its page, and resolves every `demo` address — on a chapter, a delta, a `proposal.md`, or a change's `solution.md` — against the demo's `demo-model`, per `resources/demo-address.md`. A change's address resolves against the demo the change lands when it carries one. The graph build calls `demoProblems` once the corpus is read, and `linkedWalkthroughs` after the scenario pass: it resolves each linked walkthrough's `part` against the journey register, checks each `step` against the part, its `signature` against the journey's — computed with `../scenarios/signature.mjs`, loaded only when a demo links one — and its embedded `text` against the part step, and returns the links each `Proved by:` requirement's `demo` entries are derived from, beside its derived `tests`. It checks each playthrough the same way against the whole journey its `journey` names — every step's `part` and `step`, the journey's order, the text, the signature, and a part no step shows — and resolves every `playthrough` field on a feature to a playthrough whose journey names the feature. |
+| `demo.mjs` | The click demos. Lints each `*.demo.html` against the HTML contract in `devbook-demos.md`, pairs a page-named demo with its page, and resolves every `demo` address — on a chapter, a delta, a `proposal.md`, or a change's `solution.md` — against the demo's `demo-model`, per `resources/demo-address.md`. A change's address resolves against the demo the change lands when it carries one. The graph build calls `demoProblems` once the corpus is read, and `linkedWalkthroughs` after the scenario pass: it resolves each linked walkthrough's `part` against the journey register, checks each `step` against the part, its `signature` against the journey's — computed with `../scenarios/signature.mjs`, loaded only when a demo links one — and its embedded `text` against the part step, and returns the links each `Proved by:` requirement's `demo` entries are derived from, beside its derived `tests`. It checks each playthrough the same way against the whole journey its `journey` names — every step's `part` and `step`, the journey's order, the text, the signature, and a part no step shows — and resolves every `playthrough` field on a feature to a playthrough whose journey names the feature. |
 | `scenario.mjs` | The journeys' corpus-wide rules. Registers every `##` typed `scenario` in a scenarios file by its address; resolves `actor`, `flags`, and `settings` to an actor, a `feature-flag`, and a `setting` chapter — by repository path, or from the scenarios file's bounded context — and `profile` and every portal `start` or `actor` names against `.devbook/scenarios/profiles.json` when it exists; reports a `scenario:<context>/<scenarios file>#<label>` image naming no scenarios file, or no `shot:` label in it; resolves each `Proved by: <scenarios file>#<part>` from the requirement's folder to a part, refusing one that names a journey, derives the requirement's `e2e` entry from the spec that names the journey, as the coverage check finds it — `e2e:playwright:<spec>#<part>` from a spec whose header line is `// scenario: <address>`, `e2e:dotnet:<namespace>.<class>` from an xUnit class marked `[Journey("<address>", "<signature>")]`, which runs every part in one test — reports each part no case names as unclaimed, reports a `Proved by:` into another bounded context's journey — a warning below `policy["testing.level"]` 2, an error from it, as every proof finding — and lists at `info`, once per requirement none of whose cases points at a part, its first inline case in a bounded context that already has a journey, as the happy path a candidate to move into one; edge cases stay inline. The per-file rules — the anchors unique in a file among them — are `metadata.mjs`'s. The graph build calls `scenarioProblems` once the corpus is read, and keeps the register it returns beside the nodes for `scenarios-index.mjs`. |
 | `demo-template.mjs` | Every demo's managed region against the repository's template at `.devbook/design/demo-template.html`. The region's begin marker carries `sha256:` over the text between the markers, CRLF read as LF, so a region whose text hashes to its own marker is a release of the template as it shipped and no list of past versions is kept. `--check` reports such a region on an earlier version than the template's as stale, a warning, and one whose text matches no version, its own marker's included, as hand-edited, an error. `--refresh` re-stamps the template's marker when an edit left it behind, then rewrites every demo's region from it, in the demo's line endings, leaving the demo's own parts byte for byte. `build.mjs` runs the check. |
 | `code-links.mjs` | The devbook links in code comments. Reads the comments — line, block, and Python docstrings, per extension, string literals skipped — of every file `git ls-files` lists outside `.devbook/` and Markdown, and resolves each `.devbook/…md#anchor` and `ADR NNNN` introduced by *See* (`See`, `@see`, `<see href=…>`, to the end of its sentence): the file must exist, the anchor must be one its headings render, and the ADR number must name a file under `.devbook/arc42/adr/`, where that folder exists. A bare path mention is data and not read. `build.mjs` runs it. |
@@ -327,7 +349,7 @@ steers outline generation only and never reaches a node.
 ### Running a node's linked tests
 
 A node's `tests` entries are `<level>:<runner>:<selector>` identifiers — see
-"Linking test cases" in the `devbook-chapter-metadata` instructions for the
+the `devbook-chapter-tests` instructions for the
 format and the vocabularies. `metadata.mjs` exports the mapping from an entry to
 a command:
 
@@ -574,7 +596,7 @@ Ordering never comes from one document listing its siblings. Per directory:
 A document declaring `index: exclude` is left out of the outline but stays a node
 in `graph.json` — it is still referenceable content, just not something a viewer
 lists. So an area's `index.json` file count can be lower than its
-`graph.json` file-node count. See the `devbook-chapter-metadata` instructions.
+`graph.json` file-node count. See the `devbook-chapter-fields` instructions.
 
 `_`-prefixed folders (such as `_meta/` itself) are tooling, not content, and
 are excluded from the outline.

@@ -98,7 +98,7 @@ export function proseIssues(relPath, markdown, policy = PROSE_DEFAULTS, chapters
     const severity = policy.level >= 2 ? "error" : "warning";
     const issues = [];
     const report = (chapter, code, message) =>
-        issues.push({ code, severity, anchor: chapter.slug, line: chapter.line, message: `${message} See devbook-domain.md.` });
+        issues.push({ code, severity, anchor: chapter.slug, line: chapter.line, message: `${message} See ${code === "prose.feature-lead" || code === "prose.sub-feature" ? "devbook-domain-features.md" : "devbook-domain-behaviour.md"}.` });
 
     list.forEach((chapter, i) => {
         const end = i + 1 < list.length ? list[i + 1].line - 1 : lines.length;

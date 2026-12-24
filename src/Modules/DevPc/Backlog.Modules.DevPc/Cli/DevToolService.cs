@@ -2978,6 +2978,7 @@ public sealed partial class DevToolService : IDevToolService
             // it and does not interpret it: a heading this version has never seen
             // is a heading somebody added to the catalog, not an error.
             Group = application.Group,
+            IsSetting = application.IsSetting,
 
             // Carried as the catalog spelled it; the pane decides whether it is
             // an address it may link.

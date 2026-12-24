@@ -1,7 +1,7 @@
 <!-- devbook:begin -->
 ## Devbook folders
 
-Written by `devbook:init` and kept by `devbook:update`. Edit outside these markers; an edit inside them makes the
+Written and kept by `devbook:init`. Edit outside these markers; an edit inside them makes the
 next reconcile report the section as customized and leave it alone.
 
 This repository keeps its devbook as addressed Markdown chapters. Treat the folders as
