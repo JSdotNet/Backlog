@@ -690,8 +690,9 @@
       "probe": {
         "command": "dotnet",
         "args": [
-          "--version"
-        ]
+          "--list-sdks"
+        ],
+        "expect": "10.0."
       },
       "note": "Several SDK bands register under this one package id; winget reports the newest.",
       "enabled": true
@@ -708,6 +709,7 @@
           "--version"
         ]
       },
+      "probeAtLeast": "22",
       "note": "The Windows Developer Configurations baseline does not install Node.js, so it is a row of its own.",
       "enabled": true
     },
@@ -719,6 +721,9 @@
       "guideHeading": "Set up Microsoft 365",
       "detectOnly": true,
       "note": "Click-to-Run updates on its own channel, so the winget manifest version routinely reads lower than what is installed. Sign-in and activation are interactive.",
+      "alsoInstalledAs": [
+        "ARP\\Machine\\X64\\O365*"
+      ],
       "enabled": true
     },
     {
@@ -910,6 +915,9 @@
       "group": "Visual Studio family",
       "guideHeading": "Install Visual Studio",
       "detectOnly": true,
+      "alsoInstalledAs": [
+        "Microsoft.VisualStudio.Enterprise.Insiders"
+      ],
       "note": "winget installs the shell only; workloads need --override and 20-60 minutes. The 2026 products dropped the year from the package id, unlike 2017/2019/2022.",
       "enabled": true
     },
@@ -1216,6 +1224,12 @@
       "provider": "winget",
       "group": "AI tools",
       "guideHeading": "Install Claude",
+      "probe": {
+        "command": "claude",
+        "args": [
+          "--version"
+        ]
+      },
       "enabled": true
     },
     {

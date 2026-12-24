@@ -48,7 +48,7 @@
                 <DevPcsSetupScreen OpenOverview="() => Show(View.Overview)" OpenGuide="ShowGuide" />
                 break;
             case View.Overview:
-                <DevPcsOverviewScreen OpenTools="_ => ShowToolList()" OpenDisk="() => Show(View.Disk)" />
+                <DevPcsOverviewScreen OpenTools="_ => ShowToolList()" OpenDisk="() => Show(View.Disk)" OpenSetup="() => Show(View.Setup)" OpenGuide="ShowGuide" />
                 break;
             case View.Disk:
                 <DevPcsDiskScreen OpenOverview="() => Show(View.Overview)" />

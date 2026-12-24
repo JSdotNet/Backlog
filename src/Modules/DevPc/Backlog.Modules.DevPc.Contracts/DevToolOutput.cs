@@ -98,6 +98,50 @@ public static partial class DevToolOutput
         return plugins;
     }
 
+    /// <summary>Whether Copilot's own config says every install of <paramref name="name"/> came straight from
+    /// <paramref name="source"/>: the same owner and folder, since a repository can be renamed. False for an
+    /// install from a marketplace, and for a config that does not say.</summary>
+    /// <param name="config">Copilot's <c>config.json</c>, which holds an origin per installed plugin.</param>
+    /// <param name="name">The plugin's name.</param>
+    /// <param name="source">Where the list takes the plugin from, as <c>owner/repository:folder</c>.</param>
+    public static bool IsCopilotPluginFrom(string? config, string name, string? source)
+    {
+        if (string.IsNullOrWhiteSpace(config) || OwnerAndFolder(source) is not { } wanted)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(config, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            if (document.RootElement.ValueKind is not JsonValueKind.Object
+                || !document.RootElement.TryGetProperty("installedPlugins", out var plugins)
+                || plugins.ValueKind is not JsonValueKind.Array)
+            {
+                return false;
+            }
+
+            var installs = plugins.EnumerateArray()
+                .Where(plugin => plugin.ValueKind is JsonValueKind.Object && ReadString(plugin, "name").Equals(name, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            return installs.Count > 0 && installs.All(plugin =>
+                ReadString(plugin, "marketplace").Length == 0
+                && plugin.TryGetProperty("source", out var from)
+                && from.ValueKind is JsonValueKind.Object
+                && OwnerAndFolder($"{ReadString(from, "repo")}:{ReadString(from, "path")}") == wanted);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+
+        static (string Owner, string Folder)? OwnerAndFolder(string? source) =>
+            source?.Trim().Split(':', 2) is [var repository, var folder] && repository.Split('/') is [{ Length: > 0 } owner, { Length: > 0 }]
+                ? (owner.ToUpperInvariant(), folder.Trim('/').ToUpperInvariant())
+                : null;
+    }
+
     /// <summary>What <c>dotnet tool list --global</c> says is on this machine, by
     /// package id. The ids come back lowercased and the catalog spells them in
     /// mixed case, so the lookup is case-insensitive rather than the ids being
@@ -232,7 +276,12 @@ public static partial class DevToolOutput
             var enabled = !entry.TryGetProperty("enabled", out var enabledValue) || enabledValue.ValueKind is not JsonValueKind.False;
             var version = ReadString(entry, "version");
 
-            plugins[id] = new ClaudePluginState(enabled, string.IsNullOrWhiteSpace(version) ? Installed : version);
+            var scope = ReadString(entry, "scope");
+            var userScope = scope.Length == 0
+                || scope.Equals("user", StringComparison.OrdinalIgnoreCase)
+                || plugins.GetValueOrDefault(id) is { UserScope: true };
+
+            plugins[id] = new ClaudePluginState(enabled, string.IsNullOrWhiteSpace(version) ? Installed : version) { UserScope = userScope };
         }
 
         return plugins;
@@ -261,6 +310,53 @@ public static partial class DevToolOutput
         }
 
         return paths;
+    }
+
+    /// <summary>The plugins <c>claude plugin list --json</c> reports as switched on for every project, each
+    /// with the folder Claude loads it from.</summary>
+    public static IReadOnlyList<(string Id, string Folder)> ParseClaudePluginFolders(string json) =>
+    [
+        .. EnumerateJsonArray(json)
+            .Where(entry => entry.ValueKind is JsonValueKind.Object
+                && !(entry.TryGetProperty("enabled", out var enabled) && enabled.ValueKind is JsonValueKind.False)
+                && ReadString(entry, "scope") is "" or "user")
+            .Select(entry => (Id: ReadString(entry, "id"), Folder: ReadString(entry, "installPath")))
+            .Where(plugin => plugin.Id.Length > 0 && plugin.Folder.Length > 0)
+    ];
+
+    /// <summary>The packages <c>npm ls --global --json</c> lists with their versions, or
+    /// <see langword="null"/> when the body is not that listing.</summary>
+    public static IReadOnlyDictionary<string, string>? ParseNpmGlobalList(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind is not JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            // npm answers a failure as a JSON object too; one that still lists packages is a listing.
+            if (document.RootElement.TryGetProperty("error", out _) && !document.RootElement.TryGetProperty("dependencies", out _))
+            {
+                return null;
+            }
+
+            var packages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (document.RootElement.TryGetProperty("dependencies", out var dependencies) && dependencies.ValueKind is JsonValueKind.Object)
+            {
+                foreach (var package in dependencies.EnumerateObject().Where(package => package.Value.ValueKind is JsonValueKind.Object))
+                {
+                    packages[package.Name] = ReadString(package.Value, "version") is { Length: > 0 } version ? version : Installed;
+                }
+            }
+
+            return packages;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The marketplace names <c>claude plugin marketplace list --json</c>
@@ -1090,7 +1186,11 @@ public static partial class DevToolOutput
     /// a plugin can be installed and switched off in Claude while the catalog says
     /// this machine wants it, and an update then has to be followed by an enable or
     /// it stays as invisible as it was.</para></summary>
-    public sealed record ClaudePluginState(bool Enabled, string Version);
+    public sealed record ClaudePluginState(bool Enabled, string Version)
+    {
+        /// <summary>Whether an install at user scope is among those listed; false when only projects have it.</summary>
+        public bool UserScope { get; init; } = true;
+    }
 
     /// <summary>One Claude MCP registration, as far as this needs to know it.
     ///

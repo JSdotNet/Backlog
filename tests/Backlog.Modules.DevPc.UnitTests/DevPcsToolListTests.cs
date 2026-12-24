@@ -265,7 +265,7 @@ public sealed class DevPcsToolListTests
             ]
         };
 
-    private static BunitContext OverviewContext(FakeDevToolService service)
+    internal static BunitContext OverviewContext(FakeDevToolService service)
     {
         var context = Context(service);
         context.Services.AddSingleton<IDiskSpace>(new NoDisk());
