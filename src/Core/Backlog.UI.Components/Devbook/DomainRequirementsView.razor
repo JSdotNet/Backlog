@@ -100,9 +100,12 @@
                 </nav>
             }
 
-            <section class="domain-requirements__group" data-testid="domain-requirements-group" data-key="@active.Key" aria-label="@active.Title">
+            <section class="domain-requirements__group" data-testid="domain-requirements-group" data-key="@active.Key" data-remark-chapter="@Remarks?.RegionOf(active.Reference)" aria-label="@active.Title">
                 <header class="domain-requirements__header">
-                    <h3 class="domain-requirements__title">@active.Title</h3>
+                    <div class="domain-remark-heading">
+                        <h3 class="domain-requirements__title">@active.Title</h3>
+                        <DomainCardRemarks Reference="@active.Reference" Shape="DomainCardRemarksShape.Add" />
+                    </div>
                     @if (active.Feature is { } feature && DevbookReference.Parse(feature.Reference) is { } featureReference)
                     {
                         <span class="domain-requirements__feature-link" data-testid="domain-requirements-feature-link">
@@ -211,6 +214,11 @@
 </article>
 
 @code {
+    /// <summary>The remarks on the chapters the page draws, which say where one can be
+    /// started; unset, nowhere.</summary>
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
+
     /// <summary>A feature with more requirements than this opens only the first
     /// <see cref="OpenFirst"/> and lists the rest as rows.</summary>
     internal const int OpenAll = 3;

@@ -8227,6 +8227,10 @@
     // corner button asks for the same quote through quote(), from the selection
     // as it stood when the pointer went down on it, since the press may collapse it.
     //
+    // A Domain view page (DomainRemarkSelection) attaches the same way but holds no
+    // block rows: its cards wear data-remark-chapter, the nearest one around the
+    // selection's start names the chapter, and C# finds the block that holds the words.
+    //
     // One button and one set of document listeners for every view attached,
     // held only while one is. The button is placed beside the end of the
     // selection, kept inside the viewport, and shown as a manual popover where
@@ -8267,6 +8271,12 @@
         // between them, so a space is put after each before the text is read.
         const SEPARATE = 'p, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote, div, br';
 
+        const CHAPTER = '[data-remark-chapter]';
+        // What a chapter's card draws beside its words: threads and marks, badges,
+        // controls, and what is only for the eye or only for a listener. A devbook
+        // reference is a button inside a sentence, so its words are the sentence's.
+        const NOT_WORDS = '.domain-card-remarks, .devbook-remark-mark, .brain-notes-badge, .badge, button:not(.devbook-ref), .md-fnref, .sr-only, [aria-hidden="true"], textarea, style, script';
+
         let button = null;
         let current = null;
         let frame = 0;
@@ -8292,7 +8302,7 @@
             if (!target) return;
 
             const state = views.get(target.id);
-            state?.ref?.invokeMethodAsync('CommentOnSelectionAsync', target.index, target.quote ?? null).catch(() => undefined);
+            state?.ref?.invokeMethodAsync('CommentOnSelectionAsync', target.at, target.quote ?? null).catch(() => undefined);
         };
 
         const ensureButton = () => {
@@ -8345,9 +8355,50 @@
             return text.trim() ? text : null;
         };
 
-        // The view, row and block index the selection starts in, or null when it
-        // starts outside every attached view, outside a block, in a block that
-        // takes no remark (a review note draws no corner button), or in a remark.
+        // The selected words of one chapter's card: its own text inside the range,
+        // without what a nested card or a control says, and a line break where the
+        // page draws a new box. Read from the live text, since only the layout says
+        // whether two spans stand in one line. Null when the range holds no words.
+        const wordsOf = (range, card) => {
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            let words = '';
+            let last = null;
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                const parent = node.parentElement;
+                if (!range.intersectsNode(node) || parent.closest(CHAPTER) !== card || parent.closest(NOT_WORDS)) continue;
+
+                const from = node === range.startContainer ? range.startOffset : 0;
+                const to = node === range.endContainer ? range.endOffset : node.data.length;
+                const text = node.data.slice(from, to);
+                if (!text) continue;
+
+                let box = parent;
+                while (box !== card && /^(inline|contents)/.test(getComputedStyle(box).display)) box = box.parentElement;
+                if (last && box !== last) words += '\n';
+                words += text;
+                last = box;
+            }
+
+            return words.trim() ? words : null;
+        };
+
+        // The words selected in the cards of one chapter, which may be drawn as more
+        // than one: the first card the range holds words of.
+        const wordsIn = (range, view, chapter) => {
+            for (const card of view.querySelectorAll(CHAPTER)) {
+                if (card.getAttribute('data-remark-chapter') !== chapter) continue;
+                const words = wordsOf(range, card);
+                if (words) return words;
+            }
+
+            return null;
+        };
+
+        // The view the selection starts in, what in it a remark goes on — a block's
+        // index, or a card's chapter — and the quote. Null when it starts outside
+        // every attached view, outside a block or card, in a block that takes no
+        // remark (a review note draws no corner button), in a remark, or holds no
+        // words of its card.
         const target = (selection) => {
             if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
             if (!selection.toString().trim()) return null;
@@ -8363,13 +8414,19 @@
             const id = view?.getAttribute('data-md-select');
             if (!id || !views.has(id)) return null;
 
+            const card = element.closest(CHAPTER);
+            if (card && view.contains(card)) {
+                const words = wordsOf(range, card);
+                return words ? { id, view, at: card.getAttribute('data-remark-chapter'), range, quote: words } : null;
+            }
+
             const block = element.closest('.md-block');
             const row = block?.closest('.md-block-row[data-block]');
             if (!row || row.closest('[data-md-select]') !== view) return null;
             if (!row.querySelector(':scope > .md-block > .md-block__affordances > .md-block__comment')) return null;
 
             const index = Number.parseInt(row.getAttribute('data-block') ?? '', 10);
-            return Number.isInteger(index) ? { id, view, row, index, range } : null;
+            return Number.isInteger(index) ? { id, view, at: index, range, quote: quoteOf(range, row) } : null;
         };
 
         const place = (range, view) => {
@@ -8407,7 +8464,7 @@
                 return;
             }
 
-            current = { id: found.id, index: found.index, quote: quoteOf(found.range, found.row) };
+            current = found;
             place(found.range, found.view);
         };
 
@@ -8450,7 +8507,7 @@
             if (!found) return;
 
             event.preventDefault();
-            current = { id: found.id, index: found.index, quote: quoteOf(found.range, found.row) };
+            current = found;
             press();
         };
 
@@ -8516,34 +8573,41 @@
                 if (views.size === 0) unlisten();
             },
 
-            // The quote for a remark started from block `index`'s corner button:
-            // the live selection when it reaches that block, else the one held
-            // when the pointer went down on that block's row, else null. Read
-            // once — a later press starts from what is selected then.
-            quote(id, index) {
+            // The quote for a remark started from a comment button — block `at`'s
+            // corner button, or the icon of the card whose chapter `at` names: the
+            // live selection when it reaches that block or card, else the one held
+            // when the pointer went down on that button, else null. Read once — a
+            // later press starts from what is selected then.
+            quote(id, at) {
                 const view = views.get(id)?.view;
-                // This view's own row, not one of a view drawn inside its blocks.
-                const row = view
-                    ? [...view.querySelectorAll(`.md-block-row[data-block="${Number(index)}"]`)]
-                        .find((candidate) => candidate.closest('[data-md-select]') === view)
-                    : null;
                 const held = pressed;
                 pressed = null;
-                if (!row) return null;
+                if (!view) return null;
+
+                const byChapter = typeof at === 'string';
+                // This view's own row, not one of a view drawn inside its blocks.
+                const row = byChapter
+                    ? null
+                    : [...view.querySelectorAll(`.md-block-row[data-block="${Number(at)}"]`)]
+                        .find((candidate) => candidate.closest('[data-md-select]') === view);
+                if (!byChapter && !row) return null;
+
+                const quoted = (range) => byChapter ? wordsIn(range, view, at) : quoteOf(range, row);
 
                 const selection = window.getSelection?.();
                 const live = selection && selection.rangeCount > 0 && !selection.isCollapsed
-                    ? quoteOf(selection.getRangeAt(0), row)
+                    ? quoted(selection.getRangeAt(0))
                     : null;
                 if (live) return live;
 
-                // Only a press on this row's own corner button: any other press
-                // in the row may have been the reader deselecting those words.
+                // Only a press on this row's or card's own button: any other press
+                // in it may have been the reader deselecting those words.
                 const corner = held?.on instanceof Element ? held.on : held?.on?.parentElement;
                 const button = corner?.closest('.md-block__comment');
-                return button && row.contains(button) && button.closest('.md-block-row[data-block]') === row
-                    ? quoteOf(held.range, row)
-                    : null;
+                const own = byChapter
+                    ? button?.closest(CHAPTER)?.getAttribute('data-remark-chapter') === at
+                    : button && row.contains(button) && button.closest('.md-block-row[data-block]') === row;
+                return own ? quoted(held.range) : null;
             }
         };
     })();

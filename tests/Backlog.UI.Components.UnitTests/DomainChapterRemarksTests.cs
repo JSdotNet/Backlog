@@ -221,6 +221,86 @@ public sealed class DomainChapterRemarksTests
     public void An_empty_file_has_no_card() =>
         Assert.Null(For([]).On(".devbook/domain/devbook/features.md"));
 
+    private const string Passages = """
+        # Features
+
+        Words above every chapter.
+
+        ## Capture
+
+        ```meta
+        type: feature
+        related: [secret-reference]
+        ```
+
+        Write a **task** down with `Enter`, and
+        read [the guide](https://example.com).
+
+        ```annotation
+        body: nobody quotes this
+        ```
+
+        - Keep it short.
+        - Keep it whole.
+
+        Keep it short. Then stop.
+
+        ### Quick capture
+
+        One line.
+
+        ## Triage
+
+        Only Triage says this.
+        """;
+
+    private static readonly IReadOnlyList<MdBlock> PassageBlocks = MarkdownPreview.ParseDocument(Passages);
+
+    /// <summary>Where a remark started from words selected on Capture's card goes. A line
+    /// break in the words is where the page draws a new passage.</summary>
+    [Theory]
+    [InlineData("down with Enter", "Write a task down with Enter")]
+    [InlineData("  Enter, and \n  read the\u00a0guide ", "Write a task down with Enter")]
+    [InlineData("Keep it short.", "Keep it short.\nKeep it whole.")]
+    [InlineData("Keep it short.\nKeep it whole.", "Keep it short.\nKeep it whole.")]
+    [InlineData("Then stop.\nQuick capture\nOne", "Keep it short. Then stop.")]
+    [InlineData("Then stop.\nBuilds on\nNothing", "Keep it short. Then stop.")]
+    [InlineData("short.\nKeep it", "Keep it short.\nKeep it whole.")]
+    [InlineData("whole.\nKeep it", "Keep it short.\nKeep it whole.")]
+    [InlineData("stop.\nQuick", "Keep it short. Then stop.")]
+    [InlineData("One line.", "One line.")]
+    [InlineData("Keep it short.\nBuilds on", "Capture")]
+    [InlineData("Builds on\nNothing", "Capture")]
+    [InlineData("Only Triage says this.", "Capture")]
+    [InlineData("Words above every chapter.", "Capture")]
+    [InlineData("secret-reference", "Capture")]
+    [InlineData("nobody quotes this", "Capture")]
+    [InlineData(" ", "Capture")]
+    [InlineData(null, "Capture")]
+    public void A_remark_on_selected_words_goes_on_the_first_block_of_the_chapter_that_holds_them(string? words, string blockStart)
+    {
+        var start = For(PassageBlocks).StartOn(Capture, words);
+
+        Assert.NotNull(start);
+        Assert.Equal(Path, start.Path);
+        Assert.StartsWith(blockStart, MdBlockDigest.TextOf(PassageBlocks[start.Start.BlockIndex]), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Builds on", "Builds on")]
+    [InlineData("One line.", "One line.")]
+    [InlineData(" ", null)]
+    [InlineData(null, null)]
+    public void A_remark_quotes_the_selected_words_whether_or_not_a_block_holds_them(string? words, string? quote) =>
+        Assert.Equal(quote, For(PassageBlocks).StartOn(Capture, words)?.Start.Quote);
+
+    [Fact]
+    public void No_remark_starts_on_a_chapter_the_page_has_no_file_or_heading_for()
+    {
+        Assert.Null(For(PassageBlocks).StartOn(".devbook/domain/devbook/features.md#gone", "One line."));
+        Assert.Null(For(PassageBlocks).StartOn(".devbook/domain/devbook/other.md", "One line."));
+    }
+
     private static DomainChapterRemarks For(IReadOnlyList<MdBlock> blocks, params MarkdownComment[] comments) =>
         new() { Files = [new DomainRemarkedFile(Path, blocks, comments)] };
 

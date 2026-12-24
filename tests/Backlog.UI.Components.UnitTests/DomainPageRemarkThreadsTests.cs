@@ -272,6 +272,71 @@ public sealed class DomainPageRemarkThreadsTests
         Assert.Single(remarks.On($"{ActorsPath}#owner", [$"{ActorsPath}#owner"])!.Comments);
     }
 
+    [Fact]
+    public void Each_section_of_a_page_marks_its_own_chapter_and_offers_one_icon()
+    {
+        var blocks = MarkdownPreview.ParseDocument(Actors);
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var page = context.Render<CascadingValue<DomainChapterRemarks>>(p => p
+            .Add(c => c.Value, Writable(ActorsStorePath, blocks, Actors))
+            .AddChildContent<DomainFilePage>(v => v.Add(c => c.File, DomainUnits.Parse(Actors, ActorsPath))));
+
+        Assert.Equal(
+            [($"{ActorsPath}#people", "Add a remark on People"), ($"{ActorsPath}#owner", "Add a remark on Owner")],
+            Icons(page));
+        Assert.Empty(page.FindAll("[data-testid='domain-card-remarks']"));
+    }
+
+    [Fact]
+    public void A_glossary_offers_one_icon_on_the_grouping_and_one_on_each_term()
+    {
+        var blocks = MarkdownPreview.ParseDocument(Glossary);
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var page = context.Render<CascadingValue<DomainChapterRemarks>>(p => p
+            .Add(c => c.Value, Writable(GlossaryStorePath, blocks, Glossary))
+            .AddChildContent<DomainUnitPage>(v => v.Add(c => c.File, DomainUnits.Parse(Glossary, GlossaryPath))));
+
+        Assert.Equal(["Add a remark on Ubiquitous language", "Add a remark on Remark"], Icons(page).Select(icon => icon.Name));
+        Assert.Equal(2, Icons(page).Select(icon => icon.Chapter).Distinct().Count());
+    }
+
+    [Fact]
+    public void A_rule_is_a_card_of_its_own_only_while_its_row_draws_its_thread()
+    {
+        var blocks = MarkdownPreview.ParseDocument(Invariants);
+        var rule = new DomainRule("Invariant: A new task starts in draft", "A task is created in draft.", "constructor", DomainRuleProof.Unproved)
+        {
+            Reference = $"{InvariantsPath}#invariant-a-new-task-starts-in-draft"
+        };
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var page = context.Render<CascadingValue<DomainChapterRemarks>>(p => p
+            .Add(c => c.Value, Writable(InvariantsStorePath, blocks, Invariants))
+            .AddChildContent<DomainAlwaysTrue>(v => v.Add(c => c.Groups, [new DomainRuleGroup("Task", null, $"{InvariantsPath}#task", [rule]) { Chapter = $"{InvariantsPath}#task" }])));
+
+        Assert.Equal([$"{InvariantsPath}#task"], Icons(page).Select(icon => icon.Chapter));
+
+        page.Find("[data-testid='domain-rules-show-enforced']").Click();
+        Assert.Equal([$"{InvariantsPath}#task", rule.Reference], Icons(page).Select(icon => icon.Chapter));
+    }
+
+    /// <summary>Each add icon with the chapter of the card it stands in.</summary>
+    private static IReadOnlyList<(string? Chapter, string? Name)> Icons(IRenderedComponent<CascadingValue<DomainChapterRemarks>> page) =>
+        [.. page.FindAll("[data-testid='domain-card-remark-add']").Select(icon =>
+            (icon.Closest("[data-remark-chapter]")?.GetAttribute("data-remark-chapter"), icon.GetAttribute("aria-label")))];
+
+    private static DomainChapterRemarks Writable(string path, IReadOnlyList<MdBlock> blocks, string text) =>
+        new()
+        {
+            Files = [new DomainRemarkedFile(path, blocks, [], text)],
+            OnAdd = EventCallback.Factory.Create<DomainRemarkStart>(new object(), () => { })
+        };
+
     private static IRenderedComponent<CascadingValue<DomainChapterRemarks>> RenderGlossary(BunitContext context, IReadOnlyList<MdBlock> blocks, MarkdownComment comment)
     {
         context.JSInterop.Mode = JSRuntimeMode.Loose;

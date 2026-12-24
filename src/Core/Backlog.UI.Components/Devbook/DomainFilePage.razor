@@ -42,6 +42,11 @@
 </article>
 
 @code {
+    /// <summary>The remarks on the chapters the page draws, which say where one can be
+    /// started; unset, nowhere.</summary>
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
+
     /// <summary>Whether the status the chapters state is drawn: the Devbook status
     /// switch, as the host cascades it. None cascaded draws it.</summary>
     [CascadingParameter]
@@ -105,15 +110,19 @@
         <section class="@(chapter.Level <= 2 ? "domain-file__section" : "domain-file__section domain-file__section--nested")"
                  data-testid="domain-file-chapter"
                  data-chapter="@chapter.Anchor"
+                 data-remark-chapter="@Remarks?.RegionOf(File.ReferenceTo(chapter))"
                  aria-label="@chapter.Title">
-            @if (chapter.Level <= 2)
-            {
-                <h3 class="domain-file__heading" data-testid="domain-file-chapter-title">@chapter.Title</h3>
-            }
-            else
-            {
-                <h4 class="domain-file__heading domain-file__heading--nested" data-testid="domain-file-chapter-title">@chapter.Title</h4>
-            }
+            <div class="domain-remark-heading">
+                @if (chapter.Level <= 2)
+                {
+                    <h3 class="domain-file__heading" data-testid="domain-file-chapter-title">@chapter.Title</h3>
+                }
+                else
+                {
+                    <h4 class="domain-file__heading domain-file__heading--nested" data-testid="domain-file-chapter-title">@chapter.Title</h4>
+                }
+                <DomainCardRemarks Reference="@File.ReferenceTo(chapter)" Shape="DomainCardRemarksShape.Add" />
+            </div>
             @RelatedRow(chapter.Related, $"Related to {chapter.Title}", "domain-file-chapter-related")
             @if (chapter.Prose.Length > 0)
             {

@@ -69,8 +69,8 @@ public sealed class DevbookPaneRemarkMarkTests : IDisposable
         var component = harness.Render();
         component.WaitForAssertion(() => Assert.NotNull(MarkOf(component, "Glossary")));
         // The Domain view under the menu reads the shown page's remarks once, when its
-        // files land; its card threads appear then, and the count is taken after it.
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='domain-card-remarks']")));
+        // files land; its cards' add icons appear then, and the count is taken after it.
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='domain-card-remark-add']")));
         var reads = harness.Store.Lists;
 
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));

@@ -138,10 +138,11 @@
 
         @if (Active is { } active)
         {
-            <section class="domain-feature-detail" data-testid="domain-feature-detail" data-key="@active.Key" aria-label="@active.Title">
+            <section class="domain-feature-detail" data-testid="domain-feature-detail" data-key="@active.Key" data-remark-chapter="@Remarks?.RegionOf(active.Reference)" aria-label="@active.Title">
                 <div class="domain-feature-detail__main">
                     <div class="domain-feature-detail__head">
                         <h3 class="domain-feature-detail__title">@active.Title</h3>
+                        <DomainCardRemarks Reference="@active.Reference" Shape="DomainCardRemarksShape.Add" />
                         @if (StatusShown && (active.IsProposed || active.IsDeprecated))
                         {
                             <Badge Kind="tone" CssClass="domain-feature-card__mark" TestId="domain-feature-detail-status">@(active.IsProposed ? "Proposed" : "Deprecated")</Badge>

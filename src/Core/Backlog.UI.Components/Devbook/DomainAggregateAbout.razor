@@ -20,6 +20,7 @@
     <section class="domain-about__hero" data-testid="domain-unit-hero" aria-labelledby="@($"{_id}-title")">
         <div class="domain-about__headline">
             <h2 class="domain-about__title" id="@($"{_id}-title")" data-testid="domain-unit-title">@Chapter.Title</h2>
+            @TitleEnd
             <span class="domain-about__kicker" data-testid="domain-unit-kicker">@DomainUnits.Kicker(DomainUnitKind.Aggregate, StatusShown ? Chapter.Status : null)</span>
         </div>
         @if (_lead.Length > 0)
@@ -202,6 +203,10 @@
     /// heading says. Unset reads "the domain".</summary>
     [Parameter]
     public string? DomainName { get; set; }
+
+    /// <summary>What stands beside the title: the unit's add-remark icon.</summary>
+    [Parameter]
+    public RenderFragment? TitleEnd { get; set; }
 
     /// <summary>What closes the hero: the reader's Brain notes on the unit.</summary>
     [Parameter]

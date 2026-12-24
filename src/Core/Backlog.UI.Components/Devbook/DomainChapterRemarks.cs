@@ -33,8 +33,8 @@ public sealed class DomainChapterRemarks
         }
     }
 
-    /// <summary>Raised with the file and the heading's block index a card starts a
-    /// remark on. Unset while the repository is archived.</summary>
+    /// <summary>Raised with the file, the block a remark is started on and the words it
+    /// quotes. Unset while the repository is archived.</summary>
     public EventCallback<DomainRemarkStart> OnAdd { get; init; }
 
     /// <summary>Raised with the id of a remark resolved or reopened.</summary>
@@ -63,16 +63,10 @@ public sealed class DomainChapterRemarks
     /// another file or to a heading outside it leaves nothing out.</param>
     public DomainChapterRemarksOn? On(string? reference, IEnumerable<string>? excluding = null)
     {
-        if (reference is not { Length: > 0 }) return null;
-
-        var hash = reference.IndexOf('#');
-        if (!_byKey.TryGetValue(Key(hash < 0 ? reference : reference[..hash]), out var file)) return null;
-
-        var named = hash < 0 ? DomainChapterRange.Whole(file.Blocks) : DomainChapterRange.In(file.Blocks, reference[(hash + 1)..], file.Lines);
-        if (named is not { } range) return null;
+        if (Chapter(reference) is not var (file, range)) return null;
 
         // A chapter is not inside itself, but one that starts a file is inside the file.
-        var apart = Inside(file, range, excluding, own: hash < 0 ? null : range.Heading);
+        var apart = Inside(file, range, excluding, own: reference!.Contains('#', StringComparison.Ordinal) ? range.Heading : null);
         if (apart.Contains(range)) return null;
 
         // An orphan anchors nowhere, so it is on no card; As written still shows it. A
@@ -86,6 +80,35 @@ public sealed class DomainChapterRemarks
             .ToList();
 
         return new DomainChapterRemarksOn(file.Path, file.Blocks, range.Heading, comments);
+    }
+
+    /// <summary>A remark started on the chapter <paramref name="reference"/> names, quoting
+    /// <paramref name="words"/>: on the block that holds them
+    /// (<see cref="DomainChapterRange.BlockHolding"/>), or on the heading with no words.
+    /// Null when the chapter is not here.</summary>
+    public DomainRemarkStart? StartOn(string? reference, string? words = null)
+    {
+        if (Chapter(reference) is not var (file, range)) return null;
+
+        var quote = string.IsNullOrWhiteSpace(words) ? null : words;
+        return new DomainRemarkStart(file.Path, new MarkdownCommentStart(range.BlockHolding(file.Blocks, quote), quote));
+    }
+
+    /// <summary>What the element a card stands on wears as <c>data-remark-chapter</c>, the
+    /// scope of its add icon and of a selection in it: <paramref name="reference"/>, or null
+    /// when no remark can be started on that chapter.</summary>
+    public string? RegionOf(string? reference) => !ReadOnly && Chapter(reference) is not null ? reference : null;
+
+    /// <summary>The file and blocks of the chapter <paramref name="reference"/> names.</summary>
+    private (DomainRemarkedFile File, DomainChapterRange Range)? Chapter(string? reference)
+    {
+        if (reference is not { Length: > 0 }) return null;
+
+        var hash = reference.IndexOf('#');
+        if (!_byKey.TryGetValue(Key(hash < 0 ? reference : reference[..hash]), out var file)) return null;
+
+        var range = hash < 0 ? DomainChapterRange.Whole(file.Blocks) : DomainChapterRange.In(file.Blocks, reference[(hash + 1)..], file.Lines);
+        return range is { } found ? (file, found) : null;
     }
 
     /// <summary>The ranges of <paramref name="excluding"/> that are sub-chapters of
@@ -139,7 +162,7 @@ public sealed record DomainRemarkStart(string Path, MarkdownCommentStart Start);
 /// <param name="Path">The chapter's file, as the store keys it.</param>
 /// <param name="FileBlocks">The whole file's blocks.</param>
 /// <param name="HeadingIndex">The chapter heading's index in <paramref name="FileBlocks"/>,
-/// where a remark started on the card goes.</param>
+/// where a remark started on the card goes unless a block holds the words selected.</param>
 /// <param name="Comments">The remarks whose block lies in the chapter, file-indexed.</param>
 public sealed record DomainChapterRemarksOn(
     string Path,
@@ -165,7 +188,11 @@ public enum DomainCardRemarksShape
     /// a card that is a button, never inside it.</summary>
     Mark,
 
-    /// <summary>The remarked passages with their threads and an add control, where the
-    /// card's From your Brain box sits.</summary>
-    Thread
+    /// <summary>The remarked passages with their threads, where the card's From your
+    /// Brain box sits; nothing while the chapter has no remark.</summary>
+    Thread,
+
+    /// <summary>The icon that starts a remark, beside the card's heading and never inside
+    /// another button; nothing while the cards only read.</summary>
+    Add
 }
