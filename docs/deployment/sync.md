@@ -813,6 +813,9 @@ az bicep build --file infra\sync\main.bicep --stdout
 
 ## Run from the System tools pane
 
+The pane is off by default. Switch **System tools** on in **Settings › Features** to get the
+**Tools** option in the header.
+
 The desktop app's System tools pane can carry the sync service as a row: whether the
 deployed build is behind the repository, and an **Update** that runs the local deploy
 above. It is a `command` application in the tools catalog, with the one property that

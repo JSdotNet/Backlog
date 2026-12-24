@@ -1701,6 +1701,64 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
+    [Fact]
+    public void No_choice_stored()
+    {
+        using var harness = CreateHarness(systemToolsSwitchedOn: false);
+        var component = Render(harness);
+
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='workspace']")));
+        Assert.Empty(component.FindAll("[data-testid='tools-toggle-button']"));
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
+    [Fact]
+    public void The_pane_was_open_last()
+    {
+        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
+        var shellNavigation = new ShellNavigationStore(temp.Combine("shell", "shell-navigation.json"));
+        shellNavigation.SetLastSurface("Tools");
+
+        using var harness = CreateHarness(shellNavigation: shellNavigation, systemToolsSwitchedOn: false);
+        var component = Render(harness);
+
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='workspace']")));
+        Assert.Empty(component.FindAll("[data-testid='tools-surface']"));
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
+    [Fact]
+    public void Switched_on()
+    {
+        using var harness = CreateHarness(systemToolsSwitchedOn: true);
+        var component = Render(harness);
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='tools-toggle-button']")));
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says</remarks>
+    [Fact]
+    public void The_pane_is_off()
+    {
+        using var harness = CreateHarness(systemToolsSwitchedOn: false);
+        var component = Render(harness);
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='dev-pcs-link']")));
+        Assert.Empty(component.FindAll("[data-testid='tools-toggle-button']"));
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says</remarks>
+    [Fact]
+    public void The_pane_is_on()
+    {
+        using var harness = CreateHarness(systemToolsSwitchedOn: true);
+        var component = Render(harness);
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='tools-toggle-button']")));
+        Assert.Single(component.FindAll("[data-testid='dev-pcs-link']"));
+    }
+
     /// <summary>
     /// The whole point of the flag: with it off there is no way in and nothing to
     /// find. The Dashboard itself is untouched.
@@ -3594,7 +3652,8 @@ public sealed class HomeWorkspaceSurfaceTests
         string? seed = null,
         Action<IServiceCollection>? configureServices = null,
         string[]? moreSeeds = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        bool systemToolsSwitchedOn = true)
     {
         var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
         var root = temp.Path;
@@ -3615,8 +3674,9 @@ public sealed class HomeWorkspaceSurfaceTests
         shellNavigation ??= new ShellNavigationStore(Path.Combine(root, "shell", "shell-navigation.json"));
 
         // The switchable surfaces under test are on; everything that would put extra
-        // chrome or a network call in the way is off.
-        _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
+        // chrome or a network call in the way is off. System tools left out stores no
+        // choice for it, so the catalog's default decides.
+        if (systemToolsSwitchedOn) _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, true);
         _ = featureSettings.SetEnabled(RepositoriesFeatures.PullRequests, true);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
