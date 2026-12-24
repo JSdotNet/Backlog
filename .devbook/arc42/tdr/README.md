@@ -49,3 +49,4 @@ struck through, the way D2 and D3 already are.
 - **[0025 — The session activity stream is unbuilt](0025-the-session-activity-stream-is-unbuilt.md)** — identified 2026-12-01.
 - **[0026 — Session activity enrichment is unbuilt](0026-session-activity-enrichment-is-unbuilt.md)** — identified 2026-12-01.
 - **[0027 — The backup's sha lookup sends the default media type](0027-the-backups-sha-lookup-sends-the-default-media-type.md)** — identified 2026-12-10.
+- **[0028 — The C4 container level has no CI drift check](0028-the-c4-container-level-has-no-ci-drift-check.md)** — identified 2026-12-24.
