@@ -1457,7 +1457,7 @@ On a host that only reads the catalog, the system tools pane SHALL refuse an Upd
 
 ```meta
 type: requirements
-related: [.devbook/domain/dev-pc-management/features.md#docker-data]
+related: [.devbook/domain/dev-pc-management/features.md#docker-data, .devbook/domain/dev-pc-management/features.md#containers-by-repository]
 ```
 
 > The requirements of Docker's card on the Disk space screen.
@@ -1477,18 +1477,54 @@ The Disk space screen SHALL show Docker below the worktrees: each kind of data w
 - **When** the person opens the Disk space screen
 - **Then** Docker reads 41.7 GB below the worktrees, with a row per kind
 
+### Requirement: Stopped containers show per repository
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Stopped_containers_show_per_repository_with_count_size_and_last_stop, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_read_gives_each_stopped_container_its_origin_size_and_when_it_stopped]
+```
+
+The card SHALL list the stopped containers in one row per origin, with their number, their size and when the last of them stopped.
+
+#### Scenario: Stopped containers show per repository with count size and last stop
+
+- **Given** three stopped containers of Backlog among others
+- **When** the person opens the Disk space screen
+- **Then** Backlog has one row with their number, size and last stop
+
+### Requirement: A container is never traced by a guess
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.ContainerOriginsTests.A_folder_label_names_the_repository_the_folder_is_in, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.ContainerOriginsTests.A_compose_project_whose_mounts_are_all_in_one_repository_is_that_repositorys, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.ContainerOriginsTests.A_compose_project_with_mounts_in_two_repositories_keeps_its_own_name, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.ContainerOriginsTests.A_container_whose_own_folder_is_gone_takes_no_folder_from_a_project_of_the_same_name, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.ContainerOriginsTests.An_aspire_network_names_its_application_unless_the_name_is_generic, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.ContainerOriginsTests.Containers_that_cannot_be_traced_are_a_group_of_their_own]
+```
+
+The app SHALL trace a stopped container only to what its own labels, or its Compose project or Aspire network, name without contradiction, and list every other one as not traced.
+
+#### Scenario: A compose project with mounts in two repositories keeps its own name
+
+- **Given** a Compose project whose containers mount folders of two repositories
+- **When** Docker is read
+- **Then** its containers are listed under the Compose project
+
+#### Scenario: Containers that cannot be traced are a group of their own
+
+- **Given** a container without labels
+- **When** Docker is read
+- **Then** it is listed as not traced
+
 ### Requirement: Nothing in Docker is cleaned up but what the confirmation listed
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Nothing_is_cleaned_up_before_the_confirmation, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_what_was_confirmed_is_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_stopped_container_added_after_the_confirmation_is_not_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_clean_up_runs_the_one_prune_of_its_target_and_never_all_or_a_volume]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Nothing_is_cleaned_up_before_the_confirmation, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_what_was_confirmed_is_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_the_containers_of_the_repositories_confirmed_are_removed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_stopped_container_added_after_the_confirmation_is_not_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_container_that_ran_again_after_the_confirmation_keeps_its_whole_group, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_container_that_runs_after_the_confirmation_keeps_its_whole_group, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_clean_up_runs_the_one_prune_of_its_target_and_never_all_or_a_volume]
 ```
 
-The app SHALL clean up in Docker only the targets the person ticked and then confirmed on a list of them, SHALL never remove a volume, and SHALL show what Docker freed.
+The app SHALL clean up in Docker only what the person ticked and then confirmed on a list, and show what Docker freed.
 
 #### Scenario: Nothing is cleaned up before the confirmation
 
-- **Given** the three clean-ups ticked
+- **Given** untagged images and the build cache ticked
 - **When** the person opens the confirmation and keeps them
 - **Then** Docker was not asked to clean up anything
 
@@ -1496,13 +1532,55 @@ The app SHALL clean up in Docker only the targets the person ticked and then con
 
 - **Given** the build cache unticked
 - **When** the person confirms the clean-up
-- **Then** the card reads Docker freed 9.4 GB from stopped containers and untagged images alone
+- **Then** the card reads Docker freed 8.0 GB from untagged images alone
+
+#### Scenario: Only the containers of the repositories confirmed are removed
+
+- **Given** only Backlog's containers ticked
+- **When** the person confirms the clean-up
+- **Then** only Backlog's containers are removed
 
 #### Scenario: A stopped container added after the confirmation is not cleaned up
 
-- **Given** a container that stopped after the person confirmed
+- **Given** a container of Backlog that stopped after the person confirmed
 - **When** the clean-up runs
-- **Then** stopped containers are left with a request to look at the list again
+- **Then** Backlog's containers are left with a request to look at the list again
+
+#### Scenario: A container that ran again after the confirmation keeps its whole group
+
+- **Given** a confirmed container of Backlog that ran again
+- **When** the clean-up runs
+- **Then** Backlog's containers are left with a request to look at the list again
+
+### Requirement: Running containers and named volumes stay
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_removal_names_the_containers_takes_their_volumes_without_a_name_and_never_forces, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_container_that_runs_again_stays_and_the_others_go, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_the_containers_of_the_repositories_confirmed_are_removed]
+```
+
+The app SHALL leave every running container and every named volume, and say in the confirmation how many volumes without a name go with their containers.
+
+#### Scenario: A container that runs again stays and the others go
+
+- **Given** a confirmed container that starts during the clean-up
+- **When** Docker is asked to remove it
+- **Then** the container stays, with Docker's reason on the card
+
+### Requirement: Stopped containers are offered without their sizes
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.Sizes_that_take_too_long_leave_the_containers_on_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Without_sizes_the_containers_are_still_offered_and_the_build_cache_is_not]
+```
+
+The card SHALL offer the stopped containers of a Docker that answers but does not add up its sizes in time.
+
+#### Scenario: Without sizes the containers are still offered and the build cache is not
+
+- **Given** a Docker that is too slow with its sizes
+- **When** the person opens the Disk space screen
+- **Then** the containers show per repository, their size not known
 
 ### Requirement: A Docker that is missing or silent is said so and offers nothing
 

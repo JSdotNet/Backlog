@@ -56,6 +56,20 @@ internal static class DiskText
     /// <summary>"1 worktree", "4 worktrees".</summary>
     public static string Worktrees(int count) => count == 1 ? "1 worktree" : $"{count} worktrees";
 
+    /// <summary>"1 container", "4 containers".</summary>
+    public static string Containers(int count) => count == 1 ? "1 container" : $"{count} containers";
+
+    /// <summary>How long before <paramref name="now"/> something was, in local calendar days: "today", "yesterday",
+    /// "9 days ago"; "never ran" when it never was.</summary>
+    public static string Ago(DateTimeOffset? at, DateTimeOffset now) => at is not { } moment
+        ? "never ran"
+        : (now.ToLocalTime().Date - moment.ToLocalTime().Date).Days switch
+        {
+            <= 0 => "today",
+            1 => "yesterday",
+            var days => string.Create(Culture, $"{days:N0} days ago")
+        };
+
     /// <summary>The drive letter alone, lower case, for a test id: "d" for <c>D:</c>.</summary>
     public static string Slug(string drive) => drive.TrimEnd(':').ToLowerInvariant();
 }
