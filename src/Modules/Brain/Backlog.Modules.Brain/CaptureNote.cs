@@ -38,7 +38,10 @@ public static class CaptureNote
             // capture tool as one source, because both are somebody deciding to write
             // a note rather than a note arriving from somewhere else.
             var written = await BrainNoteFiles
-                .WriteNoteAsync(writer, new BrainNoteDraft(command.Title, command.Body, BrainNoteSource.Manual), cancellationToken)
+                .WriteNowAsync(
+                    nameof(CaptureNote),
+                    token => writer.WriteAsync(new BrainNoteDraft(command.Title, command.Body, BrainNoteSource.Manual), token),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             // In the writer's own words: a blank title, no Brain set, a folder that

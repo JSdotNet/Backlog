@@ -21,6 +21,8 @@ namespace Backlog.Channel.Mcp;
 /// <param name="directory">The registered repositories, to read an alias as <c>owner/name</c>; null where none.</param>
 /// <param name="held">The questions Backlog holds for a project manager first (local ADR 0094 §17),
 /// which a question id may name before it is published; null where none.</param>
+/// <param name="clones">The clones registered on this machine, which place a worktree nothing is
+/// recorded in; null where the host composed none.</param>
 public sealed class McpRepositoryReach(
     IQueryHandler<GetTask.Query, TaskView?>? get = null,
     IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>? list = null,
@@ -28,7 +30,8 @@ public sealed class McpRepositoryReach(
     IDeliveryRunSource? runs = null,
     NotificationScreen? centre = null,
     IRepositoryDirectory? directory = null,
-    IHeldQuestions? held = null) : IQuestionRepositoryReader
+    IHeldQuestions? held = null,
+    IRegisteredClones? clones = null) : IQuestionRepositoryReader
 {
     /// <summary>Whether <paramref name="repository"/> names <paramref name="bound"/>: the same
     /// <c>owner/name</c> without regard to case, an alias read through the registry first.</summary>
@@ -124,8 +127,9 @@ public sealed class McpRepositoryReach(
     /// <summary>
     /// The repositories the worktree at <paramref name="worktree"/> is known in: each run recorded
     /// there, by the repository it stated or a session it ran in, and each Claude session working
-    /// in that folder, by the one this app placed it in or the one it recorded. Paths compare
-    /// without regard to case or slash direction. Empty for a worktree nothing names, or unreadable.
+    /// in that folder, by the one this app placed it in or the one it recorded. With no run
+    /// there and no session naming one, the repository whose registered clone git links the worktree to. Paths compare
+    /// without regard to case or slash direction. Empty for a worktree nothing places, or unreadable.
     /// </summary>
     public async Task<IReadOnlyList<string>> RepositoriesOfWorktreeAsync(string? worktree, CancellationToken cancellationToken = default)
     {
@@ -133,11 +137,16 @@ public sealed class McpRepositoryReach(
 
         var found = new List<string>();
 
+        // Whether a run there names no repository, or a source could not be read: git, which knows
+        // nothing of either, then places nothing.
+        var unknown = false;
+
         try
         {
             if (runs is not null)
             {
                 var catalog = await runs.GetRunsAsync(cancellationToken).ConfigureAwait(false);
+                unknown |= catalog.Unreadable.Count > 0;
 
                 // A run is filed under its worktree's dashboard key (DeliveryRunWorktrees.KeyOf),
                 // which hashes the path as spelled: both slash spellings are asked for.
@@ -151,18 +160,22 @@ public sealed class McpRepositoryReach(
                     && (keys.Contains(filed) || string.Equals(FolderOf(filed), folder, StringComparison.OrdinalIgnoreCase))))
                 {
                     if (await RepositoryOfRunAsync(run.Id, cancellationToken).ConfigureAwait(false) is { } repository) found.Add(repository);
+                    else unknown = true;
                 }
             }
 
             if (sessions is not null)
             {
                 var catalog = await sessions.GetSessionsAsync(cancellationToken).ConfigureAwait(false);
+                unknown |= catalog.Unreadable.Count > 0;
 
                 found.AddRange(catalog.Sessions
                     .Where(session => string.Equals(FolderOf(session.WorkingFolder), folder, StringComparison.OrdinalIgnoreCase))
                     .Select(session => Canonical(session.ResolvedRepository ?? session.Repository))
                     .OfType<string>());
             }
+
+            if (found.Count == 0 && !unknown) found.AddRange(RepositoriesOfClone(worktree!.Trim()));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -174,6 +187,16 @@ public sealed class McpRepositoryReach(
         static string? FolderOf(string? path) =>
             string.IsNullOrWhiteSpace(path) ? null : path.Trim().Replace('\\', '/').TrimEnd('/');
     }
+
+    /// <summary>The repositories registered with the clone git links <paramref name="worktree"/> to:
+    /// both share one git folder. Empty for a folder git links to no registered clone.</summary>
+    private IEnumerable<string> RepositoriesOfClone(string worktree) =>
+        clones is not null && GitCommonFolder.Of(worktree) is { } common
+            ? clones.List()
+                .Where(clone => GitCommonFolder.Same(GitCommonFolder.Of(clone.CloneDirectory), common))
+                .Select(clone => Canonical(clone.Repository))
+                .OfType<string>()
+            : [];
 
     /// <summary>The repository of the open question <paramref name="notificationId"/>: the session's
     /// when it is a question a Claude session asked about itself (<see cref="McpManagerAccess.MayAnswer"/>),

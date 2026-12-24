@@ -10699,6 +10699,7 @@ button.tag-chip__label {
 
 .toast__message {
     color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
 }
 
 .toast__dismiss {

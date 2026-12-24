@@ -116,20 +116,18 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return BrainNoteWrite.Refused($"Could not write the note into {target}: {exception.Message}");
+            return BrainNoteWrite.Refused(BrainNoteFiles.CouldNotWrite(target, exception));
         }
     }
 
     /// <summary>
     /// Where <see cref="WriteAsync"/> would write <paramref name="draft"/> now, without writing it: the
-    /// same refusals, and the first name that is neither taken nor in <paramref name="reserved"/> — the
-    /// names earlier plans of the same unit of work took — or the untouched note a routed Inbox item
-    /// wrote before. Its write comes later, through <see cref="WritePlannedAsync"/>.
+    /// same refusals, and the first name that is not taken, or the untouched note a routed Inbox item
+    /// wrote before. Its write comes later, through <see cref="IBrainNotePlanner.WritePlannedAsync"/>.
     /// </summary>
-    BrainNotePlan IBrainNotePlanner.Plan(BrainNoteDraft draft, ISet<string> reserved)
+    BrainNotePlan IBrainNotePlanner.Plan(BrainNoteDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        ArgumentNullException.ThrowIfNull(reserved);
 
         if (BrainNoteText.TitleOf(draft.Title) is not { } title) return BrainNotePlan.Refused(NoTitle);
 
@@ -149,23 +147,19 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
         var stem = BrainNoteText.FileStemFor(title);
         var folder = Path.Combine([root, .. target.Split('/')]);
 
-        // The folder now, as the write at once makes it: a folder that cannot be made is refused while
-        // the command that asks for the note can still say so.
         try
         {
             Directory.CreateDirectory(folder);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return BrainNotePlan.Refused($"Could not write the note into {target}: {exception.Message}") with { Unwritable = true };
+            return BrainNotePlan.Refused(BrainNoteFiles.CouldNotWrite(target, exception)) with { Unwritable = true };
         }
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var name = (attempt == 1 ? stem : $"{stem}-{attempt}") + ".md";
             var path = Path.Combine(folder, name);
-            if (reserved.Contains(path)) continue;
-
             if (draft.Source == BrainNoteSource.Inbox && IsUnchanged(path, text)) return new BrainNotePlan(target + "/" + name, areaName, path, text, null, target, stem);
             if (File.Exists(path) || Directory.Exists(path)) continue;
 

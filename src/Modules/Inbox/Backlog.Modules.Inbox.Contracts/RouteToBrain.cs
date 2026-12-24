@@ -1,5 +1,6 @@
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Contracts;
 
@@ -13,6 +14,7 @@ public static class RouteToBrain
     /// <see cref="IInboxBrainTarget"/> rather than an event. <paramref name="Folder"/>
     /// is the destination picked (<see cref="InboxBrainDestinationDto.Folder"/>), or
     /// null for the Brain's inbox area.</summary>
+    [OutsideUnitOfWork("The note is written into the Brain folder, a file no transaction holds, and tried again, before the item is saved as routed.")]
     public sealed record Command(Guid Id, string? Folder = null);
 
     /// <summary>An item routed To Brain, and the note it became: the note's path

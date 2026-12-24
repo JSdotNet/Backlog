@@ -23,7 +23,6 @@ using Backlog.SharedKernel.Handlers;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -152,22 +151,6 @@ public sealed class HarvestTalkNoteRetryTests : IDisposable
         await using var scope = _provider.CreateAsyncScope();
         var inbox = await scope.ServiceProvider.GetRequiredService<IQueryHandler<GetInbox.Query, InboxSnapshotDto>>().Handle(new GetInbox.Query(), Token);
         return inbox.Items.Single(item => item.Id == noteId).Status;
-    }
-
-    /// <summary>A clock whose timers are due at once, recording how long each was asked to wait.</summary>
-    private sealed class PauselessClock(DateTimeOffset now) : FakeTimeProvider(now)
-    {
-        public List<TimeSpan> Pauses { get; } = [];
-
-        /// <summary>Asked at the start of each pause, with how many there have been.</summary>
-        public Action<int>? OnPause { get; set; }
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            Pauses.Add(dueTime);
-            OnPause?.Invoke(Pauses.Count);
-            return base.CreateTimer(callback, state, TimeSpan.Zero, period);
-        }
     }
 
     private sealed class NoRepositories : IRepositoryDirectory

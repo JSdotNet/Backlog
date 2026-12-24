@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Bunit;
@@ -396,6 +397,26 @@ public sealed class DevbookFolderChangeRefreshTests
         });
     }
 
+    /// <summary>The panels read a chapter in the background, so a rewrite can meet a reader
+    /// that still holds the file; it waits for that reader rather than failing the test.</summary>
+    [Fact]
+    public async Task A_rewrite_waits_for_a_reader_that_briefly_holds_the_file()
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var path = Path.Combine(workspace.RepositoryPath, ".domain", "context-map.md");
+        Task rewrite;
+
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            rewrite = Task.Run(() => workspace.RewriteContextMap(workspace.RepositoryPath, "Pulled"), TestContext.Current.CancellationToken);
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+            Assert.False(rewrite.IsCompleted);
+        }
+
+        await rewrite;
+        Assert.Contains("Context Map: Pulled", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Torn down through <c>DisposeAsync</c>, which is not a style choice. The
     /// instructions panel's subtree contains <see cref="DevbookChapterEditor"/>,
@@ -536,7 +557,7 @@ internal sealed class DevbookWorkspace : IDisposable
     {
         var domain = Path.Combine(path, ".domain");
         Directory.CreateDirectory(domain);
-        File.WriteAllText(Path.Combine(domain, "context-map.md"), $"""
+        Write(Path.Combine(domain, "context-map.md"), $"""
 # Context Map: {name}
 
 ```meta
@@ -550,7 +571,7 @@ status: draft
         // from one repository is told apart from the menu built from the other by
         // the node labels alone — the context map is in both and would look the
         // same in a tree either way.
-        File.WriteAllText(Path.Combine(domain, $"{name.ToLowerInvariant()}-notes.md"), $"""
+        Write(Path.Combine(domain, $"{name.ToLowerInvariant()}-notes.md"), $"""
 # {name} Notes
 
 ```meta
@@ -564,7 +585,7 @@ status: draft
         // writes them, and the Instructions panel reads no other folder.
         var instructions = Path.Combine(path, ".github");
         Directory.CreateDirectory(instructions);
-        File.WriteAllText(Path.Combine(instructions, "copilot-instructions.md"), $"""
+        Write(Path.Combine(instructions, "copilot-instructions.md"), $"""
 # Instructions: {name}
 
 Repository-wide guidance for {name}.
@@ -572,7 +593,7 @@ Repository-wide guidance for {name}.
 
         var design = Path.Combine(path, ".design");
         Directory.CreateDirectory(design);
-        File.WriteAllText(Path.Combine(design, "README.md"), $"""
+        Write(Path.Combine(design, "README.md"), $"""
 # Design: {name}
 
 ```meta
@@ -583,6 +604,27 @@ status: approved
 """);
 
         return path;
+    }
+
+    /// <summary>Writes the file, trying again for up to ten seconds while a reader holds it.</summary>
+    /// <remarks>A panel also reads a chapter on the thread pool, for its remarks, and nothing it
+    /// renders says that read has let go of the file.</remarks>
+    private static void Write(string path, string text)
+    {
+        var elapsed = Stopwatch.StartNew();
+
+        while (true)
+        {
+            try
+            {
+                File.WriteAllText(path, text);
+                return;
+            }
+            catch (IOException) when (elapsed.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(20);
+            }
+        }
     }
 }
 

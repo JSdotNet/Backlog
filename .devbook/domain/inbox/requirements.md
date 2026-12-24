@@ -1625,11 +1625,32 @@ The system SHALL refuse To Brain while no Brain folder is set up, say so, and le
 - **When** the reader routes an item To Brain
 - **Then** the item stays in the queue and the reader is told to set up the Brain first
 
+### Requirement: A note that cannot be written leaves the item unrouted
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.RouteToBrainOverSqliteTests.A_note_that_cannot_be_written_refuses_the_route_and_leaves_the_item_as_it_was, integration:dotnet:Backlog.Desktop.UI.UnitTests.RouteToBrainOverSqliteTests.A_folder_that_cannot_be_made_refuses_the_route_in_words_after_the_last_try, integration:dotnet:Backlog.Desktop.UI.UnitTests.RouteToBrainOverSqliteTests.A_note_whose_write_fails_twice_is_written_once_and_the_item_routed_once]
+```
+
+The system SHALL mark an item routed To Brain only once its note is written, and SHALL leave the item open and say why when the note still cannot be written after three tries.
+
+#### Scenario: The folder stays locked
+
+- **Given** a Brain folder that refuses every write
+- **When** the reader routes an item To Brain
+- **Then** the item stays in the queue and the reader is told the note could not be written
+
+#### Scenario: The folder is locked for a moment
+
+- **Given** a Brain folder that refuses the first two writes
+- **When** the reader routes an item To Brain
+- **Then** the Brain holds one note for it and the item leaves the queue as routed
+
 ### Requirement: Routing the same item again reuses its untouched note
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.An_edited_note_is_not_reused_and_is_left_as_it_is]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.An_edited_note_is_not_reused_and_is_left_as_it_is, integration:dotnet:Backlog.Desktop.UI.UnitTests.RouteToBrainOverSqliteTests.An_item_whose_save_failed_after_its_note_was_written_is_routed_later_to_that_note]
 ```
 
 The system SHALL reuse the note an earlier To Brain of the same item wrote while the file still holds exactly that text, and SHALL write a new note once somebody has edited it.
