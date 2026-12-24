@@ -392,6 +392,18 @@ with its size. Clean up stopped containers, untagged images and the build cache 
 confirming the list. When Docker is missing or silent, the card says so and the worktrees
 still work.
 
+### Containers by repository
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#docker-data]
+```
+
+Clean up one project's stopped containers and keep another's. They are listed per repository that
+created them, with their number, size and when the last one stopped. Where only a Compose project or
+an Aspire application is known, that is the group. The rest are a group of their own. Nothing is
+ticked at first.
+
 ## Security
 
 ```meta
