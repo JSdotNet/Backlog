@@ -511,6 +511,61 @@ The system SHALL show each remark on a decision record in a Remarks part of its 
 - **When** the reader opens the record
 - **Then** the Remarks part still shows the remark, as one whose passage changed
 
+### Requirement: A remark starts from any passage a record's parts draw
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.The_first_remark_on_a_record, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Words_selected_in_a_constraint, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Two_passages_with_the_same_text, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_passage_that_cannot_be_placed_in_the_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.An_archived_repository_s_record, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Each_block_a_record_s_parts_draw_has_one_comment_button, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Each_passage_is_stored_under_its_own_place_in_the_file]
+```
+
+While its repository is not archived, the system SHALL offer a new remark on each passage a decision record's parts draw, and store it against that passage of the file.
+
+#### Scenario: The first remark on a record
+
+- **Given** a decision record with no remark
+- **When** the reader presses the comment button on its headline
+- **Then** the Remarks part opens a draft beside that passage
+- **And** the store keeps it against the passage the Markdown view would
+
+#### Scenario: Each block a record's parts draw has one comment button
+
+- **Given** a decision record with no remark
+- **When** the reader opens it
+- **Then** each block its parts draw offers one comment button
+
+#### Scenario: Each passage is stored under its own place in the file
+
+- **Given** a decision record with no remark
+- **When** the reader starts a remark on a passage
+- **Then** the store keeps it under that passage's place in the file
+
+#### Scenario: Words selected in a constraint
+
+- **Given** the reader selected words in one Why constraint
+- **When** they start a remark from the selection
+- **Then** the draft shows those words as its quote
+- **And** the constraint stays unticked
+
+#### Scenario: Two passages with the same text
+
+- **Given** a decision record that holds the same paragraph twice
+- **When** the reader starts a remark on the second
+- **Then** the store keeps it against the second
+
+#### Scenario: A passage that cannot be placed in the file
+
+- **Given** a passage whose place in the file is unknown
+- **When** the reader opens the record
+- **Then** that passage offers no remark
+
+#### Scenario: An archived repository's record
+
+- **Given** a decision record of an archived repository
+- **When** the reader opens it
+- **Then** its parts offer no new remark
+- **And** its remarks still show
+
 ### Requirement: Another tool's state is carried as written
 
 ```meta

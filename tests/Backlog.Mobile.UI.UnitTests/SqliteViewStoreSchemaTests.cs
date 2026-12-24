@@ -74,6 +74,7 @@ public sealed class SqliteViewStoreSchemaTests : IDisposable
         Assert.Equal(
             ["id TEXT notnull pk", "sent_at TEXT notnull", "reply TEXT notnull"],
             Columns(path, "notification_reply_sent"));
+        Assert.Equal(["id TEXT notnull pk", "hidden_at TEXT notnull"], Columns(path, "notification_hidden"));
         Assert.Equal(["id TEXT notnull pk", "record TEXT notnull"], Columns(path, "event_view"));
 
         foreach (var cursor in new[] { "task_cursor", "goals_cursor", "notification_cursor", "note_cursor", "event_cursor" })

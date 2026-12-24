@@ -34,7 +34,7 @@ when a chapter has real content — do not scaffold empty placeholders):
   08-crosscutting-concepts.md
   09-architecture-decisions.md   (links out to ADRs, doesn't restate them)
   10-quality-requirements.md
-  11-risks-and-technical-debt.md (links out to TDRs)
+  11-risks-and-technical-debt.md (lists every TDR, one line each)
   12-glossary.md
   workspace.dsl                  (the C4 model — the one non-Markdown file here)
   c4/                            (files workspace.dsl includes, when it splits)
@@ -91,10 +91,11 @@ instructions.
   which times it — levels no other chapter may use — and its `slo` names the
   production alert that watches it. Both are optional, per
   `devbook-chapter-tests.md` and `devbook-chapter-fields.md`; a scenario without them reports nothing.
-- **Give `adr/`, `tdr/`, and `building-blocks/` an index document.** None of
-  the three has a root document by convention, so mark the one that introduces
+- **Give `adr/` and `building-blocks/` an index document.** Neither has a root
+  document by convention, so mark the one that introduces
   the set — usually `README.md` — with `index: root` and it sorts first. Without
-  it the folder is a bare list.
+  it the folder is a bare list. `tdr/` has none: chapter 11 is its list, per
+  "Debt records" below.
 
 ## C4 model
 
@@ -162,6 +163,7 @@ source format, and never a hand-written one. The block that embeds it names the
 component, or an element holding it, in `c4`.
 
 Any other chapter links to that section. An embed names the key, never a file.
+"What chapter 5 shows" below gives chapter 5's views their order.
 
 A relationship in a file under `c4/generated/` is a code reference; one in a
 hand-written file is a drawn relation, and the two must agree. A code reference
@@ -193,8 +195,11 @@ them carries the reason in a sentence, and no record is opened. Screen layout,
 interaction, and business rules are not architecture either: layout and interaction
 live in `design/` or the context's `features.md`, and a business rule in the
 context's `requirements.md` or an invariants subpage. A record that depends on one
-links that chapter and never restates it. A decision an organization already
-records elsewhere is linked, not copied.
+links that chapter and never restates it.
+
+A repository holds the full text of every decision it follows, one its
+organization or a template also records included. A record never links to, or
+defers to, a record in another repository.
 
 For a technology, the test reads: could a dependency-update pull request reverse the
 choice inside one container or context, without migrating data or changing a contract
@@ -222,9 +227,10 @@ longer has says so in its standing choice and a history row; it is never
 deleted, because the history is the part a reader most needs.
 
 A repository that starts from a set of default records — its organization's,
-a template's — copies each with its number, changes the standing choice in
-place where its own differs, with a history row saying why, and numbers its
-own concerns after them.
+a template's — copies each in full with its number, changes the standing choice
+in place where its own differs, with a history row saying why, and numbers its
+own concerns after them. A part of a default the repository does not use is one
+line with the reason. The copy keeps no link to the repository it came from.
 
 Each record, in this order:
 
@@ -299,9 +305,7 @@ PostgreSQL 16 through EF Core, one database per bounded context.
 
 ## Building block or bounded context
 
-Chapter 5 holds the container view: the repository's own deployables — apps,
-services, databases — and the edges between them. What fills a part decides where
-its whitebox lives:
+What fills a part decides where its whitebox lives:
 
 | The part | Example | Its whitebox lives in |
 | --- | --- | --- |
@@ -329,9 +333,54 @@ it is integrated, never how it works inside. One file per block,
 
 The rules of the folder apply unchanged: no `type`, no `depends-on`, `related`
 for every cross-reference, and the top-level block doubling as the file-level
-one. That block carries `c4`, the block's element, and `code`. The folder's index
-(`README.md`, `index: root`) lists every block with what it gives the system in one
-line, and chapter 5 links to it and restates nothing a block file holds.
+one. That block carries `c4`, the block's element, and `code`.
+
+### What chapter 5 shows
+
+Chapter 5 shows what the system is built from, in this order:
+
+1. **The building blocks**, when `building-blocks/` holds a file for one taken from
+   outside: the `building-blocks` view, then the block table.
+2. **The parts the repository writes itself**, under a heading of their own: the
+   container view, with its own deployables — apps, services, databases — and the
+   edges between them.
+
+A repository without such a file opens with the container view. A package that only has
+a `tech/` chapter is no building block and gets no row.
+
+The block table has one row per block, linked to its file, and no other chapter
+repeats it:
+
+| Column | Holds |
+| --- | --- |
+| Block | Its name, linked to `building-blocks/<slug>.md` |
+| Provides | What the block offers any system, as its source describes it |
+| Used here | How much of that this repository takes: all of it, which part, or planned |
+
+Add a column for the package or product it comes as when the name does not say so.
+Interfaces, integration, and dependencies stay in the block's file.
+
+The `building-blocks/README.md` index (`index: root`) links to that table and lists no
+block itself. It holds what is true of the set: where the blocks come from, and which
+ones that source offers and the repository leaves out, with the reason. Only where
+chapter 5 has no block table does the index list the blocks, one line each.
+
+The view holds every block in the table, a planned one included, and the relationships
+between them. It is always a C4 view with the key `building-blocks`, never Mermaid, and
+stays one view however many blocks there are:
+
+| The block | Its element |
+| --- | --- |
+| Runs inside a container, such as a package or framework | A `component` of that container; of the one that uses it most, when several do |
+| Runs on its own in the system, such as a workflow engine | A `container` |
+| Is someone else's running service, such as a hosted identity provider | A `softwareSystem` tagged `External` |
+| Only builds, checks, or ships the system, such as a CI pipeline or a development tool | A `container` of a separate `softwareSystem` for development |
+
+Make it a `component` view of the container that holds most of the blocks, and
+`include` the blocks outside that container by name. When no block is a component, make
+it a `container` view of the system. Draw no relationship from another container to a
+component several containers share, because it would read as one container calling the
+other; the block's `## Dependencies` lists its users.
 
 ## Cross-cutting concepts
 
@@ -344,6 +393,17 @@ line, and chapter 5 links to it and restates nothing a block file holds.
 | A published language, or a strategic rule that constrains how two contexts collaborate | The order events the billing context reads | The `context.md` of the context that publishes the language or is constrained by the rule, under `## Interfaces` or `## Dependencies` |
 
 ## Debt records (`tdr/`)
+
+The `## Technical Debt` section of `11-risks-and-technical-debt.md` lists every
+record, one table row each: a link to the record, the debt in one line, and its
+`severity`, copied from the record. Add or change the row in the same change as
+the record. Why the debt was taken, what it costs, and what resolves it stay in
+the record only.
+
+Give `tdr/` no index document: a second list there would repeat the chapter's
+table and drift from it. One left from an earlier release still validates; move
+what it explains into the chapter and delete it.
+
 A debt record carries one field beyond `date`, in its top-level
 block:
 
@@ -354,8 +414,6 @@ block:
 Where the debt stands — identified, planned, in progress, resolved — is the
 host's state for the record, never a field. A resolved record stays, and its
 prose says what resolved it.
-
-The `tdr/` index carries no `severity`.
 
 ## Template
 

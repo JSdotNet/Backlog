@@ -59,7 +59,7 @@ public sealed class C4ZoomSurfaceTests : IDisposable
         var surface = explorer.Find("[data-testid='c4-zoom-surface']");
         Assert.Equal(
             ["c4-zoom-explorer__nav", "c4-zoom-explorer__main", "c4-zoom-explorer__aside"],
-            surface.Children.Select(child => child.ClassList[0]));
+            surface.QuerySelectorAll(".c4-zoom-explorer__nav, .c4-zoom-explorer__main, .c4-zoom-explorer__aside").Select(column => column.ClassList[0]));
         Assert.Single(surface.QuerySelectorAll("[data-testid='host-nav']"));
         Assert.Single(explorer.FindAll("[data-testid='c4-zoom-bar']"));
 
@@ -119,18 +119,114 @@ public sealed class C4ZoomSurfaceTests : IDisposable
 
         Assert.False(explorer.Instance.NavigationCollapsed);
         Assert.True(explorer.Instance.AsideCollapsed);
-        Assert.Contains("c4-zoom-explorer__aside--collapsed", explorer.Find("[data-testid='c4-zoom-aside']").ClassList);
+        Assert.Contains("c4-zoom-split--folded", explorer.Find("[data-testid='c4-zoom-columns']").ClassList);
         Assert.Equal("false", explorer.Find("[data-testid='c4-zoom-aside-toggle']").GetAttribute("aria-expanded"));
 
         explorer.Find("[data-testid='c4-zoom-aside-toggle']").Click();
         Assert.False(explorer.Instance.AsideCollapsed);
-        Assert.DoesNotContain("c4-zoom-explorer__aside--collapsed", explorer.Find("[data-testid='c4-zoom-aside']").ClassList);
+        Assert.DoesNotContain("c4-zoom-split--folded", explorer.Find("[data-testid='c4-zoom-columns']").ClassList);
 
         explorer.Find("[data-testid='c4-zoom-nav-toggle']").Click();
         Assert.True(explorer.Instance.NavigationCollapsed);
-        Assert.Contains("c4-zoom-explorer__nav--collapsed", explorer.Find("[data-testid='c4-zoom-nav']").ClassList);
+        Assert.Contains("c4-zoom-split--folded", explorer.Find("[data-testid='c4-zoom-surface']").ClassList);
         // Folded, not dropped: the host's navigation keeps its own state under the fold.
         Assert.Single(explorer.FindAll("[data-testid='host-nav']"));
+    }
+
+    private const string NavHandle = "c4-zoom-nav-split-handle";
+    private const string AsideHandle = "c4-zoom-aside-split-handle";
+    private const string CodeHandle = "c4-code-split-handle";
+
+    private static AngleSharp.Dom.IElement Handle(IRenderedComponent<C4ZoomExplorer> explorer, string testId) =>
+        explorer.Find($"[data-testid='{testId}']");
+
+    private static string? Width(IRenderedComponent<C4ZoomExplorer> explorer, string testId) =>
+        Handle(explorer, testId).GetAttribute("aria-valuenow");
+
+    private static void Press(IRenderedComponent<C4ZoomExplorer> explorer, string testId, string key) =>
+        Handle(explorer, testId).KeyDown(new KeyboardEventArgs { Key = key });
+
+    private static C4ZoomCode DevbookCode => new(
+        elementId => string.Equals(elementId, "backlog.desktop.devbook", StringComparison.OrdinalIgnoreCase),
+        (_, _) => Task.FromResult(C4CodeViewTests.Level));
+
+    [Theory]
+    [InlineData(NavHandle, "Navigation width", "20", "10")]
+    [InlineData(AsideHandle, "Details width", "24", "15")]
+    public void Each_side_column_has_a_named_separator_at_its_default_width(string testId, string name, string width, string minimum)
+    {
+        var explorer = Render();
+
+        var handle = Handle(explorer, testId);
+        Assert.Equal("separator", handle.GetAttribute("role"));
+        Assert.Equal(name, handle.GetAttribute("aria-label"));
+        Assert.Equal(width, handle.GetAttribute("aria-valuenow"));
+        Assert.Equal(minimum, handle.GetAttribute("aria-valuemin"));
+    }
+
+    [Theory]
+    [InlineData(NavHandle, "ArrowRight", "22")]
+    [InlineData(NavHandle, "ArrowLeft", "18")]
+    [InlineData(NavHandle, "PageDown", "26")]
+    [InlineData(NavHandle, "Home", "10")]
+    [InlineData(AsideHandle, "ArrowLeft", "26")]
+    [InlineData(AsideHandle, "ArrowRight", "22")]
+    [InlineData(AsideHandle, "PageUp", "30")]
+    [InlineData(AsideHandle, "Home", "15")]
+    public void A_key_on_a_separator_resizes_its_column(string testId, string key, string width)
+    {
+        var explorer = Render();
+
+        Press(explorer, testId, key);
+
+        Assert.Equal(width, Width(explorer, testId));
+    }
+
+    [Fact]
+    public void A_folded_column_folds_its_split_and_unfolds_at_the_width_the_reader_set()
+    {
+        var explorer = Render();
+        explorer.Find("[data-testid='c4-zoom-aside-toggle']").Click();
+        Press(explorer, NavHandle, "ArrowRight");
+        Press(explorer, AsideHandle, "ArrowLeft");
+
+        explorer.Find("[data-testid='c4-zoom-nav-toggle']").Click();
+        explorer.Find("[data-testid='c4-zoom-aside-toggle']").Click();
+        Assert.Contains("c4-zoom-split--folded", explorer.Find("[data-testid='c4-zoom-surface']").ClassList);
+        Assert.Contains("c4-zoom-split--folded", explorer.Find("[data-testid='c4-zoom-columns']").ClassList);
+
+        explorer.Find("[data-testid='c4-zoom-nav-toggle']").Click();
+        explorer.Find("[data-testid='c4-zoom-aside-toggle']").Click();
+        Assert.DoesNotContain("c4-zoom-split--folded", explorer.Find("[data-testid='c4-zoom-surface']").ClassList);
+        Assert.DoesNotContain("c4-zoom-split--folded", explorer.Find("[data-testid='c4-zoom-columns']").ClassList);
+        Assert.Equal("22", Width(explorer, NavHandle));
+        Assert.Equal("26", Width(explorer, AsideHandle));
+    }
+
+    [Fact]
+    public async Task The_widths_hold_through_a_zoom_the_code_level_and_a_document()
+    {
+        var explorer = Render(code: DevbookCode);
+        Press(explorer, NavHandle, "ArrowRight");
+        Press(explorer, AsideHandle, "ArrowLeft");
+
+        await explorer.InvokeAsync(() => explorer.Instance.ZoomIn(C4MermaidWriter.AliasOf("backlog"), "context-backlog"));
+        Assert.Equal("22", Width(explorer, NavHandle));
+        Assert.Equal("26", Width(explorer, AsideHandle));
+
+        // The Code level's type panel is the same right-hand column.
+        explorer.Render(parameters => parameters.Add(c => c.OpenView, new C4ZoomOpen("components-desktop", "backlog.desktop.devbook", OpenCode: true)));
+        explorer.WaitForAssertion(() => Assert.Equal("26", Width(explorer, CodeHandle)));
+        Press(explorer, CodeHandle, "ArrowLeft");
+        Assert.Equal("28", Width(explorer, CodeHandle));
+
+        explorer.Render(parameters => parameters.Add(c => c.Document, Doc));
+        Assert.Equal("22", Width(explorer, NavHandle));
+        Assert.Empty(explorer.FindAll($"[data-testid='{AsideHandle}']"));
+
+        explorer.Render(parameters => parameters.Add(c => c.Document, (RenderFragment?)null).Add(c => c.OpenView, new C4ZoomOpen("context-backlog")));
+        Assert.Equal("22", Width(explorer, NavHandle));
+        Assert.Equal("28", Width(explorer, AsideHandle));
     }
 
     [Fact]

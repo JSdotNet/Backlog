@@ -54,6 +54,22 @@ public sealed class SqliteNotificationViewStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_reply_that_never_left_is_forgotten_and_the_others_stay()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var question = TestNotifications.Question("Run the migration against staging?", T0);
+        var kept = new NotificationReplyPost(Guid.CreateVersion7(), question.Id, question.OwnerInstanceId, ["yes"], null, T0);
+        var neverLeft = kept with { Id = Guid.CreateVersion7() };
+        var store = new SqliteNotificationViewStore(_path);
+        await store.AddSentReplyAsync(kept, ct);
+        await store.AddSentReplyAsync(neverLeft, ct);
+
+        await store.RemoveSentReplyAsync(neverLeft.Id, ct);
+
+        Assert.Equal(kept.Id, Assert.Single(new SqliteNotificationViewStore(_path).ReadSentReplies()).Id);
+    }
+
+    [Fact]
     public async Task A_stale_card_dismissed_here_survives_a_new_store_at_the_latest_stamp()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -66,6 +82,46 @@ public sealed class SqliteNotificationViewStoreTests : IDisposable
         var dismissed = Assert.Single(new SqliteNotificationViewStore(_path).ReadDismissed());
         Assert.Equal(id, dismissed.Key);
         Assert.Equal(T0.AddDays(1), dismissed.Value);
+    }
+
+    [Fact]
+    public async Task Questions_hidden_here_survive_a_new_store_until_they_are_shown_again()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (first, second, third) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+
+        var store = new SqliteNotificationViewStore(_path);
+        await store.AddHiddenAsync([first, second], T0, ct);
+        await store.AddHiddenAsync([second, third], T0.AddDays(1), ct);
+
+        var reopened = new SqliteNotificationViewStore(_path);
+        Assert.Equal(new HashSet<Guid> { first, second, third }, reopened.ReadHidden());
+        Assert.Empty(reopened.ReadDismissed());
+
+        await reopened.RemoveHiddenAsync([first, second], ct);
+
+        Assert.Equal([third], new SqliteNotificationViewStore(_path).ReadHidden());
+    }
+
+    [Fact]
+    public async Task A_file_from_before_questions_could_be_hidden_takes_a_hide_and_keeps_what_it_held()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (dismissed, hidden) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await new SqliteNotificationViewStore(_path).AddDismissedAsync(dismissed, T0, ct);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_path};Pooling=False"))
+        {
+            await connection.OpenAsync(ct);
+            await using var drop = connection.CreateCommand();
+            drop.CommandText = "DROP TABLE IF EXISTS notification_hidden";
+            await drop.ExecuteNonQueryAsync(ct);
+        }
+
+        var store = new SqliteNotificationViewStore(_path);
+        await store.AddHiddenAsync([hidden], T0, ct);
+
+        Assert.Equal([hidden], store.ReadHidden());
+        Assert.Equal([dismissed], store.ReadDismissed().Keys);
     }
 
     [Fact]

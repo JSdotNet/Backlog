@@ -229,8 +229,6 @@ public class ModuleStylesheetTests
                 ".devbook-stack__section:not([hidden]):has(> .domain-view .context-map-page--fit)",
                 ".devbook-stack__section:not([hidden]):has(> .domain-view--demo)",
                 ".devbook-stack__section > .folder-devbook",
-                ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record",
-                ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model",
                 ".devbook-stack__section > .instructions-devbook",
                 ".devbook-stack__section > .folder-devbook--chapter",
                 ".devbook-stack__section > .tech-devbook-pane",
@@ -242,8 +240,6 @@ public class ModuleStylesheetTests
                 ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface",
                 ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface > .c4-zoom-explorer--surface",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout",
-                ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .devbook-record-model",
-                ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .arc42-chapter-links",
                 ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .devbook-document",
                 ".md-block--affordance:has(> .md-p > .devbook-c4-embed)",
                 ".data-table__table th.instruction-reach__file"

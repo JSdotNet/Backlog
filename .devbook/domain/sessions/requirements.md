@@ -1451,9 +1451,10 @@ type: requirements
 related: [.devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/sessions/domain.md#loop-register]
 ```
 
-> Local ADR 0094 §12 decides these requirements. They are built, and the harness validation of
-> 2026-11-11 exercised Listening, Holding and Stalled rows, Pause, Resume and Stop, and the loop
-> alerts.
+> Local ADR 0094 §12 and §13 decide these requirements. They are built, except that plan usage
+> still comes from the weekly usage estimate instead of Claude's own percentage. The harness
+> validation of 2026-11-11 exercised Listening, Holding and Stalled rows, Pause, Resume and Stop,
+> and the loop alerts.
 
 ### Requirement: A loop session's state is read from its check-ins
 
@@ -1557,7 +1558,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.Sessions_waiting_on_questions]
 ```
 
-The system SHALL measure the dispatched sessions working, plan usage from its own weekly usage estimate, CPU and free memory, and SHALL count no Waiting session as working.
+The system SHALL measure CPU, free memory, the dispatched sessions working without the Waiting ones, and plan usage as the weekly all-models percentage Claude reports for the dispatcher's account until that percentage resets.
 
 #### Scenario: Sessions waiting on questions
 
@@ -1565,6 +1566,29 @@ The system SHALL measure the dispatched sessions working, plan usage from its ow
 - **And** three dispatched sessions all Waiting
 - **When** it checks in with a request waiting
 - **Then** the answer says there is room
+
+#### Scenario: The estimate is over the limit
+
+- **Given** a Manager with a usage limit of 80%
+- **And** a weekly usage estimate of 163%
+- **When** it checks in while Claude reports 14% for its account
+- **Then** the answer reads plan usage as 14%
+- **And** it says there is room
+
+#### Scenario: Claude reports no percentage
+
+- **Given** a Manager whose account has no percentage from Claude
+- **When** it checks in with its other figures within their limits
+- **Then** the answer reads plan usage as unavailable
+- **And** it says there is room
+
+#### Scenario: The reset has passed
+
+- **Given** a Manager with a usage limit of 80%
+- **And** a percentage from Claude of 95%, past its reset time
+- **When** it checks in with its other figures within limits
+- **Then** the answer reads plan usage as unavailable
+- **And** it says there is room
 
 ### Requirement: A loop that stops raises one alert
 

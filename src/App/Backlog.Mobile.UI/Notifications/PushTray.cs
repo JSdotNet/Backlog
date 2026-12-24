@@ -22,7 +22,9 @@ public sealed record PushTrayEntry(Guid Id, string Title, string? Text, bool Urg
 /// The message's own words win: the service already put a private notification's fixed text in
 /// them. Where the owner sent no preview, the pulled copy fills in — with the same fixed text
 /// for a private one, because the tray is outside the app. A settled notification, by the
-/// message or by the pull that followed it, shows nothing: its tray entry is removed.
+/// message or by the pull that followed it, shows nothing: its tray entry is removed. So does a
+/// question hidden on this phone
+/// (.devbook/domain/notifications/requirements.md#requirement-a-hidden-question-stays-out-of-the-tray).
 /// </para>
 /// </summary>
 public static class PushTray
@@ -39,7 +41,7 @@ public static class PushTray
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        if (!message.Shows || held is { IsOpen: false }) return null;
+        if (!message.Shows || held is { IsOpen: false } or { IsHidden: true }) return null;
 
         var notification = held?.Notification;
 

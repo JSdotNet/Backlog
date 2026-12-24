@@ -63,14 +63,16 @@ public sealed partial class NotificationActionReceiver : BroadcastReceiver
 
         using var budget = new CancellationTokenSource(Budget);
         var queued = false;
+        NotificationViewProjection? projection = null;
 
         try
         {
-            var reply = await PushActions.ReplyAsync(services.GetRequiredService<NotificationViewProjection>(), notificationId, key, text, budget.Token);
+            projection = services.GetRequiredService<NotificationViewProjection>();
+            var reply = await PushActions.ReplyAsync(projection, notificationId, key, text, budget.Token);
 
             if (reply is null)
             {
-                presenter.ShowUnanswered(notificationId, title);
+                ShowUnanswered(presenter, projection, notificationId, title);
                 return;
             }
 
@@ -86,8 +88,17 @@ public sealed partial class NotificationActionReceiver : BroadcastReceiver
             // Never the answer or the text: only that a tray answer did not complete.
             if (logger is not null) LogTrayAnswerIncomplete(logger, ex.GetType().Name);
 
-            if (!queued) presenter.ShowUnanswered(notificationId, title);
+            if (!queued) ShowUnanswered(presenter, projection, notificationId, title);
         }
+    }
+
+    /// <summary>Puts the entry back for the person to answer in the app, unless the question was
+    /// hidden meanwhile: then the entry goes.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-hidden-question-stays-out-of-the-tray</remarks>
+    private static void ShowUnanswered(PushTrayPresenter presenter, NotificationViewProjection? projection, Guid notificationId, string? title)
+    {
+        if (projection?.Find(notificationId) is { IsHidden: true }) presenter.Cancel(notificationId);
+        else presenter.ShowUnanswered(notificationId, title);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "An answer from the tray did not complete: {Error}")]

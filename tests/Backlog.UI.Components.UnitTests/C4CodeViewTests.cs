@@ -597,6 +597,23 @@ public sealed class C4CodeViewTests : IDisposable
         Assert.Matches(@"min-width:\s*0", Rule(".c4-code__body"));
     }
 
+    /// <summary>The type panel is resized only where it folds, on the architecture
+    /// surface; off it the level keeps its own two columns.</summary>
+    [Fact]
+    public void The_type_panel_has_a_separator_only_where_it_folds()
+    {
+        var plain = Render(Level);
+        Assert.Empty(plain.FindAll("[role='separator']"));
+        Assert.Single(plain.FindAll(".c4-code__body [data-testid='c4-code-panel']"));
+
+        var surface = _context.Render<C4CodeView>(parameters => parameters
+            .Add(view => view.Level, Level)
+            .Add(view => view.Component, "Devbook")
+            .Add(view => view.Collapsible, true));
+        Assert.Equal("Details width", surface.Find("[data-testid='c4-code-split-handle']").GetAttribute("aria-label"));
+        Assert.Empty(surface.FindAll(".c4-code__body"));
+    }
+
     /// <summary>Each lens keeps the tab last opened in it: a round trip through
     /// another lens comes back to it.</summary>
     [Fact]

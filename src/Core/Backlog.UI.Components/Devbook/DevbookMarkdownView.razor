@@ -9,73 +9,81 @@
 
     A devbook `annotation` fence is drawn as a review note under the block it is
     about, never as a listing in it.
+
+    Inside a MarkdownRemarkScope each block is a passage that takes a remark, except
+    a review note, as in MarkdownView; outside one the passage draws nothing of its own.
 *@
 
 @foreach (var block in Blocks)
 {
-    switch (block)
-    {
-        case DevbookHeadingBlock heading:
-            <section class="devbook-heading devbook-heading--@heading.Level">
-                @RenderHeading(heading)
-                @* A stated status, or a reference, is worth a line: an absent status
-                   is absent, so the test is whether the chapter stated one at all. *@
-                @if ((ShowStatus && !string.IsNullOrWhiteSpace(heading.Metadata.Status)) || heading.Metadata.Related.Count > 0)
-                {
-                    <p class="devbook-meta-line">
-                        @if (ShowStatus)
-                        {
-                            <StatusBadge BaseClass="devbook-status" Kind="" Status="@heading.Metadata.Status" />
-                        }
-                        @foreach (var related in heading.Metadata.Related)
-                        {
-                            @* The relation as the rest of the product draws one. *@
-                            @if (DevbookReference.Parse(related) is { } reference)
+    <MarkdownRemarkPassage BlockIndex="@PlaceOf(block)" Label="@LabelOf(block)">
+        @switch (block)
+        {
+            case DevbookHeadingBlock heading:
+                <section class="devbook-heading devbook-heading--@heading.Level">
+                    @RenderHeading(heading)
+                    @* A stated status, or a reference, is worth a line: an absent status
+                       is absent, so the test is whether the chapter stated one at all. *@
+                    @if ((ShowStatus && !string.IsNullOrWhiteSpace(heading.Metadata.Status)) || heading.Metadata.Related.Count > 0)
+                    {
+                        <p class="devbook-meta-line">
+                            @if (ShowStatus)
                             {
-                                <DevbookReferenceLink Reference="@reference"
-                                                        OnNavigate="@OnDevbookNavigate" />
+                                <StatusBadge BaseClass="devbook-status" Kind="" Status="@heading.Metadata.Status" />
                             }
-                        }
-                    </p>
-                }
-            </section>
-            break;
-        case DevbookTableBlock table:
-            <div class="devbook-table" role="table">
-                @for (var rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++)
+                            @foreach (var related in heading.Metadata.Related)
+                            {
+                                @* The relation as the rest of the product draws one. *@
+                                @if (DevbookReference.Parse(related) is { } reference)
+                                {
+                                    <DevbookReferenceLink Reference="@reference"
+                                                            OnNavigate="@OnDevbookNavigate" />
+                                }
+                            }
+                        </p>
+                    }
+                </section>
+                break;
+            case DevbookTableBlock table:
+                <div class="devbook-table" role="table">
+                    @for (var rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++)
+                    {
+                        var row = table.Rows[rowIndex];
+                        <div class="devbook-table__row @(rowIndex == 0 ? "devbook-table__row--head" : string.Empty)" role="row">
+                            <span role="@(rowIndex == 0 ? "columnheader" : "cell")">@MarkdownRender.Inlines(row, InlineTarget)</span>
+                        </div>
+                    }
+                </div>
+                break;
+            default:
+                // Everything else is the shared record wearing this panel's names.
+                // The diagram question is answered from the record the parser
+                // produced, not from a language list: this parser reads every `c4*`
+                // fence as a diagram and the library's own vocabulary does not, so a
+                // c4 block asked the library would come back a code listing.
+                if (SharedBlock(block) is { } shared)
                 {
-                    var row = table.Rows[rowIndex];
-                    <div class="devbook-table__row @(rowIndex == 0 ? "devbook-table__row--head" : string.Empty)" role="row">
-                        <span role="@(rowIndex == 0 ? "columnheader" : "cell")">@MarkdownRender.Inlines(row, InlineTarget)</span>
-                    </div>
+                    <MarkdownBlockView Block="@shared"
+                                       InlineTarget="@InlineTarget"
+                                       ParagraphCssClass="devbook-p"
+                                       QuoteCssClass="devbook-quote"
+                                       CodeCssClass="devbook-code"
+                                       DividerCssClass="devbook-divider"
+                                       ListCssClass="devbook-list"
+                                       ListItemCssClass="@NoItemClass"
+                                       DiagramTitle="@DiagramName"
+                                       IsDiagram="@(block is DevbookDiagramBlock ? IsDiagramBlock : IsNotDiagramBlock)"
+                                       RenderDevbookAnnotations="true" />
                 }
-            </div>
-            break;
-        default:
-            // Everything else is the shared record wearing this panel's names.
-            // The diagram question is answered from the record the parser
-            // produced, not from a language list: this parser reads every `c4*`
-            // fence as a diagram and the library's own vocabulary does not, so a
-            // c4 block asked the library would come back a code listing.
-            if (SharedBlock(block) is { } shared)
-            {
-                <MarkdownBlockView Block="@shared"
-                                   InlineTarget="@InlineTarget"
-                                   ParagraphCssClass="devbook-p"
-                                   QuoteCssClass="devbook-quote"
-                                   CodeCssClass="devbook-code"
-                                   DividerCssClass="devbook-divider"
-                                   ListCssClass="devbook-list"
-                                   ListItemCssClass="@NoItemClass"
-                                   DiagramTitle="@DiagramName"
-                                   IsDiagram="@(block is DevbookDiagramBlock ? IsDiagramBlock : IsNotDiagramBlock)"
-                                   RenderDevbookAnnotations="true" />
-            }
-            break;
-    }
+                break;
+        }
+    </MarkdownRemarkPassage>
 }
 
 @code {
+    [CascadingParameter]
+    private MarkdownRemarkScope? RemarkScope { get; set; }
+
     [Parameter, EditorRequired]
     public IReadOnlyList<DevbookBlock> Blocks { get; set; } = [];
 
@@ -166,6 +174,25 @@
         DevbookDividerBlock => new MdDivider(),
         _ => null
     };
+
+    private int? PlaceOf(DevbookBlock block) =>
+        RemarkScope is null || block is DevbookCodeBlock code && DevbookAnnotationFence.IsAnnotationBlock(code.Language)
+            ? null
+            : block.BlockIndex;
+
+    /// <summary>The comment button's name, from the block's first words; null where there
+    /// is no button to name.</summary>
+    private string? LabelOf(DevbookBlock block) => PlaceOf(block) is null ? null : MarkdownRemarkPassage.LabelFor(block switch
+    {
+        DevbookHeadingBlock heading => MarkdownRender.PlainText(MarkdownPreview.ParseInlines(heading.Text)),
+        DevbookParagraphBlock paragraph => MarkdownRender.PlainText(paragraph.Content),
+        DevbookListBlock { Items: [var first, ..] } => MarkdownRender.PlainText(first),
+        DevbookQuoteBlock quote => MarkdownRender.PlainText(quote.Content),
+        DevbookTableBlock { Rows: [var header, ..] } => MarkdownRender.PlainText(header),
+        DevbookDiagramBlock diagram => diagram.Title,
+        DevbookCodeBlock listing => listing.Text,
+        _ => null,
+    });
 
     private RenderFragment RenderHeading(DevbookHeadingBlock heading) => builder =>
     {

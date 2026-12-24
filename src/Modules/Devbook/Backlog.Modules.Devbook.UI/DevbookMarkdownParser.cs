@@ -30,9 +30,17 @@ public static partial class DevbookMarkdownParser
         var diagramCount = 0;
         string? section = null;
         var history = new List<DevbookHistoryRow>();
+        int? historyPlace = null;
+
+        // Normalize breaks a line at a lone carriage return and the parse a remark is anchored
+        // to does not, so the two can count blocks differently: such a file claims no place.
+        var placed = !markdown.Replace("\r\n", "\n", StringComparison.Ordinal).Contains('\r');
 
         for (var index = 0; index < parsed.Count; index++)
         {
+            // Taken before a heading moves the index past its meta fence.
+            int? place = placed ? index : null;
+
             switch (parsed[index])
             {
                 case MdHeading heading:
@@ -51,20 +59,20 @@ public static partial class DevbookMarkdownParser
 
                     if (level <= 2) section = level == 2 ? headingText : null;
 
-                    blocks.Add(new DevbookHeadingBlock(level, headingText, metadata));
+                    blocks.Add(new DevbookHeadingBlock(level, headingText, metadata) { BlockIndex = place });
                     headings.Add(new DevbookHeadingSummary(level, headingText, metadata));
                     break;
                 }
 
                 case MdCode code when IsDiagramLanguage(code.Language):
                     diagramCount++;
-                    blocks.Add(new DevbookDiagramBlock(code.Language, code.Text, DiagramTitle(code.Text, diagramCount)));
+                    blocks.Add(new DevbookDiagramBlock(code.Language, code.Text, DiagramTitle(code.Text, diagramCount)) { BlockIndex = place });
                     break;
 
                 // A devbook `annotation` note stays a code record, and
                 // DevbookMarkdownView draws it as one.
                 case MdCode code:
-                    blocks.Add(new DevbookCodeBlock(code.Language, code.Text));
+                    blocks.Add(new DevbookCodeBlock(code.Language, code.Text) { BlockIndex = place });
                     break;
 
                 case MdTable table:
@@ -73,34 +81,35 @@ public static partial class DevbookMarkdownParser
                         .Where((_, row) => row != 1)
                         .Select(line => line.Trim())
                         .ToList();
-                    blocks.Add(new DevbookTableBlock([.. tableLines.Select(ParseTableRow)]));
+                    blocks.Add(new DevbookTableBlock([.. tableLines.Select(ParseTableRow)]) { BlockIndex = place });
 
                     if (history.Count == 0 && string.Equals(section, "History", StringComparison.OrdinalIgnoreCase))
                     {
                         history.AddRange(HistoryRows(tableLines));
+                        if (history.Count > 0) historyPlace = place;
                     }
 
                     break;
                 }
 
                 case MdParagraph paragraph:
-                    blocks.Add(new DevbookParagraphBlock(paragraph.Content));
+                    blocks.Add(new DevbookParagraphBlock(paragraph.Content) { BlockIndex = place });
                     break;
 
                 case MdQuote quote:
-                    blocks.Add(new DevbookQuoteBlock(quote.Content));
+                    blocks.Add(new DevbookQuoteBlock(quote.Content) { BlockIndex = place });
                     break;
 
                 case MdList list:
-                    blocks.Add(new DevbookListBlock(list.Ordered, DevbookMarkdownBlocks.FlatItems(list)));
+                    blocks.Add(new DevbookListBlock(list.Ordered, DevbookMarkdownBlocks.FlatItems(list)) { BlockIndex = place });
                     break;
 
                 case MdFootnotes notes:
-                    blocks.Add(new DevbookListBlock(true, DevbookMarkdownBlocks.NoteItems(notes)));
+                    blocks.Add(new DevbookListBlock(true, DevbookMarkdownBlocks.NoteItems(notes)) { BlockIndex = place });
                     break;
 
                 case MdDivider:
-                    blocks.Add(new DevbookDividerBlock());
+                    blocks.Add(new DevbookDividerBlock { BlockIndex = place });
                     break;
             }
         }
@@ -108,6 +117,7 @@ public static partial class DevbookMarkdownParser
         return new DevbookDocument(path, title, documentMeta, blocks, headings, diagramCount)
         {
             History = history,
+            HistoryBlockIndex = historyPlace,
             Decision = DevbookDocument.IsArchitectureDecisionPath(path) ? DevbookDecisionParts.Read(path, blocks) : null,
         };
     }

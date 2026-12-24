@@ -183,6 +183,31 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         Assert.Equal("18", MenuSeparator(component).GetAttribute("aria-valuenow"));
     }
 
+    /// <summary>The architecture surface's widths are the pane's too: the surface is
+    /// unmounted while another section shows, and comes back as the reader left it.</summary>
+    [Fact]
+    public async Task The_architecture_column_widths_hold_across_a_section_switch()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await component.InvokeAsync(() => component.Find("#tab-arc42").Click());
+        component.WaitForAssertion(() => Assert.Equal(("20", "24"), Widths()));
+
+        await component.InvokeAsync(() => Separator("arc42-surface-nav-split-handle").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" }));
+        await component.InvokeAsync(() => Separator("arc42-panel-split-handle").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" }));
+        Assert.Equal(("22", "26"), Widths());
+
+        await component.InvokeAsync(() => component.Find("#tab-domain").Click());
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='arc42-surface']")));
+        await component.InvokeAsync(() => component.Find("#tab-arc42").Click());
+        component.WaitForAssertion(() => Assert.Equal(("22", "26"), Widths()));
+
+        IElement Separator(string testId) => component.Find($"[data-testid='{testId}']");
+        (string?, string?) Widths() => (
+            Separator("arc42-surface-nav-split-handle").GetAttribute("aria-valuenow"),
+            Separator("arc42-panel-split-handle").GetAttribute("aria-valuenow"));
+    }
+
     /// <summary>
     /// A section with no menu keeps the one body: the same split, its start pane
     /// empty and marked so the stylesheet folds it away with the separator, and the

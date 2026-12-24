@@ -106,8 +106,7 @@
     }
     else
     {
-        <div class="@BodyClass">
-            <div class="c4-code__stage">
+        RenderFragment stage = @<div class="c4-code__stage">
             @if (LensTabs.Count > MaxTabs)
             {
                 @* Past MaxTabs a strip would run wider than the view - Work has 89
@@ -162,11 +161,9 @@
             {
                 @Frame
             }
-            </div>
+            </div>;
 
-            @if (Selected is { } type)
-            {
-                <div class="c4-code__side">
+        RenderFragment<C4CodeType> side = type => @<div class="c4-code__side">
                 @if (Collapsible)
                 {
                     <C4PanelEdge Collapsed="@PanelCollapsed" Label="Details" Controls="@_panelId" OnToggle="TogglePanelAsync" TestId="c4-zoom-aside-toggle" />
@@ -233,9 +230,37 @@
                         }
                     </section>
                 </aside>
-                </div>
-            }
-        </div>
+                </div>;
+
+        @if (Collapsible)
+        {
+            <SplitPane CssClass="@SplitClass"
+                       Anchor="SplitPaneAnchor.End"
+                       TestId="c4-code-columns"
+                       SeparatorTestId="c4-code-split-handle"
+                       AriaLabel="Details width"
+                       FixedWidthRem="@PanelWidthRem"
+                       FixedWidthRemChanged="SetPanelWidthAsync"
+                       MinRem="C4SurfaceColumns.PanelMinRem">
+                <Start>@stage</Start>
+                <End>
+                    @if (Selected is { } selected)
+                    {
+                        @side(selected)
+                    }
+                </End>
+            </SplitPane>
+        }
+        else
+        {
+            <div class="c4-code__body">
+                @stage
+                @if (Selected is { } selected)
+                {
+                    @side(selected)
+                }
+            </div>
+        }
     }
 </section>
 
@@ -384,8 +409,25 @@
     [Parameter]
     public EventCallback<bool> PanelCollapsedChanged { get; set; }
 
-    private string BodyClass =>
-        "c4-code__body" + (Collapsible && PanelCollapsed ? " c4-code__body--collapsed" : string.Empty);
+    /// <summary>How wide the type panel is, in rem, while it is <see cref="Collapsible"/>.
+    /// Bound, the width is the host's, shared with its other right-hand columns.</summary>
+    [Parameter]
+    public double PanelWidthRem { get; set; } = C4SurfaceColumns.PanelRem;
+
+    [Parameter]
+    public EventCallback<double> PanelWidthRemChanged { get; set; }
+
+    private Task SetPanelWidthAsync(double widthRem)
+    {
+        PanelWidthRem = widthRem;
+        return PanelWidthRemChanged.InvokeAsync(widthRem);
+    }
+
+    private string SplitClass =>
+        "c4-zoom-split c4-code__split"
+        + (Selected is null ? " c4-zoom-split--solo"
+            : PanelCollapsed ? " c4-zoom-split--folded"
+            : string.Empty);
 
     private Task TogglePanelAsync()
     {

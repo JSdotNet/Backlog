@@ -145,6 +145,7 @@ public static partial class MauiProgram
 		// for a host without OS push.
 		builder.Services.AddSingleton<IPushTokenSource, FirebasePushTokenSource>();
 		builder.Services.AddSingleton(_ => new PushTrayPresenter(Android.App.Application.Context));
+		builder.Services.AddSingleton<INotificationTray>(services => services.GetRequiredService<PushTrayPresenter>());
 
 		// The shell's own state: the capture draft that outlives a tab switch, and
 		// the sync status the app bar reads. The browser harness calls the same method.

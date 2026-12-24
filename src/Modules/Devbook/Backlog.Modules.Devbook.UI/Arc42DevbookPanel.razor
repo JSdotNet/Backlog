@@ -88,16 +88,26 @@
                                 ViewCaption="@SurfaceViewCaption"
                                 OnNavigate="ReturnToModel"
                                 OnLocationChanged="OnZoomLocationChanged"
+                                NavigationWidthRem="@NavigationWidthRem"
+                                NavigationWidthRemChanged="SetNavigationWidthAsync"
+                                PanelWidthRem="@PanelWidthRem"
+                                PanelWidthRemChanged="SetPanelWidthAsync"
                                 TestId="arc42-surface-explorer" />
             }
             else
             {
                 @* No model to zoom: the surface is the chapters alone, with no bar
                    and no way back to a model that is not there. *@
-                <div class="arc42-surface__chapters" data-testid="arc42-surface-chapters-only">
-                    <div class="arc42-surface__nav">@SurfaceNavigation</div>
-                    <div class="arc42-surface__document">@ChapterDocument</div>
-                </div>
+                <SplitPane CssClass="c4-zoom-split c4-zoom-split--outer arc42-surface__chapters"
+                           TestId="arc42-surface-chapters-only"
+                           SeparatorTestId="arc42-surface-nav-split-handle"
+                           AriaLabel="Navigation width"
+                           FixedWidthRem="@NavigationWidthRem"
+                           FixedWidthRemChanged="SetNavigationWidthAsync"
+                           MinRem="C4SurfaceColumns.NavigationMinRem">
+                    <Start><div class="arc42-surface__nav">@SurfaceNavigation</div></Start>
+                    <End><div class="arc42-surface__document">@ChapterDocument</div></End>
+                </SplitPane>
             }
         </section>
         </CascadingValue>
@@ -128,7 +138,18 @@
         // On the surface a chapter that is no record has its own right-hand panel:
         // the views it documents, the decisions citing it, the debt on its elements.
         var chapterLinks = recordPlacement is null && Arc42Surface.IsChapter(InSurfaceSpelling(_selected)) ? SurfaceChapterLinks() : null;
-        <div class="arc42-devbook-layout @(recordPlacement is null && chapterLinks is null ? null : "arc42-devbook-layout--record")">
+        var hasPanel = recordPlacement is not null || chapterLinks is not null;
+        @* The split stays for a chapter with no panel, folded to one column, so moving
+           between chapters does not mount the file view again. *@
+        <SplitPane CssClass="@("c4-zoom-split arc42-devbook-layout " + (hasPanel ? "arc42-devbook-layout--record" : "c4-zoom-split--solo"))"
+                   Anchor="SplitPaneAnchor.End"
+                   TestId="arc42-document-columns"
+                   SeparatorTestId="arc42-panel-split-handle"
+                   AriaLabel="Details width"
+                   FixedWidthRem="@PanelWidthRem"
+                   FixedWidthRemChanged="SetPanelWidthAsync"
+                   MinRem="C4SurfaceColumns.PanelMinRem">
+            <Start>
             @* Not a card: the file view draws its own edge. The element stays because
                it is what the Devbook stack scrolls. *@
             <article class="devbook-document" data-testid="arc42-document" aria-label="@_selected.Title">
@@ -191,7 +212,9 @@
                 </CascadingValue>
 
             </article>
+            </Start>
 
+            <End>
             @* Where a decision or debt record lands on the model, beside it, while
                the surface draws it (the design's ADR screen). Absent, not empty, for any
                other chapter. *@
@@ -208,7 +231,8 @@
                                         OnOpenView="OpenViewInSurface"
                                         OnOpenRecord="OpenSurfaceDocumentAsync" />
             }
-        </div>
+            </End>
+        </SplitPane>
     }
 
     /// <summary>Where the remarks on a chapter live: the host's annotation
@@ -368,6 +392,34 @@
     /// </summary>
     [Parameter]
     public string? SelectedC4View { get; set; }
+
+    /// <summary>How wide the surface's left navigation is, in rem. The host holds it,
+    /// because this panel is unmounted while another section shows.</summary>
+    [Parameter]
+    public double NavigationWidthRem { get; set; } = C4SurfaceColumns.NavigationRem;
+
+    [Parameter]
+    public EventCallback<double> NavigationWidthRemChanged { get; set; }
+
+    /// <summary>How wide the surface's right-hand column is, in rem: one width for the
+    /// model's, the Code level's, a chapter's and a record's.</summary>
+    [Parameter]
+    public double PanelWidthRem { get; set; } = C4SurfaceColumns.PanelRem;
+
+    [Parameter]
+    public EventCallback<double> PanelWidthRemChanged { get; set; }
+
+    private Task SetNavigationWidthAsync(double widthRem)
+    {
+        NavigationWidthRem = widthRem;
+        return NavigationWidthRemChanged.InvokeAsync(widthRem);
+    }
+
+    private Task SetPanelWidthAsync(double widthRem)
+    {
+        PanelWidthRem = widthRem;
+        return PanelWidthRemChanged.InvokeAsync(widthRem);
+    }
 
     /// <summary>
     /// The C4 model, or nothing.
@@ -777,6 +829,7 @@
         return @<DecisionRecordView @key="document.Path"
                                     Parts="@parts"
                                     History="@document.History"
+                                    HistoryBlockIndex="@document.HistoryBlockIndex"
                                     DebtBadge="@DebtBadgeFor"
                                     InlineTarget="@DevbookInlineTargets.For(DocumentPath(selected), null, EventCallback.Factory.Create<DevbookReference>(this, NavigateDevbookReferenceAsync))"
                                     OnDevbookNavigate="NavigateDevbookReferenceAsync"
@@ -1027,8 +1080,8 @@
         // Asked of the view rather than worked out here: it owns the block list
         // the index came from, and this panel holds the file's whole text. While a
         // decision record's parts are the body the file view parses nothing, and the
-        // remark came from the parts view's Remarks, whose index is already mapped
-        // onto the whole file's blocks the panel parsed with the parts.
+        // remark came from one of the parts or from their Remarks: either way its index
+        // counts in the whole file's blocks, which the panel parsed with the parts.
         await _writes.AddRemark.Handle(new AddRemark.Command(
             RepositoryAlias,
             document.Path,

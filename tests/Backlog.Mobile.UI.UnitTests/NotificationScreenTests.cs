@@ -80,6 +80,31 @@ public sealed class NotificationScreenTests
                 .Where(id => id != "app-settings-sheet"));
     }
 
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-hidden-questions-can-be-shown-again</remarks>
+    [Fact]
+    public void Opening_a_hidden_question()
+    {
+        var (host, _, _) = Phone(Migration());
+        using var disposing = host;
+        var app = OpenCard(host);
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-hide']")));
+
+        app.Find("[data-testid='notification-hide']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Hidden on this phone. It stays open and unanswered on WORKSTATION-01.",
+            app.Find("[data-testid='notification-hidden']").TextContent.Trim()));
+        Assert.Empty(app.FindAll("[data-testid='notification-answer']"));
+        Assert.Empty(app.FindAll("[data-testid='notification-choice-yes']"));
+        Assert.Empty(app.FindAll("[data-testid='notification-hide']"));
+
+        app.Find("[data-testid='notification-show-again']").Click();
+
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-choice-yes']")));
+        Assert.Empty(app.FindAll("[data-testid='notification-hidden']"));
+        Assert.Empty(host.Outbox.Entries);
+    }
+
     [Fact]
     public void No_notification_means_no_tab()
     {
