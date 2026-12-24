@@ -29,6 +29,10 @@
       {
         "name": "jsdotnet-app-defaults",
         "source": "https://github.com/JSdotNet/app-defaults.git"
+      },
+      {
+        "name": "claude-video",
+        "source": "https://github.com/bradautomates/claude-video.git"
       }
     ]
   },
@@ -363,6 +367,15 @@
         "claude",
         "herdr"
       ]
+    },
+    {
+      "name": "watch",
+      "source": "bradautomates/claude-video",
+      "claudeMarketplace": "claude-video",
+      "hosts": [
+        "claude"
+      ],
+      "enabled": true
     },
     {
       "name": "jsdotnet-project-guidelines",
@@ -1230,6 +1243,36 @@
           "--version"
         ]
       },
+      "enabled": true
+    },
+    {
+      "id": "Python.Python.3.14",
+      "name": "Python 3.14",
+      "provider": "winget",
+      "group": "AI tools",
+      "guideHeading": "Install the tools for watching videos",
+      "probe": {
+        "command": "python",
+        "args": [
+          "--version"
+        ]
+      },
+      "note": "The watch plugin needs Python 3.10 or newer.",
+      "enabled": true
+    },
+    {
+      "id": "yt-dlp.yt-dlp",
+      "name": "yt-dlp",
+      "provider": "winget",
+      "group": "AI tools",
+      "guideHeading": "Install the tools for watching videos",
+      "probe": {
+        "command": "yt-dlp",
+        "args": [
+          "--version"
+        ]
+      },
+      "note": "winget installs FFmpeg and Deno with it, which it also needs.",
       "enabled": true
     },
     {
