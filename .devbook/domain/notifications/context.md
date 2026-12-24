@@ -305,7 +305,7 @@ On the phone the person reads and answers on the Notifications screen in
   front, and every 30 seconds while a reply made there waits. It has no refresh button.
 - **The pager.** One open item per card, oldest first, with "n / total" and a dot
   per item. What waits is every open question or alert with no reply of the phone's
-  on its way that is not stale. A card shows the kind, severity, age, owner desktop's name, and its
+  on its way that is neither stale nor hidden. A card shows the kind, severity, age, owner desktop's name, and its
   presence, an offline owner reading "delivers on wake". Its title opens the detail,
   which shows any notification, a settled one included.
 - **Stale.** An open notification its owner last pushed more than 14 days ago is
@@ -316,6 +316,14 @@ On the phone the person reads and answers on the Notifications screen in
   Its Dismiss [hides it on this phone alone](requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone)
   and sends nothing, because nobody would take it; a later push from the owner
   brings the card back live.
+- **Hiding.** Hide on this phone [puts a waiting question away](requirements.md#requirement-a-question-is-hidden-on-the-phone-alone)
+  without answering it. The question stays open on its desktop, and a later push does not
+  bring it back. The pager's end screen says how many are hidden, and Show again
+  [returns them](requirements.md#requirement-hidden-questions-can-be-shown-again).
+- **Clear all.** A button at the end of the pager's row clears everything the filters keep.
+  A dialog [counts each kind first](requirements.md#requirement-clear-all-says-what-happens-to-each-kind-first).
+  Alerts are then acknowledged through their owner, questions hidden, and stale cards
+  [dismissed here](requirements.md#requirement-clear-all-settles-alerts-and-hides-questions).
 - **Answering.** Choice buttons, checkboxes for multiple choice, or a plain-text
   box. Each box that takes words can be dictated into, one box at a time. Listening
   stops on send or on moving to another notification. Words past the length limit
@@ -338,7 +346,8 @@ On the phone the person reads and answers on the Notifications screen in
   actions and a tap opens it in the app. A question answered in the tray leaves it once
   [the reply is queued](requirements.md#requirement-a-reply-from-the-tray-is-queued-like-one-made-in-the-app).
   One whose reply [is not queued](requirements.md#requirement-a-question-the-phone-cannot-answer-takes-no-reply-from-the-tray)
-  comes back without actions, so a tap opens it in the app. A settled notification leaves the tray;
+  comes back without actions, so a tap opens it in the app. A settled notification leaves the tray, and
+  so does [a hidden question](requirements.md#requirement-a-hidden-question-stays-out-of-the-tray);
   swiping an alert away clears only the tray. The phone registers for the push once
   paired, and again when Firebase hands it a new token.
 

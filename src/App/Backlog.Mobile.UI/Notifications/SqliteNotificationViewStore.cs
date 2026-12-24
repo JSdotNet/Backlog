@@ -3,6 +3,8 @@ using System.Text.Json;
 using Backlog.Mobile.UI.Storage;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
+using Microsoft.Data.Sqlite;
+
 namespace Backlog.Mobile.UI.Notifications;
 
 /// <summary>
@@ -39,6 +41,10 @@ public sealed class SqliteNotificationViewStore : INotificationViewStore
             CREATE TABLE IF NOT EXISTS notification_dismissed (
                 id          TEXT NOT NULL PRIMARY KEY,
                 updated_at  TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS notification_hidden (
+                id         TEXT NOT NULL PRIMARY KEY,
+                hidden_at  TEXT NOT NULL
             );
             """;
         command.ExecuteNonQuery();
@@ -90,6 +96,17 @@ public sealed class SqliteNotificationViewStore : INotificationViewStore
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    public async Task RemoveSentReplyAsync(Guid replyId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = _view.Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = "DELETE FROM notification_reply_sent WHERE id = $id";
+        command.Parameters.AddWithValue("$id", replyId.ToString());
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public IReadOnlyDictionary<Guid, DateTimeOffset> ReadDismissed()
     {
         using var connection = _view.Open();
@@ -121,6 +138,61 @@ public sealed class SqliteNotificationViewStore : INotificationViewStore
         command.Parameters.AddWithValue("$updatedAt", SqliteInstant.Format(updatedAt));
 
         await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public IReadOnlySet<Guid> ReadHidden()
+    {
+        using var connection = _view.Open();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = "SELECT id FROM notification_hidden";
+
+        using var reader = command.ExecuteReader();
+        var hidden = new HashSet<Guid>();
+
+        while (reader.Read())
+        {
+            if (Guid.TryParse(reader.GetString(0), out var id)) hidden.Add(id);
+        }
+
+        return hidden;
+    }
+
+    public Task AddHiddenAsync(IReadOnlyCollection<Guid> notificationIds, DateTimeOffset hiddenAt, CancellationToken cancellationToken = default) =>
+        WriteHiddenAsync(
+            "INSERT INTO notification_hidden (id, hidden_at) VALUES ($id, $hiddenAt) ON CONFLICT (id) DO NOTHING",
+            notificationIds,
+            command => command.Parameters.AddWithValue("$hiddenAt", SqliteInstant.Format(hiddenAt)),
+            cancellationToken);
+
+    public Task RemoveHiddenAsync(IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken = default) =>
+        WriteHiddenAsync("DELETE FROM notification_hidden WHERE id = $id", notificationIds, prepare: null, cancellationToken);
+
+    /// <summary>Runs <paramref name="sql"/> once per id, in one transaction.</summary>
+    private async Task WriteHiddenAsync(
+        string sql,
+        IReadOnlyCollection<Guid> notificationIds,
+        Action<SqliteCommand>? prepare,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(notificationIds);
+
+        await using var connection = _view.Open();
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        prepare?.Invoke(command);
+        var id = command.Parameters.Add("$id", SqliteType.Text);
+
+        foreach (var notificationId in notificationIds)
+        {
+            id.Value = notificationId.ToString();
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>A row this build cannot read is passed over rather than failing the list.</summary>

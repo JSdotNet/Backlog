@@ -800,6 +800,128 @@ The system SHALL let the person dismiss a stale card from the phone without a re
 - **When** Desktop A pushes the question again
 - **Then** the card is back on the phone as waiting
 
+### Requirement: A question is hidden on the phone alone
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-hidden-questions-can-be-shown-again, .devbook/domain/notifications/domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationHiddenTests.Hiding_a_question_only_its_owner_answers, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationHiddenTests.The_owner_pushes_a_hidden_question_again, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationHiddenTests.The_app_restarts_with_a_question_hidden]
+```
+
+The system SHALL let the person hide a waiting question on the phone without sending anything, and SHALL leave it out of the pager and every count until it is shown again or settles.
+
+#### Scenario: Hiding a question only its owner answers
+
+- **Given** an Open question that only Desktop A answers
+- **When** the person taps Hide on this phone
+- **Then** the question leaves the pager and its counts with nothing queued in the device outbox
+
+#### Scenario: The owner pushes a hidden question again
+
+- **Given** a question hidden on the phone
+- **When** Desktop A pushes it again with a later stamp
+- **Then** it stays hidden
+
+#### Scenario: The app restarts with a question hidden
+
+- **Given** a question hidden on the phone
+- **When** the app starts again
+- **Then** it is still hidden
+
+### Requirement: A hidden question stays out of the tray
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-a-question-is-hidden-on-the-phone-alone]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.PushTrayTests.A_push_for_a_hidden_question, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationHiddenTests.Hiding_a_question_the_tray_shows]
+```
+
+The system SHALL keep a question hidden on the phone out of the Android tray while it is open.
+
+#### Scenario: A push for a hidden question
+
+- **Given** an Open question hidden on the phone
+- **When** a push for it arrives
+- **Then** the tray shows no entry for it
+
+#### Scenario: Hiding a question the tray shows
+
+- **Given** a waiting question with an entry in the tray
+- **When** the person hides it in the app
+- **Then** its tray entry is removed
+
+### Requirement: Hidden questions can be shown again
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-a-question-is-hidden-on-the-phone-alone, .devbook/design/interaction-guidelines.md#phone-tab-bar]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationPagerScreenTests.Showing_the_hidden_questions_again, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.Opening_a_hidden_question]
+```
+
+The system SHALL say at the end of the pager how many questions are hidden on the phone, and SHALL let the person show them again there or on a question's detail.
+
+#### Scenario: Showing the hidden questions again
+
+- **Given** two waiting questions hidden on the phone and nothing else waiting
+- **When** the person taps Show again on the end screen
+- **Then** both are back in the pager and can be answered
+
+#### Scenario: Opening a hidden question
+
+- **Given** a question hidden on the phone
+- **When** the person opens its detail
+- **Then** the card says it is hidden and offers Show again without answer controls
+
+### Requirement: Clear all says what happens to each kind first
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-clear-all-settles-alerts-and-hides-questions]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationPagerScreenTests.Asking_to_clear_a_mixed_stack, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationPagerScreenTests.Cancelling_clear_all]
+```
+
+The system SHALL ask before Clear all on the phone, with the number of alerts, questions and stale cards it clears and what happens to each kind.
+
+#### Scenario: Asking to clear a mixed stack
+
+- **Given** two waiting alerts, two waiting questions and one stale card
+- **When** the person taps Clear all
+- **Then** the dialog counts each kind and says the questions stay open and unanswered on their desktop
+
+#### Scenario: Cancelling clear all
+
+- **Given** the Clear all dialog is open
+- **When** the person cancels it
+- **Then** every notification is as it was
+
+### Requirement: Clear all settles alerts and hides questions
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner, .devbook/domain/notifications/requirements.md#requirement-a-question-is-hidden-on-the-phone-alone, .devbook/domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationHiddenTests.Confirming_clear_all, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationPagerScreenTests.A_notification_arrives_while_the_dialog_is_open, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationFilterScreenTests.Clearing_under_a_filter]
+```
+
+The system SHALL, on confirming Clear all, acknowledge each counted alert through its owner, hide each counted question on the phone, dismiss each counted stale card there, and leave every other notification alone.
+
+#### Scenario: Confirming clear all
+
+- **Given** two waiting alerts, two waiting questions and one stale card
+- **When** the person confirms Clear all
+- **Then** one acknowledgement per alert is queued, both questions are hidden and the stale card is gone
+
+#### Scenario: A notification arrives while the dialog is open
+
+- **Given** the Clear all dialog counts one question
+- **When** a second question arrives before the person confirms
+- **Then** only the counted question is hidden
+
+#### Scenario: Clearing under a filter
+
+- **Given** From keeps one waiting question and leaves another out
+- **When** the person confirms Clear all
+- **Then** only the question the filter keeps is hidden
+
 ### Requirement: The owner publishes the repository a notification is about
 
 ```meta

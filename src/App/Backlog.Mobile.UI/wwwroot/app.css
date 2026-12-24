@@ -673,6 +673,11 @@ html, body { background-color: var(--color-background); color: var(--color-text-
   answer controls, where it stands, and the desktop that owns it in the mono line.
 */
 
+/* A dialog's buttons on the phone, its close included: a thumb's 44px, where the library's own
+   size is the desktop's. */
+.modal__header .btn,
+.modal__footer .btn { min-width: 44px; min-height: 44px; }
+
 /*
   The filter button at the start of the pager's row: a thumb's 44px, gold while a
   filter narrows the tab, with the number of waiting items the filters leave out
@@ -761,6 +766,8 @@ h1.phone-notification__title { font-family: var(--font-family-heading); font-siz
 /* A quiet choice - withdrawing the question - is a small text action after the buttons, right-aligned, still a thumb's height. */
 .phone-notification__quiet { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .375rem; }
 .phone-notification__quiet .btn { min-height: 44px; color: var(--color-text-secondary); }
+/* Hide on this phone, and Show again in its place: a thumb's height in either shape. */
+.phone-notification__hide { min-width: 0; min-height: 44px; overflow-wrap: anywhere; }
 /* The note's fold sits beside Send or Answer, so a folded note costs no row of its own. */
 .phone-notification__choices:has(> .phone-notification__note-toggle) { align-items: center; }
 .phone-notification__note-toggle { justify-content: center; margin-inline-start: .5rem; }
@@ -821,8 +828,10 @@ body:has(.notifications-pager) { overscroll-behavior-x: none; }
 .notifications-pager__step--previous { grid-column: 2; }
 .notifications-pager__where { grid-column: 3; display: grid; justify-items: center; gap: .375rem; min-width: 3.5rem; }
 .notifications-pager__step--next { grid-column: 4; }
-/* Previous, Next and the end screen's actions: a thumb's 44px at least. */
+.notifications-pager__clear { grid-column: 5; justify-self: end; }
+/* Previous, Next, Clear all and the end screen's actions: a thumb's 44px at least. */
 .notifications-pager__step,
+.notifications-pager__clear,
 .notifications-pager__action { min-width: 44px; min-height: 44px; }
 .notifications-pager__chevron--previous { transform: rotate(-90deg); }
 .notifications-pager__chevron--next { transform: rotate(90deg); }
@@ -861,8 +870,13 @@ body:has(.notifications-pager) { overscroll-behavior-x: none; }
     border-top: var(--border-width) solid var(--color-border);
     background: var(--color-background-raised);
 }
+/* How many questions are hidden on this phone, with the way back, under the end screen's words. */
+.notifications-pager__hidden { display: grid; justify-items: center; gap: .5rem; margin-top: 1rem; }
+.notifications-pager__hidden-text { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+/* One line per kind the dialog counts. */
+.notifications-pager__clear-dialog .confirm-dialog__message { white-space: pre-line; }
 /* The stale cards past the end: a list, so each Dismiss stays with its card rather than
-   pinning over the tab bar. */
+   pinning over the tab bar. The card is a grid, so the pinned bar's z-index would still hold. */
 .notifications-pager__stale { display: grid; gap: .75rem; margin-top: 1.5rem; }
 .notifications-pager__stale-title {
     margin: 0;
@@ -870,7 +884,7 @@ body:has(.notifications-pager) { overscroll-behavior-x: none; }
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
 }
-.notifications-pager__stale .phone-notification__answer { position: static; }
+.notifications-pager__stale .phone-notification__answer { position: static; z-index: auto; }
 
 @keyframes notifications-pager-enter {
     from { opacity: 0; transform: translateX(1.5rem); }

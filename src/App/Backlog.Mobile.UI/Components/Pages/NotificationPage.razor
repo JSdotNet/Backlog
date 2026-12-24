@@ -12,7 +12,8 @@
     One notification, opened from its title on the pager's card or from its Android
     push: the same card with its Markdown body drawn through MarkdownView, Mermaid
     fences included, and the answer controls for a question this phone may answer, or
-    Dismiss for an open alert.
+    Dismiss for an open alert. A question hidden on this phone still opens here, without
+    its answer controls, and offers Show again.
     It shows any notification, settled ones included, so where a reply stands can
     still be read here once the pager has moved on. Pulled on open, on resume, and
     every 30 seconds while a reply made here waits for its owner, as the
@@ -41,6 +42,8 @@
                            OnReply="ReplyAsync"
                            OnDismiss="DismissAsync"
                            OnDismissHere="DismissHereAsync"
+                           OnHide="() => KeepHiddenAsync(() => Notifications.HideAsync(Id))"
+                           OnShowAgain="() => KeepHiddenAsync(() => Notifications.ShowAgainAsync([Id]))"
                            OnRetry="RetryAsync" />
 }
 else if (_pulled)
@@ -129,6 +132,21 @@ else
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _replyError = NotificationStandings.CouldNotKeepAnswer;
+        }
+    }
+
+    /// <summary>Hides the question, or shows it again, and stays here: the card says which, and
+    /// offers the way back.</summary>
+    private async Task KeepHiddenAsync(Func<Task> change)
+    {
+        try
+        {
+            await change();
+            _replyError = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _replyError = NotificationStandings.CouldNotKeepHidden;
         }
     }
 
