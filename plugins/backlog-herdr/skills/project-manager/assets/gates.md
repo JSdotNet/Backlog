@@ -14,9 +14,9 @@ Backlog holds each for one tick only.
   2. `pm-call.mjs facts <repo> <run> @<file>`, with `--gate-provider <gateProvider>` and `--gate-model <gateModel>` when given, runs the scripted checks: no protected path, decision
      record or devbook chapter touched, but for a requirement or invariant; not a `flow-spec` run; checks green, else Review, Build & Test and Verify done;
      the day's budget and the entry's cap not reached; and the proof (local ADR 0080 §3): the run's own `trace.json`, of
-     its branch, with every marked spec `passed` and no flag of severity `error` — a missing one only when Build & Test
+     its branch and written at the head commit the gate judges or the commit under it, with every marked spec `passed` and no flag of severity `error` — a missing one only when Build & Test
      and Spec Check were both skipped for a recorded reason — and no unchaptered criterion. A failed spec, another
-     branch's trace, a missing trace or an unchaptered criterion is one reason each. No marked spec passes, its
+     branch's or commit's trace, a missing trace or an unchaptered criterion is one reason each. No marked spec passes, its
      `proof.notes` saying the change touched none. `judge: false` → `pm-call.mjs decide <repo> <run>`, no judge.
   3. `judge: true` → have it judged in a **fresh context** by `gate-judge.md`, handed the `facts`
      answer: its `gateProvider` null, on this session's provider, a sub-agent (the Agent tool), `model`
@@ -24,7 +24,7 @@ Backlog holds each for one tick only.
      process, the brief as its prompt — one not installed passes the gate to the person, saying so.
      Write its JSON answer to a file and run `pm-call.mjs decide <repo> <run> @<file>`. An approval's note gains one
      line per spec in `proof`: its address, added, changed, test or removed, its result, and its evidence link — the
-     `evidence/<branch-slug>` commit's, else the manifest's CI artifact — so the digest names every adjusted spec.
+     `evidence/<branch-slug>` commit's when its tip holds the run's folder, else the manifest's CI artifact — so the digest names every adjusted spec.
 - `decide` passes `decide_gate` the provider and model that judged it — `facts`' settings, else the
   judge's own report — which the app records on the gate decision; an app that learns neither from
   you nor from this session refuses with `sequencer.judge_unknown`. The run reads the answer as
