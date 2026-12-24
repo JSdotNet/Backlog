@@ -85,6 +85,7 @@ import {
     passUpOf,
     planChildRecordsOf,
     branchSlugOf,
+    publishedCommitOf,
     proofChecksOf,
     proofOf,
     reportedTraceOf,
@@ -730,9 +731,10 @@ const judgeOnOf = (rest) => {
 
 // The run's proof (proofChecksOf): the trace.json its latest Spec Check stage reported — or the
 // `trace` path the project manager read off that stage — inside its worktree, the manifest beside it,
-// and the evidence/<branch-slug> commit that published them, when the branch exists. A trace
-// outside the worktree, or one that does not parse, reads as none.
-function readProof({ repository, worktree, branch, stages, trace: named = null, unchaptered = [] }) {
+// and the evidence/<branch-slug> commit that published them, when the branch's tip holds the run's
+// folder. A trace outside the worktree, or one that does not parse, reads as none; one written at
+// another commit than `head` or its first parent fails.
+function readProof({ repository, worktree, branch, head, stages, trace: named = null, unchaptered = [] }) {
     const reported = named || reportedTraceOf(stages);
     let trace = null;
     let manifest = null;
@@ -755,11 +757,24 @@ function readProof({ repository, worktree, branch, stages, trace: named = null, 
             folder = path.basename(path.dirname(file));
         }
     }
-    const checks = proofChecksOf({ trace, branch, stages, unchaptered });
+    const parent = trace && head ? run("git", ["-C", worktree, "rev-parse", "--verify", `${head}^1`]) : null;
+    const headParent = parent?.status === 0 ? parent.stdout.trim() || null : null;
+    const checks = proofChecksOf({ trace, branch, head, headParent, stages, unchaptered });
     let evidenceCommit = null;
     if (trace && branch && checks.marked.length) {
-        const listed = run("git", ["-C", worktree, "ls-remote", "origin", `refs/heads/evidence/${branchSlugOf(branch)}`]);
-        evidenceCommit = listed.status === 0 ? (listed.stdout.trim().split(/\s+/)[0] || null) : null;
+        const slug = branchSlugOf(branch);
+        const ref = `refs/heads/evidence/${slug}`;
+        const listed = run("git", ["-C", worktree, "ls-remote", "origin", ref]);
+        const tip = listed.status === 0 ? (listed.stdout.trim().split(/\s+/)[0] || null) : null;
+        // The tip is the last run's push: it holds this run's folder only once this run published.
+        let folders = null;
+        if (tip && run("git", ["-C", worktree, "fetch", "--no-tags", "origin", ref]).status === 0) {
+            const tree = run("git", ["-C", worktree, "ls-tree", "--name-only", tip]);
+            folders = tree.status === 0 ? tree.stdout : null;
+        }
+        evidenceCommit = publishedCommitOf({ tip, listed: folders, folder });
+        if (tip && folders === null) checks.notes.push(`evidence/${slug} at ${tip} could not be read, so its links do not point there`);
+        else if (tip && !evidenceCommit) checks.notes.push(`its evidence folder ${folder} is not on evidence/${slug} at ${tip}, so its links do not point there`);
     }
     return { failures: checks.failures, proof: proofOf({ repository, trace, manifest, evidenceCommit, folder, checks }) };
 }
@@ -778,7 +793,7 @@ function facts(repository, runId, spec, rest = []) {
     const failures = gateChecksOf({ files, protectedPaths, flow, pr, stages, limits: state.limits, entryId: gate.entryId, itemSpentTokens });
     if (!head) failures.push("its head commit could not be read, so the checks cannot be tied to what is approved");
     // The specs it touched are proved by its own trace, else the gate is the person's, unjudged.
-    const proved = readProof({ repository, worktree, branch, stages, trace, unchaptered });
+    const proved = readProof({ repository, worktree, branch, head, stages, trace, unchaptered });
     failures.push(...proved.failures);
     const judgeOn = judgeOnOf(rest) ?? gateJudgeOf();
     state.facts[gateKey(gate)] = { failures, pr: pr?.number ?? null, head, worktree, judgeOn, proof: proved.proof };

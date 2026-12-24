@@ -608,20 +608,30 @@ export function skippedForReason(stages, name) {
 }
 
 // The unchaptered criteria the run's Scope recorded: those it was given, and every line of the
-// Scope stage's output naming one — a line that says there are none names none.
+// Scope stage's output naming one — a line that says there are none names none. A heading — a line
+// ending in a colon or dash, or one naming the criteria alone, bold or not — names the list under
+// it, blank lines before it and between its items allowed: each item is one criterion, and an item saying none is none.
+const LIST_ITEM = /^\s*([-*]|\d+[.)])\s+(?=\S)/;
+const NONE_ITEM = /^(none|no|nothing|n\/a|0)\.?$/i;
+const unbold = (line) => line.replace(/\*\*|__/g, "");
 export function unchapteredOf({ stages = null, unchaptered = [] } = {}) {
   const named = (unchaptered ?? []).map((c) => String(c ?? "").trim()).filter(Boolean);
   const add = (text) => { if (text && !named.includes(text)) named.push(text); };
   const lines = stageText(stageNamed(stages, "Scope")).split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
-    const text = lines[i].replace(/^[\s*#>-]+/, "").trim();
+    const text = unbold(lines[i]).replace(/^[\s*#>-]+/, "").trim();
     if (!/unchaptered/i.test(text)) continue;
     if (/unchaptered[^:—-]*[:—-]\s*(none|no|nothing|0)\.?\s*$/i.test(text) || /\b(no|0|zero) unchaptered\b/i.test(text)) continue;
-    // A heading with nothing after it names the list under it: each item is one criterion.
-    if (/[:—-]\s*$/.test(text)) {
+    if (/[:—-]\s*$/.test(text) || /^unchaptered( criteria| criterion)?$/i.test(text)) {
+      let j = i + 1;
+      while (j < lines.length && !lines[j].trim()) j++;
       const items = [];
-      for (let j = i + 1; j < lines.length && /^\s*([-*]|\d+[.)])\s+\S/.test(lines[j]); j++) items.push(lines[j].replace(/^\s*([-*]|\d+[.)])\s+/, "").trim());
-      if (items.length) { items.forEach(add); continue; }
+      // A loose list keeps a blank line between its items.
+      for (; j < lines.length && LIST_ITEM.test(lines[j]); j++) {
+        items.push(unbold(lines[j]).replace(LIST_ITEM, "").trim());
+        while (j + 1 < lines.length && !lines[j + 1].trim() && LIST_ITEM.test(lines.slice(j + 1).find((l) => l.trim()) ?? "")) j++;
+      }
+      if (items.length) { items.filter((item) => !NONE_ITEM.test(item)).forEach(add); continue; }
     }
     add(text);
   }
@@ -646,14 +656,23 @@ export function specFailureOf(row) {
   return errors.length ? `${what} carries the flag ${errors.join(", ")} of severity error` : null;
 }
 
+// Whether two commit names, full or abbreviated to at least 7 characters, name the same commit.
+export function sameCommit(a, b) {
+  const [x, y] = [a, b].map((c) => String(c ?? "").trim().toLowerCase());
+  return Math.min(x.length, y.length) >= 7 && (x.startsWith(y) || y.startsWith(x));
+}
+
 // The proof's checks: { failures, notes, marked, removed }. Each failure sends the gate to the
 // person without a judge.
 //   trace        the trace.json read, or null when the run reported none or it could not be read
 //   branch       the run's branch: the trace must be of it
+//   head         the head commit the gate judges, and headParent its first parent: Spec Check writes
+//                the trace before Personal Validation commits the change set, one commit per
+//                handback, so the trace must be written at the head or the commit under it
 //   stages       the run's stages: a missing trace passes only when Build & Test and Spec Check
 //                were both skipped for a recorded reason
 //   unchaptered  the criteria Scope recorded that no requirement or invariant states
-export function proofChecksOf({ trace = null, branch = null, stages = null, unchaptered = [] } = {}) {
+export function proofChecksOf({ trace = null, branch = null, head = null, headParent = null, stages = null, unchaptered = [] } = {}) {
   const failures = [];
   const notes = [];
   let marked = [];
@@ -663,6 +682,8 @@ export function proofChecksOf({ trace = null, branch = null, stages = null, unch
     else failures.push("it has no trace of its own from Spec Check, so the proof of the specs it touched cannot be read");
   } else if (!branch || String(trace.branch ?? "") !== String(branch)) {
     failures.push(`its trace is of the branch ${trace.branch ?? "unnamed"}, not the run's branch ${branch ?? "(unread)"}`);
+  } else if (!sameCommit(trace.commit, head) && !sameCommit(trace.commit, headParent)) {
+    failures.push(`its trace is of the commit ${trace.commit ?? "unnamed"}, neither the head ${head ?? "(unread)"} the gate judges nor the commit under it`);
   } else if (!trace.base) {
     // Unmarked — the check ran without --base — it cannot tell a spec the change touched from one it left alone.
     failures.push("its trace was not marked against the branch it targets, so the specs it touched cannot be read");
@@ -677,6 +698,13 @@ export function proofChecksOf({ trace = null, branch = null, stages = null, unch
   }
   for (const criterion of unchapteredOf({ stages, unchaptered })) failures.push(`Scope recorded an unchaptered criterion, which only the person may accept: ${criterion}`);
   return { failures, notes, marked, removed };
+}
+
+// The run's evidence commit: the tip of its evidence/<branch-slug> branch when `listed`, that tip's
+// top-level folders one a line, holds the run's folder; else null, the tip being another run's.
+export function publishedCommitOf({ tip = null, listed = "", folder = null } = {}) {
+  if (!tip || !folder) return null;
+  return String(listed ?? "").split(/\r?\n/).map((l) => l.trim()).includes(String(folder)) ? tip : null;
 }
 
 // Where a spec's evidence opens: the first manifest item claiming it, else the trace beside the
