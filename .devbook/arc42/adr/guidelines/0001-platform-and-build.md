@@ -27,7 +27,6 @@ Inherited from the organization's app-defaults ADR 0001 (dated 2026-12-20,
 - The MAUI heads, `Backlog.Desktop`, `Backlog.DevPcs` and `Backlog.Mobile`, override the framework
   with their platform targets. That is the same baseline per platform, not an exception.
 - `global.json` pins SDK 11.0.100 and selects the Microsoft Testing Platform runner.
-- The VS Code extension (`src/App/Backlog.Ide.VsCode`) is TypeScript and outside this decision.
 
 ## Deviations and gaps
 

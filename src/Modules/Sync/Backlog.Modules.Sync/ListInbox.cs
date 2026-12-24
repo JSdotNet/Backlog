@@ -16,7 +16,7 @@ public static class ListInbox
 
     /// <summary>
     /// Projects the owner's live capture documents onto the inbox contract the
-    /// phone, the desktop pane, and the editor extension read (local ADR 0087 §7).
+    /// phone and the desktop pane read (local ADR 0087 §7).
     /// <para>
     /// The payload is copied, not understood: the one reading it does is handing the
     /// <c>@name</c> tag back as the person, so no reader has to know the convention.

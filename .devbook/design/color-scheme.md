@@ -1226,7 +1226,7 @@ The **same logical token set** is the shared layer across all channels. Each
 stack maps token names to its native theming mechanism. Names MUST match exactly
 (kebab-case here; adapt casing per platform convention but keep the stem).
 
-| Logical token | Desktop (.NET MAUI Blazor Hybrid, CSS custom property) | Mobile — .NET MAUI (Resources) | Web / webview (CSS custom property) |
+| Logical token | Desktop (.NET MAUI Blazor Hybrid, CSS custom property) | Mobile — .NET MAUI (Resources) | Web harness (CSS custom property) |
 |---|---|---|---|
 | `color-primary` | `--color-primary: #F2C14E;` | `<Color x:Key="ColorPrimary">#F2C14E</Color>` in `Resources/Styles` | `--color-primary: #F2C14E;` |
 | `color-background` | `--color-background: #121214;` | `<Color x:Key="ColorBackground">#121214</Color>` | `--color-background: #121214;` |
@@ -1242,12 +1242,8 @@ Rules:
   do not ship a `Light` theme.
 - **No raw literals in components:** components reference the keyed resource /
   CSS variable, never the hex value.
-- **Webview parity:** the VS Code / Visual Studio webview MUST expose the same
-  `--color-*` custom properties so shared web components render identically. Where
-  a webview also runs inside an IDE theme, product tokens take precedence over
-  host theme variables for content surfaces.
 - A build-time token pipeline (e.g. a shared JSON/Style Dictionary source
-  emitting XAML + CSS) is the recommended mechanism to keep the three stacks in
+  emitting XAML + CSS) is the recommended mechanism to keep the two stacks in
   sync. Only the web stack has tokens today;
   [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md) records the gap.
 

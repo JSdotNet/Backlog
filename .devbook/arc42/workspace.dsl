@@ -27,7 +27,7 @@
  * See tools/diagrams/C4.md.
  */
 
-workspace "Prompt Backlog" "Local-first, AI-first personal work management across desktop, mobile and IDE channels." {
+workspace "Prompt Backlog" "Local-first, AI-first personal work management across desktop and mobile channels." {
 
     !identifiers hierarchical
 
@@ -133,7 +133,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         me -> backlog.desktop "Captures, triages, manages tasks, roadmap and devbook" "local"
         me -> backlog.mobile "Captures on the move" "touch / voice"
-        me -> backlog.ide "Captures from the editor" "IDE commands"
 
         # --- desktop ------------------------------------------------------------
 
@@ -238,7 +237,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         # --- the other channels --------------------------------------------------
 
         backlog.mobile -> backlog.cloud.gateway "Syncs captures, notes and state" "HTTPS"
-        backlog.ide -> backlog.cloud.gateway "Pairs and posts inbox items as a device" "HTTPS /api/sync/inbox, Bearer"
 
         backlog.mobile.shell -> backlog.mobile.tasks "Offers the tab"
         backlog.mobile.shell -> backlog.mobile.notes "Offers the tab"
@@ -294,10 +292,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
                 herdrHost = deploymentNode "herdr" "The terminal workspace the agents' sessions run in, beside the desktop app." "herdr-app" {
                     softwareSystemInstance herdr
                     containerInstance backlog.herdrPlugin
-                }
-
-                vscode = deploymentNode "VS Code" "The IDE extension host on the same machine; the extension talks to the sync service, not the desktop store." "Extension host" {
-                    containerInstance backlog.ide
                 }
             }
 
@@ -427,14 +421,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             backlog.desktop -> backlog.cloud "Pushes the capture tombstone"
             backlog.cloud -> backlog.cloudDb "Finds the capture, upserts the tombstone"
             backlog.cloud -> backlog.attachments "Deletes the capture's files"
-            autolayout lr
-        }
-
-        dynamic backlog "ide-capture" "Capturing from the VS Code extension" {
-            me -> backlog.desktop "Generates a pairing code"
-            backlog.desktop -> backlog.cloud "Requests the code"
-            me -> backlog.ide "Pairs, then runs the capture command"
-            backlog.ide -> backlog.cloud "Pairs, gets a token, posts the capture"
             autolayout lr
         }
 

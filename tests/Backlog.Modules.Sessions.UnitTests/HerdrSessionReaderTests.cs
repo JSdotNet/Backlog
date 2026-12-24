@@ -20,8 +20,8 @@ namespace Backlog.Modules.Sessions.UnitTests;
 /// The answers are output recorded from hc 0.1.23 on 2026-12-03, rows and keys as hc wrote
 /// them — only the home folder and a task's text shortened. A tidied-up answer would prove
 /// the reader against a format nobody writes. herdr's <c>working</c> and <c>done</c> were
-/// not reached in that rehearsal (<c>plugins/herdr-ide/docs/rehearsal.md</c>), so those
-/// two rows are the recorded <c>idle</c> row with its status word changed.
+/// not reached in that rehearsal (<c>plugins/herdr-ide/docs/rehearsal.md</c> in JSdotNet/herdr-ide),
+/// so those two rows are the recorded <c>idle</c> row with its status word changed.
 /// </para>
 /// </summary>
 public sealed class HerdrSessionReaderTests : IDisposable

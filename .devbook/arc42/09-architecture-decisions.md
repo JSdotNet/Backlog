@@ -10,7 +10,7 @@ This chapter links to the decision records rather than restating them. Two sets 
 
 Both start at 0001, so name the folder when citing one: *guidelines 0004* is the solution structure, *local ADR 0085* is Backlog's own.
 
-The ASP.NET-specific inherited decisions govern the **sync service** directly; the modules, shared kernel and shared component library are .NET too (*Beyond the sync service*). The TypeScript IDE channel stays outside the .NET decision set.
+The ASP.NET-specific inherited decisions govern the **sync service** directly; the modules, shared kernel and shared component library are .NET too (*Beyond the sync service*).
 
 ## Sync-service alignments
 

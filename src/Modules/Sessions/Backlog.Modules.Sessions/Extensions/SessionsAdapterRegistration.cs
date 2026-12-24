@@ -100,6 +100,11 @@ public static class SessionsAdapterRegistration
                 sp.GetService<QuestionRelay>,
                 sp.GetService<ILogger<WaitingSessionSource>>()));
 
+        // The plan usage Claude reports, per account folder on this machine (local ADR 0094 §13).
+        services.TryAddSingleton<IPlanUsageReader>(_ =>
+            new ClaudePlanUsageReader(HerdrClaudeFolders.ForThisMachine(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude")).Current));
+
         // What a loop has room for (local ADR 0094 §13), over the relay-applied sessions
         // above so Waiting is not counted. Every other port is optional: a figure whose
         // store a host did not compose reads unavailable, and only the desktop head
@@ -108,8 +113,7 @@ public static class SessionsAdapterRegistration
             new CapacityReader(
                 sp.GetRequiredService<IAgentSessionSource>(),
                 sp.GetService<ISessionRequestStore>(),
-                sp.GetService<IClaudeApiRequestStore>(),
-                sp.GetService<IAgentSessionRecordStore>(),
+                sp.GetService<IPlanUsageReader>(),
                 sp.GetService<IMachineLoad>(),
                 sp.GetService<TimeProvider>(),
                 sp.GetService<ILogger<CapacityReader>>()));

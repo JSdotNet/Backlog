@@ -238,5 +238,5 @@ Not under herdr: there, install `backlog-herdr`.
 Claude Desktop and herdr share `~/.claude/settings.json`, so the user scope enables
 `backlog-tools@jsdotnet-backlog` and `backlog-desktop@jsdotnet-backlog` only. herdr turns
 `herdr-ide` and `backlog-herdr` on and `backlog-desktop` off for its own sessions through its launcher,
-`start-claude.ps1` ([herdr-ide's Install](../herdr-ide/README.md#install)), so never enable either
+`start-claude.ps1` ([herdr-ide's Install](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#install)), so never enable either
 at user scope: it would load in Claude Desktop too.

@@ -3,11 +3,11 @@
 [![Release All](https://github.com/JSdotNet/Backlog/actions/workflows/release-all.yml/badge.svg)](https://github.com/JSdotNet/Backlog/actions/workflows/release-all.yml)
 [Latest release](https://github.com/JSdotNet/Backlog/releases/latest)
 
-A personal work management system built for AI-driven development. Capture work items, prompts, and knowledge across projects, organize them through an inbox-first workflow, and access them where the work happens: desktop, IDE, and phone.
+A personal work management system built for AI-driven development. Capture work items, prompts, and knowledge across projects, organize them through an inbox-first workflow, and access them where the work happens: desktop and phone.
 
 ## Current state
 
-Backlog is a local-first, AI-first work management product: desktop, mobile, and IDE
+Backlog is a local-first, AI-first work management product: desktop and mobile
 channels plus a thin cloud sync service. It runs fully standalone on a single desktop and
 optionally connects to that sync service for multi-device sync.
 
@@ -25,7 +25,7 @@ AI-driven development generates a different kind of work artifact: prompts, sess
 
 ### Capture
 
-Get ideas and work items in quickly from any context — mobile speech shortcuts, web clipper, email, IDE, or manual entry. The goal is zero friction between thought and storage.
+Get ideas and work items in quickly from any context — mobile speech shortcuts, web clipper, email, or manual entry. The goal is zero friction between thought and storage.
 
 ### Inbox and triage
 
@@ -64,7 +64,6 @@ Compositions, which read the contexts and own no state:
 
 Access channels:
 - Desktop client
-- IDE extensions (VS Code, Visual Studio)
 - Phone app
 - MCP server — where agents enter; each tool group passes a call to one context
 
@@ -168,7 +167,6 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/App/Backlog.DevPcs` | Dev PCs — the second app: sets up and keeps up to date the PC it runs on from the tool list in `.tools/` (.NET MAUI Blazor Hybrid, Windows) |
 | `src/App/Backlog.Mobile.UI` | Shared Razor components for the mobile channel |
 | `src/App/Backlog.Mobile` | Mobile channel — .NET MAUI Blazor Hybrid (Android) |
-| `src/App/Backlog.Ide.VsCode` | IDE channel — VS Code extension (TypeScript) |
 | `src/Modules/Sync/Backlog.Modules.Sync` | Sync module — device pairing, the push and pull features for each replica, the replica, device, pairing-code and attachment-store ports, and in-memory adapters for them |
 | `src/Modules/Sync/Backlog.Modules.Sync.Contracts` | The Sync module's published surface — the wire contracts, routes, claims and error codes the client and the service share |
 | `src/App/Backlog.Sync.Api` | The sync service — thin ASP.NET Core host of the Sync module, deployed to Azure, with its service-side adapters |
@@ -339,8 +337,8 @@ Stop it with `aspire stop --apphost` and the same path.
 
 The AppHost starts the sync service and the three web test
 harnesses. The remaining resources need something
-Aspire cannot provide on its own — a desktop window, an Android emulator, a CLI,
-or a VS Code extension host — so they are registered with **explicit start** and
+Aspire cannot provide on its own — a desktop window, an Android emulator or a CLI
+— so they are registered with **explicit start** and
 launched on demand from the dashboard:
 
 | Resource | Starts | Needs |
@@ -350,8 +348,6 @@ launched on demand from the dashboard:
 | `mobile-android` | on demand | running Android emulator or attached device; its **Set run target** command chooses the target framework and the `adb` serial |
 | `mobile-maui-android-emulator` | on demand | Android emulator, started for you; reaches `sync` through `mobile-tunnel`, so start the tunnel first — the head waits for the tunnel's endpoint before it comes up |
 | `mobile-tunnel` | on demand | `devtunnel` CLI and a signed-in account; publishes `sync`'s HTTP endpoint so the emulator can reach it off its own loopback |
-| `ide-vscode-build` | on demand | `npm install` in `src/App/Backlog.Ide.VsCode` |
-| `ide-vscode-host` | on demand | `code` on PATH |
 
 `mobile-maui` itself is not in the table because it is not something you start. It
 is the parent `Aspire.Hosting.Maui` registration, a container whose build is

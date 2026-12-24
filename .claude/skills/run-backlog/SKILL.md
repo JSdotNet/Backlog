@@ -63,7 +63,7 @@ later stages all use it.
   are all `Running`. `mobile-web-harness` waits for `sync`, so a short delay before it starts
   is normal.
 - **Not started is healthy.** `desktop`, `devpcs`, `mobile-android`, `mobile-maui-android-emulator`,
-  `mobile-tunnel`, `ide-vscode-build` and `ide-vscode-host` use `WithExplicitStart()`, so
+  and `mobile-tunnel` use `WithExplicitStart()`, so
   sitting `NotStarted` is the healthy state, not a failure. Start one only when the task
   needs that channel. Start `mobile-tunnel` before `mobile-maui-android-emulator`: the
   tunnel publishes `sync` to the emulator, which waits for it rather than failing.

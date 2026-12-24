@@ -132,7 +132,7 @@ public sealed class NotificationReplication : INotificationReplication
         return closed is Failure ? OwnedElsewhereOutcome.NotClosed : OwnedElsewhereOutcome.Closed;
     }
 
-    /// <summary>A refusal as the replica carries it to the phone and the extension: under the code
+    /// <summary>A refusal as the replica carries it to the phone: under the code
     /// the owner has always published (<see cref="NotificationsPublishedCodes"/>), never the id of
     /// the rule that made it.</summary>
     private static NotificationReplyResult Refused(Error error)

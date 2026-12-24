@@ -7,7 +7,9 @@
     Every node is a fold, closed until asked for, whose trigger is the node's first
     line: a feature its title, its lead's first sentence, its counts and its weakest
     mark; a requirement its SHALL sentence, its mark and its level; a case its name and
-    result; a journey its title, first line and last run, its filmstrip below it.
+    result; a journey its title, first line and last run, its filmstrip below it. An
+    unfolded requirement's line shows its title instead, and its body opens with the
+    sentence, outside the button, so its words can be selected.
     Unfolded, a feature shows its lead, its flow diagram when it has one (DiagramView,
     titled with the feature), and its requirements; a requirement its cases; a journey
     the features it walks, then its parts, each with its steps, its shot and what it
@@ -27,7 +29,8 @@
 
     A feature or requirement node is a card drawn from its chapter, so it carries that
     chapter's remarks (DomainCardRemarks, keyed by the node's reference): the mark beside
-    the trigger, never inside it, and the thread in the unfolded body
+    the trigger, never inside it, and the add icon and the thread in the unfolded body,
+    the icon ending the row the body opens with
     (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
 *@
 
@@ -367,10 +370,7 @@
                 @if (IsOpen(FeatureKey(feature.Key)))
                 {
                     <div class="domain-behaviour__body" data-testid="domain-behaviour-feature-body">
-                        @foreach (var paragraph in feature.Lead.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-                        {
-                            <p class="domain-behaviour__lead">@paragraph</p>
-                        }
+                        @Opening(feature.Key, feature.Lead.Split('\n', StringSplitOptions.RemoveEmptyEntries))
                         @if (feature.Diagram is { } diagram)
                         {
                             <DiagramView Source="@diagram" Language="mermaid" Title="@feature.Title" CssClass="domain-behaviour__diagram" />
@@ -396,10 +396,7 @@
                     </div>
                 }
             </FoldControl>
-            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@feature.Key" />@if (IsOpen(FeatureKey(feature.Key)))
-            {
-                <DomainCardRemarks Reference="@feature.Key" Shape="DomainCardRemarksShape.Add" />
-            }</span>
+            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@feature.Key" /></span>
         </div>;
 
     private RenderFragment FeatureLabel(DomainBehaviourFeature feature) =>
@@ -445,6 +442,7 @@
                 @if (IsOpen(RequirementKey(requirement.Key)))
                 {
                     <div class="domain-behaviour__body" data-testid="domain-behaviour-requirement-body">
+                        @Opening(requirement.Key, HasSentence(requirement) ? [requirement.Shall] : [])
                         @if (belongs && Graph.Feature(requirement.Feature) is { } feature)
                         {
                             <p class="domain-behaviour__crumb" data-testid="domain-behaviour-belongs">
@@ -468,16 +466,47 @@
                     </div>
                 }
             </FoldControl>
-            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@requirement.Key" />@if (IsOpen(RequirementKey(requirement.Key)))
-            {
-                <DomainCardRemarks Reference="@requirement.Key" Shape="DomainCardRemarksShape.Add" />
-            }</span>
+            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@requirement.Key" /></span>
         </div>;
 
-    private static RenderFragment RequirementLabel(DomainBehaviourRequirement requirement) =>
+    /// <summary>The row an unfolded node's body opens with: what the chapter says first,
+    /// then the icon that starts a remark on it. Nothing with neither.</summary>
+    private RenderFragment Opening(string key, IReadOnlyList<string> said) => __builder =>
+    {
+        if (said.Count == 0 && Remarks?.RegionOf(key) is null) return;
+
+        <div class="domain-behaviour__opening">
+            @if (said.Count > 0)
+            {
+                <div class="domain-behaviour__said">
+                    @foreach (var paragraph in said)
+                    {
+                        <p class="domain-behaviour__lead">@paragraph</p>
+                    }
+                </div>
+            }
+            <DomainCardRemarks Reference="@key" Shape="DomainCardRemarksShape.Add" />
+        </div>
+    };
+
+    /// <summary>Whether the chapter states a sentence of its own; one with none is read by
+    /// its title.</summary>
+    private static bool HasSentence(DomainBehaviourRequirement requirement) =>
+        !string.Equals(requirement.Shall, requirement.Title, StringComparison.Ordinal);
+
+    private RenderFragment RequirementLabel(DomainBehaviourRequirement requirement) =>
         @<span class="domain-behaviour__line">
             @Level("r")
-            <span class="domain-behaviour__text"><span class="domain-behaviour__shall">@requirement.Shall</span></span>
+            <span class="domain-behaviour__text">
+                @if (IsOpen(RequirementKey(requirement.Key)))
+                {
+                    <span class="domain-behaviour__name">@requirement.Title</span>
+                }
+                else
+                {
+                    <span class="domain-behaviour__shall">@requirement.Shall</span>
+                }
+            </span>
             <span class="domain-behaviour__side">@Mark(requirement.Mark)</span>
         </span>;
 

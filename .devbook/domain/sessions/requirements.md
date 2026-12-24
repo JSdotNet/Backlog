@@ -1451,10 +1451,9 @@ type: requirements
 related: [.devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/sessions/domain.md#loop-register]
 ```
 
-> Local ADR 0094 §12 and §13 decide these requirements. They are built, except that plan usage
-> still comes from the weekly usage estimate instead of Claude's own percentage. The harness
-> validation of 2026-11-11 exercised Listening, Holding and Stalled rows, Pause, Resume and Stop,
-> and the loop alerts.
+> Local ADR 0094 §12 and §13 decide these requirements. They are built. The harness validation of
+> 2026-11-11 exercised Listening, Holding and Stalled rows, Pause, Resume and Stop, and the loop
+> alerts.
 
 ### Requirement: A loop session's state is read from its check-ins
 
@@ -1555,7 +1554,7 @@ The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` th
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.Sessions_waiting_on_questions]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.Sessions_waiting_on_questions, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.PlanUsageCheckInTests.The_estimate_is_over_the_limit, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.PlanUsageCheckInTests.Claude_reports_no_percentage, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.PlanUsageCheckInTests.The_reset_has_passed]
 ```
 
 The system SHALL measure CPU, free memory, the dispatched sessions working without the Waiting ones, and plan usage as the weekly all-models percentage Claude reports for the dispatcher's account until that percentage resets.

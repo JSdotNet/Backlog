@@ -70,7 +70,6 @@ outside it, or in another language, is generated from the OpenAPI document.
 - Endpoints sit in `Endpoints/` in the host, not in the file of their use case.
 - Validation also runs at the edge: `AddValidation()` covers the host's own request types, no group calls
   `DisableValidation()`, and endpoints refuse an empty capture or an oversized batch themselves.
-- The VS Code extension's TypeScript client is written by hand, not generated.
 - An edge check stops at the first rule it finds, so `errors` holds one field.
 
 ## History

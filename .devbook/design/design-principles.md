@@ -113,9 +113,8 @@ A distinct chip or accent is one way to set AI content apart.
 related: [".devbook/design/component-libraries.md"]
 ```
 
-The desktop (.NET MAUI Blazor Hybrid, Razor in WebView2), mobile (.NET MAUI),
-and IDE (VS Code / Visual Studio) channels share one design language, whatever
-component library each one uses.
+The desktop (.NET MAUI Blazor Hybrid, Razor in WebView2) and mobile (.NET MAUI
+Blazor Hybrid) channels share one design language.
 
 | Rule | Requirement |
 |---|---|
@@ -143,7 +142,7 @@ first.
 | Keyboard-first | **Partly held.** Keyboard operation and reorder work; no command surface exists. |
 | Low-chrome, content-first | **Held in layout, inverted in colour.** |
 | AI-first surfaces | **Partly held.** The Copilot CLI is integrated, without a shared command surface. |
-| Consistency across channels | **Untested.** The apps share tokens; no IDE webview exists yet. |
+| Consistency across channels | **Held.** Both apps draw `Backlog.UI.Components` over one token set. |
 
 - **Dark mode only:** the library, the desktop app and the storybook hold one
   `:root`. The syntax theme is authored for dark surfaces rather than borrowed
@@ -159,6 +158,4 @@ first.
   gets them.
 - **AI-first surfaces:** AI-attributed content has no distinct rendering yet.
 - **Consistency across channels:** the desktop and the Android head render the
-  shared library in a WebView, so they share its tokens by construction. The VS
-  Code extension draws only a native tree view and a command, so nothing there
-  can diverge yet.
+  shared library in a WebView, so they share its tokens by construction.

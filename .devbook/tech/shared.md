@@ -86,8 +86,7 @@ related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook
 alternatives: ["Node.js only", "Rust + Tauri"]
 ```
 
-The primary managed runtime for the desktop, mobile, IDE (Visual Studio), and
-cloud channels.
+The primary managed runtime for the desktop, mobile and cloud channels.
 
 - **Used for** — hosting every C# component. `net11.0` is set once in the root
   `Directory.Build.props`; only the MAUI heads override it with a platform target
@@ -107,9 +106,8 @@ related: [".devbook/arc42/04-solution-strategy.md#technology-choices"]
 
 The main implementation language of the system.
 
-- **Used for** — the desktop, mobile, Visual Studio extension, cloud service,
-  harness hosts, and the whole test suite.
-- **Why** — one language across four of the five channels keeps domain logic and
+- **Used for** — the desktop, mobile, cloud service, harness hosts, and the whole test suite.
+- **Why** — one language across every channel keeps domain logic and
   contracts shareable. The language version is the SDK's default, and the
   solution enables `Nullable` and `ImplicitUsings` everywhere.
 
@@ -119,36 +117,29 @@ The main implementation language of the system.
 rating: adopted
 type: runtime
 version: ">=18"
-related: [".devbook/tech/ide.md#vs-code-extension-api"]
 ```
 
-The JavaScript runtime hosting the VS Code extension and every repository-local
-tool.
+The JavaScript runtime hosting every repository-local tool.
 
 - **Used for** —
-  - the VS Code extension host;
   - the devbook plugin's checker and inventory scripts under `.devbook/_tools/`;
   - the repository's `tools/devbook` writer and metadata check.
-- **Why** — the VS Code extension model mandates it, developer machines already
-  have it, and the repository's tooling needs nothing beyond it.
+- **Why** — developer machines already have it, and the repository's tooling needs nothing beyond it.
 
 ## TypeScript
 
 ```meta
 rating: adopted
 type: language
-version: "^7.0.0"
 depends-on: [".devbook/tech/shared.md#nodejs"]
-related: [".devbook/tech/ide.md#vs-code-extension-api"]
 ```
 
-The implementation language for the VS Code channel.
+The language that types the `backlog-desktop` plugin's module.
 
-- **Used for** — the VS Code extension and its webview UI, compiled with `tsc`
-  in the pull-request workflow and watched by the `ide-vscode-build` Aspire
-  resource.
-- **Why** — the only first-class option for VS Code extensibility. The
-  repository's Node tooling is plain ESM `.mjs`, so it needs no build step.
+- **Used for** — `tsc -p plugins/backlog-desktop`, which checks the module against
+  the declarations Claude Code generates. Nothing is compiled or shipped.
+- **Why** — Claude Code publishes a plugin module's API as TypeScript declarations.
+  The repository's Node tooling is plain ESM `.mjs`, so it needs no build step.
 
 ## .NET MAUI
 
@@ -275,7 +266,6 @@ flowchart LR
     subgraph Explicit["Behind WithExplicitStart()"]
         Heads["desktop<br/>mobile-android<br/>mobile-maui"]
         Tunnel["mobile-tunnel"]
-        VsCode["ide-vscode-build<br/>ide-vscode-host"]
     end
     AppHost --> Started
     AppHost --> Explicit

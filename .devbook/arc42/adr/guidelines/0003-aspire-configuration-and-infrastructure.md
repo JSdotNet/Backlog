@@ -40,9 +40,8 @@ modelled in the AppHost ([0012](0012-observability.md)).
 ## How Backlog applies it
 
 - `src/Aspire/Backlog.Aspire.AppHost` orchestrates the sync service, the Cosmos and Azurite
-  emulators, the three web harnesses, the storybook, the app heads and the VS Code extension.
-- `desktop`, `devpcs`, `mobile-android`, `mobile-maui`, `ide-vscode-build` and `ide-vscode-host`
-  start on demand. Seeing them `NotStarted` is expected.
+  emulators, the three web harnesses, the storybook and the app heads.
+- `desktop`, `devpcs`, `mobile-android` and `mobile-maui` start on demand. Seeing them `NotStarted` is expected.
 - **Every host binds `localhost:0`.** Ports are assigned per run: read them from the dashboard,
   and use `--isolated` for a worktree or parallel session.
 - The harnesses and the storybook call `WithBrowserLogs`. Resetting local data and forgetting a

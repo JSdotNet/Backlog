@@ -1,5 +1,0 @@
-# Agents
-
-```meta
-status: someday
-```
