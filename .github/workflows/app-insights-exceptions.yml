@@ -27,10 +27,10 @@ name: Application Insights exceptions
 #      to Azure Monitor. Until then every run reports "no exceptions" honestly —
 #      an empty result is what the query returned, not a failure.
 #
-# It runs by hand only. The nightly schedule is off until the `backlog-sync`
-# environment holds its variables: with them blank the preflight fails, and a
-# schedule would file a red run every day. docs/deployment/sync.md says how to
-# turn it back on.
+# It runs by hand only. The nightly schedule was turned off while the
+# `backlog-sync` environment held no variables, because a blank one fails the
+# preflight and filed a red run every day. They are set now; docs/deployment/sync.md
+# says how to turn the schedule back on.
 
 on:
   workflow_dispatch:
@@ -63,8 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Declaring the environment is what makes the OIDC token's subject
-    # `repo:JSdotNet/Backlog:environment:backlog-sync`, the one the federated
-    # credential trusts; see docs/deployment/sync.md.
+    # `repo:JSdotNet@7655166/Backlog@1316560452:environment:backlog-sync`, the one
+    # the federated credential trusts. The form without the ids fails to sign in;
+    # see docs/deployment/sync.md.
     environment: backlog-sync
     permissions:
       contents: read

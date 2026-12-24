@@ -116,6 +116,10 @@ jobs:
       # template's ownerId by main.parameters.json. Unset, a deployed service refuses
       # enrolment and recovery while devices of another owner are on record.
       SYNC_OWNER_ID: ${{ vars.SYNC_OWNER_ID }}
+      # The Cosmos account's region, optional: the template defaults to
+      # swedencentral. Not under azd's own name, so an unset variable never reaches
+      # azd as an empty one; Select azd environment passes it on when set.
+      COSMOS_LOCATION: ${{ vars.AZURE_COSMOS_LOCATION }}
 
     steps:
       - name: Checkout
@@ -253,6 +257,11 @@ jobs:
           # existing group instead of creating one.
           azd env set AZURE_RESOURCE_GROUP $env:AZURE_RESOURCE_GROUP
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          if ($env:COSMOS_LOCATION) {
+            azd env set AZURE_COSMOS_LOCATION $env:COSMOS_LOCATION
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
 
       # infra/sync/main.parameters.json passes containerImage from
       # SERVICE_SYNC_IMAGE_NAME, and the template falls back to a public placeholder
