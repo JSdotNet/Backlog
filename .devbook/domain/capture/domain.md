@@ -44,11 +44,9 @@ Source-specific context attached to a capture, which is one of:
 - a YouTube channel name;
 - a clipped `source_url`;
 - an email sender;
-- an IDE file path, line and branch.
+- an agentic session's `session_id`, local worktree path and branch.
 
-A capture from an agentic session tool such as the GitHub Copilot App uses the
-same `ide` shape, with a `session_id` and the local worktree path in place
-of an editor selection. Equality is by value. Its keys depend on
+Equality is by value. Its keys depend on
 the `Capture Source`, and downstream domains read it only as provenance.
 
 ### Capture Attachment
@@ -126,9 +124,8 @@ Origin type of a capture. Values and meaning:
   [event page monitor](features.md#event-page-monitor).
 - `email` — a newsletter/summary ingested from an IMAP inbox.
 - `web_clipper` — content clipped by the browser extension/bookmarklet.
-- `ide` — content captured from an IDE-class host. It is a selection in an IDE
-  extension adapter (VS Code, Visual Studio), or an in-session capture command
-  from an agentic session tool such as the GitHub Copilot App.
+- `ide` — content captured by an in-session command of an agentic session tool
+  such as the GitHub Copilot App.
 - `manual` — drag-and-drop or pasted content imported by hand.
 - `import` — an item read from an import manifest. A skill outside the product
   generates the manifest from another tool, Microsoft To Do first. Each item is
@@ -140,7 +137,7 @@ Origin type of a capture. Values and meaning:
 
 ```meta
 type: domain-service
-related: [.devbook/domain/inbox/domain.md#inbox-item, .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync, .devbook/arc42/06-runtime-view.md#ide-context-aware-capture]
+related: [.devbook/domain/inbox/domain.md#inbox-item, .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync, .devbook/arc42/06-runtime-view.md#copilot-app-session-capture]
 ```
 
 Coordinates acquisition for a given `Capture Source`. It covers:
@@ -161,12 +158,10 @@ Each source has a concrete adapter behind this service:
 | Import manifest | `import` | yes |
 | Email ingestion | `email` | planned |
 | Web clipper | `web_clipper` | planned |
-| IDE extension adapter | `ide` | planned |
 | GitHub Copilot App session adapter | `ide` | planned |
 | Manual import | `manual` | planned |
 
-The GitHub Copilot App adapter would run as a peer of the IDE extension adapters,
-invoked by a session against its local worktree. It would use the same local-first
+A session would invoke the GitHub Copilot App adapter against its local worktree. It would use the same local-first
 path as the Desktop App and never route credentials through the optional Cloud Service.
 
 The behavior does not belong on the Capture aggregate. It spans external I/O,

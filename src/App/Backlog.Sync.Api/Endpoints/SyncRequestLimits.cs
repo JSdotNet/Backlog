@@ -57,7 +57,7 @@ internal static class SyncRequestLimits
     internal const int MaximumCaptureTitle = 4_000;
 
     /// <summary>How long a capture's source may be. It names where the capture
-    /// came from — <c>phone</c>, <c>vscode</c> — so anything longer is not a
+    /// came from — <c>phone</c>, <c>claude</c> — so anything longer is not a
     /// source.</summary>
     internal const int MaximumCaptureSource = 100;
 

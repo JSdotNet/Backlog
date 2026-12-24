@@ -69,7 +69,7 @@ related: [".devbook/tech/testing.md#microsofttestingplatform"]
 The build and test toolchain for every C# component.
 
 - **Used for** — `dotnet build`, `dotnet test`, and `dotnet publish` across the
-  desktop, mobile, IDE, cloud, and harness projects.
+  desktop, mobile, cloud, and harness projects.
 - **Why** — the single toolchain for the .NET side. `global.json` selects
   Microsoft.Testing.Platform as the test runner, which changes the command-line
   contract of `dotnet test`.
@@ -148,11 +148,10 @@ type: tool
 depends-on: [".devbook/tech/shared.md#nodejs"]
 ```
 
-The package manager for JavaScript/TypeScript dependencies.
+The package manager that installs Node.js command-line tools on a developer machine.
 
-- **Used for** — the VS Code extension's dev dependencies: `npm ci` then
-  `npm run compile` in the pull-request workflow, and `npm run watch` as the
-  `ide-vscode-build` Aspire resource.
+- **Used for** — global installs, such as the Playwright CLI and the OpenSpec CLI.
+  No project in the repository restores packages with it.
 - **Why** — the default package manager of Node.js. The repository's own Node
   tooling avoids it on purpose, so `tools/devbook` runs on a bare Node install.
 
@@ -270,8 +269,7 @@ related: [".devbook/arc42/07-deployment-view.md#release"]
 The CI/CD automation platform.
 
 - **Used for** — the workflows under `.github/workflows/`:
-  - `pull-request`: builds and tests, uploads the TRX artifact, and compiles the
-    VS Code extension.
+  - `pull-request`: builds and tests, and uploads the TRX artifact.
   - `nightly-tests`: the same suite at default parallelism, so a parallel flake
     surfaces there first.
   - `auto-merge`: turns on auto-merge for every pull request that is not a draft.
@@ -313,7 +311,7 @@ related: [".devbook/tech/tooling.md#central-package-management"]
 
 Automated dependency and security updates.
 
-- **Used for** — keeping NuGet, npm, and GitHub Actions dependencies current
+- **Used for** — keeping NuGet and GitHub Actions dependencies current
   (`.github/dependabot.yml`), weekly. NuGet updates are grouped, with an `aspire`
   group for `Aspire.*` whose major versions are ignored: a major Aspire move
   rewrites the AppHost by hand.

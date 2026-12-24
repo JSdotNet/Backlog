@@ -19,7 +19,6 @@ The desktop app, installed on Windows machines, is the canonical deployment: cor
 - **Local Storage.** One SQLite database, `backlog.db`, under a user-owned root is the source of truth for tasks and the inbox. The roadmap plan is one document row in it, and a task's content is markdown inside it. Per-device JSON files hold workspace settings and feature flags. One file to back up, and one to keep off a synced disk.
 - **Repository Devbook.** Devbook folders are read in place from each registered repository's working copy and are not deployed with the app. The app builds the generated index (`devbook.db`) into its own storage, one per repository path under the devbook cache folder, never into the repository (`.devbook/arc42/08-crosscutting-concepts.md#devbook-database`).
 - **Capture sources and workers.** `Backlog.Modules.Capture` holds, in its adapter folders, the YouTube, website and feed, and import capture sources, over the readers in `Backlog.Infrastructure.Web`. The sync, backup, MCP server and linked-task workers run in the desktop process.
-- **IDE Extensions.** The VS Code extension runs on the same machine and talks to the sync service, not the desktop's store. Visual Studio has no extension (`.devbook/arc42/05-building-block-view.md#ide-extensions`).
 
 The storage root defaults to `%LOCALAPPDATA%\Backlog` and holds:
 
@@ -174,7 +173,7 @@ The optional cloud service runs in Azure as a single-region, low-cost footprint 
 ![Cloud Deployment](c4:deployment-azure)
 
 - **Cosmos DB:** [Cloud Service](05-building-block-view.md#cloud-service) names the twelve containers.
-- **Clients:** the desktop and IDE extensions reach the service over HTTPS for state sync; the mobile app does too, and for its offline flush.
+- **Clients:** the desktop reaches the service over HTTPS for state sync; the mobile app does too, and for its offline flush.
 - **Identity:** managed identities reach Cosmos DB with a data-plane role, Storage as Blob Data Contributor, and Web PubSub as Web PubSub Service Owner.
 - **Notification Hubs:** the service uses SAS Send and Manage keys. The hub reaches Firebase Cloud Messaging over FCM v1, which delivers a data-only push to the mobile app.
 - **Pull now:** Web PubSub tells the desktop to pull.

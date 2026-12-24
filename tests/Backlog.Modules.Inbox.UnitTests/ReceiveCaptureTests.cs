@@ -342,16 +342,6 @@ public sealed class ReceiveCaptureTests
     }
 
     [Fact]
-    public async Task The_editor_extensions_channel_is_filed_as_ide()
-    {
-        var store = new InMemoryInboxStore();
-
-        await Receive(store, Capture("From the editor", channel: "vscode"));
-
-        Assert.Equal("ide", Assert.Single(store.Items.Values).Source.Channel);
-    }
-
-    [Fact]
     public async Task A_channel_nobody_knows_is_kept_as_written()
     {
         var store = new InMemoryInboxStore();

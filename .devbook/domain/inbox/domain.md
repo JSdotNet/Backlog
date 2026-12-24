@@ -309,7 +309,7 @@ It is distinct from `Capture Source`, which says how it arrived:
 - `image` — a picture or screenshot.
 - `document` — a file: a PDF, an office document, an archive.
 - `email` — a newsletter or mail ingested from an IMAP inbox.
-- `code` — a selection from an IDE or an IDE-like tool, or a fenced snippet.
+- `code` — code from an agentic session, or a fenced snippet.
 - `voice` — a dictated memo from the mobile app.
 - `claude-artifact` — an artifact a Claude session produced and shared.
 

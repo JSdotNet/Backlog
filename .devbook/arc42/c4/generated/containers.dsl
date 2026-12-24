@@ -6,7 +6,6 @@
     cloud = container "Cloud Service" "Thin optional sync layer: device sync, attachments and push." "ASP.NET Core"
     cloudDb = container "Cloud Database" "Sync state, the replica containers and the device registry." "Cosmos DB"
     desktop = container "Desktop App" "Windows client, and the only channel that runs the capture sources and manages every domain." ".NET MAUI Blazor Hybrid"
-    ide = container "IDE Extension" "VS Code extension that captures into the inbox as a paired device." "TypeScript"
     mobile = container "Mobile App" "Capture-first client with offline storage." ".NET MAUI Blazor Hybrid"
 }
 

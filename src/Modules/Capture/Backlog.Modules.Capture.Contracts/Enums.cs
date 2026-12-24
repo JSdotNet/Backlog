@@ -25,7 +25,7 @@ public enum CaptureSourceKind
     /// <summary>Content clipped from the browser.</summary>
     WebClipper,
 
-    /// <summary>Content captured from an IDE-class host.</summary>
+    /// <summary>Content captured from an agent's coding session.</summary>
     Ide,
 
     /// <summary>Typed straight into the Inbox.</summary>
@@ -53,7 +53,7 @@ public static class CaptureSourceKinds
 {
     /// <summary>The sources that poll: something the reader points at and
     /// waits on. The rest arrive on their own — a share sheet, a clipper, an
-    /// IDE — and have nothing to watch. The event page sits beside the website
+    /// agent session — and have nothing to watch. The event page sits beside the website
     /// it is a kind of. Whether one of these is offered on this device right
     /// now is a separate question, <c>ICaptureSourceAvailability</c>'s.</summary>
     public static IReadOnlyList<CaptureSourceKind> Monitorable { get; } =

@@ -15,7 +15,7 @@ public static class ReplicationRules
     /// as the notification (<c>.devbook/domain/notifications/domain.invariants.md#reply</c>, local
     /// ADR 0079). Asked of every reply before the owner's gate takes it, as the owner's second
     /// check after the service's partition (ADR 0039 §2); a refusal is answered with
-    /// <c>reply.foreign_owner</c>, the code the phone and the extension already read.
+    /// <c>reply.foreign_owner</c>, the code the phone already reads.
     /// </summary>
     public static readonly Guard<(Guid ReplyOwner, Guid Owner)> ReplyComesFromTheSameOwner =
         Rule.Guard<(Guid ReplyOwner, Guid Owner)>(

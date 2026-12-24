@@ -366,40 +366,10 @@ stateDiagram-v2
     end note
 ```
 
-## IDE Context-aware Capture
-
-```meta
-related: [".devbook/arc42/05-building-block-view.md#ide-extensions", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
-```
-
-![Capturing from the VS Code extension](c4:ide-capture)
-
-Pairing, when the extension has no credential or it was rejected:
-
-1. ME generates a code in Settings > Devices.
-2. The desktop sends `POST /api/sync/devices/codes` with its Bearer token and gets a code and `expiresAt`.
-3. ME runs `backlog.pair` and types the code.
-4. The extension sends `POST /api/sync/devices/pair` with the code and `deviceName`.
-5. It gets 201 with `deviceId` and a credential shown once, and stores both in `SecretStorage`.
-
-Without a stored credential the extension asks to pair before the title box and sends no inbox request.
-
-Every capture:
-
-1. ME runs `backlog.capture` on a selection and confirms a title box pre-filled with the selection's first line.
-2. With no token cached, or one expiring within two minutes, the extension sends `POST /api/sync/devices/token` with the credential and gets `accessToken` and `expiresAt`.
-3. It sends `POST /api/sync/inbox` with the title, `source=vscode` and its Bearer token.
-4. On 201 it shows "Backlog: captured …".
-
-- **A 401 from the inbox** says only that the token was refused, so the extension gets a new token and sends the same POST once more.
-- **A 401 from the token endpoint** is a verdict on the credential; the extension deletes it and offers Pair with Desktop.
-
-The extension sends the title only, with no repository context (file, line, branch). It caches nothing but the token and reaches the sync service at `backlog.cloudUrl`, not the desktop (`.devbook/arc42/05-building-block-view.md#ide-extensions`).
-
 ## Copilot App Session Capture
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#ide-extensions", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/capture/features.md#copilot-app-session-capture"]
+related: [".devbook/arc42/05-building-block-view.md#agent-sessions", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/capture/features.md#copilot-app-session-capture"]
 ```
 
 > Not built. No `/inbox/items` route exists; agent sessions reach the desktop through
@@ -408,7 +378,7 @@ related: [".devbook/arc42/05-building-block-view.md#ide-extensions", ".devbook/d
 A GitHub Copilot App session can capture a backlog follow-up or knowledge note from
 local session metadata (`session_id`, `worktree_path`, `branch`). It goes through the
 source adapter (`.devbook/domain/capture/domain.md#source-adapter`) and reuses the
-local capture pipeline of the IDE extensions and desktop workers.
+local capture pipeline of the desktop workers.
 
 ```mermaid
 sequenceDiagram

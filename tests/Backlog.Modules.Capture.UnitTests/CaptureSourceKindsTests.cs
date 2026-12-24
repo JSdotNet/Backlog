@@ -43,7 +43,7 @@ public sealed class CaptureSourceKindsTests
 
     /// <summary>The four a person can point at something and wait on, the
     /// event page beside the website it is a kind of. The rest arrive on their
-    /// own — a share sheet, a clipper, an IDE — and have nothing to poll.</summary>
+    /// own — a share sheet, a clipper, an agent session — and have nothing to poll.</summary>
     [Fact]
     public void The_monitorable_sources_are_the_four_that_poll()
     {

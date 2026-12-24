@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync;
 public static class CaptureInboxItem
 {
     /// <summary>A thought pushed at the sync service from wherever the person was —
-    /// the phone, the editor extension — to be picked up on the desktop
+    /// the phone, a claude.ai chat — to be picked up on the desktop
     /// later. Everything after <paramref name="Source"/> is optional: a
     /// <paramref name="Id"/> the client minted, so a retry is recognised; the notes
     /// beneath the title; tags; a person, with or without its <c>@</c>; and when

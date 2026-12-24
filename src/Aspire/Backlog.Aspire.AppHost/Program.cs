@@ -345,16 +345,4 @@ bool HasFixedDashboardOtlpPort() =>
         .Select(key => builder.Configuration[key])
         .Any(url => Uri.TryCreate(url, UriKind.Absolute, out var endpoint) && endpoint.Port > 0);
 
-// IDE channel — VS Code extension. The watch build keeps out/extension.js current.
-builder.AddExecutable("ide-vscode-build", "npm", "..\\..\\App\\Backlog.Ide.VsCode", "run", "watch")
-    .WithExplicitStart();
-
-// Launches a VS Code Extension Development Host with the extension side-loaded.
-builder.AddExecutable(
-        "ide-vscode-host",
-        "code",
-        "..\\..\\App\\Backlog.Ide.VsCode",
-        "--extensionDevelopmentPath=.", "--new-window", ".")
-    .WithExplicitStart();
-
 builder.Build().Run();

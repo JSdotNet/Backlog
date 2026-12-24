@@ -56,8 +56,8 @@ or user. Exceeding it answers 429 Problem Details.
   ([local ADR 0087 §11](../0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
   A device key authenticates a machine, not a person. If the product gains user accounts, this decision
   governs them.
-- **A host without a key store exchanges a registration credential** instead: the mobile web harness and
-  the VS Code extension.
+- **A host without a key store exchanges a registration credential** instead: the mobile web
+  harness.
 - **Calls between modules carry no `ClaimsPrincipal`.** The desktop runs as the person using the machine,
   over data on that machine, and no call inside the process crosses a trust boundary.
 

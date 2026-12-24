@@ -95,11 +95,9 @@ public static class InboxEnumMap
 
     /// <summary>
     /// The channel token an item is filed under, from whatever a client wrote as
-    /// its capture source. The editor extension calls itself <c>vscode</c> and
-    /// the domain calls that channel <c>ide</c>; every other known token is
-    /// already the domain's word, and one nobody recognises is kept as written
-    /// rather than folded into "unknown" — the raw value is the most honest
-    /// thing the pane can show for it.
+    /// its capture source. A known token is read in any casing, and one nobody
+    /// recognises is kept as written rather than folded into "unknown" — the raw
+    /// value is the most honest thing the pane can show for it.
     /// </summary>
     public static string NormalizeChannel(string? value)
     {
@@ -108,7 +106,6 @@ public static class InboxEnumMap
 
         return trimmed.ToLowerInvariant() switch
         {
-            "vscode" => "ide",
             var known and ("mobile" or "youtube" or "website" or "event_page" or "email" or "web_clipper" or "ide" or "import" or ManualChannel) => known,
             _ => trimmed
         };

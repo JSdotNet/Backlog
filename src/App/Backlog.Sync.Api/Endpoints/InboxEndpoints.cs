@@ -7,8 +7,8 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Sync.Api.Endpoints;
 
 /// <summary>
-/// The captures waiting to reach the desktop, called by the mobile client, the desktop inbox pane
-/// and the editor extension. A capture is a task document in the replica, so the desktop pulls it
+/// The captures waiting to reach the desktop, called by the mobile client and the desktop inbox
+/// pane. A capture is a task document in the replica, so the desktop pulls it
 /// through the ordinary task feed (local ADR 0087 §7).
 /// </summary>
 internal static class InboxEndpoints
@@ -20,7 +20,7 @@ internal static class InboxEndpoints
     /// <c>NoteReplication.ToCapture</c> reads the one sigil it finds as the person. A refusal
     /// carries this rule's id, which <see cref="SyncPublishedCodes"/> publishes, over HTTP and the
     /// remote MCP tool alike, as <see cref="SyncErrorCodes.CaptureInvalid"/>, the code the phone
-    /// and the extension already read.
+    /// already reads.
     /// </summary>
     internal static readonly Guard<string> PersonTravelsAsItsOneNameTag = Rule.Guard<string>(
         "inbox.item.person-travels-as-its-one-name-tag",

@@ -58,7 +58,7 @@ public sealed class RoadmapDocumentEndpointTests : IDisposable
         Assert.Equal(Morning.AddMinutes(5), Assert.Single((await device.PullTasks()).Tasks).Change.UpdatedAt);
     }
 
-    /// <summary>ADR 0088 §1: the inbox listing the phone and the IDE read
+    /// <summary>ADR 0088 §1: the inbox listing the phone reads
     /// filters on <c>capture</c>, so neither roadmap document is ever offered as
     /// one.</summary>
     [Fact]

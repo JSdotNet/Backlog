@@ -21,7 +21,7 @@ works while a 3 means the same thing in every plan.
 - A plan's sign-off task is always `effort:1`, and is not sent here.
 
 A **place** here is one of: a module layer (`Abstractions`, domain, `Infrastructure.*`, `UI`),
-an app head (desktop, mobile, VS Code extension, sync service), a devbook chapter or ADR, a
+an app head (desktop, mobile, sync service), a devbook chapter or ADR, a
 plugin skill. A unit whose acceptance needs the harness running through Aspire, or a second
 head, carries more than its diff suggests.
 
