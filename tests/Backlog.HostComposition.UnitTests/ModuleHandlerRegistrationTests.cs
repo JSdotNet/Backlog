@@ -175,10 +175,10 @@ public sealed partial class ModuleHandlerRegistrationTests
 
                 // Wrapped in its kind's pipeline, outer to inner, with the handler innermost (local ADR 0085 §12).
                 var chain = Chain(resolved).ToList();
-                List<Type> expected = [.. PipelineOf(contract), handler];
+                List<string> expected = [.. PipelineOf(contract), handler.FullName!];
                 if (!chain.SequenceEqual(expected))
-                    failures.Add($"{Display(contract)} resolves as {string.Join(" > ", chain.Select(step => step.Name))}, "
-                        + $"not {string.Join(" > ", expected.Select(step => step.Name))}");
+                    failures.Add($"{Display(contract)} resolves as {string.Join(" > ", chain)}, "
+                        + $"not {string.Join(" > ", expected)}");
             }
         }
 
@@ -315,23 +315,23 @@ public sealed partial class ModuleHandlerRegistrationTests
     }
 
     /// <summary>
-    /// The steps the pipeline wraps a handler of <paramref name="contract"/>'s kind in, outer to inner.
+    /// The steps a handler of <paramref name="contract"/>'s kind is wrapped in, outer to inner, as the
+    /// decision lists them: written out, because <see cref="HandlerPipeline"/> is what is tested, and by
+    /// name, because the steps are internal to the kernel.
     /// </summary>
-    private static IReadOnlyList<Type> PipelineOf(Type contract) =>
-        contract.GetGenericTypeDefinition() switch
-        {
-            var kind when kind == typeof(ICommandHandler<,>) => HandlerPipeline.Commands,
-            var kind when kind == typeof(ICommandHandler<>) => HandlerPipeline.CommandsWithoutResult,
-            _ => HandlerPipeline.Queries,
-        };
+    /// <remarks>Decision: local ADR 0085 §12</remarks>
+    private static IReadOnlyList<string> PipelineOf(Type contract) =>
+        contract.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)
+            ? ["TracingDecorator", "ValidationDecorator", "ErrorsDecorator"]
+            : ["TracingDecorator", "ValidationDecorator", "ErrorsDecorator", "UnitOfWorkDecorator", "EventsDecorator"];
 
-    /// <summary>Each step from <paramref name="resolved"/> inward, as its open type, the handler last.</summary>
-    private static IEnumerable<Type> Chain(object? resolved)
+    /// <summary>Each step's name from <paramref name="resolved"/> inward, the handler's full name last.</summary>
+    private static IEnumerable<string> Chain(object? resolved)
     {
         for (var step = resolved; step is not null; step = (step as IHandlerDecorator)?.Inner)
         {
             var type = step.GetType();
-            yield return step is IHandlerDecorator && type.IsGenericType ? type.GetGenericTypeDefinition() : type;
+            yield return step is IHandlerDecorator ? type.Name.Split('`')[0] : type.FullName!;
         }
     }
 

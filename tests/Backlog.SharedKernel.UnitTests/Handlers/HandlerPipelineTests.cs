@@ -53,7 +53,9 @@ public sealed class HandlerPipelineTests
 
         var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<Ping, Result<string>>>();
 
-        Assert.Equal([.. HandlerPipeline.Commands, typeof(Answers)], Chain(handler));
+        Assert.Equal(
+            [typeof(TracingDecorator<,>), typeof(ValidationDecorator<,>), typeof(ErrorsDecorator<,>), typeof(UnitOfWorkDecorator<,>), typeof(EventsDecorator<,>), typeof(Answers)],
+            Chain(handler));
     }
 
     [Fact]
@@ -64,8 +66,12 @@ public sealed class HandlerPipelineTests
             .AddSingleton<IQueryHandler<Ping, int>>(thrower)
             .AddSingleton<ICommandHandler<Ping>>(thrower));
 
-        Assert.Equal([.. HandlerPipeline.Queries, typeof(Throws)], Chain(services.GetRequiredService<IQueryHandler<Ping, int>>()));
-        Assert.Equal([.. HandlerPipeline.CommandsWithoutResult, typeof(Throws)], Chain(services.GetRequiredService<ICommandHandler<Ping>>()));
+        Assert.Equal(
+            [typeof(TracingDecorator<,>), typeof(ValidationDecorator<,>), typeof(ErrorsDecorator<,>), typeof(Throws)],
+            Chain(services.GetRequiredService<IQueryHandler<Ping, int>>()));
+        Assert.Equal(
+            [typeof(TracingDecorator<>), typeof(ValidationDecorator<>), typeof(ErrorsDecorator<>), typeof(UnitOfWorkDecorator<>), typeof(EventsDecorator<>), typeof(Throws)],
+            Chain(services.GetRequiredService<ICommandHandler<Ping>>()));
     }
 
     [Fact]

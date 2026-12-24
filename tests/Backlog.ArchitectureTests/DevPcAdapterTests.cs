@@ -37,10 +37,10 @@ public class DevPcAdapterTests
     public void The_infrastructure_project_named_after_the_context_is_gone()
     {
         Assert.False(
-            Directory.Exists(PathOf("src", "Infrastructure", FormerAdapter)),
+            Repository.HoldsSource(PathOf("src", "Infrastructure", FormerAdapter)),
             $"src/Infrastructure/{FormerAdapter} is back; its rules belong in {Module} and its process calls in its {Cli}/ folder.");
         Assert.False(
-            Directory.Exists(PathOf("tests", FormerAdapter + ".UnitTests")),
+            Repository.HoldsSource(PathOf("tests", FormerAdapter + ".UnitTests")),
             $"tests/{FormerAdapter}.UnitTests is back; the adapter's tests are {AdapterTests}.");
     }
 
@@ -52,7 +52,7 @@ public class DevPcAdapterTests
             $"DevToolService.cs is not in src/Modules/DevPc/{Module}/{Cli}.");
 
         Assert.False(
-            Directory.Exists(PathOf("src", "Modules", "DevPc", FoldedAdapter)),
+            Repository.HoldsSource(PathOf("src", "Modules", "DevPc", FoldedAdapter)),
             $"src/Modules/DevPc/{FoldedAdapter} is back; its adapters folded into {Module} (local ADR 0085 §8).");
 
         Assert.False(

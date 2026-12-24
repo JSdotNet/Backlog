@@ -811,8 +811,11 @@ lookups:
   `-Endpoint <url>` in the `args` to skip that and make the check a single unauthenticated
   request.
 - **`-Side wanted`** asks the repository: the newest `origin/main` commit touching what
-  the image is built from (`src/App/Backlog.Sync.Api`, `src/Modules/Sync`, `infra/sync`, `azure.yaml`, the service
-  defaults, the props files). When that commit is already in the deployed build's
+  the image is built from. The projects are not listed by hand: `build/Get-ReleasePaths.ps1`
+  follows the project references from `src/App/Backlog.Sync.Api` in your checkout, as the
+  Release All gate does, so a project the service starts to reference counts from then on.
+  `infra/sync`, `azure.yaml`, `Directory.Build.props`, `Directory.Packages.props`,
+  `global.json` (the SDK that builds the image) and `nuget.config` are added to them. When that commit is already in the deployed build's
   history it prints the deployed sha back, so a merge that touched nothing the service
   ships does not read as an update due.
 

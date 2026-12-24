@@ -7,7 +7,8 @@ namespace Backlog.Modules.Inbox.Domain;
 /// One file an inbox item arrived with, and whether this machine has it
 /// (.devbook/domain/inbox/domain.md#attachment). The first five members are what the capture
 /// said and never change; the last three are this desktop's bookkeeping about the local copy.
-/// Only <see cref="InboxItem.MarkAttachmentDownloaded"/> and <see cref="InboxItem.MarkAttachmentFailed"/> swap one in.
+/// Only <see cref="InboxItem.MarkAttachmentDownloaded"/> and <see cref="InboxItem.MarkAttachmentFailed"/> swap one in;
+/// <see cref="InboxItem.TakeFetchedAttachments"/> carries what they marked over to another read of the item.
 /// </summary>
 public sealed record InboxAttachment
 {

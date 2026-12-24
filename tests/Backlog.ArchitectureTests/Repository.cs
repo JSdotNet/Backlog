@@ -286,9 +286,19 @@ internal static class Repository
     /// component makes, so reading them back would report each file twice.
     /// </summary>
     public static IEnumerable<FileInfo> SourceFilesUnder(DirectoryInfo folder, params string[] extensions) =>
+        WrittenFilesUnder(folder).Where(f => extensions.Contains(f.Extension, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Whether <paramref name="folder"/> holds a file somebody wrote. What a rule asks of a
+    /// folder that must be gone: git leaves the ignored <c>bin</c> and <c>obj</c> of a removed project
+    /// behind, so the folder itself may still be on disk. Any other ignored file, such as one in
+    /// <c>TestResults</c>, still counts.</summary>
+    public static bool HoldsSource(string folder) =>
+        WrittenFilesUnder(new DirectoryInfo(folder)).Any();
+
+    /// <summary>Every file under <paramref name="folder"/> outside build output, of any kind.</summary>
+    private static IEnumerable<FileInfo> WrittenFilesUnder(DirectoryInfo folder) =>
         folder.Exists
             ? folder.EnumerateFiles("*", SearchOption.AllDirectories)
-                .Where(f => extensions.Contains(f.Extension, StringComparer.OrdinalIgnoreCase))
                 .Where(f => !f.FullName.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                          && !f.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             : [];

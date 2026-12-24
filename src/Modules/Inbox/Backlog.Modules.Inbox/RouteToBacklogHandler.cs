@@ -8,8 +8,8 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Inbox;
 
 /// <summary>
-/// Makes the item's entries and then marks it routed. Tasks is asked first, so a failure there leaves the
-/// item unrouted and free to retry; a crash between the two writes leaves entries the item does not know of.
+/// Makes the item's entries and marks it routed, in one unit of work (local ADR 0086 §5): a failure at either
+/// leaves no entry and the item unrouted, free to retry.
 /// The item's attachment folder goes with it whether or not every file arrived: a Retry fills it in.
 /// </summary>
 /// <remarks>Duplicates carried along: .devbook/domain/inbox/requirements.md#requirement-archived-duplicates-go-with-the-item</remarks>
