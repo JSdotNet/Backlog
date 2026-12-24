@@ -160,7 +160,10 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   file per item id where the rules file it, else `_inbox/` — where the next tick files it as input —
   with the item's words verbatim, its source URL, tags and attachments by path, `source:
   backlog-inbox <id>` and any task id in `tasks:`. An unclear item, or one whose attachments are
-  not downloaded yet, stays in the app inbox, its reason reported. Only once its file exists is an
+  not downloaded yet, stays in the app inbox, its reason reported. A YouTube item's file also gets a short
+  timestamped summary, marked as Claude's, when the third-party `watch:watch` skill is installed: made on this
+  machine from the captions in the video's own language, never from its audio; without the skill the item is
+  filed as before and the report says so. Only once its file exists is an
   item archived with `archive_inbox_item` — never deleted — and the report says, per item, where
   its file went, the task id it created, and whether it was archived or left waiting.
   A remark the person routes to the rules' Backlog follow-up heading, with
