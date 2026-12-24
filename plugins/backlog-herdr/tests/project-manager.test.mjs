@@ -733,7 +733,7 @@ test("a gate is approved only when it was queued, every check passed and the jud
 
 // ── The proof (ADR 0080 §3) ─────────────────────────────────────────────────────────────────
 
-const traceOf = (rows, { branch = "b", removed = [] } = {}) => ({ branch, rows, removed });
+const traceOf = (rows, { branch = "b", removed = [] } = {}) => ({ branch, base: { ref: "origin/main", commit: "b0" }, rows, removed });
 const row = (chapter, over = {}) => ({ chapter, kind: "requirement", result: "passed", proof: "T", flags: [], change: "changed", ...over });
 const specCheck = (output, status = "done") => ({ name: "Spec Check", status, output });
 
@@ -778,6 +778,13 @@ test("a trace of another branch fails like a failed spec, and so does a branch n
   assert.deepEqual(logic.proofChecksOf({ trace: traceOf([row("a.md#x")], { branch: "main" }), branch: "b" }).marked, [], "another branch's rows prove nothing");
 });
 
+test("a trace never marked against the target fails: it cannot tell a touched spec from one left alone", () => {
+  const { base, ...unmarked } = traceOf([row("a.md#x", { change: null })]);
+  const c = logic.proofChecksOf({ trace: unmarked, branch: "b" });
+  assert.deepEqual(c.failures, ["its trace was not marked against the branch it targets, so the specs it touched cannot be read"]);
+  assert.deepEqual(c.notes, [], "never read as touching no spec");
+});
+
 test("a missing trace fails, unless Build & Test and Spec Check were both skipped for a recorded reason", () => {
   assert.match(logic.proofChecksOf({ trace: null, branch: "b", stages: doneStages }).failures[0], /no trace of its own/);
   const skipped = (name, output) => ({ name, status: "skipped", output });
@@ -802,7 +809,7 @@ test("an unchaptered criterion Scope recorded sends the gate to the person, the 
     ["Scope recorded an unchaptered criterion, which only the person may accept: Unchaptered: AC 3, the export runs nightly"]);
   assert.deepEqual(logic.proofChecksOf({ trace, branch: "b", unchaptered: ["AC 2: the badge is blue"] }).failures,
     ["Scope recorded an unchaptered criterion, which only the person may accept: AC 2: the badge is blue"]);
-  for (const none of ["Unchaptered: none", "Unchaptered criteria: none.", "No unchaptered criterion."]) {
+  for (const none of ["Unchaptered: none", "Unchaptered criteria: none.", "No unchaptered criterion.", "0 unchaptered criteria", "Unchaptered — none", "Unchaptered:"]) {
     assert.deepEqual(logic.proofChecksOf({ trace, branch: "b", stages: scope(none) }).failures, [], none);
   }
 });

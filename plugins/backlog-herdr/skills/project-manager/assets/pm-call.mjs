@@ -740,7 +740,8 @@ function readProof({ repository, worktree, branch, stages, trace: named = null, 
     if (worktree && reported) {
         const root = path.resolve(worktree);
         const file = path.resolve(root, reported);
-        if (file.startsWith(root + path.sep)) {
+        const inside = path.relative(root, file);
+        if (inside && !inside.startsWith("..") && !path.isAbsolute(inside)) {
             try {
                 trace = JSON.parse(fs.readFileSync(file, "utf8"));
             } catch {

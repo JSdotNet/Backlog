@@ -613,7 +613,7 @@ export function unchapteredOf({ stages = null, unchaptered = [] } = {}) {
   const named = (unchaptered ?? []).map((c) => String(c ?? "").trim()).filter(Boolean);
   for (const line of stageText(stageNamed(stages, "Scope")).split(/\r?\n/)) {
     const text = line.replace(/^[\s*#>-]+/, "").trim();
-    if (!/unchaptered/i.test(text) || /unchaptered[^:]*:\s*(none|no |nothing|0\b|—\s*$|-\s*$)/i.test(text) || /\bno unchaptered\b/i.test(text)) continue;
+    if (!/unchaptered/i.test(text) || /unchaptered[^:—-]*[:—-]\s*(none|no\b|nothing|0\b|$)/i.test(text) || /\b(no|0|zero) unchaptered\b/i.test(text)) continue;
     if (!named.includes(text)) named.push(text);
   }
   return named;
@@ -654,6 +654,9 @@ export function proofChecksOf({ trace = null, branch = null, stages = null, unch
     else failures.push("it has no trace of its own from Spec Check, so the proof of the specs it touched cannot be read");
   } else if (!branch || String(trace.branch ?? "") !== String(branch)) {
     failures.push(`its trace is of the branch ${trace.branch ?? "unnamed"}, not the run's branch ${branch ?? "(unread)"}`);
+  } else if (!trace.base) {
+    // Unmarked — the check ran without --base — it cannot tell a spec the change touched from one it left alone.
+    failures.push("its trace was not marked against the branch it targets, so the specs it touched cannot be read");
   } else {
     marked = markedRowsOf(trace);
     removed = (trace.removed ?? []).filter((r) => r?.chapter);
