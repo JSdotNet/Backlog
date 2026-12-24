@@ -695,8 +695,10 @@ html, body { background-color: var(--color-background); color: var(--color-text-
 .notifications-filters__filter .field__input { min-height: 44px; width: 100%; }
 .notifications-filters__clear { min-height: 44px; justify-self: start; }
 
+/* The column is the card's width, not its widest line's: the header's place is one unbroken line. */
 .phone-notification {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: .5rem;
     padding: .75rem .8125rem;
     border: var(--border-width) solid var(--color-border);
@@ -705,7 +707,7 @@ html, body { background-color: var(--color-background); color: var(--color-text-
     min-width: 0;
 }
 .phone-notification__meta { display: flex; justify-content: space-between; align-items: center; gap: .5rem; color: var(--color-text-secondary); font-size: var(--font-size-xs); }
-.phone-notification__tags { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+.phone-notification__tags { flex: none; display: inline-flex; flex-wrap: wrap; gap: .25rem; }
 .phone-notification__tag {
     display: inline-flex;
     align-items: center;
@@ -748,7 +750,7 @@ h1.phone-notification__title { font-family: var(--font-family-heading); font-siz
 .phone-notification__title a:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 .phone-notification__summary { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .phone-notification__body { min-width: 0; overflow-x: auto; }
-.phone-notification__answer { display: grid; gap: .5rem; }
+.phone-notification__answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .phone-notification__choices { display: flex; flex-wrap: wrap; gap: .375rem; }
 /* Answer choices stack one per row, so every button is the full width rather than its label's. */
 .phone-notification__choices--stack { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -764,9 +766,9 @@ h1.phone-notification__title { font-family: var(--font-family-heading); font-siz
 .phone-notification__note-toggle { justify-content: center; margin-inline-start: .5rem; }
 .phone-notification__note-toggle .fold__trigger { min-height: 44px; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .phone-notification__note:not([hidden]) { display: grid; gap: .375rem; }
-.phone-notification__checks { display: grid; gap: .25rem; margin: 0; padding: 0; border: 0; }
+.phone-notification__checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; min-width: 0; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
 .phone-notification__legend { padding: 0; margin-bottom: .25rem; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
-.phone-notification__open { display: grid; gap: .375rem; }
+.phone-notification__open { display: grid; grid-template-columns: minmax(0, 1fr); gap: .375rem; }
 /* The mic sits at the far end of its box's button row, the Send beside the box staying where the thumb expects it. */
 .phone-notification__mic { margin-inline-start: auto; }
 .phone-notification__answer .capture__status { margin: 0; }
