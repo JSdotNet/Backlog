@@ -3804,10 +3804,10 @@ The system SHALL show on a feature's detail and on each requirement the tasks wh
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Leaving_a_remark_on_a_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_in_as_written_on_the_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_on_a_paragraph_inside_the_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Replying_to_and_resolving_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Editing_and_deleting_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_on_a_named_branch, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.An_archived_repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Leaving_a_remark_on_a_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_in_as_written_on_the_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_on_a_paragraph_inside_the_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Replying_to_and_resolving_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Editing_and_deleting_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_on_a_named_branch, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.An_archived_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Starting_a_remark_on_the_words_selected_in_a_card, seam:dotnet:Backlog.UI.Components.UnitTests.DomainCardRemarksTests.The_icon_keeps_the_words_selected_in_its_card]
 ```
 
-The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing a new one on the chapter's heading.
+The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing new ones on its heading or the selected passage.
 
 #### Scenario: Leaving a remark on a card
 
@@ -3846,6 +3846,13 @@ Proved by: scenarios.md#resolving-it-from-the-card-leaves-the-resolved-ring
 - **When** the reader edits the first to "Right?" and deletes the second
 - **Then** As written shows "Right?" beside Capture's heading
 - **And** "Drop this" shows on neither
+
+#### Scenario: Starting a remark on the words selected in a card
+
+- **Given** the reader selected "then Enter" in the second paragraph Capture's card shows
+- **When** they press the comment button beside the selection and keep a remark
+- **Then** the card shows the remark with that quote
+- **And** As written shows it beside the second paragraph
 
 #### Scenario: A remark left on a named branch
 

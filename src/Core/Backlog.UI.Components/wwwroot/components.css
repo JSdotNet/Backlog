@@ -3306,6 +3306,48 @@ button.brain-note-chip__label:focus-visible {
     align-self: stretch;
 }
 
+/* The page's selection scope adds no box of its own. */
+.domain-remark-selection {
+    display: contents;
+}
+
+/* A heading with its remark mark and add icon beside it. */
+.domain-remark-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+    min-width: 0;
+}
+
+/* The read view's comment button beside a card's heading: always in the DOM, seen
+   once its own card is hovered. Each card sets the value its icon inherits, and one
+   whose nested card is the one under the pointer does not light its own. */
+[data-remark-chapter] {
+    --domain-remark-add-opacity: 0;
+}
+
+[data-remark-chapter]:hover:not(:has([data-remark-chapter]:hover)) {
+    --domain-remark-add-opacity: 1;
+}
+
+.md-block__comment.domain-card-remark-add {
+    flex: none;
+    margin-block: calc(-1 * var(--spacing-2xs));
+    vertical-align: middle;
+    opacity: var(--domain-remark-add-opacity, 0);
+}
+
+.md-block__comment.domain-card-remark-add:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .md-block__comment.domain-card-remark-add {
+        opacity: 1;
+    }
+}
+
 .domain-chapter-tasks {
     display: flex;
     flex-wrap: wrap;
@@ -24972,11 +25014,6 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
-/* A group's mark stays beside its heading; the about links keep the far edge. */
-.domain-rules__heading + .devbook-remark-mark {
-    margin-right: auto;
-}
-
 /* The group's thread lines up with the header and rows above it. */
 .domain-rules__group > .domain-card-remarks {
     padding: 0 var(--spacing-lg) var(--spacing-sm);
@@ -25191,14 +25228,14 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 /* The unit's title on this page reads as the page's heading, and the Glossary
    says what it is in words, so its type marker is not drawn here. */
-.domain-unit--ubiquitous-language > .domain-unit__title {
+.domain-unit--ubiquitous-language .domain-unit__title {
     font-family: var(--font-family-heading);
     font-size: var(--font-size-3xl);
     line-height: var(--line-height-tight);
     font-weight: var(--font-weight-semibold);
 }
 
-.domain-unit--ubiquitous-language > .domain-unit__title .devbook-type-marker {
+.domain-unit--ubiquitous-language .domain-unit__title .devbook-type-marker {
     display: none;
 }
 

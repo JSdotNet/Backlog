@@ -61,6 +61,11 @@
 </article>
 
 @code {
+    /// <summary>The remarks on the chapters the page draws, which say where one can be
+    /// started; unset, nowhere.</summary>
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
+
     /// <summary>The file the menu row opened.</summary>
     [Parameter, EditorRequired]
     public DomainChapterFile File { get; set; } = default!;
@@ -533,7 +538,7 @@
             }@unit.Label</span>;
 
     private RenderFragment Unit(DomainUnit unit) =>
-        @<section @key="@($"{File.Path}#{unit.Key}")" class="domain-unit domain-unit--@unit.Type" data-testid="domain-unit" data-unit="@unit.Key" aria-label="@unit.Label">
+        @<section @key="@($"{File.Path}#{unit.Key}")" class="domain-unit domain-unit--@unit.Type" data-testid="domain-unit" data-unit="@unit.Key" data-remark-chapter="@Region(unit)" aria-label="@unit.Label">
             @switch (unit.Kind)
             {
                 case DomainUnitKind.Aggregate:
@@ -553,6 +558,7 @@
                                                   MovesOf="@(item => EnumMoves(unit, item))"
                                                   DomainName="@DomainName"
                                                   OnOpenRule="OpenRuleAsync"
+                                                  TitleEnd="@AddRemark(unit)"
                                                   HeroFooter="@Notes(unit)" />
                             <DomainChapterFlows Unit="@unit.Chapter"
                                                 DocumentPath="@File.Path"
@@ -568,7 +574,10 @@
                     </Tabs>
                     break;
                 case DomainUnitKind.Shared:
-                    <h2 class="domain-unit__title"><DevbookTypeMarker Value="@unit.Type" CssClass="devbook-type-marker--leads" Labelled="true" ShowTooltip="false" />@unit.Label</h2>
+                    <div class="domain-remark-heading">
+                        <h2 class="domain-unit__title"><DevbookTypeMarker Value="@unit.Type" CssClass="devbook-type-marker--leads" Labelled="true" ShowTooltip="false" />@unit.Label</h2>
+                        @AddRemark(unit)
+                    </div>
                     <DomainAlwaysTrue Groups="@RulesOf(unit)" UnitTitle="@unit.Label" Shared="true" FocusRule="@_focusOf.GetValueOrDefault(unit.Key)" OnNavigate="NavigateAsync" />
                     @Notes(unit)
                     break;
@@ -581,6 +590,7 @@
                                         OnOpenRule="OpenRuleAsync"
                                         Model="@ModelLink("Contracts on Model", "domain-unit-link-model-events", DomainModelTabs.Events)"
                                         DomainName="@DomainName"
+                                        TitleEnd="@AddRemark(unit)"
                                         HeroFooter="@Notes(unit)"
                                         OnNavigate="NavigateAsync" />
                     <DomainChapterFlows Unit="@unit.Chapter"
@@ -591,12 +601,25 @@
                                         FocusFlowChanged="@(asked => _flowFocusOf[unit.Key] = asked)" />
                     break;
                 default:
-                    <h2 class="domain-unit__title"><DevbookTypeMarker Value="@unit.Type" CssClass="devbook-type-marker--leads" Labelled="true" ShowTooltip="false" />@unit.Label</h2>
+                    <div class="domain-remark-heading">
+                        <h2 class="domain-unit__title"><DevbookTypeMarker Value="@unit.Type" CssClass="devbook-type-marker--leads" Labelled="true" ShowTooltip="false" />@unit.Label</h2>
+                        @AddRemark(unit)
+                    </div>
                     <DomainGlossary Chapter="@unit.Chapter" Files="@EventFiles" DocumentPath="@File.Path" ModelPaths="@GlossaryModels" OnNavigate="NavigateAsync" RulesAbout="@Catalog.About" OnOpenRule="OpenRuleAsync" />
                     @Notes(unit)
                     break;
             }
         </section>;
+
+    /// <summary>The unit's chapter where the page shows its thread: an aggregate's is on
+    /// About, so a remark started on its Always true would open where nobody sees it.</summary>
+    private string? Region(DomainUnit unit) =>
+        unit.Kind != DomainUnitKind.Aggregate || (_pageOf.GetValueOrDefault(unit.Key) ?? AboutId(unit)) == AboutId(unit)
+            ? Remarks?.RegionOf(unit.Reference)
+            : null;
+
+    private static RenderFragment AddRemark(DomainUnit unit) =>
+        @<DomainCardRemarks Reference="@unit.Reference" Shape="DomainCardRemarksShape.Add" />;
 
     // The notes linking to the unit or to a chapter inside it, then the remarks on
     // its chapter. The Glossary's own terms each carry theirs, so its notes and its

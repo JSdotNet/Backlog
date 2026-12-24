@@ -407,7 +407,7 @@
     /// (<see cref="TaskCanceledException"/>, the Blazor Server harness's interop
     /// timeout). Each leaves the rows stretching; none may escape the render and
     /// take the focus step queued behind it with it.</summary>
-    private static bool IsInteropFailure(Exception ex) =>
+    internal static bool IsInteropFailure(Exception ex) =>
         ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
 
     /// <summary>The view's id for <c>backlogSelectionComment</c>, worn as

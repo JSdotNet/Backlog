@@ -76,7 +76,7 @@ public sealed partial class LeaveAndResolveARemarkOnAFeatureCardJourney
                 {
                     var card = item.GetByTestId("domain-feature-card");
                     await Interactive.ClickAsync(card, desktop.DevbookPane.Locator($"[data-testid='domain-feature-detail'][data-key='{CardKey}']"));
-                    var add = thread.GetByTestId("domain-card-remark-add");
+                    var add = desktop.DevbookPane.GetByTestId("domain-feature-detail").GetByTestId("domain-card-remark-add");
                     var draft = thread.Locator("[data-testid^='markdown-comment-body-']");
                     await Interactive.ClickAsync(add, draft);
                     id = (await draft.First.GetAttributeAsync("data-testid"))!["markdown-comment-body-".Length..];
