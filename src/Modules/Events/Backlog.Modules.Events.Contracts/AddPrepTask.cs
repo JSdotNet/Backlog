@@ -1,5 +1,3 @@
-using Backlog.SharedKernel.Handlers;
-
 namespace Backlog.Modules.Events.Contracts;
 
 /// <summary>The <c>AddPrepTask</c> use case's request, published so the Events pane's state sends it to
@@ -8,7 +6,6 @@ public static class AddPrepTask
 {
     /// <summary>Files a task with <paramref name="Title"/> alone, under the Brain scope, and links
     /// it as a prep task. A blank title is refused before anything is filed; a refused filing
-    /// links nothing.</summary>
-    [OutsideUnitOfWork("Files the task through the Tasks port, in a store of its own, before the link is saved.")]
+    /// links nothing, and a link that cannot be saved files nothing (local ADR 0086 §5).</summary>
     public sealed record Command(Guid Id, string Title);
 }

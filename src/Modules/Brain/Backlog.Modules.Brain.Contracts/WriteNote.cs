@@ -8,6 +8,9 @@ namespace Backlog.Modules.Brain.Contracts;
 public static class WriteNote
 {
     /// <summary>Writes a new note into the Brain — the inbox area, or the folder the draft names — as the pane's Capture, triage's To Brain and a harvested Talk note do; never overwrites.</summary>
+    /// <param name="Draft">The note.</param>
+    /// <param name="Retried">Sent alone, a write the folder refuses is tried again as one after a commit is, and the
+    /// last try's exception reaches the sender; false answers the first failure in words.</param>
     [OutsideUnitOfWork(BrainUseCases.AFileNoTransactionHolds)]
-    public sealed record Command(BrainNoteDraft Draft);
+    public sealed record Command(BrainNoteDraft Draft, bool Retried = false);
 }

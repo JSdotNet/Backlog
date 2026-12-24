@@ -196,20 +196,25 @@ public sealed class UseCaseFileTests
 
     public static TheoryData<string> AreaNames => [.. Areas.Keys];
 
-    /// <summary>The use-case classes: the public static classes directly in the area's namespace.</summary>
-    private static List<Type> UseCases(Area area) => StaticClassesIn(area.Module, area.Namespace);
+    /// <summary>The use-case classes: the static classes directly in the area's namespace, public or not,
+    /// that hold a request, a handler or a tool.</summary>
+    private static List<Type> UseCases(Area area) =>
+    [
+        .. StaticClassesIn(area.Module, area.Namespace)
+            .Where(type => RequestOf(type) is not null || ToolOf(type) is not null || HandlersNestedIn(type).Count > 0)
+    ];
 
     /// <summary>The published use-case classes: the public static classes directly in Work.Contracts' namespace for the area.</summary>
     private static List<Type> PublishedUseCases(Area area) =>
     [
         .. StaticClassesIn(area.Contracts, area.ContractsNamespace)
-            .Where(type => type.GetNestedType("Command") is not null || type.GetNestedType("Query") is not null)
+            .Where(type => type.IsPublic && RequestOf(type) is not null)
     ];
 
     private static List<Type> StaticClassesIn(Assembly assembly, string @namespace) =>
     [
         .. assembly.GetTypes().Where(type =>
-            type is { IsClass: true, IsAbstract: true, IsSealed: true, IsNested: false, IsPublic: true }
+            type is { IsClass: true, IsAbstract: true, IsSealed: true, IsNested: false }
             && type.Namespace == @namespace)
     ];
 
@@ -225,6 +230,45 @@ public sealed class UseCaseFileTests
 
     private static IEnumerable<Type> HandlerInterfaces(Type type) =>
         type.GetInterfaces().Where(contract => contract.IsGenericType && HandlerKinds.Contains(contract.GetGenericTypeDefinition()));
+
+    /// <summary>Public or not: a part a rule cannot see passes it.</summary>
+    private const BindingFlags AnyAccess = BindingFlags.Public | BindingFlags.NonPublic;
+
+    private static List<Type> HandlersNestedIn(Type useCase) =>
+        [.. useCase.GetNestedTypes(AnyAccess).Where(nested => HandlerInterfaces(nested).Any())];
+
+    private static Type? RequestOf(Type useCase) =>
+        useCase.GetNestedType("Command", AnyAccess) ?? useCase.GetNestedType("Query", AnyAccess);
+
+    private static Type? ToolOf(Type useCase) => useCase.GetNestedType("Tool", AnyAccess);
+
+    private static ConstructorInfo[] ConstructorsOf(Type type) => type.GetConstructors(AnyAccess | BindingFlags.Instance);
+
+    private static List<MethodInfo> ToolMethodsOf(Type tool) =>
+        [.. tool.GetMethods(AnyAccess | BindingFlags.Instance | BindingFlags.Static).Where(method => method.IsDefined(typeof(McpServerToolAttribute), inherit: false))];
+
+    [Fact]
+    public void The_scan_sees_a_non_public_use_case()
+    {
+        var sample = typeof(HiddenUseCase);
+
+        Assert.Contains(sample, UseCases(new Area("Sample", sample.Assembly, sample.Assembly, sample.Namespace!, sample.Namespace!, 0, 0, 0)));
+    }
+
+    [Fact]
+    public void The_scan_sees_the_non_public_types_of_a_use_case()
+    {
+        Assert.Equal(["Handler", "SecondHandler"], HandlersNestedIn(typeof(HiddenUseCase)).Select(handler => handler.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(typeof(HiddenUseCase.Command), RequestOf(typeof(HiddenUseCase)));
+        Assert.Equal(typeof(HiddenUseCase.Tool), ToolOf(typeof(HiddenUseCase)));
+    }
+
+    [Fact]
+    public void The_scan_sees_the_non_public_members_of_a_tool()
+    {
+        Assert.Equal(typeof(ICommandHandler<HiddenUseCase.Command>), Assert.Single(Assert.Single(ConstructorsOf(typeof(HiddenUseCase.Tool))).GetParameters()).ParameterType);
+        Assert.Equal(["First", "Second"], ToolMethodsOf(typeof(HiddenUseCase.Tool)).Select(method => method.Name).Order(StringComparer.Ordinal));
+    }
 
     /// <summary>
     /// No handler of the area sits anywhere but directly in its namespace: a <c>Features/</c> slice
@@ -261,7 +305,7 @@ public sealed class UseCaseFileTests
         }
 
         var offenders = useCases
-            .Select(useCase => (useCase, Handlers: useCase.GetNestedTypes().Where(nested => HandlerInterfaces(nested).Any()).ToList()))
+            .Select(useCase => (useCase, Handlers: HandlersNestedIn(useCase)))
             .Where(row => row.Handlers.Count > 1)
             .Select(row => $"{row.useCase.Name}: {string.Join(", ", row.Handlers.Select(handler => handler.Name))}")
             .ToList();
@@ -317,7 +361,7 @@ public sealed class UseCaseFileTests
     public void A_tool_calls_exactly_one_handler_its_own_use_cases(string name)
     {
         var tools = UseCases(Areas[name])
-            .Select(useCase => useCase.GetNestedType("Tool"))
+            .Select(ToolOf)
             .OfType<Type>()
             .ToList();
 
@@ -332,7 +376,7 @@ public sealed class UseCaseFileTests
         var offenders = new List<string>();
         foreach (var tool in tools)
         {
-            var constructors = tool.GetConstructors();
+            var constructors = ConstructorsOf(tool);
             var parameters = constructors is [var constructor] ? constructor.GetParameters() : [];
             var handler = parameters is [var only] ? only.ParameterType : null;
 
@@ -341,7 +385,7 @@ public sealed class UseCaseFileTests
             else if (handler.GenericTypeArguments[0].DeclaringType != tool.DeclaringType)
                 offenders.Add($"{tool.DeclaringType!.Name}.Tool calls the handler of {handler.GenericTypeArguments[0].FullName}, not its own use case's");
 
-            var methods = tool.GetMethods().Where(method => method.IsDefined(typeof(McpServerToolAttribute), inherit: false)).ToList();
+            var methods = ToolMethodsOf(tool);
             if (methods.Count != 1)
                 offenders.Add($"{tool.DeclaringType!.Name}.Tool publishes {methods.Count} tools, not one");
             else if (methods[0].GetCustomAttribute<McpServerToolAttribute>()!.Name != (string?)tool.GetField("Name")?.GetRawConstantValue())
@@ -379,7 +423,7 @@ public sealed class UseCaseFileTests
         var offenders = new List<string>();
         foreach (var useCase in published)
         {
-            var request = useCase.GetNestedType("Command") ?? useCase.GetNestedType("Query")!;
+            var request = RequestOf(useCase)!;
             var handlers = Handlers(area)
                 .Where(handler => HandlerInterfaces(handler).Any(contract => contract.GenericTypeArguments[0] == request))
                 .ToList();
@@ -861,7 +905,7 @@ public sealed class UseCaseFileTests
         var offenders = new List<string>();
         foreach (var handler in queryHandlers.Where(handler => !QueriesOverTheAggregate.ContainsKey(handler)))
         {
-            var parameters = handler.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType).ToList();
+            var parameters = ConstructorsOf(handler).SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType).ToList();
 
             foreach (var parameter in parameters.Where(IsWriteRepository))
                 offenders.Add($"{handler.FullName} takes the write repository {parameter.Name}");
@@ -1052,5 +1096,33 @@ public sealed class UseCaseFileTests
             .Select(method => method.GetParameters().Count(IsData));
 
         Assert.Equal(most, counts.Max());
+    }
+}
+
+/// <summary>A use case that is non-public, as is its every part, and which breaks the one-handler and the
+/// one-tool rule.</summary>
+internal static class HiddenUseCase
+{
+    internal sealed record Command;
+
+    internal sealed class Handler : ICommandHandler<Command>
+    {
+        public Task Handle(Command command, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class SecondHandler : ICommandHandler<Command>
+    {
+        public Task Handle(Command command, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    internal sealed class Tool
+    {
+        internal Tool(ICommandHandler<Command> handler) => _ = handler;
+
+        [McpServerTool(Name = "first")]
+        internal static void First() { }
+
+        [McpServerTool(Name = "second")]
+        private static void Second() { }
     }
 }

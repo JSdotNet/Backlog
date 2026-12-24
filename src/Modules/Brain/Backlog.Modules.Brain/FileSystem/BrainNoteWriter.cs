@@ -27,11 +27,20 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly BrainFolderSource _brain;
+    private readonly Func<string, FileStream> _create;
 
     public BrainNoteWriter(BrainFolderSource brain)
+        : this(brain, static path => new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true))
+    {
+    }
+
+    /// <summary>A writer that makes each note's file through <paramref name="create"/>, so a test can break a write half way.</summary>
+    internal BrainNoteWriter(BrainFolderSource brain, Func<string, FileStream> create)
     {
         ArgumentNullException.ThrowIfNull(brain);
+        ArgumentNullException.ThrowIfNull(create);
         _brain = brain;
+        _create = create;
     }
 
     public async Task<BrainNoteWrite> WriteAsync(BrainNoteDraft draft, CancellationToken cancellationToken = default)
@@ -74,7 +83,7 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
                 FileStream stream;
                 try
                 {
-                    stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true);
+                    stream = _create(path);
                 }
                 catch (IOException) when (File.Exists(path) || Directory.Exists(path))
                 {
@@ -95,7 +104,7 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
                 }
                 catch
                 {
-                    TryDelete(path);
+                    TryDelete(path, text);
                     throw;
                 }
 
@@ -148,7 +157,7 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return BrainNotePlan.Refused($"Could not write the note into {target}: {exception.Message}");
+            return BrainNotePlan.Refused($"Could not write the note into {target}: {exception.Message}") with { Unwritable = true };
         }
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
@@ -168,7 +177,9 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
 
     /// <summary>
     /// Writes the note <paramref name="plan"/> names, at the name it chose. Idempotent, as a write tried
-    /// again must be: a note already there with exactly the planned text is the one an earlier try wrote.
+    /// again must be: a note already there with exactly the planned text is the one an earlier try wrote, and
+    /// a file an earlier try left half written is finished, never joined by a second one; one that cannot be
+    /// opened yet throws.
     /// A name taken since by another note — a second route, a capture, the folder's sync — moves the
     /// note to the next free name, as the write at once does, so neither note is lost. A folder that
     /// cannot be written throws, so the try is made again and, failing every time, reported.
@@ -182,9 +193,10 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
         var folder = Path.GetDirectoryName(plan.FullPath!)!;
         Directory.CreateDirectory(folder);
 
-        // The planned name first, then the stem's names in order, as WriteAsync looks.
+        // What an earlier try left, then the planned name, then the stem's names in order, as WriteAsync looks.
         IEnumerable<(string Path, string Relative)> Candidates()
         {
+            if (plan.Left is { } left) yield return left;
             yield return (plan.FullPath!, plan.RelativePath!);
             for (var attempt = 1; attempt <= MaxAttempts; attempt++)
             {
@@ -196,18 +208,25 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
         foreach (var (path, relative) in Candidates())
         {
             if (IsUnchanged(path, text)) return BrainNoteWrite.To(relative, plan.Area);
+            if (plan.Left?.Path == path && await FinishAsync(path, text, cancellationToken).ConfigureAwait(false))
+            {
+                _brain.NotifyContentChanged();
+                return BrainNoteWrite.To(relative, plan.Area);
+            }
+
             if (File.Exists(path) || Directory.Exists(path)) continue;
 
             FileStream stream;
             try
             {
-                stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true);
+                stream = _create(path);
             }
             catch (IOException) when (File.Exists(path) || Directory.Exists(path))
             {
                 continue;
             }
 
+            plan.Left = (path, relative);
             try
             {
                 await using (stream.ConfigureAwait(false))
@@ -217,7 +236,7 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
             }
             catch
             {
-                TryDelete(path);
+                if (TryDelete(path, text)) plan.Left = null;
                 throw;
             }
 
@@ -295,15 +314,54 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
         }
     }
 
-    private static void TryDelete(string path)
+    /// <summary>Adds the rest of <paramref name="text"/> to the file an earlier try left at <paramref name="path"/>
+    /// when it holds only the start of it, and answers whether it did. A file that holds anything else is
+    /// somebody's note and stays as it is; an empty one, or one with just that start, counts as the try's own
+    /// whoever made it, and loses no words. Throws when the file cannot be opened.</summary>
+    /// <remarks>Never deletes and makes again: nobody else can write from the check to the last byte, so
+    /// nothing saved in between is lost.</remarks>
+    private static async Task<bool> FinishAsync(string path, string text, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(path)) return false;
+
+        var note = Utf8NoBom.GetBytes(text);
+        var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read, bufferSize: 4096, useAsync: true);
+        await using (file.ConfigureAwait(false))
+        {
+            if (!HoldsOnlyTheStartOf(note, file)) return false;
+
+            await file.WriteAsync(note.AsMemory((int)file.Position), cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+    }
+
+    /// <summary>Reads <paramref name="file"/> to its end; false, having read nothing, when it is longer than <paramref name="note"/>.</summary>
+    private static bool HoldsOnlyTheStartOf(byte[] note, FileStream file)
+    {
+        if (file.Length > note.Length) return false;
+
+        var held = new byte[(int)file.Length];
+        file.ReadExactly(held);
+        return note.AsSpan().StartsWith(held);
+    }
+
+    /// <summary>Deletes the file a failed write of <paramref name="text"/> made, and answers whether it is gone.
+    /// Nobody can write to it from the check to the delete; one that somebody has open for writing, or that
+    /// holds other text by now, stays.</summary>
+    private static bool TryDelete(string path, string text)
     {
         try
         {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            if (!HoldsOnlyTheStartOf(Utf8NoBom.GetBytes(text), file)) return false;
+
             File.Delete(path);
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // Left for the person to see: the refusal says the write failed.
+            return false;
         }
     }
 }

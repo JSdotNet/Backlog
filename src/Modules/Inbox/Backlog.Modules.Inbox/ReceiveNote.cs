@@ -233,7 +233,7 @@ public static class ReceiveNote
             var current = await items.GetAsync(item.Id, cancellationToken).ConfigureAwait(false);
             if (current is null) return;
 
-            if (!ReferenceEquals(current, item)) current.LoadAttachments(item.Attachments);
+            if (!ReferenceEquals(current, item)) current.TakeFetchedAttachments(item.Attachments, clock.GetUtcNow());
 
             await items.SaveAsync(current, cancellationToken).ConfigureAwait(false);
         }

@@ -248,7 +248,7 @@ public class DesktopDomainBoundaryTests
             $"The Shell composes the contexts and lives in {ShellFolder}.");
 
         Assert.False(
-            Directory.Exists(Folder(RemovedWorkspaceProject)),
+            Repository.HoldsSource(Folder(RemovedWorkspaceProject)),
             $"{RemovedWorkspaceProject} is back. A layer every context may read is a layer every context "
             + "shares; what lived there is now a module port each context asks on its own, with an "
             + "adapter behind it holding the join.");
@@ -256,7 +256,7 @@ public class DesktopDomainBoundaryTests
         foreach (var context in ContextProjects.Keys)
         {
             Assert.False(
-                Directory.Exists(Path.Combine(Folder(ShellProject), context)),
+                Repository.HoldsSource(Path.Combine(Folder(ShellProject), context)),
                 $"{context} is back inside the shell project. The Shell may compose a context; holding "
                 + "one puts it in the same compilation unit as the panes it wires together.");
         }
@@ -264,7 +264,7 @@ public class DesktopDomainBoundaryTests
         foreach (var (context, path) in ContextFolders.SelectMany(entry => entry.Value.Select(folder => (entry.Key, folder))))
         {
             Assert.False(
-                Directory.Exists(Path.Combine(Folder(path), "Shell")),
+                Repository.HoldsSource(Path.Combine(Folder(path), "Shell")),
                 $"{context} has grown its own Shell. There is one, above every context; a second "
                 + "copy is a context deciding for everybody.");
         }

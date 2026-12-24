@@ -149,7 +149,8 @@ public sealed partial class HarvestTaskPolicy(
     /// Writes each Talk note <paramref name="harvested"/> links as a new note in the Brain's
     /// inbox, words unchanged, replaces its link in place with a Brain link to that path, saves
     /// the event once, and then archives each Inbox note that moved (local ADR 0085 §3). A note
-    /// the Brain does not take — no Brain set, a refusal, a note gone from the Inbox —
+    /// the Brain does not take — no Brain set, a refusal, a note gone from the Inbox, a write that
+    /// still failed after <see cref="IEventTalkNotes.FileIntoBrainAsync"/> tried it again —
     /// keeps its Talk link and stays in the Inbox. Every fault is logged and none is the
     /// move's: the event is already Harvested.
     /// </summary>

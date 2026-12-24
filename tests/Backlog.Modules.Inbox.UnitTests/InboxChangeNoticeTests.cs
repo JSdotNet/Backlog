@@ -1,10 +1,13 @@
 using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Extensions;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 
@@ -99,7 +102,67 @@ public class InboxChangeNoticeTests
         Assert.Equal(1, announced);
     }
 
-    /// <summary>The module as a host composes it, over an Inbox kept in memory, counting what an open
+    /// <summary>Over the SQLite store, which reads a fresh instance each time: the in-memory one answers
+    /// the instance the files were marked on.</summary>
+    [Fact]
+    public async Task A_replayed_note_whose_waiting_file_now_arrives_is_announced()
+    {
+        using var temp = new TemporaryDirectory("backlog-inbox-late-file");
+        var store = new SqliteInboxRepository(temp.Path);
+        var photo = TestFile.Jpeg();
+        var note = await NoteWaitingForAsync(photo, store);
+        using var host = new Host(store, new FakeAttachmentSource().Holding(photo));
+
+        await host.Send<ReceiveNote.Command, Result<InboxIntakeOutcome>>(new ReceiveNote.Command(note));
+
+        Assert.True((await StoredAttachmentAsync(store, note.Id)).IsDownloaded);
+        Assert.Equal(1, host.Announced);
+    }
+
+    [Fact]
+    public async Task A_file_that_arrives_late_leaves_the_notes_edit_stamp()
+    {
+        using var temp = new TemporaryDirectory("backlog-inbox-late-file");
+        var store = new SqliteInboxRepository(temp.Path);
+        var photo = TestFile.Jpeg();
+        var note = await NoteWaitingForAsync(photo, store);
+        using var host = new Host(store, new FakeAttachmentSource().Holding(photo));
+
+        await host.Send<ReceiveNote.Command, Result<InboxIntakeOutcome>>(new ReceiveNote.Command(note));
+
+        Assert.Equal(note.UpdatedAt, (await store.GetAsync(note.Id, Cancellation))!.EditedAt);
+    }
+
+    [Fact]
+    public async Task A_replayed_note_that_changes_nothing_is_not_announced()
+    {
+        using var temp = new TemporaryDirectory("backlog-inbox-late-file");
+        var store = new SqliteInboxRepository(temp.Path);
+        var photo = TestFile.Jpeg();
+        var note = await NoteWaitingForAsync(photo, store);
+        using var host = new Host(store, new FakeAttachmentSource().Holding(photo));
+        await host.Send<ReceiveNote.Command, Result<InboxIntakeOutcome>>(new ReceiveNote.Command(note));
+        var announced = host.Announced;
+
+        await host.Send<ReceiveNote.Command, Result<InboxIntakeOutcome>>(new ReceiveNote.Command(note));
+
+        Assert.Equal(announced, host.Announced);
+    }
+
+    /// <summary>A note received where no file can be fetched, so <paramref name="file"/> is recorded and
+    /// waits; the document, to replay.</summary>
+    private static async Task<InboxNoteDto> NoteWaitingForAsync(TestFile file, SqliteInboxRepository store)
+    {
+        var note = new InboxNoteDto(Guid.CreateVersion7(), "Keynote", "- slides", "mobile", Items.Noon, Items.Noon, Attachments: [file.Named]);
+        await new ReceiveNote.Handler(store, new FakeTimeProvider(Items.Noon)).Handle(new ReceiveNote.Command(note), Cancellation);
+        Assert.True((await StoredAttachmentAsync(store, note.Id)).IsWaiting);
+        return note;
+    }
+
+    private static async Task<InboxAttachment> StoredAttachmentAsync(SqliteInboxRepository store, Guid id) =>
+        Assert.Single((await store.GetAsync(id, Cancellation))!.Attachments);
+
+    /// <summary>The module as a host composes it, over an Inbox kept in memory unless a store is given, counting what an open
     /// Inbox hears.</summary>
     private sealed class Host : IDisposable
     {
@@ -107,12 +170,18 @@ public class InboxChangeNoticeTests
 
         public Host()
         {
-            _provider = new ServiceCollection()
+            _provider = Compose(new ServiceCollection()
                 .AddSingleton<IInboxItemRepository>(Store)
-                .AddSingleton<IInboxOrganizerRepository>(Store)
-                .AddInboxModule()
-                .BuildServiceProvider();
-            _provider.GetRequiredService<IInboxChangeNotice>().Changed += () => Announced++;
+                .AddSingleton<IInboxOrganizerRepository>(Store));
+        }
+
+        public Host(SqliteInboxRepository store, IInboxAttachmentSource source)
+        {
+            _provider = Compose(new ServiceCollection()
+                .AddSingleton<IInboxItemRepository>(store)
+                .AddSingleton<IInboxOrganizerRepository>(store)
+                .AddSingleton(source)
+                .AddSingleton<IInboxAttachmentFiles>(new FakeAttachmentFiles()));
         }
 
         public InMemoryInboxStore Store { get; } = new();
@@ -126,5 +195,12 @@ public class InboxChangeNoticeTests
         }
 
         public void Dispose() => _provider.Dispose();
+
+        private ServiceProvider Compose(IServiceCollection services)
+        {
+            var provider = services.AddInboxModule().BuildServiceProvider();
+            provider.GetRequiredService<IInboxChangeNotice>().Changed += () => Announced++;
+            return provider;
+        }
     }
 }

@@ -199,7 +199,7 @@ public class UiLibraryBoundaryTests
         var library = new DirectoryInfo(Path.Combine(Repository.Root.FullName, "src", "Core", "Backlog.UI.Components"));
         Assert.True(library.Exists);
         Assert.False(
-            Directory.Exists(Path.Combine(library.FullName, "Calendar")),
+            Repository.HoldsSource(Path.Combine(library.FullName, "Calendar")),
             "Backlog.UI.Components/Calendar/ held the retired Tasks part contract (local ADR 0099 §2).");
 
         var declaration = new Regex(
