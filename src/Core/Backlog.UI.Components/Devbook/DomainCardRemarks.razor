@@ -49,7 +49,7 @@
     public DomainChapterRemarks? Cascaded { get; set; }
 
     /// <summary>The card's chapter, as <c>path#anchor</c> in either spelling of the
-    /// domain folder.</summary>
+    /// domain folder, or the path alone for a card drawn from the whole file.</summary>
     [Parameter, EditorRequired]
     public string Reference { get; set; } = "";
 

@@ -51,7 +51,8 @@
             @if (Overview.Chapters.Count > 0)
             {
                 <DomainChapterNotes References="@Overview.Chapters" />
-                @foreach (var chapter in Overview.Chapters.Where(reference => reference.Contains('#')))
+                @* context.md itself comes first: its thread holds the remarks no chapter below it does. *@
+                @foreach (var chapter in Overview.Chapters)
                 {
                     <DomainCardRemarks @key="chapter" Reference="@chapter" Shape="DomainCardRemarksShape.Thread" Excluding="@Overview.Chapters" />
                 }

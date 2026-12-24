@@ -56,6 +56,33 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         Break a task into steps.
         """;
 
+    private const string ContextPath = ".domain/tasks/context.md";
+
+    /// <summary>One chapter with a <c>meta</c> block, which draws a thread of its own,
+    /// and one without, which does not.</summary>
+    private const string Context = """
+        # Tasks
+
+        ```meta
+        type: context
+        status: draft
+        ```
+
+        The tasks context.
+
+        ## Owner
+
+        ```meta
+        type: user
+        ```
+
+        Asks what comes first.
+
+        ## Dependencies
+
+        Who the owner answers to.
+        """;
+
     private const string InvariantsPath = ".domain/tasks/domain.invariants.md";
 
     private const string Domain = """
@@ -105,6 +132,8 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         """;
 
     private static readonly IReadOnlyList<MdBlock> Blocks = MarkdownPreview.ParseDocument(Features);
+
+    private static readonly IReadOnlyList<MdBlock> ContextBlocks = MarkdownPreview.ParseDocument(Context);
 
     private static readonly IReadOnlyList<MdBlock> InvariantBlocks = MarkdownPreview.ParseDocument(Invariants);
 
@@ -291,10 +320,36 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         Assert.Equal(MdBlockDigest.Of(InvariantBlocks, group), added.BlockHash);
     }
 
+    [Fact]
+    public async Task Every_remark_on_a_context_file_shows_once_on_its_page()
+    {
+        using var harness = CreateHarness();
+        string[] passages = ["The tasks context.", "Asks what comes first.", "Who the owner answers to."];
+        foreach (var passage in passages)
+        {
+            var index = IndexOf(ContextBlocks, block => block is MdParagraph paragraph && MarkdownRender.PlainText(paragraph.Content) == passage);
+            var remark = harness.Store.Add(Alias, ContextPath, index, "someone", MdBlockDigest.Of(ContextBlocks, index));
+            harness.Store.Edit(remark.Id, $"On: {passage}");
+        }
+
+        var view = harness.RenderContext();
+
+        view.WaitForAssertion(
+            () => Assert.All(harness.Store.List(Alias, ContextPath), remark =>
+                Assert.Single(view.FindAll($"{ContextThread} [data-testid='markdown-comment-body-{remark.Id:D}']"))),
+            Patience);
+
+        await view.InvokeAsync(() => view.FindAll($"{ContextThread} > [data-testid='domain-card-remark-add']")[0].Click());
+
+        var added = Assert.Single(harness.Store.List(Alias, ContextPath), remark => remark.Body is not { Length: > 0 });
+        Assert.Equal(0, added.BlockIndex);
+    }
+
     // --- Fixtures --------------------------------------------------------------
 
     private const string DetailAdd = "[data-testid='domain-feature-detail'] [data-testid='domain-card-remark-add']";
     private const string DetailThread = "[data-testid='domain-feature-detail'] [data-testid='domain-card-remarks']";
+    private const string ContextThread = "[data-testid='domain-context-page-header'] [data-testid='domain-card-remarks']";
     private const string CaptureNode = "[data-testid='domain-behaviour-feature'][data-key='tasks/features.md#capture']";
     private const string RuleRow = "[data-testid='domain-rule']";
     private const string GroupHeader = "[data-testid='domain-rule-group'] .domain-rules__header";
@@ -347,7 +402,7 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         var root = temp.Path;
         Directory.CreateDirectory(Path.Combine(root, ".domain", "tasks"));
         File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts.\n");
-        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), "# Tasks\n\n```meta\ntype: context\nstatus: draft\n```\n\nThe tasks context.\n");
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), Context);
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "features.md"), Features);
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.md"), Domain);
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.invariants.md"), Invariants);
@@ -396,6 +451,11 @@ public sealed class DomainViewCardRemarksTests : IDisposable
             Context.Render<DomainView>(parameters => parameters
                 .Add(view => view.RepositoryAlias, Alias)
                 .Add(view => view.SelectedPath, "tasks/features.md"));
+
+        public IRenderedComponent<DomainView> RenderContext() =>
+            Context.Render<DomainView>(parameters => parameters
+                .Add(view => view.RepositoryAlias, Alias)
+                .Add(view => view.SelectedPath, "tasks/context.md"));
 
         /// <summary>The Task aggregate's Always true tab on the Domain page.</summary>
         public async Task<IRenderedComponent<DomainView>> RenderAlwaysTrueAsync()
