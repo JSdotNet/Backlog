@@ -614,7 +614,7 @@ public class ModuleBoundaryTests
 
         Assert.True(screen.Exists, $"{screen.FullName} is not where the Sessions screens live any more.");
         Assert.False(
-            Directory.Exists(Path.Combine(screen.FullName, "Adapters")),
+            Repository.HoldsSource(Path.Combine(screen.FullName, "Adapters")),
             "Backlog.Modules.Sessions.UI/Adapters is back: the readers belong in " + module + ".");
 
         var diskOrProcess = new System.Text.RegularExpressions.Regex(
@@ -1296,7 +1296,7 @@ public class ModuleBoundaryTests
             if (Repository.FoldedModulesWithoutADomain.ContainsKey(module))
             {
                 var domainFolder = Path.Combine(Repository.Root.FullName, "src", "Modules", module, assembly, "Domain");
-                Assert.False(Directory.Exists(domainFolder), $"{assembly} has a Domain/ folder now; take it off Repository.FoldedModulesWithoutADomain.");
+                Assert.False(Repository.HoldsSource(domainFolder), $"{assembly} has a Domain/ folder now; take it off Repository.FoldedModulesWithoutADomain.");
                 continue;
             }
 

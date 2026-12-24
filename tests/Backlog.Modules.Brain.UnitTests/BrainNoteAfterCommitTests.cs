@@ -7,7 +7,7 @@ namespace Backlog.Modules.Brain.UnitTests;
 
 /// <summary>
 /// A Brain note is a file, which no transaction holds (local ADR 0086 §5): <see cref="WriteNote"/> sent
-/// from inside another command's unit of work — To Brain, a harvested Talk note — answers where the
+/// from inside another command's unit of work — To Brain — answers where the
 /// note will go and writes it only once that unit of work commits, in the order it was asked, tried
 /// again on a failure; a rollback writes nothing. Sent alone, it writes at once, as before.
 /// </summary>

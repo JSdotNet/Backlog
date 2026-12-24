@@ -473,6 +473,17 @@ public sealed class InboxItem : AggregateRoot<Guid>
         return Result.Success();
     }
 
+    /// <summary>Takes over the files as <paramref name="fetched"/> holds them after a fetch: another read
+    /// of this item, on which the fetch marked each file downloaded or failed. The note's edit stamp stays.</summary>
+    public Result TakeFetchedAttachments(IEnumerable<InboxAttachment> fetched, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(fetched);
+
+        LoadAttachments(fetched);
+        Touch(now);
+        return Result.Success();
+    }
+
     private int IndexOfAttachment(Guid attachmentId)
     {
         var index = _attachments.FindIndex(attachment => attachment.Id == attachmentId);

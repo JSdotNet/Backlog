@@ -14,7 +14,7 @@ public sealed partial class ModuleContextNamingTests
         var modules = new DirectoryInfo(Path.Combine(Repository.Root.FullName, "src", "Modules"));
         Assert.True(modules.Exists, $"{modules.FullName} does not exist, so the rule would pass on nothing.");
 
-        var folders = modules.EnumerateDirectories().Select(Repository.RelativePath).ToList();
+        var folders = modules.EnumerateDirectories().Where(module => Repository.HoldsSource(module.FullName)).Select(Repository.RelativePath).ToList();
         Assert.NotEmpty(folders);
 
         var contexts = ContextCode();

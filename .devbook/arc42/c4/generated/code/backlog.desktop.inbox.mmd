@@ -55,6 +55,7 @@ classDiagram
         +MarkAttachmentFailed(Guid attachmentId, string error, DateTimeOffset at) Result
         +AttachmentFileName(Guid attachmentId) string
         +LoadAttachments(IEnumerable~InboxAttachment~ attachments) Result
+        +TakeFetchedAttachments(IEnumerable~InboxAttachment~ fetched, DateTimeOffset now) Result
         +Defer(DateOnly? until, DateTimeOffset now) Result
         +IsDue(DateOnly today) bool
         +ResurfaceIfDue(DateOnly today, DateTimeOffset now) bool
