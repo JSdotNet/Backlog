@@ -31,7 +31,8 @@ calls an `execute-plan` run makes.
   user-invoked. The one file it writes is herdr's plan file under the herdr app home (local ADR
   0080 §8), outside every repository.
 - **`final-check`** — user-invoked, once a plan has landed, in the session that wrote it: it reviews
-  what each entry implemented against the session's specification and runs the build and tests. That
+  what each entry implemented against the session's specification, runs the build and tests and, where
+  `test-evidence` is adopted, lists every spec the plan added or touched with its proof. That
   review changes nothing; the gaps the person then accepts are fixed in that session through the gate.
 - **`catch-up`** — model- or user-invoked in a session that has already produced work: it brings the
   branch level with its base, then re-checks that session's artifacts, import plans, branch and pull
