@@ -4,6 +4,7 @@ using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Insights.Contracts.Services;
@@ -48,6 +49,8 @@ internal static partial class ReadShape
         [typeof(ICaptureRunLog)] = [nameof(ICaptureRunLog.EntriesFor), nameof(ICaptureRunLog.LastRunFor)],
         [typeof(IChangeRestore)] = [nameof(IChangeRestore.PlanAsync)],
         [typeof(IDeliveryRunEvidence)] = [nameof(IDeliveryRunEvidence.BranchEvidenceAsync), nameof(IDeliveryRunEvidence.BranchFramesAsync), nameof(IDeliveryRunEvidence.FramesAsync)],
+        // Rebuilds the index the panels read, derived from files that stay as they are (local ADR 0089 §1).
+        [typeof(IDevbookDatabaseRefresher)] = [nameof(IDevbookDatabaseRefresher.RefreshAsync)],
         [typeof(IDevbookFileTree)] = [nameof(IDevbookFileTree.DirectoryExists), nameof(IDevbookFileTree.FileExists)],
         [typeof(IDevbookFolderSource)] =
         [
