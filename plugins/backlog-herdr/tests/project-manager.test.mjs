@@ -731,6 +731,128 @@ test("a gate is approved only when it was queued, every check passed and the jud
   assert.deepEqual(no.reasons, ["the judge did not approve", "QA capture missing"]);
 });
 
+// ── The proof (ADR 0080 §3) ─────────────────────────────────────────────────────────────────
+
+const traceOf = (rows, { branch = "b", removed = [] } = {}) => ({ branch, rows, removed });
+const row = (chapter, over = {}) => ({ chapter, kind: "requirement", result: "passed", proof: "T", flags: [], change: "changed", ...over });
+const specCheck = (output, status = "done") => ({ name: "Spec Check", status, output });
+
+test("the evidence branch slug is the branch lowercased, every other run one dash, trimmed", () => {
+  assert.equal(logic.branchSlugOf("claude/guest-checkout"), "claude-guest-checkout");
+  assert.equal(logic.branchSlugOf("proof-of-intent/9D07__x/"), "proof-of-intent-9d07-x");
+});
+
+test("the trace is the one the latest Spec Check stage reported", () => {
+  const stages = [specCheck("trace at .evidence/publish/old1111/trace.json"), { name: "Ready", status: "done" }, specCheck("Trace: `.evidence/publish/new2222/trace.json`, 2 marked rows")];
+  assert.equal(logic.reportedTraceOf(stages), ".evidence/publish/new2222/trace.json");
+  assert.equal(logic.reportedTraceOf([specCheck("no manifest, so no trace")]), null);
+  assert.equal(logic.reportedTraceOf(null), null);
+});
+
+test("every marked spec passed with no error flag: the judge decides, and each is listed for it", () => {
+  const trace = traceOf([row("a.md#one", { change: "added" }), row("a.md#two", { change: "test", flags: [{ flag: "stale-proof", severity: "warning" }] }), row("a.md#left", { change: null, result: "failed" })], { removed: [{ chapter: "a.md#gone", kind: "requirement" }] });
+  const c = logic.proofChecksOf({ trace, branch: "b" });
+  assert.deepEqual(c.failures, []);
+  assert.deepEqual(c.marked.map((r) => r.chapter), ["a.md#one", "a.md#two"], "a row the change left alone is no proof");
+  assert.deepEqual(c.removed.map((r) => r.chapter), ["a.md#gone"]);
+});
+
+test("a marked spec with another result, or a flag of severity error, sends the gate to the person: one reason per spec", () => {
+  const trace = traceOf([
+    row("a.md#red", { result: "failed" }),
+    row("a.md#unanswered", { result: null, change: "added" }),
+    row("a.md#flagged", { flags: [{ flag: "unproved", severity: "error" }, { flag: "orphan-test", severity: "error" }, { flag: "w", severity: "warning" }] }),
+    row("a.md#both", { result: "skipped", flags: [{ flag: "unproved", severity: "error" }] }),
+  ]);
+  assert.deepEqual(logic.proofChecksOf({ trace, branch: "b" }).failures, [
+    "spec a.md#red (changed) reads failed, not passed",
+    "spec a.md#unanswered (added) reads no result, not passed",
+    "spec a.md#flagged (changed) carries the flag unproved, orphan-test of severity error",
+    "spec a.md#both (changed) reads skipped, not passed",
+  ]);
+});
+
+test("a trace of another branch fails like a failed spec, and so does a branch never read", () => {
+  assert.deepEqual(logic.proofChecksOf({ trace: traceOf([row("a.md#x")], { branch: "main" }), branch: "b" }).failures, ["its trace is of the branch main, not the run's branch b"]);
+  assert.match(logic.proofChecksOf({ trace: traceOf([row("a.md#x")]), branch: null }).failures[0], /not the run's branch \(unread\)/);
+  assert.deepEqual(logic.proofChecksOf({ trace: traceOf([row("a.md#x")], { branch: "main" }), branch: "b" }).marked, [], "another branch's rows prove nothing");
+});
+
+test("a missing trace fails, unless Build & Test and Spec Check were both skipped for a recorded reason", () => {
+  assert.match(logic.proofChecksOf({ trace: null, branch: "b", stages: doneStages }).failures[0], /no trace of its own/);
+  const skipped = (name, output) => ({ name, status: "skipped", output });
+  const both = [skipped("Build & Test", "nothing to build: a tooling change"), skipped("Spec Check", "no spec to check")];
+  const passed = logic.proofChecksOf({ trace: null, branch: "b", stages: both });
+  assert.deepEqual(passed.failures, []);
+  assert.match(passed.notes[0], /both skipped for a recorded reason/);
+  assert.match(logic.proofChecksOf({ trace: null, stages: [skipped("Build & Test", "x"), skipped("Spec Check", "")] }).failures[0], /no trace/, "a skip with no reason");
+  assert.match(logic.proofChecksOf({ trace: null, stages: [skipped("Spec Check", "x")] }).failures[0], /no trace/, "Build & Test not skipped");
+});
+
+test("no marked row passes the check, and the notes say the change touched no spec", () => {
+  const c = logic.proofChecksOf({ trace: traceOf([row("a.md#x", { change: null })]), branch: "b" });
+  assert.deepEqual(c.failures, []);
+  assert.deepEqual(c.notes, ["the change touched no spec"]);
+});
+
+test("an unchaptered criterion Scope recorded sends the gate to the person, the criterion in the reason", () => {
+  const scope = (output) => [{ name: "Scope", status: "done", output }];
+  const trace = traceOf([]);
+  assert.deepEqual(logic.proofChecksOf({ trace, branch: "b", stages: scope("Kind: feature.\nUnchaptered: AC 3, the export runs nightly") }).failures,
+    ["Scope recorded an unchaptered criterion, which only the person may accept: Unchaptered: AC 3, the export runs nightly"]);
+  assert.deepEqual(logic.proofChecksOf({ trace, branch: "b", unchaptered: ["AC 2: the badge is blue"] }).failures,
+    ["Scope recorded an unchaptered criterion, which only the person may accept: AC 2: the badge is blue"]);
+  for (const none of ["Unchaptered: none", "Unchaptered criteria: none.", "No unchaptered criterion."]) {
+    assert.deepEqual(logic.proofChecksOf({ trace, branch: "b", stages: scope(none) }).failures, [], none);
+  }
+});
+
+test("the judge gets each marked spec with the captures that claim it; its link is the evidence commit's, else the CI artifact", () => {
+  const manifest = { artifact: "https://ci/artifact/9", items: [
+    { claim: "a.md#one", kind: "test", path: "tests/r.trx", outcome: "passed" },
+    { claim: "a.md#one", kind: "screenshot", path: "capture/01.png", outcome: "captured" },
+    { claim: "a.md#two", kind: "video", path: "capture/two.webm", outcome: "captured" },
+    { kind: "screenshot", path: "capture/unclaimed.png", outcome: "captured" },
+  ] };
+  const trace = traceOf([row("a.md#one", { change: "added" }), row("a.md#three")], { removed: [{ chapter: "a.md#gone", kind: "invariant" }] });
+  const checks = logic.proofChecksOf({ trace, branch: "b" });
+  const proof = logic.proofOf({ repository: REPO, trace, manifest, evidenceCommit: "e0e0", folder: "abc1234", checks });
+  assert.deepEqual(proof.marked[0].captures.map((c) => c.path), ["capture/01.png"]);
+  assert.equal(proof.marked[0].link, `https://github.com/${REPO}/blob/e0e0/abc1234/capture/01.png`);
+  assert.equal(proof.marked[1].link, `https://github.com/${REPO}/blob/e0e0/abc1234/trace.md`, "no item claims it: the trace");
+  assert.deepEqual(proof.removed, [{ chapter: "a.md#gone", kind: "invariant" }]);
+  assert.equal(logic.evidenceLinkOf({ repository: REPO, manifest, address: "a.md#one" }), "https://ci/artifact/9");
+  assert.equal(logic.evidenceLinkOf({ repository: REPO, manifest: null, address: "a.md#one" }), null);
+});
+
+test("an approval's note names each spec added, changed or removed, with its result and evidence", () => {
+  const gate = { approval: APPROVED };
+  const proof = {
+    marked: [{ chapter: "a.md#one", change: "added", result: "passed", link: "https://e/1" }, { chapter: "a.md#two", change: "test", result: "passed", link: null }],
+    removed: [{ chapter: "a.md#gone" }],
+  };
+  const ok = logic.gateDecisionOf({ gate, failures: [], judge: yes, proof });
+  assert.equal(ok.decision, "approve");
+  assert.equal(ok.note, "AC 1: 'two steps' (judged by anthropic/m in a fresh context)\nSpecs:\n- a.md#one: added, passed — https://e/1\n- a.md#two: test, passed — evidence local only\n- a.md#gone: removed");
+  assert.equal(logic.gateDecisionOf({ gate, failures: [], judge: yes, proof: { marked: [], removed: [] } }).note, "AC 1: 'two steps' (judged by anthropic/m in a fresh context)", "no spec, no list");
+  assert.equal(logic.gateDecisionOf({ gate, failures: ["spec a.md#one (added) reads failed, not passed"], judge: yes, proof }).decision, "person");
+});
+
+// A worktree whose Spec Check wrote a trace for `branch`: every marked row passed unless `rows` says
+// otherwise. The facts file names the trace as the stage reported it.
+const TRACE_AT = ".evidence/publish/abc1234/trace.json";
+const SPEC = ".devbook/domain/work/requirements.md#an-entry-is-added";
+const passedRow = { chapter: SPEC, kind: "requirement", result: "passed", proof: "EntryTests.Adds", flags: [], change: "added" };
+function provedWorktree(h, branch, { rows = [passedRow], removed = [], manifest = null } = {}) {
+  const worktree = fs.mkdtempSync(path.join(h.home, "wt-"));
+  const folder = path.join(worktree, ".evidence", "publish", "abc1234");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, "trace.json"), JSON.stringify({ version: 1, branch, commit: "abc1234", base: { ref: "origin/main", commit: "b0" }, rows, removed }));
+  if (manifest) fs.writeFileSync(path.join(folder, "manifest.json"), JSON.stringify(manifest));
+  return worktree;
+}
+const proved = (h, branch, options) => ({ worktree: provedWorktree(h, branch, options), trace: TRACE_AT });
+
 // ── pm-call.mjs: prs, verdict, gates, facts, decide ─────────────────────────────────────────
 
 const FAKE_TOOL = `
@@ -843,7 +965,7 @@ test("gates: a fixer's goes to the person unjudged; a queued one is approved thr
   assert.match(fixer.out.reasons[0], /fixer/);
 
   assert.match(h.pm("decide", REPO, "r-q", h.file("j1.json", yes)).err, /facts .* first/);
-  const facts = h.pm("facts", REPO, "r-q", h.file("f.json", { worktree: "D:/w/q" }));
+  const facts = h.pm("facts", REPO, "r-q", h.file("f.json", proved(h, "entry-branch")));
   assert.equal(facts.status, 0, facts.err);
   assert.deepEqual([facts.out.pr.number, facts.out.failures, facts.out.judge], [9, [], true]);
   assert.match(facts.out.brief, /gate-judge\.md$/);
@@ -868,7 +990,7 @@ test("a gate whose scripted checks fail, or whose budget was never read, is the 
   });
   assert.equal(h.pm("tick", REPO, "--session", "pm").status, 0);
   h.pm("gates", REPO);
-  const facts = h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" }));
+  const facts = h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b")));
   assert.equal(facts.out.judge, false);
   assert.ok(facts.out.failures.some((f) => /decision record/.test(f)));
   assert.ok(facts.out.failures.some((f) => /budget could not be read/.test(f)));
@@ -913,7 +1035,7 @@ test("decide_gate answering an earlier decision is not recorded as this project 
   });
   h.pm("tick", REPO, "--session", "pm");
   h.pm("gates", REPO);
-  assert.equal(h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" })).out.judge, true);
+  assert.equal(h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b"))).out.judge, true);
   assert.equal(h.pm("decide", REPO, "r", h.file("j.json", yes)).out.decision, "elsewhere");
 });
 
@@ -924,7 +1046,7 @@ test("an approval refused as checks_pending is tried again next tick, not passed
   });
   h.pm("tick", REPO, "--session", "pm");
   h.pm("gates", REPO);
-  h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" }));
+  h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b")));
   const d = h.pm("decide", REPO, "r", h.file("j.json", yes));
   assert.equal(d.out.decision, "pending");
   assert.equal(h.calls().some((c) => c.tool === "record_digest"), false);
@@ -939,7 +1061,7 @@ test("a head that moved between facts and decide sends the gate to the person", 
   });
   h.pm("tick", REPO, "--session", "pm");
   h.pm("gates", REPO);
-  h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" }));
+  h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b")));
   fs.writeFileSync(path.join(h.home, "tool-answers.json"), JSON.stringify({ "branch --show-current": "b\n", "pr list": [pr(4, { head: "new0000", files: ["src/a.cs"] })] }));
   const d = h.pm("decide", REPO, "r", h.file("j.json", yes));
   assert.equal(d.out.decision, "person");
@@ -1257,7 +1379,7 @@ test("facts and decide default the gate judge to this session's: decide_gate is 
   const h = gateJudgeHarness();
   h.pm("tick", REPO, "--session", "pm");
   h.pm("gates", REPO);
-  const facts = h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" }));
+  const facts = h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b")));
   assert.deepEqual([facts.out.gateProvider, facts.out.gateModel], [null, null]);
   const { provider, model, ...bare } = yes;
   void provider;
@@ -1272,7 +1394,7 @@ test("gateProvider and gateModel reach the judge brief and decide_gate", () => {
   const h = gateJudgeHarness();
   h.pm("tick", REPO, "--session", "pm");
   h.pm("gates", REPO);
-  const facts = h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" }), "--gate-provider", "openai", "--gate-model", "gpt-x");
+  const facts = h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b")), "--gate-provider", "openai", "--gate-model", "gpt-x");
   assert.equal(facts.status, 0, facts.err);
   assert.deepEqual([facts.out.gateProvider, facts.out.gateModel], ["openai", "gpt-x"]);
   const d = h.pm("decide", REPO, "r", h.file("j.json", yes));
@@ -1440,4 +1562,71 @@ test("a gate fails on the IDE's Stop all, or its budget or cap when stricter, he
   const noBacklogCap = limitsFrom({ checkIn: { limits: { ...checkIn.limits, budget: { ...checkIn.limits.budget, itemCapTokens: null } } }, quotas: quotasOf(JSON.stringify({ version: 1, itemCapTokens: 100_000 })) });
   assert.deepEqual(checks(noBacklogCap, null), [], "an unknown spend holds nothing more than Backlog does");
   assert.deepEqual(checks(limitsFrom({ checkIn, quotas: quotasOf("{ broken") })), [], "an unreadable file");
+});
+
+// ── pm-call.mjs facts: the proof ────────────────────────────────────────────────────────────
+
+function heldGate(toolAnswers, answers = {}) {
+  return withTools(harness({ check_in: { command: null, limits: { budget: { reached: false } } }, list_sessions: { sessions: [] }, list_needs_you: { questions: [] }, list_held_gates: { gates: [{ runId: "r", gate: "pv", kind: "personal-validation", entryId: "e1", approval: APPROVED }] }, decide_gate: DELEGATED, record_digest: { kind: "gate-to-person" }, ...answers }), {
+    "branch --show-current": "proof/b\n",
+    "pr list": [pr(4, { files: ["src/a.cs", ".devbook/domain/work/requirements.md"] })],
+    ...toolAnswers,
+  });
+}
+const factsOf = (h, spec) => {
+  assert.equal(h.pm("tick", REPO, "--session", "pm").status, 0);
+  h.pm("gates", REPO);
+  const r = h.pm("facts", REPO, "r", h.file("f.json", { flow: "flow-code", ...spec }));
+  assert.equal(r.status, 0, r.err);
+  return r.out;
+};
+
+test("facts reads the trace Spec Check reported in the run's worktree, hands the judge its specs, and the approval's note names each", () => {
+  const h = heldGate({ "ls-remote": "e1e1e1e1\trefs/heads/evidence/proof-b\n" });
+  const manifest = { version: 1, branch: "proof/b", commit: "abc1234", items: [{ claim: SPEC, kind: "screenshot", path: "capture/01.png", outcome: "captured" }] };
+  const worktree = provedWorktree(h, "proof/b", { manifest, removed: [{ chapter: ".devbook/domain/work/requirements.md#old", kind: "requirement" }] });
+  const stages = [...doneStages, specCheck(`Spec Check: 1 marked row. Trace at ${TRACE_AT}.`)];
+  const facts = factsOf(h, { worktree, stages });
+  assert.deepEqual([facts.failures, facts.judge], [[], true]);
+  assert.deepEqual(facts.proof.marked.map((s) => [s.chapter, s.change, s.result, s.captures.map((c) => c.path)]), [[SPEC, "added", "passed", ["capture/01.png"]]]);
+  assert.ok(h.toolCalls().some((a) => a.join(" ").includes("ls-remote origin refs/heads/evidence/proof-b")));
+  const decided = h.pm("decide", REPO, "r", h.file("j.json", yes));
+  assert.equal(decided.out.decision, "approve", decided.err);
+  const note = h.calls().find((c) => c.tool === "decide_gate").args.note;
+  assert.match(note, new RegExp(`- ${SPEC.replace(/[.#]/g, "\\$&")}: added, passed — https://github.com/${REPO}/blob/e1e1e1e1/abc1234/capture/01.png`));
+  assert.match(note, /- \.devbook\/domain\/work\/requirements\.md#old: removed/);
+});
+
+test("facts with a failed spec, another branch's trace or no trace passes the gate to the person, unjudged", () => {
+  const failed = heldGate({});
+  const red = factsOf(failed, proved(failed, "proof/b", { rows: [{ ...passedRow, result: "failed" }] }));
+  assert.equal(red.judge, false);
+  assert.ok(red.failures.includes(`spec ${SPEC} (added) reads failed, not passed`));
+  const d = failed.pm("decide", REPO, "r");
+  assert.equal(d.out.decision, "person");
+  assert.ok(d.out.reasons.some((r) => /reads failed/.test(r)));
+  assert.equal(failed.calls().some((c) => c.tool === "decide_gate"), false);
+
+  const other = heldGate({});
+  assert.ok(factsOf(other, proved(other, "main")).failures.includes("its trace is of the branch main, not the run's branch proof/b"));
+
+  const none = heldGate({});
+  const missing = factsOf(none, { worktree: fs.mkdtempSync(path.join(none.home, "wt-")), stages: doneStages });
+  assert.equal(missing.judge, false);
+  assert.ok(missing.failures.some((f) => /no trace of its own/.test(f)));
+
+  const outside = heldGate({});
+  const escaped = factsOf(outside, { worktree: fs.mkdtempSync(path.join(outside.home, "wt-")), trace: "../elsewhere/trace.json", stages: doneStages });
+  assert.ok(escaped.failures.some((f) => /no trace of its own/.test(f)), "a trace outside the worktree reads as none");
+});
+
+test("facts with no marked spec lets the judge decide and says the change touched no spec; an unchaptered criterion is the person's", () => {
+  const h = heldGate({});
+  const untouched = factsOf(h, proved(h, "proof/b", { rows: [{ ...passedRow, change: null }] }));
+  assert.deepEqual([untouched.failures, untouched.judge, untouched.proof.notes], [[], true, ["the change touched no spec"]]);
+
+  const u = heldGate({});
+  const scoped = factsOf(u, { ...proved(u, "proof/b"), stages: [...doneStages, { name: "Scope", status: "done", output: "Unchaptered: AC 4, the digest lists it" }] });
+  assert.equal(scoped.judge, false);
+  assert.ok(scoped.failures.includes("Scope recorded an unchaptered criterion, which only the person may accept: Unchaptered: AC 4, the digest lists it"));
 });
