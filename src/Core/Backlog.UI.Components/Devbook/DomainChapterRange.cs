@@ -42,6 +42,13 @@ public readonly record struct DomainChapterRange(int Heading, int End)
         return null;
     }
 
+    /// <summary>All of <paramref name="blocks"/>, starting at the title; null for an empty file.</summary>
+    public static DomainChapterRange? Whole(IReadOnlyList<MdBlock> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(blocks);
+        return blocks.Count > 0 ? new DomainChapterRange(0, blocks.Count) : null;
+    }
+
     /// <summary>The heading's anchor from its line as written when that line is known
     /// and is a <c>#</c> heading, else from its text as parsed.</summary>
     private static string AnchorOf(MdHeading heading, IReadOnlyList<string>? lines) =>

@@ -1,0 +1,69 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+
+@*
+    One repository's plugins on the Overview: each one on or off for this PC and where it stands, under
+    one Update that installs, updates and removes them to match
+    (.devbook/domain/dev-pc-management/requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them).
+*@
+<section class="devpcs-card devpcs-needs" aria-label="@($"Plugins from {Group.Name}")" data-testid="@($"devpcs-plugins-{Group.Name}")">
+    <div class="devpcs-row">
+        <div class="devpcs-row__text">
+            <h3 class="devpcs-card__title">@Group.Name</h3>
+            <div class="devpcs-quiet" data-testid="devpcs-plugins-line">@OverviewRows.GroupLineOf(Group)</div>
+        </div>
+        @if (Group.Outstanding.Count > 0)
+        {
+            <AppButton Variant="ButtonVariant.Primary"
+                       Disabled="Disabled"
+                       Busy="Updating"
+                       BusyLabel="Updating"
+                       OnClick="() => OnUpdate.InvokeAsync(Group)"
+                       aria-label="@($"Update the plugins from {Group.Name}")"
+                       TestId="@($"devpcs-plugins-{Group.Name}-update")">Update</AppButton>
+        }
+    </div>
+    <ul class="devpcs-plugins">
+        @foreach (var tool in Group.Marketplaces.Where(OverviewRows.Needs))
+        {
+            <li class="devpcs-plugin" data-testid="devpcs-need-@tool.Key">
+                <span class="devpcs-row__name">@tool.Name</span>
+                <span></span>
+                <span class="devpcs-quiet">Marketplace. Claude does not know it yet.</span>
+            </li>
+        }
+        @foreach (var tool in Group.Plugins.OrderByDescending(OverviewRows.Needs).ThenByDescending(tool => tool.ConfiguredEnabled))
+        {
+            <li class="devpcs-plugin @(OverviewRows.Needs(tool) ? "devpcs-plugin--needs" : null)" data-testid="devpcs-plugin-@tool.Key">
+                <span class="devpcs-row__name">@tool.Name</span>
+                <span>
+                    @if (tool.ConfiguredEnabled)
+                    {
+                        <Badge Kind="tone" Slug="settled" TestId="devpcs-plugin-state">On</Badge>
+                        <span class="devpcs-quiet devpcs-plugin__hosts">@OverviewRows.HostNames(tool.EnabledHosts)</span>
+                    }
+                    else
+                    {
+                        <Badge Kind="tone" Slug="archived" TestId="devpcs-plugin-state">Off</Badge>
+                    }
+                </span>
+                <span class="devpcs-quiet">@OverviewRows.PluginLineOf(tool)</span>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public DevToolPluginGroup Group { get; set; } = null!;
+
+    /// <summary>Whether another run is going, so no Update can start.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>Whether this repository's own Update is going.</summary>
+    [Parameter]
+    public bool Updating { get; set; }
+
+    [Parameter]
+    public EventCallback<DevToolPluginGroup> OnUpdate { get; set; }
+}

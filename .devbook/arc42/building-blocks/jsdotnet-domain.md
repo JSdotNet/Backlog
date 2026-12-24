@@ -145,6 +145,8 @@ branch with.
 | Every project that does not opt out | Package references in the root `Directory.Build.props` | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, the markers `IAggregateRoot`, `IEntity` and `IDomainEvent`, `IVersionedAggregateRoot` and the rule types |
 | The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0009 |
 | `Backlog.Sync.Api` | Package reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
+| `Backlog.SharedKernel` | Package reference to `JSdotNet.Validation` | `CommandValidator`, run by the validation step of the [handler pipeline](../adr/0085-solution-structure-modules-use-case-files-and-contracts.md#12-the-handler-pipeline) |
+| `Backlog.Modules.Sync`, and the `.Contracts` projects of Events, Inbox, Notifications and Work | Package reference to `JSdotNet.Validation` | `[Rule<T>]` on a request's field, and the `RuleAdapter` that asks the rule |
 | `Backlog.Modules.Work.UI` | Package reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |
 | The unit-test projects that prove rules | Package reference to `JSdotNet.Domain.Testing` | `[ProofFact]` and `RuleCoverageGate` |
 

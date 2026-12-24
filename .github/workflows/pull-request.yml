@@ -227,6 +227,20 @@ jobs:
           --report-trx
           --filter-class Backlog.ArchitectureTests.AgentContextPointerTests
 
+      # The AppHost build needs the Aspire CLI bundle (AspireUseCliBundle) and, where
+      # it is missing, unpacks it itself within a fixed 120 seconds. Beside a full
+      # parallel compile on a runner that can time out (ASPIRE009), so it is unpacked
+      # here first, by the command the build would run, and the build finds it ready.
+      - name: Prepare the Aspire CLI bundle
+        if: ${{ needs.changes.outputs.scope != 'plugin' }}
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $packages = [xml](Get-Content Directory.Packages.props -Raw)
+          $version = $packages.SelectSingleNode("//PackageVersion[@Include='Aspire.Hosting.AppHost']").Version
+          if (-not $version) { throw 'Directory.Packages.props names no Aspire.Hosting.AppHost version.' }
+          dotnet dnx --yes "aspire.cli@$version" -- setup --install-path (Join-Path $HOME '.aspire')
+
       # The solution builds at zero warnings (the rule severities are in the
       # root .editorconfig). TreatWarningsAsErrors is set in Directory.Build.props
       # for every build (org ADR 0001), so a new warning stops here as it stops a
