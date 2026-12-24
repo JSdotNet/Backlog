@@ -94,10 +94,11 @@ public sealed class ContainerOriginsTests
     [Fact]
     public void The_home_folder_is_never_the_repository()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        using var temp = new TemporaryDirectory("devpcs-home");
+        Directory.CreateDirectory(temp.Combine(".git"));
 
-        Assert.Null(GitFolder.RepositoryOf(home));
-        Assert.Null(GitFolder.RepositoryOf(Path.Combine(home, "gone-" + Guid.NewGuid().ToString("N"))));
+        Assert.Equal(temp.Path, GitFolder.RepositoryOf(temp.Combine("gone"), home: temp.Combine("elsewhere")));
+        Assert.Null(GitFolder.RepositoryOf(temp.Combine("gone"), home: temp.Path));
     }
 
     [Fact]

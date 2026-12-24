@@ -9,12 +9,17 @@ internal static class GitFolder
     /// gone is looked up from the nearest folder that is left; null when there is no repository around it, when it is
     /// not on a drive of this PC, or when it cannot be read. The person's home folder is never the answer: one kept in Git
     /// for its settings says nothing about what is below it.</summary>
-    public static string? RepositoryOf(string path)
+    public static string? RepositoryOf(string path) =>
+        RepositoryOf(path, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
+    /// <inheritdoc cref="RepositoryOf(string)"/>
+    /// <param name="path">The folder or file to look up.</param>
+    /// <param name="home">The person's home folder.</param>
+    internal static string? RepositoryOf(string path, string home)
     {
         // A network or WSL path can hang on a machine that is not there.
         if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal)) return null;
 
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         try
         {
             if (OperatingSystem.IsWindows() && new DriveInfo(path).DriveType is DriveType.Network) return null;
