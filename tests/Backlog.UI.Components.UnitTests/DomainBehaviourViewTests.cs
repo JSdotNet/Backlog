@@ -149,6 +149,44 @@ public sealed class DomainBehaviourViewTests
     }
 
     [Fact]
+    public void An_unfolded_requirement_s_line_shows_its_title_and_its_body_the_sentence()
+    {
+        const string title = "An archived task stays searchable";
+        const string sentence = "The system SHALL keep an archived task searchable.";
+        using var context = new BunitContext();
+        var view = View(context, Graph(), parameters => parameters.Add(p => p.Root, DomainBehaviourRoot.Requirements));
+        view.Find("[data-testid='domain-behaviour-chip-no-test']").Click();
+        Assert.Equal(sentence, Line());
+
+        view.Find("[data-testid='domain-behaviour-requirement-trigger']").Click();
+
+        Assert.Equal(title, Line());
+        Assert.NotNull(view.Find("[data-testid='domain-behaviour-requirement-trigger'] [data-testid='domain-behaviour-mark']"));
+        // Outside the button, or pressing on its words would fold the row instead of selecting them.
+        var said = Assert.Single(view.FindAll("[data-testid='domain-behaviour-requirement'] p"), paragraph => paragraph.TextContent.Trim() == sentence);
+        Assert.Null(said.Closest("button"));
+
+        view.Find("[data-testid='domain-behaviour-requirement-trigger']").Click();
+        Assert.Equal(sentence, Line());
+
+        string Line() => view.Find("[data-testid='domain-behaviour-requirement-trigger'] .domain-behaviour__text").TextContent.Trim();
+    }
+
+    [Fact]
+    public void An_unfolded_requirement_with_no_sentence_says_its_title_once()
+    {
+        using var context = new BunitContext();
+        var graph = Graph();
+        var untold = graph.Requirements[^1] with { Shall = graph.Requirements[^1].Title };
+        var view = View(context, graph with { Requirements = [untold] }, parameters => parameters
+            .Add(p => p.Root, DomainBehaviourRoot.Requirements)
+            .Add(p => p.Open, untold.Key));
+
+        Assert.Contains(untold.Title, view.Find("[data-testid='domain-behaviour-requirement-trigger']").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(untold.Title, view.Find("[data-testid='domain-behaviour-requirement-body']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_chip_shows_only_the_requirements_on_its_rung_and_the_faults_carry_their_tone()
     {
         using var context = new BunitContext();
@@ -260,7 +298,7 @@ public sealed class DomainBehaviourViewTests
         Assert.Equal("Capture", diagram.GetAttribute("aria-label"));
         Assert.Equal("Capture", diagram.QuerySelector("[role='img']")!.GetAttribute("aria-label"));
         var order = body.Children.Select(child => child.GetAttribute("data-testid") ?? child.ClassName ?? string.Empty).ToList();
-        var lastLead = order.FindLastIndex(entry => entry.Contains("domain-behaviour__lead", StringComparison.Ordinal));
+        var lastLead = order.FindLastIndex(entry => entry.Contains("domain-behaviour__opening", StringComparison.Ordinal));
         var drawn = order.IndexOf("diagram-view");
         Assert.Equal(lastLead + 1, drawn);
         Assert.True(drawn < order.FindIndex(entry => entry.Contains("domain-behaviour__crumb", StringComparison.Ordinal)));

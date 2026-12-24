@@ -4086,6 +4086,30 @@ The system SHALL show a feature's first sentence under its title only while the 
 - **Then** its line shows its title, counts and weakest mark only
 - **And** its body opens with that sentence
 
+### Requirement: An unfolded requirement's sentence stands below its line
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter, .devbook/domain/devbook/requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.An_unfolded_requirement_s_line_shows_its_title_and_its_body_the_sentence, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Words_selected_in_an_unfolded_requirement]
+```
+
+The system SHALL show an unfolded requirement's title on its line and its SHALL sentence below it, where the reader can select its words without folding the requirement.
+
+#### Scenario: An unfolded requirement's line shows its title and its body the sentence
+
+- **Given** a folded requirement whose line shows its SHALL sentence
+- **When** the reader unfolds it
+- **Then** its line shows its title and its mark
+- **And** its body opens with the sentence
+
+#### Scenario: Words selected in an unfolded requirement
+
+- **Given** an unfolded requirement
+- **When** the reader selects its sentence and presses the comment button beside the selection
+- **Then** the remark quotes the sentence
+- **And** it goes on the paragraph that holds it
+
 ### Requirement: Unfold one level opens the next level down
 
 ```meta

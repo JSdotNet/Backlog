@@ -192,7 +192,7 @@ public enum DomainCardRemarksShape
     /// Brain box sits; nothing while the chapter has no remark.</summary>
     Thread,
 
-    /// <summary>The icon that starts a remark, beside the card's heading and never inside
-    /// another button; nothing while the cards only read.</summary>
+    /// <summary>The icon that starts a remark, beside the card's heading or its first text
+    /// and never inside another button; nothing while the cards only read.</summary>
     Add
 }
