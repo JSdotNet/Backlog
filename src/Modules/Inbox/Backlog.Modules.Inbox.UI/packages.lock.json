@@ -4,18 +4,18 @@
     "net11.0": {
       "JSdotNet.Domain": {
         "type": "Direct",
-        "requested": "[1.0.32, )",
-        "resolved": "1.0.32",
-        "contentHash": "QLyLLglJIDKGv01CtA/eKYIaLlzT/3KP14tjP/EExn1cxatktMDaP0JBTG6FfwM8qfP1u6wYe0Hy5TUeca7xJg==",
+        "requested": "[1.0.35, )",
+        "resolved": "1.0.35",
+        "contentHash": "kPGOd/Olk5MyQ/yTG5tjB5DWJQvZqNonUlCRiW/L2oiEshq11YckP4YwZzirG3X1+T9bLL/wQtmm7ZUURmVuew==",
         "dependencies": {
-          "JSdotNet.Results": "1.0.32"
+          "JSdotNet.Results": "1.0.35"
         }
       },
       "JSdotNet.Results": {
         "type": "Direct",
-        "requested": "[1.0.32, )",
-        "resolved": "1.0.32",
-        "contentHash": "ypWFDave8bYQc3O+JfpRs/g/3xi4pxO83pp9nwt+RvvCP63/yYLdPsI6/DyXsIIBvk3er2Ne9Mgadejp4+VF0w=="
+        "requested": "[1.0.35, )",
+        "resolved": "1.0.35",
+        "contentHash": "ZDCeJITym3U9ZLns8Tcgw74R0yIGeqTbqxZNL3c4EsXZUpR8JjaYhiOEyWdBdcCZ/TDELFMDXYL8ldPU/2kU+A=="
       },
       "Microsoft.AspNetCore.Components.Web": {
         "type": "Direct",
@@ -229,8 +229,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.32, )",
-          "JSdotNet.Results": "[1.0.32, )",
+          "JSdotNet.Domain": "[1.0.35, )",
+          "JSdotNet.Results": "[1.0.35, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
@@ -240,8 +240,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.32, )",
-          "JSdotNet.Results": "[1.0.32, )",
+          "JSdotNet.Domain": "[1.0.35, )",
+          "JSdotNet.Results": "[1.0.35, )",
           "JSdotNet.Validation": "[1.0.32, )",
           "Microsoft.Extensions.Validation": "[11.0.1, )"
         }
@@ -249,8 +249,8 @@
       "backlog.sharedkernel": {
         "type": "Project",
         "dependencies": {
-          "JSdotNet.Domain": "[1.0.32, )",
-          "JSdotNet.Results": "[1.0.32, )",
+          "JSdotNet.Domain": "[1.0.35, )",
+          "JSdotNet.Results": "[1.0.35, )",
           "JSdotNet.Validation": "[1.0.32, )"
         }
       },
@@ -258,8 +258,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.32, )",
-          "JSdotNet.Results": "[1.0.32, )",
+          "JSdotNet.Domain": "[1.0.35, )",
+          "JSdotNet.Results": "[1.0.35, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
