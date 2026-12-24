@@ -43,7 +43,6 @@ internal static class PortBaseline
         "Backlog.Modules.Brain.UI.BrainEventsView -> IBrainEvents.OpenPhotoAsync",
         "Backlog.Modules.Brain.UI.BrainJournalView -> IBrainJournalSchedule.SetSendAt",
         "Backlog.Modules.Brain.UI.BrainLifeLensSwitch -> IBrainLifeLensChoice.SetLens",
-        "Backlog.Modules.Brain.UI.BrainLobesSource -> IDevbookDatabaseRefresher.RefreshAsync",
         "Backlog.Modules.Brain.UI.BrainShowHiddenSwitch -> IBrainShowHidden.SetShown",
         "Backlog.Modules.Calendar.UI.CalendarSurface -> ICalendarEventsLayer.Arrive",
         "Backlog.Modules.Calendar.UI.CalendarSurface -> ICalendarPlansLayer.Arrive",
