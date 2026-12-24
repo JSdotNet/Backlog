@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Text.Json;
 
@@ -256,6 +257,98 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(), reach, Ct));
     }
 
+    /// <summary>A worktree nothing is recorded in is placed by git: its clone is the one
+    /// registered for the grant's repository.</summary>
+    [Theory]
+    [InlineData("list_runs")]
+    [InlineData("get_run")]
+    public async Task A_worktree_with_nothing_recorded_is_read_when_git_links_it_to_its_repositorys_clone(string tool)
+    {
+        var manager = await BoundTokenAsync(Mine);
+        var (mine, theirs) = (Clone("mine"), Clone("theirs"));
+        var worktree = Linked(mine, "quiet");
+        var reach = GitReach([new(Mine, mine), new(Theirs, theirs)]);
+
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", worktree)), reach, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", worktree.Replace('\\', '/') + "/")), reach, Ct));
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", mine)), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", Linked(theirs, "other"))), reach, Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, tool, Args(("worktree", theirs)), reach, Ct));
+    }
+
+    [Fact]
+    public async Task A_folder_git_does_not_link_to_a_registered_clone_stays_refused()
+    {
+        var manager = await BoundTokenAsync(Mine);
+        var mine = Clone("mine");
+        var reach = GitReach([new(Mine, mine)]);
+
+        // Points at a real worktree's git folder, which names another folder as its own.
+        var forged = _root.Combine("forged");
+        Directory.CreateDirectory(forged);
+        File.Copy(Path.Combine(Linked(mine, "real"), ".git"), Path.Combine(forged, ".git"));
+
+        // Points straight at the clone's git folder, which records no such worktree.
+        var direct = _root.Combine("direct");
+        Directory.CreateDirectory(direct);
+        File.WriteAllText(Path.Combine(direct, ".git"), $"gitdir: {Path.Combine(mine, ".git")}\n");
+
+        // Holds a git folder of its own that names the clone's and is named back by nothing in it.
+        var invented = _root.Combine("invented");
+        var meta = _root.Combine("meta");
+        Directory.CreateDirectory(invented);
+        Directory.CreateDirectory(meta);
+        File.WriteAllText(Path.Combine(invented, ".git"), $"gitdir: {meta}\n");
+        File.WriteAllText(Path.Combine(meta, "gitdir"), $"{Path.Combine(invented, ".git")}\n");
+        File.WriteAllText(Path.Combine(meta, "commondir"), $"{Path.Combine(mine, ".git")}\n");
+
+        var husk = _root.Combine("husk");
+        Directory.CreateDirectory(husk);
+        var inside = Path.Combine(mine, "src");
+        Directory.CreateDirectory(inside);
+
+        foreach (var folder in new[] { forged, direct, invented, husk, inside, _root.Combine("gone"), Linked(Clone("unregistered"), "stray"), "mine", @"\\server\share\mine" })
+        {
+            Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", folder)), reach, Ct));
+        }
+
+        // No registered clones composed: nothing to place it against.
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", Linked(mine, "quiet"))), new McpRepositoryReach(), Ct));
+    }
+
+    /// <summary>Git places only a worktree the records say nothing of: another repository's run
+    /// there, a run nothing places, and a reading that failed or was partial still refuse.</summary>
+    [Fact]
+    public async Task Git_never_overrides_what_is_recorded_in_a_worktree_or_a_failed_reading()
+    {
+        var manager = await BoundTokenAsync(Mine);
+        var clone = Clone("mine");
+        var worktree = Linked(clone, "reused");
+        IReadOnlyList<RegisteredClone> clones = [new(Mine, clone)];
+
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", worktree)), GitReach(clones, new ListedRuns([RunIn("r1", worktree, Theirs)])), Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", worktree)), GitReach(clones, new UnreadableRuns()), Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", worktree)), GitReach(clones, new ListedRuns([RunIn("r1", worktree, null)])), Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", worktree)), GitReach(clones, new ListedRuns([], ["dashboard"])), Ct));
+        Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", worktree)), GitReach(clones, sessions: new StubSessionSource { Unreadable = ["Claude"] }), Ct));
+
+        // A session there that this app could not place says nothing either way.
+        Assert.Null(await McpProjectManagerAccess.RefusalAsync(manager, "list_runs", Args(("worktree", worktree)), GitReach(clones, sessions: new StubSessionSource(SessionIn(MySession, worktree, null))), Ct));
+    }
+
+    /// <summary>The links written by hand above are the ones git itself writes.</summary>
+    [Fact]
+    public async Task A_worktree_git_added_is_placed_in_its_clone()
+    {
+        var clone = _root.Combine("real-clone");
+        var worktree = _root.Combine("real-worktree");
+        await GitAsync("init", "--quiet", clone);
+        await GitAsync("-C", clone, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "first");
+        await GitAsync("-C", clone, "worktree", "add", "--quiet", "--detach", worktree);
+
+        Assert.Equal([Mine], await GitReach([new(Mine, clone)]).RepositoriesOfWorktreeAsync(worktree, Ct));
+    }
+
     /// <summary>It notifies the person about its own repository alone: a title that opens with
     /// it, and any session it names one of its repository's.</summary>
     [Fact]
@@ -399,13 +492,47 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         null,
         new Registry());
 
-    private static AgentSession SessionIn(string id, string folder, string resolved) =>
+    /// <summary>A clone as git lays one out: a <c>.git</c> folder.</summary>
+    private string Clone(string name)
+    {
+        var clone = _root.Combine("clones", name);
+        Directory.CreateDirectory(Path.Combine(clone, ".git"));
+
+        return clone;
+    }
+
+    /// <summary>A linked worktree of <paramref name="clone"/> outside it, with the three links git writes.</summary>
+    private string Linked(string clone, string name)
+    {
+        var worktree = _root.Combine("worktrees", name);
+        var linked = Path.Combine(clone, ".git", "worktrees", name);
+        Directory.CreateDirectory(worktree);
+        Directory.CreateDirectory(linked);
+        File.WriteAllText(Path.Combine(worktree, ".git"), $"gitdir: {linked.Replace('\\', '/')}\n");
+        File.WriteAllText(Path.Combine(linked, "gitdir"), $"{worktree.Replace('\\', '/')}/.git\n");
+        File.WriteAllText(Path.Combine(linked, "commondir"), "../..\n");
+
+        return worktree;
+    }
+
+    private static async Task GitAsync(params string[] arguments)
+    {
+        using var git = Process.Start(new ProcessStartInfo("git", arguments) { RedirectStandardError = true, CreateNoWindow = true })!;
+        var error = await git.StandardError.ReadToEndAsync(Ct);
+        await git.WaitForExitAsync(Ct);
+        Assert.True(git.ExitCode == 0, error);
+    }
+
+    private static McpRepositoryReach GitReach(IReadOnlyList<RegisteredClone> clones, IDeliveryRunSource? runs = null, StubSessionSource? sessions = null) =>
+        new(sessions: sessions ?? new StubSessionSource(), runs: runs ?? new ListedRuns([]), directory: new Registry(), clones: new ListedClones(clones));
+
+    private static AgentSession SessionIn(string id, string folder, string? resolved) =>
         new(id, AgentSessionKind.Claude, "tower", "DEV-TOWER", "A session", folder, null, null, null,
             DateTimeOffset.UnixEpoch, AgentSessionState.Running, null, AgentSessionOrigin.Local)
         { ResolvedRepository = resolved };
 
     // Filed as the dashboard files a run: under its worktree's key, never the path.
-    private static DeliveryRun RunIn(string id, string worktree, string repository) =>
+    private static DeliveryRun RunIn(string id, string worktree, string? repository) =>
         new(id, "dashboard", DeliveryRunWorktrees.KeyOf(worktree)!, "tree", "tower", "DEV-TOWER", "flow-code", "A run", "in_progress", null, [],
             null, DateTimeOffset.UnixEpoch, [], null, null, [], [])
         { Repository = repository };
@@ -478,10 +605,20 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         public Result<TasksRepositoryRef> Register(string name) => throw new NotSupportedException();
     }
 
-    private sealed class ListedRuns(IReadOnlyList<DeliveryRun> runs) : IDeliveryRunSource
+    private sealed class ListedRuns(IReadOnlyList<DeliveryRun> runs, IReadOnlyList<string>? unreadable = null) : IDeliveryRunSource
     {
         public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new DeliveryRunCatalog(runs, []));
+            Task.FromResult(new DeliveryRunCatalog(runs, unreadable ?? []));
+    }
+
+    private sealed class UnreadableRuns : IDeliveryRunSource
+    {
+        public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default) => throw new IOException("The runs are held.");
+    }
+
+    private sealed class ListedClones(IReadOnlyList<RegisteredClone> clones) : IRegisteredClones
+    {
+        public IReadOnlyList<RegisteredClone> List() => clones;
     }
 
     private sealed class ListedCentre(IReadOnlyList<NotificationView> views) : IScreenDouble

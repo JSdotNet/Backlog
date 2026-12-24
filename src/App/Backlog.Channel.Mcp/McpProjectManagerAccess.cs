@@ -44,7 +44,8 @@ public static class McpProjectManagerAccess
         /// <summary><c>check_in</c> as a <c>project-manager</c> with its own repository.</summary>
         CheckIn,
 
-        /// <summary><c>worktree</c>: a worktree whose runs and sessions are the repository's alone.</summary>
+        /// <summary><c>worktree</c>: a worktree whose runs and sessions are the repository's alone,
+        /// or, with no run there and no session naming one, one of the repository's registered clone.</summary>
         Worktree,
 
         /// <summary><c>notify</c>: a title that opens with the repository, and any <c>sessionId</c> one of its sessions.</summary>
@@ -171,7 +172,7 @@ public static class McpProjectManagerAccess
 
                 return known.Count > 0 && known.All(repository => reach.Names(repository, bound))
                     ? null
-                    : $"A project manager's grant for {bound} reads only the runs of a worktree {bound}'s runs or sessions are recorded in.";
+                    : $"A project manager's grant for {bound} reads only the runs of a worktree {bound}'s runs or sessions are recorded in, or git links to its registered clone.";
 
             case Reach.Notify:
                 if (!NamesInTitle(Text(arguments, "title"), bound, reach))

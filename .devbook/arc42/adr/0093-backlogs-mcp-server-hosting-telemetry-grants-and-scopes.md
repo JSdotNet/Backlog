@@ -1,7 +1,7 @@
 # ADR 0093: Backlog's MCP server: hosting, telemetry, grants and scopes
 
 ```meta
-date: 2026-12-23
+date: 2026-12-24
 related: [".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0012-observability.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/arc42/adr/guidelines/0016-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
@@ -334,10 +334,15 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 | `get_plan_items` | Every entry of the plan |
 | `answer_question` | The session that asked about itself |
 | `decide_gate` | The run |
-| `list_runs`, `get_run` | Every run and session of the worktree |
+| `list_runs`, `get_run` | Every run and session of the worktree, else its clone (below) |
 | `notify` | The name its title opens with, and any session it names |
 | `check_in` | The repository, as kind `project-manager` |
 | `list_goals` | Nothing: goals span repositories |
+
+**Git places a worktree the records say nothing of.** With no run recorded there and no session
+naming a repository, `list_runs` and `get_run` read it only when it belongs to the repository's
+registered clone. That clone must record the worktree back, since anyone can write a link to it.
+The call is refused while a run there names no repository, or a run or session source cannot be read.
 
 A pop-out link (ADR 0098 §10) is minted under `ui:open`. Its cookie expires after 8 idle hours, and
 the app logs each link.
@@ -598,6 +603,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | §11: git places a worktree with no run recorded and no session naming a repository, for `list_runs` and `get_run`. | [PR #2918](https://github.com/JSdotNet/Backlog/pull/2918): a herdr worktree lies outside the registered clone, so a project manager was refused its own quiet worktrees. |
 | 2026-12-23 | A person accepted that the local listener keeps grants rather than becoming an OAuth 2.1 server (§10), and, with ADR 0103, that Backlog writes its own registration (§3). Proposed keeps the request log and the server's skill. | The person, on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): there is no identity provider to exchange a token with, and the pipe already proves which user calls. |
 | 2026-12-23 | Status no longer takes over as built that the local listener keeps grants over OAuth. Proposed names it, and §10 marks it. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: ADR 0069 was still proposed when this record merged it. Being built is not being accepted. |
 | 2026-12-23 | Carried from ADRs 0012 and 0058 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §3: Backlog writes its user-scope `backlog` registration from Settings › MCP server, as a `headersHelper` entry in each Claude folder, and refuses without a delivery grant. The Dev PC tool list holds no `backlog` row, and its `${BACKLOG_MCP_*}` placeholders are gone. §10: a registration copied to another machine grants nothing, and the Tools pane reads nothing of a grant. ADR 0103, which decides §3's part, is still proposed, so §3 is marked proposed. | Plan `dev-pcs-app`, entry `cut-ties` (ADR 0103 §9): Dev PCs must run without Backlog. |
