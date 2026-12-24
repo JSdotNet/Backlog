@@ -2078,7 +2078,7 @@ export function c4FieldIssues(relPath, blockLevel, meta, fileMeta) {
     const debt = isDebtRecord(relPath, blockLevel, fileMeta);
     if (meta.severity != null) {
         if (!debt) {
-            say("error", "has `severity`, which sits on an `arc42/tdr/` debt record's top-level block only — the `tdr/` index carries none. See devbook-arc42.md.");
+            say("error", "has `severity`, which sits on an `arc42/tdr/` debt record's top-level block only. See devbook-arc42.md.");
         } else if (Array.isArray(meta.severity) || !DEBT_SEVERITIES.includes(meta.severity)) {
             say("error", `has \`severity\` "${toList(meta.severity).join(", ")}", expected one of: ${DEBT_SEVERITIES.join(", ")}.`);
         }
