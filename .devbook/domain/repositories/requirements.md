@@ -465,8 +465,9 @@ related: [.devbook/domain/repositories/features.md#repository-devbook-folder-set
 
 > Where a repository's published evidence is read from: a branch and the folder
 > inside it, set on the repository's card in Settings. That setting is the default
-> branch's. A feature branch's runs are always read from its own branch,
-> `evidence/<branch-slug>`.
+> branch's. A pull request's evidence is always read from its own branch,
+> `evidence/<branch-slug>`, and a stage's screenshots from there too when the
+> named branch does not hold them.
 
 ### Requirement: The evidence branch defaults to evidence/main
 
@@ -491,7 +492,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_repository_that_names_an_evidence_ref_is_read_from_it, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_prefix_reads_only_the_runs_under_it, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_changed_source_is_read_at_the_next_ask, seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsEvidenceSourceTests.Leaving_the_fields_saves_the_ref_and_the_folder]
 ```
 
-The system SHALL read a repository's journey runs, trace table and stage screenshots only from the evidence branch it names, under the folder it names when it names one, from the next read after the setting changes.
+The system SHALL read a repository's journey runs and trace table only from the evidence branch it names, under the folder it names when it names one, from the next read after the setting changes.
 
 #### Scenario: A folder inside the branch
 
