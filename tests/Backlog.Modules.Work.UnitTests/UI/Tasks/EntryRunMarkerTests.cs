@@ -1,4 +1,4 @@
-﻿namespace Backlog.Modules.Work.UI.UnitTests;
+﻿namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The line a copied entry opens with. The pane tests

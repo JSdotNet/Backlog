@@ -2,9 +2,10 @@
 @using Microsoft.JSInterop
 @inject IServiceProvider Services
 @inject IJSRuntime JS
+@inject ICommandHandler<AppendJournalEntry.Command, BrainJournalAppend> SendAppend
 
 @*
-    Ctrl+J, anywhere in the app (local ADR 0076 §7): a small box that appends a line
+    Ctrl+J, anywhere in the app (local ADR 0092 §15): a small box that appends a line
     to today's journal file and closes, leaving the screen behind it as it was. The
     shell's layout renders it outside every page (ShellOverlay), so it outlives a
     route and a takeover; the key is heard by components.js at the keydown, so the
@@ -114,13 +115,13 @@
 
     private async Task JotAsync()
     {
-        if (_busy || Journal is not { } journal || string.IsNullOrWhiteSpace(_draft)) return;
+        if (_busy || Journal is null || string.IsNullOrWhiteSpace(_draft)) return;
 
         _busy = true;
         _error = null;
         try
         {
-            var appended = await journal.AppendAsync(new BrainJournalEntry(Clock.GetLocalNow().DateTime, _draft, Lens.Life(), _isTask));
+            var appended = await SendAppend.Handle(new AppendJournalEntry.Command(new BrainJournalEntry(Clock.GetLocalNow().DateTime, _draft, Lens.Life(), _isTask)));
             if (!appended.Written)
             {
                 _error = appended.Error;

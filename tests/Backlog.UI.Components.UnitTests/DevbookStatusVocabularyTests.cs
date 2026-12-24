@@ -35,12 +35,12 @@ public class DevbookStatusVocabularyTests
     ///
     /// <para>Only <c>tech/</c> and <c>ai/</c>: devbook contract 38 keeps a
     /// <c>rating</c> in the Markdown for those two alone, and moved every other
-    /// folder's workflow state into Backlog's own store (local ADR 0044), so the
+    /// folder's workflow state into Backlog's own store (local ADR 0089 §11), so the
     /// application's list is the only one for <c>domain/</c>, <c>arc42/</c>, and
     /// <c>design/</c>.</para>
     ///
     /// <para><see cref="DevbookFolder.Backlog"/> is not here: the root-level
-    /// <c>.backlog</c> folder has no <c>.devbook/</c> successor (local ADR 0016), so
+    /// <c>.backlog</c> folder has no <c>.devbook/</c> successor (local ADR 0089 §2), so
     /// the generator defines no ladder for it and the application's own list is the
     /// only one.</para></summary>
     private static readonly Dictionary<DevbookFolder, string> GeneratorKeys = new()

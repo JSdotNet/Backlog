@@ -7,8 +7,8 @@
    here and nothing more. *@
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.JSInterop
-@using global::Backlog.Modules.Work.Abstractions.Tasks
-@using global::Backlog.Modules.Work.Abstractions.Tasks.Services
+@using global::Backlog.Modules.Work.Contracts.Tasks
+@using global::Backlog.Modules.Work.Contracts.Tasks.Services
 @using global::Backlog.SharedKernel
 @using global::Backlog.Infrastructure.GitHub
 @using global::Backlog.SharedKernel.Markdown
@@ -34,7 +34,7 @@
    because a row that is set and a row that is not are two states of one thing. *@
 @using global::Backlog.UI.Components.Tasks
 @* GoalSubject, and the goal control the side panel draws in process: a goal is
-   Work's own (local ADR 0075 section 3). *@
+   Work's own (local ADR 0097 §1). *@
 @using global::Backlog.UI.Components.Goals
 @using global::Backlog.Modules.Work.UI.Goals
 @* IntegrationLink, for the pull requests and sessions an entry's work produced —

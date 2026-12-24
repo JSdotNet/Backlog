@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.SharedKernel.Changes;
 using Backlog.UI.Components.Roadmap;
@@ -9,10 +9,10 @@ using Bunit;
 
 using Microsoft.Data.Sqlite;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
-/// The band's writes name the person (local ADR 0071 §3), read back from the journal the
+/// The band's writes name the person (local ADR 0086 §8), read back from the journal the
 /// real store's triggers write into this test's own <c>backlog.db</c>: a drag is one
 /// <c>person</c> change set and leaves no unknown-writer one, and the keep-up the band
 /// runs when it opens is the system's own pass.

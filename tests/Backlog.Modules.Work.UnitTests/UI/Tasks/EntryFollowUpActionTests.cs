@@ -1,6 +1,6 @@
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The act that makes the entry that waits on this one.

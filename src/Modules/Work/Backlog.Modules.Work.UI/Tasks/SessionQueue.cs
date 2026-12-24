@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
@@ -61,8 +61,8 @@ public enum SessionQueueStep
 /// <summary>
 /// The session queue's words and order: every open request, entry and plan — the
 /// Claimed and Started ones first, then the Requested ones in the order the person set
-/// (local ADR 0038 §4, amended) — named from what the pane already holds. The Sessions
-/// record carries no entry text (local ADR 0038 §1), so a title is joined here and never
+/// (local ADR 0094 §4) — named from what the pane already holds. The Sessions
+/// record carries no entry text (local ADR 0094 §1), so a title is joined here and never
 /// travels back.
 /// </summary>
 public static class SessionQueue
@@ -197,7 +197,7 @@ public static class SessionQueue
         return $"{(int)elapsed.TotalDays} d ago";
     }
 
-    /// <summary>The docked column's header line (local ADR 0072 §6): whether the Manager is
+    /// <summary>The docked column's header line (local ADR 0097 §14): whether the Manager is
     /// online, silent or not heard yet, and while it is online how many of its slots are
     /// working — "Manager online · 2 of 3 slots".</summary>
     public static string ManagerLabel(DispatcherContactReading contact, SessionQueueSlots? slots)
@@ -286,13 +286,13 @@ public sealed record LongRunningAgent(string Command, string Name, string Purpos
 /// </summary>
 public static class LongRunningAgents
 {
-    /// <summary>The Manager session that starts what this queue holds (local ADR 0038).</summary>
+    /// <summary>The Manager session that starts what this queue holds (local ADR 0094 §4).</summary>
     public const string DispatchSessions = "/loop /backlog-desktop:dispatch-sessions";
 
-    /// <summary>The agent that tends the Brain folder (local ADR 0026).</summary>
+    /// <summary>The agent that tends the Brain folder (local ADR 0092 §1).</summary>
     public const string TendBrain = "/loop /backlog-tools:tend-brain";
 
-    /// <summary>The agent that keeps the goals current (local ADR 0035).</summary>
+    /// <summary>The agent that keeps the goals current (local ADR 0097).</summary>
     public const string TrackGoals = "/loop /backlog-tools:track-goals";
 
     /// <summary>Every agent, the dispatcher first: it is the one this queue needs.</summary>

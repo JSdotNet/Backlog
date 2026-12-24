@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 namespace Backlog.Modules.DevPc;
 
@@ -339,6 +339,14 @@ internal static class DevToolCatalogSeed
         return all.Any(install => Text(install["scope"]) is not { } scope || scope.Equals("user", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>The name Backlog registers its own MCP server under. Backlog's Settings writes that
+    /// registration into every Claude folder it serves, so the tool list never carries it
+    /// (local ADR 0103).</summary>
+    private const string BacklogServerName = "backlog";
+
+    /// <summary>What the seed says when it found Backlog's own server registered.</summary>
+    private const string BacklogLeftOut = "backlog is registered from Backlog's Settings, so it was left out.";
+
     private static List<JsonObject> ReadMcpServers(JsonNode? claude, JsonNode? desktop, List<string> notes)
     {
         var servers = new List<JsonObject>();
@@ -397,6 +405,16 @@ internal static class DevToolCatalogSeed
             if (!seen.Add(name))
             {
                 notes.Add($"{hostName}'s second {name} was left out: the catalog tells servers apart by name alone.");
+                continue;
+            }
+
+            if (name.Equals(BacklogServerName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!notes.Contains(BacklogLeftOut))
+                {
+                    notes.Add(BacklogLeftOut);
+                }
+
                 continue;
             }
 

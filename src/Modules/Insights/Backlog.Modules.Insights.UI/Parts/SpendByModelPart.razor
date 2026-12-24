@@ -16,7 +16,8 @@
     input.
 *@
 @inherits InsightsPartBase<SpendByModelInsight>
-@inject ICostInsights Costs
+@inject IQueryHandler<GetSpendByModel.Query, InsightResult<SpendByModelInsight>> SendGetSpendByModel
+@inject ICommandHandler<RefreshSpend.Command> SendRefreshSpend
 
 <PartFrame Title="Spend by model"
            Note="Your own usage this month. Tokens are split into input and output where the provider splits them — Anthropic does; Copilot meters in AI credits, which are left out of the token columns rather than mixed into them, as is a total no provider split."
@@ -62,12 +63,12 @@
             : [];
 
     protected override Task<InsightResult<SpendByModelInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Costs.GetByModelAsync(cancellationToken);
+        SendGetSpendByModel.Handle(new GetSpendByModel.Query(), cancellationToken);
 
     protected override bool IsEmpty(SpendByModelInsight value) => value.Rows.Count == 0;
 
     protected override string EmptyMessage =>
         "No spend to break down this month.";
 
-    protected override void InvalidateSource() => Costs.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshSpend.Handle(new RefreshSpend.Command());
 }

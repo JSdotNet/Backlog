@@ -1,7 +1,7 @@
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,18 +10,17 @@ namespace Backlog.Modules.Work.Tasks;
 
 /// <summary>
 /// Takes a finished session request out of the queue by cancelling it; no session is stopped.
-/// Sweeps once when composed and again after every local task write
-/// <see cref="ITaskChangeSignal"/> reports; sweeps never overlap.
+/// Each head asks for a sweep at start (<see cref="QueueSweep"/>), and
+/// <see cref="SweepFinishedSessionRequests"/> for one after every local task write; sweeps never overlap.
 /// </summary>
 /// <remarks>
-/// Rule: local ADR 0038 §3. A cross-context join, here for the reason
+/// Rule: local ADR 0094 §3. A cross-context join, here for the reason
 /// <see cref="SessionRequestActions"/> is.
 /// </remarks>
-public sealed partial class SessionRequestCompletion : IDisposable
+public sealed partial class SessionRequestCompletion
 {
     private readonly ISessionRequestStore? _queue;
-    private readonly Func<CancellationToken, Task<IReadOnlyList<TaskItemDto>>> _entries;
-    private readonly ITaskChangeSignal? _signal;
+    private readonly Func<CancellationToken, Task<IReadOnlyList<TaskView>>> _entries;
     private readonly IAppFeatureSettings? _features;
     private readonly ILogger _logger;
     private readonly Lock _chain = new();
@@ -30,13 +29,11 @@ public sealed partial class SessionRequestCompletion : IDisposable
 
     /// <param name="queue">The request queue, or null when the host composed none.</param>
     /// <param name="entries">Reads the backlog whole, on a sweep that has a request to judge.
-    /// A function rather than <see cref="ITaskItems"/>, which is scoped: the host opens a
+    /// A function rather than a task handler, which is scoped: the host opens a
     /// scope per read.</param>
-    /// <param name="signal">The local task writes; null for a host or test that sweeps by hand.</param>
     public SessionRequestCompletion(
         ISessionRequestStore? queue,
-        Func<CancellationToken, Task<IReadOnlyList<TaskItemDto>>> entries,
-        ITaskChangeSignal? signal = null,
+        Func<CancellationToken, Task<IReadOnlyList<TaskView>>> entries,
         IAppFeatureSettings? features = null,
         ILogger<SessionRequestCompletion>? logger = null)
     {
@@ -44,14 +41,8 @@ public sealed partial class SessionRequestCompletion : IDisposable
 
         _queue = queue;
         _entries = entries;
-        _signal = signal;
         _features = features;
         _logger = logger ?? NullLogger<SessionRequestCompletion>.Instance;
-
-        if (_signal is null || _queue is null) return;
-
-        _signal.Changed += OnChanged;
-        OnChanged();
     }
 
     /// <summary>Completes once no sweep is running or owed. For a test.</summary>
@@ -90,8 +81,8 @@ public sealed partial class SessionRequestCompletion : IDisposable
     /// or every entry of its plan — the entries an import filed under the plan, and those
     /// carrying its tag with no import of their own, as <c>get_plan_items</c> reads them. A
     /// ship request is finished with its run's entry, which reads Done once the pull request
-    /// merged (local ADR 0081 §6).</summary>
-    public static bool IsFinished(SessionRequest request, IReadOnlyList<TaskItemDto> entries)
+    /// merged (local ADR 0094 §2).</summary>
+    public static bool IsFinished(SessionRequest request, IReadOnlyList<TaskView> entries)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(entries);
@@ -113,15 +104,13 @@ public sealed partial class SessionRequestCompletion : IDisposable
         return plan.Count > 0 && plan.All(IsClosed);
     }
 
-    public void Dispose()
-    {
-        if (_signal is not null) _signal.Changed -= OnChanged;
-    }
+    private static bool IsClosed(TaskView entry) => entry.Status is EntryStatus.Done or EntryStatus.Archived;
 
-    private static bool IsClosed(TaskItemDto entry) => entry.Status is EntryStatus.Done or EntryStatus.Archived;
-
-    private void OnChanged()
+    /// <summary>Asks for a sweep on the thread pool and returns; nothing on a host with no queue.</summary>
+    public void QueueSweep()
     {
+        if (_queue is null) return;
+
         Interlocked.Exchange(ref _dirty, 1);
 
         // One sweep after another, never two at once: each write queues a drain behind
@@ -156,3 +145,7 @@ public sealed partial class SessionRequestCompletion : IDisposable
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not close the session requests whose work is finished.")]
     private static partial void ClosingFinishedRequestsFailed(ILogger logger, Exception exception);
 }
+
+/// <summary>A task write may finish the work a session request asked for.</summary>
+internal sealed class SweepFinishedSessionRequests(SessionRequestCompletion completion)
+    : TaskChangeReaction(completion, completion.QueueSweep);

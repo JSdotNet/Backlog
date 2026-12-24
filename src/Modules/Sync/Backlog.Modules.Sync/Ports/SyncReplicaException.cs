@@ -1,4 +1,5 @@
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Ports;
 
@@ -13,6 +14,10 @@ namespace Backlog.Modules.Sync.Ports;
 /// <para>
 /// Not a catch-all: anything else the store throws is an unclassified failure for the 500.
 /// </para>
+/// <para>
+/// The handler pipeline's errors step lets it through to that one place
+/// (<see cref="IExpectedHandlerException"/>).
+/// </para>
 /// </summary>
 /// <param name="code">One of <see cref="SyncErrorCodes"/>. The parameterless and
 /// message-only constructors are left off on purpose: an instance without a code
@@ -20,7 +25,7 @@ namespace Backlog.Modules.Sync.Ports;
 /// <param name="message">What to tell the device, safe to show a person.</param>
 /// <param name="innerException">The store's own failure, for the trace.</param>
 public sealed class SyncReplicaException(string code, string message, Exception? innerException = null)
-    : Exception(message, innerException)
+    : Exception(message, innerException), IExpectedHandlerException
 {
     /// <summary>The stable code the host maps to a status and a problem type —
     /// one of <see cref="SyncErrorCodes.SyncCursorExpired"/> or

@@ -3,14 +3,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// Builds the <c>private_key_jwt</c> assertion (RFC 7523 §3) a device bound to a key
-/// trades for a token, in the shape <see cref="SyncAssertion"/> fixes (local ADR 0058
-/// §2). Written by hand rather than through a JWT library: the shape is one header and
+/// trades for a token, in the shape <see cref="SyncAssertion"/> fixes (local ADR 0093
+/// §16). Written by hand rather than through a JWT library: the shape is one header and
 /// six claims, and the service reads it by hand for the same reason.
 /// </summary>
 public static class DeviceAssertion

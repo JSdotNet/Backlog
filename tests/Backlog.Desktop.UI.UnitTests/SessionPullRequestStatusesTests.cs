@@ -1,7 +1,7 @@
 using Backlog.Desktop.UI.PullRequests;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// What the sessions list's pull request card is told about a pull request: where it
 /// points on GitHub, and Repositories' one verdict on it — the label and tone
-/// the pull requests pane gives the same status (local ADR 0042) — read through the
+/// the pull requests pane gives the same status (local ADR 0102) — read through the
 /// module's contract, never the GitHub adapter.
 /// </summary>
 public sealed class SessionPullRequestStatusesTests
@@ -69,6 +69,12 @@ public sealed class SessionPullRequestStatusesTests
         Assert.EndsWith("and it waits on #41, which has to merge first.", status.Reason, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(PullRequestState.Open)]
+    [InlineData(PullRequestState.Closed)]
+    public void A_pull_request_s_status_names_its_head_branch(PullRequestState state) =>
+        Assert.Equal("feature/thing", SessionPullRequestStatuses.Of(Pull() with { State = state }).HeadBranch);
+
     [Fact]
     public void A_merged_pull_request_is_merged_and_settled()
     {
@@ -106,7 +112,7 @@ public sealed class SessionPullRequestStatusesTests
     /// <summary>
     /// The card and the task row place a pull request by one rule
     /// (<see cref="PullRequestStacks.PlaceAmong"/>), so they give it one verdict (local
-    /// ADR 0042, V2) — the same label, or none on both where its place cannot be told —
+    /// ADR 0102, V2) — the same label, or none on both where its place cannot be told —
     /// whether or not its repository's open list holds it.
     /// </summary>
     [Theory]
@@ -119,7 +125,7 @@ public sealed class SessionPullRequestStatusesTests
         var pull = Pull() with { BaseRefName = baseRef, DefaultBranch = "main", MergeReady = true };
         var contract = new InMemoryPullRequests().Holds(parent, pull);
         if (!listed) contract.Unlisted.Add("acme/app");
-        var row = new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(contract);
+        var row = new Backlog.Modules.Work.FileSystem.LinkedPullRequestStates(contract);
 
         var card = await SessionPullRequestStatuses.ReadAsync(contract, Reference("PR #42", url: null, repository: "acme/app"));
         var read = await row.StatesOfAsync([new LinkedPullRequestKey("acme/app", 42)], cancellationToken: TestContext.Current.CancellationToken);

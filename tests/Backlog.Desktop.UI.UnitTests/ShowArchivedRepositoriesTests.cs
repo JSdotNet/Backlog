@@ -3,7 +3,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Show archived kept on this device (local ADR 0029, §3; scenario "A restart" of
+/// Show archived kept on this device (local ADR 0102 §2; scenario "A restart" of
 /// "Show archived is remembered on this device"): the shell navigation file holds it
 /// under <c>showArchivedRepositories</c>, written only while on, and the shared-kernel
 /// port reads it from there and says when it moves. The key is a stored name.

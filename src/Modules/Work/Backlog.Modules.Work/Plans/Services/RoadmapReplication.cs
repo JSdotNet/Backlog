@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Modules.Work.Plans.Services;
@@ -10,22 +10,24 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// one is refused, both writing nothing. Whether a copy reads as its document is the store's question.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0018. <see cref="Changed"/> forwards local saves; the notices a replica copy
-/// raises are silenced for this port's listeners alone by an async-local depth counter, as
-/// <c>TaskChangeSignal</c> does.
+/// Decision: local ADR 0088. <see cref="Changed"/> forwards a plan a command saved here
+/// (<see cref="ForwardPlanChangeToSync"/>) and a pace change. A pulled plan is written verbatim, never
+/// through the <see cref="Domain.RoadmapPlan"/>, so it raises no <see cref="Domain.PlanChanged"/> and is
+/// never pushed back; the screens hear it through the <see cref="PlanChangeNotice"/>. The pace notice a
+/// pulled pace raises is silenced for this port's listeners alone by an async-local depth counter.
 /// </remarks>
 internal sealed class RoadmapReplication : IRoadmapReplication
 {
     private readonly Dictionary<RoadmapReplicaDocument, IRoadmapReplicaStore> _stores;
-    private readonly RoadmapPlanChanges _planChanges;
+    private readonly PlanChangeNotice _notice;
     private readonly RoadmapPlanGate? _gate;
     private readonly AsyncLocal<int> _applying = new();
 
     /// <param name="stores">Whichever documents this host keeps. One missing is a
     /// head that keeps no such document, and a copy of it reads as
     /// unreadable.</param>
-    /// <param name="planChanges">The plan's change notice — what the roadmap redraws
-    /// on, and what a local save raises.</param>
+    /// <param name="notice">The plan's change notice — what the roadmap redraws on, raised here
+    /// for a copy taken.</param>
     /// <param name="pace">The pace settings, for their change notice only. Optional:
     /// a host without a pace file has no pace change to hear.</param>
     /// <param name="gate">The plan's one-writer gate. A pulled plan is written only while
@@ -33,12 +35,12 @@ internal sealed class RoadmapReplication : IRoadmapReplication
     /// plan writer to wait for.</param>
     public RoadmapReplication(
         IEnumerable<IRoadmapReplicaStore> stores,
-        RoadmapPlanChanges planChanges,
+        PlanChangeNotice notice,
         IPlanningVelocitySettings? pace = null,
         RoadmapPlanGate? gate = null)
     {
         ArgumentNullException.ThrowIfNull(stores);
-        ArgumentNullException.ThrowIfNull(planChanges);
+        ArgumentNullException.ThrowIfNull(notice);
 
         _stores = [];
         foreach (var store in stores)
@@ -46,13 +48,15 @@ internal sealed class RoadmapReplication : IRoadmapReplication
             _stores.TryAdd(store.Document, store);
         }
 
-        _planChanges = planChanges;
+        _notice = notice;
         _gate = gate;
-        _planChanges.Changed += OnLocalChange;
         if (pace is not null) pace.Changed += OnLocalChange;
     }
 
     public event Action? Changed;
+
+    /// <summary>Tells the sync loop that the plan changed here.</summary>
+    public void ForwardLocalChange() => OnLocalChange();
 
     public async Task<RoadmapReplicaCopyDto?> ReadAsync(
         RoadmapReplicaDocument document,
@@ -78,7 +82,7 @@ internal sealed class RoadmapReplication : IRoadmapReplication
             // The roadmap redraws on the plan's own notice. Raised for the pace too:
             // bar lengths are divided by it, and the band reads it on every load. Raised
             // once the gate is let go, so nothing that hears it waits on this pull.
-            if (outcome == ReplicaOutcome.Taken) _planChanges.Raise();
+            if (outcome == ReplicaOutcome.Taken) _notice.Raise();
 
             return outcome;
         }

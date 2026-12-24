@@ -1,6 +1,6 @@
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Services;
 using Backlog.Modules.Repositories.UnitTests.Fakes;
 using Microsoft.Extensions.Time.Testing;
@@ -10,7 +10,7 @@ namespace Backlog.Modules.Repositories.UnitTests;
 
 /// <summary>
 /// An archived repository's pull requests are never read, whichever reader asks and
-/// however (local ADR 0029, ADR 0042 §1, V9): the lists skip it with no failure, a read
+/// however (local ADR 0102, ADR 0102 §9, V9): the lists skip it with no failure, a read
 /// by number answers what was kept before it was archived, and every command fails with
 /// no call to GitHub.
 /// </summary>

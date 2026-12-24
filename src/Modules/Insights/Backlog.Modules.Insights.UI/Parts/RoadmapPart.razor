@@ -28,7 +28,7 @@
 @using System.Globalization
 @using global::Backlog.SharedKernel
 @inherits InsightsPartBase<PlanInsight>
-@inject ITaskInsights Insights
+@inject IQueryHandler<GetPlanOutlook.Query, InsightResult<PlanInsight>> SendGetPlanOutlook
 
 @if (Value is not { RoadmapEnabled: false })
 {
@@ -139,7 +139,7 @@
         "The roadmap's items whose own window overlaps the selected one, with the effort gathered "
         + "under each and how much of it is ticked off. The pace is the one the roadmap places work "
         + "at for the repositories in scope; an item's outlook uses its own repositories' pace "
-        + "(ADR 0013). The repository chips narrow it; the machine filter does not apply, because a "
+        + "(ADR 0096). The repository chips narrow it; the machine filter does not apply, because a "
         + "plan records no machine.";
 
     /// <summary>The stretch the pace was measured over, in words — or that nothing was
@@ -193,11 +193,11 @@
             if (from == default || to < from) return [];
 
             var weeks = new List<DateOnly>();
-            var last = CalendarWeek.MondayOf(to);
+            var last = MondayWeek.MondayOf(to);
 
             // Bounded rather than trusted: an absurd fallback stretch should draw a wide
             // axis, not hang the pane.
-            for (var cursor = CalendarWeek.MondayOf(from); cursor <= last && weeks.Count < 104; cursor = cursor.AddDays(7))
+            for (var cursor = MondayWeek.MondayOf(from); cursor <= last && weeks.Count < 104; cursor = cursor.AddDays(7))
             {
                 weeks.Add(cursor);
             }
@@ -225,7 +225,7 @@
 
     /// <summary>The Monday of the week today falls in, where the window ends; default
     /// for an insight built without a window, which has no today to mark.</summary>
-    private DateOnly TodayWeek => IsReady && Value!.WindowFrom != default ? CalendarWeek.MondayOf(Value!.WindowTo) : default;
+    private DateOnly TodayWeek => IsReady && Value!.WindowFrom != default ? MondayWeek.MondayOf(Value!.WindowTo) : default;
 
     /// <summary>Where today sits along the weeks, as a share of their width — the start
     /// of its week plus the days into it — or null when it is not on the axis.</summary>
@@ -263,8 +263,8 @@
         if (start > axisEnd) return null;
         if (end < axisStart) end = axisStart;
 
-        var first = (CalendarWeek.MondayOf(start < axisStart ? axisStart : start).DayNumber - axisStart.DayNumber) / 7;
-        var last = (CalendarWeek.MondayOf(end > axisEnd ? axisEnd : end).DayNumber - axisStart.DayNumber) / 7;
+        var first = (MondayWeek.MondayOf(start < axisStart ? axisStart : start).DayNumber - axisStart.DayNumber) / 7;
+        var last = (MondayWeek.MondayOf(end > axisEnd ? axisEnd : end).DayNumber - axisStart.DayNumber) / 7;
 
         return new Placement(first, Math.Max(first, last), start < axisStart, end > axisEnd);
     }
@@ -336,7 +336,7 @@
     }
 
     protected override Task<InsightResult<PlanInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetPlanAsync(Scope, cancellationToken);
+        SendGetPlanOutlook.Handle(new GetPlanOutlook.Query(Scope), cancellationToken);
 
     /// <summary>
     /// Empty when the roadmap is on and nothing it holds overlaps the window. Not when
@@ -348,7 +348,5 @@
     protected override string EmptyMessage => "No roadmap item overlaps this window.";
 
     // Nothing to drop: the roadmap is read afresh on every call, as the tasks are.
-    protected override void InvalidateSource()
-    {
-    }
+    protected override Task InvalidateSourceAsync() => Task.CompletedTask;
 }

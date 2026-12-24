@@ -1,7 +1,7 @@
 name: Application Insights exceptions
 
 # Reads the exceptions Application Insights recorded for the cloud sync tier
-# (local ADR 0005; infra/sync/main.bicep provisions the component) and files one
+# (local ADR 0087; infra/sync/main.bicep provisions the component) and files one
 # GitHub issue per distinct problem, so a failure nobody was watching the portal
 # for still lands in the backlog.
 #

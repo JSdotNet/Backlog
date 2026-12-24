@@ -4,7 +4,7 @@ using Backlog.UI.Components.Selects;
 namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
-/// What the roadmap's repository pickers offer (local ADR 0029, §3): every active
+/// What the roadmap's repository pickers offer (local ADR 0102 §2): every active
 /// repository; an archived one only while show archived is on, and then named so; and
 /// one the work or date is already filed under, named so as well, so the picker never
 /// holds a value it does not show and a Save never drops it.

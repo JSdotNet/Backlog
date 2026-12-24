@@ -1,6 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components.Web;
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Calendar.UI;
 using Backlog.UI.Components.Tasks;
 using Bunit;

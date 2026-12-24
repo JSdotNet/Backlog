@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Tasks;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Tasks pane in its Board layout: the same filtered rows in columns under the
@@ -182,7 +182,7 @@ public sealed class TasksPaneBoardTests
         pane.WaitForAssertion(() =>
         {
             // The tasks filed against no repository gather under the name the header's
-            // scope gives them (local ADR 0027).
+            // scope gives them (local ADR 0092 §9).
             Assert.Equal(["backlog", "sync", "Brain"], ColumnTitles(pane));
             Assert.Equal([low.TaskId], CardIdsIn(pane, "repo:backlog"));
             Assert.Equal([critical.TaskId], CardIdsIn(pane, "repo:sync"));

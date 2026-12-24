@@ -48,7 +48,9 @@
     table) is that scroller's, not the pager's.
 
     Past the last item: "All caught up", or how many were skipped and how many arrived
-    since, with a way through them again.
+    since, with a way through them again. Under it, the stale notifications
+    (NotificationStack.Stale), never counted in the stack: each a compact card with
+    the Dismiss that hides it on this phone.
 *@
 
 <section class="notifications-pager" aria-label="Notifications, one at a time" data-testid="notifications-pager">
@@ -134,6 +136,22 @@
                                        TestId="notifications-pager-again" OnClick="Restart">Go through them again</AppButton>
                         </Action>
                     </EmptyState>
+                }
+
+                @if (_stack.Stale.Count > 0)
+                {
+                    <section class="notifications-pager__stale" aria-label="No longer coming back" data-testid="notifications-pager-stale">
+                        <h2 class="notifications-pager__stale-title">No longer coming back (@_stack.Stale.Count)</h2>
+                        @foreach (var stale in _stack.Stale)
+                        {
+                            <PhoneNotificationCard @key="stale.Id"
+                                                   Notification="stale"
+                                                   Href="@($"notifications/{stale.Id}")"
+                                                   Compact="true"
+                                                   Busy="_answering"
+                                                   OnDismissHere="() => DismissHereAsync(stale)" />
+                        }
+                    </section>
                 }
             </div>
         }
@@ -313,6 +331,23 @@
 
     private Task DismissAsync(PhoneNotification item) =>
         SendAsync(item, () => Projection.AcknowledgeAsync(item.Id), DismissedConfirmation);
+
+    /// <summary>Hides a stale card on this phone: nothing is queued, so there is no pause.</summary>
+    private async Task DismissHereAsync(PhoneNotification item)
+    {
+        if (_answering) return;
+
+        _replyError = null;
+
+        try
+        {
+            await Projection.DismissHereAsync(item.Id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _replyError = NotificationStandings.CouldNotKeepAnswer;
+        }
+    }
 
     /// <summary>Keeps one reply — an answer or a dismissal — confirms it, and moves on.</summary>
     private async Task SendAsync(PhoneNotification item, Func<Task<NotificationReplyPost?>> send, string confirmation)

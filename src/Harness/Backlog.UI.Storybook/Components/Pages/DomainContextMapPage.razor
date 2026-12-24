@@ -3,7 +3,7 @@
 <PageTitle>Domain context map — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Domain context map"
-           Summary="A subpage of Devbook: the Context map page of the Domain view (local ADR 0047). ContextMapView is a Map | List bar. ContextMapDiagram, the Map, draws every bounded context as a card on an ellipse, ordered to cross as few lines as it can, with one line per pair of contexts the map's Mermaid fence joins. List names the contexts in reading order, Core then Supporting, each with the landscape table's reason, then the published languages and the strategic rules. No pattern name reaches either tab."
+           Summary="A subpage of Devbook: the Context map page of the Domain view (local ADR 0090 §4). ContextMapView is a Map | List bar. ContextMapDiagram, the Map, draws every bounded context as a card on an ellipse, ordered to cross as few lines as it can, with one line per pair of contexts the map's Mermaid fence joins. List names the contexts in reading order, Core then Supporting, each with the landscape table's reason, then the published languages and the strategic rules. No pattern name reaches either tab."
            Guidelines="@Rules">
 
     <Story Name="Map"
@@ -183,8 +183,7 @@ An Owner in the published languages opens that context's Model on Events, at the
 
         | Consumer (context/module) | DDD pattern | What it relies on |
         |---|---|---|
-        | [Insights](../insights/domain.md#productivity-ledger) | Customer/Supplier | Relies on the Session Log to count agent work. |
-        | [Dev PC Management](../dev-pc-management/domain.md#machine) | Customer/Supplier (not built) | Would name the machine an environment runs on. |
+        | [Insights](../insights/domain.md#productivity-ledger) | Customer/Supplier | Relies on the Session Log to count agent work, and on the machine list for its machine filter. |
         """;
 
     private static readonly ContextMapSource[] Sources =

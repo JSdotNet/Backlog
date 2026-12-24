@@ -3,7 +3,7 @@
 @inject IServiceProvider Services
 
 @*
-    The Sessions context's session list as a shell surface (local ADR 0043 §1, §3, §6):
+    The Sessions context's session list as a shell surface (local ADR 0098 §2, §5 and §9):
     a takeover, in the main window in place of the main view or in a window of its own.
     `session=<id>` opens it on that session, its row selected and focused — a jump from
     a task or a pull request that names the session. What only the host can answer
@@ -82,7 +82,7 @@
             : default;
 
     /// <summary>Only while the catalog offers the Changes view, so a session's Changes
-    /// action never opens nothing: the view, narrowed to that session (local ADR 0071).</summary>
+    /// action never opens nothing: the view, narrowed to that session (local ADR 0086 §7).</summary>
     private EventCallback<string> OpenChangesCallback =>
         Catalog.TryGet(global::Backlog.SharedKernel.Changes.ChangesSurfaceQuery.SurfaceId, out _)
         && Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>() is { } navigator

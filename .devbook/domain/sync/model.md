@@ -173,4 +173,4 @@ classDiagram
   the diagram draws them once as `ReplicaCursor`.
 - **An attachment is a blob, not a document.** It is stored under
   `{ownerId}/{attachmentId}` beside the replica. A capture document carries its
-  metadata and never its bytes (local ADR 0014).
+  metadata and never its bytes (local ADR 0087 §9).

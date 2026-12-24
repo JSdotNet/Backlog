@@ -1,5 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Domain;
 
 namespace Backlog.Modules.Inbox.Services;
 

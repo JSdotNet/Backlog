@@ -1,9 +1,10 @@
+using Backlog.Desktop.Composition.Shell;
 using System.Text.Json;
 
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Notifications.UI;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -30,7 +31,7 @@ public sealed class ShellNavigationStoreTests
     /// <summary>
     /// The header used to hold a pin on each pane, and the file carried the pinned
     /// subset under its own key. Pins are gone, and so are the side panes (local ADR
-    /// 0022, amendment of 2026-10-15), so a file from before still reads — the
+    /// 0098 §3, amendment of 2026-10-15), so a file from before still reads — the
     /// Devbook it had open beside the view comes back as the Devbook surface — and
     /// the next save writes it with neither key rather than carrying dead state
     /// forward.
@@ -217,7 +218,7 @@ public sealed class ShellNavigationStoreTests
     }
 
     /// <summary>
-    /// The roadmap's Hours switch (local ADR 0019, §4) is on until somebody turns it off,
+    /// The roadmap's Hours switch (local ADR 0096 §11) is on until somebody turns it off,
     /// and off survives a restart. The key is written only while it is off, so a file
     /// from before the switch, and one with it on, keep the shape they had.
     /// </summary>
@@ -345,7 +346,7 @@ public sealed class ShellNavigationStoreTests
     }
 
     /// <summary>
-    /// The Calendar's Show tasks box (local ADR 0056 §4) is on until turned off, and its
+    /// The Calendar's Show tasks box (local ADR 0099 §4) is on until turned off, and its
     /// key is written only while it is off — so a file from before the box, which carries
     /// none, reads as on, and turning it back on takes the key out again. The other keys
     /// are left as they were.
@@ -585,7 +586,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>
     /// The Brain rides the scope as its reserved empty value, in its place, through a
-    /// restart (local ADR 0027, §5): the store keeps it as written and never drops it.
+    /// restart (local ADR 0092 §9): the store keeps it as written and never drops it.
     /// </summary>
     [Fact]
     public void The_brain_survives_a_restart_as_the_empty_value_in_its_place()
@@ -724,7 +725,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>
     /// The Insights surface was stored as <c>dashboard</c> until the Dashboard module was
-    /// renamed (local ADR 0073 §10). A file from then reopens on Insights, and the next
+    /// renamed (local ADR 0085 §4). A file from then reopens on Insights, and the next
     /// save writes the new id, never the old one.
     /// </summary>
     [Fact]
@@ -828,34 +829,24 @@ public sealed class ShellNavigationStoreTests
     }
 
     /// <summary>
-    /// The tools pane's tab and host filter survive a restart, and neither key is
-    /// written until the pane has been on a tab or a filter, so an older file keeps
-    /// its shape.
+    /// The tools pane's tab and host filter are Dev PC Management's to keep, in its own file
+    /// (local ADR 0103): this file holds neither, and a file that still carries them drops
+    /// them on its next write.
     /// </summary>
     [Fact]
-    public void The_tools_tab_and_host_filter_survive_a_restart_and_write_no_key_until_chosen()
+    public void The_tools_tab_and_host_filter_are_not_kept_here_and_are_dropped_on_the_next_write()
     {
         using var temp = new TemporaryDirectory("backlog-shell-navigation-tests");
         var path = temp.Combine("shell-navigation.json");
+        File.WriteAllText(path, """{ "lastSurface": "tools", "toolsTab": "checklist", "toolsHostFilter": "claude" }""");
 
         var store = new ShellNavigationStore(path);
-        Assert.Null(store.ToolsTab);
-        Assert.Null(store.ToolsHostFilter);
+        store.SetLastSurface("Sessions");
 
-        store.SetLastSurface("Tools");
-        using (var none = JsonDocument.Parse(Written(path)))
-        {
-            Assert.False(none.RootElement.TryGetProperty("toolsTab", out _));
-            Assert.False(none.RootElement.TryGetProperty("toolsHostFilter", out _));
-        }
-
-        store.SetToolsTab("checklist");
-        store.SetToolsHostFilter("claude");
-
-        var restarted = new ShellNavigationStore(path);
-        Assert.Equal("checklist", restarted.ToolsTab);
-        Assert.Equal("claude", restarted.ToolsHostFilter);
-        Assert.Equal("tools", restarted.LastSurface);
+        using var written = JsonDocument.Parse(Written(path));
+        Assert.False(written.RootElement.TryGetProperty("toolsTab", out _));
+        Assert.False(written.RootElement.TryGetProperty("toolsHostFilter", out _));
+        Assert.True(written.RootElement.TryGetProperty("lastSurface", out _));
     }
 
     /// <summary>
@@ -1095,7 +1086,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>
     /// Every surface name the retired <c>WorkspaceSurface</c> enum wrote still restores
-    /// (local ADR 0043 §2): each takeover as its surface id, <c>Workspace</c> as no
+    /// (local ADR 0098 §4): each takeover as its surface id, <c>Workspace</c> as no
     /// takeover at all, and <c>Roadmap</c>, a takeover once, as the Roadmap view over
     /// the workspace. Every member is listed, so a name left out of the map cannot pass.
     /// </summary>
@@ -1136,7 +1127,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>The map names exactly the retired enum's members but <c>Roadmap</c>,
     /// which the store reads as a view, plus <c>dashboard</c>, the Insights surface's id
-    /// before local ADR 0073 §10 renamed it.</summary>
+    /// before local ADR 0085 §4 renamed it.</summary>
     [Fact]
     public void The_retired_surface_names_are_the_retired_enum_members()
     {

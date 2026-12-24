@@ -209,7 +209,7 @@ public sealed class ShellTests
     }
 
     /// <summary>With no <c>Now</c> given, "ago" is measured from the host's clock
-    /// (app-defaults ADR 0005), so a test pins it with a FakeTimeProvider.</summary>
+    /// (app-defaults ADR 0007), so a test pins it with a FakeTimeProvider.</summary>
     [Fact]
     public void Without_a_fixed_instant_the_line_measures_from_the_injected_clock()
     {

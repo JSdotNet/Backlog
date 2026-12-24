@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
@@ -89,8 +89,9 @@ public sealed class DevbookQualityStore : IDisposable
         var view = await _store.LoadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
         var error = view.IsReady ? null : view.Error;
 
+        var evidenceRef = _folders is null ? DevbookEvidence.DefaultRef : _folders.EvidenceRef(repositoryAlias);
         var key = repositoryAlias ?? string.Empty;
-        var stamp = await Task.Run(() => Stamp(view, trace), cancellationToken).ConfigureAwait(false);
+        var stamp = await Task.Run(() => Stamp(view, trace, evidenceRef), cancellationToken).ConfigureAwait(false);
         lock (_gate)
         {
             if (_readings.TryGetValue(key, out var kept) && string.Equals(kept.Stamp, stamp, StringComparison.Ordinal)) return (kept.Reading, error);
@@ -98,7 +99,7 @@ public sealed class DevbookQualityStore : IDisposable
 
         var catalog = _scenarios is null ? null : await _scenarios.LoadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
         var folders = _folders?.Folders(repositoryAlias);
-        var reading = await Task.Run(() => _read(view, trace, catalog, folders), cancellationToken).ConfigureAwait(false);
+        var reading = await Task.Run(() => _read(view, trace, catalog, folders) with { EvidenceRef = evidenceRef }, cancellationToken).ConfigureAwait(false);
 
         lock (_gate)
         {
@@ -120,12 +121,12 @@ public sealed class DevbookQualityStore : IDisposable
     /// this only tells an open tab to ask.</summary>
     private void OnTraceChanged() => Changed?.Invoke();
 
-    /// <summary>What a kept reading stands on: the view's folder and branch, the trace's
-    /// ref, commit, run and sizes, and each source file's size and write time.</summary>
-    private static string Stamp(DomainDevbookView view, DevbookTraceTable? trace)
+    /// <summary>What a kept reading stands on: the view's folder and branch, the configured
+    /// evidence ref, the trace's ref, commit, run and sizes, and each source file's size and write time.</summary>
+    private static string Stamp(DomainDevbookView view, DevbookTraceTable? trace, string? evidenceRef)
     {
         var stamp = new StringBuilder()
-            .Append(view.RootPath).Append('|').Append(view.Branch).Append('|').Append(view.Error).Append('\n')
+            .Append(view.RootPath).Append('|').Append(view.Branch).Append('|').Append(view.Error).Append('|').Append(evidenceRef ?? "off").Append('\n')
             .Append(trace is null
                 ? "no trace"
                 : string.Create(CultureInfo.InvariantCulture, $"{trace.EvidenceRef}|{trace.Commit}|{trace.RanAt:O}|{trace.TestingLevel}|{trace.Rows.Count}|{trace.Manifest?.Items.Count}"))

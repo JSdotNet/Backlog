@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions.UI;
 
@@ -6,14 +6,18 @@ namespace Backlog.Modules.Sessions.UI;
 /// How a pull request a session shipped stands, as the host read it: the readiness
 /// verdict's chip label, the badge tone it wears, the pull request's title, and the
 /// one-sentence reason behind the verdict. Handed in by the host: the verdict is
-/// Repositories' one rule (<c>PullRequestVerdict</c>, local ADR 0042).
+/// Repositories' one rule (<c>PullRequestVerdict</c>, local ADR 0102).
 /// </summary>
 /// <param name="Label">The verdict chip's text, such as "Checks running".</param>
 /// <param name="Tone">One of the badge tone scale's names — quiet, live, alert, fault,
 /// settled — or archived for a pull request closed without merging.</param>
 /// <param name="Title">The pull request's own title, where GitHub gave one.</param>
 /// <param name="Reason">Why the verdict is what it is, for the chip's tooltip.</param>
-public sealed record SessionPullRequestStatus(string Label, string Tone, string? Title = null, string? Reason = null);
+public sealed record SessionPullRequestStatus(string Label, string Tone, string? Title = null, string? Reason = null)
+{
+    /// <summary>The branch the pull request merges from, or null where the host read none.</summary>
+    public string? HeadBranch { get; init; }
+}
 
 /// <summary>
 /// Where a delivery run stands, in the words the list row shows beside its stage

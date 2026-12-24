@@ -1,0 +1,96 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IServiceProvider Services
+
+@*
+    Where the Dev PCs app reads its tool list from (local ADR 0103 §4): GitHub, which needs no
+    sign-in and cannot be edited, or a checkout on this PC. The start screen and Settings draw the
+    same fields; the screen that holds them decides when the choice is read.
+*@
+<fieldset class="devpcs-source" data-testid="devpcs-source">
+    <legend class="devpcs-source__legend">Read the list from</legend>
+    <RadioGroup TValue="ToolListSource"
+                Options="Sources"
+                Value="Source"
+                ValueChanged="OnSourceChanged"
+                AriaLabel="Read the list from"
+                BaseClass="devpcs-source__options"
+                OptionVariantClass="devpcs-source__option"
+                CheckedOptionCssClass="devpcs-source__option--checked"
+                OptionTestId="@(source => $"devpcs-source-{SourceSlug(source)}")">
+        <OptionContent Context="source">
+            <span class="devpcs-source__title">@SourceTitle(source)</span>
+            <span class="devpcs-source__hint">@SourceHint(source)</span>
+        </OptionContent>
+    </RadioGroup>
+    <div class="devpcs-source__checkout">
+        <TextField Bare="true"
+                   AriaLabel="Folder of the checkout"
+                   Placeholder="Folder of your checkout"
+                   Value="@CheckoutPath"
+                   ValueChanged="OnCheckoutPathChanged"
+                   Disabled="@(Source is not ToolListSource.Checkout)"
+                   InputCssClass="devpcs-source__path"
+                   TestId="devpcs-source-path" />
+        @if (Picker is not null)
+        {
+            <AppButton Variant="ButtonVariant.Secondary"
+                       Disabled="@(Source is not ToolListSource.Checkout)"
+                       OnClick="BrowseAsync"
+                       TestId="devpcs-source-browse">Browse</AppButton>
+        }
+    </div>
+    @if (Reading is { } reading)
+    {
+        <Alert BaseClass="devpcs-source__status"
+               CssClass="@(reading.Found ? "devpcs-source__status--found" : "devpcs-source__status--problem")"
+               Role="status"
+               Message="@reading.Message"
+               TestId="devpcs-source-status" />
+    }
+</fieldset>
+
+@code {
+    private static readonly IReadOnlyList<ToolListSource> Sources = [ToolListSource.GitHub, ToolListSource.Checkout];
+
+    /// <summary>The source chosen.</summary>
+    [Parameter]
+    public ToolListSource Source { get; set; }
+
+    /// <summary>Raised when another source is chosen.</summary>
+    [Parameter]
+    public EventCallback<ToolListSource> SourceChanged { get; set; }
+
+    /// <summary>The checkout's folder, the one holding <c>.tools</c>; null when none was named.</summary>
+    [Parameter]
+    public string? CheckoutPath { get; set; }
+
+    /// <summary>Raised when the folder is typed or picked.</summary>
+    [Parameter]
+    public EventCallback<string?> CheckoutPathChanged { get; set; }
+
+    /// <summary>The last read of the list, said under the fields; null draws no status line.</summary>
+    [Parameter]
+    public ToolListReading? Reading { get; set; }
+
+    private IDevPcsFolderPicker? Picker => Services.GetService(typeof(IDevPcsFolderPicker)) as IDevPcsFolderPicker;
+
+    private Task OnSourceChanged(ToolListSource source) => SourceChanged.InvokeAsync(source);
+
+    private Task OnCheckoutPathChanged(string? path) => CheckoutPathChanged.InvokeAsync(path);
+
+    private async Task BrowseAsync()
+    {
+        if (Picker is { } picker && await picker.PickFolderAsync() is { Length: > 0 } folder)
+        {
+            await CheckoutPathChanged.InvokeAsync(folder);
+        }
+    }
+
+    private static string SourceSlug(ToolListSource source) => source is ToolListSource.Checkout ? "checkout" : "github";
+
+    private static string SourceTitle(ToolListSource source) => source is ToolListSource.Checkout ? "A checkout on this PC" : "GitHub";
+
+    private static string SourceHint(ToolListSource source) => source is ToolListSource.Checkout
+        ? "Choose this when you want to edit the list."
+        : "JSdotNet/Backlog, main branch. No sign-in needed. You can use this list, but not edit it.";
+}

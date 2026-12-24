@@ -1,5 +1,5 @@
 // The project manager's decisions (skills/project-manager/assets/pm-logic.mjs) and its steps
-// (pm-call.mjs) under local ADR 0080 §2–§3: its check-in, the answer routing, watching and steering
+// (pm-call.mjs) under local ADR 0094 §16 and §17: its check-in, the answer routing, watching and steering
 // its sessions, following up a blocked run, the gates it may approve, reviewing its pull requests,
 // closing merged entries and the digest. It queues nothing, and writes nothing to GitHub.
 //   node --test plugins/backlog-herdr/tests/project-manager.test.mjs
@@ -18,7 +18,7 @@ import { fakeSessionHost } from "../../backlog-tools/resources/dispatch/assets/f
 
 const {
   aboutOf, blockedOf, checkInOf, closableEntries, closingPullRequests, answerArgsOf, digestLineOf, DIGEST_KINDS, entryHintOf, mergedSinceOf,
-  passUpOf, projectManagerGrantOf, repeatedStageOf, returnedOf, routeAll, routeQuestion, sessionOf, steerRefusal, stuckOf, watchListOf,
+  passUpOf, projectManagerGrantOf, repeatedStageOf, returnedOf, routeAll, routeQuestion, sessionOf, steerRefusal, stuckOf, watchListOf, worktreeGone,
   childStateOf, planChildRecordsOf,
 } = logic;
 
@@ -168,7 +168,7 @@ test("a passed-up file round-trips through the orchestrator's routeInbox and bac
   assert.match(back[1].reason, /kill switch/);
 });
 
-// ── It queues nothing (ADR 0080 §2) ─────────────────────────────────────────────────────────
+// ── It queues nothing (ADR 0094 §16) ─────────────────────────────────────────────────────────
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = path.join(HERE, "..", "skills", "project-manager");
@@ -211,7 +211,7 @@ test("a call refused for another repository comes back as the reason", () => {
   assert.deepEqual(outcomeOf(200, ok, REPO), { result: { command: null } });
 });
 
-// ── Watching and steering (ADR 0080 §2.4–§2.5) ──────────────────────────────────────────────
+// ── Watching and steering (ADR 0094 §16.4–§16.5) ──────────────────────────────────────────────
 
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 const ago = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
@@ -354,7 +354,7 @@ test("a plan's children are watched, steered and followed up like its sessions; 
   assert.deepEqual(listed.map((w) => [w.id, w.state, w.plan]), [[CHILD, "waiting", "orchestrator-pm-roles"]]);
 });
 
-// ── Following up (ADR 0080 §2.6) ────────────────────────────────────────────────────────────
+// ── Following up (ADR 0094 §16.6) ────────────────────────────────────────────────────────────
 
 test("a run that ended blocked is followed up once", () => {
   const watched = [session({ state: "finished" })];
@@ -383,7 +383,7 @@ test("an entry closes on a merge into the default branch or a plan/ branch, neve
   assert.equal(mergedSinceOf([{ id: "b", type: "prompt", status: "ready" }], NOW), "2026-11-15");
 });
 
-// ── The digest (ADR 0080 §2.9) ──────────────────────────────────────────────────────────────
+// ── The digest (ADR 0094 §16.9) ──────────────────────────────────────────────────────────────
 
 test("every answer and steer carries the line that settled it", () => {
   assert.throws(() => answerArgsOf("q1", { text: "Use plugins/" }), /settledBy/);
@@ -417,6 +417,14 @@ const answers = JSON.parse(fs.readFileSync(process.env.PM_ANSWERS, "utf8"));
 if (answers[tool]?.refused) { process.stderr.write(answers[tool].refused); process.exit(1); }
 process.stdout.write(JSON.stringify(answers[tool] ?? {}));
 `;
+
+// A linked worktree on disk, which a tick watches: a folder of that name holding a `.git` file.
+function worktree(name) {
+  const folder = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pm-worktree-")), name).replaceAll("\\", "/");
+  fs.mkdirSync(folder);
+  fs.writeFileSync(path.join(folder, ".git"), "gitdir: x\n");
+  return folder;
+}
 
 function harness(answers, records = []) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "pm-call-"));
@@ -452,7 +460,7 @@ test("tick checks in as the project manager of its repository first, and a stop 
 test("tick lists its own sessions and questions under its repository, and queues nothing", () => {
   const { pm, calls, stateDir } = harness({
     check_in: { command: null },
-    list_sessions: { sessions: [{ id: MINE, title: "orchestrator-pm-roles:4 - Rework the tick", workingFolder: "D:/w/x", state: "Running", lastActivityAt: new Date().toISOString() }] },
+    list_sessions: { sessions: [{ id: MINE, title: "orchestrator-pm-roles:4 - Rework the tick", workingFolder: worktree("x"), state: "Running", lastActivityAt: new Date().toISOString() }] },
     list_needs_you: { questions: [question("Which folder?", { id: "q1" }), question("Budget left?", { id: "q2" })] },
   }, [{ transcriptId: MINE, repository: REPO, kind: "entry" }]);
   const r = pm("tick", REPO, "--session", "pm-session");
@@ -495,10 +503,34 @@ test("an answer Backlog refuses because the question's hold ended passes it to t
   assert.equal(fs.existsSync(path.join(stateDir, "digest")), false, "no local digest");
 });
 
+test("a worktree is gone with its folder, or once no .git is left in or above it; an unrecorded one is not known to be", () => {
+  const disk = new Set(["D:/w/live", "D:/w/live/.git", "D:/w/live/src", "D:/w/husk"]);
+  const gone = (folder) => worktreeGone(folder, (p) => disk.has(p));
+  assert.deepEqual(["D:/w/live", "D:\\w\\live\\", "D:/w/live/src", null, ""].map(gone), [false, false, false, false, false]);
+  assert.deepEqual(["D:/w/removed", "D:/w/husk", "D:/w/live/removed"].map(gone), [true, true, true]);
+});
+
+test("tick leaves out a session whose worktree is gone, and still routes its question", () => {
+  const removed = `${worktree("x")}-removed`;
+  const at = new Date().toISOString();
+  const { pm } = harness({
+    check_in: { command: null },
+    list_sessions: { sessions: [] },
+    list_needs_you: { questions: [question("Which folder?", { id: "q1", session: THEIRS })] },
+  }, [
+    { transcriptId: MINE, repository: REPO, kind: "entry", folder: worktree("kept"), state: "running", lastActivityAt: at },
+    { transcriptId: THEIRS, repository: REPO, kind: "entry", folder: removed, state: "running", lastActivityAt: at },
+  ]);
+  const r = pm("tick", REPO, "--session", "pm");
+  assert.equal(r.status, 0, r.err);
+  assert.deepEqual(r.out.watch.map((w) => w.id), [MINE]);
+  assert.deepEqual(r.out.questions.map((q) => [q.id, q.session]), [["q1", THEIRS]]);
+});
+
 test("watch flags its stuck sessions and blocked runs; steer refuses one not stuck, not its own, or a gate answer", () => {
   const { pm, file } = harness({
     check_in: { command: null },
-    list_sessions: { sessions: [{ id: MINE, title: "t", workingFolder: "D:/w/x", state: "Running", lastActivityAt: new Date(Date.now() - 45 * 60_000).toISOString() }] },
+    list_sessions: { sessions: [{ id: MINE, title: "t", workingFolder: worktree("x"), state: "Running", lastActivityAt: new Date(Date.now() - 45 * 60_000).toISOString() }] },
     list_needs_you: { questions: [] },
   }, [{ transcriptId: MINE, repository: REPO, kind: "entry" }]);
   assert.equal(pm("tick", REPO, "--session", "pm").status, 0);
@@ -601,7 +633,7 @@ test("settle removes only its own repository's inbox file", () => {
   assert.deepEqual(pm("settle", REPO, "q2").out, { questionId: "q2", settled: true });
 });
 
-// ── Review (ADR 0080 §2.7) ──────────────────────────────────────────────────────────────────
+// ── Review (ADR 0094 §16.7) ──────────────────────────────────────────────────────────────────
 
 const pr = (number, { head = `h${number}aaaaaaa`, files = [], checks = "SUCCESS", merge = "CLEAN", mergeable = "MERGEABLE", base = "main", branch = `b${number}`, draft = false } = {}) => ({
   number, title: `PR ${number}`, url: `https://x/${number}`, headRefOid: head, headRefName: branch, baseRefName: base, isDraft: draft,
@@ -649,7 +681,7 @@ test("the merge order puts a stacked parent and an earlier overlapping pull requ
   assert.deepEqual(order.find((o) => o.number === 5).after, [3]);
 });
 
-// ── Gates (ADR 0080 §3) ─────────────────────────────────────────────────────────────────────
+// ── Gates (ADR 0094 §17) ─────────────────────────────────────────────────────────────────────
 
 const APPROVED = { what: "entry 5 queued", approvedAt: "2026-12-15T10:00:00Z" };
 const okLimits = { budget: { reached: false }, entriesAtCap: [] };
@@ -731,7 +763,7 @@ test("a gate is approved only when it was queued, every check passed and the jud
   assert.deepEqual(no.reasons, ["the judge did not approve", "QA capture missing"]);
 });
 
-// ── The proof (ADR 0080 §3) ─────────────────────────────────────────────────────────────────
+// ── The proof (ADR 0094 §17) ─────────────────────────────────────────────────────────────────
 
 const HEAD = "abc1234def5678";
 const traceOf = (rows, { branch = "b", commit = "abc1234", removed = [] } = {}) => ({ branch, commit, base: { ref: "origin/main", commit: "b0" }, rows, removed });
@@ -946,7 +978,7 @@ test("prs reviews read only: new heads with readiness, overlap and entry; one ve
     assert.doesNotMatch(args.join(" "), /\b(comment|review|merge|ready|edit|close)\b/);
   }
   // Each verdict goes to the app's digest with its pull request, head commit and the merge order
-  // it leaves — the order the orchestrator's mend reads back (local ADR 0038 §6); nothing local.
+  // it leaves — the order the orchestrator's mend reads back (local ADR 0094 §6); nothing local.
   const recorded = () => h.calls().filter((c) => c.tool === "record_digest").map((c) => c.args);
   assert.deepEqual(recorded(), [{ repository: REPO, kind: "verdict", subject: "#1@h1aaaaa", decision: "Review of #1 at h1aaaaa: ready — fits its entry.", note: "AC 1", pullRequest: 1, head: v.out.head, mergeOrder: [1, 2] }]);
   assert.deepEqual(h.pm("prs", REPO).out.order.map((o) => o.number), [1, 2], "the ready one first");
@@ -1117,8 +1149,9 @@ test("tick watches a recorded plan's herdr children in its repository, and steer
     list_sessions: { sessions: [] },
     list_needs_you: { questions: [question("Which folder?", { id: "qc", session: CHILD })] },
   }, planRecords);
+  const a1 = worktree("a-1");
   const t = withTools(h, {
-    "ls --json --all": { terminals: planRows },
+    "ls --json --all": { terminals: planRows.map((row) => (row.address === "t2" ? { ...row, cwd: a1 } : row)) },
     "get t2 --json": { labels: planLabels.t2 },
     "get t3 --json": { labels: planLabels.t3 },
     "get t4 --json": { labels: planLabels.t4 },
@@ -1130,7 +1163,7 @@ test("tick watches a recorded plan's herdr children in its repository, and steer
   });
   const env = { BACKLOG_HERDR_PM_HC: path.join(h.home, "fake-tool.mjs") };
   // The child's transcript, last written an hour ago: the plan's account folder has none, ~/.claude has it.
-  const transcript = path.join(h.home, ".claude", "projects", "D--worktrees-herdr-Backlog-a-1", `${CHILD}.jsonl`);
+  const transcript = path.join(h.home, ".claude", "projects", a1.replace(/[^A-Za-z0-9]/g, "-"), `${CHILD}.jsonl`);
   fs.mkdirSync(path.dirname(transcript), { recursive: true });
   fs.writeFileSync(transcript, "{}\n");
   const hourAgo = new Date(Date.now() - 60 * 60_000);
@@ -1160,7 +1193,7 @@ test("tick watches a recorded plan's herdr children in its repository, and steer
   assert.ok(t.toolCalls().some((a) => a[0] === "send" && a.includes("t2")), "the steer was not sent to the child's terminal");
 });
 
-// ── Release what its finished sessions used (ADR 0080 §2 item 9) ───────────────────────────
+// ── Release what its finished sessions used (ADR 0094 §16 item 9) ───────────────────────────
 
 const OTHER = "JSdotNet/devbook-marketplace";
 
@@ -1354,7 +1387,7 @@ test("release releases nothing when the limits cannot be read now, whatever the 
 
 test("tick watches a resumed plan's child while the orchestrator has recorded no new terminal", () => {
   const h = withTools(harness({ check_in: { command: null } }, [{ transcriptId: PLAN, repository: REPO, kind: "plan", folder: "D:/w/plan", terminal: null, previousTerminal: "t1" }]), {
-    "ls --json --all": { terminals: [{ address: "t1", parent: null, cwd: "D:/w/plan", state: "exited" }, { address: "t2", parent: "t1", cwd: "D:/w/child", state: "live", status: "working" }] },
+    "ls --json --all": { terminals: [{ address: "t1", parent: null, cwd: "D:/w/plan", state: "exited" }, { address: "t2", parent: "t1", cwd: worktree("child"), state: "live", status: "working" }] },
     "get t2 --json": { address: "t2", labels: planLabels.t2 },
     "remote get-url origin": "https://github.com/JSdotNet/Backlog.git\n",
   });
@@ -1399,7 +1432,7 @@ test("facts and decide refuse an option they do not know", () => {
   }
 });
 
-// ── The gate judge's provider and model (ADR 0081 §5) ──────────────────────────────────────
+// ── The gate judge's provider and model (ADR 0094 §26) ──────────────────────────────────────
 
 test("the gate judge runs on this session's provider and model unless gateProvider or gateModel says otherwise", () => {
   assert.deepEqual(logic.gateJudgeOf({}), { provider: null, model: null }, "none given: this session's");
@@ -1454,7 +1487,7 @@ test("SKILL.md and gates.md pass gateProvider and gateModel to pm-call.mjs", () 
 });
 
 // execute-plan's children, kept by children-call.mjs in plan-children.json, are released by the same
-// rules as the orchestrator's sessions (local ADR 0080 §2): its own repository only, the pull request
+// rules as the orchestrator's sessions (local ADR 0094 §16): its own repository only, the pull request
 // finished, the tab ended, the worktree clean, the kill switch read fresh.
 function childReleaseHarness(options = {}) {
   const children = [
@@ -1536,7 +1569,21 @@ test("a plan-children.json that does not parse is said, and the orchestrator's s
   assert.match(r.err, /plan-children\.json/);
 });
 
-// ── The herdr IDE's quotas (local ADR 0080 §4, §6) ─────────────────────────────────────────
+// ── Notes left on its own session in herdr ──────────────────────────────────────────────────
+
+test("a herdr note typed into its session is read, answered and resolved, or left open as a change; never added", () => {
+  const skill = fs.readFileSync(path.join(SKILL, "SKILL.md"), "utf8");
+  assert.match(skill, /`A review note waits on`[^\n]*`assets\/notes\.md`/);
+  const notes = fs.readFileSync(path.join(SKILL, "assets", "notes.md"), "utf8");
+  for (const phrase of ["`read` command", "`resolve` command", "leave it open, never resolve it", "needs a change", "§ <heading>", "Never run the script's `add`", "never edit `change-notes.json`", "`repository` set and not this one"]) {
+    assert.ok(notes.includes(phrase), `notes.md never says ${phrase}`);
+  }
+  // The line it answers to is the one herdr-ide's Send to session types.
+  const ide = fs.readFileSync(path.join(HERE, "..", "..", "herdr-ide", "mods", "backlog-changes", "change-notes.js"), "utf8");
+  assert.match(ide, /`A review note waits on \$\{where\}/);
+});
+
+// ── The herdr IDE's quotas (local ADR 0094 §18, §20) ─────────────────────────────────────────
 
 // The quotas file under the harness home's herdr app home: an object as JSON, a string verbatim.
 const writeQuotas = (home, quotas) =>

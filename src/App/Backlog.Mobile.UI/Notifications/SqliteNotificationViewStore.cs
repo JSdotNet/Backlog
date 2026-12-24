@@ -1,7 +1,7 @@
 using System.Text.Json;
 
 using Backlog.Mobile.UI.Storage;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.Notifications;
 
@@ -35,6 +35,10 @@ public sealed class SqliteNotificationViewStore : INotificationViewStore
                 id       TEXT NOT NULL PRIMARY KEY,
                 sent_at  TEXT NOT NULL,
                 reply    TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS notification_dismissed (
+                id          TEXT NOT NULL PRIMARY KEY,
+                updated_at  TEXT NOT NULL
             );
             """;
         command.ExecuteNonQuery();
@@ -82,6 +86,39 @@ public sealed class SqliteNotificationViewStore : INotificationViewStore
         command.Parameters.AddWithValue("$id", reply.Id.ToString());
         command.Parameters.AddWithValue("$sentAt", SqliteInstant.Format(reply.RepliedAt));
         command.Parameters.AddWithValue("$reply", JsonSerializer.Serialize(reply, Json));
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public IReadOnlyDictionary<Guid, DateTimeOffset> ReadDismissed()
+    {
+        using var connection = _view.Open();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = "SELECT id, updated_at FROM notification_dismissed";
+
+        using var reader = command.ExecuteReader();
+        var dismissed = new Dictionary<Guid, DateTimeOffset>();
+
+        while (reader.Read())
+        {
+            if (Guid.TryParse(reader.GetString(0), out var id)) dismissed[id] = SqliteInstant.Parse(reader.GetString(1));
+        }
+
+        return dismissed;
+    }
+
+    public async Task AddDismissedAsync(Guid notificationId, DateTimeOffset updatedAt, CancellationToken cancellationToken = default)
+    {
+        await using var connection = _view.Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            INSERT INTO notification_dismissed (id, updated_at) VALUES ($id, $updatedAt)
+            ON CONFLICT (id) DO UPDATE SET updated_at = excluded.updated_at
+            """;
+        command.Parameters.AddWithValue("$id", notificationId.ToString());
+        command.Parameters.AddWithValue("$updatedAt", SqliteInstant.Format(updatedAt));
 
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

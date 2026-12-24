@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Backlog.Desktop.UI.Shell;
 
 using Bunit;
+using Backlog.Modules.Repositories.UI;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -201,7 +202,7 @@ public sealed class SettingsRepositoriesTableTests
     public void The_page_declares_its_card_to_the_settings_search() =>
         Assert.Equal(
             ["Repositories"],
-            SettingsPages.BuiltIn.Single(page => page.Id == SettingsPages.Repositories).CardTitles!);
+            RepositoriesSettingsRegistration.RepositoriesPage.CardTitles!);
 
     private static void Retype(IRenderedComponent<Settings> component, string text)
     {

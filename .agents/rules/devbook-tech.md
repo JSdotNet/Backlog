@@ -45,7 +45,7 @@ existing layer, and register it in `technology-graph.md`'s layer table in the
 same change. Reading order needs no declaration: `technology-graph.md` is read
 first, then `shared.md`, then the layer files alphabetically, then `tooling.md`
 last — the order shown in the tree above. See
-`devbook-chapter-metadata.md`.
+`devbook-chapter-fields.md`.
 
 ## File responsibilities
 

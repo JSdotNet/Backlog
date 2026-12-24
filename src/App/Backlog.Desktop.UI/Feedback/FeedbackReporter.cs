@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 // The namespace deliberately does not match the folder, for the reason
 // Settings.razor sets out in src/App/Backlog.Desktop.UI/Settings: a sibling
@@ -11,11 +11,12 @@ namespace Backlog.Desktop.UI.Shell;
 /// </summary>
 /// <remarks>
 /// App chrome, so the Shell's and not the GitHub adapter's: it hard-codes this product's
-/// repository and report format, which a cross-cutting adapter must not know.
+/// repository and report format, which a cross-cutting adapter must not know. It files through
+/// Repositories' <see cref="IIssueFiling"/>, so it names no GitHub type (local ADR 0085 §5).
 /// </remarks>
 /// <param name="time">The clock the screenshot's file name is stamped from (app-defaults
-/// ADR 0005); optional because the tests build the reporter directly in many places.</param>
-public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? time = null)
+/// ADR 0007); optional because the tests build the reporter directly in many places.</param>
+public sealed class FeedbackReporter(IIssueFiling issues, TimeProvider? time = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -38,43 +39,43 @@ public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? tim
     /// which origin failed, and a capture, a clipboard read and an upload are
     /// three different sentences. Anything passed here reaches the issue body
     /// verbatim.</param>
-    public async Task<GitHubIssueLink> ReportAsync(
+    public async Task<FiledIssue> ReportAsync(
         string title,
         string? details,
-        GitHubFeedbackScreenshot? screenshot,
+        FeedbackScreenshot? screenshot,
         string? screenshotError = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
-            throw new GitHubException("A feedback report needs a short title.");
+            throw new IssueFilingException("A feedback report needs a short title.");
         }
 
-        var repository = gitHub.RepositoryFor(FeedbackOwner, FeedbackRepository);
         string? screenshotUrl = null;
 
         if (screenshot is not null)
         {
             try
             {
-                var uploaded = await gitHub.UploadFileAsync(
-                    repository,
+                screenshotUrl = await issues.UploadFileAsync(
+                    FeedbackOwner,
+                    FeedbackRepository,
                     ScreenshotPath(screenshot.MediaType),
                     ScreenshotBranch,
                     DecodeDataUrl(screenshot.DataUrl),
                     $"Add feedback screenshot for \"{title.Trim()}\"",
                     cancellationToken);
-                screenshotUrl = uploaded.DownloadUrl;
             }
-            catch (GitHubException ex)
+            catch (IssueFilingException ex)
             {
                 screenshot = null;
                 screenshotError = $"Screenshot upload failed: {ex.Message}";
             }
         }
 
-        return await gitHub.CreateIssueAsync(
-            repository,
+        return await issues.CreateIssueAsync(
+            FeedbackOwner,
+            FeedbackRepository,
             BuildFeedbackTitle(title),
             BuildFeedbackBody(details, screenshot, screenshotUrl, screenshotError),
             cancellationToken: cancellationToken);
@@ -82,7 +83,7 @@ public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? tim
 
     internal static string BuildFeedbackTitle(string title) => $"[Feedback][Desktop app] {title.Trim()}";
 
-    internal static string BuildFeedbackBody(string? details, GitHubFeedbackScreenshot? screenshot, string? screenshotUrl, string? screenshotError) =>
+    internal static string BuildFeedbackBody(string? details, FeedbackScreenshot? screenshot, string? screenshotUrl, string? screenshotError) =>
         $"""
         ## Report
 
@@ -93,7 +94,7 @@ public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? tim
         {BuildScreenshotSection(screenshot, screenshotUrl, screenshotError)}
         """;
 
-    private static string BuildScreenshotSection(GitHubFeedbackScreenshot? screenshot, string? screenshotUrl, string? screenshotError)
+    private static string BuildScreenshotSection(FeedbackScreenshot? screenshot, string? screenshotUrl, string? screenshotError)
     {
         if (screenshot is null || string.IsNullOrWhiteSpace(screenshotUrl))
         {
@@ -141,7 +142,7 @@ public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? tim
         var comma = dataUrl.IndexOf(',');
         if (comma < 0)
         {
-            throw new GitHubException("The captured screenshot wasn't a data URL.");
+            throw new IssueFilingException("The captured screenshot wasn't a data URL.");
         }
 
         return Convert.FromBase64String(dataUrl[(comma + 1)..]);

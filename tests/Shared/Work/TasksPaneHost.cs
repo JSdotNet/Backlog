@@ -1,8 +1,9 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Services;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Tests;
 
@@ -104,7 +105,7 @@ internal sealed partial class TasksPaneHost : IDisposable
         IDevbookReferenceResolver? devbookReferences = null,
         LinkedTaskSources? linkedSources = null,
         ILinkedSessionStates? sessionStates = null,
-        ITaskChangeSignal? taskWrites = null,
+        TaskChangeNotice? taskWrites = null,
         TimeProvider? myDayClock = null)
     {
         var temp = new TemporaryDirectory("backlog-pane-host");
@@ -195,15 +196,15 @@ internal sealed partial class TasksPaneHost : IDisposable
     /// <summary>The module's use cases over this host's folder, composed apart from
     /// the pane's own — what the MCP server's tools or a sync pull write through, as
     /// far as the pane can tell. A write through these is never the pane's own.</summary>
-    public ITaskItems EntriesElsewhere() =>
+    public ModuleTasks EntriesElsewhere() =>
         TasksTestHost.EntriesFor(new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json")));
 
     /// <summary>As <see cref="EntriesElsewhere()"/>, raising <paramref name="changes"/> on
-    /// every write: the process-wide signal an MCP write or another window's save is
+    /// every write: the process-wide notice an MCP write or another window's save is
     /// heard through. Hand it the one this host's state was composed over.</summary>
-    public ITaskItems EntriesElsewhere(ITaskChangeSignal changes) =>
+    public ModuleTasks EntriesElsewhere(TaskChangeNotice changes) =>
         TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(
-            new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json")), changes));
+            new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json"))), changes: changes);
 
     /// <summary>As <see cref="FromElsewhereAsync"/>, for the one act every test
     /// of it wants: the other machine wrote a new entry.</summary>
@@ -296,7 +297,7 @@ internal sealed partial class TasksPaneHost : IDisposable
         public TaskCompletionSource? ByNumberGate { get; set; }
 
         /// <summary>Every pinned read asked — the read by number Repositories'
-        /// source sends (local ADR 0042) — as <c>owner/name 1,2</c>.</summary>
+        /// source sends (local ADR 0102) — as <c>owner/name 1,2</c>.</summary>
         public List<string> PinnedReadByNumber { get; } = [];
 
         /// <summary>The pinned read answers what <see cref="PullRequestsByNumber"/> holds,

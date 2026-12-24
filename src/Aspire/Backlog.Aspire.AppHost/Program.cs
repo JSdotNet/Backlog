@@ -4,7 +4,7 @@ using Backlog.Aspire.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Cosmos DB — the replica store the sync service reads and writes (local ADR 0005).
+// Cosmos DB — the replica store the sync service reads and writes (local ADR 0087).
 // Deployed it is a serverless account provisioned by infra/sync/main.bicep; here it
 // is the emulator, so the sync path builds and runs with no Azure account and no
 // subscription cost.
@@ -15,7 +15,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 // only the document's own id in hand (see DeviceDocument). The TTLs and the
 // sessions indexing policy are NOT expressed here — the emulator honours neither,
 // and duplicating them would create a second place for them to drift from
-// infra/sync/main.bicep, which is where ADR 0005 puts them.
+// infra/sync/main.bicep, which is where ADR 0087 puts them.
 // The vNext emulator, which RunAsEmulator selects since Aspire 13.6, rather than
 // the classic one (RunAsClassicEmulator): it is the smaller image and it does not
 // need its self-signed certificate trusted on the host first. Aspire leaves its
@@ -39,10 +39,10 @@ cosmosDatabase.AddContainer("annotations", "/ownerId");
 // Devbook subject state — a change proposal's, a decision record's, a debt record's —
 // partitioned on the owner like the other replicas, with no TTL: a state is never deleted.
 cosmosDatabase.AddContainer("devbookSubjects", "/ownerId");
-// Each repository's factory configuration (local ADR 0081 §1), partitioned on the owner like
+// Each repository's factory configuration (local ADR 0094 §22), partitioned on the owner like
 // the other replicas, with no TTL: a factory record is never deleted.
 cosmosDatabase.AddContainer("factoryConfigurations", "/ownerId");
-// Knowledge events and event series (local ADR 0050 §2), partitioned on the owner like the
+// Knowledge events and event series (local ADR 0101 §2), partitioned on the owner like the
 // other replicas, with no TTL: an event is never deleted on the feed.
 cosmosDatabase.AddContainer("knowledgeEvents", "/ownerId");
 // Notifications and the replies to them (local ADR 0039), partitioned on the owner like
@@ -52,16 +52,16 @@ cosmosDatabase.AddContainer("notifications", "/ownerId");
 cosmosDatabase.AddContainer("notificationReplies", "/ownerId");
 cosmosDatabase.AddContainer("devices", "/id");
 cosmosDatabase.AddContainer("pairingCodes", "/id");
-// The remote connector's credentials (local ADR 0058 §8): its client's secret hash, its
+// The remote connector's credentials (local ADR 0093 §19): its client's secret hash, its
 // refresh tokens and a marker per revoked token family, partitioned on /id for the reason
 // `pairingCodes` is. The tokens' and markers' TTLs are stamped per document and the
 // indexing policy lives only in the bicep.
 cosmosDatabase.AddContainer("connectorCredentials", "/id");
-// Spent device assertion ids (local ADR 0058 §2), partitioned on /id for the reason
+// Spent device assertion ids (local ADR 0093 §16), partitioned on /id for the reason
 // `pairingCodes` is; their TTLs are stamped per document and live only in the bicep.
 cosmosDatabase.AddContainer("assertionReplays", "/id");
 
-// Azure Storage — the attachment store beside the replica (local ADR 0014). Deployed
+// Azure Storage — the attachment store beside the replica (local ADR 0087 §9). Deployed
 // it is a storage account provisioned by infra/sync/main.bicep; here it is Azurite,
 // so an upload and a download run end to end with no Azure account. One private
 // blob container, `attachments`, created on startup, which is the connection the
@@ -88,13 +88,13 @@ var attachments = builder.AddAzureStorage("storage")
 // No Web PubSub, on purpose (local ADR 0039 §4). There is no emulator for it, and the nudge
 // holds no data: with no hub configured the sync service's negotiate hands out no URL, and
 // every desktop harness stays on its two-minute reply poll.
-var sync = builder.AddDotnetProject("sync", "..\\..\\Modules\\Sync\\Backlog.Modules.Sync.Api\\Backlog.Modules.Sync.Api.csproj")
+var sync = builder.AddDotnetProject("sync", "..\\..\\App\\Backlog.Sync.Api\\Backlog.Sync.Api.csproj")
     .WithReference(cosmosDatabase)
     .WithReference(attachments);
 
 
 // The connector's authorization server says who it is and which resource its tokens are for
-// (local ADR 0058 §8). Ports are dynamic, so both come from the service's own endpoint rather
+// (local ADR 0093 §19). Ports are dynamic, so both come from the service's own endpoint rather
 // than the Development default of http://localhost, which nothing would answer on.
 // Published, the public origin is a parameter instead (SyncDeployment).
 if (!builder.ExecutionContext.IsPublishMode)
@@ -104,7 +104,7 @@ if (!builder.ExecutionContext.IsPublishMode)
 }
 
 // The deployed service's settings, secrets, telemetry component and exception alert, as
-// AppHost parameters and resources (org ADR 0002). Publish mode only; SyncDeployment says why.
+// AppHost parameters and resources (org ADR 0003). Publish mode only; SyncDeployment says why.
 builder.AddPublishedSyncSettings(sync);
 
 // --- Test harnesses (src/Harness/) ---------------------------------------
@@ -136,7 +136,7 @@ var resetShellNavigation = LocalDataReset.ResolveShellNavigation(builder.AppHost
 var desktopWebHarness = builder.AddDotnetProject("desktop-web-harness", "..\\..\\Harness\\Backlog.Desktop.WebHarness\\Backlog.Desktop.WebHarness.csproj")
     .WithReference(sync)
     // Every frontend sends its browser console, errors and network failures to the
-    // dashboard (org ADR 0002), so a run reads them beside the server's own logs.
+    // dashboard (org ADR 0003), so a run reads them beside the server's own logs.
     .WithBrowserLogs()
     .WithCommand(
         "reset-local-data",
@@ -184,10 +184,16 @@ builder.AddDotnetProject("mobile-web-harness","..\\..\\Harness\\Backlog.Mobile.W
                                   + "sent yet are lost. Only this worktree's harness is affected."
         });
 
-// Component storybook: the shared Backlog.UI.Components library on its own, with
-// no application or sync dependency, so the components can be reviewed and
+// Component storybook: the shared Backlog.UI.Components library and the modules' own
+// UI parts, with no application or sync dependency, so the components can be reviewed and
 // Playwright-driven independently of the app.
 builder.AddDotnetProject("ui-storybook", "..\\..\\Harness\\Backlog.UI.Storybook\\Backlog.UI.Storybook.csproj")
+    .WithBrowserLogs();
+
+// Dev PCs (local ADR 0103 §1): the second app's screens in a browser. It reads the tool list
+// from GitHub or a checkout like the app, keeps its settings under its own obj folder, and
+// installs nothing; it talks to no Backlog resource, so it references none.
+builder.AddDotnetProject("devpcs-web-harness", "..\\..\\Harness\\Backlog.DevPcs.WebHarness\\Backlog.DevPcs.WebHarness.csproj")
     .WithBrowserLogs();
 
 // --- Shipped channels (src/App) ---------------------------------------------
@@ -206,6 +212,15 @@ builder.AddExecutable(
         "..\\..\\App\\Backlog.Desktop",
         "run", "--project", "Backlog.Desktop.csproj")
     .WithReference(sync)
+    .WithExplicitStart();
+
+// Dev PCs — the second Windows head (local ADR 0103 §1), started on demand the way the
+// desktop head is. It reads nothing from Backlog, so it takes no reference.
+builder.AddExecutable(
+        "devpcs",
+        "dotnet",
+        "..\\..\\App\\Backlog.DevPcs",
+        "run", "--project", "Backlog.DevPcs.csproj")
     .WithExplicitStart();
 
 // Mobile channel — .NET MAUI Blazor Hybrid (Android), deployed and launched on an

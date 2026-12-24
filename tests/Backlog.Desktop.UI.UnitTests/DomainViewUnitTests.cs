@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>Which page of the Domain view a Domain menu row opens, read from
-/// its path alone (local ADR 0047).</summary>
+/// its path alone (local ADR 0090 §4).</summary>
 public sealed class DomainViewUnitTests
 {
     [Theory]

@@ -1,12 +1,12 @@
 using Backlog.Infrastructure.Mcp;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.Mcp;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.FileSystem;
+using Backlog.Modules.Inbox.Mcp;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Inbox.Extensions;
 
 using Microsoft.Data.Sqlite;
@@ -124,7 +124,35 @@ public sealed class InboxMcpToolsOverSqliteTests : IDisposable
         Assert.Equal(captured.Id, Assert.Single(listed.Items).Id);
     }
 
-    private InboxTools Tools() => new(_provider.CreateScope().ServiceProvider.GetRequiredService<IInboxItems>());
+    /// <summary>The four tools as the MCP server builds them: each from the scope, over its own
+    /// use case's handler as the module registers it.</summary>
+    private ToolSet Tools()
+    {
+        var services = _provider.CreateScope().ServiceProvider;
+        return new(
+            ActivatorUtilities.CreateInstance<ListInboxItems.Tool>(services),
+            ActivatorUtilities.CreateInstance<ReadInboxItem.Tool>(services),
+            ActivatorUtilities.CreateInstance<ArchiveInboxItem.Tool>(services),
+            ActivatorUtilities.CreateInstance<CaptureToInbox.Tool>(services));
+    }
+
+    private sealed record ToolSet(ListInboxItems.Tool List, ReadInboxItem.Tool Read, ArchiveInboxItem.Tool Archive, CaptureToInbox.Tool Capture)
+    {
+        public Task<InboxItemsPayload> ListAsync(
+            string? status = null, string? channel = null, string? kind = null, DateOnly? from = null, DateOnly? to = null,
+            CancellationToken cancellationToken = default) =>
+            List.ListAsync(status, channel, kind, from, to, cancellationToken);
+
+        public Task<InboxItemPayload> ReadAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Read.ReadAsync(id, cancellationToken);
+
+        public Task<InboxItemSummaryPayload> ArchiveAsync(Guid id, string? sessionId = null, CancellationToken cancellationToken = default) =>
+            Archive.ArchiveAsync(id, sessionId, cancellationToken);
+
+        public Task<InboxItemSummaryPayload> CaptureAsync(
+            string title, string? body = null, string? sourceUrl = null, string? sessionId = null, CancellationToken cancellationToken = default) =>
+            Capture.CaptureAsync(title, body, sourceUrl, sessionId, cancellationToken);
+    }
 
     private async Task<Guid[]> SeedAsync()
     {

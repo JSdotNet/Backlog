@@ -4,11 +4,11 @@
 //   node sequencer-call.mjs <operation> [@<arguments file>]
 //
 // herdr has no request/response transport into a session, so the provider is Backlog itself
-// (local ADR 0080 §2–§3): the operation goes as an MCP tools/call of the same name and arguments
+// (local ADR 0094 §16 and §17): the operation goes as an MCP tools/call of the same name and arguments
 // to the app's loopback listener, under its "Backlog delivery" grant (mcpServer.grants.delivery,
 // which holds factory:sequence), and Backlog's answer is printed verbatim. A new run starts there
 // only while the repository's project manager is checked in; an operation on a run Backlog
-// already holds is relayed whatever the heartbeat (local ADR 0081 §8).
+// already holds is relayed whatever the heartbeat (local ADR 0094 §28).
 //
 // Prints { "unavailable": true, "reason" } and exits 0 when get_configuration or start_run finds
 // no project manager checked in, there is no grant, or Backlog does not answer or refuses the

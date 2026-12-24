@@ -6,16 +6,18 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 
-using Backlog.Desktop.UI.Extensions;
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
+using Backlog.Channel.Mcp.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sessions.Adapters.Mcp;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Adapters.Mcp;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Mcp;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Mcp;
+using Backlog.Modules.Work.Plans.Mcp;
+using Backlog.Modules.Work.Tasks.Mcp;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Mcp;
@@ -64,7 +66,7 @@ public class McpEndpointGateTests
         IDeliverySurfaceLifecycle? surface = null,
         bool sessionRequests = true,
         ISessionRequestStore? queue = null,
-        INotifications? notifications = null,
+        NotificationPublishing? notifications = null,
         IMcpAuditLog? audit = null,
         IScheduleRegister? schedules = null,
         ILoopRegister? loops = null,
@@ -90,7 +92,15 @@ public class McpEndpointGateTests
 
                 // And a recording port rather than the owner's notifications, which
                 // would publish to this machine's shared backlog.db.
-                if (notifications is not null) services.AddSingleton(notifications);
+                // The tools send the use cases' handlers, so those are the recording's too.
+                if (notifications is not null)
+                {
+                    services.AddSingleton(notifications);
+                    services.AddSingleton(notifications.Publish);
+                    services.AddSingleton(notifications.Close);
+                    services.AddSingleton(notifications.CloseForSubject);
+                    services.AddSingleton(notifications.GetAnswer);
+                }
 
                 // And an in-memory audit log in every test, rather than this
                 // worktree's mcp-audit.db: every call below would otherwise land there.
@@ -270,7 +280,7 @@ public class McpEndpointGateTests
     /// <c>request.Services</c>. If that provider were ever the <em>first</em>
     /// request's scope — the scope ASP.NET Core disposes when that request ends —
     /// the second call would throw <c>ObjectDisposedException</c> resolving
-    /// <c>ITaskItems</c>, and every client in the product would work exactly once.
+    /// a Tasks handler, and every client in the product would work exactly once.
     /// The bridge in <c>McpServerWorker</c> rests on the same property, one
     /// container further out.
     /// </para>
@@ -356,7 +366,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>
-    /// And the other half of local ADR 0012 §7: a group whose area is switched
+    /// And the other half of local ADR 0093 §7: a group whose area is switched
     /// off is <em>absent</em> from the list rather than present and refusing. The
     /// surface shares the sessions key with <c>list_sessions</c>, so both go, and
     /// the tools of every other area stay — which is what tells a feature gate
@@ -379,13 +389,13 @@ public class McpEndpointGateTests
         // The endpoint is answering and the other areas are listed: the eight are
         // missing because the switch says so, not because nothing was published.
         Assert.All(
-            WorkMcpTools.Tracker.ToolNames,
+            WorkMcpTools.TrackerToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
     /// <summary>
     /// The session request queue's dispatcher tools are listed while
-    /// <c>session-requests</c> is on (local ADR 0038 §5), through the same
+    /// <c>session-requests</c> is on (local ADR 0094 §5), through the same
     /// <c>ApplyFeatureGates</c> filter every group goes through.
     /// </summary>
     [Fact]
@@ -397,7 +407,7 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.All(
-            SessionsMcpTools.SessionRequests.ToolNames,
+            SessionsMcpTools.SessionRequestToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -411,11 +421,11 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.All(
-            SessionsMcpTools.SessionRequests.ToolNames,
+            SessionsMcpTools.SessionRequestToolNames,
             tool => Assert.DoesNotContain($"\"{tool}\"", body, StringComparison.Ordinal));
 
         Assert.All(
-            SessionsMcpTools.Sessions.ToolNames.Concat(WorkMcpTools.Tracker.ToolNames),
+            SessionsMcpTools.Sessions.ToolNames.Concat(WorkMcpTools.TrackerToolNames),
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -438,7 +448,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>The harness's wait route records dispatcher contact where its Tasks pane
-    /// reads it: the port the queue button asks hears the call (local ADR 0038 §4).</summary>
+    /// reads it: the port the queue button asks hears the call (local ADR 0094 §4).</summary>
     [Fact]
     public async Task The_harness_wait_route_is_heard_by_the_entry_queue_port()
     {
@@ -457,7 +467,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>A wait naming its session in <c>sessionId</c> counts as that loop session's
-    /// check-in (local ADR 0051 §3): the time moves, and nothing else does.</summary>
+    /// check-in (local ADR 0094 §12): the time moves, and nothing else does.</summary>
     [Fact]
     public async Task The_harness_wait_route_moves_the_check_in_of_the_session_it_names()
     {
@@ -511,7 +521,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>The scheduled run report tool is listed while <c>sessions</c> is on and
-    /// absent while it is off (local ADR 0051 §6).</summary>
+    /// absent while it is off (local ADR 0094 §14).</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -523,7 +533,7 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.Equal(sessions, body.Contains($"\"{SessionsMcpTools.Schedules.ToolNames.Single()}\"", StringComparison.Ordinal));
-        Assert.All(WorkMcpTools.Tracker.ToolNames, tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
+        Assert.All(WorkMcpTools.TrackerToolNames, tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
     /// <summary>The harness maps the report route too, recording a report while
@@ -605,7 +615,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>The harness serves the question hook script beside <c>/mcp</c>, byte for
-    /// byte what the app embeds and installs (local ADR 0041).</summary>
+    /// byte what the app embeds and installs (local ADR 0094 §10).</summary>
     [Fact]
     public async Task The_harness_serves_the_question_hook_script_as_embedded()
     {
@@ -760,7 +770,7 @@ public class McpEndpointGateTests
         // Then the events tool is missing and the tracker's tools are all there
         Assert.DoesNotContain($"\"{AddKnowledgeEvent}\"", body, StringComparison.Ordinal);
         Assert.All(
-            WorkMcpTools.Tracker.ToolNames,
+            WorkMcpTools.TrackerToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -789,7 +799,7 @@ public class McpEndpointGateTests
     private const string AddKnowledgeEvent = "add_knowledge_event";
 
     /// <summary>
-    /// <c>open_window</c> is behind no flag (local ADR 0043 §7): listed with an area
+    /// <c>open_window</c> is behind no flag (local ADR 0098 §10): listed with an area
     /// switched off, and answered end to end through the SDK and both filters. In
     /// the harness, <c>desktop</c> says no window was opened and still
     /// carries the <c>backlog://</c> link; an id the catalog does not offer is not
@@ -844,7 +854,7 @@ public class McpEndpointGateTests
 
     /// <summary>
     /// A call that answers is recorded once, as succeeded, against the harness's caller
-    /// (local ADR 0058, Phase 0). Over the real endpoint, because the record is written by
+    /// (local ADR 0093 §14). Over the real endpoint, because the record is written by
     /// a filter the SDK runs, in the order the host installed its filters.
     /// </summary>
     [Fact]
@@ -866,7 +876,7 @@ public class McpEndpointGateTests
         Assert.InRange(call.At, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
     }
 
-    /// <summary>A call's record is stamped from the host's clock (app-defaults ADR 0005),
+    /// <summary>A call's record is stamped from the host's clock (app-defaults ADR 0007),
     /// not the machine's, so a pinned <see cref="TimeProvider"/> is the moment it carries.</summary>
     [Fact]
     public async Task A_call_is_recorded_at_the_moment_the_injected_clock_says()
@@ -965,7 +975,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>
-    /// A write tool runs under its change set (local ADR 0071 §3): actor agent, the harness's
+    /// A write tool runs under its change set (local ADR 0086 §8): actor agent, the harness's
     /// caller, the session the call names, and the correlation id its audit record carries.
     /// Over the real endpoint, because what holds it is the order the host installed its
     /// filters in: the change set's inside the audit's.
@@ -1296,7 +1306,7 @@ public class McpEndpointGateTests
     {
         var everythingOff = new AllOff();
 
-        // Every gated group: open_window has no flag (local ADR 0043 §7) and stays.
+        // Every gated group: open_window has no flag (local ADR 0098 §10) and stays.
         Assert.All(
             BacklogMcpTools.Groups.Where(group => group.FeatureKey is not null),
             group => Assert.All(

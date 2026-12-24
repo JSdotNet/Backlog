@@ -1,17 +1,18 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Goals.Services;
 using Backlog.SharedKernel;
+using Backlog.Tests;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
 /// <summary>
-/// The published <see cref="IGoals"/> port as a host composes it through
+/// The published goal use cases as a host composes it through
 /// <c>AddGoalsModule()</c>: each feature end to end over an
 /// in-memory repository — setting, editing and deleting a goal
 /// (<c>.devbook/domain/work/features.goals.md#setting-a-goal</c>), attaching and detaching
@@ -31,6 +32,7 @@ public sealed class GoalsTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IGoalRepository>(_repository);
+        services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
         services.AddSingleton<GoalTasks>(_tasks);
         services.AddSingleton<IGoalPullRequestReader>(_pulls);
         services.AddGoalsModule();
@@ -41,9 +43,9 @@ public sealed class GoalsTests : IDisposable
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private IGoals Goals => _scope.ServiceProvider.GetRequiredService<IGoals>();
+    private GoalCalls Goals => new(_scope.ServiceProvider);
 
-    private static SetGoalRequest Paid => new("Customers get paid faster", "Invoices settle in a day", MakeGoal.Due);
+    private static GoalFields Paid => new("Customers get paid faster", "Invoices settle in a day", MakeGoal.Due);
 
     private async Task<GoalDto> CreateAsync(string title = "Customers get paid faster") =>
         Assert.IsType<Ok<GoalDto>>((await Goals.CreateAsync(Paid with { Title = title }, Cancellation)).Value).Value;
@@ -99,7 +101,7 @@ public sealed class GoalsTests : IDisposable
         var task = Guid.NewGuid();
         await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(task), cancellationToken: Cancellation);
 
-        var edited = await Goals.EditAsync(goal.Id, new SetGoalRequest("Paid in a day", null, MakeGoal.Due.AddDays(7)), Cancellation);
+        var edited = await Goals.EditAsync(goal.Id, new GoalFields("Paid in a day", null, MakeGoal.Due.AddDays(7)), Cancellation);
 
         var saved = Assert.IsType<Ok<GoalDto>>(edited.Value).Value;
         Assert.Equal("Paid in a day", saved.Title);
@@ -114,7 +116,7 @@ public sealed class GoalsTests : IDisposable
         var goal = await CreateAsync();
         var saves = _repository.Saves;
 
-        var edited = await Goals.EditAsync(goal.Id, new SetGoalRequest("Renamed", "two\nlines", MakeGoal.Due), Cancellation);
+        var edited = await Goals.EditAsync(goal.Id, new GoalFields("Renamed", "two\nlines", MakeGoal.Due), Cancellation);
 
         Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Failure>(edited.Value).Error.Code);
         Assert.Equal(saves, _repository.Saves);
@@ -151,7 +153,7 @@ public sealed class GoalsTests : IDisposable
         // unchanged, and "Credit notes", in progress, belongs to no goal — No goal lists it
         Assert.IsType<Ok>(deleted.Value);
         Assert.Equal("work.goal_not_found", Assert.IsType<Failure>((await Goals.GetAsync(goal.Id, Cancellation)).Value).Error.Code);
-        Assert.Empty(Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value);
+        Assert.Empty(Assert.IsType<Ok<IReadOnlyList<ListGoals.Summary>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value);
         Assert.Equal(before, _tasks.Tasks);
         Assert.Equal(GoalsTaskStatus.InProgress, _tasks.Tasks.Single(task => task.Id == credit.Id).Status);
         Assert.Null(Assert.IsType<Ok<GoalDto?>>((await Goals.FindGoalOfAsync(GoalItemDto.ForTask(credit.Id), Cancellation)).Value).Value);
@@ -279,7 +281,7 @@ public sealed class GoalsTests : IDisposable
 
     private async Task<GoalProgressDto> ProgressAsync(Guid goalId) =>
         Assert.Single(
-            Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value,
+            Assert.IsType<Ok<IReadOnlyList<ListGoals.Summary>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value,
             summary => summary.Goal.Id == goalId).Progress;
 
     private void Plan(string tag, int entries, int done, string repository = "backlog") =>
@@ -418,7 +420,7 @@ public sealed class GoalsTests : IDisposable
         await Goals.AttachAsync(search.Id, GoalItemDto.ForTask(mapping.Id), cancellationToken: Cancellation);
         await Goals.AttachAsync(search.Id, GoalItemDto.ForPullRequest("JSdotNet/Backlog", 1352), cancellationToken: Cancellation);
 
-        var listed = Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 16), Cancellation)).Value).Value;
+        var listed = Assert.IsType<Ok<IReadOnlyList<ListGoals.Summary>>>((await Goals.ListAsync(new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 16), Cancellation)).Value).Value;
 
         Assert.Equal([paid.Id, search.Id], listed.Select(summary => summary.Goal.Id));
         Assert.Equal(new GoalProgressDto(Done: 5, Total: 8, Doing: 0, Blocked: 0, ToDo: 3, DoneInWindow: 5), listed[0].Progress);
@@ -434,7 +436,7 @@ public sealed class GoalsTests : IDisposable
         _tasks.Tasks.Add(task);
         await Goals.AttachAsync(goal.Id, GoalItemDto.ForTask(task.Id), cancellationToken: Cancellation);
 
-        var progress = Assert.Single(Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value).Progress;
+        var progress = Assert.Single(Assert.IsType<Ok<IReadOnlyList<ListGoals.Summary>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value).Progress;
 
         Assert.Equal((1, 1, 0), (progress.Done, progress.Total, progress.DoneInWindow));
     }
@@ -455,7 +457,7 @@ public sealed class GoalsTests : IDisposable
     }
 
     private async Task<List<string>> TitlesAsync() =>
-        [.. Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value.Select(summary => summary.Goal.Title)];
+        [.. Assert.IsType<Ok<IReadOnlyList<ListGoals.Summary>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value.Select(summary => summary.Goal.Title)];
 
     [Fact]
     public async Task Goals_nobody_moved_are_listed_in_the_order_they_were_set_and_a_new_one_lands_last()

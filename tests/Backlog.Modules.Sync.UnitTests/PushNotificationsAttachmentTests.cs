@@ -1,8 +1,7 @@
 using System.Text.Json;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
-using Backlog.Modules.Sync.Features.PushNotifications;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -12,7 +11,7 @@ namespace Backlog.Modules.Sync.UnitTests;
 /// A notification whose body opens with the run's screenshots names them in its envelope
 /// (local ADR 0039 §7), and the service stores it only once every image it names is in the
 /// attachment store under the owner, with the size and digest it claims — the capture's rule
-/// (ADR 0014). The refusal is per notification: the rest of the batch is still stored.
+/// (ADR 0087 §9). The refusal is per notification: the rest of the batch is still stored.
 /// </summary>
 public class PushNotificationsAttachmentTests
 {
@@ -116,16 +115,16 @@ public class PushNotificationsAttachmentTests
 
     private static async Task<PushNotificationsResponse> Push(INotificationReplica replica, IAttachmentStore store, params NotificationChange[] changes)
     {
-        var handler = new PushNotificationsCommandHandler(
+        var handler = new PushNotifications.Handler(
             replica,
             store,
             new NoNotificationNudgeChannel(),
             new NoNotificationPushChannel(),
             TimeProvider.System,
-            NullLogger<PushNotificationsCommandHandler>.Instance);
+            NullLogger<PushNotifications.Handler>.Instance);
 
         return Assert.IsType<Ok<PushNotificationsResponse>>(
-            (await handler.Handle(new PushNotificationsCommand(Desktop, changes), Cancellation)).Value).Value;
+            (await handler.Handle(new PushNotifications.Command(Desktop, changes), Cancellation)).Value).Value;
     }
 
     private static async Task Upload(InMemoryAttachmentStore store, OwnerId owner, AttachmentMetadata image, long size, string digest)

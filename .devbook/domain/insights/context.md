@@ -3,13 +3,14 @@
 ```meta
 type: context
 c4: [backlog.desktop.insights]
-related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights]
+related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
+code: [src/Modules/Insights]
 ```
 
 Insights turns the work the person and their agents do into personal insight for
 that one person, on the [dashboard](features.md#personal-productivity-dashboard),
 and owns none of the work it reads. Monitoring & Dashboard merged into it under
-[local ADR 0073 §2](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights);
+[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts);
 its code is `Backlog.Modules.Insights`. The screen and its settings page are named
 Insights; a surface id, settings address or shell file stored as `dashboard` by an older
 build still reads as Insights (§10).
@@ -22,9 +23,9 @@ and the choices that shape how a week is read. Those choices are the weekly rese
 of the assistant's allowance and the monthly spend budget for each assistant, and
 they stay on each device. The hour grids outline the reader's
 [working week](../work/context.md#working-week), which [Work](../work/context.md)
-owns with the rest of capacity (local ADR 0073 §1).
+owns with the rest of capacity (local ADR 0085 §1).
 
-Outside it: task and plan work, repository state and completion decisions, which [Work](../work/context.md) and [Repositories](../repositories/domain.md#repository-registry) answer; agent session facts, which [Sessions](../sessions/domain.session-log.md#session-log) answers; drift verdicts, which [Devbook](../devbook/domain.md#sync-verdict) answers. Insights writes into none of them: an item on the dashboard only points at the tab that holds its evidence. Team monitoring and scanning across repositories are not part of it (local ADR 0073 §2). The model is in [domain.md](domain.md).
+Outside it: task and plan work, repository state and completion decisions, which [Work](../work/context.md) and [Repositories](../repositories/domain.md#repository-registry) answer; agent session facts, which [Sessions](../sessions/domain.session-log.md#session-log) answers; drift verdicts, which [Devbook](../devbook/domain.md#sync-verdict) answers. Insights writes into none of them: an item on the dashboard only points at the tab that holds its evidence. Team monitoring and scanning across repositories are not part of it (local ADR 0085 §1). The model is in [domain.md](domain.md).
 
 ## Weekly usage reset
 
@@ -34,7 +35,7 @@ key: usage-reset.json
 scope: user
 default: unset
 related: [.devbook/domain/insights/features.md#personal-productivity-dashboard]
-tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
 ```
 
 When the assistant's weekly usage allowance starts again: a day of the week and a time, recurring every seven days.
@@ -101,12 +102,16 @@ The record is this device's runtime state, kept in `usage-reads.json` in the per
 
 The AI providers settings page builds its overview from that record. GitHub's figure is the identities usage is read as: every configured account, or this machine's own sign-in when there is none. Several Claude organizations show the most recent failure while any is failing, and the most recent success otherwise. Claude and GitHub are offered with this flag, so a tile stands only over a card that is there.
 
+## Use cases
+
+Each figure a dashboard part reads is a query (local ADR 0085 §6), from `GetProductivityHeadline` to `GetNeedsYou`, and each refresh a command — `RefreshProductivity`, `RefreshAssistantSessions`, `RefreshDrift`, `RefreshSpend` — published in `Backlog.Modules.Insights.Contracts`, with its `<UseCase>Handler` at the module's root over the derivation that computes the figure. Insights owns no data, so a query reads that derivation rather than a read port, and a refresh, which drops what the derivation cached, runs in no unit of work.
+
 ## Runtime
 
 How the [dashboard](features.md#personal-productivity-dashboard) reads its sources, where no requirement states it:
 
 - **Reads and refreshes.** Every tab reads its figures as the pane opens, so the Devbook badge is there before its tab is. Nothing outlives the pane: the scope, window, tab and any fold reset on the next open. A refresh on a part reads its source again and every part reading that source follows; a refresh on Needs you reads drift, the plan, spend and productivity again. A tile whose source could not answer offers to try again.
-- **Scope.** The window reaches back at most 26 weeks, as far as [session history](../sessions/domain.md#session-history) goes. The repository chips do not narrow spend, which no provider reports per repository, nor hours worked, which are the person's own over every machine; the machine select narrows neither. [Tasks](requirements.md#requirement-a-task-counts-when-a-repository-it-names-is-in-scope), [plans](requirements.md#requirement-a-plan-that-names-no-repository-shows-under-every-scope) and [sessions](requirements.md#requirement-on-the-sessions-tab-the-chips-narrow-only-the-cut-by-repository) each follow the chips by their own rule. A plan and a task that name no repository differ: the plan is work every repository takes part in, the task work nobody placed. Hours worked changes no other figure. The Machine select lists the [machines Dev PC Management knows](../dev-pc-management/domain.md#machine); a name two machines share carries "(this device)" or the first eight characters of the other's id.
+- **Scope.** The window reaches back at most 26 weeks, as far as [session history](../sessions/domain.md#session-history) goes. The repository chips do not narrow spend, which no provider reports per repository, nor hours worked, which are the person's own over every machine; the machine select narrows neither. [Tasks](requirements.md#requirement-a-task-counts-when-a-repository-it-names-is-in-scope), [plans](requirements.md#requirement-a-plan-that-names-no-repository-shows-under-every-scope) and [sessions](requirements.md#requirement-on-the-sessions-tab-the-chips-narrow-only-the-cut-by-repository) each follow the chips by their own rule. A plan and a task that name no repository differ: the plan is work every repository takes part in, the task work nobody placed. Hours worked changes no other figure. The Machine select lists the [machines Sessions knows](../sessions/domain.md#machine-registry); a name two machines share carries "(this device)" or the first eight characters of the other's id.
 - **Productivity.** The Volume score sets merged pull requests and closed issues against the person's last 24 weeks, read as six blocks of four; full marks come from the block with the most merged pull requests. Lines changed has no best block, so it is no Volume input, and the score's note says so. The Quality score is made of proportions: review promptness, freedom from churn, freedom from conflicted syncs, and two size measures. The changed-lines measure has its own mark ([400 lines is small](requirements.md#requirement-the-score-counts-a-change-of-400-lines-as-small)). Rework divides by the pull requests reviewed, here and in Needs you.
 - **Sessions.** Cut by model, a session's agent-active hours go to the model that wrote most of its output tokens, because the records do not say which model worked when. A pull request several sessions linked counts once, in its own repository. Limit hits count the refusals inside the window; an older Claude Code wrote some without the reset time, and those are not counted, so the count can be a floor. Claude records no repository, so a Claude session sits in the band of the registered clone its folder lies in, or in the unrecorded band when it lies in none. That gap is why the chips [leave the totals alone](requirements.md#requirement-on-the-sessions-tab-the-chips-narrow-only-the-cut-by-repository). The hour grid draws [a calendar week](requirements.md#requirement-the-hour-grid-draws-one-calendar-week) from the 06:00 hour to the 23:00 hour, and activity before 06:00 is counted but not drawn.
 - **Needs you.** A sync-failed drift issue whose unit no recorded verdict names still counts, once.
@@ -117,4 +122,4 @@ How the [dashboard](features.md#personal-productivity-dashboard) reads its sourc
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).

@@ -84,7 +84,7 @@ h1, h2, h3 {
   parent and collapses. The viewport is the only honest reference at this level.
 
   `overflow: hidden` is here for the same reason `.shell` has always had it, and it
-  is safe to have: the two dialogs rendered from the footer are `position: fixed`,
+  is safe to have: the dialogs rendered from the footer are `position: fixed`,
   and an untransformed ancestor's overflow does not clip a fixed descendant. What
   would clip them is this element becoming their containing block — see the warning
   on `.app-footer` below, which applies to any ancestor on this chain.
@@ -165,8 +165,8 @@ h1, h2, h3 {
 
   Nothing in this block may ever grow a `transform`, `filter`, `backdrop-filter`,
   `contain`, `perspective` or `will-change`. Any one of them makes this element the
-  containing block for `position: fixed` descendants, and the update window and the
-  feedback dialog are both fixed Modals rendered from inside here — they would be
+  containing block for `position: fixed` descendants, and the feedback dialog and
+  the Sync activity window are fixed Modals rendered from inside here — they would be
   clipped from the whole viewport down to the height of this band.
 */
 .app-footer {
@@ -206,7 +206,7 @@ h1, h2, h3 {
    content-driven and was just changed.
 
    It is a sibling of the footer rather than a child of it, and that is not a
-   preference. The update window and the feedback dialog are `position: fixed`
+   preference. The feedback dialog and the Sync activity window are `position: fixed`
    Modals rendered from inside `.app-footer`, and a positioned ancestor of a fixed
    element becomes its containing block — see the warning on `.app-footer` above.
    `position: relative` is safe here because nothing fixed is inside this element,
@@ -766,7 +766,7 @@ h1, h2, h3 {
 }
 
 /*
-   The pressed plan's queue icon (local ADR 0038 §2): a third segment of the pair,
+   The pressed plan's queue icon (local ADR 0094 §2): a third segment of the pair,
    after the copy. It wears the copy segment's class, so it takes the same fill,
    border, hairline and hover, and the copy hands it the pair's rounded end. Like the
    copy it stays inside the strip's one-row clip, which cuts anything taller than a
@@ -1203,7 +1203,7 @@ h1, h2, h3 {
 }
 
 /*
-   An archived repository, offered only while show archived is on (local ADR 0029).
+   An archived repository, offered only while show archived is on (local ADR 0102).
    A dashed edge rather than a colour, so it reads in every theme and beside any
    identity rule, and the word "(archived)" after the alias for whoever cannot see
    the edge. The word drops to the secondary text colour until the chip is pressed.
@@ -1575,7 +1575,7 @@ h1, h2, h3 {
     overflow-y: auto;
 }
 
-/* The Plans view (local ADR 0072 §2): the plan rail on the left of the rows under the
+/* The Plans view (local ADR 0097 §13): the plan rail on the left of the rows under the
    bar. The list column becomes a two-by-two grid — the bar across the top, the rail
    and the scroller under it — only while the rail stands beside the list; at 48rem
    or narrower the pane draws the rail inside the Filter menu instead, so the column
@@ -1595,7 +1595,7 @@ h1, h2, h3 {
     grid-column: 2;
 }
 
-/* The session queue docked beside the rows (local ADR 0072 §6):
+/* The session queue docked beside the rows (local ADR 0097 §14):
    one more column on the list's grid, on the right, under the bar — and
    after the rail. A quiet column with no box, as the board draws it. It takes its
    width from the rows, which the decision accepts; at 48rem or narrower the pane
@@ -1848,7 +1848,7 @@ h1, h2, h3 {
     margin-block-start: 0;
 }
 
-/* The Tasks list's bar beside the plan rail (local ADR 0072 §2): quiet text tabs in
+/* The Tasks list's bar beside the plan rail (local ADR 0097 §13): quiet text tabs in
    place of the chip rows, and one line of text actions while Select → new plan picks rows. */
 .flat-tab,
 .flat-action {
@@ -2024,7 +2024,7 @@ h1, h2, h3 {
     background: var(--color-error-text);
 }
 
-/* The Plans view's main column with a plan selected (local ADR 0072 §2): the plan
+/* The Plans view's main column with a plan selected (local ADR 0097 §13): the plan
    expanded as Now, Next and Later, and nothing else. */
 .plan-sections {
     display: flex;
@@ -2336,7 +2336,7 @@ h1, h2, h3 {
     background: var(--color-success-text);
 }
 
-/* A plan's sun (local ADR 0072 §8): a 26px borderless icon button, lit while the
+/* A plan's sun (local ADR 0097 §15): a 26px borderless icon button, lit while the
    plan is in today's My Day. */
 .plan-myday-toggle {
     display: inline-flex;
@@ -2459,7 +2459,7 @@ h1, h2, h3 {
     outline-offset: var(--border-width-2);
 }
 
-/* One plan alone (local ADR 0072 §7): heading, waves or list, and the run line. */
+/* One plan alone (local ADR 0097 §13): heading, waves or list, and the run line. */
 .plan-focus {
     display: flex;
     flex-direction: column;
@@ -2923,7 +2923,7 @@ h1, h2, h3 {
 }
 
 /* An open or draft pull request wears the tone of its verdict — the one the Pull
-   requests pane gives it (local ADR 0042). The bodies copy the values of the library's
+   requests pane gives it (local ADR 0102). The bodies copy the values of the library's
    tone family (components.css .badge--tone-*, .devbook/design/color-scheme.md#badge-and-chip-tones)
    — the same surfaces, edges and inks — and are kept in step with it by hand: a change
    to a tone there is made here too, until IntegrationLink takes a tone hook of its own
@@ -3002,7 +3002,7 @@ h1, h2, h3 {
     white-space: nowrap;
 }
 
-/* A plan entry's state in its plan's queue (local ADR 0072 §4), in words, as quiet
+/* A plan entry's state in its plan's queue (local ADR 0097 §14), in words, as quiet
    as the Devbook count. A held entry takes the error ink and a landed one the
    success ink; Queued with plan stays secondary until an amber ink is sanctioned
    (the plan's review), while the lit queue icon beside it carries the amber. The
@@ -4473,7 +4473,7 @@ h1, h2, h3 {
 }
 
 /* Archived, or GitHub's hint, after the alias: the row says it without being
-   opened (local ADR 0029). The badge's own tone carries the meaning; this only
+   opened (local ADR 0102). The badge's own tone carries the meaning; this only
    spaces it off the name. */
 .repo-table__flag {
     margin-left: var(--spacing-xs);
@@ -4630,7 +4630,7 @@ h1, h2, h3 {
     margin: 0;
 }
 
-/* --- Settings · a repository's environments (local ADR 0073 §3) ------------ */
+/* --- Settings · a repository's environments (local ADR 0085 §1) ------------ */
 
 /* One row per environment: its name and marks, the link it opens, the hints
    that say how to reach it, then its acts. A list rather than a table: an
@@ -4985,7 +4985,7 @@ h1, h2, h3 {
 }
 
 /*
-  The Brain chip leads the scope (local ADR 0027). Its glyph sits before its word
+  The Brain chip leads the scope (local ADR 0092 §9). Its glyph sits before its word
   with the chip__icon alignment, a gap's width apart; its band-2 edge is the
   repo-mark--2 class it always wears, so it needs no colour of its own here.
 */
@@ -5031,7 +5031,7 @@ h1, h2, h3 {
 }
 
 /* The header's options each stand in a header item beside their ⧉ (local ADR
-   0043 §4), so in a fused group the neighbour the hairline follows is the item
+   0098 §6), so in a fused group the neighbour the hairline follows is the item
    before, not the option. A loose option is left out: it draws its whole border
    itself, and this rule's weight would beat its selected colour on the left. */
 .header-surface-item + .header-surface-item > .header-group__option:not(.header-group__option--loose) {
@@ -5091,6 +5091,12 @@ h1, h2, h3 {
     background: var(--color-background-alt);
 }
 
+/* The header's one option that is a link: Dev PCs, which opens another app. */
+.header-group__option--link {
+    text-decoration: none;
+    white-space: nowrap;
+}
+
 /* Nothing clips a loose option, so its focus ring can sit outside it, where every
    other standalone control in the product puts one. */
 .header-group__option--loose:focus-visible {
@@ -5133,7 +5139,7 @@ h1, h2, h3 {
 
 /*
   A header item — every option the header draws for a catalog surface, loose or
-  fused — and its ⧉ Open in new window button (local ADR 0043 §4). The button
+  fused — and its ⧉ Open in new window button (local ADR 0098 §6). The button
   hangs centred under its option, its top on the option's bottom edge, so it
   covers none of the option: not the word, not the glyph of a folded option,
   not the selected underline, and not a fused neighbour, since every option is
@@ -6240,7 +6246,7 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /* The main view is the workspace's one grid item: the Devbook that once split
-   the row with it takes the screen as a surface of its own (local ADR 0022,
+   the row with it takes the screen as a surface of its own (local ADR 0098 §3,
    amendment of 2026-10-15), so there is no pane row to lay out here.
 
    A column, so the split inside it inherits the height instead of measuring its
@@ -6348,7 +6354,7 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /* A C4 view drawn inside the arc42 chapter that documents it, under the section
-   the view map names (local ADR 0046, the design's arc42 screen). A figure with its own edge: it is not part of the chapter's text,
+   the view map names (local ADR 0090 §2, the design's arc42 screen). A figure with its own edge: it is not part of the chapter's text,
    and the chapter's own fence is still drawn where the chapter writes it. */
 .md-chapter-insert {
     display: flex;
@@ -6494,7 +6500,7 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /*
-  A popped-out window (local ADR 0043 §4): the slim header — the surface's title,
+  A popped-out window (local ADR 0098 §6): the slim header — the surface's title,
   the repository scope chips, Show in main window — over one surface. The title
   takes the room that is left, so Show in main window sits at the far edge where
   the main window keeps its utilities. Keep on top and Remember this window are
@@ -6623,7 +6629,7 @@ a.pull-request-detail-checks__name:hover {
     }
 }
 
-/* The agent request window (local ADR 0058 §5): one request, read in a pop-out of its
+/* The agent request window (local ADR 0093 §12): one request, read in a pop-out of its
    own, with its switches as the content and Decline and Allow with Hello under them. */
 .agent-request-window {
     display: grid;
@@ -6645,7 +6651,7 @@ a.pull-request-detail-checks__name:hover {
     font-size: var(--font-size-sm);
 }
 
-/* The Changes view (local ADR 0071): the change journal read back, one column that
+/* The Changes view (local ADR 0086 §7): the change journal read back, one column that
    scrolls on its own, its title row beside Refresh. */
 .changes-view {
     display: flex;

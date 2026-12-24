@@ -13,7 +13,7 @@ public sealed record GhCliAccount(string Login, string Host, bool Active, string
 /// and the app sends the request itself. Never <c>gh auth switch</c>, which rewrites
 /// the <c>hosts.yml</c> every other <c>gh</c> user on the machine reads.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §2</remarks>
+/// <remarks>Decision: local ADR 0102 §6</remarks>
 public interface IGhCliAccountSource
 {
     /// <summary>Every login <c>gh</c> is signed in to. Feeds the Settings picker, so

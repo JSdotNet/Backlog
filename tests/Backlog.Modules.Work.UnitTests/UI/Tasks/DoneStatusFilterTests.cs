@@ -1,6 +1,6 @@
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Done on the backlog's status strip. It was dropped once to give the tag pile

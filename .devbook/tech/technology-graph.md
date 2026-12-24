@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md"]
+related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md"]
 ```
 
 > The root view of `.devbook/tech`: which technologies this project is built with,
@@ -418,7 +418,7 @@ project. They fall into five groups:
 | `retired` | No longer used; kept for history |
 
 The ladder and each chapter's `version` are this repository's technology policy.
-No bounded context keeps a baseline beside them (local ADR 0073 §5):
+No bounded context keeps a baseline beside them (local ADR 0085 §1):
 
 - **An approved version** is the chapter's `version`: the one the repository
   builds on, or the one it moves to next.
@@ -440,7 +440,7 @@ devbook for its
   run `node .devbook/_tools/devbook-meta/build.mjs --check`.
 - The Technology view needs no editing of its own. The app reads the technologies
   and edges from the layer files, so it draws the same graph with or without the
-  devbook database (local ADR 0004).
+  devbook database (local ADR 0089 §1).
 
 Full authoring rules: `.agents/rules/devbook-tech.md`.
 
@@ -448,7 +448,7 @@ Full authoring rules: `.agents/rules/devbook-tech.md`.
 
 - Mobile's shape has no ADR. `Backlog.Mobile` is .NET MAUI with Blazor Hybrid: its
   `MainPage` hosts a `BlazorWebView` over `Backlog.Mobile.UI`. Desktop's shape is
-  in [ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md).
+  in [ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md).
 - `YamlDotNet` is pinned only past an advisory: no project references it, and
   it arrives transitively through the Aspire AppHost, so its central entry exists
   to let transitive pinning

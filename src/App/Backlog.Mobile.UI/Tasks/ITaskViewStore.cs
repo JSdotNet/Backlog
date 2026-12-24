@@ -25,12 +25,12 @@ public interface ITaskViewStore
     /// and, when <paramref name="preferences"/> is given, writes it over the one kept —
     /// in the same transaction as the page's rows and cursor, so a pull cut short never
     /// keeps a cursor past a preferences document it did not keep
-    /// (.devbook/arc42/adr/0032, §4).</summary>
+    /// (.devbook/arc42/adr/0088 §9).</summary>
     Task SaveAsync(IReadOnlyList<TaskViewRow> rows, string? cursor, MyDayPreferencesDocument? preferences, CancellationToken cancellationToken = default);
 
     /// <summary>As <see cref="SaveAsync(IReadOnlyList{TaskViewRow}, string?, MyDayPreferencesDocument?, CancellationToken)"/>,
     /// and, when <paramref name="roadmapPlan"/> is given, writes it over the plan document
-    /// kept — in the same transaction, for the same reason (local ADR 0072 §8).</summary>
+    /// kept — in the same transaction, for the same reason (local ADR 0097 §15).</summary>
     Task SaveAsync(
         IReadOnlyList<TaskViewRow> rows,
         string? cursor,

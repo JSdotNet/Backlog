@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.Services;
 using Backlog.SharedKernel;
@@ -11,22 +11,22 @@ using static Backlog.Modules.Notifications.UnitTests.Drafts;
 namespace Backlog.Modules.Notifications.UnitTests;
 
 /// <summary>
-/// The owner's <see cref="INotificationCentre"/>: what the shell's centre and the Windows
+/// The owner's <see cref="NotificationScreen"/>: what the shell's centre and the Windows
 /// notifications list and answer through, and the change events both redraw on.
 /// </summary>
 public sealed class NotificationCentreTests
 {
     private readonly InMemoryNotificationRepository _inner = new();
     private readonly FakeTimeProvider _time = new(Now);
-    private readonly ObservedNotificationRepository _store;
-    private readonly OwnerNotifications _owner;
-    private readonly NotificationCentre _centre;
+    private readonly InMemoryNotificationRepository _store;
+    private readonly ComposedNotifications _owner;
+    private readonly ComposedNotifications _centre;
 
     public NotificationCentreTests()
     {
-        _store = new ObservedNotificationRepository(_inner);
-        _owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], _store, _time), _time);
-        _centre = new NotificationCentre(_store, _owner, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), _time);
+        _store = _inner;
+        _owner = new ComposedNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], _store, _time), _time);
+        _centre = _owner;
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -155,7 +155,7 @@ public sealed class NotificationCentreTests
 
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<NotificationCentre>(provider.GetRequiredService<INotificationCentre>());
+        Assert.NotNull(provider.GetRequiredService<NotificationScreen>());
     }
 
     [Fact]
@@ -163,6 +163,6 @@ public sealed class NotificationCentreTests
     {
         using var provider = new ServiceCollection().AddNotificationsModule(NotificationsRole.Viewer).BuildServiceProvider();
 
-        Assert.Null(provider.GetService<INotificationCentre>());
+        Assert.Null(provider.GetService<NotificationScreen>());
     }
 }

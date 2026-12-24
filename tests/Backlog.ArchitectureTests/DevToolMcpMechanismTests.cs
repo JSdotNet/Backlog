@@ -9,8 +9,8 @@ namespace Backlog.ArchitectureTests;
 /// <para>A source scan for the reason <see cref="ProcessLaunchTests"/> is one: the
 /// rules are about how the service's own members are written, which no call
 /// through its public surface can observe. The file used to live in the MAUI head
-/// and now lives in <c>Backlog.Modules.DevPc.Adapters</c>. The decisions
-/// themselves were pushed into <c>Backlog.Modules.DevPc.Abstractions</c> so that
+/// and now lives in <c>Backlog.Modules.DevPc</c>, in its <c>Cli/</c> folder. The decisions
+/// themselves were pushed into <c>Backlog.Modules.DevPc.Contracts</c> so that
 /// one set of unit tests covers both services — what is left here is that this
 /// service actually goes through them.</para>
 ///
@@ -23,7 +23,7 @@ namespace Backlog.ArchitectureTests;
 /// </summary>
 public class DevToolMcpMechanismTests
 {
-    private const string ServiceFile = "src/Modules/DevPc/Backlog.Modules.DevPc.Adapters/DevToolService.cs";
+    private const string ServiceFile = "src/Modules/DevPc/Backlog.Modules.DevPc/Cli/DevToolService.cs";
 
     /// <summary>The argument lists that ask <c>dotnet</c> about one package.
     ///
@@ -83,45 +83,25 @@ public class DevToolMcpMechanismTests
     }
 
     /// <summary>
-    /// A token this app minted must never be written down where somebody can
-    /// read it back.
+    /// The tools adapter mints no token: Backlog's own registration is written by Backlog's
+    /// Settings (local ADR 0103), so a catalog row registers only what the catalog spells.
     /// </summary>
-    /// <remarks>
-    /// <para>It reaches the command log twice over, and neither is obvious from
-    /// the call site: once as the <c>--header</c> argument, joined verbatim into
-    /// the paste-ready line the pane renders in full, and again in the
-    /// <c>Headers:</c> block <c>claude mcp get</c> echoes back. A secret written
-    /// into a pane somebody can screenshot is a secret that has to be
-    /// rotated.</para>
-    ///
-    /// <para>A source scan rather than a unit test for the reason the rest of
-    /// this file is one: the only member that mints is private to the adapter, and
-    /// no call through its public surface can see which member it is in. What the scan holds is the structural half —
-    /// the mint and the redaction are in the same member, so a later member that
-    /// grows a mint cannot quietly leave the redaction behind.</para>
-    /// </remarks>
+    /// <remarks>A source scan for the reason the rest of this file is one. The endpoint port is
+    /// out of the adapter's reach, so this holds the line should a later change bring a mint
+    /// back by another route.</remarks>
     [Fact]
-    public void Every_member_that_mints_a_token_also_redacts_it()
+    public void The_tools_adapter_never_mints_a_token()
     {
         var minting = Members()
             .Where(member => member.Body.Contains(MintCall, StringComparison.Ordinal))
-            .ToList();
-
-        // Otherwise the rule below passes by finding nothing, which is what it
-        // would do the day the port renames its one minting method.
-        Assert.NotEmpty(minting);
-
-        var offenders = minting
-            .Where(member => !member.Body.Contains(RedactionCall, StringComparison.Ordinal))
             .Select(member => member.Declaration)
             .ToList();
 
         Assert.True(
-            offenders.Count == 0,
-            $"These members mint an MCP token with `{MintCall}` and never tell the command log to keep it out of "
-            + "what it records. The token reaches the log twice — as the `--header` argument and in the `Headers:` "
-            + $"block the CLI echoes back — and the pane shows both. Call `{RedactionCall}` with it first:\n"
-            + string.Join('\n', offenders));
+            minting.Count == 0,
+            $"These members call `{MintCall}`, which writes a credential to this machine. Backlog's own "
+            + "registration is Settings', never a catalog row's:\n"
+            + string.Join('\n', minting));
     }
 
     /// <summary>
@@ -236,7 +216,7 @@ public class DevToolMcpMechanismTests
     /// list.</para>
     ///
     /// <para>A source scan for the same reason as the rules above it: the file
-    /// is the adapter in <c>Backlog.Modules.DevPc.Adapters</c> and the decision it
+    /// is the adapter in <c>Backlog.Modules.DevPc</c>'s <c>Cli/</c> folder and the decision it
     /// has to defer to is <c>DevToolCommands</c> beside it, where a unit test already covers
     /// what the vector is.</para>
     /// </remarks>

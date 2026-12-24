@@ -53,6 +53,17 @@ The places a chapter names in the demo are offered above the frame. The first is
         </div>
     </Story>
 
+    <Story Name="A click demo that opens in a new window"
+           Description="OnOpenInWindow draws New window beside Full screen and hands the host the place the reader last picked, or null for a demo with no places. A host that cannot open a window passes no delegate, and no control is drawn. OpensAt opens the demo at one of its places rather than the first: the window a press opens carries the place over. This sample opens at the declined screen; New window says here what it was handed."
+           Code="@DemoWindowCode">
+        <DemoView Html="@StorybookDemos.Sample"
+                  Path="@StorybookDemos.SamplePath"
+                  Addresses="@DemoPlaces"
+                  OpensAt="@StorybookDemos.DeclinedScreen"
+                  OnOpenInWindow="OpenedInWindow" />
+        <p class="sb-state" data-testid="demo-view-window-said">New window: @(_openedAt ?? "(not pressed yet)")</p>
+    </Story>
+
     <Story Name="A language that cannot be rendered"
            Code="@PlantUmlCode"
            Description="CanRender is false for plantuml, so the component shows the source instead of pretending it failed. Nothing is lost and nothing is loaded.">
@@ -182,6 +193,20 @@ The places a chapter names in the demo are offered above the frame. The first is
                       Fill="true" />
         </div>
         """;
+
+    private const string DemoWindowCode = """
+        @* The host opens a window on the place it is handed; OpensAt is that place
+           in the window it opened. *@
+        <DemoView Html="@html"
+                  Path=".devbook/domain/ordering/features.demo.html"
+                  Addresses="@places"
+                  OpensAt="checkout-declined"
+                  OnOpenInWindow="place => windows.Open(alias, page, path, place)" />
+        """;
+
+    private string? _openedAt;
+
+    private void OpenedInWindow(string? place) => _openedAt = place ?? "(no place)";
 
     private const string PlantUmlCode = """
         @* No ShowSource="false": CanRender is false for plantuml, so the source is

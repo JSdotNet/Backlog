@@ -5,7 +5,7 @@ namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
 /// Opens a registered surface in an OS window of its own, beside the main window
-/// (local ADR 0043 §4). The desktop head answers it with <c>ShellWindows</c>, a
+/// (local ADR 0098 §6). The desktop head answers it with <c>ShellWindows</c>, a
 /// window per call; a host with no windows to open composes none, and a caller
 /// resolves it as optional.
 /// </summary>
@@ -26,7 +26,7 @@ public interface IShellWindows
 
     /// <summary>Brings forward the popped-out window that shows <paramref name="surfaceId"/>
     /// with exactly <paramref name="query"/>, or opens one when none does, and answers whether
-    /// one is on screen: what the request window of local ADR 0058 §5 needs, where opening it
+    /// one is on screen: what the request window of local ADR 0093 §12 needs, where opening it
     /// again focuses the open one. A host that cannot tell its windows apart opens another.</summary>
     Task<bool> FocusOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) => OpenAsync(surfaceId, query);
 
@@ -59,7 +59,7 @@ public interface IShellWindows
     }
 
     /// <summary>Whether a popped-out window can be remembered to reopen on the next
-    /// start (local ADR 0043 §5): true in the desktop head only. A host that answers
+    /// start (local ADR 0098 §7): true in the desktop head only. A host that answers
     /// false — a browser tab, a test — draws no Remember toggle.</summary>
     bool CanRemember => false;
 
@@ -82,7 +82,7 @@ public interface IShellWindows
 }
 
 /// <summary>
-/// The route a popped-out window renders (local ADR 0043 §6), and the name of the
+/// The route a popped-out window renders (local ADR 0098 §9), and the name of the
 /// value that tells one window from another.
 /// </summary>
 public static class SurfaceWindowRoute

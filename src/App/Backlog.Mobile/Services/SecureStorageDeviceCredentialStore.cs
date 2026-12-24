@@ -7,7 +7,7 @@ namespace Backlog.Mobile.Services;
 /// <summary>
 /// <see cref="IDeviceCredentialStore"/> over MAUI's <see cref="ISecureStorage"/>
 /// — on Android, <c>EncryptedSharedPreferences</c> under a Keystore master key —
-/// the OS credential store local ADR 0005 names, for the platform that has no DPAPI.
+/// the OS credential store local ADR 0087 names, for the platform that has no DPAPI.
 /// <see cref="Clear"/> removes the entry; uninstalling clears it too, so a fresh install
 /// starts unpaired.
 /// </summary>

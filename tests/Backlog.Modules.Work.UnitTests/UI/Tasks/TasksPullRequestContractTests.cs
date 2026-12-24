@@ -1,20 +1,20 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.UI.Tasks;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
-/// The task row through Repositories' one contract (local ADR 0042 §4, V10):
+/// The task row through Repositories' one contract (local ADR 0102 §11, V10):
 /// the task list, the Pull requests pane and Goals composed over one module, the way
 /// the hosts compose them, over one GitHub client that counts what it is sent. A merge
 /// from the row is what the pane and Goals read next, with no read of their own; a
@@ -71,7 +71,7 @@ public sealed class TasksPullRequestContractTests : IDisposable
         Assert.Equal(EntryStatus.Done, world.Row(row).Status);
         Assert.Empty(listed.PullRequests);
         Assert.Equal(PullRequestState.Merged, Assert.Single(pinned.PullRequests).State);
-        Assert.Equal(Backlog.Modules.Work.Abstractions.Goals.LinkedPullRequestState.Merged, Assert.Single(goals).State);
+        Assert.Equal(Backlog.Modules.Work.Contracts.Goals.LinkedPullRequestState.Merged, Assert.Single(goals).State);
         Assert.Equal(sent, world.Sent());
     }
 

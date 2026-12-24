@@ -9,6 +9,16 @@
     <RootNamespace>Backlog.SharedKernel</RootNamespace>
   </PropertyGroup>
 
+  <!-- The handler pipeline (local ADR 0085 §12): its validation step runs JSdotNet.Validation's
+       CommandValidator over a [ValidatableType] request. The validation source generator reaches
+       this project and every project that references it through JSdotNet.Validation's own
+       dependency, and writes nothing in a project that declares no validatable type and never
+       calls AddValidation(). A module that declares a validatable command references
+       Microsoft.Extensions.Validation itself and calls AddValidation() from its own registration. -->
+  <ItemGroup>
+    <PackageReference Include="JSdotNet.Validation" />
+  </ItemGroup>
+
   <!-- MarkdownSourceBlocks fails safe on a parse whose spans cannot be trusted,
        and the parser never hands it one; its tests hand it one directly. -->
   <ItemGroup>

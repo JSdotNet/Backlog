@@ -80,6 +80,16 @@
     align-self: flex-start;
 }
 
+/* A demo in a window of its own: the window's surface hands the demo all its
+   height, and the window scrolls only below the demo's least height. */
+.devbook-demo-surface {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+}
+
 /*
     The Technology pane clips instead of scrolling: the header keeps its own
     height, and the tab strip takes everything that is left. Which view scrolls
@@ -2432,7 +2442,7 @@
     overflow: auto;
 }
 
-/* The change proposals the person decides (local ADR 0058 §7): one row each,
+/* The change proposals the person decides (local ADR 0093 §18): one row each,
    its state and decisions, then Approve and Accept. */
 .devbook-proposals {
     display: flex;
@@ -4090,7 +4100,7 @@
 
 /* ---- the architecture surface ----
 
-   The Architecture pane as one surface (local ADR 0046): the zoom bar, then
+   The Architecture pane as one surface (local ADR 0090 §1): the zoom bar, then
    the left navigation headed by the find field, the main area and the right-hand
    panel (the explorer lays those out; components.css). There is no header row: the
    open line in the navigation and the main area's heading say where the reader is.

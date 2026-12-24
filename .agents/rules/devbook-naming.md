@@ -59,7 +59,7 @@ the address and the run folder follow the subpage:
 `scenarios.returns.courier.md#<journey>` runs into `scenarios.returns.courier/<journey>/`.
 The anchor is unique in its file, so retitling the heading renames the journey, and
 moving it to another file renames it too. See
-`devbook-chapter-metadata.md` under "Journeys".
+`devbook-journeys.md`.
 
 ## Casing
 

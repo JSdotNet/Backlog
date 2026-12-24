@@ -7,7 +7,7 @@ namespace Backlog.Mobile.UI.Services;
 /// text. A hint beside the title, never a decision: the desktop classifies the item.
 /// </summary>
 /// <remarks>A copy of the desktop's <c>ContentKindDetector</c> heuristic: the service sends no
-/// kind (local ADR 0005) and the phone does not reference the Inbox module.</remarks>
+/// kind (local ADR 0087) and the phone does not reference the Inbox module.</remarks>
 public static partial class CaptureKindGuess
 {
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"];

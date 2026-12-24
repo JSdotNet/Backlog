@@ -13,13 +13,13 @@ namespace Backlog.EndToEndTests.Journeys;
 /// setting back afterwards, pass or fail (<see cref="BrainScenario"/>), so it runs in
 /// the Brain tests' collection, never beside them.</para>
 /// </summary>
-[Journey(".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it", "0ec4c07c")]
+[Journey(".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it", "cae6d18b")]
 [Collection(BrainCollection.Name)]
 public sealed partial class SetUpABrainAndFileIntoItJourney
 {
-    private const string Adr = ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md";
+    private const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
 
-    /// <summary>A sentence of ADR 0026, so the pane is known to show that chapter.</summary>
+    /// <summary>A sentence of ADR 0092, so the pane is known to show that chapter.</summary>
     private const string AdrSentence = "The Brain is the person's own notes.";
 
     private static readonly string[] ParaFolders = ["_inbox", "projects", "areas", "resources", "someday", "archive"];
@@ -119,7 +119,7 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
 
         await run.PartAsync("a-repo-link-opens-the-repository-chapter", async () =>
         {
-            await run.StepAsync("Given a Brain note linking `repo:backlog/.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`", async () =>
+            await run.StepAsync("Given a Brain note linking `repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`", async () =>
             {
                 scenario.Write("projects/plan.md", $"# Plan\n\nSee [the Brain decision](repo:backlog/{Adr}).\n");
                 await desktop.CloseDevbookAsync();

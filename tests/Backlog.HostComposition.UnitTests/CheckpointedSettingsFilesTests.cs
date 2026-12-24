@@ -1,19 +1,19 @@
 using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// The settings files an agent checkpoint copies are asked of the stores the head composed,
 /// so a head that keeps them somewhere else - the web harness under its content root - is
-/// copied where they are, and one it does not compose names nothing (local ADR 0071 §8). The
-/// MCP grants are the desktop head's to name (local ADR 0058 §9), handed in beside them.
+/// copied where they are, and one it does not compose names nothing (local ADR 0086 §13). The
+/// MCP grants are the desktop head's to name (local ADR 0093 §20), handed in beside them.
 /// </summary>
 public sealed class CheckpointedSettingsFilesTests : IDisposable
 {

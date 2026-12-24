@@ -9,7 +9,8 @@
     Zero merged is a figure here rather than an empty tile: a quiet window is an answer.
 *@
 @inherits InsightsPartBase<ProductivityHeadline>
-@inject IProductivityInsights Insights
+@inject IQueryHandler<GetProductivityHeadline.Query, InsightResult<ProductivityHeadline>> SendGetProductivityHeadline
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
 
 <OverviewTile OnRetry="RefreshAsync"
               Label="Pull requests merged"
@@ -26,9 +27,9 @@
     protected override InsightsSources Sources => InsightsSources.Productivity;
 
     protected override Task<InsightResult<ProductivityHeadline>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetHeadlineAsync(Scope, cancellationToken);
+        SendGetProductivityHeadline.Handle(new GetProductivityHeadline.Query(Scope), cancellationToken);
 
     protected override bool IsEmpty(ProductivityHeadline value) => false;
 
-    protected override void InvalidateSource() => Insights.Invalidate(Scope);
+    protected override Task InvalidateSourceAsync() => SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
 }

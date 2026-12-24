@@ -1,10 +1,10 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.UI;
 
 /// <summary>
 /// The refusals of devbook's factory contract, said in the map's words: each where it applies —
-/// a lane and step, a lane, a kind, the shared start — and what to change (local ADR 0081 §1).
+/// a lane and step, a lane, a kind, the shared start — and what to change (local ADR 0094 §22).
 /// </summary>
 public static class FactoryProblems
 {

@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Tests;
 using Bunit;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Schedules page inside the Sessions takeover (local ADR 0051 §6): the header's
+/// The Schedules page inside the Sessions takeover (local ADR 0094 §14): the header's
 /// button and its badge, the page read from the schedule register against the session
 /// records, the breadcrumb back to the list with its filters and selection as they were,
 /// and Open run, which comes back to the list on the run's session.

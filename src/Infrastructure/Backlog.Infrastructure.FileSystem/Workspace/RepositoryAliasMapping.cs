@@ -3,7 +3,7 @@ using Backlog.Infrastructure.GitHub;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// A relabel's alias mapping as the local stores key it (local ADR 0060 §3): both sides
+/// A relabel's alias mapping as the local stores key it (local ADR 0102 §4): both sides
 /// normalized, a blank side or an alias mapped onto itself left out, because neither is
 /// a move. A type of its own so a lookup always normalizes the alias it is asked about.
 /// </summary>

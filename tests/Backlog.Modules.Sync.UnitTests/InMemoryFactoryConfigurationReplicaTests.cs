@@ -1,12 +1,12 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.UnitTests;
 
 /// <summary>
 /// A push may never move a repository's factory record backwards, and an echo is not news
-/// (local ADR 0081 §1): one desktop changes its autonomy record, the other wakes up holding the
+/// (local ADR 0094 §22): one desktop changes its autonomy record, the other wakes up holding the
 /// copy it pulled the day before and pushes that. The replica keeps the later record, whole,
 /// whichever arrives last. A record of the retired configuration kind is never handed out.
 /// </summary>

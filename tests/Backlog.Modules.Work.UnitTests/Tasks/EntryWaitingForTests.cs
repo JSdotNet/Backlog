@@ -1,12 +1,12 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// A task's waiting-for — who it waits on and when to follow up — as the
-/// <c>waiting:</c> and <c>followup:</c> tokens (local ADR 0054 §4,
+/// <c>waiting:</c> and <c>followup:</c> tokens (local ADR 0100 §4,
 /// <c>.devbook/design/content-editing.md#scheduling-and-dependency-tokens</c>).
 /// </summary>
 public class EntryWaitingForTests
@@ -98,7 +98,7 @@ public class EntryWaitingForTests
         entry.SetWaitingFor(new WaitingFor("Jansen Roofing", new DateOnly(2026, 11, 20)));
         entry.SetDependsOn(["a1b2c3"]);
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains(
             "`blocked:2026-10-05` `waiting:Jansen Roofing` `followup:2026-11-20` `after:a1b2c3`",
@@ -109,7 +109,7 @@ public class EntryWaitingForTests
         TaskEntryFields.ApplyToExisting(reparsed, EntryTextParser.Parse(rewritten));
 
         Assert.Equal(entry.WaitingFor, reparsed.WaitingFor);
-        Assert.Equal(rewritten, EntryTextParser.ToRawText(reparsed.ToDto()));
+        Assert.Equal(rewritten, EntryTextParser.ToRawText(reparsed.ToView()));
     }
 
     [Fact]

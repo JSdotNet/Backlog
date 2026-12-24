@@ -1,12 +1,12 @@
 using AngleSharp.Dom;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Tasks;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
-/// An archived repository in the Tasks pane (local ADR 0029, §3;
+/// An archived repository in the Tasks pane (local ADR 0102 §2;
 /// <c>requirements.md#archiving-a-repository</c>): while show archived is off it has no
 /// Board column, no place in a picker, and the tasks filed only under it leave the list,
 /// the Board and the Calendar with it. Turning show archived on brings all of it back,

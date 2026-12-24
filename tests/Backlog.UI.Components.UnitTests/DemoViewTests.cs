@@ -197,6 +197,77 @@ public sealed class DemoViewTests
             filling.Find("[data-testid='demo-view']").ClassList);
     }
 
+    [Fact]
+    public void A_host_that_cannot_open_a_window_is_offered_no_New_window_control()
+    {
+        using var context = Context();
+
+        var demo = Render(context, ["cart"]);
+
+        Assert.Empty(demo.FindAll("[data-testid='demo-view-window']"));
+    }
+
+    [Fact]
+    public async Task New_window_hands_the_host_the_place_the_reader_picked()
+    {
+        using var context = Context();
+        var opened = new List<string?>();
+        var demo = context.Render<DemoView>(parameters => parameters
+            .Add(view => view.Html, Html)
+            .Add(view => view.Addresses, ["walkthrough/checkout", "cart"])
+            .Add(view => view.OnOpenInWindow, place => opened.Add(place)));
+
+        await demo.InvokeAsync(() => demo.FindAll("[data-testid='demo-view-place']")[1].Click());
+        await demo.InvokeAsync(() => demo.Find("[data-testid='demo-view-window']").Click());
+
+        Assert.Equal(["cart"], opened);
+        Assert.Equal("New window", demo.Find("[data-testid='demo-view-window']").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task New_window_on_a_demo_with_no_places_hands_the_host_no_place()
+    {
+        using var context = Context();
+        var opened = new List<string?>();
+        var demo = context.Render<DemoView>(parameters => parameters
+            .Add(view => view.Html, Html)
+            .Add(view => view.OnOpenInWindow, place => opened.Add(place)));
+
+        await demo.InvokeAsync(() => demo.Find("[data-testid='demo-view-window']").Click());
+
+        Assert.Equal([(string?)null], opened);
+    }
+
+    [Fact]
+    public async Task A_demo_opens_at_the_place_it_is_asked_to_when_that_place_is_one_of_its_own()
+    {
+        using var context = Context();
+        var demo = context.Render<DemoView>(parameters => parameters
+            .Add(view => view.Html, Html)
+            .Add(view => view.Addresses, ["walkthrough/checkout", "cart"])
+            .Add(view => view.OpensAt, "cart"));
+
+        await demo.InvokeAsync(() => demo.Instance.OnDemoReady());
+
+        var go = Assert.Single(context.JSInterop.Invocations["backlogDemos.goto"]);
+        Assert.Equal("#cart", go.Arguments[1]);
+    }
+
+    [Fact]
+    public async Task A_place_to_open_at_that_the_demo_does_not_name_opens_the_first_address()
+    {
+        using var context = Context();
+        var demo = context.Render<DemoView>(parameters => parameters
+            .Add(view => view.Html, Html)
+            .Add(view => view.Addresses, ["walkthrough/checkout", "cart"])
+            .Add(view => view.OpensAt, "elsewhere"));
+
+        await demo.InvokeAsync(() => demo.Instance.OnDemoReady());
+
+        var go = Assert.Single(context.JSInterop.Invocations["backlogDemos.goto"]);
+        Assert.Equal("#walkthrough/checkout", go.Arguments[1]);
+    }
+
     private static BunitContext Context()
     {
         var context = new BunitContext();

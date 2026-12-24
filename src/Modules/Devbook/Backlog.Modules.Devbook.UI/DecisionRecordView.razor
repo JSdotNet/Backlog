@@ -8,7 +8,7 @@
 
     Read only. A tick on a Why constraint lives in this component and nowhere else:
     it is a reader's checklist for one sitting, and persisting it would be subject
-    state the store does not model (local ADR 0044). The raw file is a toggle away
+    state the store does not model (local ADR 0089 §9). The raw file is a toggle away
     in the panel, and that is where proofs and the C4 inserts show.
 
     Remarks are the exception to "parts only": a record's remarks are review state a
@@ -177,7 +177,7 @@
     private readonly HashSet<int> _ticked = [];
     private bool _rejectedOpen;
     private bool _proposalOpen;
-    private DecisionRecordRemarks _remarks = DecisionRecordRemarks.None;
+    private MarkdownRemarkedPassages _remarks = MarkdownRemarkedPassages.None;
     private (IReadOnlyList<MdBlock>? Blocks, IReadOnlyList<MarkdownComment>? Comments) _remarksFor;
 
     [Parameter, EditorRequired]
@@ -242,7 +242,7 @@
         if (ReferenceEquals(_remarksFor.Blocks, FileBlocks) && ReferenceEquals(_remarksFor.Comments, Comments)) return;
 
         _remarksFor = (FileBlocks, Comments);
-        _remarks = DecisionRecordRemarks.For(FileBlocks, Comments);
+        _remarks = MarkdownRemarkedPassages.For(FileBlocks, Comments);
     }
 
     private void Tick(int item, bool isChecked)

@@ -43,7 +43,7 @@ public class AspireAppModelTests
     /// <summary>The MAUI heads. A <c>ProjectReference</c> to one of them makes the
     /// AppHost build resolve <c>net11.0-android</c>, which it cannot, so every
     /// registration that names a head names it by path.</summary>
-    private static readonly string[] MauiHeads = ["Backlog.Mobile", "Backlog.Desktop"];
+    private static readonly string[] MauiHeads = ["Backlog.Mobile", "Backlog.Desktop", "Backlog.DevPcs"];
 
     /// <summary>The procedures a flow run reads before it touches the running app:
     /// the <c>run</c> recipe for how the app starts and what healthy looks like,
@@ -181,12 +181,13 @@ public class AspireAppModelTests
         }
     }
 
-    /// <summary>Org ADR 0002: every frontend sends its browser logs to the dashboard,
+    /// <summary>Org ADR 0003: every frontend sends its browser logs to the dashboard,
     /// so a run's console errors are read beside the server's own and the E2E
     /// suite can fail on them.</summary>
     [Theory]
     [InlineData("AddDotnetProject(\"desktop-web-harness\"")]
     [InlineData("AddDotnetProject(\"mobile-web-harness\"")]
+    [InlineData("AddDotnetProject(\"devpcs-web-harness\"")]
     [InlineData("AddDotnetProject(\"ui-storybook\"")]
     public void Every_frontend_sends_its_browser_logs_to_the_dashboard(string anchor)
     {
@@ -447,7 +448,7 @@ public class AspireAppModelTests
         Assert.Contains(resource, Readme(), StringComparison.Ordinal);
     }
 
-    /// <summary>Local ADR 0083: Backlog calls no hosted model, so a run starts none — no
+    /// <summary>Local ADR 0095 §1: Backlog calls no hosted model, so a run starts none — no
     /// Foundry Local, no model stand-in — and the AppHost takes no hosting package for one.</summary>
     [Fact]
     public void The_app_model_starts_no_model()

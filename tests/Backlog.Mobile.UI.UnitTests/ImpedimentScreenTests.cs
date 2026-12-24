@@ -1,6 +1,6 @@
 using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Outbox;
-using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Contracts.Goals;
 
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Time.Testing;
@@ -262,7 +262,7 @@ public sealed class ImpedimentScreenTests
 
     /// <summary>The escalated impediment as a desktop writes it back, with
     /// <paramref name="note"/> as its note.</summary>
-    private static Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange EscalatedWith(string note, DateTimeOffset at) =>
+    private static Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChange EscalatedWith(string note, DateTimeOffset at) =>
         TestTasks.Task("Bank sample files missing", at, type: "impediment", id: StandupFixture.EscalatedId, status: "draft", contentMd: $$"""
             {"version":1,"id":"{{StandupFixture.EscalatedId}}","title":"Bank sample files missing","reportedTo":"account manager",
              "checkAgain":"2026-10-20","note":"{{note}}",
@@ -373,7 +373,7 @@ public sealed class ImpedimentScreenTests
     }
 
     /// <summary>The impediment edits waiting in the outbox, as the documents they travel as.</summary>
-    private static List<Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects.ImpedimentEditDto> Edits(ShellHost host) =>
+    private static List<Backlog.Modules.Work.Contracts.Goals.DataTransferObjects.ImpedimentEditDto> Edits(ShellHost host) =>
     [
         .. host.Outbox.Entries
             .Where(entry => entry.Kind == ImpedimentEditOutboxKind.Token)

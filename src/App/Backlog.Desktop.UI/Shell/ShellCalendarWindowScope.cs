@@ -1,10 +1,10 @@
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The window's repository scope and colours as the Calendar reads them (local ADR 0056
+/// The window's repository scope and colours as the Calendar reads them (local ADR 0099
 /// §2), answered from the window's own view state on the
 /// <see cref="ShellDevbookWindowScope"/> precedent: the scope chips narrow the Tasks layer,
 /// and the colours switch marks its chips, its hours blocks and the plan bars. The Calendar

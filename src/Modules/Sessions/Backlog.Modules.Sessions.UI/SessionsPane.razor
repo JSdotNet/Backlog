@@ -86,14 +86,14 @@
     remembered — the pane opens on the list, the way every filter here opens on its
     first option.
 
-    Schedules is the takeover's second page, on the same terms (local ADR 0051 §6): the
+    Schedules is the takeover's second page, on the same terms (local ADR 0094 §14): the
     header's button switches to it, its breadcrumb switches back, and its Open run comes
     back to the list on the run's session row. The pane reads the schedule register with
     every reading, against the same session records, because a run reads Handled by its
     session's archived flag (or, failed, once a later run of its schedule finishes clean).
 
     The loop sessions — the session dispatcher and the Brain tender a person keeps under
-    /loop (local ADR 0051 §3) — lead the list in an Agents section under every grouping.
+    /loop (local ADR 0094 §12) — lead the list in an Agents section under every grouping.
     Their titles make them the Agent purpose, and their state is the one their check-ins
     with Backlog decide, not the process's. The panel shows such a row's loop card, whose
     Pause, Resume and Stop set the command the next check_in answer carries. The Scheduled
@@ -401,7 +401,7 @@ else
                         if (ReferenceEquals(section, agents))
                         {
                             @* The loop sessions, always first whatever the grouping (local ADR
-                               0051 §6): the agents that keep the rest of the list moving, so
+                               0094 §14): the agents that keep the rest of the list moving, so
                                a stalled one is the first thing a reader sees. *@
                             <div class="sessions-group sessions-group--agents" @key="@AgentSessionGroups.AgentsKey" data-testid="sessions-group" data-group-key="@AgentSessionGroups.AgentsKey">
                                 <h3 class="sessions-group__heading">
@@ -555,7 +555,7 @@ else
             @if (changesSession is not null)
             {
                 @* What this session's agent wrote to the backlog, from the row as from
-                   the detail panel (local ADR 0071). A sibling of the row button like the
+                   the detail panel (local ADR 0086 §7). A sibling of the row button like the
                    tag chip, in a column of its own at the row's end, so pressing it never
                    selects the row too. *@
                 <AppButton Variant="ButtonVariant.Secondary"
@@ -608,7 +608,7 @@ else
                 @if (reading.Purpose is SessionPurpose.Agent)
                 {
                     @* A loop session's state is the Loop State its check-ins decide,
-                       not the process's: a hung loop keeps its process (local ADR 0051 §3). *@
+                       not the process's: a hung loop keeps its process (local ADR 0094 §12). *@
                     @LoopStateChip(LoopOf(row), row, "sessions-loop-row-state")
                 }
                 else if (IsIdle(row))
@@ -671,7 +671,7 @@ else
                 @if (loop is { State: LoopState.Holding, Loop.CheckIn.Kind: LoopKind.Dispatcher })
                 {
                     @* Which limit holds it, from the reading the app took at its check-in
-                       (local ADR 0051 §4), so why the queue waits is read off the row. *@
+                       (local ADR 0094 §13), so why the queue waits is read off the row. *@
                     <span class="sessions-row__line sessions-row__holds" data-testid="sessions-loop-row-holding">@LoopSessionView.HoldingLine(LoopSessionView.WhatHolds(loop.Loop.CheckIn, _capacity))</span>
                 }
             }
@@ -741,7 +741,7 @@ else
                 @if (OnOpenChanges.HasDelegate && row.Session is { } changed)
                 {
                     @* What this session's agent wrote to the backlog, in the Changes
-                       view narrowed to it (local ADR 0071). A session that wrote nothing
+                       view narrowed to it (local ADR 0086 §7). A session that wrote nothing
                        still offers it: the view says so, which answers the question. *@
                     <AppButton Variant="ButtonVariant.Secondary"
                                CssClass="sessions-detail__changes"
@@ -765,7 +765,7 @@ else
             {
                 @* The machine's name and not its id, so the row survives greyscale and
                    reads out loud; a raw path from another disk stays behind by ADR
-                   0005, and this sentence is why there is no folder below. *@
+                   0087, and this sentence is why there is no folder below. *@
                 <p class="sessions-detail__note" data-testid="sessions-origin">@OriginLine(row.Session)</p>
             }
             @if (row.Origin is AgentSessionOrigin.Recorded)
@@ -901,7 +901,7 @@ else
                         @for (var index = 0; index < row.Runs.Count; index++)
                         {
                             var run = row.Runs[index];
-                            <DeliveryRunLine @key="@($"{run.Dashboard}/{run.Worktree}/{run.Id}")" Run="run" Collapsible="@(index > 0)" StartExpanded="@ReopensOnReturn(run)" References="@ReferencesOf(row, run)" Costs="@CostsOf(row)?.StagesOf(run)" Comparison="@CostsOf(row)?.ComparisonOf(run)" OnOpenTask="OnOpenTask" OnOpenEconomics="OpenEconomicsFrom" Usage="@UsageOf(row, run)" />
+                            <DeliveryRunLine @key="@($"{run.Dashboard}/{run.Worktree}/{run.Id}")" Run="run" Branch="@BranchOf(row, run)" Collapsible="@(index > 0)" StartExpanded="@ReopensOnReturn(run)" References="@ReferencesOf(row, run)" Costs="@CostsOf(row)?.StagesOf(run)" Comparison="@CostsOf(row)?.ComparisonOf(run)" OnOpenTask="OnOpenTask" OnOpenEconomics="OpenEconomicsFrom" Usage="@UsageOf(row, run)" />
                         }
                     </div>
                 </section>
@@ -1163,7 +1163,7 @@ else
 
     /// <summary>Every loop session that has checked in, by its session id, as the Loop
     /// Register and the session list read them at the last refresh; empty where the host
-    /// composed no register (local ADR 0051 §3).</summary>
+    /// composed no register (local ADR 0094 §12).</summary>
     private IReadOnlyDictionary<string, LoopSessionReading> _loops = new Dictionary<string, LoopSessionReading>(StringComparer.Ordinal);
 
     /// <summary>When the loops were read: what a check-in's age is measured against.</summary>
@@ -1565,7 +1565,7 @@ else
             }
         }
 
-        // What the project managers answered and decided today (local ADR 0080 §3), read only
+        // What the project managers answered and decided today (local ADR 0094 §17), read only
         // while one is listed; every repository's, each card keeping its own.
         IReadOnlyList<ProjectManagerDigestEntry>? digest = null;
 
@@ -1769,6 +1769,24 @@ else
     private SessionPullRequestStatus? StatusOf(DeliveryRunReference pull) =>
         _statuses.TryGetValue(PullKey(pull), out var status) ? status : null;
 
+    /// <summary>The head branch of each pull request read so far, by its address. Kept across
+    /// a refresh, unlike the verdicts: a head does not move, and a branch that came and went
+    /// with every refresh would blink the open stage's pictures.</summary>
+    private readonly Dictionary<string, string> _heads = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The branch a run most likely worked on: the head of the last pull request the
+    /// run itself names that the host has read, else of one only its session links, else the
+    /// session's, which is the one it began on.</summary>
+    private string? BranchOf(SessionRow row, DeliveryRun run) =>
+        HeadOf(run.References, run) ?? HeadOf(ReferencesOf(row, run), run) ?? row.Branch;
+
+    private string? HeadOf(IReadOnlyList<DeliveryRunReference> references, DeliveryRun run) =>
+        references
+            .Where(reference => reference.Kind is DeliveryRunReferenceKind.PullRequest)
+            .Where(pull => pull.Repository is null || run.Repository is null || string.Equals(pull.Repository, run.Repository, StringComparison.OrdinalIgnoreCase))
+            .Select(pull => _heads.GetValueOrDefault(PullKey(pull)))
+            .LastOrDefault(head => head is not null);
+
     private string? PullTitle(DeliveryRunReference pull) =>
         !string.IsNullOrWhiteSpace(pull.Title) ? pull.Title : StatusOf(pull)?.Title;
 
@@ -1812,6 +1830,7 @@ else
         if (_disposed || generation != _statusGeneration) return;
 
         _statuses[key] = status;
+        if (!string.IsNullOrWhiteSpace(status?.HeadBranch)) _heads[key] = status.HeadBranch;
     }
 
     private async Task RedrawWhenAnsweredAsync(List<Task> asks, int generation)
@@ -2231,7 +2250,7 @@ else
     private bool _schedulesPage;
 
     /// <summary>Every schedule the register holds, read at the pane's last reading against
-    /// that reading's session records (local ADR 0051 §2).</summary>
+    /// that reading's session records (local ADR 0094 §11).</summary>
     private IReadOnlyList<ScheduleReadingResult> _schedules = [];
 
     /// <summary>Why the schedules could not be read at the last reading, or null.</summary>
@@ -2520,7 +2539,7 @@ else
         _records = Services.GetService<IAgentSessionRecordStore>();
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
-        // The readings start at the pane's own now (app-defaults ADR 0005); a field
+        // The readings start at the pane's own now (app-defaults ADR 0007); a field
         // initialiser runs before the clock is known, so they are set here.
         _readAt = _loopsReadAt = _schedulesReadAt = _clock.GetUtcNow();
 
@@ -3145,7 +3164,7 @@ else
 
     /// <summary>A row in the scope: one whose repository — recorded, resolved, or named
     /// by a run — the shell resolves to a scoped alias; or, with the Brain scoped (local
-    /// ADR 0027), one that resolves to no configured repository at all — the sessions
+    /// ADR 0092 §9), one that resolves to no configured repository at all — the sessions
     /// worked against no repository. Otherwise the row is out.</summary>
     private bool InScope(SessionRow row) =>
         !Scoped

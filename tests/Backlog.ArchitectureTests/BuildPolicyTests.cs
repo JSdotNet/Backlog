@@ -203,7 +203,7 @@ public partial class BuildPolicyTests
     }
 
     /// <summary>A package declared centrally resolves at that version wherever
-    /// it appears, transitively too (org ADR 0001).</summary>
+    /// it appears, transitively too (org ADR 0002).</summary>
     [Fact]
     public void Central_package_management_pins_transitive_versions()
     {
@@ -216,7 +216,7 @@ public partial class BuildPolicyTests
     }
 
     /// <summary>nuget.org is the one package source, and it carries the 72-hour
-    /// minimum publish age org ADR 0001 sets. A source added without the
+    /// minimum publish age org ADR 0002 sets. A source added without the
     /// attribute would drop the age back to zero for whatever it serves. The owner's
     /// own packages are the only exception.</summary>
     [Fact]
@@ -235,7 +235,7 @@ public partial class BuildPolicyTests
         Assert.Equal("JSdotNet.*", (string?)exception.Attribute("pattern"));
     }
 
-    /// <summary>The solution is the XML <c>Backlog.slnx</c> (org ADR 0003), and
+    /// <summary>The solution is the XML <c>Backlog.slnx</c> (org ADR 0004), and
     /// the filter the pull request restores and builds names it.</summary>
     [Fact]
     public void The_solution_is_an_slnx_the_filter_names()
@@ -246,12 +246,15 @@ public partial class BuildPolicyTests
         Assert.Equal("Backlog.slnx", filter.RootElement.GetProperty("solution").GetProperty("path").GetString());
     }
 
-    /// <summary>No project references YamlDotNet, so a version declared for it is an
-    /// advisory pin or nothing: the comment above it names the advisory, and a
-    /// committed lock file resolves the package at exactly that version.</summary>
-    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0002-central-package-management.md</remarks>
+    /// <summary>
+    /// No project references YamlDotNet since the markdown task store retired (local ADR 0086), so
+    /// Central Package Management declares it only to lift the copy Aspire brings in past a security
+    /// advisory: the comment right above the entry names that advisory, and a committed lock file
+    /// resolves the package at exactly the declared version.
+    /// </summary>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0002-package-management.md</remarks>
     [Fact]
-    public void A_yaml_version_is_declared_only_as_an_advisory_pin_a_project_resolves()
+    public void Central_package_management_declares_yaml_only_to_lift_it_past_an_advisory()
     {
         var pins = XDocument.Load(RepositoryRoot.File("Directory.Packages.props"))
             .Descendants("PackageVersion")
@@ -292,12 +295,13 @@ public partial class BuildPolicyTests
             .ToList();
     }
 
-    /// <summary>The two MAUI heads, the only solution projects without a lock
+    /// <summary>The MAUI heads, the only solution projects without a lock
     /// file: their restore graph changes with the runtime identifier each
     /// workflow passes, so one committed file could not match them all.</summary>
     private static readonly string[] AppHeads =
     [
         "src/App/Backlog.Desktop/Backlog.Desktop.csproj",
+        "src/App/Backlog.DevPcs/Backlog.DevPcs.csproj",
         "src/App/Backlog.Mobile/Backlog.Mobile.csproj",
     ];
 
@@ -354,6 +358,7 @@ public partial class BuildPolicyTests
     /// reader of it sees why, rather than by a condition at the root.</summary>
     [Theory]
     [InlineData("src/App/Backlog.Desktop/Backlog.Desktop.csproj")]
+    [InlineData("src/App/Backlog.DevPcs/Backlog.DevPcs.csproj")]
     [InlineData("src/App/Backlog.Mobile/Backlog.Mobile.csproj")]
     public void Each_app_head_opts_out_of_lock_files(string head)
     {

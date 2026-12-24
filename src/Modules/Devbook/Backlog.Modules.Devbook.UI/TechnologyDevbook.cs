@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
 using Backlog.UI.Components.Markdown;
@@ -326,7 +326,7 @@ internal static class TechnologyDevbookReader
     /// <summary>
     /// The layer files in reading order: every <c>.md</c> in the folder but the root
     /// <c>technology-graph.md</c>, in the order the folder convention derives from their
-    /// names (<see cref="DevbookReadingConvention"/>, local ADR 0016); a layer the
+    /// names (<see cref="DevbookReadingConvention"/>, local ADR 0089 §2); a layer the
     /// convention does not name is placed among the rest, never left out.
     /// </summary>
     private static IReadOnlyList<string> OrderedLayerFiles(string folderPath)

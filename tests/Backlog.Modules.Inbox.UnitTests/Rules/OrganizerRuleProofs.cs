@@ -1,7 +1,5 @@
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.DeleteList;
-using Backlog.Modules.Inbox.Features.MoveToList;
-using Backlog.Modules.Inbox.Features.UngroupLists;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Domain;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Inbox.UnitTests.Rules;
@@ -45,8 +43,8 @@ public sealed class OrganizerRuleProofs
         _ = item.MoveToList(list.Id);
         store.Seed(item);
 
-        _ = await new DeleteListCommandHandler(store, store)
-            .Handle(new DeleteListCommand(list.Id), TestContext.Current.CancellationToken);
+        _ = await new DeleteListHandler(store, store)
+            .Handle(new DeleteList.Command(list.Id), TestContext.Current.CancellationToken);
 
         Assert.Null(item.ListId);
     }
@@ -58,8 +56,8 @@ public sealed class OrganizerRuleProofs
         var item = Items.Manual();
         store.Seed(item);
 
-        var result = await new MoveToListCommandHandler(store, store)
-            .Handle(new MoveToListCommand(item.Id, Guid.CreateVersion7()), TestContext.Current.CancellationToken);
+        var result = await new MoveToListHandler(store, store)
+            .Handle(new MoveToList.Command(item.Id, Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
         Assert.True(result.Value is Failure);
         Assert.Null(item.ListId);
@@ -74,8 +72,8 @@ public sealed class OrganizerRuleProofs
         var list = InboxList.Create("Backlog", group.Id, 0, Items.Noon);
         store.Seed(list);
 
-        _ = await new UngroupListsCommandHandler(store)
-            .Handle(new UngroupListsCommand(group.Id), TestContext.Current.CancellationToken);
+        _ = await new UngroupListsHandler(store)
+            .Handle(new UngroupLists.Command(group.Id), TestContext.Current.CancellationToken);
 
         Assert.Contains(list.Id, store.Lists.Keys);
         Assert.Null(list.GroupId);

@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 
 /// <summary>
-/// <c>open_window</c> (local ADR 0043 §7): what it opens, what it links to, and what it
+/// <c>open_window</c> (local ADR 0098 §10): what it opens, what it links to, and what it
 /// refuses before doing either.
 /// </summary>
 public class WindowToolsTests
@@ -63,7 +63,7 @@ public class WindowToolsTests
             answer.BacklogLink);
     }
 
-    /// <summary>The host logs every link it mints with the caller (local ADR 0058 §4); a
+    /// <summary>The host logs every link it mints with the caller (local ADR 0093 §11); a
     /// call with no MCP client behind it names the generic caller.</summary>
     [Fact]
     public async Task Web_hands_the_host_the_caller_a_minted_link_is_logged_for()
@@ -230,7 +230,7 @@ public class WindowToolsTests
         Assert.Contains("Only with target \"desktop\" does it open a window", description, StringComparison.Ordinal);
     }
 
-    /// <summary>No flag gates the tool (local ADR 0043 §7): it is listed with every
+    /// <summary>No flag gates the tool (local ADR 0098 §10): it is listed with every
     /// feature off.</summary>
     [Fact]
     public void Open_window_is_exposed_with_every_feature_off()

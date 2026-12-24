@@ -1,5 +1,5 @@
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Backlog.UI.Components.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -318,6 +318,28 @@ public sealed class DomainBehaviourGraphTests
         Assert.Equal($"Proof from evidence/main · trace of 7c41e2a, run {DomainBehaviourWords.LongDate(RanAt)} · testing level 2", graph.SourceLine);
     }
 
+    [Theory]
+    [InlineData("evidence/release", "· evidence/release holds no trace")]
+    [InlineData(null, "· the evidence source is turned off")]
+    public void Without_a_trace_the_source_line_follows_the_configured_evidence_ref(string? evidenceRef, string says)
+    {
+        var graph = Build(run: Run("sig"), evidenceRef: evidenceRef);
+
+        Assert.Equal(DomainBehaviourSource.Committed, graph.Source);
+        Assert.EndsWith(says, graph.SourceLine, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("evidence/release", "No evidence yet · marks stop at linked, and no run has left a screenshot")]
+    [InlineData(null, "The evidence source is turned off · marks stop at linked, and no run has left a screenshot")]
+    public void Without_a_trace_or_a_run_the_source_line_says_when_the_source_is_off(string? evidenceRef, string says)
+    {
+        var graph = Build(evidenceRef: evidenceRef);
+
+        Assert.Equal(DomainBehaviourSource.None, graph.Source);
+        Assert.Equal(says, graph.SourceLine);
+    }
+
     [Fact]
     public void Without_a_trace_a_committed_run_is_the_source()
     {
@@ -429,7 +451,7 @@ public sealed class DomainBehaviourGraphTests
     private static DomainBehaviourRequirement Requirement(DomainBehaviour graph, string key) =>
         Assert.Single(graph.Requirements, requirement => requirement.Key == key);
 
-    private static DomainBehaviour Build(DevbookTraceTable? trace = null, ScenarioRun? run = null, DevbookEvidence? evidence = null, string features = Features)
+    private static DomainBehaviour Build(DevbookTraceTable? trace = null, ScenarioRun? run = null, DevbookEvidence? evidence = null, string features = Features, string? evidenceRef = DevbookEvidence.DefaultRef)
     {
         var file = ScenarioPageParser.ParseFile(Scenarios, ".devbook/domain/tasks/scenarios.md");
         var journey = Assert.Single(file.Scenarios);
@@ -449,7 +471,8 @@ public sealed class DomainBehaviourGraphTests
             "tasks",
             [File("features.md", features), File("requirements.md", Requirements), File("scenarios.md", Scenarios)],
             trace,
-            new DevbookScenarioCatalog([scenario]));
+            new DevbookScenarioCatalog([scenario]),
+            evidenceRef: evidenceRef);
     }
 
     private static DomainChapterFile File(string name, string markdown) =>

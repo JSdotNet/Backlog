@@ -42,7 +42,7 @@ public sealed class TileMapScriptTests
         Assert.Equal("false,true", result);
     }
 
-    /// <summary>A 429 on one tile leaves that tile blank (ADR 0061 §6); it does not
+    /// <summary>A 429 on one tile leaves that tile blank (ADR 0101 §11); it does not
     /// take the whole map away.</summary>
     [Fact]
     public void One_failed_tile_among_loaded_ones_says_nothing()
@@ -281,7 +281,7 @@ public sealed class TileMapScriptTests
     }
 
     /// <summary>A pan that uncovers a strip of tiles which all answer 429, while the
-    /// rest of the view stays drawn, leaves that strip blank (ADR 0061 §6). It is
+    /// rest of the view stays drawn, leaves that strip blank (ADR 0101 §11). It is
     /// not the offline plate: only "no tile in view loads" is.</summary>
     [Fact]
     public void Tiles_failing_beside_drawn_ones_are_not_offline()

@@ -3,16 +3,17 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Only the person's click raises a repository's autonomy level (local ADR 0081 §3): no MCP
+/// Only the person's click raises a repository's autonomy level (local ADR 0094 §24): no MCP
 /// tool changes one. The level changes through the Factory's <c>IAutonomyLevelChanges</c> alone,
-/// so no source file that declares an MCP tool may name it, the class behind it, or the store
-/// that writes the record. Reading the record through <c>IFactoryAutonomy</c> stays allowed:
+/// and the tab's <c>RaiseAutonomy</c> and <c>LowerAutonomy</c> use cases over it, so no source file
+/// that declares an MCP tool may name it, those use cases, the class behind it, or the store that
+/// writes the record. Reading the record through <c>IFactoryAutonomy</c> stays allowed:
 /// the sequencer's <c>get_configuration</c> is to answer it.
 /// </summary>
 public sealed class AutonomyLevelChangeBoundaryTests
 {
     private static readonly Regex LevelWriter = new(
-        @"\b(IAutonomyLevelChanges|FactoryAutonomy|IFactoryAutonomyStore|FactoryAutonomyStore)\b",
+        @"\b(IAutonomyLevelChanges|RaiseAutonomy|LowerAutonomy|FactoryAutonomy|IFactoryAutonomyStore|FactoryAutonomyStore)\b",
         RegexOptions.CultureInvariant);
 
     [Fact]
@@ -37,7 +38,7 @@ public sealed class AutonomyLevelChangeBoundaryTests
         Assert.True(
             offenders.Count == 0,
             "These MCP tool sources reach the autonomy level change, which only the person's click with "
-            + "Windows Hello may make (local ADR 0081 §3):\n" + string.Join('\n', offenders));
+            + "Windows Hello may make (local ADR 0094 §24):\n" + string.Join('\n', offenders));
     }
 
     /// <summary>The rule above reads a tool that names the level change as an offender, and one
@@ -46,6 +47,7 @@ public sealed class AutonomyLevelChangeBoundaryTests
     [InlineData("var changes = sp.GetRequiredService<IAutonomyLevelChanges>();", true)]
     [InlineData("new FactoryAutonomy(store, facts, consent)", true)]
     [InlineData("store.Update(alias, held => held with { Level = AutonomyLevel.Dark }); // IFactoryAutonomyStore", true)]
+    [InlineData("ICommandHandler<RaiseAutonomy.Command, AutonomyChangeResult> raise", true)]
     [InlineData("var record = autonomy.Get(alias); // IFactoryAutonomy", false)]
     [InlineData("public async Task RaiseAsync() { }", false)]
     public void The_rule_tells_a_level_writer_from_a_reader(string source, bool offends)

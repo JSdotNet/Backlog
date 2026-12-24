@@ -198,7 +198,7 @@ public sealed class C4ElementInspectionTests
         Assert.Equal(".devbook/arc42/05-building-block-view.md#container-view", chapter.Path);
     }
 
-    /// <summary>A decision's state is the host's (local ADR 0044): proposed, decided or
+    /// <summary>A decision's state is the host's (local ADR 0089 §9): proposed, decided or
     /// declined. A merged record with no state stored stands, so it counts as accepted,
     /// as "decided" and a file's own "accepted" do.</summary>
     [Fact]

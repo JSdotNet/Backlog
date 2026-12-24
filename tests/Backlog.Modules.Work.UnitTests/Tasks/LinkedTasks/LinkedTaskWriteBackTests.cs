@@ -1,14 +1,15 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
 using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The requester behind <see cref="ILinkedTaskWriteBack"/>: the save hands it a task
@@ -125,7 +126,7 @@ public sealed class LinkedTaskWriteBackTests
 
         writeBack.Request(task.Id);
         _time.Advance(TimeSpan.FromSeconds(2));
-        task.SetStatus(EntryStatus.Ready, DateOnly.FromDateTime(Now.Date));
+        task.OverrideStatus(EntryStatus.Ready, DateOnly.FromDateTime(Now.Date));
         _time.Advance(LinkedTaskWriteBack.Grace);
         await writeBack.WhenIdleAsync();
 
@@ -197,7 +198,7 @@ public sealed class LinkedTaskWriteBackTests
     [Fact]
     public async Task A_refusal_asks_for_no_sync()
     {
-        var handler = new GatedHandler { Outcome = LinkedTaskWriteBackOutcome.Refused };
+        var handler = new GatedHandler { Outcome = CompleteLinkedTask.Outcome.Refused };
         handler.Gate.SetResult();
         using var writeBack = WriteBack(handler);
 
@@ -257,9 +258,17 @@ public sealed class LinkedTaskWriteBackTests
         Assert.Equal(typeof(LinkedTaskWriteBack), port.ImplementationType);
 
         var handler = Assert.Single(services, descriptor =>
-            descriptor.ServiceType == typeof(ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>));
+            descriptor.ServiceType == typeof(ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>));
         Assert.Equal(ServiceLifetime.Scoped, handler.Lifetime);
-        Assert.Equal(typeof(CompleteLinkedTaskCommandHandler), handler.ImplementationType);
+
+        // Registered inside the handler pipeline (local ADR 0085 §12), so it resolves wrapped.
+        services.AddSingleton<ITaskRepository>(new InMemoryTaskRepository());
+        services.AddSingleton<IConnectedTargets>(new InMemoryConnectedTargets());
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        object resolved = scope.ServiceProvider.GetRequiredService<ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>>();
+        while (resolved is IHandlerDecorator step) resolved = step.Inner;
+        Assert.IsType<CompleteLinkedTask.Handler>(resolved);
     }
 
     // --- Helpers ----------------------------------------------------------------------
@@ -267,12 +276,12 @@ public sealed class LinkedTaskWriteBackTests
     private LinkedTaskWriteBack WriteBack(object handler) =>
         new(new HandlerScopeFactory(handler), _time, _sync);
 
-    private static (CompleteLinkedTaskCommandHandler Handler, CompletingConnector Connector, TaskItem Task) RealHandler()
+    private static (CompleteLinkedTask.Handler Handler, CompletingConnector Connector, TaskItem Task) RealHandler()
     {
         var connector = new CompletingConnector();
         var task = new TaskItem(Guid.NewGuid(), "Ship the installer", string.Empty, EntryType.Task, EntryStatus.Done, Priority.Medium, null, null, null, Now);
         task.SetSourceRef(new SourceRef(CompletingConnector.Id, "JSdotNet/Backlog", "I_1", "u", "#1", null, "open", Now, normalisedState: NormalisedSourceState.Open));
-        var handler = new CompleteLinkedTaskCommandHandler(
+        var handler = new CompleteLinkedTask.Handler(
             [connector],
             new InMemoryTaskRepository(task),
             new InMemoryConnectedTargets(new ConnectedTarget(CompletingConnector.Id, "JSdotNet/Backlog") { CompleteAtSource = true }));
@@ -282,7 +291,7 @@ public sealed class LinkedTaskWriteBackTests
     /// <summary>The handler as the requester sees it: held at a gate until the test
     /// opens it, then recording the task it finished or throwing. Counts how many
     /// runs were inside it at once.</summary>
-    private sealed class GatedHandler : ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>
+    private sealed class GatedHandler : ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>
     {
         private readonly Lock _lock = new();
         private readonly List<(int Count, TaskCompletionSource Reached)> _waits = [];
@@ -292,7 +301,7 @@ public sealed class LinkedTaskWriteBackTests
 
         public Exception? Failure { get; init; }
 
-        public LinkedTaskWriteBackOutcome Outcome { get; init; } = LinkedTaskWriteBackOutcome.Completed;
+        public CompleteLinkedTask.Outcome Outcome { get; init; } = CompleteLinkedTask.Outcome.Completed;
 
         /// <summary>Waits at the gate with the token, so a cancellation ends the wait.</summary>
         public bool HonourCancellation { get; init; }
@@ -321,7 +330,7 @@ public sealed class LinkedTaskWriteBackTests
             }
         }
 
-        public async Task<Result<LinkedTaskWriteBackOutcome>> Handle(CompleteLinkedTaskCommand command, CancellationToken cancellationToken = default)
+        public async Task<Result<CompleteLinkedTask.Outcome>> Handle(CompleteLinkedTask.Command command, CancellationToken cancellationToken = default)
         {
             lock (_lock)
             {

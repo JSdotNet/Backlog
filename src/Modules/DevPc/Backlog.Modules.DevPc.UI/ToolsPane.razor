@@ -1,19 +1,36 @@
+@using ToolState = global::Backlog.Modules.DevPc.Contracts.DevToolState
 @inject IDevToolService DevTools
+@inject IQueryHandler<ListDevTools.Query, DevToolCatalog> SendListTools
+@inject IQueryHandler<ReadDevToolLastRun.Query, DevToolLastRun?> SendReadLastRun
+@inject ICommandHandler<SaveDevToolLastRun.Command> SendSaveLastRun
+@inject ICommandHandler<UpdateDevTool.Command, DevToolActionResult> SendUpdate
+@inject ICommandHandler<UpdateAllDevTools.Command, DevToolActionResult> SendUpdateAll
+@inject ICommandHandler<EnableDevTool.Command, DevToolActionResult> SendEnable
+@inject ICommandHandler<DisableDevTool.Command, DevToolActionResult> SendDisable
+@inject ICommandHandler<AcknowledgeDevTool.Command, DevToolActionResult> SendAcknowledge
+@inject ICommandHandler<CreateDevToolCatalog.Command, DevToolActionResult> SendCreateCatalog
+@inject ICommandHandler<CreateDevToolCatalogFromMachine.Command, DevToolActionResult> SendCreateCatalogFromMachine
+@inject ICommandHandler<AddDevTool.Command, DevToolActionResult> SendAdd
+@inject ICommandHandler<RemoveDevTool.Command, DevToolActionResult> SendRemove
+@inject ICommandHandler<ImportDevTools.Command, DevToolActionResult> SendImport
+@inject ICommandHandler<RemoveCachedDevToolVersion.Command, DevToolActionResult> SendRemoveCachedVersion
+@inject ICommandHandler<RemoveStaleDevToolCache.Command, DevToolActionResult> SendRemoveStaleCache
 @inject IServiceProvider Services
 @implements IDisposable
 
 @*
     The system tools pane: which Copilot plugins, repository tools, MCP servers
     and applications this machine is configured for, and what can be updated,
-    enabled or disabled. It asks IDevToolService and renders the answer — which
-    host is behind that port, and whether that host can do anything but read, is
-    not something the pane knows.
+    enabled or disabled. It sends Dev PC Management's use cases (local ADR 0085 §6)
+    and renders the answer; the port itself it reads only for its Changed event.
+    Which host is behind that port, and whether that host can do anything but
+    read, is not something the pane knows.
 
     The Insights view's shape: a header that names the tab and says in one sentence
     what is outstanding on it, the controls that scope the whole surface beside it,
-    then one tab per kind of row. Applications split in two, because the rows
-    confirmed by hand are a checklist somebody walks, not software anything can
-    install. Overview is the landing: the tab a machine with no remembered tab
+    then one tab per kind of row. Applications split in three: the rows confirmed
+    by hand are a checklist somebody walks, the rows that set up the PC are settings,
+    and neither is software. Overview is the landing: the tab a machine with no remembered tab
     opens on, and the one place every kind is read at once.
 
     Every panel is Eager — rendered while another tab is shown — for the reason the
@@ -24,7 +41,8 @@
 
     The host filter scopes every tab and every count: Claude means Claude Code or
     Claude Desktop, Copilot means Copilot, and the rows with no host at all —
-    applications and the checklist — show only under All hosts. The tab and the
+    applications and the checklist — show only under All hosts. The list alone draws
+    and applies it only on the kinds whose entries name hosts. The tab and the
     filter are remembered per machine through IToolsViewPreferences, resolved
     optionally so a host that composes none still renders the pane.
 
@@ -60,7 +78,7 @@
     are simply not drawn rather than drawn and refused.
 *@
 
-<section @key=@("tools-pane") class="tools-panel" id="tools-pane" aria-labelledby="installed-tools-title" data-testid="tools-panel">
+<section @key=@("tools-pane") class="@(ListOnly ? "tools-panel tools-panel--list" : "tools-panel")" id="tools-pane" aria-labelledby="installed-tools-title" data-testid="tools-panel">
     @* The library's section header wearing this pane's class names, in the
        Insights view's arrangement: eyebrow and headline on the left, the controls that
        scope the whole surface on the right, wrapping under the sentence when the
@@ -72,7 +90,7 @@
                    DescriptionCssClass="tools-panel__subtitle"
                    DescriptionTestId="tools-checked"
                    ActionsCssClass="tools-panel__header-actions"
-                   Eyebrow="@Eyebrow"
+                   Eyebrow="@(ListOnly ? null : Eyebrow)"
                    TitleId="installed-tools-title"
                    Title="@Headline"
                    Description="@CheckedLine"
@@ -82,20 +100,14 @@
                so the only place left to say that something is running is here. *@
             @if (_toolsLoading && _tools.Count > 0)
             {
-                <Spinner Size="SpinnerSize.Small" Label="Checking tools" TestId="tools-refreshing" />
+                <Spinner Size="SpinnerSize.Small" Label="@(ListOnly ? "Reading the list" : "Checking tools")" TestId="tools-refreshing" />
             }
             @* One choice of three, so a radio group: one stop in the tab order and
                the arrows move and select, as the Insights view's window does. *@
-            <ButtonGroup Radio="true" AriaLabel="Hosts to show" CssClass="tools-panel__hosts" TestId="tools-host-filter">
-                @foreach (var host in HostFilters)
-                {
-                    <ToggleButton Pressed="@(_hostFilter == host.Id)"
-                                  PressedChanged="_ => ChooseHostFilter(host.Id)"
-                                  TestId="@($"tools-host-{host.Id}")">
-                        @host.Label
-                    </ToggleButton>
-                }
-            </ButtonGroup>
+            @if (!ListOnly)
+            {
+                @HostFilterGroup
+            }
             @* Checking and updating both read the catalog, so neither is offered
                while there is no catalog to read. *@
             @* While an Update all is going both say so: the check would re-read rows
@@ -103,13 +115,17 @@
                first. *@
             @* The glyph before the words, hidden from assistive technology: the
                label already says what the button does. *@
-            <AppButton Variant="ButtonVariant.Secondary" Disabled="@(!_catalogExists || _toolsLoading || ToolActionBusy)" CssClass="tools-panel__refresh" OnClick="RefreshToolsAsync" TestId="tools-refresh">
-                <RefreshCwIcon Size="16" TestId="tools-refresh-icon" />
-                @(Updating ? UpdatingLabel : _toolsLoading ? "Checking…" : "Check for updates")
-            </AppButton>
-            <AppButton Variant="ButtonVariant.Primary" Disabled="@(!_catalogExists || _toolsLoading || ToolActionBusy || !CanUpdateAnyTool)" OnClick="UpdateAllToolsAsync" TestId="tools-update-all">
-                @(Updating ? UpdatingLabel : UpdateAllLabel)
-            </AppButton>
+            @* Not on the list alone: checking and updating are the Overview's and the setup run's. *@
+            @if (!ListOnly)
+            {
+                <AppButton Variant="ButtonVariant.Secondary" Disabled="@(!_catalogExists || _toolsLoading || ToolActionBusy)" CssClass="tools-panel__refresh" OnClick="RefreshToolsAsync" TestId="tools-refresh">
+                    <RefreshCwIcon Size="16" TestId="tools-refresh-icon" />
+                    @(Updating ? UpdatingLabel : _toolsLoading ? "Checking…" : "Check for updates")
+                </AppButton>
+                <AppButton Variant="ButtonVariant.Primary" Disabled="@(!_catalogExists || _toolsLoading || ToolActionBusy || !CanUpdateAnyTool)" OnClick="UpdateAllToolsAsync" TestId="tools-update-all">
+                    @(Updating ? UpdatingLabel : UpdateAllLabel)
+                </AppButton>
+            }
             @* No close of its own (interaction-guidelines.md#shell-header, "A
                surface draws no close of its own"): the Tools option pressed again,
                or Escape, is the way back in the main window, and the OS close in a
@@ -139,6 +155,14 @@
        ToolMessage keeps it non-empty, so it never takes the alert's hidden shape. *@
     <Alert Message="@ToolMessage" BaseClass="tools-panel__message" Role="status" />
 
+    @* Why the list cannot be edited here, when the host says: in Backlog, that the list is
+       changed in Dev PCs (local ADR 0103, Consequences). A note rather than a status: it does not change
+       while the pane is open. *@
+    @if (_readOnlyReason is { } readOnlyReason)
+    {
+        <p class="tools-panel__read-only" data-testid="tools-read-only">@readOnlyReason</p>
+    }
+
     <div class="tools-panel__content" id="installed-tools-content">
         @* Two columns rather than one stack, at the widths that have room for them:
            the inventory, and the transcript of the last run in a rail beside it.
@@ -156,7 +180,7 @@
                    once. *@
                 <div class="tools-panel__skeleton" data-testid="tools-loading" aria-hidden="true">
                     <div class="tools-panel__skeleton-tabs" data-testid="tools-loading-tabs">
-                        @foreach (var width in SkeletonTabs)
+                        @foreach (var width in ListOnly ? SkeletonTabs[1..] : SkeletonTabs)
                         {
                             <Skeleton Width="@width" />
                         }
@@ -171,7 +195,7 @@
                             <Card CssClass="tools-group">
                                 <Skeleton Shape="SkeletonShape.Heading" Width="8rem" />
                                 <DataTable TItem="string"
-                                           Columns="Columns"
+                                           Columns="ColumnsShown"
                                            Items="section"
                                            RowNoun="tool"
                                            CssClass="tools-inventory">
@@ -180,9 +204,12 @@
                                             <Skeleton Width="@name" />
                                             <Skeleton Width="55%" />
                                         </td>
-                                        <td class="tools-inventory__version"><Skeleton Width="3rem" /></td>
-                                        <td class="tools-inventory__version"><Skeleton Width="3rem" /></td>
-                                        <td class="tools-inventory__status"><Skeleton Width="4rem" /></td>
+                                        @if (!ListOnly)
+                                        {
+                                            <td class="tools-inventory__version"><Skeleton Width="3rem" /></td>
+                                            <td class="tools-inventory__version"><Skeleton Width="3rem" /></td>
+                                            <td class="tools-inventory__status"><Skeleton Width="4rem" /></td>
+                                        }
                                         <td class="tools-inventory__actions-cell"><Skeleton Shape="SkeletonShape.Block" Width="5rem" /></td>
                                     </Row>
                                 </DataTable>
@@ -232,7 +259,10 @@
                     }
                     else
                     {
-                        <p class="tools-start__aside" data-testid="tools-start-read-only">This host can read a catalog but not write one.</p>
+                        @if (_readOnlyReason is null)
+                        {
+                            <p class="tools-start__aside" data-testid="tools-start-read-only">This host can read a catalog but not write one.</p>
+                        }
                     }
                 </section>
             }
@@ -291,7 +321,7 @@
                       TestId="tools-tabs"
                       ListTestId="tools-tablist">
                     <ListTrailing>
-                        @if (_lastRun is not null || _commands.Count > 0)
+                        @if (!ListOnly && (_lastRun is not null || _commands.Count > 0))
                         {
                             @* A button rather than an anchor: it opens a transcript
                                rather than navigating anywhere. The saved last run's
@@ -307,6 +337,8 @@
                         }
                     </ListTrailing>
                     <ChildContent>
+                        @if (!ListOnly)
+                        {
                         <TabPanel Id="@OverviewTab" Title="Overview" Eager="true"
                                   BaseClass="tools-tab" TabTestId="tools-tab-overview" TestId="tools-overview">
                             @* No toolbar here: the Overview has nothing to filter, and
@@ -320,6 +352,7 @@
                                 @OverviewFooter
                             }
                         </TabPanel>
+                        }
 
                         @foreach (var tab in KindTabs)
                         {
@@ -332,7 +365,7 @@
                                        count is the current one even though the strip
                                        draws before this panel takes its parameters. *@
                                     @TabTitle(tabId)
-                                    @if (TabAttention(tabId) is { Count: > 0 } attention)
+                                    @if (!ListOnly && TabAttention(tabId) is { Count: > 0 } attention)
                                     {
                                         <Badge Kind="tone"
                                                Slug="@attention.Tone"
@@ -387,7 +420,7 @@
                 </section>
             </div>
         }
-        else if (_commands.Count > 0)
+        else if (_commands.Count > 0 && !ListOnly)
         {
             @* Checking tools runs about a dozen processes, and this is the only
                trace of their output: a refused install or a search that could not
@@ -605,7 +638,7 @@
                 <TextField Label="URL"
                            Value="@_draftServerUrl"
                            ValueChanged="value => _draftServerUrl = value"
-                           HelpText="Where the server answers. ${BACKLOG_MCP_PORT} is filled in per machine, and ${BACKLOG_MCP_TOKEN} only where the debug escape hatch is on; nothing else is. Backlog itself takes a grant: register it from Settings, MCP server."
+                           HelpText="Where the server answers. A ${NAME:-default} placeholder takes the default it spells; nothing is read from the environment. Backlog itself is registered from its own Settings, MCP server."
                            ErrorMessage="@_draftCommandError"
                            TestId="tools-add-server-url" />
                 <TextArea Label="Headers"
@@ -790,6 +823,15 @@
     /// Overview, which reads every kind at once.</summary>
     private const string DefaultTab = OverviewTab;
 
+    /// <summary>
+    /// Whether the pane is Dev PCs' Tool list page: the list's entries, their add, import,
+    /// remove and on-or-off switch, and nothing that checks, installs or updates this PC.
+    /// False is Backlog's own tools pane, whole.
+    /// </summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#tool-list-page</remarks>
+    [Parameter]
+    public bool ListOnly { get; set; }
+
     private const string AllHosts = "all";
     private const string ClaudeHosts = "claude";
     private const string CopilotHosts = "copilot";
@@ -823,23 +865,30 @@
     /// <summary>One kind tab: its panel id, the slug its test ids and the
     /// remembered value use, its title, the kind attribute its section carries, and
     /// which rows it holds.</summary>
-    private sealed record KindTab(string Id, string Slug, string Title, string KindKey, string Noun, string NounOne, Func<DevToolInfo, bool> Holds);
+    /// <param name="NamesHosts">Whether its entries choose between Copilot and Claude, which is what
+    /// gives a host filter something to narrow.</param>
+    private sealed record KindTab(string Id, string Slug, string Title, string KindKey, string Noun, string NounOne, Func<DevToolInfo, bool> Holds, bool NamesHosts = false);
 
     /// <summary>The kind tabs in the order the strip draws them. Applications are
-    /// two tabs: the rows confirmed by hand are a checklist somebody walks, and
-    /// filed with the software they read as rows that failed to install.</summary>
+    /// three tabs: the rows that set up the PC install nothing, and the rows confirmed
+    /// by hand are a checklist somebody walks; filed with the software, both read as
+    /// rows that failed to install.</summary>
     private static readonly KindTab[] KindTabs =
     [
         new("tools-plugins", "plugins", "Plugins", nameof(DevToolKind.Plugin), "plugins", "plugin",
-            tool => tool.Kind is DevToolKind.Plugin),
+            tool => tool.Kind is DevToolKind.Plugin, NamesHosts: true),
         new("tools-marketplaces", "marketplaces", "Marketplaces", nameof(DevToolKind.Marketplace), "marketplaces", "marketplace",
             tool => tool.Kind is DevToolKind.Marketplace),
         new("tools-mcp-servers", "mcp-servers", "MCP servers", nameof(DevToolKind.McpServer), "MCP servers", "MCP server",
-            tool => tool.Kind is DevToolKind.McpServer),
+            tool => tool.Kind is DevToolKind.McpServer, NamesHosts: true),
         new("tools-applications", "applications", "Applications", nameof(DevToolKind.Application), "applications", "application",
-            tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand),
+            tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand && !tool.IsSetting),
+        new("tools-pc-settings", "pc-settings", "PC settings", "PcSetting", "PC settings", "PC setting",
+            tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand && tool.IsSetting),
         new("tools-checklist", "checklist", "Checklist", "Checklist", "checklist items", "checklist item",
-            tool => tool.Kind is DevToolKind.Application && tool.ConfirmedByHand)
+            tool => tool.Kind is DevToolKind.Application && tool.ConfirmedByHand),
+        new("tools-cli-tools", "cli-tools", "Command lines", nameof(DevToolKind.CliTool), "command-line tools", "command-line tool",
+            tool => tool.Kind is DevToolKind.CliTool)
     ];
 
     private static readonly (string Id, string Label)[] HostFilters =
@@ -862,9 +911,15 @@
     /// back to the default rather than to a tab with nothing behind it.</summary>
     private void RestoreView()
     {
+        if (ListOnly)
+        {
+            _activeTab = KindTabs[0].Id;
+        }
+
         if (Preferences is not { } preferences) return;
 
-        if (preferences.Tab is { Length: > 0 } tab && IsKnownTab("tools-" + tab))
+        // The list alone has no Overview, so a remembered Overview leaves it on the first kind.
+        if (preferences.Tab is { Length: > 0 } tab && IsKnownTab("tools-" + tab) && !(ListOnly && "tools-" + tab == OverviewTab))
         {
             _activeTab = "tools-" + tab;
         }
@@ -930,8 +985,28 @@
     /// <summary>The rows a tab holds under the host filter, before its own
     /// toolbar narrows them. What its counts are counted over.</summary>
     private IReadOnlyList<DevToolInfo> RowsOn(string tabId) => KindTabOf(tabId) is { } tab
-        ? HostRows.Where(tab.Holds).ToArray()
+        ? (HostFilterApplies(tabId) ? HostRows : _tools).Where(tab.Holds).ToArray()
         : HostRows.ToArray();
+
+    /// <summary>Whether the host filter narrows a tab: every tab of the whole pane, and on the
+    /// list alone only a kind whose entries name hosts.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts</remarks>
+    private bool HostFilterApplies(string tabId) => !ListOnly || KindTabOf(tabId) is { NamesHosts: true };
+
+    /// <summary>Whether the tab shows every row it holds, whichever hosts they are for.</summary>
+    private bool ShowsAllHosts(string tabId) => _hostFilter == AllHosts || !HostFilterApplies(tabId);
+
+    private RenderFragment HostFilterGroup =>
+        @<ButtonGroup Radio="true" AriaLabel="Hosts to show" CssClass="tools-panel__hosts" TestId="tools-host-filter">
+            @foreach (var host in HostFilters)
+            {
+                <ToggleButton Pressed="@(_hostFilter == host.Id)"
+                              PressedChanged="_ => ChooseHostFilter(host.Id)"
+                              TestId="@($"tools-host-{host.Id}")">
+                    @host.Label
+                </ToggleButton>
+            }
+        </ButtonGroup>;
 
     private bool NeedsActionOnly(string tabId) => _needsActionOnly.TryGetValue(tabId, out var only) && only;
 
@@ -1009,7 +1084,7 @@
         : "Nothing matches";
 
     private string EmptyTabDescription(string tabId) => RowsOn(tabId).Count == 0
-        ? _hostFilter == AllHosts
+        ? ShowsAllHosts(tabId)
             ? "The catalog has none of these for this machine."
             : "None of these are for the hosts the filter shows."
         : "No row on this tab matches the toolbar's filters.";
@@ -1017,6 +1092,40 @@
     // ------------------------------------------------------------ the header
 
     private string Eyebrow => Updating ? "System tools · Updating" : "System tools · " + TabTitle(_activeTab);
+
+    /// <summary>The list alone's sentence: how many of the tab's kind the list holds under the
+    /// host filter, in words up to twenty, as <see cref="Headline"/> counts.</summary>
+    private string ListHeadline
+    {
+        get
+        {
+            var rows = RowsOn(_activeTab);
+            var tab = KindTabOf(_activeTab);
+            var noun = tab is null ? (rows.Count == 1 ? "entry" : "entries") : rows.Count == 1 ? tab.NounOne : tab.Noun;
+
+            if (rows.Count == 0)
+            {
+                return ShowsAllHosts(_activeTab) ? $"No {noun} in the list" : $"No {noun} for these hosts";
+            }
+
+            return Capitalised($"{NumberWord(rows.Count, rows.Count < SmallNumbers.Length)} {noun} in the list");
+        }
+    }
+
+    /// <summary>The list alone's muted line: how many of the tab's entries are on for this PC
+    /// and how many are switched off here.</summary>
+    private string ListLine
+    {
+        get
+        {
+            var rows = RowsOn(_activeTab);
+            var off = rows.Count(tool => !tool.ConfiguredEnabled);
+
+            return off == 0
+                ? "All on for this PC"
+                : $"{rows.Count - off} on for this PC · {off} switched off here";
+        }
+    }
 
     /// <summary>
     /// The header's sentence: what is outstanding on the tab on show, filled from a
@@ -1029,9 +1138,10 @@
         get
         {
             if (_run is { } run) return RunHeadline(run);
-            if (_toolsLoading && _tools.Count == 0) return "Checking this machine";
+            if (_toolsLoading && _tools.Count == 0) return ListOnly ? "Tool list" : "Checking this machine";
             if (!_catalogExists) return "No tool catalog on this machine yet";
             if (_tools.Count == 0) return "The catalog is empty";
+            if (ListOnly) return ListHeadline;
 
             var rows = RowsOn(_activeTab);
             var tab = KindTabOf(_activeTab);
@@ -1139,13 +1249,14 @@
     /// a match nor outstanding, so it is in the entries and not in the matches.
     /// The time is relative and read when the line renders — nothing polls it, so
     /// "just now" stays until something else redraws the header.</para></summary>
-    private string CheckedLine
+    private string? CheckedLine
     {
         get
         {
             if (_run is { } run) return RunCheckedLine(run);
-            if (_toolsLoading && _tools.Count == 0) return "Checking the catalog";
+            if (_toolsLoading && _tools.Count == 0) return ListOnly ? null : "Checking the catalog";
             if (!_catalogExists) return "No catalog on this machine";
+            if (ListOnly) return ListLine;
 
             var rows = RowsOn(_activeTab);
             var entries = rows.Count == 1 ? "1 entry" : $"{rows.Count} entries";
@@ -1203,39 +1314,10 @@
 
     // ------------------------------------------------------------ row state
 
-    /// <summary>What a row's status chip says: one word for where the row stands,
-    /// which is also what decides whether it needs action.</summary>
-    private enum ToolState
-    {
-        Current,
-        Update,
-        Missing,
-        Off,
-        Confirmed,
-        NotConfirmed,
-        Unknown
-    }
+    /// <summary>Where a row stands, by the rule the Dev PCs overview reads too.</summary>
+    private static ToolState StateOf(DevToolInfo tool) => DevToolStates.Of(tool);
 
-    /// <summary>
-    /// Where a row stands (.devbook/domain/dev-pc-management/requirements.md#requirement-each-kind-tab-counts-the-entries-that-need-action):
-    /// switched off first, whatever it reports; then a row confirmed by hand and a marketplace; then
-    /// the version rows, where a drifted registration is an update. Missing counts whether or not anything can install it.
-    /// </summary>
-    private static ToolState StateOf(DevToolInfo tool) => tool switch
-    {
-        { ConfiguredEnabled: false } => ToolState.Off,
-        { ConfirmedByHand: true } => tool.Acknowledged ? ToolState.Confirmed : ToolState.NotConfirmed,
-        { Kind: DevToolKind.Marketplace } => tool.Installed ? ToolState.Current : ToolState.Missing,
-        _ when tool.CanUpdate || tool.CanReRegister => ToolState.Update,
-        _ when tool.CanInstall => ToolState.Missing,
-        _ when ReportsDetection(tool) => tool.Installed ? ToolState.Current : ToolState.Missing,
-        { Installed: false } => ToolState.Missing,
-        { AvailableVersionKnown: false } => ToolState.Unknown,
-        _ => ToolState.Current
-    };
-
-    private static bool IsOutstanding(ToolState state) =>
-        state is ToolState.Update or ToolState.Missing or ToolState.NotConfirmed;
+    private static bool IsOutstanding(ToolState state) => DevToolStates.IsOutstanding(state);
 
     /// <summary>
     /// Whether a row still wants something done about it — what the tab badges
@@ -1269,7 +1351,45 @@
 
     /// <summary>The hosts a row names, one chip each, in a fixed order.</summary>
     private static IEnumerable<DevToolHosts> HostsOf(DevToolHosts hosts) =>
-        new[] { DevToolHosts.Copilot, DevToolHosts.Claude, DevToolHosts.ClaudeDesktop }.Where(host => hosts.HasFlag(host));
+        new[] { DevToolHosts.Copilot, DevToolHosts.Claude, DevToolHosts.ClaudeDesktop, DevToolHosts.Herdr }.Where(host => hosts.HasFlag(host));
+
+    /// <summary>A row's chip for one host: the host's name, and "off" when the row's
+    /// list switches it on for other hosts only. Its tooltip is what that host answered.</summary>
+    private static string HostChipLabel(DevToolInfo tool, DevToolHosts host) =>
+        IsOnFor(tool, host) ? HostLabel(host) : $"{HostLabel(host)} off";
+
+    private static bool IsOnFor(DevToolInfo tool, DevToolHosts host) => tool.EnabledOn is not { } on || on.HasFlag(host);
+
+    private static string? HostChipTitle(DevToolInfo tool, DevToolHosts host) =>
+        tool.HostStates.FirstOrDefault(state => state.Host == host)?.Status;
+
+    /// <summary>What a row's list says beyond its state: the setup step's fields, Claude's
+    /// permission rules and a marketplace's earlier names. Shown, not run.</summary>
+    private static IReadOnlyList<(string Label, string Value)> ListFieldsOf(DevToolInfo tool)
+    {
+        var fields = new List<(string, string)>();
+        if (tool.Setup is { } setup)
+        {
+            if (setup.Needs.Count > 0) fields.Add(("Needs first", string.Join(", ", setup.Needs)));
+            if (setup.NeedsAdmin) fields.Add(("Administrator", "needed"));
+            if (setup.NeedsRestart) fields.Add(("Restart", "needed"));
+            if (setup.Script is { } script) fields.Add(("Script", script));
+            if (setup.Check is { } check) fields.Add(("Check", string.Join(" ", [check.Command, .. check.Args])));
+            if (setup.GuideHeading is { } heading) fields.Add(("Setup guide", heading));
+        }
+
+        if (tool.ClaudePermissions is { } permissions)
+        {
+            fields.Add(("Claude rules", $"{permissions.Allow.Count} allow · {permissions.Deny.Count} deny"));
+        }
+
+        if (tool.PreviousNames.Count > 0)
+        {
+            fields.Add(("Previously", string.Join(", ", tool.PreviousNames)));
+        }
+
+        return fields;
+    }
 
     // ------------------------------------------------------------ the kind tab body
 
@@ -1280,6 +1400,8 @@
         @<div class="tools-panel__toolbar" data-testid="tools-kind-toolbar">
             @if (KindTabOf(tabId) is not null)
             {
+                @if (!ListOnly)
+                {
                 <ButtonGroup Radio="true" AriaLabel="Rows to show" CssClass="tools-panel__scope" TestId="tools-needs-filter">
                     <ToggleButton Pressed="@NeedsActionOnly(tabId)"
                                   PressedChanged="_ => SetNeedsActionOnly(tabId, true)"
@@ -1288,6 +1410,11 @@
                                   PressedChanged="_ => SetNeedsActionOnly(tabId, false)"
                                   TestId="tools-needs-all">@($"All ({RowsOn(tabId).Count})")</ToggleButton>
                 </ButtonGroup>
+                }
+                else if (HostFilterApplies(tabId))
+                {
+                    @HostFilterGroup
+                }
                 <TextField AriaLabel="Filter by name"
                            Compact="true"
                            Placeholder="Filter by name"
@@ -1299,7 +1426,7 @@
             <div class="tools-panel__toolbar-actions">
                 @* Not on the Overview, where the stale cache is a Needs you card
                    with a Clear of its own. *@
-                @if (StaleCacheCount > 0 && tabId != OverviewTab)
+                @if (!ListOnly && StaleCacheCount > 0 && tabId != OverviewTab)
                 {
                     @* Only while some row reports a folder nothing loads: a button
                        that appears is the pane saying there is something to clear. *@
@@ -1342,13 +1469,13 @@
                                      HeadingLevel="3"
                                      Label="@GroupLabel(tabId, group)"
                                      TestId="tools-group-toggle" />
-                        @if (group.Outstanding == 0)
+                        @if (!ListOnly && group.Outstanding == 0)
                         {
                             <Badge Kind="tone" Slug="settled" CssClass="tools-group__status" TestId="tools-group-current">All up to date</Badge>
                         }
                     </div>
                     <DataTable TItem="DevToolInfo"
-                               Columns="Columns"
+                               Columns="ColumnsShown"
                                Items="@RowsShown(tabId, group)"
                                RowKey="ToolKey"
                                RowCssClass="RowClass"
@@ -1396,12 +1523,21 @@
                         <span class="tools-inventory__host-chips" title="@HostTitle(tool)" data-testid="tools-row-hosts">
                             @foreach (var host in HostsOf(tool.Hosts))
                             {
-                                <Badge BaseClass="tools-inventory__hosts" Kind="">@HostLabel(host)</Badge>
+                                <Badge BaseClass="tools-inventory__hosts"
+                                       Kind=""
+                                       CssClass="@(IsOnFor(tool, host) ? null : "tools-inventory__hosts--off")"
+                                       Title="@HostChipTitle(tool, host)"
+                                       TestId="tools-row-host"
+                                       data-host="@HostLabel(host)"
+                                       data-on="@(IsOnFor(tool, host) ? "true" : "false")">@HostChipLabel(tool, host)</Badge>
                             }
                         </span>
                     }
                 </span>
-                <span class="tools-inventory__meta">@StatusOf(tool)</span>
+                @if (!ListOnly)
+                {
+                    <span class="tools-inventory__meta">@StatusOf(tool)</span>
+                }
                 @if (NoteOf(tool) is { Length: > 0 } note)
                 {
                     @* The catalog's own warning, on a line of its own
@@ -1413,14 +1549,27 @@
                        sentence nobody finished reading. *@
                     <span class="tools-inventory__note" data-testid="tools-row-note">@note</span>
                 }
-                @if (_runErrors.TryGetValue(tool.Key, out var runError))
+                @if (ListFieldsOf(tool) is { Count: > 0 } listFields)
+                {
+                    @* What the list says about the row's setup, its Claude rules and its
+                       earlier names: read and shown here; running them is later work. *@
+                    <span class="tools-inventory__list-fields" data-testid="tools-row-list-fields">
+                        @foreach (var (label, value) in listFields)
+                        {
+                            <span class="tools-inventory__list-field" data-testid="tools-row-list-field" data-field="@label">
+                                <span class="tools-inventory__cache-label">@label</span> @value
+                            </span>
+                        }
+                    </span>
+                }
+                @if (!ListOnly && _runErrors.TryGetValue(tool.Key, out var runError))
                 {
                     @* A step of the last Update all that did not get there, back
                        on the row it belongs to: the row is outstanding again, and
                        this is why — the transcript beside it says the rest. *@
                     <Alert Message="@($"Update all failed here: {runError}")" BaseClass="tools-inventory__run-error" Inline="true" Role="status" TestId="tools-row-run-error" />
                 }
-                @if (tool.CachedVersions.Count > 0)
+                @if (!ListOnly && tool.CachedVersions.Count > 0)
                 {
                     @* What Claude has kept of this plugin, under the row
                        rather than in a column: it is a list, and a fourth
@@ -1467,6 +1616,8 @@
                in a column say nothing about which is which, so the label is
                in the markup at every width and the stylesheet decides when
                it shows. *@
+            @if (!ListOnly)
+            {
             <td class="tools-inventory__version" data-testid="tools-row-installed">
                 <span class="tools-inventory__cell-label">Installed</span>@InstalledLabel(tool)
             </td>
@@ -1476,6 +1627,7 @@
             <td class="tools-inventory__status" data-testid="tools-row-status" data-state="@StateOf(tool)">
                 <span class="tools-inventory__cell-label">Status</span><Badge Kind="tone" Slug="@StateTone(StateOf(tool))" CssClass="tools-inventory__status-chip">@StateLabel(StateOf(tool))</Badge>
             </td>
+            }
             <td class="tools-inventory__actions-cell">
                 @* The grid the three slots sit in is an element inside
                    the cell rather than the cell itself: a `td` carrying
@@ -1484,7 +1636,7 @@
                    library's bottom rule drawn around the grid instead of
                    at the row's edge. The same reasoning the library
                    records on `.data-table__group-heading`. *@
-                <div class="tools-inventory__actions">
+                <div class="@(ListOnly ? "tools-inventory__actions tools-inventory__actions--list" : "tools-inventory__actions")">
                     @* One slot per thing the row lets you do: the action
                        or the status, the toggle, and Remove. Each names
                        its own column in the stylesheet rather than taking
@@ -1495,6 +1647,8 @@
                        exactly the rows that differ from the ones around
                        them. Why the tracks are the widths they are is in
                        `.tools-inventory__actions`. *@
+                    @if (!ListOnly)
+                    {
                     <span class="tools-inventory__action">
                         @if (tool.Kind is DevToolKind.Marketplace)
                         {
@@ -1583,6 +1737,7 @@
                             <span class="tools-inventory__action-note">@ActionNote(tool)</span>
                         }
                     </span>
+                    }
                     @if (tool.Kind is not DevToolKind.Marketplace)
                     {
                         <span class="tools-inventory__toggle">
@@ -1598,14 +1753,14 @@
                                has the same one, and the column says it. *@
                             <Toggle Checked="@tool.ConfiguredEnabled"
                                     CheckedChanged="enabled => ApplyToolActionAsync(tool, enabled ? DevToolAction.Enable : DevToolAction.Disable)"
-                                    Disabled="@(_toolsLoading || ToolActionBusy)"
+                                    Disabled="@(_toolsLoading || ToolActionBusy || tool.ManagedByScript is not null)"
                                     Label="Enabled on this machine"
                                     LabelCssClass="sr-only"
                                     CssClass="tools-inventory__switch"
                                     TestId="tools-row-enabled" />
                         </span>
                     }
-                    @if (CanEdit)
+                    @if (CanEdit && tool.ManagedByScript is null)
                     {
                         <span class="tools-inventory__remove">
                             @* The row's test id is shared by every row, so a driver
@@ -1736,11 +1891,15 @@
 
     private bool CanEdit => _canEditCatalog;
 
+    /// <summary>The host's sentence for why the list cannot be edited here; null while it can be,
+    /// or when the host gives none.</summary>
+    private string? _readOnlyReason;
+
     /// <summary>Never empty, so the toolbar always has a status line. The
     /// shared alert renders nothing for a blank message, and "no message yet"
     /// here means the check is still running - which is the one thing the line
     /// most needs to say.</summary>
-    private string ToolMessage => _toolMessage ?? "Checking configured tools...";
+    private string ToolMessage => _toolMessage ?? (ListOnly ? "Reading the tool list..." : "Checking configured tools...");
 
     /// <summary>The headings, in the order the row template writes its cells.
     ///
@@ -1757,6 +1916,15 @@
         new("Status", "tools-inventory__col-status"),
         new("Actions", "tools-inventory__col-actions")
     ];
+
+    /// <summary>The list alone's headings: the entry, and its switch and Remove.</summary>
+    private static readonly DataTableColumn[] ListColumns =
+    [
+        new("Tool", "tools-inventory__col-tool"),
+        new("On this PC", "tools-inventory__col-list-actions")
+    ];
+
+    private DataTableColumn[] ColumnsShown => ListOnly ? ListColumns : Columns;
 
     /// <summary>What identifies a row across renders: the catalog key, which is the
     /// same thing the port acts on and is unique within the catalog.</summary>
@@ -1784,8 +1952,8 @@
     /// Two sections rather than the real four: enough to show the pane arrives
     /// grouped, without a screenful of grey where a short catalog is coming.</para></summary>
     /// <summary>The placeholder tab strip: one bar per tab the strip will draw,
-    /// Overview and the five kinds, each about as wide as its title.</summary>
-    private static readonly string[] SkeletonTabs = ["4.5rem", "4rem", "6rem", "6rem", "6.5rem", "5rem"];
+    /// Overview and the kinds, each about as wide as its title.</summary>
+    private static readonly string[] SkeletonTabs = ["4.5rem", "4rem", "6rem", "6rem", "6.5rem", "5.5rem", "5rem", "7rem"];
 
     private static readonly string[][] SkeletonSections =
     [
@@ -1793,7 +1961,9 @@
         ["70%", "52%"]
     ];
 
-    private string NoCatalogDescription => _catalogPath.Length == 0
+    private string NoCatalogDescription => _readOnlyReason is not null
+        ? "This PC has no tool list yet."
+        : _catalogPath.Length == 0
         ? "This machine has no tool catalog. Create one, or import a catalog you already have."
         : $"Nothing has been configured on this machine yet. The catalog will be written to {_catalogPath}.";
 
@@ -1869,11 +2039,11 @@
         {
             if (removal.Cached is { } cached)
             {
-                await RunCatalogEditAsync($"{removal.Tool.Key}|{cached.Version}", () => DevTools.RemoveCachedVersionAsync(removal.Tool.Key, cached.Version));
+                await RunCatalogEditAsync($"{removal.Tool.Key}|{cached.Version}", () => SendRemoveCachedVersion.Handle(new RemoveCachedDevToolVersion.Command(removal.Tool.Key, cached.Version)));
             }
             else
             {
-                await RunCatalogEditAsync(ClearCacheKey, () => RecordRunAsync(DevToolRunKind.ClearStaleCache, () => DevTools.RemoveStaleCacheAsync()));
+                await RunCatalogEditAsync(ClearCacheKey, () => RecordRunAsync(DevToolRunKind.ClearStaleCache, () => SendRemoveStaleCache.Handle(new RemoveStaleDevToolCache.Command())));
             }
         }
         finally
@@ -1889,6 +2059,7 @@
     /// </summary>
     private static string ActionNote(DevToolInfo tool) => tool switch
     {
+        { ManagedByScript: { } script } => $"Set by {script}",
         { ConfiguredEnabled: false } => "Disabled",
         { ConfirmedByHand: true } => tool.Acknowledged ? "Confirmed by hand" : "Not confirmed yet",
         _ when ReportsDetection(tool) => tool.Installed ? "Detected" : "Not detected",
@@ -1908,10 +2079,7 @@
     /// configured" came to read "—" opposite "Version unknown", which is three
     /// words about a lookup nobody attempted.</para>
     /// </summary>
-    private static bool ReportsDetection(DevToolInfo tool) =>
-        tool.Kind is DevToolKind.Application
-        && !tool.ConfirmedByHand
-        && string.Equals(tool.InstalledVersion.Trim(), DevToolOutput.NoVersion, StringComparison.Ordinal);
+    private static bool ReportsDetection(DevToolInfo tool) => DevToolStates.ReportsDetection(tool);
 
     /// <summary>What the Installed column reads, which is not always a version.
     ///
@@ -1957,14 +2125,14 @@
     /// holds, and how many of them need action — so a folded group can be read
     /// without opening it. A group with nothing outstanding drops the last part;
     /// its "All up to date" chip says it instead.</summary>
-    private static string GroupLabel(string tabId, ToolGroup group)
+    private string GroupLabel(string tabId, ToolGroup group)
     {
         var tab = KindTabOf(tabId);
         var count = group.Tools.Count;
         var noun = count == 1 ? tab?.NounOne ?? "row" : tab?.Noun ?? "rows";
         var label = $"{group.Title} · {count} {noun}";
 
-        return group.Outstanding == 0 ? label : $"{label} · {NeedActionSpoken(group.Outstanding)}";
+        return ListOnly || group.Outstanding == 0 ? label : $"{label} · {NeedActionSpoken(group.Outstanding)}";
     }
 
     /// <summary>Per group key, whether its up-to-date rows have been revealed.
@@ -1982,7 +2150,7 @@
     /// </summary>
     private IReadOnlyList<DevToolInfo> RowsShown(string tabId, ToolGroup group)
     {
-        if (NeedsActionOnly(tabId) || group.Outstanding == 0 || !group.Tools.Any(IsUpToDate))
+        if (ListOnly || NeedsActionOnly(tabId) || group.Outstanding == 0 || !group.Tools.Any(IsUpToDate))
         {
             return group.Tools;
         }
@@ -2011,7 +2179,7 @@
     /// machine opens a tab to cards and no rows.</summary>
     private bool IsExpanded(ToolGroup group) => _expanded.TryGetValue(group.Key, out var expanded)
         ? expanded
-        : group.Outstanding > 0;
+        : ListOnly || group.Outstanding > 0;
 
     private void SetExpanded(ToolGroup group, bool expanded) => _expanded[group.Key] = expanded;
 
@@ -2149,13 +2317,14 @@
         _toolMessage = null;
         try
         {
-            var catalog = await DevTools.ListAsync();
+            var catalog = await SendListTools.Handle(new ListDevTools.Query());
             _tools = catalog.Tools;
             _toolMessage = catalog.Message;
             _catalogExists = catalog.CatalogExists;
             _catalogPath = catalog.CatalogPath;
             _pcConfigPath = catalog.PcConfigPath;
             _canEditCatalog = catalog.CanEditCatalog;
+            _readOnlyReason = catalog.CanEditCatalog ? null : catalog.ReadOnlyReason;
             _commands = catalog.Commands;
             _checkedAt = Time.GetUtcNow();
             _lastReadFailed = false;
@@ -2191,7 +2360,7 @@
             : [DevToolRunStep.For(tool, result.Succeeded, finishedAt - startedAt)];
 
         var record = DevToolLastRun.From(kind, startedAt, finishedAt, result, steps);
-        await DevTools.SaveLastRunAsync(record);
+        await SendSaveLastRun.Handle(new SaveDevToolLastRun.Command(record));
 
         // The Overview's Last run card is this record, so it is the one in hand
         // rather than one read back from the file just written.
@@ -2213,7 +2382,7 @@
         {
             var result = await RecordRunAsync(
                 DevToolRunKind.UpdateAll,
-                () => DevTools.UpdateAllWithProgressAsync(new RunProgress(this, OnRunProgress)));
+                () => SendUpdateAll.Handle(new UpdateAllDevTools.Command(new RunProgress(this, OnRunProgress))));
             var finished = _run;
 
             // Re-read when any step got there, not only when every one did: a run
@@ -2262,9 +2431,9 @@
         {
             var result = action switch
             {
-                DevToolAction.Update => await RecordRunAsync(DevToolLastRun.KindFor(tool), () => DevTools.UpdateAsync(tool.Key), tool),
-                DevToolAction.Enable => await DevTools.EnableAsync(tool.Key),
-                DevToolAction.Disable => await DevTools.DisableAsync(tool.Key),
+                DevToolAction.Update => await RecordRunAsync(DevToolLastRun.KindFor(tool), () => SendUpdate.Handle(new UpdateDevTool.Command(tool.Key)), tool),
+                DevToolAction.Enable => await SendEnable.Handle(new EnableDevTool.Command(tool.Key)),
+                DevToolAction.Disable => await SendDisable.Handle(new DisableDevTool.Command(tool.Key)),
                 _ => DevToolActionResult.Failed("Unknown tool action.")
             };
 
@@ -2296,7 +2465,7 @@
         _toolActionKey = tool.Key;
         try
         {
-            var result = await DevTools.AcknowledgeAsync(tool.Key, acknowledged);
+            var result = await SendAcknowledge.Handle(new AcknowledgeDevTool.Command(tool.Key, acknowledged));
             _toolMessage = result.Message;
             if (result.Succeeded)
             {
@@ -2319,14 +2488,14 @@
     /// re-read's "showing tools" line: the counts and what was left out of the
     /// catalog (dev-pc-management requirements, "Creating a catalog from this machine says what
     /// it left out") are said once, here, and nowhere else.</summary>
-    private Task CreateCatalogAsync() => RunCatalogEditAsync(CreateKey, () => DevTools.CreateCatalogFromMachineAsync(), keepMessage: true);
+    private Task CreateCatalogAsync() => RunCatalogEditAsync(CreateKey, () => SendCreateCatalogFromMachine.Handle(new CreateDevToolCatalogFromMachine.Command()), keepMessage: true);
 
     /// <summary>"Add tools one at a time": the catalog the add form writes into
     /// has to exist first, so this writes it and then opens the form — the port's
     /// add refuses a machine with no catalog.</summary>
     private async Task StartOneAtATimeAsync()
     {
-        if (await RunCatalogEditAsync(CreateKey, () => DevTools.CreateCatalogAsync()))
+        if (await RunCatalogEditAsync(CreateKey, () => SendCreateCatalog.Handle(new CreateDevToolCatalog.Command())))
         {
             OpenAddDialog();
         }
@@ -2570,7 +2739,9 @@
             DevToolKind.Plugin => _draftPluginName,
             DevToolKind.Marketplace => _draftMarketplaceName,
             DevToolKind.Application => _draftApplicationId,
-            DevToolKind.McpServer => namedServer ? _draftServerName : _draftPackageId
+            DevToolKind.McpServer => namedServer ? _draftServerName : _draftPackageId,
+            // Not offered by the dialog yet: a command-line tool is read from the list.
+            DevToolKind.CliTool => string.Empty
         }).Trim();
 
         if (id.Length == 0)
@@ -2586,7 +2757,8 @@
                     ? "An MCP server reached over HTTP needs a name."
                     : registeredByCommand
                         ? "An MCP server registered by a command needs a name."
-                        : "An MCP server needs a package id."
+                        : "An MCP server needs a package id.",
+                DevToolKind.CliTool => "A command-line tool needs a name."
             };
         }
 
@@ -2677,7 +2849,7 @@
             Download = takesDownload ? NullIfBlank(_draftDownload) : null
         };
 
-        if (await RunCatalogEditAsync(AddKey, () => DevTools.AddAsync(draft)))
+        if (await RunCatalogEditAsync(AddKey, () => SendAdd.Handle(new AddDevTool.Command(draft))))
         {
             _addOpen = false;
             ResetDraft();
@@ -2752,7 +2924,7 @@
 
         _importError = null;
 
-        if (await RunCatalogEditAsync(ImportKey, () => DevTools.ImportAsync(_importJson)))
+        if (await RunCatalogEditAsync(ImportKey, () => SendImport.Handle(new ImportDevTools.Command(_importJson))))
         {
             _importOpen = false;
             _importJson = string.Empty;
@@ -2777,7 +2949,7 @@
         // A failure still closes it: the status line under the catalog says why.
         try
         {
-            await RunCatalogEditAsync(tool.Key, () => DevTools.RemoveAsync(tool.Key));
+            await RunCatalogEditAsync(tool.Key, () => SendRemove.Handle(new RemoveDevTool.Command(tool.Key)));
         }
         finally
         {
@@ -2873,7 +3045,7 @@
     {
         try
         {
-            _lastRun = await DevTools.ReadLastRunAsync();
+            _lastRun = await SendReadLastRun.Handle(new ReadDevToolLastRun.Query());
         }
         catch (Exception)
         {
@@ -2910,7 +3082,7 @@
     }
 
     /// <summary>Whether a row's state is one the Overview's figures count.</summary>
-    private static bool IsCounted(ToolState state) => state is not (ToolState.Off or ToolState.Unknown);
+    private static bool IsCounted(ToolState state) => DevToolStates.IsCounted(state);
 
     /// <summary>A missing row this pane can install — a press of Install, or Add
     /// for a marketplace — rather than one somebody installs by hand.</summary>
@@ -3497,6 +3669,7 @@
         DevToolHosts.Copilot => "Copilot",
         DevToolHosts.Claude => "Claude",
         DevToolHosts.ClaudeDesktop => "Claude Desktop",
+        DevToolHosts.Herdr => "herdr",
         DevToolHosts.Default => "Copilot + Claude",
         _ => "No host"
     };

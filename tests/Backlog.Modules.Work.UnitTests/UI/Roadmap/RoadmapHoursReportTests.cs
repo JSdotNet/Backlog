@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.UI.Roadmap;
 
 using Bunit;
@@ -7,10 +7,10 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
-/// The hours report a begun head's hours open (local ADR 0019, §6): the week the pressed
+/// The hours report a begun head's hours open (local ADR 0096 §11): the week the pressed
 /// date falls in, each working day with its total and its stretches, the pressed day
 /// marked, and a step to the week before. A host without the report, and a read that
 /// fails, say so in the dialog.
@@ -89,7 +89,7 @@ public sealed class RoadmapHoursReportTests
     }
 
     /// <summary>A report its host passes no Today takes the date the injected clock says
-    /// (app-defaults ADR 0005), so Next week stops at the clock's week.</summary>
+    /// (app-defaults ADR 0007), so Next week stops at the clock's week.</summary>
     [Fact]
     public void A_report_given_no_today_reads_the_injected_clock()
     {

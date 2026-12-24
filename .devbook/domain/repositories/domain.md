@@ -2,14 +2,14 @@
 
 ```meta
 type: domain
-related: [.devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 ## Repository Registry
 
 ```meta
 type: aggregate
-related: [.devbook/domain/repositories/features.md#portfolio-technology-adoption, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/repositories/features.md#portfolio-technology-adoption, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 aliases: [RepositoryRegistry]
 ```
 
@@ -21,7 +21,7 @@ Besides the repositories, the registry remembers what became of names it no long
 - an [alias move](#repository-alias) for each relabel, so an old alias keeps meaning the repository that held it;
 - a [Removal Record](#removal-record) for each removal, so a removed name is not registered again by accident.
 
-A repository the registry still holds is either active or [archived](#archived-repository). Unlike a removal, an archive forgets nothing, so it needs no record of its own (local ADR 0029).
+A repository the registry still holds is either active or [archived](#archived-repository). Unlike a removal, an archive forgets nothing, so it needs no record of its own (local ADR 0102).
 
 Seven registry edits look alike and do different things ([Following a repository rename](features.md#following-a-repository-rename)):
 
@@ -76,14 +76,14 @@ A detected technology that the repository's own devbook `tech/` rates `hold` or 
 ```meta
 type: value-object
 aliases: [alias, repository alias]
-related: [.devbook/domain/work/domain.plan.md#repository-scope, .devbook/domain/repositories/features.md#repository-registry-configuration, .devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/work/domain.plan.md#repository-scope, .devbook/domain/repositories/features.md#repository-registry-configuration, .devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 The short name a person and the rest of the product use for a registered repository, such as `app`. A task files itself against a repository by naming its alias, and a Roadmap [Repository Scope](../work/domain.plan.md#repository-scope) holds aliases as opaque strings. Equality is by value: an alias is stored trimmed and in lower case. A repository registered without an alias takes its name as its alias.
 
 Aliases are unique in the registry, because every consumer keys on them: the filters, the colours and the settings subpages. Relabelling an alias changes nothing about which repository is meant.
 
-A rename relabels a repository whose alias is still its old name, and leaves an alias the person chose alone. Every relabel leaves an **alias move** in the registry: the old alias, the new one, the repository and when. What is keyed by the old alias follows it, and an old alias still written somewhere resolves through the moves. A registered alias always wins over a move (local ADR 0060).
+A rename relabels a repository whose alias is still its old name, and leaves an alias the person chose alone. Every relabel leaves an **alias move** in the registry: the old alias, the new one, the repository and when. What is keyed by the old alias follows it, and an old alias still written somewhere resolves through the moves. A registered alias always wins over a move (local ADR 0102).
 
 ### Rename Record
 
@@ -247,7 +247,7 @@ and `TechAdoptionTrends`.
 ```meta
 type: entity
 aliases: [environment_id, EnvironmentShortcut]
-related: [.devbook/domain/repositories/features.md#environment-quick-access, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#3-repositories, .devbook/domain/sessions/domain.md#environment]
+related: [.devbook/domain/repositories/features.md#environment-quick-access, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/domain/sessions/domain.md#environment]
 ```
 
 A named destination of a [Repository](#repository) the person wants quick access to, such as its local Aspire dashboard, its staging web app, its Azure resource group or its production admin surface. A repository holds any number of them, and a destination that belongs to no repository sits in the [No-repository Group](#no-repository-group) instead. Each carries:
@@ -258,7 +258,7 @@ A named destination of a [Repository](#repository) the person wants quick access
 - any number of [Access Hints](#access-hint);
 - whether it is pinned or hidden, and its order among its repository's environments.
 
-It is not the [Sessions Environment](../sessions/domain.md#environment), which is only where an agent session ran (local ADR 0073 §3). The code names it `RepositoryEnvironment`. Environments are kept per device, in `environments.json` beside the registry's `github.json`, keyed on the repository's owner and name and read through its [renames](#rename-record).
+It is not the [Sessions Environment](../sessions/domain.md#environment), which is only where an agent session ran (local ADR 0085 §1). The code names it `RepositoryEnvironment`. Environments are kept per device, in `environments.json` beside the registry's `github.json`, keyed on the repository's owner and name and read through its [renames](#rename-record).
 
 ### No-repository Group
 
@@ -390,7 +390,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [Archived, archive, unarchive, archived row]
-related: [.devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
+related: [.devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 A registered [Repository](#repository) a person has set aside as no longer active work. [It keeps its identity and settings](domain.invariants.md#invariant-archiving-keeps-the-repositorys-identity-and-settings), and a task filed against it keeps naming it. [Its requirements](requirements.md#archiving-a-repository) say what each pane does with it, [show archived](#show-archived) included. To **archive** a repository is the registry edit that sets it aside; to **unarchive** it makes it active again. [Both are a person's choice](requirements.md#requirement-archiving-is-suggested-and-never-inferred).
@@ -422,7 +422,7 @@ The person's choice, [kept per device](requirements.md#requirement-show-archived
 ```meta
 type: term
 aliases: [status, PullRequestStatusModel, GoalPullRequestDto, checks and approvals marks]
-related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/requirements.md#pull-request-status, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/requirements.md#pull-request-status, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 What this context publishes about one pull request of an [active repository](#active-repository):
@@ -434,7 +434,7 @@ What this context publishes about one pull request of an [active repository](#ac
 - whether a pending review request names the viewer;
 - its [stack parent](#stack-parent).
 
-Local ADR 0042 §2 lists the fields. A screen shows two marks of it beside the pull request's number, checks and approvals, followed by a "your review" label when the viewer's review is requested ([Pull request status](features.md#pull-request-status)).
+Local ADR 0102 §9 lists the fields. A screen shows two marks of it beside the pull request's number, checks and approvals, followed by a "your review" label when the viewer's review is requested ([Pull request status](features.md#pull-request-status)).
 
 It is the one reading every other context draws a pull request from. Work keeps a smaller copy of its own, translated from this one, and never read GitHub for it.
 
@@ -443,7 +443,7 @@ It is the one reading every other context draws a pull request from. Work keeps 
 ```meta
 type: term
 aliases: [verdict, PullRequestVerdict]
-related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 The one answer to whether an open pull request is ready to merge, and if not, what it waits on. Where several apply, the first in this table wins:
@@ -478,7 +478,7 @@ The open pull request another one is stacked on: its head branch is the other's 
 ```meta
 type: term
 aliases: [act, second act, PullRequestMerges]
-related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/domain/repositories/features.md#re-run-failed, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/domain/repositories/features.md#re-run-failed, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 A request this context sends GitHub to move a pull request toward its merge:
@@ -489,4 +489,4 @@ A request this context sends GitHub to move a pull request toward its merge:
 - mark ready for review;
 - re-run failed.
 
-On a screen it is offered as one of a verdict's acts; the other acts, such as Open on GitHub, send nothing. Each command reads the pull request's repository again once it returns, so every reader sees the new state. Only this context sends them (local ADR 0042 §3).
+On a screen it is offered as one of a verdict's acts; the other acts, such as Open on GitHub, send nothing. Each command reads the pull request's repository again once it returns, so every reader sees the new state. Only this context sends them (local ADR 0102 §10).

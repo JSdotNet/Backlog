@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Work module's public surface — everything a host or another module is
+    allowed to see (.devbook/arc42/adr/guidelines/0004-solution-structure.md), one folder per aggregate:
+      Tasks/   Backlog.Modules.Work.Contracts.Tasks
+               <UseCase>.cs          the commands and queries callers send, each with its
+                                     Response (local ADR 0085 §6, §7); the module holds
+                                     their <UseCase>Handler
+               TaskView              the one read record of a task the modules share
+               DataTransferObjects/  the parts of that record, and Sync's wire copies
+               EntryTextParser       the entry text format, this context's published
+                                     language (.devbook/domain/work); pure text in, text out
+               Enums                 the vocabulary those DTOs and that text are written in
+               TaskEntryErrorCodes   the error codes a host must branch on rather than
+                                     merely show (guideline 0007)
+      Plans/   Backlog.Modules.Work.Contracts.Plans
+               <UseCase>.cs          the commands and queries callers send, each with its
+                                     Response, as Tasks' are; I…Spec, what a plan's
+                                     behaviour takes
+               DataTransferObjects/  the plan view the screens and the other modules share,
+                                     and Sync's wire copies
+               Services/             IPlanChangeNotice, the ports Sync calls, and the ports
+                                     the plan asks outward through
+               RoadmapFeatures       the feature key the shell gates the band on
+      Goals/   Backlog.Modules.Work.Contracts.Goals (local ADR 0097 §1)
+               <UseCase>.cs          the commands and queries callers send, each with its
+                                     Response, as Tasks' are; I…Spec, what a goal's or an
+                                     impediment's behaviour takes
+               DataTransferObjects/  the goal and impediment records the screens, the
+                                     phone and the stand-up reading share, and Sync's wire
+                                     copies
+               Services/             the change notices, the iteration setting, the ports
+                                     Sync calls, and IGoalPullRequestReader, the one port
+                                     the goals ask outward through
+    The aggregates, their repository ports, and the use-case handlers stay in the
+    implementation project. Nothing here may reference it, or anything else in
+    the solution beyond the shared kernel.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Work.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <!-- The validation source generator builds the metadata of the [ValidatableType] commands this
+       project publishes, such as SetPlannedHours.Command, which AddWorkContractsValidation() registers
+       for the handler pipeline (local ADR 0085 §7, §12). JSdotNet.Validation, for the RuleAdapter a
+       command's [Rule<T>] asks through. -->
+  <ItemGroup>
+    <PackageReference Include="JSdotNet.Validation" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The text format is worth testing directly rather than only through
+         whatever happens to call it. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Work.UnitTests" />
+  </ItemGroup>
+
+</Project>

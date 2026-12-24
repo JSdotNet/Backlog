@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.SharedKernel;
 using Backlog.Tests;
@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The loop sessions in the Sessions pane (local ADR 0051 §3, §4, §6; the design's
+/// The loop sessions in the Sessions pane (local ADR 0094 §12–§14; the design's
 /// "Sessions pane" and "Loop session states" artboards): the Agents section that leads
 /// the list, the Agent purpose, a loop session's card with its capacity tiles, its work
 /// list and its Pause, Resume and Stop, and the Scheduled fold's count of the schedules
@@ -173,7 +173,7 @@ public sealed class SessionsPaneAgentsTests
         });
     }
 
-    // --- The loop's own limits and the app's reading (local ADR 0051 §4) ---------------
+    // --- The loop's own limits and the app's reading (local ADR 0094 §13) ---------------
 
     [Fact]
     public void A_loop_rows_held_line_counts_against_the_limit_the_loop_sent()
@@ -378,7 +378,7 @@ public sealed class SessionsPaneAgentsTests
 
     /// <summary>A project manager that checked in reads Listening on its row and card, with the
     /// repository it answers for, its own /loop line, no capacity and no work list (local ADR
-    /// 0080 §2).</summary>
+    /// 0094 §16).</summary>
     [Fact]
     public void A_checked_in_project_manager_shows_its_repository_where_the_dispatchers_heartbeat_shows()
     {
@@ -410,7 +410,7 @@ public sealed class SessionsPaneAgentsTests
 
     /// <summary>A project manager's card lists what it answered and decided today, its own
     /// repository's alone, each delegated decision saying it rests on the person's queue approval
-    /// (local ADR 0080 §3); a day with none says so.</summary>
+    /// (local ADR 0094 §17); a day with none says so.</summary>
     [Fact]
     public async Task A_project_managers_card_lists_what_its_tick_did_today_for_its_repository()
     {
@@ -453,7 +453,7 @@ public sealed class SessionsPaneAgentsTests
             Assert.Equal("Nothing answered, decided, steered or reviewed today.", pane.Find("[data-testid='sessions-loop-digest-empty']").TextContent.Trim()));
     }
 
-    /// <summary>The digest is kept per day (local ADR 0080 §3): the card steps back to any earlier
+    /// <summary>The digest is kept per day (local ADR 0094 §17): the card steps back to any earlier
     /// day, says one with nothing in it, and never steps past today.</summary>
     [Fact]
     public async Task A_project_managers_card_steps_back_to_an_earlier_days_digest_and_forward_to_today()
@@ -692,7 +692,7 @@ public sealed class SessionsPaneAgentsTests
     }
 
     /// <summary>The card lists the queue in the order the person ranked it, which the
-    /// dispatcher takes it in (local ADR 0038 §4, amended), not by age.</summary>
+    /// dispatcher takes it in (local ADR 0094 §4), not by age.</summary>
     [Fact]
     public void A_dispatchers_card_lists_a_reordered_queue_in_its_new_order()
     {

@@ -1,0 +1,56 @@
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
+
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Backlog.Modules.Devbook.Sync;
+
+/// <summary>
+/// Devbook's answer to the devbook subject exchange's port (local ADR 0085 §8): the push reads
+/// the states changed here through <see cref="IDevbookSubjectStateStore"/> as wire documents,
+/// and a pulled document is read by <see cref="DevbookSubjectReplicaDocuments"/> and handed to
+/// <see cref="IDevbookSubjectStateStore.Apply"/>.
+/// The store applies <see cref="DevbookSubjectRules.Supersedes"/> in the same step as its
+/// write, so nothing set here while a page is merged is overwritten.
+/// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-the-later-version-of-a-subjects-state-wins-whole</remarks>
+public sealed partial class DevbookSubjectReplication : IDevbookSubjectReplication
+{
+    private readonly IDevbookSubjectStateStore _store;
+    private readonly ILogger _log;
+
+    public DevbookSubjectReplication(IDevbookSubjectStateStore store, ILogger<DevbookSubjectReplication>? log = null)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+
+        _store = store;
+        _log = log ?? NullLogger<DevbookSubjectReplication>.Instance;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<DevbookSubjectChange> ListChangedSince(DateTimeOffset watermark) =>
+        [.. _store.ListChangedSince(watermark).Select(DevbookSubjectReplicaDocuments.ToChange)];
+
+    /// <inheritdoc />
+    public bool Offer(DevbookSubjectChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        if (DevbookSubjectReplicaDocuments.ToState(change) is not { } arriving)
+        {
+            LogSubjectSkipped(_log, change.Id);
+            return false;
+        }
+
+        // The store decides against its own copy, under the lock it writes
+        // under: a merge that read the local copy first and wrote second
+        // would let a state set here in between be overwritten by an older
+        // one, and lost for good.
+        return _store.Apply(arriving);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Skipping devbook subject {SubjectId} from the sync service: this device could not file it under its subject.")]
+    private static partial void LogSubjectSkipped(ILogger logger, Guid subjectId);
+}

@@ -3,14 +3,14 @@
 // Backlog to herdr without passing through a model turn:
 //
 //   node herdr-call.mjs release                       give back what a restart left claimed
-//   node herdr-call.mjs deliver                       deliver every pending answer (ADR 0041)
+//   node herdr-call.mjs deliver                       deliver every pending answer (ADR 0094 §9)
 //   node herdr-call.mjs count                         {"working","fixers","plans","children"} started here
 //   node herdr-call.mjs room                          the room left under --sessions, from count and the check-in
-//   node herdr-call.mjs red <clone folder> [max]      read its default branch; red → its fixer first (ADR 0080 §1)
-//   node herdr-call.mjs dispatch <id> <title|@file>   claim, start and report one request (ADR 0038)
-//   node herdr-call.mjs resume [max]                  resume the sessions whose usage limit reset (ADR 0080 §1)
+//   node herdr-call.mjs red <clone folder> [max]      read its default branch; red → its fixer first (ADR 0094 §15)
+//   node herdr-call.mjs dispatch <id> <title|@file>   claim, start and report one request (ADR 0094 §1)
+//   node herdr-call.mjs resume [max]                  resume the sessions whose usage limit reset (ADR 0094 §15)
 //   node herdr-call.mjs mend <clone folder> [max]     start a fixer per red bot pull request, then an update
-//                                                     fixer per pull request a merge left behind (ADR 0038 §6)
+//                                                     fixer per pull request a merge left behind (ADR 0094 §6)
 //   node herdr-call.mjs idle [minutes]                the sessions idle that long where no project manager runs,
 //                                                     each with its notification's title (`notifyTitle`)
 //   node herdr-call.mjs flagged <transcript id>       record that session's idle notification as sent
@@ -21,14 +21,14 @@
 //
 // `--limits <file>` before the command gives it the check-in answer (or its `limits`) as JSON: the
 // day's budget, the entries at their cap, the paused repositories and the kill switch (local ADR
-// 0080). deliver, dispatch, mend, route and report read it, and each reads the kill switch and the
+// 0094 §18). deliver, dispatch, mend, route and report read it, and each reads the kill switch and the
 // paused repositories again from list_session_requests. Without it, only those two hold.
 // `--plans <n>` before the command is the plans limit dispatch holds a plan request at (2).
 // `--sessions <n>` before the command is the sessions limit (10): dispatch, red, resume and mend
 // start nothing beyond the room left under it (orchestrator-logic.mjs' roomLeft), a given [max]
 // only lowering it — working sessions, fixers and a plan's working children all count.
 // The herdr IDE's quotas, <herdr app home>/backlog/quotas.json, are read at every step beside them
-// (local ADR 0080 §4, §6): its Stop all holds as the kill switch does, its budget and cap beside
+// (local ADR 0094 §18, §20): its Stop all holds as the kill switch does, its budget and cap beside
 // Backlog's, and its `sessions` and `plans` lower the two above. `--entry-spent <n>|none` before
 // dispatch is the entry's spend its stricter cap is held on, after dispatch answered needs-spend.
 // The default branches `red` read are kept in orchestrator-red.json, so every later start of a
@@ -415,7 +415,7 @@ async function currentLimits(given, listed = null) {
 async function main(argv) {
     const { args, given, plans: plansGiven, sessions: sessionsGiven, entrySpent } = optionsOf(argv);
     const [command, ...rest] = args;
-    // The stricter of each argument and the IDE's quota of its name (local ADR 0080 §4).
+    // The stricter of each argument and the IDE's quota of its name (local ADR 0094 §18).
     const ide = { ide: quotasNow() };
     const plans = quotaOf(ide, "plans", plansGiven);
     const sessions = quotaOf(ide, "sessions", sessionsGiven);
@@ -609,7 +609,7 @@ async function step(command, rest, given, plans = DEFAULTS.plans, sessions = DEF
                 const repo = gh(folder, ["repo", "view", "--json", "nameWithOwner,defaultBranchRef"]);
                 const branch = repo.defaultBranchRef?.name ?? "main";
                 const baseHead = gh(folder, ["api", `repos/${repo.nameWithOwner}/commits/${branch}`, "--jq", "{sha: .sha}"]).sha;
-                // Behind by the REST compare of the default branch's head and each head (ADR 0038 §6).
+                // Behind by the REST compare of the default branch's head and each head (ADR 0094 §6).
                 const open = await withBehindBy(gh(folder, ["pr", "list", "--state", "open", "--base", branch, "--limit", "100", "--json", BEHIND_FIELDS]), branch, (pr) =>
                     gh(folder, ["api", `repos/${repo.nameWithOwner}/compare/${baseHead}...${pr.headRefOid}`, "--jq", ".behind_by"]),
                 );

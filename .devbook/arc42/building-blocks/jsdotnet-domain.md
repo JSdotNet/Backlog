@@ -2,7 +2,7 @@
 
 ```meta
 code: [src/Core/Backlog.SharedKernel]
-related: [".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/domain/sync/context.md#interfaces", ".devbook/tech/shared.md#jsdotnet-domain-packages"]
+related: [".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/domain/sync/context.md#interfaces", ".devbook/tech/shared.md#jsdotnet-domain-packages"]
 ```
 
 The `JSdotNet.Domain` package family gives Backlog its results and errors: an operation that
@@ -39,8 +39,7 @@ return await handler.Handle(command, ct) switch
 - **Cases:** `Ok` for a success with nothing to hand back, `Ok<TValue>` for one with a
   value, and `Failure` for a failure: one `Error` or more, each with its `Code`, `Message` and
   `ErrorType`, and `Error` the first of them. A failure carries several errors so a command's
-  validation reports every field that fails. This departs from the single-`Error` union of
-  inherited ADR 0004. `Error` is a record struct, not a case.
+  validation reports every field that fails, as inherited ADR 0007 asks. `Error` is a record struct, not a case.
 - **Creating:** `Result.Success(...)` and `Result.Failure(...)`, or a plain
   `return value;`, `return error;` or `return errors;` for an `ImmutableArray<Error>`, which
   convert implicitly to the `Failure` carrying them. `Failure` refuses `Error.None` and an empty
@@ -64,9 +63,9 @@ return await handler.Handle(command, ct) switch
   each coded by its rule id.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
   local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003` and the `RuleCatalog`
-  generator. `JSDOM004`–`JSDOM008` are errors that keep an `ImmutableAggregateRoot<TSelf, TId>`
+  generator. `JSDOM004`–`JSDOM009` are errors that keep an `ImmutableAggregateRoot<TSelf, TId>`
   subtype and the records nested in it free of setters, `public` or `protected` `init`
-  accessors, writable fields and mutable collections. They also keep the subtype equal by its
+  accessors, writable fields, mutable collections and persistence attributes. They also keep the subtype equal by its
   `Id`.
 - **Named rules:** each invariant is a `Guard<T>` or an `Effect` whose id is
   `<context>.<aggregate>.<rule>`, and a violation is an `Error` whose `Code` is that id
@@ -128,7 +127,7 @@ publish-age exemption are in
 - **Analyzers:** `JSRES001` and `JSRES002` ship inside the `JSdotNet.Results` package, so they
   reach every project that references it, `tests/` and the `@code` of a `.razor` file included.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
-  inherited ADR 0017 defines, at the sync edge described in
+  inherited ADR 0009 defines, at the sync edge described in
   [Sync's interfaces](../../domain/sync/context.md#interfaces). The answer's `code` is the
   one the edge publishes, never a rule id.
 
@@ -144,8 +143,10 @@ branch with.
 | Depends on the block | Mechanism | Contract |
 | --- | --- | --- |
 | Every project that does not opt out | Package references in the root `Directory.Build.props` | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, the markers `IAggregateRoot`, `IEntity` and `IDomainEvent`, `IVersionedAggregateRoot` and the rule types |
-| The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0017 |
-| `Backlog.Modules.Sync.Api` | Package reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
+| The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0009 |
+| `Backlog.Sync.Api` | Package reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
+| `Backlog.SharedKernel` | Package reference to `JSdotNet.Validation` | `CommandValidator`, run by the validation step of the [handler pipeline](../adr/0085-solution-structure-modules-use-case-files-and-contracts.md#12-the-handler-pipeline) |
+| `Backlog.Modules.Sync`, and the `.Contracts` projects of Events, Inbox, Notifications and Work | Package reference to `JSdotNet.Validation` | `[Rule<T>]` on a request's field, and the `RuleAdapter` that asks the rule |
 | `Backlog.Modules.Work.UI` | Package reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |
 | The unit-test projects that prove rules | Package reference to `JSdotNet.Domain.Testing` | `[ProofFact]` and `RuleCoverageGate` |
 

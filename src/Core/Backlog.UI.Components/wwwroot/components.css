@@ -3067,7 +3067,7 @@ button.devbook-chip__label:focus-visible {
 }
 
 /*
-  A Brain note's link into a repository devbook (local ADR 0027 §6,
+  A Brain note's link into a repository devbook (local ADR 0092 §10,
   .devbook/design/color-scheme.md#the-brains-accent). Resolved, it is gold: the
   `live` tone's ink and edge, unfilled, because following it is the reader acting
   (#badge-and-chip-tones, the followable-badge rule). Unresolved, it is `quiet`
@@ -3139,7 +3139,7 @@ button.devbook-chip__label:focus-visible {
     white-space: nowrap;
 }
 
-/* A task row's Brain notes (local ADR 0026 §3): a teal "◆ n note" badge in the
+/* A task row's Brain notes (local ADR 0092 §3): a teal "◆ n note" badge in the
    Brain's band painting, the list of notes under it when there are several.
    See color-scheme.md#the-brains-accent. */
 .brain-notes-badge {
@@ -3205,7 +3205,7 @@ button.devbook-chip__label:focus-visible {
     background: color-mix(in srgb, var(--color-band-2) 24%, var(--color-background));
 }
 
-/* A Brain note something holds — a roadmap item gathering it (local ADR 0053) — as a
+/* A Brain note something holds — a roadmap item gathering it (local ADR 0092 §13) — as a
    chip: the DevbookReferenceChip shape with the Brain badge in front, so the word
    Brain is printed and the band-2 teal never says it alone
    (color-scheme.md#the-brains-accent). Unresolved — no Brain on this device, or the
@@ -3278,7 +3278,7 @@ button.brain-note-chip__label:focus-visible {
     cursor: help;
 }
 
-/* The Domain view's Brain and task links (local ADR 0026 §3, ADR 0027 §6). The
+/* The Domain view's Brain and task links (local ADR 0092 §3 and §10). The
    notes badge on a model part or a glossary term and the From your Brain box
    under a unit, feature or term are the Brain's own teal; the task chips on a
    feature or requirement are gold (TaskLinkChip, the `live` tone), dashed when
@@ -3290,6 +3290,20 @@ button.brain-note-chip__label:focus-visible {
 
 .domain-chapter-notes {
     margin-block-start: var(--spacing-sm);
+}
+
+/* A card's remark thread sits where its From your Brain box does, and at the same
+   distance from what it is about. */
+.domain-card-remarks {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+    margin-block-start: var(--spacing-sm);
+}
+
+.domain-card-remarks > .md-view {
+    align-self: stretch;
 }
 
 .domain-chapter-tasks {
@@ -3358,6 +3372,23 @@ button.brain-note-chip__label:focus-visible {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--spacing-2xs);
+}
+
+/* A row's own control lies over the end of its button, in the same grid cell, so
+   the row's hover, selection and focus paints still run the full width; the button
+   keeps that end clear of its label. */
+.devbook-menu__row--action > .devbook-menu__item,
+.folder-tree__row--action > .folder-tree__item {
+    grid-area: 1 / 1;
+    padding-right: calc(var(--spacing-sm) + 2.75rem);
+}
+
+.devbook-menu__action,
+.folder-tree__action {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    justify-self: end;
+    margin-right: var(--spacing-sm);
 }
 
 .devbook-menu__open-vscode {
@@ -3540,7 +3571,9 @@ button.brain-note-chip__label:focus-visible {
    Hover is a neutral fill — a different hue from selection, not a lighter one —
    and draws no border. */
 .devbook-menu__item:hover,
-.folder-tree__item:hover {
+.folder-tree__item:hover,
+:where(.devbook-menu__row--action:hover) > .devbook-menu__item,
+:where(.folder-tree__row--action:hover) > .folder-tree__item {
     background: color-mix(in srgb, var(--color-background-raised) 72%, transparent);
     color: var(--color-text-primary);
 }
@@ -3740,6 +3773,28 @@ button.brain-note-chip__label:focus-visible {
     font-variant-numeric: tabular-nums;
     line-height: 1.25rem;
     text-align: center;
+}
+
+/* The open mark as a button: the same pill in a target 44px wide and as tall as
+   its row allows (accessibility.md#target-sizes-and-text, the menu's remark count). */
+.devbook-remark-mark--action {
+    justify-content: flex-end;
+    min-width: 2.75rem;
+    min-height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-full);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.devbook-remark-mark--action:hover .devbook-remark-mark__pill {
+    box-shadow: 0 0 0 var(--border-width-2) color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
+.devbook-remark-mark--action:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
 }
 
 .devbook-remark-mark__ring {
@@ -7567,7 +7622,7 @@ button.task-panel__check:focus-visible {
     display: none;
 }
 
-/* ---- The quiet row (TaskItem Quiet, local ADR 0072) ---------------------------
+/* ---- The quiet row (TaskItem Quiet, local ADR 0097) ---------------------------
 
    The look the Tasks pane opts into. One thing changes and nothing else: the row
    ends in two 26px borderless squares — the copy, then the host's queue button.
@@ -10644,6 +10699,7 @@ button.tag-chip__label {
 
 .toast__message {
     color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
 }
 
 .toast__dismiss {
@@ -16831,7 +16887,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     overflow: hidden;
 }
 
-/* A day head that blocks or unblocks its date (local ADR 0019, §4) is a real
+/* A day head that blocks or unblocks its date (local ADR 0096 §11) is a real
    button, drawn exactly as the plain head beside it: nothing of the browser's own
    button survives. Its face, its native appearance, its padding, its three other
    borders, its radius and its type all go, and the head's left rule, its text and
@@ -16904,7 +16960,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 }
 
 /* The days off, where the axis is ruled in days — the working week's when one is
-   given (local ADR 0019), else Saturday and Sunday: a neutral tint in the head that
+   given (local ADR 0096), else Saturday and Sunday: a neutral tint in the head that
    carries on down the chart and fades out, so it marks the days off without
    competing with the bars or with this week's primary shade. */
 .roadmap-timeline__quarter--weekend {
@@ -16959,7 +17015,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 }
 
 /* Given a working week and the Hours switch on, every head carries a third line for
-   its one hours figure (local ADR 0019, §§4 and 6) — the actual hours on a head that
+   its one hours figure (local ADR 0096 §11) — the actual hours on a head that
    has begun, "6.2h", the planned hours on one still to come, "8.5h" or "42.5h" —
    where the column is too narrow to say it beside its name. The line is kept even
    when empty, as the caption's is, so every head reads along one baseline; the axis
@@ -16986,7 +17042,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     white-space: nowrap;
 }
 
-/* The layer that opens a head's hours report (local ADR 0019, §6) lays out the
+/* The layer that opens a head's hours report (local ADR 0096 §11) lays out the
    head's lines again over the head, so its one button lands on the hours line. The
    layer itself takes no press and draws nothing but that button: no rule, no fill,
    and the first two lines unseen. The head's own hours line stays in place under it,
@@ -19789,7 +19845,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 /* ---- the C4 zoom navigation ----------------------------------------------
 
    One model zoomed a level at a time, the only reading of the C4 model (local ADR
-   0046). The zoom bar heads it: the current step ringed in the primary colour, a
+   0090 §1). The zoom bar heads it: the current step ringed in the primary colour, a
    step that jumps drawn plain, a step still waiting on a selection drawn grey.  */
 
 /* A column whose frame keeps the height it asks for, so a host that gives the tab
@@ -21858,270 +21914,6 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     stroke-linejoin: round;
 }
 
-/* --- Capture: the quick capture sheet, a phone capture's row ------------- */
-/*
-  The sheet rises from the bottom edge over a dimmed screen; the screen behind
-  stays where it was, so leaving puts the person back on it. Every control keeps
-  the 44px touch minimum of accessibility.md#target-sizes-and-text. The chosen
-  target is pressed in words (aria-pressed) as well as filled, and a row's sync
-  state is a word on a badge (color-scheme.md: a colour is never the sole
-  carrier).
-*/
-
-.capture-sheet {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-}
-
-.capture-sheet__backdrop {
-    position: absolute;
-    inset: 0;
-    padding: 0;
-    border: 0;
-    background: var(--color-background-overlay);
-    cursor: default;
-}
-
-/* The panel takes the whole screen below the status bar, leaving a strip of
-   the dimmed screen to tap out on, and the field grows into what the controls
-   leave: a thought rarely fits four rows. A keyboard that shrinks the screen
-   makes the panel scroll rather than squeeze the controls. */
-.capture-sheet__panel {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    gap: var(--spacing-md);
-    min-height: 0;
-    margin-top: calc(env(safe-area-inset-top, 0px) + var(--spacing-xl));
-    overflow-y: auto;
-    padding: var(--spacing-xs) var(--spacing-md) calc(var(--spacing-xl) + env(safe-area-inset-bottom, 0px));
-    border-radius: 1.5rem 1.5rem 0 0;
-    background: var(--color-background-alt);
-    box-shadow: var(--shadow-lg);
-}
-
-/* Focus-visibility exemption: the panel takes focus only as the focus trap's
-   container (tabindex="-1"), never as a control; every control inside it keeps
-   its own focus ring. */
-.capture-sheet__panel:focus {
-    outline: none;
-}
-
-.capture-sheet__panel > * {
-    flex: none;
-}
-
-.capture-sheet__grip {
-    align-self: center;
-    width: 40px;
-    height: 5px;
-    border-radius: var(--border-radius-full);
-    background: var(--color-border);
-}
-
-.capture-sheet__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-sm);
-}
-
-.capture-sheet__title {
-    margin: 0;
-    font-family: var(--font-family-heading);
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-semibold);
-}
-
-.capture-sheet__cancel {
-    min-height: 44px;
-}
-
-.capture-sheet__targets {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--spacing-2xs);
-    padding: var(--spacing-2xs);
-    border-radius: var(--border-radius-lg);
-    background: var(--color-background);
-}
-
-.capture-sheet__target {
-    min-height: 44px;
-    border: 0;
-    border-radius: var(--border-radius-md);
-    background: none;
-    color: var(--color-text-secondary);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    cursor: pointer;
-}
-
-.capture-sheet__target--chosen {
-    background: var(--color-background-raised);
-    color: var(--color-text-primary);
-}
-
-.capture-sheet__target:focus-visible {
-    outline: var(--border-width-2) solid var(--color-border-focus);
-    outline-offset: -2px;
-}
-
-/* The field, its box and the textarea in it stretch down the panel together. */
-.capture-sheet__panel > .capture-sheet__field {
-    flex: 1 0 8rem;
-    display: flex;
-    flex-direction: column;
-}
-
-.capture-sheet__field > div {
-    flex: 1;
-    display: flex;
-}
-
-/* Prose, not Markdown source: the field takes the UI face the rest of the sheet
-   uses rather than the editor's monospace. */
-.capture-sheet__field .field__input {
-    flex: 1;
-    resize: none;
-    font-family: var(--font-family-base);
-    font-size: var(--font-size-lg);
-}
-
-.capture-sheet__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-xs);
-}
-
-.capture-sheet__chip {
-    min-height: 44px;
-    border-radius: var(--border-radius-full);
-}
-
-.capture-sheet__actions {
-    display: flex;
-    gap: var(--spacing-sm);
-}
-
-.capture-sheet__mic {
-    flex: none;
-    width: 52px;
-    min-height: 52px;
-}
-
-.capture-sheet__save {
-    flex: 1;
-    min-height: 52px;
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
-}
-
-/* Empty, the live region stays in the accessibility tree but takes no room. */
-.capture-sheet__status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.capture-sheet__status--shown {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spacing-xs);
-    min-height: 44px;
-    border-radius: var(--border-radius-lg);
-    background: var(--color-success);
-    color: var(--color-success-text);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-}
-
-.capture-row {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    padding-right: var(--spacing-sm);
-    border-radius: var(--border-radius-lg);
-    background: var(--color-background-alt);
-}
-
-.capture-row__open {
-    display: grid;
-    flex: 1;
-    gap: var(--spacing-2xs);
-    min-width: 0;
-    min-height: 44px;
-    padding: var(--spacing-sm) 0 var(--spacing-sm) var(--spacing-md);
-    border: 0;
-    background: none;
-    color: var(--color-text-primary);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-}
-
-.capture-row__open:focus-visible {
-    outline: var(--border-width-2) solid var(--color-border-focus);
-    outline-offset: -2px;
-    border-radius: var(--border-radius-lg);
-}
-
-.capture-row__title {
-    font-size: var(--font-size-base);
-    line-height: var(--line-height-tight);
-    overflow-wrap: anywhere;
-}
-
-.capture-row--waiting .capture-row__title,
-.capture-row--stuck .capture-row__title {
-    color: var(--color-text-secondary);
-}
-
-.capture-row__preview {
-    overflow: hidden;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.capture-row__meta {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-2xs);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-}
-
-.capture-row__kind {
-    display: inline-flex;
-}
-
-.capture-row__state {
-    flex: none;
-}
-
-.capture-row__retry {
-    min-height: 44px;
-}
-
 /* --- Day: one task's detail --------------------------------------------- */
 /*
   A task opened from the phone's day. One column, the footer pinned to the
@@ -23248,7 +23040,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
    The status dots differ in shape as well as colour — a hollow ring for a draft —
    so they still read apart without the colour. */
 
-/* The Calendar's own region (local ADR 0056 §1), in the workspace's main column where
+/* The Calendar's own region (local ADR 0099 §3), in the workspace's main column where
    the Tasks pane used to hold the grid. It owns the scrollbar, so a tall month scrolls
    under the header, and it is what a drag's edge-scroll walks up to. */
 .calendar-view {
@@ -23659,7 +23451,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     margin-left: auto;
 }
 
-/* Show tasks leads the layer boxes (local ADR 0056 §4): it takes the push to the end
+/* Show tasks leads the layer boxes (local ADR 0099 §4): it takes the push to the end
    of the bar, and the boxes after it sit a gap apart as Show events does after Show
    plans. */
 .task-calendar__show-tasks {
@@ -24457,7 +24249,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 /* --- Domain view: one unit at a time --------------------------------------- */
 /*
-  The Domain page of the Domain view (local ADR 0047). An unsplit domain.md
+  The Domain page of the Domain view (local ADR 0090 §4). An unsplit domain.md
   offers its units in a chapter bar, each tab led by its type marker; a unit
   then reads as prose, cards for what it holds, rows of values, and one plain
   line per event. Monochrome: the marker and the words say the kind.
@@ -24472,7 +24264,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
-/* The chapter bar of an unsplit domain.md (local ADR 0047 §4): a caption that
+/* The chapter bar of an unsplit domain.md (local ADR 0090 §4): a caption that
    names the file, over a segmented bar — the open unit filled and bold — with
    each aggregate or domain service led by a square in its kind's tone
    (color-scheme.md#domain-view-element-tones). The name says the kind; the
@@ -25169,6 +24961,27 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     color: var(--color-primary);
 }
 
+/* A row's remarks belong to its claim, not to the proof glyph's column: the mark
+   ends the claim's line and the thread opens under it. */
+.domain-rules__line > .devbook-remark-mark {
+    margin-left: var(--spacing-xs);
+}
+
+.domain-rules__rule > .domain-card-remarks {
+    grid-column: 2;
+    min-width: 0;
+}
+
+/* A group's mark stays beside its heading; the about links keep the far edge. */
+.domain-rules__heading + .devbook-remark-mark {
+    margin-right: auto;
+}
+
+/* The group's thread lines up with the header and rows above it. */
+.domain-rules__group > .domain-card-remarks {
+    padding: 0 var(--spacing-lg) var(--spacing-sm);
+}
+
 .domain-rules__sentence {
     grid-column: 2;
     color: var(--color-text-secondary);
@@ -25364,7 +25177,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 /* --- Domain view: Glossary ------------------------------------------------- */
 /*
-  The Glossary unit of the Domain page (local ADR 0047). A fixed lead, then a
+  The Glossary unit of the Domain page (local ADR 0090 §4). A fixed lead, then a
   labelled find box that fills the row beside the Show pills — All, Model, Terms,
   Borrowed, one choice, each with its count. Under them two columns that wrap
   under each other on a narrow pane: the A–Z card, a bordered list of divided
@@ -25698,7 +25511,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 /* --- Domain view: flows ---------------------------------------------------- */
 /*
-  A unit's lifecycles on its Domain page (local ADR 0047): a stateDiagram-v2 drawn as
+  A unit's lifecycles on its Domain page (local ADR 0090 §4): a stateDiagram-v2 drawn as
   one row of states, each a box with its description. A move to the next state
   runs straight to it on top, a move back underneath in a dimmer tone; other
   forward arcs run in lanes above, other ways back in lanes below, the restore
@@ -26047,7 +25860,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 /*
   The Features page reads a context's features in columns by what they build
   on, one card each; the Requirements page reads one feature's requirements
-  with their scenarios as Given / When / Then rows (local ADR 0047). Monochrome,
+  with their scenarios as Given / When / Then rows (local ADR 0090 §4). Monochrome,
   as the Domain page is: a proposed card is dashed and a deprecated feature
   struck through in the box that gathers them, and each also says so in words.
   The flag and the status are information about the chapter, so each is a
@@ -26149,15 +25962,18 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     display: grid;
 }
 
-/* A card's Brain notes badge sits inside its top-right corner, beside the
-   card's button rather than in it, since a button holds no other; the card's
-   title leaves it room, so it never covers a word or a neighbouring card. Its
-   list opens leftwards from the badge's right edge and no wider than a column,
+/* A card's remark mark and Brain notes badge sit inside its top-right corner,
+   beside the card's button rather than in it, since a button holds no other; the
+   card's title leaves them room, so they never cover a word or a neighbouring card.
+   The badge's list opens leftwards from its right edge and no wider than a column,
    so it stays inside the board. */
 .domain-features__card-notes {
     position: absolute;
     top: var(--spacing-sm);
     right: var(--spacing-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-2xs);
 }
 
 .domain-features__card-item--notes .domain-feature-card__name {
@@ -27850,7 +27666,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
-/* --- Agents (MCP server page, local ADR 0058 §3) ------------------------- */
+/* --- Agents (MCP server page, local ADR 0093 §10) ------------------------- */
 
 /* One row per agent: who it is and its scopes on the left, its actions on the
    right, and its switches under both while Edit scopes is open. Rows are divided
@@ -27931,7 +27747,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     padding-top: var(--spacing-xs);
 }
 
-/* A grant another agent made, under its granter (local ADR 0058 §5): indented, with
+/* A grant another agent made, under its granter (local ADR 0093 §12): indented, with
    a rule down its leading edge that ties it to the row above. */
 .agent-row--delegated {
     margin-inline-start: var(--spacing-lg);
@@ -27994,7 +27810,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     gap: var(--spacing-xs);
 }
 
-/* An agent's request for access (local ADR 0058 §5): an agent row with Decline and
+/* An agent's request for access (local ADR 0093 §12): an agent row with Decline and
    Allow with Hello. In the request window the switches are its content, so the row
    gives its whole width to them under the name. */
 .agent-request--window {
@@ -29119,7 +28935,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
-/* The Domain view's context page (local ADR 0047), one page with no tabs: its
+/* The Domain view's context page (local ADR 0090 §4), one page with no tabs: its
    dependency tables drawn as a board on top, then the Overview after its board —
    the context's badges, name and lead, the boundary as an Inside and an Outside
    card, what it holds as tiles, how well it is proved as two cards, how settled
@@ -30025,7 +29841,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     }
 }
 
-/* The Domain view's Context map page (local ADR 0047): Map draws every bounded
+/* The Domain view's Context map page (local ADR 0090 §4): Map draws every bounded
    context as a card on an ellipse with one line per pair of contexts; List names
    them in reading order. A line between two core contexts is amber, any other
    grey, a relation named and not built dashed. Pointing at or focusing a card
@@ -30259,7 +30075,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     border-color: var(--color-domain-core-line);
 }
 
-/* A composition (local ADR 0073 §6): drawn on the map, but no part of the product.
+/* A composition (local ADR 0085 §2): drawn on the map, but no part of the product.
    Not dashed: a dashed line already means named and not built. */
 .context-map__card--composition {
     background: transparent;
@@ -30594,7 +30410,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     margin: 0;
 }
 
-/* The Domain view's Model page (local ADR 0047): a class diagram drawn as each
+/* The Domain view's Model page (local ADR 0090 §4): a class diagram drawn as each
    aggregate's consistency-boundary band — the root in the middle, its composed
    parts as a tree above and below it joined by lines with the gold "owns" diamond
    on the root, what it names by id in a column outside the band on a dashed line,
@@ -31219,7 +31035,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     }
 }
 
-/* The Model page's Fields and Events tabs (local ADR 0047 §6): the technical half
+/* The Model page's Fields and Events tabs (local ADR 0090 §4): the technical half
    of a context — each class's fields grouped by kind, the relationship notes, how
    each domain service runs, and each domain event as a contract. Cards on the
    raised surface, labels in the band's small caps, types in the mono face. */
@@ -32124,7 +31940,7 @@ button.domain-field-rules[aria-expanded="true"] {
 
 /* ---- the C4 zoom explorer as the architecture surface ----
 
-   Navigation set (local ADR 0046): the bar across the top, then three
+   Navigation set (local ADR 0090 §1): the bar across the top, then three
    columns — the host's navigation, the picture, the inspector — as the design draws
    every screen. A document the host opens in place of the picture takes the picture's
    and the inspector's room. Nothing here reaches the explorer without Navigation.
@@ -32317,68 +32133,11 @@ button.domain-field-rules[aria-expanded="true"] {
 }
 
 /* --- Notifications ---------------------------------------------------------
-   NotificationCard: one alert or question, read and answered in place. The kind
-   and severity are badges on the existing tones — a question reads gold like
-   every other thing that wants the person, critical takes the error tone — and
-   a settled card steps back to the secondary text colour, so the open ones lead
-   a list without a second palette. */
-
-.notification-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-sm);
-    min-width: 0;
-}
-
-.notification-card__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-xs);
-}
-
-.notification-card__meta {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-}
-
-.notification-card__title {
-    margin: 0;
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-primary);
-}
-
-.notification-card__summary {
-    margin: 0;
-    color: var(--color-text-secondary);
-}
-
-/* Where it came from: the system as a badge and the place beside it above the
-   title, who asked and how under it, "Open in <System> ↗" at the foot. All on
-   the existing badge tones — the system badge stands out by weight, the via pill
-   by its outline, so an origin reads as context and never as a second state. */
-.notification-card__origin,
-.notification-card__asked {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-xs) var(--spacing-sm);
-    margin: 0;
-    min-width: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.notification-card__place {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.notification-card__footer {
-    display: flex;
-    justify-content: flex-start;
-}
+   The badge tones of a notification: its kind, its severity, where it stands, who
+   raised it and where it came from. The kind and severity use the existing tones — a
+   question reads gold like every other thing that wants the person, critical takes the
+   error tone. The card that wears them is Backlog.Modules.Notifications.UI's
+   NotificationCard, and its layout ships there, in notifications.css. */
 
 .badge--notification-origin-system {
     background: var(--color-background-alt);
@@ -32430,153 +32189,6 @@ button.domain-field-rules[aria-expanded="true"] {
 }
 
 .badge--notification-asker-system {
-    color: var(--color-text-secondary);
-}
-
-.notification-card__body {
-    min-width: 0;
-}
-
-.notification-card__answer,
-.notification-card__open {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-sm);
-}
-
-.notification-card__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-}
-
-/* Seven or eight choices: an even grid that wraps, so a long row of buttons
-   never runs past the card and a long label breaks inside its button. */
-.notification-card__actions--many {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-}
-
-.notification-card__actions--many .btn {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-/* A quiet choice — withdrawing the question, say — sits on its own short line after
-   the buttons, right-aligned and small, so it takes little room beside them. */
-.notification-card__quiet {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--spacing-sm);
-}
-
-.notification-card__note {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
-}
-
-.notification-card__choices {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.notification-card__legend {
-    padding: 0;
-    margin-bottom: var(--spacing-xs);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-/* A settled card's set answers, read-only: the chosen ones carry a tick and "Chosen" on
-   the answered badge's tone, so the mark is a word and a glyph before it is a colour; the
-   rest step back to the secondary text, which still clears AA on the card. */
-.notification-card__settled-choices {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-2xs);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.notification-card__settled-choice {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-2xs) var(--spacing-sm);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    color: var(--color-text-secondary);
-}
-
-.notification-card__settled-choice--chosen {
-    border-color: var(--color-success-text);
-    color: var(--color-text-primary);
-    font-weight: var(--font-weight-semibold);
-}
-
-.notification-card__settled-label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-/* The answer, or the reason it closed, set apart from the outcome line under it: its own
-   block with a label naming what it holds, an edge, and the primary text. */
-.notification-card__answer-block {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-2xs);
-    padding: var(--spacing-sm) var(--spacing-md);
-    border-left: var(--border-width-2) solid var(--color-success-text);
-    border-radius: var(--border-radius-sm);
-    background: var(--color-background-raised);
-    color: var(--color-text-primary);
-}
-
-.notification-card--closed .notification-card__answer-block {
-    border-left-color: var(--color-border-strong);
-}
-
-.notification-card__answer-label {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-text-secondary);
-}
-
-.notification-card__answer-text {
-    margin: 0;
-    font-weight: var(--font-weight-semibold);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.notification-card__answer-note {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.notification-card__outcome {
-    margin: 0;
-    padding-top: var(--spacing-sm);
-    border-top: var(--border-width) solid var(--color-border);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.notification-card--answered .notification-card__title,
-.notification-card--acknowledged .notification-card__title,
-.notification-card--closed .notification-card__title {
     color: var(--color-text-secondary);
 }
 
@@ -33593,7 +33205,7 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
 
 /* The legend (left) and the attribution (right) share the foot. When they
    would meet, the row wraps and the legend stands above the attribution, so
-   neither covers the other and the attribution stays visible (ADR 0061 §6). */
+   neither covers the other and the attribution stays visible (ADR 0101 §11). */
 .tile-map__foot {
     grid-column: 1;
     grid-row: 3;
@@ -33819,6 +33431,24 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
 
 .domain-behaviour__body .domain-behaviour__node {
     background: transparent;
+}
+
+/* A node drawn from a chapter: its remark mark stands beside the fold's trigger
+   line, outside the button, as a card's mark stands beside its card. */
+.domain-behaviour__node--remarked {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+}
+
+.domain-behaviour__remarks {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline-start: var(--spacing-xs);
+}
+
+.domain-behaviour__remarks:empty {
+    display: none;
 }
 
 .domain-behaviour__line {

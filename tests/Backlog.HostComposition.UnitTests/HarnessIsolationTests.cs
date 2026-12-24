@@ -2,11 +2,11 @@ extern alias DesktopHarness;
 
 using System.Text.RegularExpressions;
 
-using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Events.AzureMaps;
 using Backlog.Infrastructure.Claude;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite.Mcp;
 using Backlog.Modules.Sync.Adapters;
@@ -14,7 +14,7 @@ using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -88,6 +88,7 @@ public class HarnessIsolationTests
     [Theory]
     [InlineData("Backlog.Desktop.WebHarness")]
     [InlineData("Backlog.Mobile.WebHarness")]
+    [InlineData("Backlog.DevPcs.WebHarness")]
     public void Every_file_variable_a_harness_reads_is_redirected(string harness)
     {
         var source = File.ReadAllText(RepositoryRoot.File("src", "Harness", harness, "Program.cs"));
@@ -102,7 +103,7 @@ public class HarnessIsolationTests
     /// The devbook database location is process-wide and each desktop host's app
     /// refresher configures it, so a host that stops must hand it back: left in
     /// place, its delegate read a disposed service provider and the next host's
-    /// import threw <see cref="ObjectDisposedException"/> (local ADR 0015's resolver;
+    /// import threw <see cref="ObjectDisposedException"/> (local ADR 0089 §6's resolver;
     /// the flaky <see cref="ImportPlanChangeSetTests"/>).
     /// </summary>
     [Fact]

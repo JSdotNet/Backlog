@@ -1,6 +1,6 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Logging;
@@ -36,7 +36,7 @@ public sealed record FactoryConfigurationSyncSummary(int Pushed, int Pulled, int
 
     /// <summary>The sync service refused this device's autonomy records as a kind
     /// it does not know: it is older than this client. They wait, their watermark
-    /// unmoved, while the configurations and the pull go on (local ADR 0081 §1).</summary>
+    /// unmoved, while the configurations and the pull go on (local ADR 0094 §22).</summary>
     public bool AutonomyNotYetServed { get; init; }
 }
 
@@ -46,7 +46,7 @@ public sealed record FactoryConfigurationSyncSummary(int Pushed, int Pulled, int
 /// <see cref="FactoryConfigurationSyncSummary.NotYetServed"/> rather than a failure, and moves no
 /// progress.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public sealed partial class FactoryConfigurationSyncSession
 {
     /// <summary>How many changes go in one push: 5, half the service's cap of 10. A record
@@ -115,7 +115,7 @@ public sealed partial class FactoryConfigurationSyncSession
     /// </summary>
     /// <remarks>A record the service would refuse is left out and named in a warning, and the watermark
     /// moves past it: only a new version mends it, and that stamps it past again.</remarks>
-    /// <remarks>Decision: local ADR 0081 §1</remarks>
+    /// <remarks>Decision: local ADR 0094 §22</remarks>
     public async Task<Result<FactoryConfigurationSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();
@@ -295,7 +295,7 @@ public sealed partial class FactoryConfigurationSyncSession
         Error? Applied(PullFactoryConfigurationsResponse feed)
         {
             pulled += feed.Configurations.Count;
-            // One applied page is one sync change set (local ADR 0071 §2).
+            // One applied page is one sync change set (local ADR 0086 §7).
             using (ChangeContext.Begin(ChangeActor.Sync, "applying a factory configuration sync page"))
             {
                 applied += _merge.Apply(feed.Configurations).Applied;

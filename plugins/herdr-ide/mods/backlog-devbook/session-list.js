@@ -149,9 +149,11 @@ export function changedChapters(...outputs) {
 }
 
 // What `git diff --name-status -M` printed: the paths changed now (a deleted one is gone, so not
-// listed) and, for each renamed or moved one, the path it had: { paths, renamed: Map(now → was) }.
+// listed), those of them that are new, and, for each renamed or moved one, the path it had:
+// { paths, added, renamed: Map(now → was) }.
 export function diffChanges(nameStatus) {
   const paths = [];
+  const added = [];
   const renamed = new Map();
   for (const line of String(nameStatus ?? "").split(/\r?\n/)) {
     const [status, first, second] = line.split("\t");
@@ -159,11 +161,13 @@ export function diffChanges(nameStatus) {
     if (/^[RC]/.test(status) && second) {
       paths.push(second);
       if (status[0] === "R") renamed.set(second, first);
+      else added.push(second);
     } else if (status[0] !== "D") {
       paths.push(first);
+      if (status[0] === "A") added.push(first);
     }
   }
-  return { paths, renamed };
+  return { paths, added, renamed };
 }
 
 // The headings of the chapter now whose text the base's copy does not have: added or renamed. A
@@ -265,7 +269,7 @@ export function contentReport(startedOn, now, related, noDevbook) {
   return { key: startedOn, has: noDevbook ? false : hasContent(related) };
 }
 
-// Whether the Devbook tab has content for the session: "This session" lists a chapter for any
+// Whether the Devbook tab has content for the session: a chapter of any area relates to it for any
 // reason (Referenced, Changed or Noted, or read by the project manager). Null before the list is read.
 export function hasContent(related) {
   if (!related) return null;

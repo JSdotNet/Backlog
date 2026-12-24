@@ -1,7 +1,7 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
 using Backlog.SharedKernel;
-using Backlog.UI.Components.Notifications;
+using Backlog.Modules.Notifications.UI.Components;
 
 using static Backlog.Modules.Notifications.UnitTests.Drafts;
 
@@ -17,7 +17,7 @@ public sealed class NotificationPresentationTests
         new("spec-manager", "Billing · #7 Rounding in invoices", "Ada Lovelace", "Agent session", "https://spec-manager.example/q/7");
 
     private static NotificationView View(NotificationOrigin? origin = null, NotificationSource? source = null) => new(
-        Guid.NewGuid(), Owner, source ?? Sessions, Session, NotificationKind.Question, NotificationSeverity.Info,
+        Guid.NewGuid(), Owner, source ?? Drafts.Sessions, Session, NotificationKind.Question, NotificationSeverity.Info,
         "Which rounding rule applies to invoice totals?", "#7", string.Empty, YesNo(),
         null, false, Now, NotificationState.Open, null, null, null, origin);
 

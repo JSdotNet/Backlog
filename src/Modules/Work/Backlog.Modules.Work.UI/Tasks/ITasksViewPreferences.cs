@@ -3,8 +3,8 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>
 /// How the Board's columns were left on this device, kept by the host beside the view the
 /// shell reopens on. The List layout keeps no grouping choice: it always draws the plan
-/// rail (local ADR 0072 §1). The Calendar's range is the Calendar's own view choice
-/// (local ADR 0055 §1).
+/// rail (local ADR 0097 §13). The Calendar's range is the Calendar's own view choice
+/// (local ADR 0099 §1).
 /// </summary>
 public interface ITasksViewPreferences
 {

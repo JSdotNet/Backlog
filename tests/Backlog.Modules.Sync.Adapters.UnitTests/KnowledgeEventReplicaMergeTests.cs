@@ -1,13 +1,13 @@
 using System.Text.Json;
 
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Logging;
 
-using EventsAreaReplicaDto = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventsAreaReplicaDto;
+using EventsAreaReplicaDto = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventsAreaReplicaDto;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -183,7 +183,7 @@ public sealed class KnowledgeEventReplicaMergeTests
         Assert.Contains(log.Lines, line => line.Message.Contains(foreign.Id.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>The switch is the phone's to read (local ADR 0050 §6): a desktop passes over it
+    /// <summary>The switch is the phone's to read (local ADR 0101 §6): a desktop passes over it
     /// without a word and files nothing, so its own flag never follows another's.</summary>
     [Fact]
     public async Task The_events_switch_is_passed_over_without_a_word()

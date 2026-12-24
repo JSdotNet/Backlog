@@ -1,6 +1,7 @@
 // The Projects part of the menu column (layouts/backlog.json, design artboard MenuProjects): one
-// folding group per repository, headed by its project-manager row — the repository's
-// /loop /backlog-herdr:project-manager tab (local ADR 0080 §2), or Start while none runs, the
+// folding group per repository, whose header carries a + that opens New session on its clone. First
+// in a group is its project-manager row — the repository's
+// /loop /backlog-herdr:project-manager tab (local ADR 0094 §16), or Start while none runs, the
 // repository is a clone with a GitHub origin and the plugin holding that skill is installed in the
 // Claude folder it would start under; a folder with neither has no such row — then the
 // sessions working there, ordered by their delivery state: needs you, running, parked, idle,
@@ -12,30 +13,29 @@
 // delivery run waits at Personal Validation or is blocked, and a click opens
 // its tab and selects it in the menu (`backlog.selectedSession`). A right-click on a session, plan
 // or sub-session row opens backlog-sessions' session menu; a row marked unread there carries an
-// accent dot until it is opened (`backlog.unread`). props: { build?: "release" | "debug", launcher? }.
+// accent dot until it is opened (`backlog.unread`). props: { launcher? }.
 //
 // Sessions come from herdr's live data (terminals(), agents(), spaces()), which re-renders the mod
 // on a change. What it reads beside them, each cached: the repository and worktree a folder
 // belongs to (`git rev-parse --git-common-dir --show-toplevel`, once per folder), its clone's
 // GitHub owner/name (`git remote get-url origin`, once per repository), a plan's entries from
-// Backlog's `get_plan_items` under the Herdr mods grant (./backlog.js, a copy of backlog-queue's),
-// once it shows and every POLL_MS after, each listed worktree's delivery runs from the run files on
+// its plan file (./plan-file.js, a copy of backlog-delivery's), once it shows and every POLL_MS after, each listed worktree's delivery runs from the run files on
 // this computer (./runs.js, at most LIST_MAX worktrees a tick, each again after POLL_MS), all while
-// the window is visible, and the pull request of a worktree whose row's turn ended (`gh pr view`, at
-// most every PR_MS). Without Backlog a plan's bar counts its sub-sessions; the rows still read their
-// runs and pull requests.
+// the window is visible, and the pull request of a worktree whose row's turn ended or whose
+// plan session finished (`gh pr view`, at most every PR_MS). Without a plan file a plan's bar counts its sub-sessions. Nothing here asks the
+// Backlog app.
 
-import { View, div, svg } from "gpui-kit";
+import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exists, mkdir, readdir, readFile } from "fs/promises";
 import { agents, appHome, checking, exec, hc, home, layout, openOverlay, props, readTextFile, run, setShared, shared, spaces, terminals, theme, writeTextFile, window as app } from "herdr";
 import { launchProfile, settingsFrom, settingsPath } from "./agent-settings.js";
-import { BacklogClient } from "./backlog.js";
 import { claudeFiles } from "./claude-files.js";
+import { MergedEntries, freshnessOf, readPlan } from "./plan-file.js";
 import { RunFiles } from "./runs.js";
-import { badge, button, colors, fonts, message, palette, row as rowStyle, sectionHeader, state } from "./backlog-theme.js";
+import { badge, button, colors, fonts, hoverButton, hoverItem, message, palette, row as rowStyle, sectionHeader, state } from "./backlog-theme.js";
 import { labelledSession, worktreeKey } from "./run-state.js";
-import { AGENT_LABEL, PENDING_STARTS, UNREAD, cloneFolderOf, dueWorktrees, errorLineOf, ownRun, pullRequestOf, inPlan, pendingPickOf, pendingStarts, pickAfterClaim, startedTerminal, withStarts, withoutStart, groupsOf, managerLabels, managerRowOf, managerStartArguments, managerStopCommand, managerTabName, managersInstalled, markedRead, newTranscriptId, ownerNameOf, progressOf, repositoryOf, segmentsOf, toggled, unreadOf } from "./projects.js";
+import { AGENT_LABEL, NEW_SESSION_FOLDER, OPEN_NEW_SESSION, PENDING_STARTS, UNREAD, cloneFolderOf, duePullRequests, dueWorktrees, errorLineOf, ownRun, pullRequestOf, inPlan, pendingPickOf, pendingStarts, pickAfterClaim, startedTerminal, withStarts, withoutStart, groupsOf, managerLabels, managerRowOf, managerStartArguments, managerStopCommand, managerTabName, managersInstalled, markedRead, newTranscriptId, ownerNameOf, progressOf, providerIconOf, repositoryOf, segmentsOf, toggled, unreadOf } from "./projects.js";
 
 // The session selected in the menu, shared by Shaping, Agents and Projects.
 export const SELECTED = "backlog.selectedSession";
@@ -53,7 +53,6 @@ const FOLDED = "backlog-projects.folded";
 // New folders and plans are looked up every TICK_MS; a plan's entries are read again every POLL_MS.
 const TICK_MS = 5_000;
 const POLL_MS = 30_000;
-const RETRY_MS = 120_000;
 // How often the installed plugins are read again: a folder outside home costs an exec per file.
 const INSTALLED_MS = 60_000;
 // A tick lists the runs of at most LIST_MAX worktrees; gh for at most PR_MAX pull requests, each
@@ -137,10 +136,11 @@ export default class Projects extends View {
     // The New session starts being labelled, by transcript id.
     this.labelling = new Set();
     this.error = null;
-    // plan tag → { entries, at }; a tag being read is held with its last answer.
+    // The id of the hovered repository or project manager row, whose icon buttons show.
+    this.hovered = null;
+    // plan tag → { file, busy }, `file` as readPlan answers it; a tag being read keeps its last one.
     this.plans = new Map();
-    this.client = new BacklogClient(props()?.build);
-    this.backlogDown = 0;
+    this.merged = new MergedEntries();
     this.runFiles = new RunFiles({ files: claudeFs, exec, home: home() });
     this.polledAt = Date.now();
     if (checking()) return;
@@ -149,9 +149,9 @@ export default class Projects extends View {
     cx.timer.every(1_000, (cx) => this.claimStarts(cx));
   }
 
-  // Asks git for the folders not seen yet, Backlog for the plans not read yet — or for every plan
-  // once POLL_MS has passed —, the run files for the worktrees due, and gh for the pull requests due:
-  // one batched poll a tick.
+  // Asks git for the folders not seen yet, the plan files for the plans not read yet — or for every
+  // plan once POLL_MS has passed —, the run files for the worktrees due, and gh for the pull requests
+  // due: one batched poll a tick.
   tick(cx) {
     this.resolveRepos(cx);
     if (app()?.visible === false) return;
@@ -162,7 +162,7 @@ export default class Projects extends View {
     this.readManagers(cx);
     const listed = this.listedTerminals(groups);
     this.readRuns(cx, listed);
-    this.readPullRequests(cx, listed);
+    this.readPullRequests(cx, this.listedTerminals(groups, true));
   }
 
   // The worktree a terminal works in, as the run files key it; null until git has answered.
@@ -170,9 +170,10 @@ export default class Projects extends View {
     return terminal?.cwd ? this.tops.get(terminal.cwd) ?? null : null;
   }
 
-  // The live terminals the menu lists as a session, plan or sub-session row.
-  listedTerminals(groups) {
-    const live = new Map(terminals().filter((t) => t?.state === "live").map((t) => [t.address, t]));
+  // The live terminals the menu lists as a session, plan or sub-session row, and with `finished` a
+  // plan's finished ones too.
+  listedTerminals(groups, finished = false) {
+    const live = new Map(terminals().filter((t) => t && (finished || t.state === "live")).map((t) => [t.address, t]));
     const addresses = groups.flatMap((g) => g.rows.flatMap((r) => [r.address, ...(r.plan?.sessions ?? []).map((s) => s.address)]));
     return addresses.map((a) => live.get(a)).filter(Boolean);
   }
@@ -200,14 +201,12 @@ export default class Projects extends View {
     });
   }
 
-  // Asks gh for the pull request of each worktree due whose row's turn ended, PR_MAX at most;
+  // Asks gh for the pull request of each worktree due (./projects.js duePullRequests), PR_MAX at most;
   // gh missing or failing leaves that worktree with none known, never an error line.
   readPullRequests(cx, listed) {
     if (checking()) return;
-    const ended = listed.filter((t) => t.status === "idle" || t.status === "done");
-    const { gone } = dueWorktrees(listed.map((t) => this.worktreeOf(t)), this.prs, Date.now(), PR_MS, 0);
+    const { due, gone } = duePullRequests(listed, (t) => this.worktreeOf(t), this.prs, Date.now(), PR_MS, PR_MAX);
     for (const w of gone) this.prs.delete(w);
-    const { due } = dueWorktrees(ended.map((t) => this.worktreeOf(t)), this.prs, Date.now(), PR_MS, PR_MAX);
     for (const worktree of due) {
       this.prs.set(worktree, { ...(this.prs.get(worktree) ?? { pr: null }), busy: true });
       cx.spawn(async (cx) => {
@@ -293,12 +292,11 @@ export default class Projects extends View {
   }
 
   // The menu's groups. A row reads its worktree's runs — its own, by ownRun — and pull request once
-  // they are read, herdr's states before; a plan reads its entries while Backlog answers.
+  // they are read, herdr's states before; a plan reads its entries once its plan file is read.
   groups() {
     const reported = new Map(agents().map((a) => [a.address, a]));
     const tabs = this.tabsById();
-    const up = Date.now() >= this.backlogDown;
-    return groupsOf(terminals(), {
+    const groups = groupsOf(terminals(), {
       reporting: new Set(reported.keys()),
       waiting: shared(NEEDS_YOU),
       repoOf: (t) => this.repoOf(t),
@@ -306,35 +304,34 @@ export default class Projects extends View {
         const worktree = this.worktreeOf(t);
         const held = worktree ? this.runs.get(worktree) : null;
         const known = Array.isArray(held?.runs);
-        return { known, run: known ? ownRun(held.runs, t) : null, pr: known ? this.prs.get(worktree)?.pr ?? null : null };
+        return { known, run: known ? ownRun(held.runs, t) : null, pr: known || t.state !== "live" ? this.prs.get(worktree)?.pr ?? null : null };
       },
-      entries: (tag) => (up ? this.plans.get(tag)?.entries ?? null : null),
+      entries: (tag) => this.plans.get(tag)?.file?.entries ?? null,
+      merged: (tag, id) => this.merged.has(tag, id),
       info: (t) => {
         const a = reported.get(t.address);
         const tab = tabs.get(a?.tab ?? t.labels?.["herdr.tab"]);
         return { title: a?.tab_name ?? tab?.name ?? null, tab: tab?.id ?? a?.tab ?? null, app: a?.app ?? null, reported: Boolean(a) };
       },
     });
+    for (const { plan } of groups.flatMap((g) => g.rows)) {
+      for (const s of plan?.tag ? plan.sessions : []) if (s.merged && s.entry) this.merged.add(plan.tag, s.entry);
+    }
+    return groups;
   }
 
-  // Reads each shown plan's entries from Backlog: the first time a tag shows, then every POLL_MS.
+  // Reads each shown plan's file: the first time a tag shows, then every POLL_MS.
   readPlans(cx, groups, again = false) {
-    if (checking() || Date.now() < this.backlogDown) return;
+    if (checking()) return;
     const tags = [];
     for (const g of groups) for (const r of g.rows) if (r.plan?.tag) tags.push(r.plan.tag);
     for (const tag of new Set(tags)) {
       const known = this.plans.get(tag);
       if (known && (known.busy || !again)) continue;
-      this.plans.set(tag, { ...(known ?? { entries: null }), busy: true });
+      this.plans.set(tag, { file: known?.file ?? null, busy: true });
       cx.spawn(async (cx) => {
-        try {
-          const answer = await this.client.call("get_plan_items", { planId: tag });
-          this.plans.set(tag, { entries: answer?.entries ?? [], busy: false });
-        } catch {
-          this.client.forget();
-          this.backlogDown = Date.now() + RETRY_MS;
-          this.plans.set(tag, { entries: this.plans.get(tag)?.entries ?? null, busy: false });
-        }
+        const file = await readPlan(claudeFs, appHome(), tag).catch(() => this.plans.get(tag)?.file ?? null);
+        this.plans.set(tag, { file, busy: false });
         cx.notify();
       });
     }
@@ -375,7 +372,7 @@ export default class Projects extends View {
   }
 
   // Opens the repository's project-manager tab in its clone folder, labelled so its group finds it
-  // again and pinned once it reports (local ADR 0080 §2). Its owner/name is its origin's, as
+  // again and pinned once it reports (local ADR 0094 §16). Its owner/name is its origin's, as
   // resolveOrigin cached it.
   startManager(group, cx) {
     const name = group.repository;
@@ -529,8 +526,9 @@ export default class Projects extends View {
   manager(t, group, selected) {
     if (!managerRowOf(group, this.origins.get(group.repository), this.managerInstalled(group.repository))) return null;
     const m = group.manager;
-    const head = h_flex()
-      .id(`manager-${group.repository}`)
+    const id = `manager-${group.repository}`;
+    const shown = this.hovered === id;
+    const head = hoverItem(h_flex().id(id), this, id)
       .h(30)
       .pl(28)
       .pr(8)
@@ -546,7 +544,7 @@ export default class Projects extends View {
         .child(this.managerIcon(t.foreground))
         .child(div().flex_1().truncate().font_semibold().child("Project manager"))
         .when(m.needs, (el) => el.child(this.badge(t)))
-        .child(this.iconButton(`stop-manager-${group.repository}`, svg("mods/backlog-projects/stop.svg").size(12), "Stop the project manager: closes its tab")
+        .child(this.iconButton(`stop-manager-${group.repository}`, svg("mods/backlog-projects/stop.svg").size(12), "Stop the project manager: closes its tab", shown)
           .on_click((_e, cx) => { cx.stop_propagation(); this.stopManager(group); cx.notify(); }));
     }
     const starting = this.pending.has(group.repository);
@@ -555,15 +553,22 @@ export default class Projects extends View {
       .child(this.managerIcon(t.muted))
       .child(div().flex_1().truncate().text_color(t.muted).child(m && !starting ? "Project manager stopped" : "Project manager"))
       .child(starting
-        ? this.iconButton(`start-manager-${group.repository}`, svg("mods/workspace-chrome/spinner.svg").size(12).spin(900), "Starting the project manager")
-        : this.iconButton(`start-manager-${group.repository}`, svg("mods/backlog-projects/play.svg").size(12), "Start the project manager")
+        ? this.iconButton(`start-manager-${group.repository}`, svg("mods/workspace-chrome/spinner.svg").size(12).spin(900), "Starting the project manager", true)
+        : this.iconButton(`start-manager-${group.repository}`, svg("mods/backlog-projects/play.svg").size(12), "Start the project manager", shown)
           .on_click((_e, cx) => { cx.stop_propagation(); this.startManager(group, cx); cx.notify(); }));
   }
 
-  // A square Start or Stop button holding its glyph; its label is the tooltip and what a screen
-  // reader says.
-  iconButton(id, glyph, label) {
-    return button(div().id(id))
+  // Opens New session on the group's clone; with no clone known, on the folder it would offer anyway.
+  newSession(group) {
+    const folder = this.clones.get(group.repository);
+    if (folder) setShared(NEW_SESSION_FOLDER, { folder });
+    run(OPEN_NEW_SESSION);
+  }
+
+  // A square icon button holding its glyph; its label is the tooltip and what a screen
+  // reader says. It shows while `shown`.
+  iconButton(id, glyph, label, shown) {
+    return hoverButton(button(div().id(id)), shown)
       .h(22)
       .w(22)
       .px(0)
@@ -582,6 +587,13 @@ export default class Projects extends View {
   dot(t, row) {
     return div().id(`state-${row.address}`).w(8).h(8).rounded(4).flex_none().bg(dotColor(t, row.state))
       .when(Boolean(row.reason), (el) => el.tooltip(row.reason));
+  }
+
+  // A row's provider: its icon in full color, its name the tooltip, else its name as text.
+  provider(t, row) {
+    const icon = providerIconOf(row.provider);
+    if (!icon) return div().flex_none().text_size(10).text_color(t.muted).child(row.provider);
+    return div().id(`provider-${row.address}`).flex_none().tooltip(row.provider).accessibility_label(row.provider).child(image(icon).w(14).h(14).flex_none());
   }
 
   // The design's needs-you dot: the state colour ringed in its own tint.
@@ -613,7 +625,7 @@ export default class Projects extends View {
       .child(this.dot(t, row))
       .child(div().flex_1().truncate().text_color(row.state === "ended" ? t.muted : t.foreground).child(row.title))
       .when(this.unread.has(row.address), (el) => el.child(this.unreadDot(t, row)))
-      .when(Boolean(row.provider), (el) => el.child(div().flex_none().text_size(10).text_color(t.muted).child(row.provider)))
+      .when(Boolean(row.provider), (el) => el.child(this.provider(t, row)))
       .when(row.needs, (el) => el.child(this.badge(t)));
   }
 
@@ -636,7 +648,8 @@ export default class Projects extends View {
     const key = `plan:${row.address}`;
     const open = !this.folded.has(key);
     const known = row.plan.tag ? this.plans.get(row.plan.tag) : null;
-    const progress = progressOf({ entries: known?.entries ?? null, sessions: row.plan.sessions });
+    const progress = progressOf({ entries: row.plan.entries, sessions: row.plan.sessions });
+    const freshness = freshnessOf(known?.file);
     const picked = row.address === selected;
     const head = v_flex()
       .id(`plan-${row.address}`)
@@ -654,7 +667,9 @@ export default class Projects extends View {
         .child(this.dot(t, row))
         .child(div().flex_1().truncate().font_semibold().child(row.title))
         .when(this.unread.has(row.address), (el) => el.child(this.unreadDot(t, row)))
-        .child(div().flex_none().text_size(11).text_color(t.muted).child(progress.total ? `${progress.done} / ${progress.total}` : ""))
+        .child(div().id(`progress-${row.address}`).flex_none().text_size(11).text_color(t.muted)
+          .when(Boolean(freshness), (el) => el.tooltip(freshness))
+          .child(progress.total ? `${progress.done} / ${progress.total}` : freshness ? "–" : ""))
         .when(row.needs, (el) => el.child(this.badge(t))))
       .child(this.bar(t, progress))
       .on_click(() => this.open(row))
@@ -666,8 +681,8 @@ export default class Projects extends View {
   group(t, group, selected) {
     const key = `repo:${group.repository}`;
     const open = !this.folded.has(key);
-    const head = h_flex()
-      .id(`repo-${group.repository}`)
+    const id = `repo-${group.repository}`;
+    const head = hoverItem(h_flex().id(id), this, id)
       .h(30)
       .px(8)
       .gap(8)
@@ -678,7 +693,8 @@ export default class Projects extends View {
       .child(this.chevron(t, open))
       .child(div().flex_1().truncate().font_semibold().child(group.repository))
       .when(!open && group.needs > 0, (el) => el.child(this.badge(t)))
-      .child(div().flex_none().text_size(11).text_color(t.muted).child(String(group.count)));
+      .child(this.iconButton(`new-session-${group.repository}`, svg("mods/backlog-projects/new.svg").size(12), this.clones.has(group.repository) ? `New session in ${group.repository}` : "New session", this.hovered === id)
+        .on_click((_e, cx) => { cx.stop_propagation(); this.newSession(group); cx.notify(); }));
     if (!open) return [head];
     const manager = this.manager(t, group, selected);
     const starts = (group.starting ?? []).map((s) => this.starting(t, s));

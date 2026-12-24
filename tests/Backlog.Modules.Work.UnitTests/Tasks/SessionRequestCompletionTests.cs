@@ -1,18 +1,25 @@
-using Backlog.Modules.Work.Adapters.FileSystem;
-using Backlog.Modules.Sessions.Adapters.Sqlite;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.Modules.Work.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
+using Backlog.Tests;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// A session request whose work the person finished in the app leaves the queue
-/// (local ADR 0038 §3): a plan request once every entry of the plan is Done or
+/// (local ADR 0094 §3): a plan request once every entry of the plan is Done or
 /// Archived, an entry request once its entry is. A Claimed one is left to its
 /// dispatcher, and a plan with no entries is not finished.
 /// </summary>
@@ -36,11 +43,11 @@ public sealed class SessionRequestCompletionTests : IDisposable
 
     private SqliteSessionRequestStore Store() => new(_root, _clock);
 
-    private static TaskItemDto Entry(EntryStatus status, string? plan = null, IReadOnlyList<string>? tags = null, Guid? id = null) =>
+    private static TaskView Entry(EntryStatus status, string? plan = null, IReadOnlyList<string>? tags = null, Guid? id = null) =>
         new(id ?? Guid.NewGuid(), "An entry", string.Empty, EntryType.Prompt, Priority.Medium, status, null, tags ?? [], 0, 0, 0, [], ImportPlanId: plan);
 
-    private static Func<CancellationToken, Task<IReadOnlyList<TaskItemDto>>> Listing(params TaskItemDto[] entries) =>
-        _ => Task.FromResult<IReadOnlyList<TaskItemDto>>(entries);
+    private static Func<CancellationToken, Task<IReadOnlyList<TaskView>>> Listing(params TaskView[] entries) =>
+        _ => Task.FromResult<IReadOnlyList<TaskView>>(entries);
 
     private async Task<SessionRequest> StartedPlanAsync(SqliteSessionRequestStore store, string tag)
     {
@@ -130,26 +137,33 @@ public sealed class SessionRequestCompletionTests : IDisposable
         Assert.Equal(SessionRequestState.Requested, await StateOfAsync(store, open.Id));
     }
 
+    /// <summary>The write reaches the sweep through the task's event; a command that wrote no task
+    /// leaves the queue alone.</summary>
     [Fact]
-    public async Task A_task_write_sweeps_the_queue()
+    public async Task A_task_write_sweeps_the_queue_and_a_command_that_wrote_nothing_does_not()
     {
         var store = Store();
-        var request = await StartedPlanAsync(store, "gtd-para");
-        var signal = new Signal();
-        using var completion = new SessionRequestCompletion(store, Listing(Entry(EntryStatus.Done, plan: "+gtd-para")), signal);
+        var done = Guid.NewGuid();
+        var request = await store.RequestAsync(SessionRequests.ForEntry(done, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon), Ct);
+        await using var provider = new ServiceCollection()
+            .AddSingleton<ITaskRepository>(new InMemoryTaskRepository(AskedFor(done)))
+            .AddSingleton(new SessionRequestCompletion(store, Listing(Entry(EntryStatus.Done, id: done))))
+            .AddTasksModule()
+            .AddEventHandlers(handlers => handlers.AddTaskChangeReaction<SweepFinishedSessionRequests>())
+            .BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var change = scope.ServiceProvider.GetRequiredService<ICommandHandler<ChangeTaskStatus.Command, Result<ChangeTaskStatus.Response>>>();
+        var completion = provider.GetRequiredService<SessionRequestCompletion>();
 
-        signal.Raise();
+        Assert.IsType<Failure>((await change.Handle(new ChangeTaskStatus.Command(Guid.NewGuid(), EntryStatus.Done), Ct)).Value);
         await completion.Idle;
+        Assert.Equal(SessionRequestState.Requested, await StateOfAsync(store, request.Id));
 
+        Assert.IsNotType<Failure>((await change.Handle(new ChangeTaskStatus.Command(done, EntryStatus.Done), Ct)).Value);
+        await completion.Idle;
         Assert.Equal(SessionRequestState.Cancelled, await StateOfAsync(store, request.Id));
     }
 
-    private sealed class Signal : ITaskChangeSignal
-    {
-        public event Action? Changed;
-
-        public void Raise() => Changed?.Invoke();
-
-        public IDisposable Suppress() => throw new NotSupportedException();
-    }
+    private static TaskItem AskedFor(Guid id) =>
+        new(id, "Asked for", string.Empty, EntryType.Prompt, EntryStatus.InProgress, Priority.Medium, null, null, null, Noon);
 }

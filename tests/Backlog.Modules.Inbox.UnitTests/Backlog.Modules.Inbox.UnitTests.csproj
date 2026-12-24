@@ -1,9 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    The Inbox module's suite: its rules and use cases over an in-memory store, and, in the folders
+    the module's adapters sit in (local ADR 0085 §5, §8), its file stores and joins (FileSystem/),
+    its SQLite store over a database in a temporary folder, the way the app opens one (Storage/),
+    its MCP tools (Mcp/) and its half of the task exchange (Sync/). The adapter tests were
+    Backlog.Modules.Inbox.Adapters.UnitTests until plan step wave3-inbox folded them in.
+  -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <!-- A store test routes an item to a task and reads it back. -->
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Inbox rule's [ProofFact] runs with the
          rule on and knocked out, and the coverage gate fails a rule without one. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />
@@ -18,9 +27,26 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
-  <!-- The shared test doubles this project uses. -->
+  <!-- The shared test doubles this project uses. Linked per project rather than
+       from tests/Directory.Build.props: a double that implements a product
+       interface only compiles in a project that references it. -->
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
+    <Compile Include="..\Shared\TestDoubles\TaskHandlersDouble.cs" Link="Shared\TestDoubles\TaskHandlersDouble.cs" />
+    <Compile Include="..\Shared\TestDoubles\ModuleTasks.cs" Link="Shared\TestDoubles\ModuleTasks.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingTaskItems.cs" Link="Shared\TestDoubles\RecordingTaskItems.cs" />
+  </ItemGroup>
+
+  <!-- Wire/Fixtures: the note documents the task feed carried before the note mapping moved
+       here from Sync's adapters (local ADR 0085 §11), read through the shared WireFixture. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Inbox.Mcp" />
   </ItemGroup>
 
 </Project>

@@ -7,14 +7,14 @@ using Bunit;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Domain view's Demo readings (local ADR 0047): a page that owns a click demo
+/// The Domain view's Demo readings (local ADR 0090 §4): a page that owns a click demo
 /// adds a Demo option to its Reading group after Unit view and As written, and
 /// choosing it shows the demo in a DemoView in the page's place. Which demos a page
 /// owns: the demo beside the file by name, and those its chapters' <c>demo</c>
@@ -111,6 +111,23 @@ public sealed class DomainViewDemoTests : IDisposable
         The system SHALL keep a captured task's words as written.
         """;
 
+    private const string GuestPageDemo = "<!doctype html><html><body>guest page demo</body></html>";
+
+    // A demo the design folder holds, named twice — the second spelling with ./ —
+    // and a path whose .. leads out of .devbook/ to a file that is there.
+    private const string GuestsContext = """
+        # Guests
+
+        ```meta
+        type: context
+        status: draft
+        index: root
+        demo: [.devbook/design/guest-page.demo.html#bring, ./.devbook/design/guest-page.demo.html#host, .devbook/../outside.demo.html]
+        ```
+
+        Who comes to the barbecue.
+        """;
+
     private const string Group = "[data-testid='domain-view-modes']";
     private const string DemoOption = Group + " [data-testid='domain-view-demo']";
 
@@ -191,6 +208,25 @@ public sealed class DomainViewDemoTests : IDisposable
         view.WaitForAssertion(() => Assert.Equal(".domain/tasks/demo.html", view.Find(".demo-view__path").TextContent.Trim()), Patience);
         Assert.Equal(["domain-view-modes", "demo-view"], PageParts(view));
         view.WaitForAssertion(() => Assert.Equal(ContextDemo, Assert.Single(harness.Context.JSInterop.Invocations["backlogDemos.load"]).Arguments[2]), Patience);
+    }
+
+    /// <summary>.devbook/domain/devbook/requirements.md#requirement-a-click-demo-shows-with-its-page: a
+    /// chapter's <c>demo</c> field may name a demo another devbook folder holds, by its
+    /// repository-relative path; one file named two ways is one demo.</summary>
+    [Fact]
+    public async Task A_page_offers_a_demo_another_devbook_folder_holds()
+    {
+        await using var harness = CreateHarness();
+
+        var view = RenderView(harness, "guests");
+
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+        Assert.Equal(".devbook/design/guest-page.demo.html", view.Find(DemoOption).GetAttribute("data-path"));
+
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
+
+        view.WaitForAssertion(() => Assert.Equal(["bring", "host"], view.FindAll("[data-testid='demo-view-place']").Select(place => place.TextContent.Trim())), Patience);
+        view.WaitForAssertion(() => Assert.Equal(GuestPageDemo, Assert.Single(harness.Context.JSInterop.Invocations["backlogDemos.load"]).Arguments[2]), Patience);
     }
 
     [Fact]
@@ -377,6 +413,57 @@ public sealed class DomainViewDemoTests : IDisposable
         Assert.Empty(view.FindAll("[data-testid='demo-view']"));
     }
 
+    [Fact]
+    public async Task New_window_on_the_shown_demo_opens_it_at_the_place_picked()
+    {
+        await using var harness = CreateHarness();
+        var windows = new RecordingDemoWindows();
+        harness.Context.Services.AddSingleton<IDevbookDemoWindows>(windows);
+
+        var view = RenderView(harness, "tasks/features.md");
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='demo-view-window']")), Patience);
+        await view.InvokeAsync(() => Assert.Single(view.FindAll("[data-testid='demo-view-place']")).Click());
+
+        await view.InvokeAsync(() => view.Find("[data-testid='demo-view-window']").Click());
+
+        Assert.Equal(
+            [(harness.RepositoryAlias, "tasks/features.md", ".domain/tasks/features.demo.html", (string?)"walkthrough/capture")],
+            windows.Opened);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_host_that_opens_no_windows_offers_no_New_window_on_the_demo(bool registered)
+    {
+        await using var harness = CreateHarness();
+        if (registered) harness.Context.Services.AddSingleton<IDevbookDemoWindows>(new RecordingDemoWindows(canOpen: false));
+
+        var view = RenderView(harness, "tasks/features.md");
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='demo-view']")), Patience);
+
+        Assert.Empty(view.FindAll("[data-testid='demo-view-window']"));
+    }
+
+    /// <summary>The windows a demo's New window asked for, in order.</summary>
+    private sealed class RecordingDemoWindows(bool canOpen = true) : IDevbookDemoWindows
+    {
+        public List<(string Alias, string Page, string Demo, string? Place)> Opened { get; } = [];
+
+        public bool CanOpen => canOpen;
+
+        public void Open(string repositoryAlias, string page, string demoPath, string? place) =>
+            Opened.Add((repositoryAlias, page, demoPath, place));
+
+        public void SetTitle(string title)
+        {
+        }
+    }
+
     /// <summary>A demo file read that throws what no read is expected to.</summary>
     private sealed class ThrowingChapterFileReader : DevbookChapterFileReader
     {
@@ -451,6 +538,13 @@ public sealed class DomainViewDemoTests : IDisposable
         File.WriteAllText(Path.Combine(tasks, "features.demo.html"), FeaturesDemo);
         File.WriteAllText(Path.Combine(tasks, "requirements.demo.html"), RequirementsDemo);
         File.WriteAllText(Path.Combine(root, ".arc42", "03-context-and-scope.md"), "# Context and scope\n\nThe system in its surroundings.\n");
+        var guests = Path.Combine(root, ".domain", "guests");
+        var design = Path.Combine(root, ".devbook", "design");
+        Directory.CreateDirectory(guests);
+        Directory.CreateDirectory(design);
+        File.WriteAllText(Path.Combine(guests, "context.md"), GuestsContext);
+        File.WriteAllText(Path.Combine(design, "guest-page.demo.html"), GuestPageDemo);
+        File.WriteAllText(Path.Combine(root, "outside.demo.html"), "<!doctype html><html><body>not a devbook demo</body></html>");
 
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));

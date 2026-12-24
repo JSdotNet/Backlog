@@ -1,5 +1,5 @@
 @*
-    A bounded context's page in the Domain view (local ADR 0047): one page, no
+    A bounded context's page in the Domain view (local ADR 0090 §4): one page, no
     tabs, however the reader came to it — a Context map card, a related link, a
     dependencies.md link or the menu. It opens on the context's neighbours, its
     dependency tables drawn by DomainNeighboursView (board Dependencies.dc.html),
@@ -51,6 +51,11 @@
             @if (Overview.Chapters.Count > 0)
             {
                 <DomainChapterNotes References="@Overview.Chapters" />
+                @* context.md itself comes first: its thread holds the remarks no chapter below it does. *@
+                @foreach (var chapter in Overview.Chapters)
+                {
+                    <DomainCardRemarks @key="chapter" Reference="@chapter" Shape="DomainCardRemarksShape.Thread" Excluding="@Overview.Chapters" />
+                }
             }
         </header>
 

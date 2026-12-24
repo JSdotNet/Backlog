@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -8,15 +8,17 @@ namespace Backlog.Modules.Notifications.Services;
 /// <summary>
 /// Hands an accepted, already stored answer to the <see cref="INotificationAnswerHandler"/>
 /// registered for its source, marking it delivered only once every handler returned, and
-/// replays the rest at startup through <see cref="ReplayAsync"/>. One delivery at a time,
+/// replays the rest through <see cref="ReplayAsync"/>, which <see cref="ReplayNotificationAnswers"/> sends at
+/// startup and when a source asks. Called only from inside a command, so the delivered mark it stores is
+/// announced with that command's change. One delivery at a time,
 /// each re-reading the stored notification first. Logs carry id and source, never content.
 /// </summary>
 /// <remarks>Term: .devbook/domain/notifications/domain.md#answer</remarks>
-internal sealed partial class AnswerDelivery(
+public sealed partial class AnswerDelivery(
     IEnumerable<INotificationAnswerHandler> handlers,
     INotificationRepository repository,
     TimeProvider time,
-    ILogger<AnswerDelivery>? logger = null) : INotificationAnswerReplay, IDisposable
+    ILogger<AnswerDelivery>? logger = null) : IDisposable
 {
     private readonly IReadOnlyList<INotificationAnswerHandler> _handlers = [.. handlers];
     private readonly ILogger _logger = logger ?? NullLogger<AnswerDelivery>.Instance;

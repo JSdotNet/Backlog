@@ -2,15 +2,15 @@ using System.Buffers.Text;
 using System.Globalization;
 using System.Security.Cryptography;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// The phone's device key (local ADR 0058 §2) off a device: Android Keystore signs
+/// The phone's device key (local ADR 0093 §16) off a device: Android Keystore signs
 /// <c>SHA256withECDSA</c> as a DER sequence and hands its public key out as
 /// SubjectPublicKeyInfo, so <see cref="DerSignedDeviceKey"/> is what turns that into the
 /// ES256 assertion the service verifies. A .NET key signing in DER stands in for the

@@ -1,9 +1,10 @@
 // The New session view: the Session area's third view (layouts/backlog.json, the `views` stack's
-// `new` child), shown by the Menu header's + and the palette's "New session" (both backlog-area's).
+// `new` child), shown by the Menu header's + and the palette's "New session" (both backlog-area's),
+// and by the + on a project's header (backlog-projects), which also chooses that project's clone.
 // Picking a session in the menu while it shows turns the area to the chat (Shaping, Agents, Projects).
 // Claude Desktop's New session screen. No dialog: the area itself becomes it.
 //
-// - Middle: the project select, where Claude works. The repositories of the person's own list first
+// - Under the box: the project select, where Claude works. The repositories of the person's own list first
 //   (./repositories.js, set in the Backlog settings dialog's Repositories tab): by short name,
 //   owner/name beside, the clone folder the value, hidden ones and those with no clone left
 //   out; then the folders picked with Browse… and the recent starts (this mod's localStorage) that
@@ -11,13 +12,14 @@
 //   the last folder used is chosen while it is offered, else the first repository. While the list
 //   offers no repository with a clone, a row opens its settings and the clones of the live sessions' folders
 //   (git's common dir, as backlog-projects reads it), those folders and the recent starts stand in.
-// - Bottom, where the chat's composer sits: one box, "Describe a task or ask a question" (Enter
+// - Middle, under a greeting: one box, "Describe a task or ask a question" (Enter
 //   starts, Shift+Enter a new line), and under it the chips: the folder, Worktree (a folder inside
 //   a clone; on until the person unticks it, kept across starts and folders), the model and effort,
 //   the permission mode, these three as last picked (kept across windows), and, once the Backlog
 //   settings' Agents tab lists an account (./agent-settings.js, backlog-agents' copy), the account:
 //   the chosen repository's, else the entry sessions', until the person picks another; the pick
-//   holds until the folder changes. Each opens a small dropdown on its chip.
+//   holds until the folder changes. Its dropdown shows each account's login email beside its name.
+//   Each opens a small dropdown on its chip.
 //
 // The first message names the tab (./sessions.js sessionNameFrom, a Shaping prefix kept) and, with
 // Worktree on, the branch: `git -C <clone> worktree add -b <branch> <root>/<repository>/<slug>`
@@ -42,9 +44,10 @@
 // found on disk for the chosen folder (a new session has no transcript to list them), read off
 // the UI thread once per folder, again when the folder changes or "+" opens, never while
 // `herdr-app check` loads the mod. ↑/↓ move and scroll it, Tab, Enter or a click fills the name in,
-// Esc closes it (a second Esc leaves the view). The "+" left of the box adds files or photos as
+// Esc closes it (a second Esc leaves the view). The "+" at the box's bottom left adds files or photos as
 // "@" references, a folder as a removable chip (one `--add-dir` each at the start), opens the
-// / menu, or lists the plugins and, one drilled into, their skills.
+// / menu, or lists the plugins and, one drilled into, their skills. On Windows a microphone
+// at its bottom right opens Windows voice typing on it (./voice.js, backlog-chat's file byte for byte).
 //
 // Start runs `tab.new` in the focused space with the start-claude.ps1 launcher on a conversation
 // named up front, the box's text as its first message, hands the start on as
@@ -53,7 +56,7 @@
 // area to the Chat view, where the session is. Esc, or Chat or Terminal in the area's header,
 // leaves the view.
 
-import { div } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Popover, ScrollHandle, Textarea, TextareaState } from "gpui-base";
 import { exists, readdir, readFile, rmdir, unlink } from "fs/promises";
 import { appHome, checking, exec, home, layout, machines, openOverlay, pickFiles, pickFolder, props, readTextFile, run, setShared, shared, spaces, terminals, theme, window as app } from "herdr";
@@ -67,9 +70,11 @@ import COMMANDS from "./commands.js";
 import { fileRef, insertAt, matchSlash, pluginRows, pluginSkills, plusMenu, sameSlash, slashAt } from "./composer.js";
 import { REPOSITORIES_CHANGED, REPOSITORIES_TAB, SETTINGS_ASK, readList } from "./repositories.js";
 import { discoverSkills } from "./skills.js";
+import { MODEL_LIST } from "./models.js";
+import { VOICE_TOOLTIP, voiceNote, voiceScript } from "./voice.js";
 import {
-  AGENT_LABEL, attachmentFolders, DEFAULT, EFFORTS, MODELS, PENDING_STARTS, PERMISSION_MODES, SESSION_LABEL,
-  addPendingStart, branchFrom, cloneFolderOf, launchChoiceFrom, launchChoiceText, defaultFolder, effortLabel, folderChoices, modeDescription, modeLabel, modelLabel, newTranscriptId,
+  AGENT_LABEL, askedFolder, attachmentFolders, DEFAULT, EFFORTS, MODELS, NEW_SESSION_FOLDER, PENDING_STARTS, PERMISSION_MODES, SESSION_LABEL,
+  addPendingStart, branchFrom, cloneFolderOf, launchChoiceFrom, launchChoiceText, defaultFolder, effortLabel, folderChoices, greeting, loginEmail, loginFile, modeDescription, modeLabel, modelLabel, newTranscriptId,
   projectChoices, rememberFolder, repositoryOf, sessionNameFrom, slashed, spaceAfter, startArguments, usableRepositories, worktreePlan, worktreeRoot,
 } from "./sessions.js";
 import { DEFAULT_ACCOUNT, accountFor, defaultChosen, settingsFrom as agentSettingsFrom, settingsPath as agentSettingsPath } from "./agent-settings.js";
@@ -91,6 +96,8 @@ const RESOLVE_MS = 5_000;
 // The repository list and the accounts are read again this often while the view shows, the list also
 // once it changed.
 const REPOSITORIES_MS = 60_000;
+// A folder a project's + asks for is chosen within this long.
+const ASKED_MS = 100;
 const LEAVE = "backlog_sessions_leave";
 // The folders of closed tabs' pasted images are looked for this often.
 const SWEEP_MS = 60_000;
@@ -100,6 +107,8 @@ const NOTE_MS = 6_000;
 const MENU = "backlog_sessions_menu_";
 const MENU_ROWS = 8;
 const MENU_ROW = 28;
+// The widest the greeting, the box and the project list get, in px.
+const COLUMN = 720;
 // The disk skills.js reads, through herdr: a missing file or folder reads as nothing, and an
 // account's folder or a repository outside home is read too (./claude-files.js, backlog-agents' copy).
 const claudeFs = claudeFiles({ fs: { readdir, readFile, exists }, readTextFile, exec, home: home() });
@@ -174,11 +183,13 @@ export default class NewSessionView {
     // The person's agent settings, for the account chip, and the account picked (null: the default).
     this.agentSettings = agentSettingsFrom(null);
     this.accountPick = null;
+    // The login email of each account, by account id; null where none could be read.
+    this.accountEmails = {};
     // The dropdown open on a chip: "folder", "model", "mode", "account" or null.
     this.drop = null;
     // The branch an empty first message gets, drawn once so the hint does not change per frame.
     this.spareBranch = branchFrom("");
-    this.task = TextareaState.new({ placeholder: "Describe a task or ask a question  (Enter starts, Shift+Enter: new line; paste or drop files to attach)" });
+    this.task = TextareaState.new({ placeholder: "Describe a task or ask a question" });
     this.task.set_auto_grow(2, 10);
     // The / menu: the "/word" being typed (composer.js slashAt) or null, the highlighted row, and
     // whether Esc closed it for this word.
@@ -253,15 +264,25 @@ export default class NewSessionView {
     cx.timer.every(SWEEP_MS, (cx) => cx.spawn(async () => { await this.sweepAttachments().catch(() => {}); }));
     // A viewer's save is taken within half a second; nothing is read while none is open.
     cx.timer.every(500, (cx) => this.takeAnnotated(cx));
+    cx.timer.every(ASKED_MS, (cx) => this.takeAsked(cx));
   }
 
-  // The accounts the Agents tab keeps, for the account chip; unreadable is none.
+  // The accounts the Agents tab keeps, for the account chip, and each one's login email; unreadable
+  // is none.
   readAgentSettings(cx) {
     cx.spawn(async (cx) => {
       const text = await readTextFile(agentSettingsPath(appHome())).catch(() => null);
       this.agentSettings = agentSettingsFrom(text, { home: home() });
       // The account a start runs under may have changed, and with it the skills on offer.
       if (this.folder) this.discover(this.folder, cx);
+      cx.notify();
+      const settings = this.agentSettings;
+      if (settings.accounts.length === 0) return;
+      const emails = Object.fromEntries(await Promise.all([DEFAULT_ACCOUNT, ...settings.accounts].map(async (a) =>
+        [a.id, loginEmail(await claudeFs.readText(loginFile(a, home())))])));
+      // A later read has replaced the settings these emails belong to.
+      if (settings !== this.agentSettings) return;
+      this.accountEmails = emails;
       cx.notify();
     });
   }
@@ -354,6 +375,18 @@ export default class NewSessionView {
     this.resolve(this.folder, cx);
     this.discover(this.folder, cx);
     this.task.focus();
+  }
+
+  // Chooses the folder a project's + asked for, listed as a browsed one when no choice holds it. It
+  // waits while a start runs, which still reads the folder it started from.
+  takeAsked(cx) {
+    if (this.starting) return;
+    const folder = askedFolder(shared(NEW_SESSION_FOLDER));
+    if (!folder) return;
+    setShared(NEW_SESSION_FOLDER, null);
+    if (!this.choices().some((c) => keyOf(c.folder) === keyOf(folder))) this.picked = [folder, ...this.picked];
+    this.choose(folder, cx);
+    cx.notify();
   }
 
   // The skills Claude Code would offer in folder, read from disk off the UI thread, once per folder
@@ -561,6 +594,23 @@ export default class NewSessionView {
     cx.timer.after(NOTE_MS, (cx) => { if (this.note === text) { this.note = null; cx.notify(); } });
   }
 
+  // Opens Windows voice typing on the box, which types what it hears at the caret.
+  // A click while the last one's keys are on their way is ignored: a second Win+H would undo them.
+  talk(cx) {
+    this.task.focus();
+    if (this.talking) return;
+    this.talking = true;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      const r = await exec("powershell", ["-NoProfile", "-Command", voiceScript()], { timeout: 15_000 })
+        .catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
+      this.talking = false;
+      cx.notify();
+      const note = voiceNote(r);
+      if (note) this.showNote(note, cx);
+    });
+  }
+
   // The clipboard is read with .NET (PowerShell -STA): copied files, else an image saved as a PNG.
   pasteOther(cx) {
     // As a drop: what arrives while a start runs would miss its first message.
@@ -668,7 +718,8 @@ export default class NewSessionView {
         this.slash = null;
         this.addDirs = [];
         this.spareBranch = branchFrom("");
-        run("layout.select", { stack: STACK, child: CHAT });
+        // A project's + pressed meanwhile keeps this view: it asked for the next session.
+        if (!askedFolder(shared(NEW_SESSION_FOLDER))) run("layout.select", { stack: STACK, child: CHAT });
       } catch (e) {
         this.error = String(e?.message ?? e);
       }
@@ -683,6 +734,7 @@ export default class NewSessionView {
     const on = Boolean(this.folder) && keyOf(this.folder) === keyOf(c.folder);
     return h_flex()
       .id(`${id}-${c.folder}`)
+      .flex_none()
       .h(32)
       .px(10)
       .gap(10)
@@ -700,7 +752,7 @@ export default class NewSessionView {
   // While the list offers nothing: the way to the dialog's Repositories tab.
   listRow(t, id) {
     if (this.repositories === undefined || usableRepositories(this.repositories).length > 0) return null;
-    return h_flex().id(id).min_h(32).px(10).py(4).gap(10).items_center().rounded(6).cursor_pointer().text_color(t.muted)
+    return h_flex().id(id).flex_none().min_h(32).px(10).py(4).gap(10).items_center().rounded(6).cursor_pointer().text_color(t.muted)
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click((_e, cx) => { this.drop = null; setShared(SETTINGS_ASK, { tab: REPOSITORIES_TAB, at: Date.now() }); run("mod.open", { name: "backlog-area" }); cx.notify(); })
       .child(div().w(14).flex_none())
@@ -708,7 +760,7 @@ export default class NewSessionView {
   }
 
   browseRow(t, id) {
-    return h_flex().id(id).h(32).px(10).gap(10).items_center().rounded(6).cursor_pointer().text_color(t.muted)
+    return h_flex().id(id).flex_none().h(32).px(10).gap(10).items_center().rounded(6).cursor_pointer().text_color(t.muted)
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click((_e, cx) => this.browse(cx))
       .child(div().w(14).flex_none().child("…"))
@@ -735,14 +787,17 @@ export default class NewSessionView {
       .content(v_flex().p(4).gap(1).mb(6).rounded(8).bg(t.popover).border(1).border_color(t.border).child(content));
   }
 
-  pickRow(t, id, label, on, onPick) {
+  // One choice of a dropdown, with an optional dim `detail` at its right, whole on hover.
+  pickRow(t, id, label, on, onPick, detail = null) {
     return h_flex().id(id).gap(8).px(8).h(26).items_center().rounded(5).text_size(12.5).cursor_pointer()
       .text_color(on ? t.foreground : t.muted)
       .when(on, (el) => el.bg(t.selected))
+      .when(Boolean(detail), (el) => el.tooltip(`${label}: ${detail}`))
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click((_e, cx) => { onPick(cx); this.drop = null; this.task.focus(); cx.notify(); })
       .child(div().w(12).flex_none().text_color(t.accent).child(on ? "✓" : ""))
-      .child(label);
+      .child(detail ? div().flex_none().max_w(120).truncate().child(label) : label)
+      .when(Boolean(detail), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(detail)));
   }
 
   // An attachment above the box: its kind, its name (the path on hover) and ×. An image's kind and
@@ -786,14 +841,14 @@ export default class NewSessionView {
     const list = this.matches();
     if (!list.length) return null;
     if (this.menuAt >= list.length) this.menuAt = 0;
-    return v_flex().p(4).rounded(8).bg(t.popover).border(1).border_color(t.border)
-      .child(v_flex().id("slash-menu").max_h(MENU_ROWS * MENU_ROW).overflow_y_scrollbar().track_scroll(this.menuScroll)
+    return v_flex().min_h(0).p(4).rounded(8).bg(t.popover).border(1).border_color(t.border)
+      .child(v_flex().id("slash-menu").min_h(0).max_h(MENU_ROWS * MENU_ROW).overflow_y_scrollbar().track_scroll(this.menuScroll)
         .children(list.map(([name, about], i) => h_flex().id(`cmd-${name}`).flex_none().h(MENU_ROW).gap(10).px(8).rounded(6).items_center()
           .cursor_pointer().when(i === this.menuAt, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover))
           .on_click((_e, cx) => { this.complete(name); cx.notify(); })
           .child(div().w(230).flex_none().truncate().text_color(t.foreground).child(`/${name}`))
           .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(about)))))
-      .child(div().px(8).pt(4).text_size(10).text_color(t.dim).child("Enter, Tab or click fills in · ↑↓ · Esc"));
+      .child(div().flex_none().px(8).pt(4).text_size(10).text_color(t.dim).child("Enter, Tab or click fills in · ↑↓ · Esc"));
   }
 
   plusRow(t, id, label, { enabled = true, why = "", detail = null, muted = false, more = false, onPick }) {
@@ -843,12 +898,22 @@ export default class NewSessionView {
       .open(this.plus)
       .on_open_change((o, cx) => this.plusOpen(o, cx))
       .trigger(h_flex().id("plus-button").flex_none().w(26).h(26).items_center().justify_center().rounded(7)
-        .border(1).border_color(this.plus ? t.accent : t.border).bg(t.background).cursor_pointer()
-        .text_size(15).text_color(t.muted)
-        .hover((s) => s.text_color(t.foreground).border_color(t.input))
-        .tooltip("Add files, a folder, a command or a plugin's skill")
+        .cursor_pointer().text_size(18).text_color(this.plus ? t.foreground : t.muted)
+        .when(this.plus, (el) => el.bg(t.selected))
+        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .tooltip("Add files, a folder, a command or a plugin's skill. Files can be pasted or dropped too.")
         .child("+"))
       .content(v_flex().p(4).gap(1).mb(6).rounded(8).bg(t.popover).border(1).border_color(t.border).child(this.plusContent(t)));
+  }
+
+  // The talk button at the box's bottom right: voice.js opens Windows voice typing on the box.
+  talkButton(t) {
+    return div().id("talk-button").flex_none().size(26).flex().items_center().justify_center().rounded(7)
+      .cursor_pointer().text_color(this.talking ? t.accent : t.muted)
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .tooltip(VOICE_TOOLTIP)
+      .on_click((_e, cx) => this.talk(cx))
+      .child(svg("mods/backlog-sessions/mic.svg").size(15));
   }
 
   // An added folder: its name, the whole path on hover, and × to take it off.
@@ -873,10 +938,11 @@ export default class NewSessionView {
     const menu = this.menu(t);
     const folderLabel = chosen?.label ?? (this.folder ? slashed(this.folder).split("/").pop() : "Choose a folder");
 
-    const where = v_flex().w(460).max_w_full().gap(8)
-      .child(div().text_size(20).font_semibold().font_family(fonts.heading).text_color(t.foreground).child("New session"))
-      .child(div().text_size(12.5).text_color(t.muted).child("Where should Claude work?"))
-      .child(v_flex().id("where").max_h(340).p(4).gap(1).rounded(10).border(1).border_color(t.border).bg(t.chrome).overflow_y_scrollbar()
+    // One centred column the greeting, the box and the project list share.
+    const column = () => v_flex().w_full().max_w(COLUMN + 32).min_h(0).mx_auto().px(16).gap(6);
+    const where = v_flex().w_full().min_h(0).gap(6)
+      .child(div().flex_none().px(4).text_size(12).text_color(t.muted).child("Where should Claude work?"))
+      .child(v_flex().id("where").min_h(0).max_h(340).p(4).gap(1).rounded(10).border(1).border_color(t.border).bg(t.chrome).overflow_y_scrollbar()
         .when(choices.length === 0, (el) => el.child(div().px(10).py(6).text_size(12).text_color(t.muted).child("No folders known yet.")))
         .children(choices.map((c) => this.folderRow(t, c, "where")))
         .when(this.listRow(t, "where-list") !== null, (el) => el.child(this.listRow(t, "where-list")))
@@ -884,10 +950,12 @@ export default class NewSessionView {
 
     const folderDrop = this.dropdown(t, "folder", "bottom_left", folderLabel, "Where Claude works",
       v_flex().w(360).gap(1).children(choices.map((c) => this.folderRow(t, c, "drop-folder"))).child(this.browseRow(t, "drop-browse")));
-    const modelDrop = this.dropdown(t, "model", "bottom_right", modelLabel(this.model, this.effort), "Model and effort",
+    // Claude's own list, once the chat has read it off a /model picker on this computer.
+    const names = shared(MODEL_LIST)?.local?.main;
+    const modelDrop = this.dropdown(t, "model", "bottom_right", modelLabel(this.model, this.effort, names), "Model and effort",
       v_flex().w(220).gap(1)
         .child(this.head(t, "Model"))
-        .children([DEFAULT, ...MODELS].map((m) => this.pickRow(t, `model-${m}`, m === DEFAULT ? "Default" : modelLabel(m, DEFAULT), m === this.model, () => { this.model = m; this.keepLaunch(); })))
+        .children([DEFAULT, ...MODELS].map((m) => this.pickRow(t, `model-${m}`, m === DEFAULT ? "Default" : modelLabel(m, DEFAULT, names), m === this.model, () => { this.model = m; this.keepLaunch(); })))
         .child(div().my(4).h(1).bg(t.border))
         .child(this.head(t, "Effort"))
         .children([DEFAULT, ...EFFORTS].map((e) => this.pickRow(t, `effort-${e}`, e === DEFAULT ? "Default" : effortLabel(e), e === this.effort, () => { this.effort = e; this.keepLaunch(); }))));
@@ -897,16 +965,16 @@ export default class NewSessionView {
     const accounts = this.agentSettings.accounts;
     const account = this.account(chosen);
     const accountDrop = accounts.length === 0 ? null : this.dropdown(t, "account", "bottom_right", account.name, "The Claude account it runs under",
-      v_flex().w(220).gap(1).child(this.head(t, "Account"))
-        .children([DEFAULT_ACCOUNT, ...accounts].map((a) => this.pickRow(t, `account-${a.id}`, a.name, a.id === account.id, (cx) => { this.accountPick = a.id; if (this.folder) this.discover(this.folder, cx); }))));
-    const worktree = h_flex().id("chip-worktree").flex_none().gap(6).px(8).h(26).items_center().rounded(7).cursor_pointer()
+      v_flex().w(340).gap(1).child(this.head(t, "Account"))
+        .children([DEFAULT_ACCOUNT, ...accounts].map((a) => this.pickRow(t, `account-${a.id}`, a.name, a.id === account.id, (cx) => { this.accountPick = a.id; if (this.folder) this.discover(this.folder, cx); }, this.accountEmails[a.id]))));
+    const worktree = h_flex().id("chip-worktree").min_w(0).max_w_full().flex_shrink_1().gap(6).px(8).h(26).items_center().rounded(7).cursor_pointer()
       .text_size(12).text_color(this.worktree ? t.foreground : t.muted)
       .hover((s) => s.bg(t.hover))
       .tooltip(`A new worktree of ${git?.repository ?? "the repository"} on its own branch`)
       .on_click((_e, cx) => { this.worktree = !this.worktree; cx.notify(); })
       .child(div().w(13).h(13).flex_none().rounded(3).border(1).border_color(this.worktree ? t.accent : t.input)
         .when(this.worktree, (b) => b.bg(t.accent)))
-      .child("Worktree")
+      .child(div().flex_none().child("Worktree"))
       .when(this.worktree, (el) => el.child(div().min_w(0).truncate().text_color(t.dim).child(this.branch(text))));
 
     return v_flex()
@@ -924,33 +992,40 @@ export default class NewSessionView {
       .font_family(fonts.base)
       .text_size(13)
       .text_color(t.foreground)
-      // Where Claude works, a little above the middle.
-      .child(v_flex().flex_1().min_h(0).items_center().justify_center().px(16).pb(48).child(where))
-      .child(v_flex().flex_none().gap(6).px(16).pb(14)
-        .when(Boolean(this.error), (el) => el.child(div().px(4).text_size(12).text_color(t.errorText).child(this.error)))
-        .when(this.starting, (el) => el.child(div().px(4).text_size(12).text_color(t.muted).child("Starting…")))
-        .when(Boolean(this.note), (el) => el.child(div().px(4).text_size(12).text_color(t.muted).child(this.note)))
-        .when(Boolean(menu), (el) => el.child(menu))
-        .when(this.addDirs.length > 0, (el) => el.child(h_flex().flex_wrap().gap(6).items_center()
+      // The regions over and under the box share the height left, so the box sits in the middle and
+      // stays there whatever either one shows.
+      .child(column().flex_1().justify_end().pt(16).pb(10)
+        // The / menu takes the greeting's place; in a short pane the greeting gives way first.
+        .child(menu ?? div().min_h(0).overflow_hidden().pb(14).text_center().text_size(28).font_semibold().font_family(fonts.heading).child(greeting(new Date().getHours())))
+        .when(Boolean(this.error), (el) => el.child(div().flex_none().px(4).text_size(12).text_color(t.errorText).child(this.error)))
+        .when(this.starting, (el) => el.child(div().flex_none().px(4).text_size(12).text_color(t.muted).child("Starting…")))
+        .when(Boolean(this.note), (el) => el.child(div().flex_none().px(4).text_size(12).text_color(t.muted).child(this.note)))
+        .when(this.addDirs.length > 0, (el) => el.child(h_flex().flex_none().flex_wrap().gap(6).items_center()
           .child(div().text_size(11.5).text_color(t.dim).child("Also works in"))
           .children(this.addDirs.map((f) => this.dirChip(t, f)))))
-        .when(this.attached.length > 0, (el) => el.child(h_flex().flex_wrap().gap(6)
-          .children(this.attached.map((a, i) => this.attachmentChip(t, a, i)))))
-        .child(h_flex().id("new-session-box").gap(6).items_end().p(6).rounded(8).bg(t.chrome).border(1).border_color(t.input)
+        .when(this.attached.length > 0, (el) => el.child(h_flex().flex_none().flex_wrap().gap(6)
+          .children(this.attached.map((a, i) => this.attachmentChip(t, a, i))))))
+      .child(column().flex_none()
+        .child(v_flex().id("new-session-box").gap(6).p(8).rounded(12).bg(t.chrome).border(1).border_color(t.input)
           .when(Boolean(menu), (el) => el.key_context("BacklogSlash"))
           .on_action(`${MENU}down`, (_e, cx) => this.menuKey("down", cx))
           .on_action(`${MENU}up`, (_e, cx) => this.menuKey("up", cx))
           .on_action(`${MENU}fill`, (_e, cx) => this.menuKey("fill", cx))
           .on_action(`${MENU}close`, (_e, cx) => this.menuKey("close", cx))
           .on_action(`${MENU}leave`, (_e, cx) => this.menuKey("leave", cx))
-          .child(this.plusButton(t))
-          .child(div().flex_1().min_w(0).child(Textarea.new(this.task))))
-        .child(h_flex().gap(6).items_center()
+          .child(div().w_full().min_w(0).px(4).pt(2).child(Textarea.new(this.task)))
+          .child(h_flex().items_center().justify_between()
+            .child(this.plusButton(t))
+            .when(windows(), (el) => el.child(this.talkButton(t)))))
+        // In a narrow pane the model and mode chips wrap to a second row.
+        .child(h_flex().flex_wrap().gap(6).items_center()
           .child(folderDrop)
           .when(Boolean(git), (el) => el.child(worktree))
           .child(div().flex_1())
-          .when(Boolean(accountDrop), (el) => el.child(accountDrop))
-          .child(modelDrop)
-          .child(modeDrop)));
+          .child(h_flex().flex_none().gap(6).items_center()
+            .when(Boolean(accountDrop), (el) => el.child(accountDrop))
+            .child(modelDrop)
+            .child(modeDrop))))
+      .child(column().flex_1().pt(18).pb(16).child(where));
   }
 }

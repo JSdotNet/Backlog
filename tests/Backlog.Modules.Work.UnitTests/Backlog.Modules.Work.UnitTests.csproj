@@ -1,11 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    The suite of the Work module (local ADR 0085 §5): its aggregates, handlers and screens, and,
+    since plan step pilot-fold-work-adapters folded Backlog.Modules.Work.Adapters.UnitTests in,
+    its adapters, each under the folder of the code it tests - the SQLite stores over a database
+    in a temporary folder, the way the app opens one (Tasks/Storage/, Plans/Storage/,
+    Goals/Storage/), the MCP tool groups (Tasks/Mcp/, Plans/Mcp/, Goals/Mcp/), the workspace
+    stores and joins (FileSystem/, Goals/FileSystem/), the spec-manager connector against
+    recorded responses and a stub server (SpecManager/), and Work's half of the task exchange
+    (Sync/, local ADR 0085 §11) against the recorded wire documents (Wire/Fixtures/).
+  -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- The module's screens: the Tasks pane and the Roadmap band, whose bUnit tests
-         sit here with them (local ADR 0067). The tests that compose the shell around
+         sit here with them (local ADR 0085 §5). The tests that compose the shell around
          them stay in Backlog.Desktop.UI.UnitTests. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.UI\Backlog.Modules.Work.UI.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
@@ -20,11 +29,27 @@
     <!-- The pull request port the pane reads linked work through, composed as the
          host composes it. -->
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
     <!-- The other contexts' adapters the cross-context UI suites compose, and the session queue's store SessionRequestCompletion is held to. -->
-    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar\Backlog.Modules.Calendar.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
+    <!-- Devbook's module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
+    <!-- Dev PC Management's module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <!-- The Factory's module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
+    <!-- Insights' module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
+    <!-- Sync's service module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
+    <!-- Capture's module, which UseCaseFileTests holds to the use-case shape as one more area, as it
+         does Repositories through the reference above. -->
+    <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture\Backlog.Modules.Capture.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Work task rule's [ProofFact] runs with the
          rule on and knocked out, and the coverage gates fail a rule without one. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />
@@ -49,11 +74,11 @@
          they came from did: the module's published surface, the two namespaces
          Work.UI publishes (Tasks/ and Roadmap/ kept theirs through the merge), and
          the shared kernel, library and workspace stores. -->
-    <Using Include="Backlog.Modules.Work.Abstractions.Tasks" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans.Services" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans.DataTransferObjects" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans.Services" />
     <Using Include="Backlog.Modules.Work.Services" />
     <Using Include="Backlog.Modules.Work.UI.Tasks" />
     <Using Include="Backlog.Modules.Work.UI.Roadmap" />
@@ -68,11 +93,15 @@
        from tests/Directory.Build.props: a double that implements a product
        interface only compiles in a project that references it. -->
   <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\NotificationPortDoubles.cs" Link="Shared\TestDoubles\NotificationPortDoubles.cs" />
+    <Compile Include="..\Shared\TestDoubles\TaskHandlersDouble.cs" Link="Shared\TestDoubles\TaskHandlersDouble.cs" />
+    <Compile Include="..\Shared\TestDoubles\ModuleTasks.cs" Link="Shared\TestDoubles\ModuleTasks.cs" />
     <Compile Include="..\Shared\TestDoubles\InMemoryTaskRepository.cs" Link="Shared\TestDoubles\InMemoryTaskRepository.cs" />
     <Compile Include="..\Shared\TestDoubles\StubGitHubClient.cs" Link="Shared\TestDoubles\StubGitHubClient.cs" />
     <Compile Include="..\Shared\TestDoubles\StubProbe.cs" Link="Shared\TestDoubles\StubProbe.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
+    <Compile Include="..\Shared\Plans\RoadmapPlanTestCalls.cs" Link="Shared\Plans\RoadmapPlanTestCalls.cs" />
   </ItemGroup>
 
   <!-- The hosts the Work screens' tests render through: the pane host, the band
@@ -91,6 +120,33 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
+  </ItemGroup>
+
+  <!-- SpecManager/Fixtures: responses recorded in the shape spec-manager answers with,
+       read from disk so a reader can compare them with the contract without reading C#. -->
+  <ItemGroup>
+    <None Update="SpecManager\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Wire/Fixtures: the Work documents the task feed carried before their mapping moved here
+       from Sync's adapters (local ADR 0085 §11), read through the shared WireFixture. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The doubles the adapter tests share with other suites. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryPullRequests.cs" Link="Shared\TestDoubles\InMemoryPullRequests.cs" />
+    <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryLoopRegister.cs" Link="Shared\TestDoubles\InMemoryLoopRegister.cs" />
+  </ItemGroup>
+
+  <!-- The MCP tool doubles the context tool test projects share. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
+    <Compile Include="..\Shared\Mcp\FakeSessions.cs" Link="Shared\Mcp\FakeSessions.cs" />
   </ItemGroup>
 
 </Project>

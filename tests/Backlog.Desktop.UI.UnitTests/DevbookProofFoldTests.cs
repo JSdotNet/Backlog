@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Layout;
 using Bunit;
@@ -174,6 +174,24 @@ public sealed class DevbookProofFoldTests
         Assert.Equal("false", flag.GetAttribute("data-blocks"));
     }
 
+    [Theory]
+    [InlineData(true, "evidence/release", "· evidence/release holds no trace")]
+    [InlineData(true, null, "· the evidence source is turned off")]
+    [InlineData(false, null, "The evidence source is turned off · ran, passed and proven stay hidden")]
+    public void Without_a_trace_the_source_names_the_configured_ref_or_says_the_source_is_off(bool withRun, string? evidenceRef, string says)
+    {
+        using var context = new BunitContext();
+
+        // The same text was read for the default ref first: a moved setting reads it again.
+        var catalog = Catalog(withRun);
+        Render(context, Document, Body, trace: null, catalog);
+        var view = Render(context, Document, Body, trace: null, catalog, evidenceRef);
+
+        var source = view.FindAll("[data-testid='devbook-proof-fold-source']")[0].TextContent;
+        Assert.Contains(says, source, StringComparison.Ordinal);
+        Assert.DoesNotContain(DevbookEvidence.DefaultRef, source, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Only_a_rule_chapter_carries_a_fold()
     {
@@ -292,19 +310,21 @@ public sealed class DevbookProofFoldTests
         ]);
     }
 
-    private static IRenderedComponent<FileView> Render(BunitContext context, string document, string body, DevbookTraceTable? trace, DevbookScenarioCatalog catalog) =>
+    private static IRenderedComponent<FileView> Render(BunitContext context, string document, string body, DevbookTraceTable? trace, DevbookScenarioCatalog catalog, string? evidenceRef = DevbookEvidence.DefaultRef) =>
         context.Render<FileView>(parameters => parameters
             .Add(v => v.Name, Path.GetFileName(document))
             .Add(v => v.Body, body)
             .Add(v => v.AllowChapterCopy, true)
             .Add(v => v.DevbookDocumentPath, document)
             .Add(v => v.ChapterAdornment, DevbookSyncAdornment.For(null, new OneRepository(), "backlog", document, trace))
-            .Add(v => v.ChapterInsert, DevbookProofInsert.For(new OneRepository(), "backlog", document, body, trace, new DevbookScenarioImages(null) { Catalog = catalog }))
+            .Add(v => v.ChapterInsert, DevbookProofInsert.For(new OneRepository(evidenceRef), "backlog", document, body, trace, new DevbookScenarioImages(null) { Catalog = catalog }))
             .Add(v => v.TestId, "file"));
 
     // Differs from StubFolderSource: resolves every alias to JSdotNet/Backlog.
-    private sealed class OneRepository : IDevbookFolderSource
+    private sealed class OneRepository(string? evidenceRef = DevbookEvidence.DefaultRef) : IDevbookFolderSource
     {
+        public string? EvidenceRef(string? repositoryAlias) => evidenceRef;
+
         public event Action? Changed
         {
             add { }

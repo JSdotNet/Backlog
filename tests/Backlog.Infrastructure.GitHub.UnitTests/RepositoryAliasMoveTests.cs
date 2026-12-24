@@ -4,7 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
-/// The alias moves the registry records beside its renames (local ADR 0060): what a
+/// The alias moves the registry records beside its renames (local ADR 0102): what a
 /// relabel leaves behind, so an old alias still written anywhere resolves to the row
 /// it became and every alias-keyed store can follow it.
 /// </summary>
@@ -318,7 +318,7 @@ public sealed class RepositoryAliasMoveTests : IDisposable
 
     // --- §5: the rename already made is relabelled once -----------------------
 
-    /// <summary>The registry a rename made before local ADR 0060 left: the row under
+    /// <summary>The registry a rename made before local ADR 0102 left: the row under
     /// its new id, still labelled with its old name, and the rename record.</summary>
     private const string RenamedBeforeTheDecision = """
         {
@@ -397,7 +397,7 @@ public sealed class RepositoryAliasMoveTests : IDisposable
         Assert.Empty(store.Current.AliasMoves);
     }
 
-    /// <summary>A merge made under local ADR 0060 leaves a rename record whose old
+    /// <summary>A merge made under local ADR 0102 leaves a rename record whose old
     /// name can equal the kept row's custom alias; the merge's own alias move marks
     /// that record as already followed, so §5 leaves the kept row's alias alone.</summary>
     [Fact]

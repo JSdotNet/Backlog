@@ -1,0 +1,91 @@
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
+
+namespace Backlog.Modules.Work.Sync;
+
+/// <summary>
+/// How the stand-up context is written on the task feed: one whole document under one constant
+/// id with the kind token <c>stand-up-context</c>, on the terms <see cref="MyDayReplicaDocuments"/>
+/// travel on. A desktop writes it for the phone, which reads pull request statuses, the pace and
+/// the working week from it (local ADR 0097 §7); a desktop takes nothing from it.
+/// </summary>
+/// <remarks>The kind token and the id are persisted on every replica, so neither is ever changed.</remarks>
+public static class StandUpContextReplicaDocuments
+{
+    /// <summary>The kind token the stand-up context carries.</summary>
+    public const string ContextType = TaskFeedKinds.StandUpContext;
+
+    /// <summary>What the activity log, and any listing of the feed, calls it.</summary>
+    public const string Title = "Stand-up context";
+
+    /// <summary>The document's id — the same literal on every device, chosen once and never
+    /// to be changed, for the reason <see cref="MyDayReplicaDocuments.PreferencesId"/> gives.</summary>
+    public static readonly Guid ContextId = TaskFeedKinds.StandUpContextId;
+
+    /// <summary>Whether a document is the stand-up context. Ordinal, as every token on the feed is compared.</summary>
+    public static bool Is(TaskChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return string.Equals(change.Task.Type, ContextType, StringComparison.Ordinal);
+    }
+
+    /// <summary>The context as a task-shaped change, the shape <see cref="WholeDocumentChange"/> describes.</summary>
+    public static TaskChange ToChange(StandUpContextCopyDto copy)
+    {
+        ArgumentNullException.ThrowIfNull(copy);
+        return WholeDocumentChange.Of(ContextId, Title, ContextType, copy.Content, copy.UpdatedAt);
+    }
+}
+
+/// <summary>
+/// How an impediment edit the phone asks for is written on the task feed: one document per edit,
+/// under an id of its own, with the kind token <c>impediment-edit</c> and the
+/// <see cref="ImpedimentEditDto"/> as its text (local ADR 0097 §7). A command, not the impediment:
+/// a desktop applies it through Work's impediment features and retires it with a tombstone, so no
+/// device that pulls the feed later applies it again.
+/// </summary>
+/// <remarks>The kind token is a literal the phone duplicates; persisted, so never renamed.</remarks>
+public static class ImpedimentEditReplicaDocuments
+{
+    /// <summary>The kind token an impediment edit carries.</summary>
+    public const string EditType = TaskFeedKinds.ImpedimentEdit;
+
+    /// <summary>What the activity log calls an edit whose title this build could not read.</summary>
+    public const string UntitledTitle = "Impediment edit";
+
+    /// <summary>Whether a document is an impediment edit. Ordinal, as every token on the feed is compared.</summary>
+    public static bool Is(TaskChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return string.Equals(change.Task.Type, EditType, StringComparison.Ordinal);
+    }
+
+    /// <summary>The edit as a task-shaped change under <paramref name="id"/>, stamped when
+    /// the person asked for it and titled <paramref name="title"/> for the sync log.</summary>
+    public static TaskChange ToChange(Guid id, ImpedimentEditDto edit, string? title = null)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+
+        return WholeDocumentChange.Of(
+            id,
+            string.IsNullOrWhiteSpace(title) ? UntitledTitle : title,
+            EditType,
+            GoalsDocuments.WriteEdit(edit),
+            edit.AskedAt);
+    }
+
+    /// <summary>The edit a document carries, or null when this build cannot read it.</summary>
+    public static ImpedimentEditDto? ToEdit(TaskChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return GoalsDocuments.ReadEdit(change.Task.ContentMd);
+    }
+
+    /// <summary>The tombstone that retires <paramref name="change"/>, on
+    /// <see cref="PhoneRequestTombstone.Of"/>'s terms.</summary>
+    public static TaskChange Retire(TaskChange change, DateTimeOffset now) =>
+        PhoneRequestTombstone.Of(change, now);
+}

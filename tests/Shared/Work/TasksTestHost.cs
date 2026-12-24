@@ -1,18 +1,22 @@
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Plans;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Plans.Extensions;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Tests;
 
@@ -21,17 +25,18 @@ namespace Backlog.Tests;
 /// desktop through the real use cases rather than a stand-in for them.
 /// <para>
 /// The desktop project itself can no longer see the module implementation — it
-/// only knows <see cref="ITaskItems"/> — but a test is a host, and wiring
+/// only knows the commands and queries in Work.Contracts — but a test is a host, and wiring
 /// the handlers to a real file store is exactly what makes these tests worth
 /// having.
 /// </para>
 /// </summary>
 internal static class TasksTestHost
 {
-    public static ITaskRepository RepositoryFor(WorkspaceSettingsStore store, ITaskChangeSignal? changes = null) =>
-        new RootedSqliteTaskRepository(() => store.RootDirectory, changes);
+    /// <summary>The task store, as every head registers it.</summary>
+    public static ITaskRepository RepositoryFor(WorkspaceSettingsStore store) =>
+        new RootedSqliteTaskRepository(() => store.RootDirectory);
 
-    public static ITaskItems EntriesFor(WorkspaceSettingsStore store) =>
+    public static ModuleTasks EntriesFor(WorkspaceSettingsStore store) =>
         EntriesFor(RepositoryFor(store));
 
     /// <summary>
@@ -49,13 +54,48 @@ internal static class TasksTestHost
     /// </summary>
     /// <param name="repositories">The repository registry the use cases ask; one
     /// that forgets every registration when none is given.</param>
-    public static ITaskItems EntriesFor(ITaskRepository repository, IRepositoryDirectory? repositories = null) =>
-        new ServiceCollection()
+    /// <param name="reads">The read port the queries project through; by default the SQLite one over
+    /// the database <paramref name="repository"/> writes, which is what a host composes.</param>
+    /// <param name="changes">The process-wide notice the use cases raise; one of their own when none is given.</param>
+    public static ModuleTasks EntriesFor(
+        ITaskRepository repository,
+        IRepositoryDirectory? repositories = null,
+        ITaskReads? reads = null,
+        TaskChangeNotice? changes = null) =>
+        new(new ServiceCollection()
+            .AddUnitOfWork(repository)
             .AddSingleton(repository)
+            .AddSingleton(reads ?? ReadsOver(repository))
             .AddSingleton(repositories ?? new NoRepositoryDirectory())
+            .AddSingleton(changes ?? new TaskChangeNotice())
             .AddTasksModule()
-            .BuildServiceProvider()
-            .GetRequiredService<ITaskItems>();
+            .BuildServiceProvider());
+
+    /// <summary>The transaction each command runs in, as every head composes it; none over
+    /// another kind of store.</summary>
+    private static IServiceCollection AddUnitOfWork(this IServiceCollection services, ITaskRepository repository) =>
+        repository is RootedSqliteTaskRepository rooted
+            ? services.AddSingleton<IUnitOfWorkFactory>(new SqliteUnitOfWorkFactory(() => rooted.DatabasePath))
+            : services;
+
+    /// <summary>The read port over the workspace's database, as every head composes it beside the repository.</summary>
+    public static ITaskReads ReadsFor(WorkspaceSettingsStore store) =>
+        new SqliteTaskReads(() => store.RootDirectory);
+
+    /// <summary>
+    /// The SQLite read port over the database a SQLite repository writes, following its root as it
+    /// moves. A repository of another kind has no database to read, so a test that composes one
+    /// passes its own <see cref="ITaskReads"/>.
+    /// </summary>
+    public static ITaskReads ReadsOver(ITaskRepository repository) =>
+        repository switch
+        {
+            RootedSqliteTaskRepository rooted => new SqliteTaskReads(() => Path.GetDirectoryName(rooted.DatabasePath)!),
+            SqliteTaskRepository sqlite => new SqliteTaskReads(() => Path.GetDirectoryName(sqlite.DatabasePath)!),
+            var other => throw new ArgumentException(
+                $"A {other.GetType().Name} has no database for the queries to read; pass the ITaskReads the test reads through.",
+                nameof(repository)),
+        };
 
     /// <summary>
     /// Tasks' store port over a workspace settings file. The two are
@@ -80,19 +120,19 @@ internal static class TasksTestHost
     /// <see cref="EntriesFor(ITaskRepository)"/> gives.
     /// </para>
     /// </summary>
-    public static IRoadmapPlanning PlanningFor(WorkspaceSettingsStore store) =>
+    public static PlanCalls PlanningFor(WorkspaceSettingsStore store) =>
         PlanningFor(store, new SevenPointsAWeek());
 
-    /// <summary>The same planning port, placing by the pace
+    /// <summary>The same plan, placing by the pace
     /// <paramref name="pace"/> keeps, measured from <paramref name="finished"/> as of
     /// <paramref name="clock"/> — for a host whose pace control and plan must read one
     /// pace.</summary>
-    public static IRoadmapPlanning PlanningFor(
+    public static PlanCalls PlanningFor(
         WorkspaceSettingsStore store,
         IPlanningVelocitySettings pace,
         IRoadmapCompletedWork? finished = null,
         TimeProvider? clock = null) =>
-        new ServiceCollection()
+        new(new ServiceCollection()
             .AddSingleton<IRoadmapPlanRepository>(
                 new RootedSqliteRoadmapPlanRepository(() => store.RootDirectory))
             // Import places a window by the reader's pace, read from settings and
@@ -105,10 +145,10 @@ internal static class TasksTestHost
             // Import lays an item out over the work it gathers, read the way the band
             // reads it: the real gathering over the backlog under the same root.
             .AddSingleton<IRoadmapItemRollup>(
-                new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(EntriesFor(store), () => store.RootDirectory))
+                new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(EntriesFor(store), () => store.RootDirectory))
+            .AddSingleton<IPlanReads>(new SqlitePlanReads(() => store.RootDirectory))
             .AddRoadmapModule()
-            .BuildServiceProvider()
-            .GetRequiredService<IRoadmapPlanning>();
+            .BuildServiceProvider());
 
     /// <summary>
     /// The reader's paces as the roadmap reads them: the module's own service over a
@@ -119,7 +159,7 @@ internal static class TasksTestHost
         IRoadmapCompletedWork finished,
         TimeProvider clock) =>
         new ServiceCollection()
-            .AddSingleton<IPlanningVelocitySettings>(new Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySource(paceFile))
+            .AddSingleton<IPlanningVelocitySettings>(new Backlog.Modules.Work.FileSystem.PlanningVelocitySource(paceFile))
             .AddSingleton(finished)
             .AddSingleton(clock)
             .AddRoadmapModule()
@@ -144,9 +184,9 @@ internal static class TasksTestHost
     public static IImportedPlanSource ImportedPlansFor(WorkspaceSettingsStore store) =>
         new Backlog.Modules.Work.Services.ImportedPlanSource(EntriesFor(store), new NoRepositoryDirectory());
 
-    /// <summary>The roadmap's change signal with no task signal behind it: a band
+    /// <summary>The roadmap's change signal with no task write behind it: a band
     /// under test reloads only when the test raises it.</summary>
-    public static Backlog.Modules.Work.Services.RoadmapWorkChanges WorkChanges() => new(null);
+    public static Backlog.Modules.Work.Services.RoadmapWorkChanges WorkChanges() => new();
 
     public static TasksDesktopState StateFor(
         WorkspaceSettingsStore store,
@@ -163,20 +203,20 @@ internal static class TasksTestHost
         IMyDayPreferences? myDayPreferences = null,
         ILinkedPullRequestStates? pullRequestStates = null,
         IPullRequestFinishMemory? finishMemory = null,
-        ITaskChangeSignal? taskWrites = null)
+        TaskChangeNotice? taskWrites = null)
     {
-        var entries = EntriesFor(RepositoryFor(store, taskWrites));
-        return new(TaskStoreFor(store), storeCalls?.Watch(entries) ?? entries, gitHub, copilot, roadmapTags, toasts, timeProvider: clock, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, showArchived: showArchived, myDayPreferences: myDayPreferences, pullRequestStates: pullRequestStates ?? PullRequestStatesOver(gitHub, clock), finishMemory: finishMemory, taskWrites: taskWrites);
+        var entries = EntriesFor(RepositoryFor(store), changes: taskWrites);
+        return new(TaskStoreFor(store), (storeCalls?.Watch(entries) ?? entries).DesktopHandlers(), gitHub, copilot, roadmapTags, toasts, timeProvider: clock, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, showArchived: showArchived, myDayPreferences: myDayPreferences, pullRequestStates: pullRequestStates ?? PullRequestStatesOver(gitHub, clock), finishMemory: finishMemory, taskWrites: taskWrites);
     }
 
     /// <summary>
-    /// Tasks' pull-request port the way the hosts compose it (local ADR 0042 §4): the
+    /// Tasks' pull-request port the way the hosts compose it (local ADR 0102 §11): the
     /// adapter over Repositories' real module, over the GitHub source, over
     /// <paramref name="gitHub"/> — so what a test's client says GitHub holds is what the
     /// task row reads, through the one cache, on <paramref name="clock"/>.
     /// </summary>
     public static ILinkedPullRequestStates PullRequestStatesOver(GitHubIntegration gitHub, TimeProvider? clock = null, ISettledPullRequestStore? settled = null) =>
-        new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(RepositoriesChain.For(gitHub, clock, settled));
+        new Backlog.Modules.Work.FileSystem.LinkedPullRequestStates(RepositoriesChain.For(gitHub, clock, settled));
 
     /// <summary>Waits on <see cref="TasksDesktopState.Changed"/> for what a moved
     /// clock set off. The timer fires on the thread that moved it, but the save

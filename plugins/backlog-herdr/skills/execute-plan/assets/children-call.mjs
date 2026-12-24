@@ -4,7 +4,7 @@
 //   node children-call.mjs start <entry id> <entry branch> <cut-from|-> <title> @<brief file>
 //       one entry session, a child of this terminal, in its own worktree ("-": the branch exists),
 //       kept in ~/.config/herdr-app/backlog/plan-children.json for the project manager's Release
-//       (local ADR 0080 §2), which reads it and never writes it
+//       (local ADR 0094 §16), which reads it and never writes it
 //   node children-call.mjs children
 //       this plan session's children, those started under a terminal it was resumed away from
 //       included, each with the entry its worktree names

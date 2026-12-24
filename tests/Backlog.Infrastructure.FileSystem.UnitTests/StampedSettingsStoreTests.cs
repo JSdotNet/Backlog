@@ -1,20 +1,20 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Goals.FileSystem;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
-/// What the two stamped settings files share — the iteration settings (local ADR 0036,
-/// §1–§3) and the My Day preferences (local ADR 0032, §1–§2): every change stamped past the
+/// What the two stamped settings files share — the iteration settings (local ADR 0088
+/// §10) and the My Day preferences (local ADR 0088 §9): every change stamped past the
 /// one held, and the same file as the document that travels, replaced whole by a later copy
 /// and left alone by an echo or an older copy. What each file's values are, and the events
 /// each raises, are <see cref="IterationSettingsStoreTests"/>' and
@@ -131,7 +131,7 @@ public sealed class StampedSettingsStoreTests : IDisposable
 
     // --- The file ------------------------------------------------------------------
 
-    /// <summary>ADR 0036 §4 and ADR 0032 §1: a device that never set the file has no
+    /// <summary>ADR 0088 §2 and §9: a device that never set the file has no
     /// document to send, and nothing is written for it.</summary>
     [Theory]
     [MemberData(nameof(Kinds))]
@@ -222,7 +222,7 @@ public sealed class StampedSettingsStoreTests : IDisposable
         Assert.Equal(Morning, copy.UpdatedAt);
     }
 
-    /// <summary>ADR 0036 and ADR 0032 Verification 2: a later stamp is taken whole, at the
+    /// <summary>ADR 0088 §2 and §10: a later stamp is taken whole, at the
     /// inbound stamp, keys this build does not know included — and the sync does not hear
     /// of it, so no push follows a pull.</summary>
     [Theory]

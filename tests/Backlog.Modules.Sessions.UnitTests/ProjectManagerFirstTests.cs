@@ -1,15 +1,23 @@
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sessions.Adapters;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Sessions.DeliveryRuns;
+using Backlog.Modules.Sessions.Extensions;
+using Backlog.Modules.Sessions.FileSystem;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Sessions.Mcp;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Sessions.Subjects;
+using Backlog.Modules.Sessions.Sync;
+using Backlog.Modules.Sessions.Transcripts;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// A question goes to the project manager first (local ADR 0080 §3): while one is checked in for
+/// A question goes to the project manager first (local ADR 0094 §17): while one is checked in for
 /// the session's repository, the relay holds the question from the person for one of its ticks,
 /// the project manager reads and answers it as a held question, and unanswered it routes by
-/// presence once the tick ends (ADR 0041 §1). With no project manager nothing changes.
+/// presence once the tick ends (ADR 0094 §8). With no project manager nothing changes.
 /// </summary>
 public sealed class ProjectManagerFirstTests
 {
@@ -158,7 +166,7 @@ public sealed class ProjectManagerFirstTests
         Assert.Equal("relay.hold_ended", Assert.IsType<Failure>((await ((IHeldQuestions)_relay).AnswerAsync(asked.Id, ["option-1"], null, null, Ct))!.Value.Value).Error.Code);
     }
 
-    /// <summary>The project manager is asked first for one tick (local ADR 0080 §3): once it has
+    /// <summary>The project manager is asked first for one tick (local ADR 0094 §17): once it has
     /// passed the question is the person's — due, or published — and a late answer is refused,
     /// saying to pass it on, and changes nothing.</summary>
     [Fact]

@@ -1,0 +1,2328 @@
+@using global::Backlog.Modules.Sessions.Contracts
+@using global::Backlog.Modules.Repositories.Contracts
+@using global::Backlog.Modules.Repositories.Contracts.DataTransferObjects
+@using global::Backlog.Modules.Repositories.Contracts.Services
+@using global::Backlog.UI.Components.Integrations
+@using global::Backlog.UI.Components.Goals
+@* The status line component and Repositories' status share a name; in
+   code the name is the module's record, and in markup the tag is the component. The
+   component library's reference record shares one too, and is not used here. *@
+@using PullRequestStatus = global::Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestStatus
+@using PullRequestReference = global::Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestReference
+@using global::Backlog.SharedKernel
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+@implements IDisposable
+
+@*
+    The pull requests pane: the open pull requests of every registered repository,
+    triaged. Four lane tiles say how many need the reader, are ready to merge, wait
+    on somebody else, or are still drafts; the list below is grouped by those lanes;
+    and the pull request the reader picked is laid out beside it — one verdict on what
+    stands between it and its merge, with the act that fits, then the four things
+    GitHub gates a merge on, its checks one by one, its stack, and the task and the
+    session it came from.
+
+    A verdict rather than a row of badges, because a reader acts on one thing at a
+    time (.devbook/domain/repositories/features.md#one-verdict-per-pull-request).
+    It is Repositories' PullRequestVerdict to derive; this pane only draws
+    it, and its acts are the only ones the banner offers — plus Cancel auto-merge
+    wherever GitHub already holds an auto-merge the verdict's acts do not withdraw,
+    because that undoes a request rather than making one.
+
+    It is Repositories' screen (local ADR 0102): the pull requests of every
+    registered repository, drawn from that context's status and verdict, which the
+    session card and a task's row read too. It reads and acts only through that
+    context's contract, IPullRequests, so the pane, a task's row and Goals share
+    one read of each pull request. The registry's aliases, colours and label filters,
+    which are no pull request's, it reads through IPullRequestRepositories.
+
+    Like the sessions pane it owns its own loading and is not a monitor: it reads
+    when it opens — from the cache when another reader read within the minute —
+    when somebody presses Refresh, and — for one repository — after an act, its own
+    or one from a task's row, and never on a timer. A list that re-read itself would
+    spend a GraphQL query per repository every few seconds to tell a reader what they
+    could have asked for.
+
+    It has two views. Open is the one it opens on, with the lanes and the acts.
+    Recently merged is what the open list cannot show — a pull request merged from it
+    leaves it — and is read on the first switch to it rather than on open, because
+    most opens never look at it; once read it is kept until Refresh, an act, or the
+    next open. A merged pull request is in no lane, so that view has no tiles.
+
+    Every repository is read, and the header's chips narrow what is drawn, the way
+    the session list narrows its rows. Reading only the scoped ones would make every
+    press on a chip a round trip to GitHub, and the chips are pressed far more often
+    than the list goes stale.
+
+    What the detail links to is the shell's to answer. A task is an entry, which
+    belongs to Tasks; this pane asks for the reference by repository and number and
+    hands it back on a click. A session is matched here, because the sessions are
+    this context's own: first the session whose transcript recorded the pull
+    request's address, then the most recent session that ran on its head branch in
+    the same repository — the second is how a Copilot session, which records no pull
+    request, still leads back to the work.
+
+    No close of its own (interaction-guidelines.md#shell-header, "A surface draws no
+    close of its own"): the Pull requests option pressed again, or Escape, is the way
+    back in the main window, and the OS close in a window of its own.
+
+    Four things narrow the rows beside the header's chips: Mine (the reader's own
+    pull requests and those related to one of their tasks), a repository's label
+    filter, set in Settings, which lets through only pull requests carrying one of its
+    labels, and the lane a tile was pressed for. A pinned pull request ignores all of
+    them: a pin is somebody saying "keep this one in front of me". It is read by
+    number beside the open list, so it stays — merged or closed, with no act and no
+    place in a stack — until it is unpinned, and it sits in a Pinned group of its own
+    at the top. An open pinned one in a stack keeps its indent and its "waits on"
+    line there, so the pin never hides what has to merge first.
+*@
+
+<section @key=@("pull-requests-pane") class="pull-requests-panel" id="pull-requests-pane" aria-labelledby="pull-requests-title" data-testid="pull-requests-panel">
+    <SectionHeader BaseClass="pull-requests-panel__header"
+                   TextCssClass=""
+                   EyebrowCssClass="pull-requests-panel__eyebrow"
+                   TitleCssClass="pull-requests-panel__title"
+                   DescriptionCssClass="pull-requests-panel__subtitle"
+                   DescriptionTestId="pull-requests-subtitle"
+                   ActionsCssClass="pull-requests-panel__header-actions"
+                   Eyebrow="Pull requests"
+                   TitleId="pull-requests-title"
+                   Title="@(Merged ? "Recently merged on GitHub" : "Open on GitHub")"
+                   Description="@Subtitle">
+        <Actions>
+            @if (Configured)
+            {
+                <Badge BaseClass="pull-requests-panel__count" Kind="" TestId="pull-requests-count">@CountLabel</Badge>
+            }
+        </Actions>
+    </SectionHeader>
+
+    @if (!Configured)
+    {
+        @* Nothing to read until a repository is registered, and the sentence says
+           where that is done rather than drawing an empty list that suggests the
+           repositories have no pull requests. *@
+        <EmptyState Title="No repositories registered"
+                    Description="Register a GitHub repository in Settings, and its open pull requests are listed here."
+                    TestId="pull-requests-not-configured" />
+    }
+    else
+    {
+        <div class="pull-requests-panel__filters" data-testid="pull-requests-filters">
+            @* Which list, as a strip beside whose: the two are independent questions,
+               and Mine means the same thing in both views. Back to Open on every
+               open, for the reason Mine comes back. *@
+            <div class="pull-requests-filter">
+                <span class="pull-requests-filter__label">View</span>
+                <ButtonGroup AriaLabel="Which pull requests to list" TestId="pull-requests-view">
+                    <ToggleButton Pressed="!Merged"
+                                  PressedChanged="_ => ShowAsync(PullRequestsView.Open)"
+                                  TestId="pull-requests-view-open">
+                        Open
+                    </ToggleButton>
+                    <ToggleButton Pressed="Merged"
+                                  PressedChanged="_ => ShowAsync(PullRequestsView.RecentlyMerged)"
+                                  TestId="pull-requests-view-merged">
+                        Recently merged
+                    </ToggleButton>
+                </ButtonGroup>
+            </div>
+
+            @* A one-of-many strip, like the session list's Show, and for its reason:
+               it comes back to Mine on every open, and a switch that forgot its
+               setting would read as broken where a strip that returns to its first
+               option reads as where you are looking. *@
+            <div class="pull-requests-filter">
+                <span class="pull-requests-filter__label">Show</span>
+                <ButtonGroup AriaLabel="Whose pull requests to show" TestId="pull-requests-author-filter">
+                    <ToggleButton Pressed="_mine"
+                                  PressedChanged="_ => _mine = true"
+                                  TestId="pull-requests-filter-mine">
+                        Mine
+                    </ToggleButton>
+                    <ToggleButton Pressed="!_mine"
+                                  PressedChanged="_ => _mine = false"
+                                  TestId="pull-requests-filter-everyone">
+                        Everyone's
+                    </ToggleButton>
+                </ButtonGroup>
+            </div>
+
+            <div class="pull-requests-filter pull-requests-filter--end">
+                @* Busy rather than disabled, so focus stays on it through the read;
+                   the list keeps its rows and dims under aria-busy (#scoped-loading). *@
+                <AppButton Variant="ButtonVariant.Secondary"
+                           Busy="@Loading"
+                           BusyLabel="Reading"
+                           TestId="pull-requests-refresh"
+                           OnClick="RefreshViewAsync">
+                    Refresh
+                </AppButton>
+            </div>
+        </div>
+
+        <div class="pull-requests-panel__content" id="pull-requests-content" aria-busy="@(Loading ? "true" : null)">
+            @if (_notice is not null)
+            {
+                @* Only where the host composed no toast channel: an act's outcome has
+                   to reach the reader somewhere, and this is the pane's own line for
+                   it. *@
+                <Alert Message="@_notice" BaseClass="pull-requests-panel__notice" Role="status" TestId="pull-requests-outcome" />
+            }
+            @if (Failures.Count > 0)
+            {
+                @* Named per repository, and a failure rather than news: that
+                   repository's read did not complete. The rows below are every
+                   other repository's, complete, which the sentence says so a reader
+                   does not wonder whether the whole list is suspect. *@
+                <Alert Message="@FailureMessage"
+                       BaseClass="pull-requests-panel__notice"
+                       Role="alert"
+                       ActionLabel="Retry"
+                       OnAction="RefreshViewAsync"
+                       ActionTestId="pull-requests-unreadable-retry"
+                       TestId="pull-requests-unreadable" />
+            }
+            @if (Merged && _merged is { Truncated.Count: > 0 } truncated)
+            {
+                @* Not a failure — every row below is real — but the window is not
+                   complete for these, and the subtitle promises fourteen days. *@
+                <Alert Message="@TruncatedMessage(truncated.Truncated)"
+                       BaseClass="pull-requests-panel__notice"
+                       Role="status"
+                       TestId="pull-requests-merged-truncated" />
+            }
+            @if (_sessionsUnreadable)
+            {
+                <Alert Message="Couldn't read the session records on this PC, so no pull request is matched to a session."
+                       BaseClass="pull-requests-panel__notice"
+                       Role="status"
+                       TestId="pull-requests-sessions-unreadable" />
+            }
+
+            @if (Loading && !ViewRead)
+            {
+                <div class="pull-requests-panel__loading" data-testid="pull-requests-loading" aria-hidden="true">
+                    @foreach (var width in SkeletonWidths)
+                    {
+                        <Skeleton Shape="SkeletonShape.Block" Width="@width" />
+                    }
+                </div>
+            }
+            else
+            {
+                var board = Merged ? MergedBoard() : OpenBoard();
+
+                @if (!Merged)
+                {
+                    @* One lane at a time, pressed again to let go: a filter by what a
+                       pull request needs, counted over what Mine, the scope and the
+                       label filters leave. Each tile says why in a line, so a count
+                       is never the only thing it carries. *@
+                    <div class="pull-requests-lanes" role="group" aria-label="Filter by what a pull request needs" data-testid="pull-requests-lanes">
+                        @foreach (var tile in board.Lanes)
+                        {
+                            var lane = tile.Lane;
+                            <ToggleButton BaseClass="@($"pull-requests-lane pull-requests-lane--{LaneTone(lane)}")"
+                                          PressedCssClass="pull-requests-lane--pressed"
+                                          Pressed="@(_lane == lane)"
+                                          PressedChanged="_ => PressLane(lane)"
+                                          TestId="@($"pull-requests-lane-{LaneSlug(lane)}")"
+                                          data-lane="@LaneSlug(lane)">
+                                <span class="pull-requests-lane__label"><span class="pull-requests-lane__dot" aria-hidden="true"></span>@LaneLabel(lane)</span>
+                                <span class="pull-requests-lane__number">@tile.Total</span>
+                                <span class="pull-requests-lane__reasons">@tile.Reasons</span>
+                            </ToggleButton>
+                        }
+                    </div>
+                }
+
+                <div class="pull-requests-board">
+                    <section class="pull-requests-list" aria-label="@(Merged ? "Pull requests merged recently" : "Open pull requests")">
+                        @if (board.Groups.Count == 0)
+                        {
+                            <EmptyState Title="@ListEmptyTitle" Description="@ListEmptyDescription" TestId="pull-requests-empty" />
+                        }
+                        else
+                        {
+                            @foreach (var group in board.Groups)
+                            {
+                                <section @key="group.Slug" class="pull-requests-group" data-testid="pull-requests-group" data-lane="@group.Slug" aria-label="@group.Label">
+                                    <h3 class="pull-requests-group__heading">@group.Label <span class="pull-requests-group__size">@group.Rows.Count</span></h3>
+                                    <div class="pull-requests-group__rows">
+                                        @foreach (var row in group.Rows)
+                                        {
+                                            var key = row.Key;
+                                            <ToggleButton @key="key"
+                                                          BaseClass="@RowClass(row)"
+                                                          PressedCssClass="pull-requests-row--selected"
+                                                          Pressed="@(board.Selected?.Key == key)"
+                                                          PressedChanged="_ => _selected = key"
+                                                          TestId="pull-request-row"
+                                                          @attributes="RowAttributes(row)">
+                                                @RowBody(row)
+                                            </ToggleButton>
+                                        }
+                                    </div>
+                                </section>
+                            }
+                        }
+                    </section>
+
+                    @if (board.Selected is { } selected)
+                    {
+                        @Detail(selected)
+                    }
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>The two lists the pane can show.</summary>
+    private enum PullRequestsView
+    {
+        Open,
+        RecentlyMerged
+    }
+
+    /// <summary>How many of a pull request's checks the detail lists before it counts
+    /// the rest: enough for every failure a typical run has, few enough that the stack
+    /// and the cards below are still on screen.</summary>
+    private const int ChecksShown = 6;
+
+    private static readonly string[] SkeletonWidths = ["100%", "92%", "96%", "88%"];
+
+    /// <summary>The lanes in the order the tiles and the groups are drawn: the one that
+    /// needs the reader first.</summary>
+    private static readonly PullRequestLane[] Lanes = Enum.GetValues<PullRequestLane>();
+
+    private IPullRequests? _pullRequests;
+    private IPullRequestRepositories? _registry;
+    private IAgentSessionSource? _sessionSource;
+    private IToastChannel? _toasts;
+    private IPullRequestPins? _pins;
+    private TimeProvider _clock = TimeProvider.System;
+
+    private PullRequestListing _listing = PullRequestListing.Empty;
+
+    /// <summary>The pinned pull requests, read by number whatever state they are in.
+    /// Only the ones still pinned and not in <see cref="_listing"/> are drawn from
+    /// here: for an open one the open list's row is the same pull request.</summary>
+    private PullRequestListing _pinned = PullRequestListing.Empty;
+
+    /// <summary>Bumped on every pin and unpin, so what is derived from the pins is
+    /// derived again.</summary>
+    private int _pinsVersion;
+    private IReadOnlyList<AgentSession> _sessions = [];
+    private bool _sessionsUnreadable;
+
+    /// <summary>Reads in flight. A count rather than a flag, because switching views
+    /// while the open list is still being read starts the merged read beside it, and
+    /// the first to finish must not say the second has.</summary>
+    private int _reads;
+
+    private bool Loading => _reads > 0;
+
+    private bool Merged => _view is PullRequestsView.RecentlyMerged;
+
+    /// <summary>Whether the view in front of the reader has been read once, so the
+    /// placeholder rows are a first read's and never a refresh's.</summary>
+    private bool ViewRead => Merged ? _merged is not null : _read;
+
+    /// <summary>Whether the list has been read once, so the placeholder rows are a
+    /// first read's and never a refresh's.</summary>
+    private bool _read;
+
+    /// <summary>Open on every open, for the reason <see cref="_mine"/> is Mine.</summary>
+    private PullRequestsView _view = PullRequestsView.Open;
+
+    /// <summary>The merged view's read, or null until the first switch to it — and
+    /// again after Refresh on the open view or an act, either of which can have
+    /// changed what was merged, so the next switch reads it afresh.</summary>
+    private MergedPullRequestListing? _merged;
+
+    /// <summary>Which merged read may still land. Bumped by every new read and by every
+    /// invalidation, so a read that an act or a newer read overtook while it was out
+    /// cannot write its older answer back over the newer one.</summary>
+    private int _mergedGeneration;
+
+    /// <summary>The merged read in flight, so switching away and back while it is out
+    /// waits on it rather than sending a second.</summary>
+    private Task? _mergedRead;
+
+    /// <summary>When the merged view was read, so "2h ago" is measured against the
+    /// reading and a re-render does not move it.</summary>
+    private DateTimeOffset _mergedReadAt;
+
+    /// <summary>Mine by default and on every open: the list a person opens this for
+    /// is their own, and a stored choice would open it on everybody's without their
+    /// having asked.</summary>
+    private bool _mine = true;
+
+    /// <summary>The lane a tile was pressed for, or null for every lane. Null on every
+    /// open, and let go on the switch to Recently merged, where no pull request is in
+    /// a lane.</summary>
+    private PullRequestLane? _lane;
+
+    /// <summary>The pull request the reader picked, by <see cref="Key"/>; null for
+    /// the first one listed. Kept while a filter hides it — the detail falls back to
+    /// the first row shown — so letting the filter go brings the pick back.</summary>
+    private string? _selected;
+
+    /// <summary>The rows an act is running on, by <see cref="Key"/>, and the act
+    /// pressed. That act's button is busy and the row's other acts are disabled until
+    /// the re-read after it has landed, because a second act started in between would
+    /// act on a row the first has just made stale.</summary>
+    private readonly Dictionary<string, PullRequestAct> _busy = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>An act's outcome, where the host composed no toast channel.</summary>
+    private string? _notice;
+
+    /// <summary>The goal control the host cascades, drawn in the selected pull request's
+    /// head line. With none cascaded the head line is what it was.</summary>
+    [CascadingParameter]
+    public GoalControlSlot? GoalSlot { get; set; }
+
+    /// <summary>The repositories the shell has scoped, by alias, in the order taken;
+    /// empty for all of them. Read on every render, as the session list reads it.</summary>
+    [Parameter]
+    public IReadOnlyList<string> RepositoryScope { get; set; } = [];
+
+    /// <summary>What a repository is called here — the configured alias for an
+    /// <c>owner/name</c> — or null for one this workspace does not know. The shell's
+    /// to answer, as it is for the session list; without it the pane asks
+    /// <see cref="IPullRequestRepositories"/>, which reads the same list.</summary>
+    [Parameter]
+    public Func<string?, string?>? RepositoryAlias { get; set; }
+
+    /// <summary>Which identity hue a repository wears, or null. The shell's, for the
+    /// reason <c>SessionsPane.RepositoryColour</c> is.</summary>
+    [Parameter]
+    public Func<string?, int?>? RepositoryColour { get; set; }
+
+    /// <summary>
+    /// The Backlog entry a pull request belongs to, or null. With the flag set, only
+    /// among the reader's own tasks — what Mine adds to the pull requests they opened.
+    /// Asked of the shell, which asks Tasks: the relations are on the entries, and
+    /// entries belong to Tasks.
+    /// </summary>
+    [Parameter]
+    public Func<PullRequestTaskSubject, bool, DeliveryRunReference?>? PullRequestTask { get; set; }
+
+    /// <summary>How the shell opens that entry. Without it the task renders as inert
+    /// text rather than as a control that would have to refuse the click.</summary>
+    [Parameter]
+    public EventCallback<DeliveryRunReference> OnOpenTask { get; set; }
+
+    /// <summary>How the shell opens the session list on one session, by its id.</summary>
+    [Parameter]
+    public EventCallback<string> OnOpenSession { get; set; }
+
+    /// <summary>
+    /// The pull request the list was opened on — <c>owner/name#number</c> — from a
+    /// work card, such as one on a task's side panel, or null. Its row is
+    /// marked current and scrolled into view, and the list opens on Everyone's. One the
+    /// open read does not hold is read by number, like a pin, with its Merged or Closed in words.
+    /// </summary>
+    [Parameter]
+    public string? FocusPullRequest { get; set; }
+
+    private string? _focusApplied;
+
+    /// <summary>The focused pull request read by number when the open read does not
+    /// hold it, else empty.</summary>
+    private PullRequestListing _focused = PullRequestListing.Empty;
+
+    /// <summary>Whether the focused row still has to be scrolled into view, once it
+    /// is on screen.</summary>
+    private bool _revealFocus;
+
+    /// <summary>Whether a row is the one the list was opened on. Let through the
+    /// scope and the label filters the way a pin is, because a card asked for it by
+    /// name and a list without it would be no answer.</summary>
+    private bool IsFocused(PullRequestStatus pull) => IsFocused(pull.Reference.Key);
+
+    private bool IsFocused(string key) =>
+        !string.IsNullOrWhiteSpace(FocusPullRequest)
+        && string.Equals(FocusPullRequest, key, StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(FocusPullRequest, _focusApplied, StringComparison.OrdinalIgnoreCase)) return;
+
+        _focusApplied = FocusPullRequest;
+        _focused = PullRequestListing.Empty;
+        if (string.IsNullOrWhiteSpace(FocusPullRequest)) return;
+
+        _mine = false;
+        _view = PullRequestsView.Open;
+        _lane = null;
+        _selected = FocusPullRequest;
+        _revealFocus = true;
+
+        // OnInitializedAsync's open read has landed by now, so this reads the focused
+        // one whenever the open read did not hold it; a later Refresh reads it again
+        // in ReadOpenAsync.
+        if (_read) await ReadFocusedAsync();
+    }
+
+    /// <summary>Reads the focused pull request by number when neither the open read
+    /// nor the pinned one holds it — a merged or closed one, from a task's card.</summary>
+    private async Task ReadFocusedAsync(PullRequestReadOptions? options = null)
+    {
+        if (_pullRequests is not { IsConfigured: true } pullRequests || FocusReference() is not { } reference) return;
+
+        var held = _listing.PullRequests.Concat(_pinned.PullRequests)
+            .Any(pull => string.Equals(pull.Reference.Key, FocusPullRequest, StringComparison.OrdinalIgnoreCase));
+        if (held) return;
+
+        var focus = FocusPullRequest;
+        _reads++;
+        try
+        {
+            var listing = await Task.Run(() => pullRequests.ReadAsync([reference], options));
+            if (!string.Equals(focus, FocusPullRequest, StringComparison.OrdinalIgnoreCase)) return;
+
+            _focused = listing;
+
+            // Nothing to scroll to: the read failed or found nothing. The flag must not
+            // outlive it and scroll some later render.
+            if (listing.PullRequests.Count == 0) _revealFocus = false;
+        }
+        finally
+        {
+            _reads--;
+        }
+    }
+
+    /// <summary>The focused key, <c>owner/name#number</c>, as a reference to read it by.</summary>
+    private PullRequestReference? FocusReference()
+    {
+        var key = FocusPullRequest;
+        var hash = key?.LastIndexOf('#') ?? -1;
+        if (key is null || hash <= 0) return null;
+
+        return int.TryParse(key.AsSpan(hash + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) && number > 0
+            ? new PullRequestReference(key[..hash], number)
+            : null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_revealFocus || !Visible.Any(IsFocused)) return;
+        _revealFocus = false;
+
+        try
+        {
+            await JS.InvokeVoidAsync("backlogRevealRow", "[data-testid='pull-request-row'][data-focused='true']");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    /// <summary>Whether there is anything to read: Repositories composed, and
+    /// at least one repository registered.</summary>
+    private bool Configured => _pullRequests is { IsConfigured: true };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Each one optional, the way the session list resolves its record keeper: a
+        // host without Repositories is the not-configured state, a host
+        // without sessions simply links no session, and a host without toasts gets the
+        // inline line.
+        _pullRequests = Services.GetService<IPullRequests>();
+        _registry = Services.GetService<IPullRequestRepositories>();
+        _sessionSource = Services.GetService<IAgentSessionSource>();
+        _toasts = Services.GetService<IToastChannel>();
+        _pins = Services.GetService<IPullRequestPins>();
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+        // A pin or a label filter changed — here or in Settings — redraws the rows
+        // from what was read; only a pin nothing read yet costs a read. A pull request
+        // acted on elsewhere — merged from a task's row — redraws its repository's rows
+        // from what that act's re-read left in the cache.
+        if (_pins is not null) _pins.Changed += OnPinsChanged;
+        if (_registry is not null) _registry.Changed += OnSettingsChanged;
+        if (_pullRequests is not null) _pullRequests.Changed += OnPullRequestsChanged;
+
+        await ReadOpenAsync(PullRequestReadOptions.Default);
+    }
+
+    public void Dispose()
+    {
+        if (_pins is not null) _pins.Changed -= OnPinsChanged;
+        if (_registry is not null) _registry.Changed -= OnSettingsChanged;
+        if (_pullRequests is not null) _pullRequests.Changed -= OnPullRequestsChanged;
+    }
+
+    private void OnSettingsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>
+    /// A command acted on pull requests and its repository has been read again. One
+    /// this pane's own act is still running on is left to that act, which takes the
+    /// same rows itself; any other — a merge from a task's row — has its repository's
+    /// rows taken again, from the cache the command's re-read just filled.
+    /// </summary>
+    private void OnPullRequestsChanged(PullRequestsChanged changed) => _ = InvokeAsync(async () =>
+    {
+        if (changed.PullRequests.All(pull => _busy.ContainsKey(pull.Key))) return;
+
+        InvalidateMerged();
+        foreach (var repository in changed.Repositories) await RereadAsync(repository);
+        if (Merged) await EnsureMergedAsync();
+
+        StateHasChanged();
+    });
+
+    private void OnPinsChanged() => _ = InvokeAsync(async () =>
+    {
+        _pinsVersion++;
+        StateHasChanged();
+
+        if (PinsUnread())
+        {
+            await ReadPinnedAndRenderAsync();
+        }
+    });
+
+    private async Task ReadPinnedAndRenderAsync()
+    {
+        _reads++;
+        try
+        {
+            await ReadPinnedAsync();
+        }
+        finally
+        {
+            _reads--;
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>Whether a pin names a pull request neither read has brought in — one
+    /// pinned from the merged view, or on another window.</summary>
+    private bool PinsUnread()
+    {
+        if (_pins is null) return false;
+
+        var read = _listing.PullRequests.Concat(_pinned.PullRequests).Select(pull => pull.Reference.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return _pins.Pins.Any(pin => !read.Contains(Key(pin.RepositoryFullName, pin.Number)));
+    }
+
+    /// <summary>Which pinned read may still land. Bumped by every pinned read, so two
+    /// out at once — a pin made while another pin's read is out, or beside the open
+    /// read — cannot land in network order and leave the older answer, which lacks
+    /// the newer pin, as the last word.</summary>
+    private int _pinnedGeneration;
+
+    /// <summary>One pinned read, kept only if no newer one started while it was out.</summary>
+    private async Task ReadPinnedAsync(PullRequestReadOptions? options = null)
+    {
+        var generation = ++_pinnedGeneration;
+        var listing = await ReadPinsAsync(options);
+
+        if (generation == _pinnedGeneration) _pinned = listing;
+    }
+
+    /// <summary>Every pin, read by number through Repositories' cache, so a
+    /// pin the open list or an act's re-read already answered costs nothing. No pins,
+    /// no request.</summary>
+    private async Task<PullRequestListing> ReadPinsAsync(PullRequestReadOptions? options)
+    {
+        if (_pullRequests is not { } pullRequests || _pins is not { Pins.Count: > 0 } pins) return PullRequestListing.Empty;
+
+        // On the pool for the reason the open list's read is: the CLI transport
+        // starts gh before its first await. The pins are taken here, on the
+        // dispatcher, and the caller's generation check stays there too.
+        PullRequestReference[] asked = [.. pins.Pins];
+        return await Task.Run(() => pullRequests.ReadAsync(asked, options));
+    }
+
+    private bool IsPinned(string repositoryFullName, int number) => _pins?.IsPinned(repositoryFullName, number) == true;
+
+    private bool IsPinned(PullRequestStatus pull) => IsPinned(pull.RepositoryFullName, pull.Number);
+
+    /// <summary>Pins or unpins one pull request. The store announces it, and
+    /// <see cref="OnPinsChanged"/> does the rest.</summary>
+    private void TogglePin(string repositoryFullName, int number)
+    {
+        if (_pins is null) return;
+
+        if (_pins.IsPinned(repositoryFullName, number)) _pins.Unpin(repositoryFullName, number);
+        else _pins.Pin(repositoryFullName, number);
+    }
+
+    /// <summary>Shows a view, reading the merged one the first time it is shown. The
+    /// merged view has no lanes, so the lane is let go on the way there rather than
+    /// waiting, invisible, to narrow the open view on the way back.</summary>
+    private async Task ShowAsync(PullRequestsView view)
+    {
+        _view = view;
+
+        if (view is PullRequestsView.RecentlyMerged)
+        {
+            _lane = null;
+            await EnsureMergedAsync();
+        }
+    }
+
+    /// <summary>A tile pressed: its lane, or every lane again when it already was.</summary>
+    private void PressLane(PullRequestLane lane) => _lane = _lane == lane ? null : lane;
+
+    /// <summary>The merged view's read: none when it is already in, the one in flight
+    /// when there is one, else a new one.</summary>
+    private Task EnsureMergedAsync()
+    {
+        if (_merged is not null) return Task.CompletedTask;
+        if (_mergedRead is { IsCompleted: false } inFlight) return inFlight;
+
+        return _mergedRead = ReadMergedAsync(PullRequestReadOptions.Default);
+    }
+
+    /// <summary>Drops the merged view's copy and any read still out for it: something
+    /// has happened since that either may not know about.</summary>
+    private void InvalidateMerged()
+    {
+        _merged = null;
+        _mergedRead = null;
+        _mergedGeneration++;
+    }
+
+    /// <summary>Refresh and Retry: the view in front of the reader, read again. A
+    /// fresh look at the open list also drops the merged view's copy, which is older
+    /// than it now and is read again when next shown.</summary>
+    private Task RefreshViewAsync()
+    {
+        ForgetEvidence();
+
+        if (Merged) return _mergedRead = ReadMergedAsync(PullRequestReadOptions.Fresh);
+
+        InvalidateMerged();
+        return ReadOpenAsync(PullRequestReadOptions.Fresh);
+    }
+
+    /// <summary>The open list, the pins and the focused pull request, read through
+    /// Repositories' cache: at <see cref="PullRequestReadOptions.Default"/>
+    /// on open, so a list another reader read within the minute costs nothing, and at
+    /// <see cref="PullRequestReadOptions.Fresh"/> on Refresh.</summary>
+    private async Task ReadOpenAsync(PullRequestReadOptions options)
+    {
+        if (_pullRequests is not { IsConfigured: true } pullRequests) return;
+
+        _reads++;
+
+        try
+        {
+            // Both in flight together: GitHub and the session folders are two
+            // readers that need nothing from each other until both are in. The list
+            // is started on the pool: the CLI transport starts its gh process before
+            // its first real await, which on the UI thread would hold Refresh's busy
+            // state back until the process was up.
+            var listing = Task.Run(() => pullRequests.ListOpenAsync(null, options));
+            var pinned = ReadPinnedAsync(options);
+            var sessions = ReadSessionsAsync();
+
+            _listing = await listing;
+            await pinned;
+            _sessions = await sessions;
+            _read = true;
+
+            // A refresh of a list opened on a pull request it does not hold reads that
+            // one again too; the first read leaves it to OnParametersSetAsync.
+            if (_focusApplied is not null && string.Equals(_focusApplied, FocusPullRequest, StringComparison.OrdinalIgnoreCase))
+            {
+                await ReadFocusedAsync(options);
+            }
+        }
+        finally
+        {
+            _reads--;
+        }
+    }
+
+    /// <summary>One merged read. Its answer is kept only if nothing superseded it while
+    /// it was out — a newer read, or an act or open-list refresh that invalidated it.</summary>
+    private async Task ReadMergedAsync(PullRequestReadOptions options)
+    {
+        if (_pullRequests is not { IsConfigured: true } pullRequests) return;
+
+        var generation = ++_mergedGeneration;
+        _reads++;
+
+        try
+        {
+            // On the pool for the reason the open list's read is.
+            var merged = Task.Run(() => pullRequests.ListMergedAsync(null, options));
+            var sessions = ReadSessionsAsync();
+
+            var listing = await merged;
+            var read = await sessions;
+
+            if (generation != _mergedGeneration) return;
+
+            _merged = listing;
+            _mergedReadAt = _clock.GetUtcNow();
+            _sessions = read;
+        }
+        finally
+        {
+            _reads--;
+        }
+    }
+
+    /// <summary>The sessions to match rows against, or none when there is no source.
+    /// A source that cannot be read is said out loud and costs the session card
+    /// only: the pull requests are GitHub's and do not depend on it.</summary>
+    private async Task<IReadOnlyList<AgentSession>> ReadSessionsAsync()
+    {
+        _sessionsUnreadable = false;
+
+        if (_sessionSource is not { } source) return [];
+
+        try
+        {
+            // On the pool: a warm cache answers synchronously off the disk.
+            return (await Task.Run(() => source.GetSessionsAsync())).Sessions;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _sessionsUnreadable = true;
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Takes one repository's rows, and its pins, again from Repositories and
+    /// puts them in place of the ones shown. After an act — the pane's own or one from
+    /// elsewhere — because only that repository can have moved because of it, and a
+    /// merged pull request leaves the list here, which is the act's own answer. The
+    /// command already read the repository again, so both are answered from its cache.
+    /// </summary>
+    private async Task RereadAsync(string repositoryFullName)
+    {
+        if (_pullRequests is not { } pullRequests) return;
+
+        // A pin in this repository is taken again beside it: a pinned pull request the
+        // act merged leaves the open list, and only the read by number says it merged.
+        var hasPins = _pins?.Pins.Any(pin => string.Equals(pin.RepositoryFullName.Trim(), repositoryFullName.Trim(), StringComparison.OrdinalIgnoreCase)) == true;
+        var rereadPins = hasPins ? ReadPinnedAsync(PullRequestReadOptions.Default) : null;
+
+        var reread = await Task.Run(() => pullRequests.ListOpenAsync([repositoryFullName], PullRequestReadOptions.Default));
+        if (rereadPins is not null) await rereadPins;
+
+        bool Other(string fullName) => !string.Equals(fullName.Trim(), repositoryFullName.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        _listing = new PullRequestListing(
+            [.. _listing.PullRequests.Where(pull => Other(pull.RepositoryFullName))
+                .Concat(reread.PullRequests)
+                .OrderByDescending(pull => pull.UpdatedAt)],
+            [.. _listing.Failures.Where(failure => Other(failure.RepositoryFullName)).Concat(reread.Failures)])
+        {
+            // Which repositories it holds whole travels with it: rows are placed by it.
+            CompleteRepositories = [.. _listing.CompleteRepositories.Where(Other).Concat(reread.CompleteRepositories)]
+        };
+    }
+
+    // Every act is one of Repositories' commands (local ADR 0102 §10), which
+    // acts on the status it keeps for the pull request and reads its repository again.
+
+    private Task UpdateBranchAsync(PullRequestStatus pull) =>
+        ActAsync(pull, PullRequestAct.UpdateBranch, (pullRequests, reference) => pullRequests.UpdateBranchAsync(reference), $"Asked GitHub to update the branch of {Subject(pull)}.");
+
+    private Task RerunFailedAsync(PullRequestStatus pull) =>
+        ActAsync(pull, PullRequestAct.RerunFailed, (pullRequests, reference) => pullRequests.RerunFailedAsync(reference), $"Asked GitHub to re-run the failed checks of {Subject(pull)}.");
+
+    private Task MarkReadyAsync(PullRequestStatus pull) =>
+        ActAsync(pull, PullRequestAct.ReadyForReview, (pullRequests, reference) => pullRequests.MarkReadyForReviewAsync(reference), $"{Subject(pull)} is ready for review.");
+
+    /// <summary>The merge act, re-derived at the click from the row as it stands —
+    /// the same answer as when the button was drawn unless a read landed in between,
+    /// and then the newer one is the one to act on.</summary>
+    private Task MergeAsync(PullRequestStatus pull) => OfferedMergeFor(pull) switch
+    {
+        PullRequestMergeChoice.Now => ActAsync(pull, PullRequestAct.Merge, (pullRequests, reference) => pullRequests.MergeAsync(reference), $"Merged {Subject(pull)}."),
+        PullRequestMergeChoice.WhenReady => ActAsync(pull, PullRequestAct.Merge, (pullRequests, reference) => pullRequests.SetAutoMergeAsync(reference, enable: true), $"{Subject(pull)} will merge when it is ready."),
+        PullRequestMergeChoice.CancelAutoMerge => ActAsync(pull, PullRequestAct.Merge, (pullRequests, reference) => pullRequests.SetAutoMergeAsync(reference, enable: false), $"Cancelled auto-merge for {Subject(pull)}."),
+        null => Task.CompletedTask
+    };
+
+    /// <summary>
+    /// One act, and the rows taken again after it whether it worked or not. After a
+    /// success they are what shows the result; after a refusal they are what corrects
+    /// a row that had moved on since it was drawn. The refusal itself arrives already
+    /// worded, naming the act and the pull request.
+    /// </summary>
+    private async Task ActAsync(
+        PullRequestStatus pull,
+        PullRequestAct pressed,
+        Func<IPullRequests, PullRequestReference, Task<Result>> act,
+        string done)
+    {
+        if (_pullRequests is not { } pullRequests || !_busy.TryAdd(pull.Reference.Key, pressed)) return;
+
+        try
+        {
+            // Started on the pool: the CLI transport starts a gh process before its
+            // first real await, and on the UI thread that would hold the window still
+            // before the pressed button could show it is busy.
+            var result = await Task.Run(() => act(pullRequests, pull.Reference));
+            Publish(result switch
+            {
+                // Qualified: this component's own Ok is a check-state constant.
+                global::JSdotNet.Results.Ok => ToastMessage.Info(done, "pull-requests-act-done"),
+                Failure { Error: var error } => ToastMessage.Error(error.Message, "pull-requests-act-failed"),
+            });
+
+            // A merge — now, or by auto-merge while the reader looks elsewhere — is
+            // something the merged view's copy cannot know about.
+            InvalidateMerged();
+
+            await RereadAsync(pull.RepositoryFullName);
+
+            // The reader may have switched to the merged view while the act was out;
+            // the read it started was just superseded, so it is sent again.
+            if (Merged) await EnsureMergedAsync();
+        }
+        finally
+        {
+            _busy.Remove(pull.Reference.Key);
+        }
+    }
+
+    private void Publish(ToastMessage message)
+    {
+        if (_toasts is not null)
+        {
+            _toasts.Publish(message);
+            return;
+        }
+
+        _notice = message.Message;
+    }
+
+    private bool Busy(PullRequestStatus pull) => _busy.ContainsKey(pull.Reference.Key);
+
+    /// <summary>The aria-disabled value of a control a running act blocks: "true", or
+    /// null to leave the attribute off.</summary>
+    private static string? Blocked(bool blocked) => blocked ? "true" : null;
+
+    /// <summary>Whether this act is the one running on the row — the merge acts as
+    /// one, since the button's label is whichever merge GitHub would accept.</summary>
+    private bool Pressed(PullRequestStatus pull, PullRequestAct act) =>
+        _busy.TryGetValue(pull.Reference.Key, out var pressed)
+        && (pressed == act || (IsMergeAct(pressed) && IsMergeAct(act)));
+
+    /// <summary>A pull request's key by repository and number — the one
+    /// Repositories keeps and stacks it under, so a row, a pin, the busy map and the
+    /// stacks never disagree on a padded or re-cased repository name.</summary>
+    private static string Key(string repositoryFullName, int number) => new PullRequestReference(repositoryFullName, number).Key;
+
+    private static string Subject(PullRequestStatus pull) => $"{pull.RepositoryFullName}#{pull.Number}";
+
+    /// <summary>The merge act this pull request offers, or null for none:
+    /// Repositories' one rule (<see cref="PullRequestMerges.For"/>), asked of the pull
+    /// request placed in its stack as it stands now, so one waiting on another is
+    /// offered only the withdrawal of an auto-merge GitHub already holds.</summary>
+    private PullRequestMergeChoice? OfferedMergeFor(PullRequestStatus pull) =>
+        Placed(pull) is { } placed
+            ? PullRequestMerges.For(placed)
+            // Unplaced, it may wait on another, so nothing that lands it is offered — but
+            // an auto-merge GitHub holds can still be withdrawn, which lands nothing.
+            : pull is { IsOpen: true, AutoMergeEnabled: true } ? PullRequestMergeChoice.CancelAutoMerge : null;
+
+    /// <summary>
+    /// The pull request with the parent it waits on — what the verdict and the merge rule
+    /// read to name the parent and hold back a merge — or null where its place cannot be
+    /// told. Placed by the one rule a task's row and a session's card place it by too
+    /// (<see cref="PullRequestStacks.PlaceAmong"/>, local ADR 0102 V2), over the whole
+    /// kept open list of every active repository, whatever the scope: a parent outside the
+    /// scope still has to merge first, and a row, a card and this pane that placed one
+    /// pull request differently would give it different verdicts.
+    /// </summary>
+    private PullRequestStatus? Placed(PullRequestStatus pull)
+    {
+        _ = Stacks;
+        return _placed!.TryGetValue(pull.Reference.Key, out var placed) ? placed : PullRequestStacks.PlaceAmongListing(pull, PlacingListing);
+    }
+
+    /// <summary>The list every open row is placed against: the open list as read — whose
+    /// failures name the repositories it is no list for — or none before the first read.</summary>
+    private PullRequestListing? PlacingListing => _read ? _listing : null;
+
+    /// <summary>The merge button's words. Handing it to auto-merge reads "Merge when
+    /// ready", the verdict table's word in
+    /// <c>repositories/features.md#one-verdict-per-pull-request</c>:
+    /// GitHub merges it once everything it waits on is through — checks, a required
+    /// review, or both — so naming only the checks would send a reader whose pull
+    /// request waits for an approval to look at the wrong thing.</summary>
+    private static string MergeLabel(PullRequestMergeChoice act) => act switch
+    {
+        PullRequestMergeChoice.Now => "Merge now",
+        PullRequestMergeChoice.CancelAutoMerge => "Cancel auto-merge",
+        PullRequestMergeChoice.WhenReady => "Merge when ready"
+    };
+
+    // --- What is read, narrowed ------------------------------------------------
+
+    /// <summary>The scope's repositories, the Brain left out. Every pull request
+    /// belongs to a repository, so the list reads the scope without the Brain, and the
+    /// Brain alone reads as nothing pressed (local ADR 0092 §9).</summary>
+    private IReadOnlyList<string> ScopedRepositories => BrainScope.Repositories(RepositoryScope);
+
+    private bool Scoped => ScopedRepositories.Count > 0;
+
+    private string ScopeLabel => BrainScope.Label(ScopedRepositories);
+
+    /// <summary>The alias a repository goes by here: the shell's answer, else the
+    /// adapter's registry, else nothing.</summary>
+    private string? AliasOf(string? repository)
+    {
+        if (string.IsNullOrWhiteSpace(repository)) return null;
+
+        return RepositoryAlias?.Invoke(repository)
+            ?? _registry?.Registered.FirstOrDefault(candidate =>
+                string.Equals(candidate.FullName, repository, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(candidate.Alias, repository, StringComparison.OrdinalIgnoreCase))?.Alias;
+    }
+
+    /// <summary>Whether a repository is in the scope.</summary>
+    private bool InScope(string repositoryFullName) =>
+        !Scoped
+        || (AliasOf(repositoryFullName) is { } alias && ScopedRepositories.Contains(alias, StringComparer.OrdinalIgnoreCase));
+
+    private bool InScope(PullRequestStatus pull) => InScope(pull.RepositoryFullName);
+
+    private bool InScope(MergedPullRequest pull) => InScope(pull.RepositoryFullName);
+
+    /// <summary>A repository's label filter, empty for none — read from the registry on
+    /// every render, so a filter changed in Settings narrows the rows already read.</summary>
+    private IReadOnlyList<string> LabelFilterOf(string repositoryFullName) =>
+        _registry?.Registered.FirstOrDefault(candidate =>
+            string.Equals(candidate.FullName, repositoryFullName, StringComparison.OrdinalIgnoreCase))?.PullRequestLabels ?? [];
+
+    private bool PassesLabels(string repositoryFullName, IReadOnlyList<string> labels) =>
+        PullRequestLabelFilter.Passes(labels, LabelFilterOf(repositoryFullName), pinned: false);
+
+    /// <summary>The in-scope repositories with a label filter, by alias, each with the
+    /// labels it lets through.</summary>
+    private IReadOnlyList<(string Repository, IReadOnlyList<string> Labels)> LabelFiltered =>
+        _registry is null
+            ? []
+            : [.. _registry.Registered
+                .Where(repository => repository.PullRequestLabels.Count > 0 && InScope(repository.FullName))
+                .Select(repository => (RepositoryLabel(repository.FullName), repository.PullRequestLabels))];
+
+    private string LabelFilterSentence =>
+        string.Join(" ", LabelFiltered.Select(filter => $"Label filter on {filter.Repository}: {string.Join(" or ", filter.Labels)}."));
+
+    /// <summary>The pull request as the host is asked about its task, with the session this
+    /// pane matched it to.</summary>
+    private PullRequestTaskSubject TaskQuestion(PullRequestStatus pull) =>
+        TaskQuestion(pull.RepositoryFullName, pull.Number, pull.Title, pull.Url, pull.HeadRefName, pull.ClosingIssues);
+
+    private PullRequestTaskSubject TaskQuestion(MergedPullRequest pull) =>
+        TaskQuestion(pull.RepositoryFullName, pull.Number, pull.Title, pull.Url, pull.HeadRefName, pull.ClosingIssues);
+
+    private PullRequestTaskSubject TaskQuestion(
+        string repositoryFullName, int number, string title, string url, string headRefName, IReadOnlyList<IssueReference> closingIssues) =>
+        new(
+            repositoryFullName,
+            number,
+            title,
+            headRefName,
+            closingIssues,
+            SessionFor(url, headRefName, repositoryFullName)?.Id);
+
+    /// <summary>Mine: the reader opened it, or it is related to one of their tasks.</summary>
+    private bool IsMine(bool viewerDidAuthor, Func<PullRequestTaskSubject> subject) =>
+        viewerDidAuthor || PullRequestTask?.Invoke(subject(), true) is not null;
+
+    /// <summary>Everything the open view can draw: the open list, plus each pinned pull
+    /// request it does not hold — merged, closed, or past its fifty — while it is
+    /// still pinned, and the one the list was opened on, read by number the same way.
+    /// Newest update first, as read.</summary>
+    private IReadOnlyList<PullRequestStatus> OpenRows
+    {
+        get
+        {
+            if (_pinned.PullRequests.Count == 0 && _focused.PullRequests.Count == 0) return _listing.PullRequests;
+
+            var listed = _listing.PullRequests.Select(pull => pull.Reference.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var pinned = _pinned.PullRequests.Where(pull => !listed.Contains(pull.Reference.Key) && IsPinned(pull)).ToList();
+            listed.UnionWith(pinned.Select(pull => pull.Reference.Key));
+
+            return [.. _listing.PullRequests, .. pinned, .. _focused.PullRequests.Where(pull => !listed.Contains(pull.Reference.Key) && IsFocused(pull))];
+        }
+    }
+
+    /// <summary>The scope decides which repositories exist here at all.</summary>
+    private IReadOnlyList<PullRequestStatus> InScopeRows => [.. OpenRows.Where(InScope)];
+
+    /// <summary>What the label filters leave of the scope.</summary>
+    private IReadOnlyList<PullRequestStatus> LabelledRows => [.. InScopeRows.Where(pull => PassesLabels(pull.RepositoryFullName, pull.Labels))];
+
+    /// <summary>The scope, the label filters, then whose — and every pinned pull
+    /// request whatever they say. The lane is not one of them: the tiles count what
+    /// this leaves, and the board narrows it.</summary>
+    private IReadOnlyList<PullRequestStatus> Visible =>
+        [.. OpenRows.Where(pull => IsPinned(pull) || IsFocused(pull)
+            || (InScope(pull)
+                && PassesLabels(pull.RepositoryFullName, pull.Labels)
+                && (!_mine || IsMine(pull.ViewerDidAuthor, () => TaskQuestion(pull)))))];
+
+    private PullRequestStacks? _stacks;
+    private Dictionary<string, PullRequestStatus?>? _placed;
+    private (PullRequestListing Listing, PullRequestListing Pinned, PullRequestListing Focused, bool Read, int Pins) _stacksOf;
+
+    /// <summary>
+    /// The stacks among the open rows, drawn from where each is placed
+    /// (<see cref="Placed"/>) rather than read off the branches a second time, so the tree
+    /// and the "waits on" line say what the verdict reads. Every open row of every author
+    /// and every repository read, in scope or not: a parent outside the scope still holds
+    /// its child back. Derived once per read and pin rather than once per row that asks. A
+    /// merged or closed pinned pull request is in no stack, nor is one whose place cannot
+    /// be told.
+    /// </summary>
+    private PullRequestStacks Stacks
+    {
+        get
+        {
+            var of = (_listing, _pinned, _focused, _read, _pinsVersion);
+            if (_stacks is null || _placed is null || _stacksOf != of)
+            {
+                var listing = PlacingListing;
+                _placed = OpenRows
+                    .Where(pull => pull.IsOpen)
+                    .GroupBy(pull => pull.Reference.Key, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(group => group.Key, group => PullRequestStacks.PlaceAmongListing(group.First(), listing), StringComparer.OrdinalIgnoreCase);
+                // A row whose own place is unknown is still a parent to rows the list
+                // stacked on it: it is in the tree, waiting on nothing it could name.
+                _stacks = PullRequestStacks.OfPlaced(OpenRows
+                    .Where(pull => pull.IsOpen)
+                    .Select(pull => _placed.GetValueOrDefault(pull.Reference.Key) ?? pull with { StackParent = null }));
+                _stacksOf = of;
+            }
+
+            return _stacks;
+        }
+    }
+
+    /// <summary>The pinned rows first, newest update first; then the rest, with each
+    /// stack gathered into one tree, bottom first, placed where the latest update
+    /// among its shown rows puts it, and every other row in the newest-update-first
+    /// order it was read in. A pinned row in a stack sits with the pins. The board
+    /// then deals these into their lanes, each keeping this order.</summary>
+    private IReadOnlyList<PullRequestStatus> Ordered
+    {
+        get
+        {
+            var stacks = Stacks;
+            var visible = Visible;
+            var pinned = visible.Where(IsPinned).OrderByDescending(pull => pull.UpdatedAt).ToList();
+            var rest = visible.Where(pull => !IsPinned(pull)).ToList();
+
+            if (stacks.Stacks.Count == 0) return [.. pinned, .. rest];
+
+            var shown = rest.ToHashSet();
+            var trees = stacks.Stacks
+                .Select(stack => (IReadOnlyList<PullRequestStatus>)[.. stack.Members.Where(shown.Contains)])
+                .Where(rows => rows.Count > 0);
+            var singles = rest
+                .Where(pull => stacks.StackOf(pull) is null)
+                .Select(pull => (IReadOnlyList<PullRequestStatus>)[pull]);
+
+            return [.. pinned, .. singles.Concat(trees)
+                .OrderByDescending(rows => rows.Max(pull => pull.UpdatedAt))
+                .SelectMany(rows => rows)];
+        }
+    }
+
+    private IReadOnlyList<MergedPullRequest> MergedRows => (_merged ?? MergedPullRequestListing.Empty).PullRequests;
+
+    /// <summary>The merged view's rows, narrowed the same ways. Newest merge first, as
+    /// the adapter ordered them.</summary>
+    private IReadOnlyList<MergedPullRequest> MergedInScopeRows =>
+        [.. MergedRows.Where(InScope)];
+
+    private IReadOnlyList<MergedPullRequest> MergedLabelledRows =>
+        [.. MergedInScopeRows.Where(pull => PassesLabels(pull.RepositoryFullName, pull.Labels))];
+
+    private IReadOnlyList<MergedPullRequest> MergedVisible =>
+        [.. MergedRows.Where(pull => IsPinned(pull.RepositoryFullName, pull.Number)
+            || (InScope(pull)
+                && PassesLabels(pull.RepositoryFullName, pull.Labels)
+                && (!_mine || IsMine(pull.ViewerDidAuthor, () => TaskQuestion(pull)))))];
+
+    /// <summary>
+    /// The view's counts: everything read, what the scope leaves, what the label
+    /// filters leave of that, what Mine leaves of that, and the total the badge
+    /// counts against — the scope's rows plus the pinned ones outside it, so a pin
+    /// never makes the badge say more shown than there are.
+    /// </summary>
+    private (int Read, int InScope, int Labelled, int Shown, int Total) Counts =>
+        Merged
+            ? (MergedRows.Count,
+               MergedInScopeRows.Count,
+               MergedLabelledRows.Count,
+               MergedVisible.Count,
+               MergedRows.Count(pull => InScope(pull) || IsPinned(pull.RepositoryFullName, pull.Number)))
+            : (OpenRows.Count,
+               InScopeRows.Count,
+               LabelledRows.Count,
+               Visible.Count,
+               OpenRows.Count(pull => InScope(pull) || IsPinned(pull)));
+
+    /// <summary>Every repository a read of this view could not complete — the pinned
+    /// read's too on the open view — each named once.</summary>
+    private IReadOnlyList<RepositoryReadFailure> Failures =>
+        Merged
+            ? (_merged ?? MergedPullRequestListing.Empty).Failures
+            : [.. _listing.Failures.Concat(_pinned.Failures).Concat(_focused.Failures)
+                .DistinctBy(failure => (failure.RepositoryFullName.ToUpperInvariant(), failure.Message))];
+
+    /// <summary>The window in words, from Repositories' constant, which a test holds equal
+    /// to the client's own so the sentence cannot drift from what was read.</summary>
+    private static string Window => $"the last {PullRequestWindows.RecentlyMerged.TotalDays:0} days";
+
+    private string CountLabel
+    {
+        get
+        {
+            var (_, _, _, shown, total) = Counts;
+            var noun = total == 1 ? "pull request" : "pull requests";
+            if (Merged) noun = $"merged {noun}";
+
+            return shown == total ? $"{total} {noun}" : $"{shown} of {total} {noun}";
+        }
+    }
+
+    private string Subtitle
+    {
+        get
+        {
+            if (!Configured) return "The open pull requests of the repositories registered in Settings.";
+
+            var reading = Merged
+                ? $"The pull requests merged in {Window} in every registered repository, most recent merge first."
+                : "The open pull requests of every registered repository, most recently updated first — up to fifty per repository.";
+
+            var scoped = Scoped ? $"{reading} Narrowed to {ScopeLabel}." : reading;
+            var labels = LabelFilterSentence;
+
+            return labels.Length == 0 ? scoped : $"{scoped} {labels}";
+        }
+    }
+
+    private string EmptyMessage
+    {
+        get
+        {
+            var (read, inScope, labelled, _, _) = Counts;
+
+            return Merged
+                ? read == 0
+                    ? $"No pull requests merged in {Window}."
+                    : Scoped && inScope == 0
+                        ? $"No pull requests merged in {ScopeLabel} in {Window}."
+                        : labelled == 0
+                            ? "None of the recently merged pull requests carries a label the filter asks for."
+                            : "None of the recently merged pull requests is yours."
+                : read == 0
+                    ? "No open pull requests."
+                    : Scoped && inScope == 0
+                        ? $"No open pull requests in {ScopeLabel}."
+                        : labelled == 0
+                            ? "None of the open pull requests carries a label the filter asks for."
+                            : "None of the open pull requests is yours.";
+        }
+    }
+
+    private string EmptyDescription
+    {
+        get
+        {
+            var (read, inScope, labelled, _, _) = Counts;
+
+            return read == 0
+                ? Merged
+                    ? "Nothing was merged in the repositories that could be read."
+                    : "Nothing is open in the repositories that could be read."
+                : Scoped && inScope == 0
+                    ? "Clear the repository scope in the header to see every repository's."
+                    : labelled == 0
+                        ? $"{LabelFilterSentence} Change it on the repository's card in Settings."
+                        : Merged
+                            ? $"Choose Everyone's to see the {labelled} that others opened."
+                            : $"Choose Everyone's to see the {labelled} opened by somebody else.";
+        }
+    }
+
+    /// <summary>Whether a lane is what emptied the list: something is shown before the
+    /// lane narrows it, and nothing after.</summary>
+    private bool LaneEmptied => !Merged && _lane is not null && Visible.Count > 0;
+
+    private string ListEmptyTitle => LaneEmptied && _lane is { } lane ? $"Nothing in {LaneLabel(lane)}." : EmptyMessage;
+
+    private string ListEmptyDescription => LaneEmptied ? "Press the tile again to see every lane." : EmptyDescription;
+
+    private string FailureMessage =>
+        string.Join(" ", Failures.Select(failure => $"Couldn't read {failure.RepositoryFullName}: {failure.Message.TrimEnd('.')}."))
+        + " Every other repository below is complete.";
+
+    private static string TruncatedMessage(IReadOnlyList<string> repositories) =>
+        $"Only the {PullRequestWindows.MergedReadCap} most recently updated merged pull requests "
+        + $"of {string.Join(", ", repositories)} were read, so some of what merged there in {Window} is missing.";
+
+    // --- The board ----------------------------------------------------------------
+
+    /// <summary>One row of the list, from either view: an open (or pinned) pull
+    /// request with its verdict and its place in a stack, or a merged one.</summary>
+    /// <param name="Verdict">Null only for a pinned pull request closed without
+    /// merging.</param>
+    /// <param name="Parent">The open pull request it waits on, for an open one in a
+    /// stack above its bottom.</param>
+    /// <param name="Depth">Its level in its stack, for an open one in a stack — pinned
+    /// or not: a pinned one sits with the pins rather than in its tree, but keeps its
+    /// indent and its "waits on" line, so it still says what has to merge first.</param>
+    private sealed record BoardRow(
+        string Key,
+        PullRequestStatus? Open,
+        MergedPullRequest? MergedPull,
+        PullRequestVerdict? Verdict,
+        PullRequestStatus? Parent,
+        int? Depth,
+        bool Pinned)
+    {
+        public string RepositoryFullName => Open?.RepositoryFullName ?? MergedPull!.RepositoryFullName;
+
+        public int Number => Open?.Number ?? MergedPull!.Number;
+
+        public string Title => Open?.Title ?? MergedPull!.Title;
+
+        public string HeadRefName => Open?.HeadRefName ?? MergedPull!.HeadRefName;
+
+        public string BaseRefName => Open?.BaseRefName ?? MergedPull!.BaseRefName;
+
+        public string Url => Open?.Url ?? MergedPull!.Url;
+
+        public string? AuthorLogin => Open?.AuthorLogin ?? MergedPull!.AuthorLogin;
+
+        /// <summary>Indented under the one it waits on.</summary>
+        public bool Stacked => Depth is > 0;
+    }
+
+    /// <summary>A heading and its rows: a lane, the pins, or the merged window.</summary>
+    private sealed record BoardGroup(string Slug, string Label, IReadOnlyList<BoardRow> Rows);
+
+    /// <summary>A lane's tile: how many are in it and, in a line, why.</summary>
+    private sealed record LaneTile(PullRequestLane Lane, int Total, string Reasons);
+
+    /// <summary>What one render draws: the groups, the tiles, and the row the detail
+    /// is about — derived once per render rather than once per element that asks.</summary>
+    private sealed record Board(IReadOnlyList<BoardGroup> Groups, IReadOnlyList<LaneTile> Lanes, BoardRow? Selected);
+
+    /// <summary>The open view: tiles counted over every row the filters leave, the
+    /// pins first, then the pull request a card opened the list on when it is in no
+    /// lane — merged or closed — then a group per lane that has rows, in lane order.</summary>
+    private Board OpenBoard()
+    {
+        var stacks = Stacks;
+        var ordered = Ordered;
+        // The rows the scope leaves on the board, Mine and the label filters aside: a
+        // parent those hide still holds its child's indent, as it always has, while one
+        // out of scope has no row here at all.
+        var onBoard = OpenRows
+            .Where(pull => IsPinned(pull) || IsFocused(pull) || InScope(pull))
+            .Select(pull => pull.Reference.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var rows = ordered.Select(pull => OpenRow(pull, stacks, onBoard)).ToList();
+
+        var tiles = Lanes
+            .Select(lane =>
+            {
+                var inLane = rows.Where(row => row.Verdict?.Lane == lane).ToList();
+                return new LaneTile(lane, inLane.Count, LaneReasons(lane, inLane));
+            })
+            .ToList();
+
+        var shown = rows.Where(row => row.Pinned || IsFocused(row.Key) || _lane is null || row.Verdict?.Lane == _lane).ToList();
+
+        var groups = new List<BoardGroup>();
+        var pinned = shown.Where(row => row.Pinned).ToList();
+        if (pinned.Count > 0) groups.Add(new BoardGroup("pinned", "Pinned", pinned));
+
+        var focused = shown.Where(row => !row.Pinned && IsFocused(row.Key) && row.Verdict?.Lane is null).ToList();
+        if (focused.Count > 0) groups.Add(new BoardGroup("focused", "Opened from a task", focused));
+
+        foreach (var lane in Lanes)
+        {
+            var inLane = shown.Where(row => !row.Pinned && row.Verdict?.Lane == lane).ToList();
+            if (inLane.Count > 0) groups.Add(new BoardGroup(LaneSlug(lane), LaneLabel(lane), inLane));
+        }
+
+        // An open row whose place in a stack cannot be told has no verdict and so no lane;
+        // it is drawn here rather than dropped, so the count above the board and the rows
+        // on it agree. It is in no lane a tile could filter to, so it shows with no filter.
+        var unplaced = shown
+            .Where(row => !row.Pinned && !IsFocused(row.Key) && row.Verdict is null && row.Open is { IsOpen: true })
+            .ToList();
+        if (unplaced.Count > 0) groups.Add(new BoardGroup("unplaced", "Stack not known", unplaced));
+
+        return new Board(groups, tiles, SelectedOf(groups));
+    }
+
+    /// <summary>The merged view: one group, the window it was read for, and no tiles —
+    /// a merged pull request is in no lane.</summary>
+    private Board MergedBoard()
+    {
+        var rows = MergedVisible
+            .Select(pull => new BoardRow(
+                Key(pull.RepositoryFullName, pull.Number), null, pull, PullRequestVerdict.Of(pull), null, null,
+                IsPinned(pull.RepositoryFullName, pull.Number)))
+            .ToList();
+
+        IReadOnlyList<BoardGroup> groups = rows.Count == 0
+            ? []
+            : [new BoardGroup("merged", $"Last {PullRequestWindows.RecentlyMerged.TotalDays:0} days", rows)];
+
+        return new Board(groups, [], SelectedOf(groups));
+    }
+
+    private BoardRow OpenRow(PullRequestStatus pull, PullRequestStacks stacks, IReadOnlySet<string> shown)
+    {
+        var pinned = IsPinned(pull);
+        var parent = pull.IsOpen ? stacks.ParentOf(pull) : null;
+
+        // A pull request whose place cannot be told has no verdict, as on a task's row
+        // and a session's card; a closed one has none either.
+        return new BoardRow(
+            pull.Reference.Key,
+            pull,
+            null,
+            Placed(pull) is { } placed ? PullRequestVerdict.Of(placed) : null,
+            parent,
+            ShownDepth(pull, stacks, shown),
+            pinned);
+    }
+
+    /// <summary>
+    /// How far the row indents: the number of its stack's ancestors in
+    /// <paramref name="shown"/> — the rows the scope leaves — or null for one in no stack.
+    /// A parent out of scope is no row to hang under, so a child whose parent is out of
+    /// scope is drawn flat, and still says what it waits on.
+    /// </summary>
+    private static int? ShownDepth(PullRequestStatus pull, PullRequestStacks stacks, IReadOnlySet<string> shown)
+    {
+        if (stacks.DepthOf(pull) is null) return null;
+
+        var depth = 0;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var parent = stacks.ParentOf(pull); parent is not null && seen.Add(parent.Reference.Key); parent = stacks.ParentOf(parent))
+        {
+            if (shown.Contains(parent.Reference.Key)) depth++;
+        }
+
+        return depth;
+    }
+
+    /// <summary>The pick where it is still shown, else the first row shown.</summary>
+    private BoardRow? SelectedOf(IReadOnlyList<BoardGroup> groups)
+    {
+        var shown = groups.SelectMany(group => group.Rows).ToList();
+        return shown.FirstOrDefault(row => string.Equals(row.Key, _selected, StringComparison.OrdinalIgnoreCase))
+            ?? shown.FirstOrDefault();
+    }
+
+    /// <summary>A tile's line: what its pull requests are waiting on, one reason per
+    /// kind of verdict, so the count beside it has a reason. By kind rather than by the
+    /// chip's label, which carries a count — two pull requests failing one and two
+    /// checks are one reason, not two.</summary>
+    private static string LaneReasons(PullRequestLane lane, IReadOnlyList<BoardRow> rows) =>
+        rows.Count == 0
+            ? "Nothing here"
+            : lane switch
+            {
+                PullRequestLane.ReadyToMerge => "Nothing in the way",
+                PullRequestLane.Drafts => rows.Any(row => row.Parent is not null) ? "Includes a stacked branch" : "Not ready for review",
+                PullRequestLane.NeedsYou or PullRequestLane.Waiting =>
+                    string.Join(" · ", rows.Select(row => row.Verdict!.Kind).Distinct().Select(ReasonWord))
+            };
+
+    /// <summary>A verdict kind as a tile names it.</summary>
+    private static string ReasonWord(PullRequestVerdictKind kind) => kind switch
+    {
+        PullRequestVerdictKind.Conflicts => "conflicts",
+        PullRequestVerdictKind.FailingChecks => "failing checks",
+        PullRequestVerdictKind.ChangesRequested => "changes requested",
+        PullRequestVerdictKind.Behind => "behind",
+        PullRequestVerdictKind.Draft => "draft",
+        PullRequestVerdictKind.ChecksRunning => "checks running",
+        PullRequestVerdictKind.ReviewRequired => "review required",
+        PullRequestVerdictKind.Ready => "ready to merge",
+        PullRequestVerdictKind.Merged => "merged"
+    };
+
+    private static string LaneLabel(PullRequestLane lane) => lane switch
+    {
+        PullRequestLane.NeedsYou => "Needs you",
+        PullRequestLane.ReadyToMerge => "Ready to merge",
+        PullRequestLane.Waiting => "Waiting",
+        PullRequestLane.Drafts => "Drafts"
+    };
+
+    private static string LaneSlug(PullRequestLane lane) => lane switch
+    {
+        PullRequestLane.NeedsYou => "needs-you",
+        PullRequestLane.ReadyToMerge => "ready",
+        PullRequestLane.Waiting => "waiting",
+        PullRequestLane.Drafts => "drafts"
+    };
+
+    /// <summary>The tone a lane's tile marks itself with — the tone its worst verdict
+    /// wears.</summary>
+    private static string LaneTone(PullRequestLane lane) => lane switch
+    {
+        PullRequestLane.NeedsYou => "fault",
+        PullRequestLane.ReadyToMerge => "settled",
+        PullRequestLane.Waiting => "live",
+        PullRequestLane.Drafts => "quiet"
+    };
+
+    /// <summary>The badge tone of a verdict, by the scale's own names; a pull request
+    /// closed without merging is out of force and wears archived.</summary>
+    private static string ToneSlug(PullRequestVerdict? verdict) => verdict?.Tone switch
+    {
+        PullRequestTone.Quiet => "quiet",
+        PullRequestTone.Live => "live",
+        PullRequestTone.Alert => "alert",
+        PullRequestTone.Fault => "fault",
+        PullRequestTone.Settled => "settled",
+        null => "archived"
+    };
+
+    private static string VerdictLabel(PullRequestVerdict? verdict) => verdict?.Label ?? "Closed";
+
+    /// <summary>A row's tone: its verdict's, or — for an open pull request whose place
+    /// cannot be told — the quiet tone, never the archived one a closed pull request
+    /// wears.</summary>
+    private static string ToneSlug(BoardRow row) =>
+        row.Verdict is null && row.Open is { IsOpen: true } ? "quiet" : ToneSlug(row.Verdict);
+
+    /// <summary>A row's chip: its verdict, or — for an open pull request whose place in a
+    /// stack cannot be told, so it has none — its state alone, never "Closed".</summary>
+    private static string VerdictLabel(BoardRow row) =>
+        row.Verdict?.Label ?? (row.Open is { IsOpen: true } open ? (open.IsDraft ? "Draft" : "Open") : "Closed");
+
+    private static string RowClass(BoardRow row)
+    {
+        var classes = "pull-requests-row";
+        if (row.Stacked) classes += " pull-requests-row--stacked";
+        if (row.Open is { IsOpen: false }) classes += " pull-requests-row--closed";
+        return classes;
+    }
+
+    /// <summary>What a driver reads off a row: which pull request, whether it is
+    /// pinned, its level in a stack, and its lane — and the indent the stack gives it.</summary>
+    private IReadOnlyDictionary<string, object> RowAttributes(BoardRow row)
+    {
+        var attributes = new Dictionary<string, object> { ["data-pull-request"] = row.Key };
+
+        if (row.Pinned) attributes["data-pinned"] = "true";
+        if (row.Depth is { } depth) attributes["data-stack-depth"] = depth.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (row.Verdict?.Lane is { } lane) attributes["data-lane"] = LaneSlug(lane);
+        if (row.Stacked) attributes["style"] = $"--chain-depth: {row.Depth!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+        if (IsFocused(row.Key))
+        {
+            attributes["aria-current"] = "true";
+            attributes["data-focused"] = "true";
+        }
+
+        return attributes;
+    }
+
+    private string RepositoryLabel(string repositoryFullName) => AliasOf(repositoryFullName) ?? repositoryFullName;
+
+    /// <summary>The repository's alias with its identity mark where the host placed
+    /// one: the hue down its leading edge, as on the session list.</summary>
+    private string RepositoryClass(string stem, string repositoryFullName)
+    {
+        var colour = RepositoryColour?.Invoke(repositoryFullName);
+
+        return colour is null ? stem : $"{stem} repo-mark repo-mark--{colour}";
+    }
+
+    /// <summary>How long ago an open pull request last moved, against the pane's clock.</summary>
+    private string? UpdatedAgo(PullRequestStatus pull) =>
+        pull.UpdatedAt is { } at ? Backlog.UI.Components.Shell.SyncStatusLine.Relative(_clock.GetUtcNow() - at) : null;
+
+    /// <summary>How long before the reading it was merged, coarsely — the exact
+    /// moment is in <see cref="MergedTitle"/>.</summary>
+    private string MergedAgo(MergedPullRequest pull) =>
+        Backlog.UI.Components.Shell.SyncStatusLine.Relative(_mergedReadAt - pull.MergedAt);
+
+    /// <summary>Local time, because a reader matching a merge against their own day is
+    /// not thinking in UTC; the author too, which the row does not say.</summary>
+    private static string MergedTitle(MergedPullRequest pull)
+    {
+        var when = $"Merged {pull.MergedAt.ToLocalTime():ddd d MMM yyyy HH:mm}.";
+        return pull.AuthorLogin is { } author ? $"{when} Opened by {author}." : when;
+    }
+
+    /// <summary>When a pinned pull request merged or closed, in local time.</summary>
+    private static string? ClosedTitle(PullRequestStatus pull) =>
+        (pull.State == PullRequestState.Merged ? pull.MergedAt ?? pull.ClosedAt : pull.ClosedAt) is { } at
+            ? $"{(pull.State == PullRequestState.Merged ? "Merged" : "Closed")} {at.ToLocalTime():ddd d MMM yyyy HH:mm}."
+            : null;
+
+    /// <summary>The pull request as the Integrations family draws one, on the detail's
+    /// head: an anchor to GitHub wearing its state as its colour, with the state's
+    /// words in its title and an sr-only span.</summary>
+    private static IntegrationLinkRef Link(PullRequestStatus pull) =>
+        IntegrationLinkRef.PullRequest(
+            pull.Url,
+            "Open on GitHub",
+            pull.State switch
+            {
+                PullRequestState.Merged => IntegrationArtifactState.Merged,
+                PullRequestState.Closed => IntegrationArtifactState.Closed,
+                PullRequestState.Draft => IntegrationArtifactState.Draft,
+                PullRequestState.Open => IntegrationArtifactState.Open
+            },
+            pull.Title,
+            pull.Url);
+
+    private static IntegrationLinkRef MergedLink(MergedPullRequest pull) =>
+        IntegrationLinkRef.PullRequest(pull.Url, "Open on GitHub", IntegrationArtifactState.Merged, pull.Title, pull.Url);
+
+    // --- A row --------------------------------------------------------------------
+
+    /// <summary>
+    /// One row: the repository's identity edge and alias, the number, the verdict
+    /// chip, the title, the head branch and its age, and the checks meter. Nothing in
+    /// it is a control — the row is the button — so the pin and the links live in
+    /// the detail.
+    /// </summary>
+    private RenderFragment RowBody(BoardRow row) =>
+        @<text>
+            <span class="pull-requests-row__top">
+                <span class="@RepositoryClass("pull-requests-row__repository", row.RepositoryFullName)" title="@row.RepositoryFullName" data-testid="pull-request-repository">@RepositoryLabel(row.RepositoryFullName)</span>
+                <span class="pull-requests-row__number">#@row.Number</span>
+                <Badge Kind="tone"
+                       Slug="@ToneSlug(row)"
+                       Title="@(row.Open is { IsOpen: false } closed ? ClosedTitle(closed) : null)"
+                       CssClass="pull-requests-row__verdict"
+                       TestId="pull-request-verdict">@VerdictLabel(row)</Badge>
+                @if (HasEvidence(row))
+                {
+                    @* A mark, not a control — the row is the button: picking the row
+                       opens the published run's frames in the detail. *@
+                    <Badge Kind="tone"
+                           Slug="quiet"
+                           Title="This branch has published evidence. Pick the row to see its frames."
+                           CssClass="pull-requests-row__evidence"
+                           TestId="pull-request-evidence-chip">Evidence</Badge>
+                }
+            </span>
+            <span class="pull-requests-row__title">@row.Title</span>
+            <span class="pull-requests-row__meta">
+                <span class="pull-requests-row__branch" title="@($"{row.HeadRefName} → {row.BaseRefName}")">@row.HeadRefName</span>
+                @if (row.MergedPull is { } merged)
+                {
+                    <span aria-hidden="true">·</span>
+                    <span class="pull-requests-row__age">
+                        <span title="@MergedTitle(merged)" data-testid="pull-request-merged-at">@MergedAgo(merged)</span>
+                        @if (merged.MergedByLogin is { } merger)
+                        {
+                            @(" · by ")<span data-testid="pull-request-merged-by">@merger</span>
+                        }
+                    </span>
+                }
+                else if (row.Open is { } pull)
+                {
+                    @if (UpdatedAgo(pull) is { } ago)
+                    {
+                        <span aria-hidden="true">·</span>
+                        <span class="pull-requests-row__age">@ago</span>
+                    }
+                    @if (pull.IsOpen)
+                    {
+                        @* The shared status line's marks, the number already on the row:
+                           checks as passed/total and approvals as received/required,
+                           the required total from the base branch's rules the adapter
+                           reads beside the list, the words said to a screen reader only
+                           (.devbook/domain/work/features.goals.md#pull-request-status). *@
+                        <PullRequestStatus Model="@PullRequestStatusLines.Of(pull)"
+                                           ShowNumber="false"
+                                           CssClass="pull-requests-row__marks"
+                                           TestId="pull-request-status" />
+                    }
+                }
+            </span>
+            @if (row.Parent is { } parent)
+            {
+                @* The one place the row says what it waits on: a reader sees it
+                   hang under its parent, and the words say why. *@
+                <span class="pull-requests-row__waits"
+                      title="@($"It targets {parent.HeadRefName}, so merge #{parent.Number} first.")"
+                      data-testid="pull-request-waits-on">↳ Waits on #@parent.Number, merge that first</span>
+            }
+        </text>;
+
+    // --- The detail -----------------------------------------------------------------
+
+    /// <summary>The detail of the picked pull request: its head, the verdict and its
+    /// acts, and — for one still open — what GitHub gates the merge on, its checks and
+    /// its stack; then the task and the session it came from.</summary>
+    private RenderFragment Detail(BoardRow row) =>
+        @<aside class="pull-request-detail" aria-label="Selected pull request" data-testid="pull-request-detail" data-pull-request="@row.Key">
+            <header class="pull-request-detail__head">
+                <div class="pull-request-detail__line">
+                    <span class="@RepositoryClass("pull-request-detail__repository", row.RepositoryFullName)" title="@row.RepositoryFullName">@RepositoryLabel(row.RepositoryFullName)</span>
+                    <span class="pull-request-detail__number">#@row.Number</span>
+                    <span class="pull-request-detail__byline">@Byline(row)</span>
+                    <span class="pull-request-detail__links">
+                        @if (row.Open is { } open)
+                        {
+                            <IntegrationLink Link="@Link(open)"
+                                             StateAsInk="true"
+                                             ShowTitle="false"
+                                             CssClass="pull-request-detail__github"
+                                             TestId="pull-request-link"
+                                             StateTestId="pull-request-state" />
+                        }
+                        else if (row.MergedPull is { } merged)
+                        {
+                            <IntegrationLink Link="@MergedLink(merged)"
+                                             StateAsInk="true"
+                                             ShowTitle="false"
+                                             CssClass="pull-request-detail__github"
+                                             TestId="pull-request-link"
+                                             StateTestId="pull-request-state" />
+                        }
+                        @PinToggle(row.RepositoryFullName, row.Number)
+                        @* Here and not on the row: a row is one whole toggle, and a button
+                           cannot sit inside another. *@
+                        @if (GoalSlot is not null)
+                        {
+                            @GoalSlot.Render(GoalSubject.ForPullRequest(row.RepositoryFullName, row.Number))
+                        }
+                    </span>
+                </div>
+                <h3 class="pull-request-detail__title">@row.Title</h3>
+                <p class="pull-request-detail__branches" title="@($"{row.HeadRefName} → {row.BaseRefName}")">@($"{row.HeadRefName} → {row.BaseRefName}")</p>
+            </header>
+
+            @Banner(row)
+
+            @if (row.Open is { IsOpen: true } pull)
+            {
+                <div class="pull-request-detail__facts">
+                    <section class="pull-request-detail__section" aria-label="Merge readiness">
+                        <h4 class="pull-request-detail__heading">Merge readiness</h4>
+                        <ul class="pull-request-readiness" data-testid="pull-request-readiness">
+                            @foreach (var line in Readiness(pull))
+                            {
+                                <li class="@($"pull-request-readiness__line pull-request-readiness__line--{line.State}")"
+                                    data-line="@line.Slug"
+                                    data-state="@line.State">
+                                    <span class="pull-request-readiness__mark" aria-hidden="true">@ReadinessMark(line.State)</span>
+                                    <span class="pull-request-readiness__label">@line.Label</span>
+                                    <span class="pull-request-readiness__words">@line.Words<span class="sr-only">@ReadinessWord(line.State)</span></span>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+
+                    <section class="pull-request-detail__section" aria-label="Checks">
+                        <h4 class="pull-request-detail__heading">
+                            Checks
+                            @if (pull.CheckCounts is { Total: > 0 } counts)
+                            {
+                                <span class="pull-request-detail__tally">@($"{counts.Passed}/{counts.Total} passed")</span>
+                            }
+                        </h4>
+                        @ChecksList(pull)
+                    </section>
+                </div>
+
+                @if (Stacks.StackOf(pull) is { } stack)
+                {
+                    <section class="pull-request-detail__section" aria-label="Stack" data-testid="pull-request-stack">
+                        <h4 class="pull-request-detail__heading">Stack · merges bottom first</h4>
+                        <ol class="pull-request-stack">
+                            @foreach (var member in stack.Members)
+                            {
+                                var current = string.Equals(member.Reference.Key, pull.Reference.Key, StringComparison.OrdinalIgnoreCase);
+                                <li class="@(current ? "pull-request-stack__member pull-request-stack__member--current" : "pull-request-stack__member")"
+                                    aria-current="@(current ? "true" : null)"
+                                    data-pull-request="@member.Reference.Key">
+                                    <span class="pull-request-stack__number">#@member.Number</span>
+                                    <span class="pull-request-stack__title">@member.Title</span>
+                                    <Badge Kind="tone" Slug="@ToneSlug(MemberVerdict(member))">@VerdictLabel(MemberVerdict(member))</Badge>
+                                </li>
+                            }
+                        </ol>
+                    </section>
+                }
+            }
+
+            @if (HasEvidence(row))
+            {
+                @EvidenceSection(row)
+            }
+
+            @* The way back to the work: the task the pull request belongs to and the
+               session that made it, each said in a sentence when nothing matched
+               rather than left as a blank card. *@
+            <div class="pull-request-detail__cards">
+                <Card Title="Task" Compact="true" CssClass="pull-request-detail__card">
+                    @if (TaskFor(row) is { } task)
+                    {
+                        <IntegrationLink Link="@TaskLink(task)"
+                                         ShowTitle="false"
+                                         OnOpen="@TaskOpener(task)"
+                                         TestId="pull-request-task" />
+                    }
+                    else
+                    {
+                        <p class="pull-request-detail__unmatched" data-testid="pull-request-no-task">No task names this pull request.</p>
+                    }
+                </Card>
+                <Card Title="Session" Compact="true" CssClass="pull-request-detail__card">
+                    @if (SessionFor(row.Url, row.HeadRefName, row.RepositoryFullName) is { } session)
+                    {
+                        <IntegrationLink Link="@SessionLink(session)"
+                                         ShowTitle="false"
+                                         OnOpen="SessionOpener"
+                                         TestId="pull-request-session" />
+                    }
+                    else
+                    {
+                        <p class="pull-request-detail__unmatched" data-testid="pull-request-no-session">No session matched this pull request.</p>
+                    }
+                </Card>
+            </div>
+        </aside>;
+
+    // --- Published evidence ------------------------------------------------------------
+
+    /// <summary>
+    /// The frames of the branch's latest published run, read through the Sessions
+    /// pane's manifest reader (<see cref="IDeliveryRunEvidence"/>) when the row is
+    /// picked: failures first, at most six, each with what it proves.
+    /// </summary>
+    private RenderFragment EvidenceSection(BoardRow row) => __builder =>
+    {
+        var frames = FramesFor(row);
+
+        <section class="pull-request-detail__section" aria-label="Evidence" data-testid="pull-request-evidence">
+            <h4 class="pull-request-detail__heading">Evidence</h4>
+            @if (frames is not null)
+            {
+                <p class="pull-request-evidence__source" data-testid="pull-request-evidence-source">@($"From evidence @{frames.ShortCommit} on {frames.Ref}")</p>
+                @if (frames.Frames.Count == 0)
+                {
+                    <p class="pull-request-detail__unmatched">The published run lists no pictures.</p>
+                }
+                else
+                {
+                    <ul class="pull-request-evidence">
+                        @foreach (var frame in frames.Frames)
+                        {
+                            <li class="@(frame.Failed ? "pull-request-evidence__item pull-request-evidence__item--failed" : "pull-request-evidence__item")">
+                                <img class="pull-request-evidence__frame" src="@frame.Image" alt="@FrameCaption(frame)" loading="lazy" data-testid="pull-request-evidence-frame" />
+                                <span class="pull-request-evidence__caption">@FrameCaption(frame)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+            else
+            {
+                <p class="pull-request-detail__unmatched" data-testid="pull-request-evidence-reading">
+                    @(_framesReading.Contains(EvidenceKey(row)) ? "Reading the published run…" : "The published run could not be read.")
+                </p>
+            }
+        </section>
+    };
+
+    private IDeliveryRunEvidence? _evidencePort;
+
+    /// <summary>Whether a branch has a published manifest, by repository and branch.</summary>
+    private readonly Dictionary<string, bool> _hasEvidence = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly HashSet<string> _evidenceProbing = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The frames read for a picked row's branch; only the picked one is held,
+    /// because each picture is a data: URI of up to megabytes.</summary>
+    private (string Key, DeliveryBranchFrames? Frames)? _frames;
+
+    private readonly HashSet<string> _framesReading = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The manifest reader, where the host registered one; a host without it
+    /// shows no chip.</summary>
+    private IDeliveryRunEvidence? EvidencePort => _evidencePort ??= Services.GetService(typeof(IDeliveryRunEvidence)) as IDeliveryRunEvidence;
+
+    private static string EvidenceKey(BoardRow row) => $"{row.RepositoryFullName}\n{row.HeadRefName}";
+
+    /// <summary>
+    /// Whether the row's branch has a published manifest — asked once per branch from
+    /// the index of its own evidence ref, <c>evidence/&lt;branch-slug&gt;</c>, nothing
+    /// downloaded, and drawn when the answer lands. No
+    /// chip until then, and none without one.
+    /// </summary>
+    private bool HasEvidence(BoardRow row)
+    {
+        if (EvidencePort is null || string.IsNullOrWhiteSpace(row.HeadRefName)) return false;
+
+        var key = EvidenceKey(row);
+        if (_hasEvidence.TryGetValue(key, out var has)) return has;
+
+        if (_evidenceProbing.Add(key)) _ = ProbeEvidenceAsync(row.RepositoryFullName, row.HeadRefName, key);
+        return false;
+    }
+
+    private async Task ProbeEvidenceAsync(string repository, string branch, string key)
+    {
+        // Off the render that asked: the answer is drawn by a render of its own.
+        await Task.Yield();
+
+        DeliveryBranchEvidence? found;
+        try
+        {
+            found = await EvidencePort!.BranchEvidenceAsync(repository, branch);
+        }
+        catch (Exception)
+        {
+            // An evidence ref that could not be read is a row without a chip.
+            found = null;
+        }
+
+        _evidenceProbing.Remove(key);
+        _hasEvidence[key] = found is not null;
+        if (found is not null) await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The picked row's frames, read once it is picked.</summary>
+    private DeliveryBranchFrames? FramesFor(BoardRow row)
+    {
+        var key = EvidenceKey(row);
+        if (_frames is { } held && string.Equals(held.Key, key, StringComparison.OrdinalIgnoreCase)) return held.Frames;
+
+        if (_framesReading.Add(key)) _ = ReadFramesAsync(row.RepositoryFullName, row.HeadRefName, key);
+        return null;
+    }
+
+    private async Task ReadFramesAsync(string repository, string branch, string key)
+    {
+        await Task.Yield();
+
+        DeliveryBranchFrames? frames;
+        try
+        {
+            frames = await EvidencePort!.BranchFramesAsync(repository, branch);
+        }
+        catch (Exception)
+        {
+            frames = null;
+        }
+
+        // Held even when none came back, so a run that could not be read is not asked
+        // for again on every render; Refresh asks again.
+        _frames = (key, frames);
+        _framesReading.Remove(key);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Refresh asks every branch again: a run published since shows its chip,
+    /// and the first ask of an evidence ref not yet fetched answered none.</summary>
+    private void ForgetEvidence()
+    {
+        _hasEvidence.Clear();
+        _frames = null;
+    }
+
+    private static string FrameCaption(DeliveryEvidenceFrame frame) =>
+        string.Join(" · ", new[] { frame.Claim, frame.Role, frame.Failed ? "failed" : null, Path.GetFileName(frame.Path) }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    /// <summary>A stack member's verdict, read the way its own row reads it.</summary>
+    private PullRequestVerdict? MemberVerdict(PullRequestStatus member) =>
+        Placed(member) is { } placed ? PullRequestVerdict.Of(placed) : null;
+
+    /// <summary>Who opened it and how long ago it moved — or merged, for a merged one.</summary>
+    private string Byline(BoardRow row)
+    {
+        var age = row.MergedPull is { } merged ? $"merged {MergedAgo(merged)}" : row.Open is { } open ? UpdatedAgo(open) : null;
+        var by = row.AuthorLogin is { } author ? $"by {author}" : null;
+
+        return string.Join(" · ", new[] { by, age }.Where(part => part is not null));
+    }
+
+    /// <summary>
+    /// The verdict, in its tone: the chip, the headline, the one-sentence reason, and
+    /// the acts that fit — the secondary before the primary, so the primary sits at
+    /// the end of the line where the eye finishes. A pull request closed without
+    /// merging has no verdict; the banner says so in the archived tone, with no act.
+    /// </summary>
+    private RenderFragment Banner(BoardRow row) => __builder =>
+    {
+        var verdict = row.Verdict;
+        var tone = ToneSlug(row);
+        var unplaced = verdict is null && row.Open is { IsOpen: true };
+        var headline = verdict?.Headline ?? (unplaced ? VerdictLabel(row) : "Closed without merging");
+        // No banner is drawn while the first list is still out — the board waits on it
+        // (Loading) — so an unplaced row on screen is one whose list came back without it.
+        var reason = verdict?.Reason ?? (unplaced
+            ? "Its repository's open pull requests could not be read whole, so whether it waits on another is not known."
+            : "Nothing is left to do from here.");
+        IReadOnlyList<(PullRequestAct Act, bool Primary)> acts = row.Open is { } pull ? ActsFor(pull, verdict) : [];
+
+        <div class="@($"pull-request-banner pull-request-banner--{tone}")"
+             data-testid="pull-request-banner"
+             data-verdict="@(verdict?.Kind.ToString() ?? (unplaced ? "Unknown" : "Closed"))">
+            <div class="pull-request-banner__text">
+                <Badge Kind="tone" Slug="@tone">@VerdictLabel(row)</Badge>
+                <p class="pull-request-banner__headline">@headline</p>
+                <p class="pull-request-banner__reason">@reason</p>
+            </div>
+            @if (acts.Count > 0 && row.Open is { } open)
+            {
+                <div class="pull-request-banner__acts">
+                    @foreach (var (act, primary) in acts)
+                    {
+                        @ActButton(open, act, primary)
+                    }
+                </div>
+            }
+        </div>
+    };
+
+    /// <summary>
+    /// The acts the banner offers, secondary first. The verdict's own — plus Cancel
+    /// auto-merge wherever GitHub already holds an auto-merge and the verdict offers no
+    /// merge act to withdraw it with: a draft, a branch in conflict, a stacked pull
+    /// request. Withdrawing undoes a request rather than making one, so nothing the
+    /// verdict waits on is a reason to hide it.
+    /// </summary>
+    private IReadOnlyList<(PullRequestAct Act, bool Primary)> ActsFor(PullRequestStatus pull, PullRequestVerdict? verdict)
+    {
+        if (!pull.IsOpen) return [];
+
+        // An open pull request with no verdict is one whose place cannot be told: the
+        // withdrawal of an auto-merge GitHub holds is all it is offered.
+        if (verdict is null)
+        {
+            return OfferedMergeFor(pull) is PullRequestMergeChoice.CancelAutoMerge ? [(PullRequestAct.MergeWhenReady, true)] : [];
+        }
+
+        var acts = new List<(PullRequestAct Act, bool Primary)>();
+        if (verdict.SecondaryAct is { } secondary) acts.Add((secondary, false));
+        if (verdict.PrimaryAct is { } primary) acts.Add((primary, true));
+
+        if (!acts.Any(entry => IsMergeAct(entry.Act)) && OfferedMergeFor(pull) is PullRequestMergeChoice.CancelAutoMerge)
+        {
+            acts.Insert(0, (PullRequestAct.MergeWhenReady, false));
+        }
+
+        return acts;
+    }
+
+    private static bool IsMergeAct(PullRequestAct act) => act is PullRequestAct.Merge or PullRequestAct.MergeWhenReady;
+
+    /// <summary>One act as its control. The two that only go and look are links to
+    /// GitHub; the rest are the pane's own act methods. A merge act becomes whichever
+    /// merge GitHub would accept — and nothing where it would accept none.</summary>
+    private RenderFragment ActButton(PullRequestStatus pull, PullRequestAct act, bool primary) => __builder =>
+    {
+        var variant = primary ? ButtonVariant.Primary : ButtonVariant.Secondary;
+
+        // The act pressed is busy — focus stays on it and a second press is dropped
+        // (#busy-actions). The row's other acts wait on it, blocked with aria-disabled
+        // rather than the native attribute so they keep their place in the tab order
+        // (#accessibility); ActAsync drops their press, the row being taken.
+        var pressed = Pressed(pull, act);
+        var rowBusy = Busy(pull);
+
+        switch (act)
+        {
+            case PullRequestAct.OpenOnGitHub:
+                <AppButton Href="@pull.Url" Variant="variant" TestId="pull-request-open-on-github">Open on GitHub</AppButton>
+                break;
+            case PullRequestAct.OpenReviewOnGitHub:
+                <AppButton Href="@($"{pull.Url}/files")" Variant="variant" TestId="pull-request-open-review">Open review on GitHub</AppButton>
+                break;
+            case PullRequestAct.RerunFailed:
+                <AppButton Variant="variant" Busy="@pressed" BusyLabel="Re-running" aria-disabled="@Blocked(rowBusy)" TestId="pull-request-rerun-failed" OnClick="() => RerunFailedAsync(pull)">Re-run failed</AppButton>
+                break;
+            case PullRequestAct.UpdateBranch:
+                <AppButton Variant="variant" Busy="@pressed" BusyLabel="Updating" aria-disabled="@Blocked(rowBusy)" TestId="pull-request-update-branch" OnClick="() => UpdateBranchAsync(pull)">Update branch</AppButton>
+                break;
+            case PullRequestAct.ReadyForReview:
+                <AppButton Variant="variant" Busy="@pressed" BusyLabel="Marking ready" aria-disabled="@Blocked(rowBusy)" TestId="pull-request-ready" OnClick="() => MarkReadyAsync(pull)">Ready for review</AppButton>
+                break;
+            case PullRequestAct.MergeWhenReady:
+            case PullRequestAct.Merge:
+                if (OfferedMergeFor(pull) is { } merge)
+                {
+                    <AppButton Variant="variant" Busy="@pressed" BusyLabel="Merging" aria-disabled="@Blocked(rowBusy)" TestId="pull-request-merge" OnClick="() => MergeAsync(pull)">@MergeLabel(merge)</AppButton>
+                }
+                break;
+        }
+    };
+
+    /// <summary>One of the four things GitHub gates a merge on, in words.</summary>
+    /// <param name="State"><c>ok</c>, <c>waiting</c> or <c>failing</c>.</param>
+    private sealed record ReadinessLine(string Slug, string Label, string State, string Words);
+
+    private const string Ok = "ok";
+    private const string Waiting = "waiting";
+    private const string Failing = "failing";
+
+    /// <summary>Checks, review, up to date, mergeable — each ok, waiting or failing,
+    /// said in words. Nothing here is a verdict: these are the facts the verdict was
+    /// ranked from, so a reader can see what else stands in the way.</summary>
+    private static IReadOnlyList<ReadinessLine> Readiness(PullRequestStatus pull)
+    {
+        var baseRef = pull.BaseRefName;
+
+        var (checksState, checksWords) = pull.CheckCounts switch
+        {
+            { Failed: > 0 } counts => (Failing, $"{counts.Failed} failing"),
+            { Pending: > 0 } counts => (Waiting, $"{counts.Pending} running"),
+            { Total: > 0 } counts => (Ok, $"{counts.Total}/{counts.Total} passed"),
+            _ => pull.Checks switch
+            {
+                PullRequestCheckState.Failing => (Failing, "Failing"),
+                PullRequestCheckState.Pending => (Waiting, "Pending"),
+                PullRequestCheckState.Passing => (Ok, "Passing"),
+                PullRequestCheckState.None => (Waiting, "None reported yet")
+            }
+        };
+
+        var reviews = pull.Approvals;
+        var (reviewState, reviewWords) =
+            reviews.Decision == PullRequestReviewDecision.ChangesRequested || reviews.ChangesRequested > 0 ? (Failing, "Changes requested")
+            : reviews.Approvals > 0 ? (Ok, reviews.Approvals == 1 ? "1 approval" : $"{reviews.Approvals} approvals")
+            : pull.IsDraft ? (Waiting, "Not requested (draft)")
+            : reviews.Decision == PullRequestReviewDecision.ReviewRequired ? (Waiting, "Approval required")
+            : (Ok, "No review required");
+
+        var (behindState, behindWords) =
+            pull.BehindBy is > 0 and var behind ? (Waiting, behind == 1 ? $"1 commit behind {baseRef}" : $"{behind} commits behind {baseRef}")
+            : pull.IsBehind ? (Waiting, $"Behind {baseRef}")
+            : pull.BehindBy == 0 ? (Ok, $"With {baseRef}")
+            : pull.IsCrossRepository ? (Ok, "Not compared")
+            : (Ok, $"With {baseRef}");
+
+        var (mergeableState, mergeableWords) = pull.HasConflicts ? (Failing, $"Conflicts with {baseRef}") : (Ok, "No conflicts");
+
+        return
+        [
+            new("checks", "Checks", checksState, checksWords),
+            new("review", "Review", reviewState, reviewWords),
+            new("up-to-date", "Up to date", behindState, behindWords),
+            new("mergeable", "Mergeable", mergeableState, mergeableWords)
+        ];
+    }
+
+    /// <summary>A glyph per state, beside the words: three shapes, so the colour on
+    /// the line is never the only thing telling them apart.</summary>
+    private static string ReadinessMark(string state) => state switch
+    {
+        Ok => "✓",
+        Failing => "✕",
+        _ => "○"
+    };
+
+    private static string ReadinessWord(string state) => state switch
+    {
+        Ok => " (ok)",
+        Failing => " (failing)",
+        _ => " (waiting)"
+    };
+
+    /// <summary>
+    /// The head commit's checks, failures first, then the ones still running, then
+    /// the ones that passed — in GitHub's order within each — up to
+    /// <see cref="ChecksShown"/>, and the rest counted. Counted against GitHub's own
+    /// total as well as the list, because the list stops at the client's limit and
+    /// the counts do not.
+    /// </summary>
+    private static RenderFragment ChecksList(PullRequestStatus pull) => __builder =>
+    {
+        var ordered = pull.HeadChecks.OrderBy(check => CheckRank(check.State)).ToList();
+        var shown = ordered.Take(ChecksShown).ToList();
+        var total = Math.Max(pull.CheckCounts?.Total ?? 0, pull.HeadChecks.Count);
+        var hidden = total - shown.Count;
+
+        <ul class="pull-request-detail-checks" data-testid="pull-request-detail-checks">
+            @if (total == 0)
+            {
+                <li class="pull-request-detail-checks__more">No checks have reported yet.</li>
+            }
+            @foreach (var check in shown)
+            {
+                var state = CheckSlug(check.State);
+                <li class="@($"pull-request-detail-checks__check pull-request-detail-checks__check--{state}")" data-check-state="@state">
+                    <span class="pull-request-detail-checks__dot" aria-hidden="true"></span>
+                    @if (!string.IsNullOrWhiteSpace(check.Url))
+                    {
+                        <a class="pull-request-detail-checks__name" href="@check.Url" target="_blank" rel="noopener noreferrer">@check.Name</a>
+                    }
+                    else
+                    {
+                        <span class="pull-request-detail-checks__name">@check.Name</span>
+                    }
+                    <span class="pull-request-detail-checks__word">@CheckWord(check)</span>
+                </li>
+            }
+            @if (shown.Count == 0 && total > 0)
+            {
+                <li class="pull-request-detail-checks__more">@($"{total} checks, not listed one by one.")</li>
+            }
+            else if (hidden > 0)
+            {
+                <li class="pull-request-detail-checks__more">@(HiddenAllPassed(pull, shown) ? $"and {hidden} more passed" : $"and {hidden} more")</li>
+            }
+        </ul>
+    };
+
+    private static int CheckRank(PullRequestCheckState state) => state switch
+    {
+        PullRequestCheckState.Failing => 0,
+        PullRequestCheckState.Pending => 1,
+        PullRequestCheckState.Passing or PullRequestCheckState.None => 2
+    };
+
+    private static string CheckSlug(PullRequestCheckState state) => state switch
+    {
+        PullRequestCheckState.Failing => "failed",
+        PullRequestCheckState.Pending => "running",
+        PullRequestCheckState.Passing or PullRequestCheckState.None => "passed"
+    };
+
+    /// <summary>Failed, Running, or how long a passed one took — "2m 10s", "45s".</summary>
+    private static string CheckWord(PullRequestCheck check) => check.State switch
+    {
+        PullRequestCheckState.Failing => "Failed",
+        PullRequestCheckState.Pending => "Running",
+        PullRequestCheckState.Passing or PullRequestCheckState.None => check.Duration is { } duration ? DurationWords(duration) : "Passed"
+    };
+
+    private static string DurationWords(TimeSpan duration) =>
+        duration >= TimeSpan.FromMinutes(1)
+            ? $"{(int)duration.TotalMinutes}m {duration.Seconds}s"
+            : $"{Math.Max(0, (int)duration.TotalSeconds)}s";
+
+    /// <summary>Whether every check the list leaves out passed: none of the listed
+    /// ones past the cut failed or is running, and GitHub's counts have no failure or
+    /// running check the listed ones do not already account for.</summary>
+    private static bool HiddenAllPassed(PullRequestStatus pull, IReadOnlyList<PullRequestCheck> shown)
+    {
+        var shownUnfinished = shown.Count(check => check.State is PullRequestCheckState.Failing or PullRequestCheckState.Pending);
+        var listedUnfinished = pull.HeadChecks.Count(check => check.State is PullRequestCheckState.Failing or PullRequestCheckState.Pending);
+        var countedUnfinished = pull.CheckCounts is { } counts ? counts.Failed + counts.Pending : listedUnfinished;
+
+        return Math.Max(listedUnfinished, countedUnfinished) == shownUnfinished;
+    }
+
+    /// <summary>
+    /// The pin, in the detail's head of both views where the host composed a pins
+    /// store. A toggle whose name stays "Pin #n" while <c>aria-pressed</c> carries
+    /// whether it is pinned — the button pattern's way, so a screen reader says the
+    /// state once rather than in the name and the state both. The visible word is the
+    /// name's, so a reader who speaks the label reaches it.
+    /// </summary>
+    private RenderFragment PinToggle(string repositoryFullName, int number) => __builder =>
+    {
+        if (_pins is null) return;
+
+        var pinned = IsPinned(repositoryFullName, number);
+        <ToggleButton Pressed="@pinned"
+                      PressedChanged="_ => TogglePin(repositoryFullName, number)"
+                      AriaLabel="@($"Pin #{number}")"
+                      Title="@(pinned ? "Pinned: listed whatever the filters say, until you unpin it." : "Pin: keep it listed whatever the filters say, and after it merges or closes.")"
+                      CssClass="btn--small pull-request-detail__pin"
+                      TestId="pull-request-pin">
+            Pin
+        </ToggleButton>
+    };
+
+    /// <summary>The task the pull request is related to, among every task — not only
+    /// mine, so Everyone's rows lead back to their task too.</summary>
+    private DeliveryRunReference? TaskFor(BoardRow row) =>
+        PullRequestTask?.Invoke(row.Open is { } open ? TaskQuestion(open) : TaskQuestion(row.MergedPull!), false);
+
+    private static IntegrationLinkRef TaskLink(DeliveryRunReference task) =>
+        new(task.EntryId?.ToString() ?? task.Label, IntegrationProvider.None, IntegrationLinkKind.Other, task.Label, Title: $"Open {task.Label} in the task list");
+
+    private EventCallback<IntegrationLinkRef> TaskOpener(DeliveryRunReference task) =>
+        OnOpenTask.HasDelegate
+            ? EventCallback.Factory.Create<IntegrationLinkRef>(this, () => OnOpenTask.InvokeAsync(task))
+            : default;
+
+    /// <summary>
+    /// The session behind a pull request: the one whose transcript recorded its
+    /// address, else the most recently active one on its head branch in its
+    /// repository. The second is a match on two facts the agent and GitHub both
+    /// state, not a guess — but a branch name can be reused, so the address wins
+    /// whenever there is one.
+    /// </summary>
+    internal AgentSession? SessionFor(string url, string headRefName, string repositoryFullName)
+    {
+        var recorded = _sessions
+            .Where(session => session.PullRequests?.Any(link =>
+                string.Equals(link.Url, url, StringComparison.OrdinalIgnoreCase)) == true)
+            .MaxBy(session => session.LastActivityAt);
+
+        if (recorded is not null) return recorded;
+
+        if (string.IsNullOrWhiteSpace(headRefName)) return null;
+
+        return _sessions
+            .Where(session => string.Equals(session.Branch, headRefName, StringComparison.Ordinal)
+                && (SameRepository(session.Repository, repositoryFullName)
+                    || SameRepository(session.ResolvedRepository, repositoryFullName)))
+            .MaxBy(session => session.LastActivityAt);
+    }
+
+    /// <summary>Whether a session's repository — recorded as <c>owner/name</c> or,
+    /// on a replicated record, as an alias — is the pull request's.</summary>
+    private bool SameRepository(string? sessionRepository, string fullName) =>
+        !string.IsNullOrWhiteSpace(sessionRepository)
+        && (string.Equals(sessionRepository, fullName, StringComparison.OrdinalIgnoreCase)
+            || (AliasOf(sessionRepository) is { } alias
+                && string.Equals(alias, AliasOf(fullName), StringComparison.OrdinalIgnoreCase)));
+
+    private static IntegrationLinkRef SessionLink(AgentSession session) =>
+        IntegrationLinkRef.Session(
+            session.Id,
+            SessionLabel(session),
+            session.Kind is AgentSessionKind.Copilot ? IntegrationProvider.Copilot : IntegrationProvider.Claude,
+            session.State switch
+            {
+                AgentSessionState.Running => IntegrationSessionState.Running,
+                AgentSessionState.Stalled => IntegrationSessionState.Stalled,
+                AgentSessionState.Waiting => IntegrationSessionState.Waiting,
+                _ => IntegrationSessionState.Finished
+            },
+            title: $"Session {session.Id} — open in Sessions");
+
+    /// <summary>The session's title, or the first eight characters of its id where it
+    /// has none of its own — a replicated record names itself with its id.</summary>
+    private static string SessionLabel(AgentSession session) =>
+        !string.IsNullOrWhiteSpace(session.Title) && !string.Equals(session.Title, session.Id, StringComparison.Ordinal)
+            ? session.Title
+            : session.Id.Length <= 8 ? session.Id : session.Id[..8];
+
+    private EventCallback<IntegrationLinkRef> SessionOpener =>
+        OnOpenSession.HasDelegate
+            ? EventCallback.Factory.Create<IntegrationLinkRef>(this, (IntegrationLinkRef link) => OnOpenSession.InvokeAsync(link.Id))
+            : default;
+}

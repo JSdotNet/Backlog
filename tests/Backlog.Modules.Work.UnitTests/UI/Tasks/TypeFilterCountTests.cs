@@ -1,6 +1,6 @@
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The number on a type chip is how many entries of that type are still to do, the

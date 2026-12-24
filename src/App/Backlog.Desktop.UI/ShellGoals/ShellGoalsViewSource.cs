@@ -1,4 +1,4 @@
-using Backlog.Modules.Repositories.Abstractions;
+using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;

@@ -1,15 +1,18 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Goals.Domain;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
-/// The one place a saved impediment is announced, on the terms <see cref="GoalSaved"/>
-/// gives a goal: every change that saves one raises it once the gate is let go, and a
-/// pulled copy raises it too. A singleton, because the commands run in scopes of their own.
+/// The one place a saved impediment is announced: every change that saves one raises it once
+/// the gate is let go, and a pulled copy raises it too. The screens hear it as
+/// <see cref="IImpedimentChangeNotice"/>. An impediment raises no domain event yet, as a goal
+/// raises <see cref="Domain.GoalChanged"/> (local ADR 0086 §6). A singleton, because the
+/// commands run in scopes of their own.
 /// </summary>
-public sealed class ImpedimentSaved : DocumentSaved;
+public sealed class ImpedimentSaved : DocumentSaved, IImpedimentChangeNotice;
 
 /// <summary>From the aggregate to what a caller receives.</summary>
 public static class ImpedimentMapper
@@ -78,6 +81,12 @@ public sealed class ImpedimentChanges(IImpedimentRepository repository, GoalsGat
         saved.Raise();
         return impediment.ToDto();
     }
+
+    /// <summary>The held-back item a caller named, or why it names none.</summary>
+    public static Result<HeldBackItem> ItemOf(HeldBackItemDto? item) =>
+        item is null
+            ? GoalsErrors.HeldBackItemWithoutIdentity()
+            : HeldBackItem.Of(item.Kind, item.TaskId, item.Repository, item.Number, item.PlanTag);
 
     /// <summary>Every impediment, read under the gate.</summary>
     public async Task<IReadOnlyList<Impediment>> ListAsync(CancellationToken cancellationToken = default)

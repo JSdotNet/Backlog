@@ -1,13 +1,13 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Work.Sync;
 
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// One port for every Work document (local ADR 0078, decision Q3): a head that keeps none of a
+/// One port for every Work document (local ADR 0085 §11, decision Q3): a head that keeps none of a
 /// document answers <c>NotKept</c>, and the merge says and counts exactly what it did for a head
 /// composed without that document's port — the same warning, the document skipped, nothing
 /// written, the task store untouched. The stand-up context and an impediment edit are held, as

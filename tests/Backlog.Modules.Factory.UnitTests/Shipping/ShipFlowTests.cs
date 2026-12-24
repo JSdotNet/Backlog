@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Factory.UnitTests.Sequencing;
@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Shipping;
 
 /// <summary>
-/// The ship flow (local ADR 0081 §6): a run at Dark that opened its pull request ready for review
+/// The ship flow (local ADR 0094 §2): a run at Dark that opened its pull request ready for review
 /// is watched for at most seven days; failing checks, a branch behind or in conflict, and a
 /// trusted review comment each queue one ship request naming the block, the pull request and the
 /// head; three rounds per event and seven days in all, then the flow stops and a notice asks the

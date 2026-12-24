@@ -1,8 +1,9 @@
 using System.Net;
 
 using Backlog.Modules.Sync.Adapters.Extensions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
 /// The three calls the desktop's Remote connector card makes about the claude.ai
-/// connector's client secret (local ADR 0058 §8): read where it stands, mint a new one,
+/// connector's client secret (local ADR 0093 §19): read where it stands, mint a new one,
 /// revoke it. Only the wire is faked, so what is asserted is the request that would
 /// have gone out and what a screen gets back.
 /// </summary>

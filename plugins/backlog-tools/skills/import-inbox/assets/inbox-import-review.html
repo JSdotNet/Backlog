@@ -364,7 +364,7 @@
       return extra.length && { level: 'warn', text: `${extra.join(', ')} ${extra.length === 1 ? 'is' : 'are'} ignored` };
     }, readable);
 
-    // Lists: an import files into lists that exist and never creates one (ADR 0017).
+    // Lists: an import files into lists that exist and never creates one (ADR 0100).
     const lists = countBy(readable.filter(it => it.meta.list && !it.findings.some(f => f.level === 'fail')), it => it.meta.list);
     if (lists.size) add('info', `Files items into ${lists.size} Inbox List${lists.size === 1 ? '' : 's'} — ${[...lists].map(([l, n]) => `${l} (${n})`).join(', ')}. Each must exist in the Inbox before the import runs: an import never creates a list, and an item whose list is missing lands unfiled.`);
     else add('info', 'Files no item into a list: every item lands unfiled.');

@@ -5,7 +5,7 @@ type: domain
 ```
 
 > The rules these types enforce are in [domain.invariants.md](domain.invariants.md). The types
-> live in `Backlog.Modules.Sync/DomainModels`.
+> live in `Backlog.Modules.Sync/Domain`.
 
 ## Device
 
@@ -37,7 +37,7 @@ and a token it already holds lasts until it expires.
 
 [A device on a credential moves onto a key once](requirements.md#requirement-a-credential-device-moves-onto-its-key-once),
 at a token fetch (local
-[ADR 0058 §2](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key)).
+[ADR 0093 §16](../../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
 
 It is not the machine. The machine is the shared kernel's
 [Device](../work/domain.md#device), which every context shares. This aggregate is
@@ -69,14 +69,14 @@ Its hash matches nothing the service holds, so there is no code to count it agai
 What bounds guessing is the number of codes, about 8.5 x 10^11 from 31 symbols over
 eight characters, tried against a single-use code within ten minutes. Slowing a
 caller who guesses in bulk is left to the per-address rate limit that local
-[ADR 0066 §2](../../arc42/adr/0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md#decision) proposes.
+[ADR 0087 §12](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#12-every-anonymous-route-gets-a-rate-limit) proposes.
 
 ## Enrolment Ticket
 
 ```meta
 type: aggregate
 aliases: [EnrolmentTicket, enrolment code, owner sign-in]
-related: [.devbook/domain/sync/domain.md#owner, .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#1-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#owner, .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 ```
 
 One step of the [Owner](#owner)'s GitHub sign-in, which enrols the first device or
@@ -94,7 +94,7 @@ invitation, not a credential, and the registration it allows burns it.
 ```meta
 type: aggregate
 aliases: [ConnectorClient, claude-connector, remote connector, connector secret]
-related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service]
+related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service]
 ```
 
 The one OAuth client the sync service's authorization server knows: claude.ai's
@@ -150,7 +150,7 @@ family, and [a spent one presented again revokes it](domain.invariants.md#invari
 ```meta
 type: domain-service
 aliases: [TaskChangePrecedence, AnnotationChangePrecedence, DevbookSubjectChangePrecedence, KnowledgeEventChangePrecedence, last-write-wins]
-related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
+related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
 ```
 
 Decides whether a pushed copy of a document may replace the copy the replica
@@ -170,17 +170,16 @@ There are five copies of the rule, one per feed:
 - **Devbook subjects:** `DevbookSubjectChangePrecedence`.
 - **Knowledge events:** `KnowledgeEventChangePrecedence`.
 - **Factory:** `FactoryConfigurationChangePrecedence`. The feed carries only the autonomy record, and
-  the copy compares the stamp alone as the devbook subject copy does (local ADR 0081 §1).
+  the copy compares the stamp alone as the devbook subject copy does (local ADR 0094 §22).
 
 The change records share a shape and not a type, and the rule is four lines
-(local ADRs 0011 and 0044). The devbook subject copy
+(local ADRs 0087 §8 and 0089 §14). The devbook subject copy
 [compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone),
 and so does
 [the knowledge event copy](domain.invariants.md#invariant-a-knowledge-events-later-stamp-wins-alone).
 Both replica adapters of a feed, the in-memory one and the Cosmos one, call the
 same copy, so they cannot disagree about what a stale push is. Session records
-need no precedence: each is written by one machine only (local ADR 0005 §Session
-records).
+need no precedence: each is written by one machine only (local ADR 0087 §6).
 
 Invocation semantics: command-invoked, by a push, once per document.
 
@@ -238,7 +237,7 @@ out of its [Device token](#device-token) and nowhere else. Every handler that
 touches an owner's data takes one, so the scope is a parameter a handler cannot
 forget rather than a check it might. The store underneath does not re-check it:
 the service reaches the store under one identity that can see every partition
-(local ADR 0005 §Identity).
+(local ADR 0087 §11).
 
 ### SyncCursor
 
@@ -294,7 +293,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [the owner's backlog]
-related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#identity, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#1-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 ```
 
 The backlog an [OwnerId](#ownerid) names, held by one GitHub account matched by its
@@ -317,7 +316,7 @@ It is the partition each stored document and file carries:
 ```meta
 type: term
 aliases: [device signing key, non-exportable key, hardware-bound key]
-related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key]
+related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
 ```
 
 The P-256 key pair a device makes for itself, whose private half cannot be exported:
@@ -360,7 +359,7 @@ service drops its hash.
 ```meta
 type: term
 aliases: [access token, device session token, sync token]
-related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#registration-credential, .devbook/domain/sync/domain.md#owner, .devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md]
+related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#registration-credential, .devbook/domain/sync/domain.md#owner, .devbook/arc42/adr/guidelines/0011-security.md]
 ```
 
 The short-lived credential a device actually presents on a sync call. It lasts

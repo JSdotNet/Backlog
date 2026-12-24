@@ -1,11 +1,10 @@
 @page "/"
 @implements IAsyncDisposable
-@using Backlog.Infrastructure.FileSystem
-@using Backlog.Modules.Sync.Adapters
-@using Backlog.Modules.Inbox.Abstractions.DataTransferObjects
+@using Backlog.Modules.Sync.Contracts.Services
+@using Backlog.Modules.Inbox.Contracts.DataTransferObjects
 @using Backlog.SharedKernel
-@using Backlog.Modules.Devbook.Abstractions
-@using Backlog.Modules.Work.Abstractions.Goals
+@using Backlog.Modules.Devbook.Contracts
+@using Backlog.Modules.Work.Contracts.Goals
 @using Microsoft.AspNetCore.Components.Sections
 @inject TasksDesktopState State
 @inject InboxDesktopState InboxState
@@ -14,11 +13,11 @@
 @inject IJSRuntime JS
 @inject IAppFeatureSettings Features
 @inject DevbookScope Devbook
-@* The surfaces modules register (local ADR 0043 §1), and this window's way of
+@* The surfaces modules register (local ADR 0098 §2), and this window's way of
    being asked to show one (§3). *@
 @inject ISurfaceCatalog Catalog
 @inject ISurfaceNavigator Navigator
-@inject ShellNavigationStore ShellNavigation
+@inject IShellNavigation ShellNavigation
 
 @*
     This page. It owns the header and decides which surface sits below it.
@@ -35,7 +34,7 @@
     There are seven, and exactly one of them renders: the workspace — the main view
     the view switch picks, Tasks or Roadmap — the tools surface, Insights, the
     session list, the pull requests list, the Inbox and the Devbook. The Inbox and
-    then the Devbook took the screen when each outgrew a side pane (local ADR 0022,
+    then the Devbook took the screen when each outgrew a side pane (local ADR 0098 §3,
     amendments of 2026-10-12 and 2026-10-15); the four before them are takeovers —
     Dev PC Management, Insights and
     Sessions are whole domains, and opening one means the reader has stopped
@@ -110,7 +109,7 @@
             <div class="app-header__workspace" data-testid="workspace-navigation">
                 @* Every header item below is drawn by HeaderItem: its option in a
                    header-surface-item beside its ⧉ Open in new window button (local
-                   ADR 0043 §4), which PopOutButton draws only where the host opens
+                   ADR 0098 §6), which PopOutButton draws only where the host opens
                    windows. The wrapper is there either way, so the header's shape
                    does not depend on the host. *@
                 @if (InboxPaneOptionVisible)
@@ -161,7 +160,7 @@
                              AriaLabel="View"
                              TestId="view-switch">
                     @* Goals leads: Work's goals, which the plans and tasks the other
-                       options read are there to reach (local ADR 0035 §10). *@
+                       options read are there to reach (local ADR 0097 §9). *@
                     @HeaderItem(GoalsViewId, @<ToggleButton BaseClass="header-group__option"
                                   PressedCssClass="header-group__option--selected"
                                   Pressed="ViewOptionPressed(GoalsViewId)"
@@ -227,10 +226,10 @@
                    The chips keep their chip classes, because the active fill, the
                    identity edge and the anchor mark all key on those. It renders
                    always, with the Brain chip alone when no repository is configured
-                   (local ADR 0027), so a person with only the Brain still has it. *@
+                   (local ADR 0092 §9), so a person with only the Brain still has it. *@
                 <ButtonGroup CssClass="header-group app-header__repository-scope" AriaLabel="Repository scope" TestId="repository-scope">
                     @* The Brain leads the scope, first and permanent: the scope of
-                       everything filed against no repository (local ADR 0027). It presses
+                       everything filed against no repository (local ADR 0092 §9). It presses
                        as a repository chip does, Ctrl included, and the anchor rules are
                        the repositories' own. It wears band 2 as its identity edge whether
                        or not the Colors switch is on, because it marks a place that is
@@ -265,18 +264,18 @@
                         var anchor = selected && State.SelectedRepositoryAliases.Count > 1
                             && string.Equals(State.AnchorRepositoryAlias, repository.Alias, StringComparison.Ordinal);
                         @* An archived repository is only here while show archived is on,
-                           and then says so in words, not by a shade alone (local ADR 0029). *@
+                           and then says so in words, not by a shade alone (local ADR 0102). *@
                         <ToggleButton BaseClass="chip chip--scope"
-                                      CssClass="@RepositoryScopeChipClass(repository, anchor)"
+                                      CssClass="@RepositoryScopeChipClass(repository.Alias, repository.IsArchived, anchor)"
                                       PressedCssClass="chip--active"
                                       Pressed="selected"
                                       TestId="repository-filter-option"
-                                      Title="@RepositoryScopeChipTitle(repository, selected, anchor)"
+                                      Title="@RepositoryScopeChipTitle(repository.Id, repository.IsArchived, selected, anchor)"
                                       aria-current="@(anchor ? "true" : null)"
-                                      data-archived="@(repository.Archived ? "true" : null)"
+                                      data-archived="@(repository.IsArchived ? "true" : null)"
                                       OnClick="args => ScopeRepository(repository.Alias, args)">
                             @repository.Alias
-                            @if (repository.Archived)
+                            @if (repository.IsArchived)
                             {
                                 <span class="app-header__scope-archived">@ArchivedRepositoryLabel.Suffix</span>
                             }
@@ -284,7 +283,7 @@
                     }
                 </ButtonGroup>
 
-                @* The registered takeovers, from the surface catalog (local ADR 0043
+                @* The registered takeovers, from the surface catalog (local ADR 0098
                    §1): the Devbook first, right after the repository scope it reads,
                    then the Calendar tab, then the rest in catalog order (Events). Each option's id,
                    test id and the surface it controls are its surface id's, so the
@@ -296,7 +295,7 @@
                     @RegisteredTakeoverItem(surface)
                 }
 
-                @* The Calendar tab: its own module's view (local ADR 0056 §7), drawing
+                @* The Calendar tab: its own module's view (local ADR 0099 §6), drawing
                    its own grid in its own region, after the Devbook. It stands outside the switch, whose
                    options are readings of the same tasks, in the loose option shape; it
                    acts as a view option does — pressing it again changes nothing, and a
@@ -324,7 +323,7 @@
             @* The Sessions group: what the assistants are running and what they
                shipped. Two takeovers, each under its own flag: the Sessions
                context's session list, and the pull requests —
-               Repositories' screen (local ADR 0042) — fused beside it because they
+               Repositories' screen (local ADR 0102) — fused beside it because they
                are what the sessions shipped. Each list is a
                takeover, so pressing the pressed one or Escape returns to the
                workspace; no surface draws a close of its own. Renders only while
@@ -461,6 +460,11 @@
                     }
                 </ButtonGroup>
             }
+
+            @* Dev PCs, the second app (local ADR 0103 §8). A link beside the takeovers and
+               outside their group, because it leaves this window rather than taking its
+               screen, so it is never pressed. *@
+            <DevPcsLink />
         </nav>
 
         @* Region C — how the workspace is doing. Ambient rather than actionable,
@@ -506,7 +510,7 @@
     @* The Settings gear, drawn into the footer band's end (AppFooter.EndSection)
        rather than in this header. It is this screen's own configuration —
        whether the repositories' hues are drawn (Colors), and whether archived
-       repositories are offered (Show archived, local ADR 0029 §3) — so this page
+       repositories are offered (Show archived, local ADR 0102 §2) — so this page
        still owns it, and the band shows it only while this page is the route: not
        on Settings, where its last entry would link to the page on screen, and not
        in a popped-out window, which renders SurfaceWindow instead. In the header
@@ -559,7 +563,7 @@
                         TestId="show-archived-toggle"
                         Checked="State.ShowArchivedRepositories"
                         CheckedChanged="State.SetShowArchivedRepositories" />
-                @* Changes: the change journal read back (local ADR 0071), a main view
+                @* Changes: the change journal read back (local ADR 0086 §7), a main view
                    opened from here rather than the header, where it took a tab's width
                    for a view read now and then. It shows every change set and closes
                    the panel, since it moves the reader to another view; a session's
@@ -587,7 +591,7 @@
        semantics for the update and feedback dialogs, which really are modal.
 
        A takeover is a module's surface, rendered from its catalog entry (local ADR
-       0043 §1) with the query this window shows it with: the Inbox, the Devbook,
+       0098 §2) with the query this window shows it with: the Inbox, the Devbook,
        the session and pull request lists, Insights, the notification centre and
        Tools. Escape closes it, as the takeovers always closed, except where its
        registration keeps Escape for keys of its own — the Inbox, which uses it to
@@ -627,7 +631,7 @@
            and the layout that split the row with it went when the Devbook took the
            screen. *@
         <main class="workspace" id="workspace" data-testid="workspace">
-            @* The main view, rendered from its catalog entry (local ADR 0043 §1) with
+            @* The main view, rendered from its catalog entry (local ADR 0098 §2) with
                the query this window last asked it with: Tasks, Board, Calendar, the
                Roadmap or Goals, each its module's own surface. A view is replaced and
                never closed, so the close callback it is handed does nothing. *@
@@ -641,7 +645,7 @@
 
 @code {
     /// <summary>
-    /// The takeover on screen, by its surface id (local ADR 0043 §2), or null for the
+    /// The takeover on screen, by its surface id (local ADR 0098 §4), or null for the
     /// workspace — the main view the view switch picks, alone.
     /// <para>
     /// One field, not a flag per takeover, so the takeovers stay exclusive; one the catalog
@@ -656,7 +660,7 @@
     /// for. The Devbook's is the shell's own; see <see cref="SurfaceQuery"/>.</summary>
     private IReadOnlyDictionary<string, string> _takeoverQuery = NoQuery;
 
-    /// <summary>The main view the workspace shows, by its surface id (local ADR 0043
+    /// <summary>The main view the workspace shows, by its surface id (local ADR 0098
     /// §2). Kept while a takeover is up, so closing the takeover shows the view the
     /// reader left.</summary>
     private string _view = TasksViewId;
@@ -729,7 +733,7 @@
         _brainFolders = Services.GetService<IBrainFolderSource>();
 
         // The notes of the owner's Brain that name tasks, for the rows' Brain
-        // badges (local ADR 0026 §3). Read again whenever the Brain announces a
+        // badges (local ADR 0092 §3). Read again whenever the Brain announces a
         // change, which is also how a rebuilt database is announced.
         _brainTaskLinks = Services.GetService<IBrainTaskLinks>();
         if (_brainFolders is not null && _brainTaskLinks is not null)
@@ -758,7 +762,7 @@
         // simply is not asked, which is the correct behaviour rather than a gap.
         _surfaceAttachment = Services.GetService<SessionsSurfaceActivator>()?.Attach(DescribeSessionsAsync);
 
-        // A popped-out window's Show in main window (local ADR 0043 §4), on the same
+        // A popped-out window's Show in main window (local ADR 0098 §6), on the same
         // optional terms: this window is the main one, so the windows beside it reach
         // its surfaces through here.
         _mainWindowAttachment = Services.GetService<MainWindowSurfaces>()?.Attach(ShowFromAnotherWindowAsync);
@@ -766,7 +770,7 @@
         // The notification centre on the same optional terms: an owner desktop composes it, a
         // test rendering this page or a host without the module does not, and then the option
         // is simply not offered. The requests are a Windows notification asking for the centre.
-        _notificationCentreComposed = Services.GetService<INotificationCentre>() is not null;
+        _notificationCentreComposed = Services.GetService<NotificationScreen>() is not null;
         _notificationRequests = Services.GetService<NotificationCentreRequests>()?.Listen(OpenNotificationCentre);
 
         // The scenario screenshots an entry's body names, answered for the Tasks
@@ -877,7 +881,7 @@
         }
     }
 
-    /// <summary>The takeovers' surface ids (local ADR 0043 §1). The takeovers are their
+    /// <summary>The takeovers' surface ids (local ADR 0098 §2). The takeovers are their
     /// modules' surfaces; the shell names their ids, to place each option in the
     /// header and to answer what is on screen, and never their components.</summary>
     private const string InboxSurfaceId = Backlog.Modules.Inbox.UI.InboxSurfaceRegistration.SurfaceId;
@@ -895,7 +899,9 @@
     private static readonly HashSet<string> PlacedTakeovers = new(StringComparer.Ordinal)
     {
         InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, InsightsSurfaceId, NotificationsSurfaceId, ToolsSurfaceId, AtlasSurfaceId,
-        // The agent request window is opened on a request, never from the header (local ADR 0058 §5).
+        // A demo's window is opened from the demo, never from the header.
+        global::Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.SurfaceId,
+        // The agent request window is opened on a request, never from the header (local ADR 0093 §12).
         global::Backlog.Desktop.UI.Mcp.AgentRequestSurface.SurfaceId,
     };
 
@@ -963,7 +969,7 @@
     /// from the header, or null — the workspace.</summary>
     private string? _takeoverBeforeAtlas;
 
-    /// <summary>The surface ids of the five views (local ADR 0043 §1). The views are
+    /// <summary>The surface ids of the five views (local ADR 0098 §2). The views are
     /// their modules' surfaces; the shell names their ids, to place each option in the
     /// header, and never their components.</summary>
     private const string TasksViewId = TasksSurfaceQuery.SurfaceId;
@@ -1013,14 +1019,14 @@
         [ShellSurface.CloseParameter] = default(EventCallback),
     };
 
-    /// <summary>Whether the Goals view is on screen. Always offered (local ADR 0035 §10).</summary>
+    /// <summary>Whether the Goals view is on screen. Always offered (local ADR 0097 §9).</summary>
     private bool GoalsViewVisible => WorkspaceVisible && EffectiveView == GoalsViewId;
 
     /// <summary>Whether the task list is in front of the reader — the Tasks view, or
     /// the Board laying out the same filtered rows, on screen in the workspace, not
     /// merely chosen underneath a takeover. The GitHub check acts on the list and is
     /// offered on this answer. The Calendar is not the
-    /// list (local ADR 0056 §7): it does not carry it.</summary>
+    /// list (local ADR 0099 §6): it does not carry it.</summary>
     private bool TasksListOnScreen => WorkspaceVisible && EffectiveView is TasksViewId or BoardViewId;
 
     /// <summary>Whether the Calendar is the main view on screen.</summary>
@@ -1069,7 +1075,7 @@
     private void ShowView(string viewId) => ShowView(viewId, NoQuery);
 
     /// <summary>A view asked for with a query — a jump's plan or entry, which the view
-    /// follows once (local ADR 0043 §3, §6).</summary>
+    /// follows once (local ADR 0098 §5 and §9).</summary>
     private void ShowView(string viewId, IReadOnlyDictionary<string, string> query)
     {
         if (!WorkspaceVisible) CloseSurface();
@@ -1331,7 +1337,7 @@
         return Task.CompletedTask;
     }
 
-    private const string SessionsOffTestId = Backlog.Desktop.UI.PullRequests.PullRequestsSurface.SessionsOffTestId;
+    private const string SessionsOffTestId = ShellSurfaceWiring.SessionsOffTestId;
 
     /// <summary>Whether the host composed the owner's notification centre at all.</summary>
     private bool _notificationCentreComposed;
@@ -1357,7 +1363,7 @@
 
         OpenTakeover(
             PullRequestsSurfaceId,
-            new Dictionary<string, string>(StringComparer.Ordinal) { [Backlog.Desktop.UI.PullRequests.PullRequestsSurface.PullRequestKey] = key });
+            new Dictionary<string, string>(StringComparer.Ordinal) { [Backlog.Modules.Repositories.UI.PullRequests.PullRequestsSurfaceRegistration.PullRequestKey] = key });
 
         return Task.CompletedTask;
     }
@@ -1476,7 +1482,7 @@
     /// pressed, and the scope it was pressed under. Keyed on the whole scope, so any chip
     /// press drops it; never remembered across a restart.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-switch-leaves-the-task-filter-alone; local ADR 0027 §5</remarks>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-switch-leaves-the-task-filter-alone; local ADR 0092 §9</remarks>
     private DevbookSwitchChoice? _devbookSwitch;
 
     private sealed record DevbookSwitchChoice(string Scope, bool ShowsBrain);
@@ -1575,7 +1581,7 @@
 
     /// <summary>The alias as configured, not as it was spelled: a link resolves
     /// case-insensitively, and the shell compares aliases exactly.</summary>
-    private string ConfiguredAlias(string alias) => Devbook.Repository(alias)?.Alias ?? alias;
+    private string ConfiguredAlias(string alias) => Devbook.ConfiguredAlias(alias) ?? alias;
 
     private const string DevbookUnavailableTestId = "tasks-devbook-unavailable";
 
@@ -1586,7 +1592,7 @@
     /// <see cref="OpenBrainNoteAsync"/>; with no chapter, a <c>scope</c> the switch offers
     /// picks its side, and any other is read as a reference's repository, scope left alone.
     /// </summary>
-    /// <remarks>Decision: local ADR 0043 §3</remarks>
+    /// <remarks>Decision: local ADR 0098 §5</remarks>
     private Task ShowDevbookAsync(SurfaceRequest request)
     {
         var scope = request.Value(DevbookSurfaceQuery.Scope) is { } given ? DevbookSurfaceQuery.AliasFor(given) : null;
@@ -1692,7 +1698,7 @@
     private void ToggleRegisteredSurface(string surfaceId) => ToggleSurface(surfaceId);
 
     /// <summary>The host's windows, or null where it opens none and the header offers
-    /// no ⧉ (local ADR 0043 §4).</summary>
+    /// no ⧉ (local ADR 0098 §6).</summary>
     private IShellWindows? _shellWindows;
 
     /// <summary>The ⧉ button's name: what its press opens, named as the option is.</summary>
@@ -1701,13 +1707,13 @@
     /// <summary>
     /// One header item, written once for every option the header draws for a catalog
     /// surface: <paramref name="option"/> in its <c>header-surface-item</c>, followed by
-    /// its ⧉ (local ADR 0043 §4), so a test finds it as <c>{surfaceId}-header-item</c>.
+    /// its ⧉ (local ADR 0098 §6), so a test finds it as <c>{surfaceId}-header-item</c>.
     /// </summary>
     private RenderFragment HeaderItem(string surfaceId, RenderFragment option) =>
         @<span class="header-surface-item" data-testid="@($"{surfaceId}-header-item")">@option@PopOutButton(surfaceId)</span>;
 
     /// <summary>
-    /// The ⧉ beside a header item's option (local ADR 0043 §4), written once for
+    /// The ⧉ beside a header item's option (local ADR 0098 §6), written once for
     /// every item the header draws: nothing where the host opens no windows, or
     /// where the catalog holds no such surface to open one on.
     /// </summary>
@@ -1726,7 +1732,7 @@
     private static readonly RenderFragment NoPopOut = _ => { };
 
     /// <summary>
-    /// ⧉ pressed: one more window on the surface (local ADR 0043 §4). It opens on what
+    /// ⧉ pressed: one more window on the surface (local ADR 0098 §6). It opens on what
     /// this window would show of it — the Devbook on the repository or the Brain it
     /// reads here. Only its scope: the chapter last pressed and the switch's partner
     /// were this window's, and the new window has a scope of its own.
@@ -1754,7 +1760,7 @@
     /// <summary>
     /// A registered takeover's header option: the Devbook's right after the repository
     /// scope, every other one after the Calendar. Each pops out like every other header
-    /// item (local ADR 0043 §4): a ⧉ button under its option, shown on hover and on
+    /// item (local ADR 0098 §6): a ⧉ button under its option, shown on hover and on
     /// keyboard focus, and every press opens one more window.
     /// </summary>
     private RenderFragment RegisteredTakeoverItem(ShellSurface surface)
@@ -1820,7 +1826,7 @@
         return query;
     }
 
-    /// <summary>A surface asked for through this window's navigator (local ADR 0043
+    /// <summary>A surface asked for through this window's navigator (local ADR 0098
     /// §3): answered on this page's dispatcher, then drawn.</summary>
     private void HandleSurfaceRequested(SurfaceRequest request) => _ = InvokeAsync(() => ShowRequestedSurfaceAsync(request));
 
@@ -1957,7 +1963,7 @@
 
     private ShellInputs ReadShellInputs() => new(
         Scope: [.. State.SelectedRepositoryAliases],
-        Repositories: [.. State.Repositories.Select(repository => (repository.Alias, repository.FullName))],
+        Repositories: [.. State.Repositories.Select(repository => (repository.Alias, repository.Id))],
         Colours: [.. State.RepositoryColours.OrderBy(colour => colour.Key, StringComparer.Ordinal).Select(colour => (colour.Key, colour.Value))],
         ColoursVisible: State.RepositoryColoursVisible,
         ShowArchived: State.ShowArchivedRepositories,
@@ -2030,7 +2036,7 @@
             return;
         }
 
-        // As the registry names it now: a relabel (local ADR 0060) re-keys the
+        // As the registry names it now: a relabel (local ADR 0102) re-keys the
         // remembered scope, and the state's own scope follows only at its next
         // filter, so writing that one meanwhile would put the previous alias back.
         ShellNavigation.SetRepositoryScope(State.FollowedRepositoryAliases);
@@ -2056,11 +2062,11 @@
     /// were last looked at. See <see cref="HandleFeaturesChanged"/>.</summary>
     private bool _gitHubIntegrationWasOn;
 
-    /// <summary>The replication loop, or null in a host that composes none. The
-    /// Inbox listens to it here rather than itself because the Inbox's UI may
-    /// not see the sync adapter — the shell may, and forwarding one event is
-    /// the whole of what it does with it.</summary>
-    private TaskSyncWorker? _taskSync;
+    /// <summary>The replication loop's cycles, or null in a host that composes none. The
+    /// Inbox listens to them here rather than itself, and forwarding one event is the
+    /// whole of what the shell does with them; it reads them through Sync's published
+    /// port, never the loop itself (local ADR 0085 §5).</summary>
+    private ITaskSyncCycles? _taskSync;
 
     /// <summary>This window's registration with <see cref="SessionsSurfaceActivator"/>,
     /// held only so it can be given up. Null where the host composed no activator.</summary>
@@ -2070,11 +2076,11 @@
     /// so it can be given up. Null where the host composed none.</summary>
     private IDisposable? _mainWindowAttachment;
 
-    private TaskSyncWorker? ResolveTaskSync()
+    private ITaskSyncCycles? ResolveTaskSync()
     {
         try
         {
-            return Services.GetService<TaskSyncWorker>();
+            return Services.GetService<ITaskSyncCycles>();
         }
         catch (InvalidOperationException)
         {
@@ -2097,9 +2103,9 @@
         if (_taskSync is not { IsSyncing: false } sync) return;
 
         // Read once: the worker writes it from its own thread.
-        var summary = sync.LastSummary;
+        var summary = sync.LastCycle;
         var applied = summary is { Applied: > 0 } && summary.At != _lastAppliedSyncAt;
-        var failed = sync.LastError is not null;
+        var failed = sync.LastFailed;
 
         if (applied)
         {
@@ -2236,7 +2242,7 @@
 
     /// <summary>The same, once for a whole batch: one import made every entry,
     /// so one reload shows them all.</summary>
-    private void HandleInboxBatchRouted(InboxBatchRoutedDto batch) => RefreshTasksAfterRouting();
+    private void HandleInboxBatchRouted(Backlog.Modules.Inbox.Contracts.RouteBatchToBacklog.Response batch) => RefreshTasksAfterRouting();
 
     /// <summary>An undone "Move to backlog" deleted the entries it made: the
     /// Tasks list reloads so they leave it, and no pane is opened for it.</summary>
@@ -2465,13 +2471,13 @@
     /// <summary>The identity mark, plus the anchor's own class while there is a
     /// second chip for it to be distinct from, and the archived one while an archived
     /// repository is offered.</summary>
-    private string? RepositoryScopeChipClass(GitHubRepositoryRef repository, bool anchor)
+    private string? RepositoryScopeChipClass(string alias, bool archived, bool anchor)
     {
         string?[] classes =
         [
-            RepositoryMarkClass(repository.Alias),
+            RepositoryMarkClass(alias),
             anchor ? "chip--anchor" : null,
-            repository.Archived ? "chip--archived" : null
+            archived ? "chip--archived" : null
         ];
 
         var joined = string.Join(' ', classes.OfType<string>());
@@ -2480,21 +2486,21 @@
 
     /// <summary>What the chip does next, since the modifier is the one thing about
     /// the strip nothing on screen shows.</summary>
-    private string RepositoryScopeChipTitle(GitHubRepositoryRef repository, bool selected, bool anchor) =>
-        repository.Archived
-            ? $"Archived. {ScopeChipTitle(repository, selected, anchor)}"
-            : ScopeChipTitle(repository, selected, anchor);
+    private string RepositoryScopeChipTitle(string fullName, bool archived, bool selected, bool anchor) =>
+        archived
+            ? $"Archived. {ScopeChipTitle(fullName, selected, anchor)}"
+            : ScopeChipTitle(fullName, selected, anchor);
 
-    private string ScopeChipTitle(GitHubRepositoryRef repository, bool selected, bool anchor)
+    private string ScopeChipTitle(string fullName, bool selected, bool anchor)
     {
         // Nothing to show several in, no modifier to name: the chip says what a
         // single select says.
-        if (!RepositoryScopeTakesSeveral) return selected ? $"Deselect {repository.FullName}" : repository.FullName;
+        if (!RepositoryScopeTakesSeveral) return selected ? $"Deselect {fullName}" : fullName;
 
-        if (!selected) return $"{repository.FullName}. Ctrl+click to add it to the scope";
-        if (State.SelectedRepositoryAliases.Count == 1) return $"Deselect {repository.FullName}";
+        if (!selected) return $"{fullName}. Ctrl+click to add it to the scope";
+        if (State.SelectedRepositoryAliases.Count == 1) return $"Deselect {fullName}";
 
-        var name = anchor ? $"{repository.FullName} — Devbook follows this one" : repository.FullName;
+        var name = anchor ? $"{fullName} — Devbook follows this one" : fullName;
         return $"{name}. Click to scope to it alone, Ctrl+click to remove it from the scope";
     }
 

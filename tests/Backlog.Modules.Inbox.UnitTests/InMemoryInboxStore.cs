@@ -1,6 +1,7 @@
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 
@@ -25,7 +26,7 @@ internal sealed class InMemoryInboxStore : IInboxItemRepository, IInboxOrganizer
     public List<Guid> ItemWrites { get; } = [];
 
     /// <summary>The change set current at each item save and delete, in order
-    /// (local ADR 0071 §2).</summary>
+    /// (local ADR 0086 §7).</summary>
     public List<ChangeSet?> WriteChangeSets { get; } = [];
 
     public void Seed(InboxItem item) => Items[item.Id] = item;
@@ -50,6 +51,9 @@ internal sealed class InMemoryInboxStore : IInboxItemRepository, IInboxOrganizer
         ItemWrites.Add(item.Id);
         WriteChangeSets.Add(ChangeContext.Current);
         Items[item.Id] = item;
+
+        // As the SQLite store does, so a command's events step drains what the item raised.
+        UnitOfWork.Track(item, "inbox-item", item.Id.ToString());
         return Task.CompletedTask;
     }
 

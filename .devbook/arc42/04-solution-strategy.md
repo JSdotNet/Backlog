@@ -39,7 +39,7 @@ related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure"]
 | YouTube / website / email fetching | Desktop workers | Keep external credentials off the cloud |
 | GitHub issue sync | Desktop (`gh` CLI / API) | Direct calls, no relay needed |
 | Full-text search | Desktop, over the devbook SQLite database in app storage | Fast local search, no cloud index cost |
-| Tasks / Devbook CRUD | Desktop local storage | Tasks live in `backlog.db` (local ADR 0003); devbook chapters stay markdown in their repository |
+| Tasks / Devbook CRUD | Desktop local storage | Tasks live in `backlog.db` (local ADR 0086 §1); devbook chapters stay markdown in their repository |
 | Sync coordination, webhook forwarding, push, PC registry | Cloud | Cross-device concerns only |
 
 ## Technology Choices
@@ -55,9 +55,9 @@ related: [".devbook/arc42/09-architecture-decisions.md"]
 | **IDE** | VS Code extension (TypeScript). Visual Studio has no extension; `.devbook/tech/ide.md` lists it as a candidate |
 | **Cloud** | C# / ASP.NET Core Minimal APIs on .NET, Azure Container Apps (consumption, scale-to-zero), Cosmos DB for NoSQL (serverless). |
 
-- **Desktop:** the WinUI 3 head is the Windows one. `.devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md` records why: an Aspire AppHost can launch it and Playwright can drive it end to end.
+- **Desktop:** the WinUI 3 head is the Windows one. `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md` records why: an Aspire AppHost can launch it and Playwright can drive it end to end.
 - **Mobile:** `.devbook/arc42/05-building-block-view.md#mobile-app` describes the device store.
-- **Cloud:** `.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md` records why Cosmos DB won over PostgreSQL and Container Apps over App Service.
+- **Cloud:** `.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md` records why Cosmos DB won over PostgreSQL and Container Apps over App Service.
 
 The cloud stack follows the organization's .NET ADRs (`.devbook/arc42/09-architecture-decisions.md`); desktop, mobile and IDE stacks are chosen per platform and not governed by them.
 

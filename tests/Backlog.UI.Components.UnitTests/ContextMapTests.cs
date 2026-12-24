@@ -3,7 +3,7 @@ using Backlog.UI.Components.Diagrams;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// The Domain view's Context map page (local ADR 0047): the contexts of the map's
+/// The Domain view's Context map page (local ADR 0090 §4): the contexts of the map's
 /// Mermaid fence classified by its Subdomain landscape table, one line per pair of
 /// contexts worded by the source context's dependency row, laid out on a ring that
 /// crosses as few lines as it can, and drawn as Map and List with no pattern name.
@@ -192,7 +192,7 @@ public sealed class ContextMapTests
 
     /// <summary>A context folder the map's fence labels <c>(composition, not a
     /// context)</c> is listed as a composition, under its bare name, with its lines,
-    /// and is no part of the product (local ADR 0073 §6). The shell's "composition
+    /// and is no part of the product (local ADR 0085 §2). The shell's "composition
     /// root" holds no folder and stays no card.</summary>
     [Fact]
     public void A_folder_the_fence_labels_a_composition_is_listed_as_one()
@@ -380,7 +380,7 @@ public sealed class ContextMapTests
         | Tasks | `.devbook/domain/tasks/domain.md#statuschanged`, `.devbook/domain/tasks/domain.md#taskprojected` | Monitoring & Dashboard |
         | Roadmap Planning | `.devbook/domain/roadmap/domain.md#roadmap-item` | Tasks |
         | Technology Stack | `Technology Baseline` / `BaselineProvided` contract in `.devbook/domain/technology-stack/domain.md#deprecation-management` | Dev PC Management |
-        | Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Abstractions` (`SyncRoutes`), under `.devbook/domain/sync/domain.md#change-precedence` | Tasks, Inbox |
+        | Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Contracts` (`SyncRoutes`), under `.devbook/domain/sync/domain.md#change-precedence` | Tasks, Inbox |
 
         ## Strategic rules
 
@@ -714,15 +714,16 @@ public sealed class ContextMapTests
 
         var layout = ContextMapLayout.Arrange(map);
 
-        // Goals folded into Work (local ADR 0075 §7); the Calendar composition is a card too.
-        Assert.Equal(13, layout.Cards.Count);
+        // Goals folded into Work (local ADR 0097 §12); the Calendar composition is a card too,
+        // and so is Factory, a context of its own since every module is named by one (local ADR 0085 §1).
+        Assert.Equal(14, layout.Cards.Count);
         Assert.DoesNotContain(map.Contexts, c => c.Slug == "goals");
         Assert.Contains(map.Contexts, c => c.Slug == "brain" && c.Kind == "core");
         // Devbook's component is generated from its building block (devbook:c4-update),
         // and devbook 1.38.0 neither writes a subdomain tag on a generated component nor
         // lets the workspace reopen one to add it, so its card reads untagged until it can.
         Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug is "devbook", $"{c.Slug} names no tagged element"));
-        // The shell and the Calendar are compositions, never contexts (local ADR 0073 §6):
+        // The shell and the Calendar are compositions, never contexts (local ADR 0085 §2):
         // the shell holds no folder, and the Calendar's element's Composition tag lists it as one.
         Assert.DoesNotContain(map.Contexts, c => c.Slug is "shell");
         Assert.True(map.Contexts.Single(c => c.Slug is "calendar").IsComposition);
@@ -768,15 +769,16 @@ public sealed class ContextMapTests
         var map = ContextMaps.Read(MovedSections(), []);
         Assert.Equal(
             ["ItemCaptured", "ItemTriaged", "StatusChanged", "TaskProjected", "TaskCompleted", "RoadmapItemScheduled", "AIWorkLogged",
-             "Roadmap Tag", "The devbook convention (local ADR 0016) and the planning fields a chapter carries",
-             "The devbook database of each registered repository, read through Devbook's reader (local ADR 0015)",
-             "Machine", "MachineId", "IMachineRegistry", "Backlog.Modules.DevPc.Abstractions",
+             "Roadmap Tag", "The devbook convention (local ADR 0089 §2) and the planning fields a chapter carries",
+             "The devbook database of each registered repository, read through Devbook's reader (local ADR 0089 §6)",
+             "Machine", "MachineId", "IMachineRegistry", "Backlog.Modules.Sessions.Contracts",
+             "IAgentSessionSource", "IDeliveryRunEvidence", "Backlog.Modules.Sessions.Contracts",
              "MachineStatusChanged", "ComplianceUpdated",
              "The pull request contract",
-             "ITaskLookup", "Backlog.Modules.Work.Abstractions",
-             "INotifications", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Abstractions",
-             "ITaskItems", "ITaskStore", "ITaskChangeSignal", "Backlog.Modules.Work.Abstractions",
-             "The events read contract", "IKnowledgeEventReplication", "IEventAttachmentRequests", "Backlog.Modules.Events.Abstractions", "The replica protocol"],
+             "ITaskLookup", "Backlog.Modules.Work.Contracts",
+             "PublishNotification", "CloseNotificationsForSubject", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Contracts",
+             "ListTasks", "GetTask", "SetTaskDue", "SetPlannedHours", "TaskView", "ITaskStore", "ITaskChangeNotice", "Backlog.Modules.Work.Contracts",
+             "The events read contract", "IKnowledgeEventReplication", "Backlog.Modules.Events.Contracts", "IEventReplication", "The replica protocol"],
             map.Contracts.SelectMany(c => c.Names).Select(n => n.Name),
             // An event's casing came from the retired map's Mermaid labels; without
             // them a name is spelled from its anchor.

@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.Notes;
 
@@ -31,7 +31,7 @@ public sealed record NoteViewRow(
     public bool IsMeeting => string.Equals(Note.NoteKind, NoteFold.MeetingKind, StringComparison.Ordinal);
 
     /// <summary>A day's journal rather than a note: its document names the journal kind
-    /// (local ADR 0076 §7). Fixed when the item is created.</summary>
+    /// (local ADR 0092 §15). Fixed when the item is created.</summary>
     public bool IsJournal => string.Equals(Note.NoteKind, NoteFold.JournalKind, StringComparison.Ordinal);
 
     /// <summary>Gone from the phone's list: the desktop archived or deleted it.</summary>

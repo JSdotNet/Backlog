@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Devbook module's one contract project (local ADR 0085 §7): what a host, another
+    context or this context's own UI may see of it.
+      (root)     the ports (IDevbookFolderSource, the remark, subject-state and
+                 sync-direction stores), the published language (DevbookFolderSetting,
+                 DevbookFolderLocation, the subject and remark records and their Rules/),
+                 and the use cases other code sends, each a Command with its Response,
+                 whose XHandler sits in Backlog.Modules.Devbook
+      Database/  Backlog.Modules.Devbook.Contracts.Database - the generated devbook
+                 database's read surface (local ADR 0089 §6, §7): the read-only reader
+                 DevbookDatabase and its rows, the schema version and keys it reads by,
+                 the registry that says where a repository's or a corpus folder's
+                 database is (DevbookDatabaseLocation), and IDevbookDatabaseRefresher,
+                 the watch and rebuild the Brain asks of the app's refresher. Folded in
+                 from Backlog.Modules.Devbook.Contracts.Database (proposal R21); the
+                 builder, the refresher itself and search stay in the module.
+
+    Nothing here may reference the module, an infrastructure project or a host.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Devbook.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The database reader opens the file read-only over the same provider the
+         builder writes it with. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The kernel's devbook path rules (DevbookPaths), which DevbookLayout and
+         DevbookPath delegate to so that a context beside Devbook - the Brain,
+         local ADR 0092 §7 - compares a path the same way without referencing this
+         project, and the handler interfaces the use cases are sent through. The
+         kernel is not a module, so the boundary rules allow it. -->
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one schema text both writers load (local ADR 0089 §7): the Node writer
+         reads this file, DevbookDatabaseSchema here embeds it for the builder. The
+         LogicalName is explicit and kept through each move (local ADR 0085 §4), so
+         DevbookDatabaseSchema's constant does not drift from the file. -->
+    <EmbeddedResource Include="..\..\..\..\tools\devbook\devbook-schema.sql"
+                      LogicalName="Backlog.Infrastructure.Devbook.devbook-schema.sql"
+                      Link="Database\devbook-schema.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The builder stamps file states and loads the schema text by its resource
+         name, and builds the search expression the reader's full-text query takes. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.UnitTests" />
+  </ItemGroup>
+
+</Project>

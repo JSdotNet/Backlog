@@ -9,13 +9,13 @@
 //   node tools/devbook/build-database.mjs --brain --root <brain folder> --out <file>
 //
 // `--brain` builds a Brain — the person's own notes, one folder outside every
-// repository (local ADR 0026) — under its own convention: the areas its
+// repository (local ADR 0092 §1) — under its own convention: the areas its
 // `CONVENTIONS.md` declares instead of the devbook folders, with this
 // repository's installed generator doing the parsing. `brain.mjs` says what
 // differs.
 //
-// Local ADR 0015 moved the database the app reads out of every repository and
-// made the desktop app its writer: `Backlog.Modules.Devbook.Adapters` builds it
+// Local ADR 0089 §6 moved the database the app reads out of every repository and
+// made the desktop app its writer: `Backlog.Modules.Devbook` builds it
 // into the app's storage, one per repository path. This script stays for two
 // jobs and writes nothing into a repository for either. CI runs `--check`
 // against the real corpus as a blocking step. And `--out` produces the
@@ -23,7 +23,7 @@
 // repository's own `.devbook/` both ways and compares every table but `meta`
 // and `problem`, row for row — which is how the two parsers stay in step.
 //
-// ADR 0004 replaces the twelve committed `_meta/*.json` artifacts with one
+// Local ADR 0089 §1 and §6 replace the twelve committed `_meta/*.json` artifacts with one
 // SQLite file per repository. A scope is `WHERE folder = ?` rather than a
 // separate file, which is most of the decision: the panels stop each carrying a
 // parser and a projection of the same corpus, and a reader asks the index a
@@ -45,7 +45,7 @@
 // The reading order is the generator's convention and nothing authored beside
 // it: a directory's `index: root` document, else the root its folder convention
 // names, then numbered entries by number, else the convention's slots with the
-// rest filename-sorted between them (local ADR 0016). A `_reading-order.json`
+// rest filename-sorted between them (local ADR 0089 §2). A `_reading-order.json`
 // found in any repository is ignored; the generator never opens one.
 //
 // SQLite comes from `node:sqlite`, which ships with Node 22 and later and has
@@ -87,7 +87,7 @@ const LIST_ATTRIBUTES = ['feature-flag', 'roadmap', 'aliases', 'alternatives', '
 
 /** Generated output and vendored trees hold no authored Markdown. `_archify` is
  *  skipped although this repository has none left: other repositories may still
- *  carry the folder (local ADR 0057 §4). */
+ *  carry the folder (local ADR 0091 §3). */
 const SKIPPED_DIRECTORIES = new Set(['_meta', '_archify', 'node_modules', '.git']);
 
 const sha256 = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
@@ -665,10 +665,10 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
 
     if (!checkOnly && !out) {
         // No default target on purpose: the only place this used to write was
-        // inside the repository, and local ADR 0015 took the database out of it.
+        // inside the repository, and local ADR 0089 §6 took the database out of it.
         // The app builds the one it reads by itself.
         console.error('Pass --check to build and discard, or --out <file> to write the database somewhere.');
-        console.error('The Backlog app builds the database it reads into its own storage (local ADR 0015).');
+        console.error('The Backlog app builds the database it reads into its own storage (local ADR 0089 §6).');
         process.exit(2);
     }
 

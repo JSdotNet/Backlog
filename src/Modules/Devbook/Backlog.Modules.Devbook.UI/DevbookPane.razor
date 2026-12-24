@@ -108,7 +108,7 @@
                typed text until its Value changes. *@
             @* The field's keys are the field's. The Combobox keeps the Escape that
                closes its list, and passes on the one that clears its text; the
-               Devbook takes the screen and closes on Escape (local ADR 0022,
+               Devbook takes the screen and closes on Escape (local ADR 0098 §3,
                amendment of 2026-10-15), so that second Escape would clear the field
                and throw the reader out of the Devbook with the same press. The
                wrapper draws nothing (display: contents) and ends Blazor's walk
@@ -160,6 +160,25 @@
                     </OptionTemplate>
                 </Combobox>
             </span>
+        }
+        @* Beside the source, because the source is what it reads again: one press for
+           every tab. The glyph alone, named and titled, as the strip has no room for
+           a word more. *@
+        @if (ShowRefresh)
+        {
+            <AppButton BaseClass="devbook-stack__refresh-toggle"
+                       Variant="ButtonVariant.None"
+                       IconAlone="true"
+                       TestId="devbook-refresh"
+                       Busy="_refreshBusy"
+                       BusyLabel="Refreshing"
+                       aria-label="@($"Refresh the devbook of {ActiveRepositoryAlias}")"
+                       title="@RefreshTitle"
+                       OnClick="RefreshDevbookAsync">
+                <Icon>
+                    <RefreshCwIcon Size="16" />
+                </Icon>
+            </AppButton>
         }
     </ListLeading>
 
@@ -239,7 +258,7 @@
             </AppButton>
         }
         @* On the Brain too: one map of the whole Brain, its notes and the
-           repository chapters they link into (local ADR 0027 §6). A Brain has one
+           repository chapters they link into (local ADR 0092 §10). A Brain has one
            reading, so it offers no "All knowledge" widening. *@
         @if (VisibleAreas.Count > 0 && !IsSectionActive("tech") && !IsSectionActive(DevbookQualityView.Key) && !_searchOpen && !_reviewOpen)
         {
@@ -298,8 +317,14 @@
                BaseClass="devbook-stack__update-status devbook-stack__update-status--blocked"
                Role="status"
                TestId="devbook-source-error" />
+        @* What the last refresh found: a branch already current changes nothing else on
+           screen. A refresh that failed says so in a toast. *@
+        <Alert Message="@RefreshMessage"
+               BaseClass="devbook-stack__update-status devbook-stack__update-status--ok"
+               Role="status"
+               TestId="devbook-refresh-status" />
 
-        @* OneDrive kept both copies of a note it could not merge (local ADR 0026
+        @* OneDrive kept both copies of a note it could not merge (local ADR 0092
            §5). Said, and nothing more: which of the two is right is the person's
            call, so neither file is touched. Status rather than alert, because it
            is passive — nothing broke, and nothing here needs answering now. *@
@@ -352,6 +377,7 @@
                                            NodeRemarks="@(BrainMode ? null : MenuNodeRemarks)"
                                            IsFolderOpening="IsFolderOpening"
                                            OnNodeSelected="SelectMenuNode"
+                                           OnRemarksOpened="@(DrawsRemarks(EffectiveSection) ? EventCallback.Factory.Create<DevbookMenuNode>(this, OpenFirstRemark) : default)"
                                            OnOpenFolder="OpenFolderAsync" />
                     @if (ShowsScenarioLegend)
                     {
@@ -449,7 +475,7 @@
                             </CascadingValue>
 
                             @* The mode's notes linking to the chapter on screen, for
-                               this reader only (local ADR 0027 §6). *@
+                               this reader only (local ADR 0092 §10). *@
                             @if (BacklinkChapterPath(area.Key) is { } backlinkPath)
                             {
                                 @_mode?.BelowRepositoryChapter(ActiveRepositoryAlias!, backlinkPath, OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)
@@ -551,7 +577,7 @@
         OpenSearchResultElsewhere.InvokeAsync(new DevbookSearchOpen(DevbookSearchSource.Brain, notePath));
 
     /// <summary>The devbook another context supplies beside the repositories'
-    /// (local ADR 0040 §2), when the host composes one. Resolved rather than
+    /// (local ADR 0092 §8), when the host composes one. Resolved rather than
     /// injected, as the optional stores are: a host without one draws the
     /// repository pane alone. Its source resolves, lists and watches
     /// the folder; what it draws of its own, it draws through the mode.</summary>
@@ -902,7 +928,7 @@
 
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of a Brain
-    /// note (local ADR 0027 §6). The shell answers it the way it answers a task's
+    /// note (local ADR 0092 §10). The shell answers it the way it answers a task's
     /// reference — that repository's devbook on screen, at the chapter, through an
     /// <see cref="OpenReference"/> — because which repository the pane reads is
     /// the shell's to choose.
@@ -941,7 +967,7 @@
     /// <summary>
     /// The title of the task with this id in the backlog the shell holds, or null
     /// when it holds none — which a Brain note's Tasks section draws as a task
-    /// "not in this backlog" (local ADR 0026 §3). Asked of the shell because the
+    /// "not in this backlog" (local ADR 0092 §3). Asked of the shell because the
     /// tasks are another module's; unset, every task a note names is unresolved.
     /// </summary>
     [Parameter]
@@ -950,7 +976,7 @@
     /// <summary>
     /// Every task's Devbook references, for one repository, which the Domain view
     /// reads to show on a feature or requirement the tasks naming it (local ADR
-    /// 0026 §3). Asked of the shell because the tasks are another module's; unset,
+    /// 0092 §3). Asked of the shell because the tasks are another module's; unset,
     /// the view shows no task.
     /// </summary>
     [Parameter]
@@ -1043,7 +1069,7 @@
 
     /// <summary>
     /// Whether the Architecture section draws its own left navigation: it is the
-    /// architecture surface (local ADR 0046), whose design has one left navigation on every screen — the C4 views, the
+    /// architecture surface (local ADR 0090 §1), whose design has one left navigation on every screen — the C4 views, the
     /// chapters that document the open view, the records — so this pane's chapter
     /// menu stands down for that section rather than stand beside a second one. The
     /// surface lists every chapter itself, with the badges the menu never had.
@@ -1322,10 +1348,40 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var reveal = HeadingToReveal();
+        var remarks = RemarksToReveal();
         _visibleAreas = null;
 
         if (reveal is { } heading) await RevealHeadingAsync(heading.Anchor, heading.Path);
+        if (remarks is not null) await RevealRemarkAsync(remarks);
     }
+
+    /// <summary>The remarks a pressed count asked for, once per press and only once
+    /// their page is on screen, as <see cref="HeadingToReveal"/> answers a heading.</summary>
+    private IReadOnlyList<Guid>? RemarksToReveal()
+    {
+        if (_focus is not { Focus: { Remarks.Count: > 0 } focus } || focus.Sequence == _revealedFocusSequence) return null;
+        if (_menuLoading || _atlasOpen || _searchOpen || _reviewOpen) return null;
+        if (FocusFor(EffectiveSection, SelectedChapterPath) is null) return null;
+
+        _revealedFocusSequence = focus.Sequence;
+        return focus.Remarks;
+    }
+
+    private async Task RevealRemarkAsync(IReadOnlyList<Guid> remarks)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(RevealRemarkFunction, RevealHeadingScope, remarks.Select(remark => remark.ToString()).ToArray());
+        }
+        catch (JSDisconnectedException)
+        {
+            // The window went while the pane was drawing; there is nothing to scroll.
+        }
+    }
+
+    /// <summary>The script that finds the first drawn of the remarks it is given and
+    /// scrolls the reading to it.</summary>
+    internal const string RevealRemarkFunction = "backlogRevealRemark";
 
     /// <summary>
     /// The heading a followed reference named, brought into view once the chapter
@@ -1400,7 +1456,7 @@
 
     private IReadOnlyList<DevbookArea>? _visibleAreas;
 
-    private string? ActiveRepositoryAlias => Scope.Repository(RepositoryAlias)?.Alias;
+    private string? ActiveRepositoryAlias => Scope.ConfiguredAlias(RepositoryAlias);
 
     /// <summary>The section actually shown. A section can stop being available
     /// (instructions turned off for this repository), and a tab panel pointing at
@@ -1600,6 +1656,7 @@
         }
 
         _sourceError = DevbookSource.Select(ActiveRepositoryAlias, value);
+        _refreshed = default;
 
         // The remarks a row is marked with are the branch's now being read.
         if (_sourceError is null) RetallyRemarks();
@@ -1910,7 +1967,7 @@
     /// <summary>The Brain is always a folder on this machine, so it always offers
     /// the editor; a repository does unless its devbook is a branch snapshot, and
     /// one that is not found reads as yes.</summary>
-    /// <remarks>Decision: local ADR 0008</remarks>
+    /// <remarks>Decision: local ADR 0089 §3</remarks>
     private bool CanOpenActiveFolder => BrainMode
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
@@ -1984,6 +2041,29 @@
         {
             _expandedMenuNodes.Remove(key);
         }
+    }
+
+    /// <summary>Whether an area this menu lists draws its remarks. The others mark a page
+    /// that has some, but there is nothing on it to go to, so the count stays a mark. The
+    /// Architecture section draws them too, under a navigation of its own.</summary>
+    private static bool DrawsRemarks(string areaKey) =>
+        areaKey is "domain" || DevbookTabKeys.TryReviewFolder(areaKey, out _);
+
+    /// <summary>A menu row's remark count pressed: its page opens at its first open
+    /// remark, or for a folder the first page beneath it that has one.</summary>
+    private void OpenFirstRemark(DevbookMenuNode node)
+    {
+        if (_menuRemarks.FirstOpen(node) is not { Row: var row } target) return;
+
+        _openFile = null;
+        _pendingChapter = null;
+        _proofOpening = null;
+        _selectedC4View = null;
+        _folderOpenError = null;
+        _selectedSection = row.AreaKey;
+        _selectedChapterPaths[row.AreaKey] = row.Path;
+        if (RootOf(row.AreaKey) is { } root) ExpandAncestorsToSelected(root.Children, row.Path);
+        _focus = new ChapterFocus(ActiveRepositoryAlias, row.AreaKey, row.Path, new DevbookFocus(string.Empty, ++_focusSequence) { Remarks = target.Remarks });
     }
 
     /// <summary>The scopes the atlas offers: whichever sections this repository
@@ -2320,8 +2400,8 @@
     private static string BuildFolderOpenError(string label, string details) => $"Couldn't open {label} in VS Code. {details}";
 
     /// <summary>Whether the version control shows: only while the local clone is
-    /// the source. A branch snapshot is kept current by its own cadence, so a
-    /// control on it would only hurry along what happens anyway.</summary>
+    /// the source. A branch snapshot has nothing to pull; the refresh beside the
+    /// source field is its control.</summary>
     private bool ShowUpdateControl => !BrainMode && DevbookUpdate.CanUpdateClone(RepositoryAlias);
 
     /// <summary>
@@ -2446,6 +2526,62 @@
         });
     }
 
+    private bool ShowRefresh => !BrainMode && DevbookUpdate.CanRefresh(ActiveRepositoryAlias);
+
+    private bool _refreshBusy;
+
+    /// <summary>What the last refresh said, and the repository and source it read.</summary>
+    private (string? Alias, string? Source, string? Message) _refreshed;
+
+    /// <summary>What the last refresh said, while its source is the one on screen: that
+    /// also moves in Settings and in another window.</summary>
+    private string? RefreshMessage =>
+        string.Equals(_refreshed.Alias, ActiveRepositoryAlias, StringComparison.Ordinal)
+        && string.Equals(_refreshed.Source, DevbookSource.CurrentValue(ActiveRepositoryAlias), StringComparison.Ordinal)
+            ? _refreshed.Message
+            : null;
+
+    private string RefreshTitle =>
+        !DevbookUpdate.RefreshFetches(ActiveRepositoryAlias)
+            ? "Refresh: read the files again and rebuild their index"
+            : "Refresh: fetch this branch again and rebuild its index";
+
+    /// <summary>
+    /// Reads the devbook on screen again from its source. Nothing is reloaded here: the
+    /// service announces it on the folder source, which the menu and every panel hear.
+    /// </summary>
+    private async Task RefreshDevbookAsync()
+    {
+        if (_refreshBusy) return;
+
+        var alias = ActiveRepositoryAlias;
+        var source = DevbookSource.CurrentValue(alias);
+        DevbookRefreshResult result;
+
+        _refreshBusy = true;
+        _refreshed = default;
+        try
+        {
+            result = await DevbookUpdate.RefreshAsync(alias);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            result = new DevbookRefreshResult(false, exception.Message);
+        }
+        finally
+        {
+            _refreshBusy = false;
+        }
+
+        if (!result.Succeeded)
+        {
+            Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error($"Could not refresh the devbook of {alias}. {result.Message}", "devbook-refresh-error"));
+            return;
+        }
+
+        _refreshed = (alias, source, result.Message);
+    }
+
     private string? BehindLabel => DevbookUpdatePresentation.BehindLabel(_updateState);
 
     private string UpdateActionTitle => _updateState.CanPull
@@ -2503,6 +2639,7 @@
         // among that repository's branches.
         _sourceQuery = null;
         _sourceError = null;
+        _refreshed = default;
     }
 
     /// <summary>
@@ -2748,7 +2885,7 @@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter" />,
-            @* The Domain area read by unit (local ADR 0047). *@
+            @* The Domain area read by unit (local ADR 0090 §4). *@
             "domain" => @<DomainView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("domain", SelectedChapterPath)" OnNavigateToChapter="SelectChapter"
                                      TaskReferencesFor="@TaskReferencesFor"
                                      TaskTitleFor="@TaskTitleFor"
@@ -2759,7 +2896,7 @@
                level, each opening its chapter with the Proof fold open. *@
             DevbookQualityView.Key => @<DevbookQualityView RepositoryAlias="@ActiveRepositoryAlias" OnOpenClaim="OpenClaim" />,
             "instructions" => @<InstructionsDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
-            @* A review folder (local ADR 0077 §2): a plain folder read for review,
+            @* A review folder (local ADR 0089 §4): a plain folder read for review,
                never edited, in a panel of its own rather than any area's. *@
             _ when DevbookTabKeys.TryReviewFolder(section, out var reviewFolder) =>
                 @<ReviewFolderDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" Folder="@reviewFolder" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,

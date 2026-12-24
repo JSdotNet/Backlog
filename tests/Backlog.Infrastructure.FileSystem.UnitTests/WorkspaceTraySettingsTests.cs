@@ -1,7 +1,7 @@
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
-/// The tray's half of the workspace settings file (local ADR 0043 §5): whether
+/// The tray's half of the workspace settings file (local ADR 0098 §8): whether
 /// closing the main window keeps the app running in the notification area, and
 /// whether the one-time toast saying so has been shown. Every store is built on the
 /// test-seam constructor, so nothing here touches <c>%LOCALAPPDATA%</c>.

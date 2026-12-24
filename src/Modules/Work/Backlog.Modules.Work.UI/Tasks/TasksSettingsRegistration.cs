@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <remarks>
 /// Offered with no feature switch: Tasks is always on, and so is My Day. The page
 /// reads and writes <c>IMyDayPreferences</c>, which a host that adds the page
-/// registers (local ADR 0032).
+/// registers (local ADR 0088 §9).
 /// </remarks>
 public static class TasksSettingsRegistration
 {

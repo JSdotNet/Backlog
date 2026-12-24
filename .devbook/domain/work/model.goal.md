@@ -20,6 +20,7 @@ classDiagram
         +string Outcome
         +DateOnly? DueDate
         +GoalAttachment[] Attachments
+        +uint Version
     }
 
     class GoalAttachment {
@@ -91,7 +92,8 @@ classDiagram
 ## Relationship notes
 
 - A Goal owns its attachments, and an Impediment owns its history and its holds-back
-  links. Neither aggregate refers to the other. An impediment reaches a goal only
+  links. A Goal is immutable: a change makes a new version, and `Version` is the one it
+  was read at, which its save is checked against. Neither aggregate refers to the other. An impediment reaches a goal only
   through an item the goal counts: a held-back task or pull request, or an entry of a
   held-back plan.
 - Every arrow out of the Goal and the Impediment is a reference by identity, and no

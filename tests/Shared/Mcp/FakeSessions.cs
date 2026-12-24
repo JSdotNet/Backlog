@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Tests;

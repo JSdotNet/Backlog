@@ -5,8 +5,8 @@ using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 using Backlog.Mobile.UI.Tasks;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Work.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.Sync;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

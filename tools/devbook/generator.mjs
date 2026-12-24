@@ -11,7 +11,7 @@
 //
 // The annotation index is optional. Devbook contract 38 retired the
 // `annotation` fence — a review note is a thread in the app's own store (local
-// ADR 0044) — and deleted `annotations-index.mjs` with it. An older generator
+// ADR 0089 §13) — and deleted `annotations-index.mjs` with it. An older generator
 // that still ships the module lends its `collectAnnotations` and
 // `openCountsByAddress`; one without it collects no threads, so every
 // chapter's open-note count is zero.
@@ -25,7 +25,7 @@
 // the same rules and that layout's folder names; nothing holds that to a Node
 // reference, and `DevbookBuilderParityTests` builds this repository's own
 // `.devbook/` only. Where the database goes is not this file's question either:
-// local ADR 0015 moved it out of every repository, and `build-database.mjs`
+// local ADR 0089 §6 moved it out of every repository, and `build-database.mjs`
 // writes where `--out` says.
 
 import { stat } from 'node:fs/promises';

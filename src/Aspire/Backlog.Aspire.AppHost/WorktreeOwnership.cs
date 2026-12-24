@@ -6,8 +6,8 @@ namespace Backlog.Aspire.AppHost;
 /// Labels the containers this AppHost starts with the worktree that owns them.
 ///
 /// <para>The herdr orchestrator starts each session in a worktree of its own and hands it that
-/// worktree's path as <c>BACKLOG_WORKTREE</c> (local ADR 0080 §1). Once the session's pull
-/// request merged or closed and its tab ended, the project manager's release (local ADR 0080 §2
+/// worktree's path as <c>BACKLOG_WORKTREE</c> (local ADR 0094 §15). Once the session's pull
+/// request merged or closed and its tab ended, the project manager's release (local ADR 0094 §16
 /// item 9) removes the containers labelled <c>backlog.worktree=&lt;path&gt;</c> with that path,
 /// together with their anonymous volumes (<c>docker rm -v</c>) and the worktree's Aspire network
 /// once no container uses it, and nothing else — so an <c>aspire start --isolated</c> run in such

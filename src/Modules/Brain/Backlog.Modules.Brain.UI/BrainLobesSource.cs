@@ -1,8 +1,10 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Brain.Contracts;
+using Backlog.Modules.Devbook.Contracts;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,7 +14,7 @@ namespace Backlog.Modules.Brain.UI;
 /// The application's <see cref="IDevbookLobesSource"/>: the Brain the host
 /// composes, and the configured repositories with a devbook to read, in the
 /// registry's order. The Brain conforms to the Lobes atlas Devbook draws (local
-/// ADR 0040 §2), so the Brain registers it in place of Devbook's empty one.
+/// ADR 0092 §8), so the Brain registers it in place of Devbook's empty one.
 /// </summary>
 internal sealed class BrainLobesSource(DevbookAtlasService devbookAtlas, BrainAtlas brainAtlas, DevbookScope scope, IServiceProvider services) : IDevbookLobesSource
 {
@@ -40,7 +42,7 @@ internal sealed class BrainLobesSource(DevbookAtlasService devbookAtlas, BrainAt
             : Task.FromResult(DevbookLobesGraph.Unavailable(BrainAtlas.NoBrainFolder));
 
     /// <summary>The app's one refresher, the same that builds the Brain in the
-    /// background when it is read (local ADR 0015); a host without one — a test
+    /// background when it is read (local ADR 0089 §8); a host without one — a test
     /// host — cannot build.</summary>
     private IDevbookDatabaseRefresher? Refresher => services.GetService<IDevbookDatabaseRefresher>();
 

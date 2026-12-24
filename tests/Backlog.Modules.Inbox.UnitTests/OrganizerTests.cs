@@ -1,14 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.CreateGroup;
-using Backlog.Modules.Inbox.Features.CreateList;
-using Backlog.Modules.Inbox.Features.DeleteList;
-using Backlog.Modules.Inbox.Features.EnsureDefaultOrganizer;
-using Backlog.Modules.Inbox.Features.MoveListToGroup;
-using Backlog.Modules.Inbox.Features.MoveToList;
-using Backlog.Modules.Inbox.Features.RenameGroup;
-using Backlog.Modules.Inbox.Features.RenameList;
-using Backlog.Modules.Inbox.Features.UngroupLists;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Domain;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -26,10 +18,10 @@ public sealed class OrganizerTests
     public async Task The_default_organizer_is_seeded_once_into_an_empty_workspace()
     {
         var store = new InMemoryInboxStore();
-        var handler = new EnsureDefaultOrganizerCommandHandler(store, Clock);
+        var handler = new EnsureDefaultOrganizerHandler(store, Clock);
 
-        await handler.Handle(new EnsureDefaultOrganizerCommand(), TestContext.Current.CancellationToken);
-        await handler.Handle(new EnsureDefaultOrganizerCommand(), TestContext.Current.CancellationToken);
+        await handler.Handle(new EnsureDefaultOrganizer.Command(), TestContext.Current.CancellationToken);
+        await handler.Handle(new EnsureDefaultOrganizer.Command(), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["Areas", "Projects", "Archive"],
@@ -46,8 +38,8 @@ public sealed class OrganizerTests
         var store = new InMemoryInboxStore();
         store.Seed(InboxGroup.Create("Mine", 0, Items.Noon));
 
-        await new EnsureDefaultOrganizerCommandHandler(store, Clock)
-            .Handle(new EnsureDefaultOrganizerCommand(), TestContext.Current.CancellationToken);
+        await new EnsureDefaultOrganizerHandler(store, Clock)
+            .Handle(new EnsureDefaultOrganizer.Command(), TestContext.Current.CancellationToken);
 
         Assert.Equal("Mine", Assert.Single(store.Groups.Values).Name);
         Assert.Empty(store.Lists);
@@ -69,8 +61,8 @@ public sealed class OrganizerTests
         store.Seed(filed);
         store.Seed(elsewhere);
 
-        var result = await new DeleteListCommandHandler(store, store)
-            .Handle(new DeleteListCommand(list.Id), TestContext.Current.CancellationToken);
+        var result = await new DeleteListHandler(store, store)
+            .Handle(new DeleteList.Command(list.Id), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(result.Value);
         Assert.DoesNotContain(list.Id, store.Lists.Keys);
@@ -89,8 +81,8 @@ public sealed class OrganizerTests
         store.Seed(inside);
         store.Seed(alreadyTop);
 
-        var result = await new UngroupListsCommandHandler(store)
-            .Handle(new UngroupListsCommand(group.Id), TestContext.Current.CancellationToken);
+        var result = await new UngroupListsHandler(store)
+            .Handle(new UngroupLists.Command(group.Id), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Empty(store.Groups);
@@ -104,8 +96,8 @@ public sealed class OrganizerTests
         var store = new InMemoryInboxStore();
         store.Seed(InboxList.Create("Resources", null, 0, Items.Noon));
 
-        var create = await new CreateListCommandHandler(store, Clock)
-            .Handle(new CreateListCommand(" resources "), TestContext.Current.CancellationToken);
+        var create = await new CreateListHandler(store, Clock)
+            .Handle(new CreateList.Command(" resources "), TestContext.Current.CancellationToken);
 
         Assert.Equal("inbox.list.duplicate_name", Assert.IsType<Failure>(create.Value).Error.Code);
         Assert.Single(store.Lists);
@@ -114,8 +106,8 @@ public sealed class OrganizerTests
         var group = InboxGroup.Create("Projects", 0, Items.Noon);
         store.Seed(group);
 
-        var inGroup = await new CreateListCommandHandler(store, Clock)
-            .Handle(new CreateListCommand("Resources", group.Id), TestContext.Current.CancellationToken);
+        var inGroup = await new CreateListHandler(store, Clock)
+            .Handle(new CreateList.Command("Resources", group.Id), TestContext.Current.CancellationToken);
 
         var inGroupOk = Assert.IsType<Ok<InboxListDto>>(inGroup.Value);
         Assert.Equal(group.Id, inGroupOk.Value.GroupId);
@@ -128,14 +120,14 @@ public sealed class OrganizerTests
         var list = InboxList.Create("Resources", null, 0, Items.Noon);
         store.Seed(list);
 
-        var trimmed = await new RenameListCommandHandler(store)
-            .Handle(new RenameListCommand(list.Id, "  Reading  "), TestContext.Current.CancellationToken);
-        var blank = await new RenameListCommandHandler(store)
-            .Handle(new RenameListCommand(list.Id, "   "), TestContext.Current.CancellationToken);
+        var trimmed = await new RenameListHandler(store)
+            .Handle(new RenameList.Command(list.Id, "  Reading  "), TestContext.Current.CancellationToken);
+        var blank = await new RenameListHandler(store)
+            .Handle(new RenameList.Command(list.Id, "   "), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(trimmed.Value);
         Assert.Equal("Reading", list.Name);
-        Assert.Equal("inbox.list.needs_name", Assert.IsType<Failure>(blank.Value).Error.Code);
+        Assert.Equal("inbox.list.named", Assert.IsType<Failure>(blank.Value).Error.Code);
         Assert.Equal("Reading", list.Name);
     }
 
@@ -144,15 +136,15 @@ public sealed class OrganizerTests
     {
         var store = new InMemoryInboxStore();
 
-        var first = await new CreateGroupCommandHandler(store, Clock)
-            .Handle(new CreateGroupCommand("Areas"), TestContext.Current.CancellationToken);
-        var second = await new CreateGroupCommandHandler(store, Clock)
-            .Handle(new CreateGroupCommand("Projects"), TestContext.Current.CancellationToken);
-        var duplicate = await new CreateGroupCommandHandler(store, Clock)
-            .Handle(new CreateGroupCommand("areas"), TestContext.Current.CancellationToken);
+        var first = await new CreateGroupHandler(store, Clock)
+            .Handle(new CreateGroup.Command("Areas"), TestContext.Current.CancellationToken);
+        var second = await new CreateGroupHandler(store, Clock)
+            .Handle(new CreateGroup.Command("Projects"), TestContext.Current.CancellationToken);
+        var duplicate = await new CreateGroupHandler(store, Clock)
+            .Handle(new CreateGroup.Command("areas"), TestContext.Current.CancellationToken);
         var secondOk = Assert.IsType<Ok<InboxGroupDto>>(second.Value);
-        var collide = await new RenameGroupCommandHandler(store)
-            .Handle(new RenameGroupCommand(secondOk.Value.Id, "AREAS"), TestContext.Current.CancellationToken);
+        var collide = await new RenameGroupHandler(store)
+            .Handle(new RenameGroup.Command(secondOk.Value.Id, "AREAS"), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok<InboxGroupDto>>(first.Value);
         Assert.Equal(1, secondOk.Value.Order);
@@ -170,8 +162,8 @@ public sealed class OrganizerTests
         var moving = InboxList.Create("Resources", null, 0, Items.Noon);
         store.Seed(moving);
 
-        var result = await new MoveListToGroupCommandHandler(store)
-            .Handle(new MoveListToGroupCommand(moving.Id, group.Id), TestContext.Current.CancellationToken);
+        var result = await new MoveListToGroupHandler(store)
+            .Handle(new MoveListToGroup.Command(moving.Id, group.Id), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Equal(group.Id, moving.GroupId);
@@ -185,8 +177,8 @@ public sealed class OrganizerTests
         var item = Items.Manual();
         store.Seed(item);
 
-        var result = await new MoveToListCommandHandler(store, store)
-            .Handle(new MoveToListCommand(item.Id, Guid.CreateVersion7()), TestContext.Current.CancellationToken);
+        var result = await new MoveToListHandler(store, store)
+            .Handle(new MoveToList.Command(item.Id, Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
         Assert.Equal("inbox.list.not_found", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(item.ListId);

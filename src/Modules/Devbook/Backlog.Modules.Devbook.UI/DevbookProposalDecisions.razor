@@ -1,10 +1,11 @@
-@using Backlog.Modules.Devbook.Adapters.FileSystem.Fingerprints
+@using Backlog.Modules.Devbook.FileSystem.Fingerprints
 @using Backlog.UI.Components.Buttons
 @using Backlog.UI.Components.Feedback
+@inject IServiceProvider Services
 
 @*
     The person's decisions on a repository's change proposals. Approve and Accept
-    are here because local ADR 0058 §7 took them off MCP: an agent holding the
+    are here because local ADR 0093 §18 took them off MCP: an agent holding the
     token could approve its own change, and the record named the person. A click
     here is the person's, so it is stamped with this machine's author; every refusal
     the retired tools gave — an open question, an approval at another fingerprint —
@@ -107,9 +108,10 @@
 
         try
         {
+            var writes = DevbookWrites.For(Services, Annotations, Subjects);
             outcome = accept
-                ? DevbookProposals.Accept(Subjects, Annotations, RepositoryAlias, ReadOnly, row, fingerprint)
-                : DevbookProposals.Approve(Subjects, Annotations, RepositoryAlias, ReadOnly, row, fingerprint);
+                ? await DevbookProposals.AcceptAsync(writes.AcceptSubject!, RepositoryAlias, ReadOnly, row, fingerprint)
+                : await DevbookProposals.ApproveAsync(writes.ApproveSubject!, RepositoryAlias, ReadOnly, row, fingerprint);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

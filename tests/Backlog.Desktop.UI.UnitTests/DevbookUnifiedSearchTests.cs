@@ -3,7 +3,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// One question asked of the Brain and every configured repository's devbook
 /// (<c>.devbook/domain/devbook/requirements.md#unified-search</c>): which sources
-/// are asked under which chip, by words alone (local ADR 0083).
+/// are asked under which chip, by words alone (local ADR 0089 §6).
 /// </summary>
 public sealed class DevbookUnifiedSearchTests
 {

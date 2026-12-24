@@ -1,4 +1,5 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Extensions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.UI;
 
@@ -11,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The Factory tab's screens (local ADR 0081 §2, as amended) over the real configuration use case,
+/// The Factory tab's screens (local ADR 0094 §23) over the real configuration use case,
 /// an in-memory store and a fake of the repository's file: the map of the window's repository —
 /// its committed <c>.devbook/factory.json</c>, or the built-in order — with where it was read
 /// from, the plus that adds a gate, Review sliced with Implement drawn as one pair, the panel's
@@ -30,6 +31,7 @@ public sealed class FactorySurfaceTests : IDisposable
 
     public FactorySurfaceTests()
     {
+        _context.Services.AddFactoryUseCases();
         _configurations = new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)));
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(_configurations);
@@ -296,7 +298,7 @@ public sealed class FactorySurfaceTests : IDisposable
         Assert.False(cut.Find("[data-testid='factory-cell-agent-bug-personal-validation'] input").HasAttribute("placeholder"));
     }
 
-    /// <summary>An edit that passes is proposed (local ADR 0081 as amended): the save says the
+    /// <summary>An edit that passes is proposed (local ADR 0094 §22): the save says the
     /// pull request, and the band under the header names it with its state and its link. One that
     /// fails stays a draft that never reaches GitHub, and the pull request stays as it was.</summary>
     [Fact]

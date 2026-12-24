@@ -1,0 +1,75 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IPerPcChoicesImport Import
+@inject IServiceProvider Services
+
+@*
+    The one-time import of this PC's old choices (local ADR 0103 §5): from a folder the person names,
+    never one the app goes looking for.
+*@
+<div class="devpcs-import" data-testid="devpcs-import">
+    <p class="devpcs-quiet">Point at the folder Backlog kept this PC's choices in: the one named after this PC under <code>.tools</code>, or that <code>.tools</code> folder.</p>
+    <div class="devpcs-source__checkout">
+        <TextField Bare="true"
+                   AriaLabel="Folder with the old choices"
+                   Placeholder="Folder with the old choices"
+                   @bind-Value="_folder"
+                   InputCssClass="devpcs-source__path"
+                   TestId="devpcs-import-folder" />
+        @if (Picker is not null)
+        {
+            <AppButton Variant="ButtonVariant.Secondary" OnClick="BrowseAsync" TestId="devpcs-import-browse">Browse</AppButton>
+        }
+    </div>
+    <div class="devpcs-actions">
+        <AppButton Variant="ButtonVariant.Primary"
+                   Disabled="@string.IsNullOrWhiteSpace(_folder)"
+                   Busy="_importing"
+                   OnClick="ImportAsync"
+                   TestId="devpcs-import-run">Import</AppButton>
+        <AppButton Variant="ButtonVariant.Ghost" OnClick="() => SetAside.InvokeAsync()" TestId="devpcs-import-skip">Not now, nor later</AppButton>
+    </div>
+    @if (_result is { } result)
+    {
+        <Alert BaseClass="devpcs-source__status"
+               CssClass="@(result.Imported ? "devpcs-source__status--found" : "devpcs-source__status--problem")"
+               Role="status"
+               Message="@result.Message"
+               TestId="devpcs-import-status" />
+    }
+</div>
+
+@code {
+    /// <summary>Raised after choices were imported, with what was said about it.</summary>
+    [Parameter]
+    public EventCallback<string> Imported { get; set; }
+
+    /// <summary>Raised when the person sets the offer aside for good.</summary>
+    [Parameter]
+    public EventCallback SetAside { get; set; }
+
+    private string? _folder;
+    private bool _importing;
+    private PerPcChoicesImportResult? _result;
+
+    private IDevPcsFolderPicker? Picker => Services.GetService(typeof(IDevPcsFolderPicker)) as IDevPcsFolderPicker;
+
+    private async Task BrowseAsync()
+    {
+        if (Picker is { } picker && await picker.PickFolderAsync() is { Length: > 0 } folder) _folder = folder;
+    }
+
+    private async Task ImportAsync()
+    {
+        _importing = true;
+        try
+        {
+            _result = await Import.ImportAsync(_folder ?? string.Empty);
+        }
+        finally
+        {
+            _importing = false;
+        }
+
+        if (_result.Imported) await Imported.InvokeAsync(_result.Message);
+    }
+}

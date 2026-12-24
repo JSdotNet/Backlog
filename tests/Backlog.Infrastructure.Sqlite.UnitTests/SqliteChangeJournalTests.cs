@@ -1,14 +1,16 @@
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// The change journal's read side (local ADR 0071 §2): the change sets newest first
+/// The change journal's read side (local ADR 0086 §7): the change sets newest first
 /// with their document counts, and each document's text before the change set beside
 /// its text now.
 /// </summary>
@@ -90,7 +92,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
         Assert.Equal(mine.Id, entry.ChangeSet.Id);
     }
 
-    /// <summary>What <c>list_change_sets</c> narrows by (local ADR 0071 §5): the caller,
+    /// <summary>What <c>list_change_sets</c> narrows by (local ADR 0086 §10): the caller,
     /// without regard to case, and a window whose start is inclusive and end exclusive.</summary>
     [Fact]
     public async Task A_query_narrows_by_caller_and_time_window()
@@ -182,7 +184,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
         var agent = ChangeSet.Start(ChangeActor.Agent, "agent run");
         using (ChangeContext.Enter(agent))
         {
-            task.SetStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
+            task.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
             task.Rename("Plan the trip (done)");
             await repository.SaveAsync(task, Token);
         }

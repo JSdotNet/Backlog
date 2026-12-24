@@ -24,11 +24,12 @@ public class StylesheetDuplicateSelectorTests
     private const string App = "src/App/Backlog.Desktop.UI/wwwroot/app.css";
     private const string Components = "src/Core/Backlog.UI.Components/wwwroot/components.css";
     private const string Capture = "src/Modules/Capture/Backlog.Modules.Capture.UI/wwwroot/capture.css";
+    private const string Notifications = "src/Modules/Notifications/Backlog.Modules.Notifications.UI/wwwroot/notifications.css";
     private const string Roadmap = "src/Modules/Work/Backlog.Modules.Work.UI/wwwroot/roadmap.css";
     private const string Dashboard = "src/Modules/Insights/Backlog.Modules.Insights.UI/wwwroot/dashboard.css";
     private const string DevPc = "src/Modules/DevPc/Backlog.Modules.DevPc.UI/wwwroot/devpc.css";
     private const string Inbox = "src/Modules/Inbox/Backlog.Modules.Inbox.UI/wwwroot/inbox.css";
-    private const string DevbookPane = "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/wwwroot/devbook-pane.css";
+    private const string DevbookPane = "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook-pane.css";
     private const string Devbook = "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook.css";
     private const string Brain = "src/Modules/Brain/Backlog.Modules.Brain.UI/wwwroot/brain.css";
     private const string Sessions = "src/Modules/Sessions/Backlog.Modules.Sessions.UI/wwwroot/sessions.css";
@@ -205,6 +206,10 @@ public class StylesheetDuplicateSelectorTests
             new(".folder-section", 4, SharedWithSiblings),
         ],
         [Brain] = [],
+        [Notifications] =
+        [
+            new(".notification-centre__detail", 2, SharedWithSiblings),
+        ],
         // Moved out of the desktop stylesheet with the Sessions takeover's rules (issue #759).
         [Sessions] =
         [
@@ -215,7 +220,7 @@ public class StylesheetDuplicateSelectorTests
         [Tasks] = []
     };
 
-    public static TheoryData<string> Stylesheets => [App, Components, Capture, Roadmap, Dashboard, DevPc, Inbox, DevbookPane, Devbook, Brain, Sessions, Tasks];
+    public static TheoryData<string> Stylesheets => [App, Components, Capture, Notifications, Roadmap, Dashboard, DevPc, Inbox, DevbookPane, Devbook, Brain, Sessions, Tasks];
 
     [Theory]
     [MemberData(nameof(Stylesheets))]
@@ -254,7 +259,7 @@ public class StylesheetDuplicateSelectorTests
             + "entry, so the duplicate cannot come back unnoticed.");
     }
 
-    public static TheoryData<string> ModuleStylesheets => [Capture, Roadmap, Dashboard, DevPc, Inbox, DevbookPane, Devbook, Brain, Sessions, Tasks];
+    public static TheoryData<string> ModuleStylesheets => [Capture, Notifications, Roadmap, Dashboard, DevPc, Inbox, DevbookPane, Devbook, Brain, Sessions, Tasks];
 
     /// <summary>A rule moved to its module's stylesheet leaves no copy behind: a
     /// selector the desktop stylesheet still declares beside the module's is the

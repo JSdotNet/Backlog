@@ -1,9 +1,9 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
-/// The one My Day rule both heads read (local ADR 0032, §5), held to the table the
+/// The one My Day rule both heads read (local ADR 0088 §9), held to the table the
 /// owner settled: a task is in today's My Day while its stamp is today; with Clear
 /// My Day overnight off, an unfinished task with an earlier stamp stays until it is
 /// finished, and one finished today stays ticked; a later stamp and no stamp are
@@ -72,7 +72,7 @@ public sealed class MyDayTests
         Assert.False(MyDay.Includes(null, completedOn: Today, Today, clearsOvernight));
     }
 
-    /// <summary>The agenda slot belongs to the stamp's day (ADR 0032, §5): a carried
+    /// <summary>The agenda slot belongs to the stamp's day (ADR 0088 §9): a carried
     /// task is in My Day and still has no slot.</summary>
     [Fact]
     public void Only_a_task_stamped_today_is_planned_for_today()

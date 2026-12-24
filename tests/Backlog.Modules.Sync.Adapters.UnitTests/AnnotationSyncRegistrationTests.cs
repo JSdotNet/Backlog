@@ -1,8 +1,8 @@
-using Backlog.Modules.Devbook.Adapters.Sync;
+using Backlog.Modules.Devbook.Sync;
 using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Extensions;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

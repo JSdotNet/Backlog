@@ -1,7 +1,7 @@
 @inject global::Backlog.SharedKernel.ISurfaceNavigator Navigator
 
 @*
-    The Roadmap as a shell surface (local ADR 0043 §1, §3, §6). A view, so nothing
+    The Roadmap as a shell surface (local ADR 0098 §2, §5 and §9). A view, so nothing
     closes it and Escape stays the chart's own: it puts a grabbed bar back and
     dismisses the planning dialogs. The chart carries its own Planning heading row and
     no Tasks filter bar. Its "Open in Tasks" is a jump to the Tasks surface through
@@ -20,7 +20,7 @@
     private const string LinkedKey = "linked";
 
     /// <summary>The Devbook surface's id and the keys it opens a Brain note on (local
-    /// ADR 0043 §6) — strings, since the Work module references no
+    /// ADR 0098 §9) — strings, since the Work module references no
     /// Devbook project: <c>DevbookSurfaceQuery</c>'s <c>SurfaceId</c>, <c>Scope</c>
     /// with its <c>Brain</c> value, and <c>Chapter</c>, as the Tasks view writes them
     /// for a task row's Brain notes.</summary>
@@ -29,7 +29,7 @@
     private const string BrainScopeValue = "brain";
     private const string ChapterKey = "chapter";
 
-    /// <summary>A gathered Brain note's chip (local ADR 0053): the Devbook on the
+    /// <summary>A gathered Brain note's chip (local ADR 0092 §13): the Devbook on the
     /// Brain side, at the note. The shell stamps each ask as a new press, so the same
     /// note pressed twice opens again.</summary>
     private void OpenBrainNote(string note) =>

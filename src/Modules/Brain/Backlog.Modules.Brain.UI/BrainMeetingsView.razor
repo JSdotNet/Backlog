@@ -2,6 +2,7 @@
 @using System.Globalization
 @using global::Backlog.UI.Components.Badges
 @using global::Backlog.UI.Components.PhoneStandup
+@inject ICommandHandler<AddMeeting.Command, BrainNoteWrite> SendAddMeeting
 
 @*
     The Meetings collection as a view of its own (.devbook/domain/brain/features.md#meetings,
@@ -493,7 +494,7 @@
         _addError = null;
         try
         {
-            var written = await Meetings.AddAsync(new BrainMeetingDraft(_newTitle, date, _newCustomer, _newLife), _disposed.Token);
+            var written = await SendAddMeeting.Handle(new AddMeeting.Command(new BrainMeetingDraft(_newTitle, date, _newCustomer, _newLife)), _disposed.Token);
             if (!written.Written)
             {
                 _addError = written.Error;

@@ -5,8 +5,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -14,7 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// The device key on the client side (local ADR 0058 §2): the assertion it signs, the
+/// The device key on the client side (local ADR 0093 §16): the assertion it signs, the
 /// stores that keep it, and how registering, pairing and the token exchange use it —
 /// including the one-time move of a device on a credential onto its key.
 /// </summary>
@@ -475,7 +475,7 @@ public sealed class DeviceKeyClientTests
 
     /// <summary>A host with a key store whose key cannot be opened or made is refused
     /// before anything reaches the service, rather than paired on the stored credential
-    /// local ADR 0058 §2 retires: that credential is what a copied app folder would sync
+    /// local ADR 0093 §16 retires: that credential is what a copied app folder would sync
     /// with.</summary>
     [Fact]
     public async Task Registering_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing()

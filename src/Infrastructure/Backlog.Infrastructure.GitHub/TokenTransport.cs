@@ -13,7 +13,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// path leaves with is <see cref="IGitHubCredentialResolver"/>'s answer, per call, so a
 /// token configured after startup takes effect and no repository's credential is borrowed.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §5</remarks>
 public sealed class TokenTransport : IGitHubTransport
 {
     /// <summary>The name <see cref="GitHubHttpRegistration.AddGitHubHttpClient"/>

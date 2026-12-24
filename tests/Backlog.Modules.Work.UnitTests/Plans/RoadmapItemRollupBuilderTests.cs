@@ -1,10 +1,11 @@
-using Backlog.Modules.Work.Adapters.FileSystem;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The join a roadmap item's rollup is built from: its direct link plus everything
@@ -31,7 +32,7 @@ public class RoadmapItemRollupBuilderTests
             Tag: tag,
             KnowledgeRefs: knowledgeRefs);
 
-    private static TaskItemDto Entry(
+    private static TaskView Entry(
         Guid id,
         string title,
         string[] tags,
@@ -574,7 +575,7 @@ public class RoadmapItemRollupBuilderTests
     {
         var id = Guid.NewGuid();
         var item = Item("sync", id: id);
-        IReadOnlyList<TaskItemDto> backlog =
+        IReadOnlyList<TaskView> backlog =
         [
             Entry(Guid.NewGuid(), "Done", tags: ["+sync"], effort: 5, status: EntryStatus.Done),
             Entry(Guid.NewGuid(), "Doing", tags: ["+sync"], effort: null, status: EntryStatus.InProgress)

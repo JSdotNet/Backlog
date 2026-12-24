@@ -1,6 +1,6 @@
 using Backlog.SharedKernel.Changes;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Tasks pane's undo stacks on their own: what joins one step, what starts a
@@ -151,7 +151,7 @@ public sealed class TaskUndoHistoryTests
         Assert.Equal(Two, history.Resolve(Two));
     }
 
-    // The change journal (local ADR 0071 §2): one gesture, one change set.
+    // The change journal (local ADR 0086 §7): one gesture, one change set.
 
     [Fact]
     public void A_group_is_one_person_change_set_for_as_long_as_it_lasts()

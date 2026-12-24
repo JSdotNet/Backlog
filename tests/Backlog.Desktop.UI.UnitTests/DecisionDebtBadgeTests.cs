@@ -3,7 +3,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// The badge a decision record's Consequence wears for the debt record it links: the
 /// debt's severity from its meta, and its place on the debt ladder — the state Backlog
-/// stores for it first (local ADRs 0044 and 0046), the file's own status second, and
+/// stores for it first (local ADRs 0089 §9 and 0090 §2), the file's own status second, and
 /// none while Devbook status is switched off.
 /// </summary>
 public sealed class DecisionDebtBadgeTests

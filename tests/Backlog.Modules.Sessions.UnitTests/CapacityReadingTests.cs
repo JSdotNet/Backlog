@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Capacity Reading a loop checks before it starts another session (local ADR 0051 §4,
+/// The Capacity Reading a loop checks before it starts another session (local ADR 0094 §13,
 /// <c>.devbook/domain/sessions/domain.md#capacity-reading</c>): its dispatched sessions
 /// working, plan usage, CPU and free memory, each against its limit, and the limits that
 /// hold it back.

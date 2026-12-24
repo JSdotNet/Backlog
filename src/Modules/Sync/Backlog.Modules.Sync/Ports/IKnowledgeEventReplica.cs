@@ -1,16 +1,16 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
 /// Where an owner's knowledge events and event series are kept while they travel between
-/// that person's devices (local ADR 0050 §2). Declared here and implemented outside, as
+/// that person's devices (local ADR 0101 §2). Declared here and implemented outside, as
 /// <see cref="IDevbookSubjectReplica"/> is, with the same two operations and nothing beside
 /// them: each desktop's own event store is its system of record, and this is a relay.
 /// <para>
 /// Every method takes the owner, and the owner comes from the caller's validated token.
-/// Nothing underneath re-checks it (local ADR 0005 §Identity).
+/// Nothing underneath re-checks it (local ADR 0087 §11).
 /// </para>
 /// </summary>
 public interface IKnowledgeEventReplica

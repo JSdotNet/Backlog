@@ -1,4 +1,4 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 namespace Backlog.Modules.DevPc;
 
@@ -8,7 +8,7 @@ namespace Backlog.Modules.DevPc;
 ///
 /// <para>The adapter decides what each host answered; the wording a person reads
 /// from those answers is this context's rule, so it sits here rather than in the
-/// class that runs the CLIs (local ADR 0074 §3).</para>
+/// class that runs the CLIs (local ADR 0085 §10).</para>
 /// </summary>
 public static class DevToolStatus
 {
@@ -86,6 +86,7 @@ public static class DevToolStatus
         DevToolHosts.Copilot => "copilot",
         DevToolHosts.Claude => "claude",
         DevToolHosts.ClaudeDesktop => "claude desktop",
+        DevToolHosts.Herdr => "herdr",
         DevToolHosts.Default => "shared",
         _ => "none"
     };

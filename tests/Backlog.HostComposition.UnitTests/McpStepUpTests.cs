@@ -3,11 +3,11 @@ extern alias DesktopHarness;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
-using Backlog.Desktop.UI.Extensions;
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
+using Backlog.Channel.Mcp.Extensions;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Goals.Domain;
+using Backlog.Modules.Work.Goals.Storage;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Tests;
@@ -20,11 +20,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// Windows Hello before a <c>work:admin</c> tool runs (local ADR 0058 §6), over the real
+/// Windows Hello before a <c>work:admin</c> tool runs (local ADR 0093 §17), over the real
 /// endpoint: the call waits for the person, runs when they confirm, and is refused — with
 /// nothing changed and the refusal audited — when they cancel or nothing can ask. A
 /// <c>work:write</c> tool, <c>transition</c> to Done among them, asks nothing, and neither
-/// does the web harness's own caller (§9).
+/// does the web harness's own caller (§20).
 /// <para>
 /// A grant's principal is put on the request from a header, as <see cref="McpScopeGateTests"/>
 /// does, and the harness's <see cref="IUserConsent"/> is replaced by one that answers as told.
@@ -160,10 +160,10 @@ public sealed class McpStepUpTests
         using var client = harness.CreateClient();
         var goals = harness.Services.GetRequiredService<RootedSqliteGoalRepository>();
 
-        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(Guid.NewGuid(), "Ship the journal", "Every write restorable", null).Value).Value;
-        await goals.SaveAsync(goal, TestContext.Current.CancellationToken);
+        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(new GoalId(Guid.NewGuid()), "Ship the journal", "Every write restorable", null).Value).Value;
+        await goals.SaveAsync(goal, goal.Version, TestContext.Current.CancellationToken);
 
-        var body = await CallToolAsync(client, "delete_goal", [McpScopes.WorkAdmin], new { id = goal.Id });
+        var body = await CallToolAsync(client, "delete_goal", [McpScopes.WorkAdmin], new { id = goal.Id.Value });
 
         Assert.DoesNotContain("Windows Hello", body, StringComparison.Ordinal);
         Assert.DoesNotContain("goal_not_found", body, StringComparison.Ordinal);

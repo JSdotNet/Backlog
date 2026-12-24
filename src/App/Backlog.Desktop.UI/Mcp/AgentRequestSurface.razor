@@ -6,8 +6,8 @@
 @implements IDisposable
 
 @*
-    The request window (local ADR 0058 §5): an agent's request for access, as a pop-out of
-    its own (local ADR 0043). The agent opens it - `--request`, or request_access - and
+    The request window (local ADR 0093 §12): an agent's request for access, as a pop-out of
+    its own (local ADR 0098). The agent opens it - `--request`, or request_access - and
     cannot answer it: it holds Decline and Allow with Hello only, and Allow asks for
     Windows Hello, which a script or UI automation cannot pass. Opening it changes
     nothing.
@@ -62,16 +62,14 @@
 </section>
 
 @code {
-    /// <summary>The request window's surface id.</summary>
-    public const string SurfaceId = "agent-request";
+    /// <summary><see cref="AgentRequestWindow.SurfaceId"/>.</summary>
+    public const string SurfaceId = AgentRequestWindow.SurfaceId;
 
-    /// <summary>The query key naming the request the window shows.</summary>
-    public const string RequestKey = "request";
+    /// <summary><see cref="AgentRequestWindow.RequestKey"/>.</summary>
+    public const string RequestKey = AgentRequestWindow.RequestKey;
 
-    /// <summary>The <c>backlog://window/agent-request?request=…</c> link that opens the window
-    /// on <paramref name="requestId"/>: what a request's notification opens.</summary>
-    public static string Link(string requestId) =>
-        SurfaceLink.Protocol(SurfaceId, new Dictionary<string, string>(StringComparer.Ordinal) { [RequestKey] = requestId });
+    /// <inheritdoc cref="AgentRequestWindow.Link"/>
+    public static string Link(string requestId) => AgentRequestWindow.Link(requestId);
 
     /// <summary>The query the window was shown with: <c>request</c>.</summary>
     [Parameter]
@@ -81,7 +79,7 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private McpAccessDesk? _desk;
+    private IMcpAccessDesk? _desk;
     private TimeProvider _clock = TimeProvider.System;
     private McpAccessRequest? _request;
     private string? _shownId;
@@ -93,7 +91,7 @@
 
     protected override void OnInitialized()
     {
-        _desk = Services.GetService<McpAccessDesk>();
+        _desk = Services.GetService<IMcpAccessDesk>();
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         if (_desk is not null) _desk.Changed += OnDeskChanged;
     }

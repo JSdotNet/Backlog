@@ -16,7 +16,7 @@
 // `plan`, the marker that lets it open its pull request unattended (herdr-ide's hooks/pr-policy.mjs).
 // `labelWorktree`: it takes --backlog-worktree (herdr-host.mjs' launcherTakesWorktree), so the
 // child's Docker resources carry its worktree's label and the project manager's Release can take
-// them. `childRecords.put` keeps each child started, for that Release (local ADR 0080 §2).
+// them. `childRecords.put` keeps each child started, for that Release (local ADR 0094 §16).
 
 import { profileArguments } from "./agent-settings.mjs";
 import { planParentsOf, writeMergeBase } from "../../orchestrator/assets/herdr-host.mjs";
@@ -168,7 +168,7 @@ export function planChildren({ run, newId, newTab, launcher, self, root = WORKTR
         // Starts one entry session as a child: its worktree on `branch` — the one already checked
         // out on it, else a new one, cut from `cutFrom` when the branch is new — then `hc run --bg`.
         // A new branch names `cutFrom`, without `origin/`, as its merge base: the plan or parent
-        // branch its run targets (local ADR 0080 §3, 0081 §1); an existing one keeps what its first
+        // branch its run targets (local ADR 0094 §17, §22); an existing one keeps what its first
         // start named. `repository` (owner/name) goes on the child's record, and `clone` — the
         // repository's main checkout — as its `cwd`: the plan session's own worktree may be released
         // before the child is, and the child's Release runs git there (`cwd` when none is named).

@@ -52,7 +52,7 @@ public sealed class FetchedDocument(Uri url, MediaTypeHeaderValue? mediaType, by
 /// <summary>
 /// The one way anything in this project reads from the web: through the
 /// <see cref="WebHttpClients.Feeds"/> client, whose timeout bounds the request
-/// (inherited ADR 0015), with the body read up to <see cref="MaxBodyBytes"/> under the
+/// (.devbook/arc42/adr/guidelines/0013-resilience.md), with the body read up to <see cref="MaxBodyBytes"/> under the
 /// same bound on its own clock. Either running out is a <see cref="TimeoutException"/>.
 /// </summary>
 /// <remarks>

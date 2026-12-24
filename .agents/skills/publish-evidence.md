@@ -120,11 +120,12 @@ git rm -r -q --cached --ignore-unmatch -- ':(glob).devbook/domain/**/scenarios/*
 
 ## The workflow
 
-`.github/workflows/evidence.yml` is this block with Backlog's produce step. Its runner cannot
-start the AppHost the journeys walk, so the step carries the last published journey runs forward:
-it extracts every `<short-sha>/journeys/` tree of `evidence/main` into `.evidence/carried/`
-and passes `--journeys .evidence/carried`. A journey run changes only when a run that walked
-it publishes.
+`.github/workflows/evidence.yml` is this block with Backlog's produce step and an `e2e` job before
+it: that job walks the e2e suite and the journeys on Linux with Docker (ADR 0084) and hands their
+runs to the Windows nightly job, which cannot start the AppHost. The nightly job extracts every
+`<short-sha>/journeys/` tree of `evidence/main` into `.evidence/carried/`, lays tonight's runs over
+it and passes `--journeys .evidence/carried`, so a journey not walked tonight keeps its last
+published run unless the journey changed since.
 
 ```yaml
 name: evidence
@@ -160,16 +161,41 @@ jobs:
           git push --force origin "$COMMIT:refs/heads/evidence/main"
           exit "$CHECK"
   cleanup:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - name: Delete the pull request's evidence branch
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           SLUG=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
           gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/evidence/$SLUG" || echo "no evidence/$SLUG"
+      # A pull request merged with the workflow token sends no `closed` event, so the
+      # nightly run deletes what the step above never saw.
+      - name: Delete the evidence branches closed pull requests left
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          slugs() { tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g'; }
+          # Both lists are read whole first: a failed read stops the step before any deletion.
+          REFS=$(gh api --paginate "repos/$REPOSITORY/git/matching-refs/heads/" --jq '.[].ref | ltrimstr("refs/heads/")')
+          CLOSED=$(gh pr list --repo "$REPOSITORY" --state closed --search "sort:updated-desc" --limit 500 --json headRefName,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .headRefName')
+          CLOSED=$(printf '%s\n' "$CLOSED" | slugs)
+          # A branch that still exists keeps its evidence: its name may be in use again.
+          LIVE=$(printf '%s\n' "$REFS" | sed '/^evidence\//d' | slugs)
+          for SLUG in $(printf '%s\n' "$REFS" | sed -n 's|^evidence/||p'); do
+            [ "$SLUG" != main ] || continue
+            printf '%s\n' "$CLOSED" | grep -qxF -- "$SLUG" || continue
+            if printf '%s\n' "$LIVE" | grep -qxF -- "$SLUG"; then continue; fi
+            echo "deleting evidence/$SLUG"
+            gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/evidence/$SLUG" || echo "::warning::could not delete evidence/$SLUG"
+          done
 ```
 
 ## Return

@@ -1,7 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.ProposeBatch;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Domain;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 
@@ -195,6 +194,6 @@ public sealed class ProposeBatchTests
         Guid? listId = null,
         FakeTaskReferences? references = null,
         string? planTitle = null) =>
-        new ProposeBatchQueryHandler(store, store, references)
-            .Handle(new ProposeBatchQuery(ids, listId, planTitle), TestContext.Current.CancellationToken);
+        new ProposeBatchHandler(store, store, references)
+            .Handle(new ProposeBatch.Query(ids, listId, planTitle), TestContext.Current.CancellationToken);
 }

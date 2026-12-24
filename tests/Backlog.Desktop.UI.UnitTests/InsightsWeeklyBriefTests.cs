@@ -1,6 +1,6 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Insights.UI.Parts;
 using Bunit;
@@ -172,6 +172,7 @@ public class InsightsWeeklyBriefTests
     private static BunitContext Context(bool ready = false)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
 
         _ = context.Services.AddUnavailableInsights("backlog");

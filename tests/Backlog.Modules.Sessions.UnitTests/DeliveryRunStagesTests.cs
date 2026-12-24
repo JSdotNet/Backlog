@@ -483,17 +483,117 @@ public sealed class DeliveryRunStagesTests
         Assert.Equal([1, 1], evidence.Asked);
     }
 
+    [Fact]
+    public void A_run_s_stage_asks_for_its_evidence_with_the_branch_of_its_session()
+    {
+        using var context = new BunitContext();
+        var evidence = new StubRunEvidence(null);
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var run = Run();
+        var stages = run.Stages.ToList();
+        stages[1] = stages[1] with { Scenarios = [new DeliveryScenario("Guest pays", "pass", null, ["evidence/claude-guest-checkout:abc1234/manifest.json"])] };
+
+        var line = context.Render<DeliveryRunLine>(parameters => parameters
+            .Add(p => p.Run, run with { Stages = stages })
+            .Add(p => p.Branch, "claude/guest-checkout"));
+        line.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+
+        Assert.Equal(["claude/guest-checkout"], evidence.Branches);
+    }
+
+    /// <summary>A run refreshed, or its branch learned, while a stage's evidence is being
+    /// read is asked about again, once, without the reader reopening the stage.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_open_stage_whose_run_or_branch_moved_during_the_read_asks_again(bool runMoved)
+    {
+        using var context = new BunitContext();
+        var first = new TaskCompletionSource<DeliveryStageFrames?>();
+        var evidence = new StubRunEvidence(PaidFrames) { Pending = first };
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var run = PublishedRun();
+        var list = context.Render<DeliveryRunStages>(parameters => parameters.Add(p => p.Run, run).Add(p => p.Branch, "main"));
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+
+        var branch = runMoved ? "main" : "claude/guest-checkout";
+        list.Render(parameters => parameters.Add(p => p.Run, runMoved ? run with { } : run).Add(p => p.Branch, branch));
+        await list.InvokeAsync(() => first.SetResult(null));
+
+        list.WaitForAssertion(() => Assert.Single(list.FindAll("[data-testid='sessions-stage-frame']")));
+        Assert.Equal(["main", branch], evidence.Branches);
+    }
+
+    [Fact]
+    public async Task Frames_read_for_a_run_refreshed_meanwhile_are_drawn_without_asking_again()
+    {
+        using var context = new BunitContext();
+        var first = new TaskCompletionSource<DeliveryStageFrames?>();
+        var evidence = new StubRunEvidence(null) { Pending = first };
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var run = PublishedRun();
+        var list = context.Render<DeliveryRunStages>(parameters => parameters.Add(p => p.Run, run));
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+
+        list.Render(parameters => parameters.Add(p => p.Run, run with { }));
+        await list.InvokeAsync(() => first.SetResult(PaidFrames));
+
+        list.WaitForAssertion(() => Assert.Single(list.FindAll("[data-testid='sessions-stage-frame']")));
+        Assert.Equal([1], evidence.Asked);
+    }
+
+    [Fact]
+    public void An_open_stage_asks_again_when_its_branch_is_learned()
+    {
+        using var context = new BunitContext();
+        var evidence = new StubRunEvidence(PaidFrames);
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var run = PublishedRun();
+        var list = context.Render<DeliveryRunStages>(parameters => parameters.Add(p => p.Run, run).Add(p => p.Branch, "main"));
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+
+        list.Render(parameters => parameters.Add(p => p.Run, run).Add(p => p.Branch, "claude/guest-checkout"));
+
+        list.WaitForAssertion(() => Assert.Single(list.FindAll("[data-testid='sessions-stage-frame']")));
+        Assert.Equal(["main", "claude/guest-checkout"], evidence.Branches);
+    }
+
+    private const string PaidShot = ".qa-workspace/evidence/guest-checkout/03-paid.png";
+
+    private static DeliveryStageFrames PaidFrames =>
+        new("evidence/claude-guest-checkout", "abc1234", new Dictionary<string, string> { [PaidShot] = "data:image/png;base64,AAAA" });
+
+    private static DeliveryRun PublishedRun()
+    {
+        var run = Run();
+        var stages = run.Stages.ToList();
+        stages[1] = stages[1] with { Scenarios = [new DeliveryScenario("Guest pays", "pass", null, [PaidShot, "evidence/claude-guest-checkout:abc1234/manifest.json"])] };
+        return run with { Stages = stages };
+    }
+
     private sealed class StubRunEvidence(DeliveryStageFrames? frames) : IDeliveryRunEvidence
     {
         public List<int> Asked { get; } = [];
+
+        public List<string?> Branches { get; } = [];
 
         public DeliveryStageFrames? Frames { get; set; } = frames;
 
         public bool Throw { get; set; }
 
-        public Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default)
+        /// <summary>What the next ask waits on; later asks answer <see cref="Frames"/>.</summary>
+        public TaskCompletionSource<DeliveryStageFrames?>? Pending { get; set; }
+
+        public Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, string? branch = null, CancellationToken cancellationToken = default)
         {
             Asked.Add(stageIndex);
+            Branches.Add(branch);
+            if (Pending is { } pending)
+            {
+                Pending = null;
+                return pending.Task;
+            }
+
             return Throw ? Task.FromException<DeliveryStageFrames?>(new TaskCanceledException("timed out")) : Task.FromResult(Frames);
         }
     }
@@ -660,7 +760,7 @@ public sealed class DeliveryRunStagesTests
             Directory.CreateDirectory(folder);
             File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "delivery-runs", name), Path.Combine(folder, name));
 
-            var catalog = await new Backlog.Modules.Sessions.Adapters.LocalDeliveryRunSource(home, "machine", "Machine")
+            var catalog = await new Backlog.Modules.Sessions.DeliveryRuns.LocalDeliveryRunSource(home, "machine", "Machine")
                 .GetRunsAsync(TestContext.Current.CancellationToken);
 
             return Assert.Single(catalog.Runs);

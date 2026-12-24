@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sync.UnitTests;

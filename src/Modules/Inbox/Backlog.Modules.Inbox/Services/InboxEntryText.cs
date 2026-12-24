@@ -1,15 +1,15 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
 
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// An inbox item as backlog entry text (local ADR 0074 §3), written in Work's published grammar (local ADR 0002,
-/// local ADR 0007) through Work's own token and prose writers. One entry per repository, siblings naming each
+/// An inbox item as backlog entry text (local ADR 0085 §10), written in Work's published grammar (local ADR 0096,
+/// local ADR 0096) through Work's own token and prose writers. One entry per repository, siblings naming each
 /// other (.devbook/domain/inbox/requirements.md#requirement-sibling-tasks-name-each-other-and-share-a-tag); the
 /// <c>repo:</c> token carries the registry id verbatim. Accepted: a <c>#word</c> or <c>@name</c> in the title is read
 /// by the parser as a tag or a person — the capture said it, and the entry keeps it.

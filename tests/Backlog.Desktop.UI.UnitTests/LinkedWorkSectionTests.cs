@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -71,8 +71,8 @@ public sealed class LinkedWorkSectionTests
         using var host = await TasksPaneHost.CreateAsync(Repository);
         var row = await host.WriteEntryAsync(Entry);
 
-        Assert.Null(await host.State.LinkWorkAsync(row, Repository, "abc", Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.EntryProjectionDto.SessionTargetType));
-        Assert.Null(await host.State.LinkWorkAsync(row, Repository, "ABC", Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.EntryProjectionDto.SessionTargetType));
+        Assert.Null(await host.State.LinkWorkAsync(row, Repository, "abc", Backlog.Modules.Work.Contracts.Tasks.EntryProjectionDto.SessionTargetType));
+        Assert.Null(await host.State.LinkWorkAsync(row, Repository, "ABC", Backlog.Modules.Work.Contracts.Tasks.EntryProjectionDto.SessionTargetType));
 
         Assert.Equal(["abc"], row.SessionLinks.Select(link => link.SessionId));
     }
@@ -153,9 +153,9 @@ public sealed class LinkedWorkSectionTests
         using var host = await TasksPaneHost.CreateAsync(Repository);
         var row = await host.WriteEntryAsync(Entry);
         Assert.Null(await host.State.LinkWorkAsync(row, Repository, "1301", PullRequestTarget));
-        row.PullRequestStates = new Dictionary<EntryPullRequestLink, Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestState>
+        row.PullRequestStates = new Dictionary<EntryPullRequestLink, Backlog.Modules.Work.Contracts.Tasks.Services.LinkedPullRequestState>
         {
-            [new EntryPullRequestLink(Repository, 1301)] = Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestState.Merged
+            [new EntryPullRequestLink(Repository, 1301)] = Backlog.Modules.Work.Contracts.Tasks.Services.LinkedPullRequestState.Merged
         };
         var reader = Reader(host);
         await reader.ReadAsync();
@@ -186,7 +186,7 @@ public sealed class LinkedWorkSectionTests
         Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
         Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryColour("backlog", 2).Value);
         var row = await host.WriteEntryAsync(Entry);
-        host.Context.Services.AddSingleton<Backlog.Modules.Sessions.Abstractions.IAgentSessionSource>(
+        host.Context.Services.AddSingleton<Backlog.Modules.Sessions.Contracts.IAgentSessionSource>(
             new StubSessionSource(Session("work", AgentSessionState.Running, Noon.AddMinutes(-6), resolved: Repository)));
         host.Context.Services.AddSingleton<IDeliveryRunSource>(new NoRuns());
 
@@ -229,9 +229,9 @@ public sealed class LinkedWorkSectionTests
         });
     }
 
-    private const string SessionTarget = Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.EntryProjectionDto.SessionTargetType;
+    private const string SessionTarget = Backlog.Modules.Work.Contracts.Tasks.EntryProjectionDto.SessionTargetType;
 
-    private const string PullRequestTarget = Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.EntryProjectionDto.PullRequestTargetType;
+    private const string PullRequestTarget = Backlog.Modules.Work.Contracts.Tasks.EntryProjectionDto.PullRequestTargetType;
 
     /// <summary>The reader over the host's GitHub and the given sessions, with the
     /// clock the cards measure "45 min ago" against registered beside it.</summary>

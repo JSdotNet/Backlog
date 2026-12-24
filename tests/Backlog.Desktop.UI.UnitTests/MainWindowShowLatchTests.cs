@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>A start to the tray keeps the main window hidden only until something asks
-/// to see it (local ADR 0043 §5): a launch, the tray, a link that arrived while the app
+/// to see it (local ADR 0098 §8): a launch, the tray, a link that arrived while the app
 /// was still starting.</summary>
 public sealed class MainWindowShowLatchTests
 {

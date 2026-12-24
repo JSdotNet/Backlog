@@ -1,7 +1,7 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Integrations;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -49,7 +49,7 @@ public sealed class WorkLinksProjectionSessionPresenceTests
     /// <summary>
     /// A linked session the task list last read as waiting on an answer draws as
     /// Waiting on its card, not as Finished: the open question is the reason the card
-    /// asks for the person (local ADR 0041).
+    /// asks for the person (local ADR 0094 §8).
     /// </summary>
     [Fact]
     public void A_waiting_linked_session_draws_as_waiting()

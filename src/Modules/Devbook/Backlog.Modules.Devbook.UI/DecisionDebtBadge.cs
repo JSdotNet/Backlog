@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
@@ -18,7 +18,7 @@ public sealed record DecisionDebtBadge(string Path, DevbookDebtSeverity? Severit
     /// The badge for the debt record at <paramref name="debtPath"/>, or null when the
     /// catalog holds no debt record there — a link that resolves to nothing still renders
     /// as a link, with no badge. The stored state wins over the file's own
-    /// <c>status</c> (local ADRs 0044 and 0046); with status switched off neither is
+    /// <c>status</c> (local ADRs 0089 §9 and 0090 §2); with status switched off neither is
     /// drawn, as everywhere else status is.
     /// </summary>
     public static DecisionDebtBadge? For(string debtPath, Arc42DevbookCatalog? catalog, C4RecordStates? states, bool statusShown)

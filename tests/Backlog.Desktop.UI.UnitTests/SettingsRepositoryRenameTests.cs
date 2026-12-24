@@ -1,19 +1,25 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+
+using InboxRenameRepository = Backlog.Modules.Inbox.Contracts.RenameRepository;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -29,7 +35,7 @@ public sealed class SettingsRepositoryRenameTests
 {
     /// <summary>
     /// A repository whose alias is still its old name takes the new name as its
-    /// alias (local ADR 0060 §1). That is a rename, not a merge, though the alias
+    /// alias (local ADR 0102 §3). That is a rename, not a merge, though the alias
     /// changed: the note says "Renamed", names the alias it now answers to, and sits
     /// on the card under that alias. The old alias still finds the repository.
     /// </summary>
@@ -71,7 +77,7 @@ public sealed class SettingsRepositoryRenameTests
     }
 
     /// <summary>
-    /// One rename is one person change set (local ADR 0071 §2): the entries, the
+    /// One rename is one person change set (local ADR 0086 §7): the entries, the
     /// inbox items and the replicated documents the alias follower re-keys from the
     /// registry save's alias move all join it. Read at each write the rename makes,
     /// with a real follower subscribed to the same registry.
@@ -227,7 +233,7 @@ public sealed class SettingsRepositoryRenameTests
 
     /// <summary>The Rename control sits before Remove: the one that keeps
     /// everything, then the one that keeps nothing — with Archive, which keeps
-    /// everything and stops reading it, between them (local ADR 0029).</summary>
+    /// everything and stops reading it, between them (local ADR 0102).</summary>
     [Fact]
     public void Rename_sits_before_Remove_on_the_card()
     {
@@ -419,7 +425,7 @@ public sealed class SettingsRepositoryRenameTests
 
     /// <summary>
     /// A rename keeps the clone folder and changes the id - and here the alias,
-    /// which was the old name (local ADR 0060 §1) - and the clone's status hangs
+    /// which was the old name (local ADR 0102 §3) - and the clone's status hangs
     /// on the id: a clone is "ready" only when its origin is the repository the
     /// row names. So the status the card had for the old name is not kept for the
     /// new one - it is asked again.
@@ -497,7 +503,7 @@ public sealed class SettingsRepositoryRenameTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));
@@ -506,8 +512,12 @@ public sealed class SettingsRepositoryRenameTests
         context.Services.AddSingleton(localGit ?? new LocalGitRepositoryService());
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(githubSettings, store));
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
-        context.Services.AddSingleton<ITaskItems>(tasks);
-        context.Services.AddSingleton<IInboxItems>(inbox);
+        tasks.RegisterIn(context.Services);
+        context.Services.AddSingleton<ICommandHandler<InboxRenameRepository.Command, Result<InboxRenameRepository.Response>>>(inbox);
+
+        context.Services.AddRepositoriesSettings();
+
+        context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), githubSettings, tasks, inbox);
     }
@@ -515,14 +525,14 @@ public sealed class SettingsRepositoryRenameTests
     /// <summary>Records the rename it is asked for and answers with the count the
     /// test chose; every other member is out of this page's reach.</summary>
     // Differs from RecordingTaskItems: records renames and can refuse them; nothing else is reachable.
-    private sealed class RenameRecordingTaskItems(int moved, bool refuse) : ITaskItems
+    private sealed class RenameRecordingTaskItems(int moved, bool refuse) : TaskHandlersDouble
     {
         public List<(string OldId, string NewId)> Renames { get; } = [];
 
         /// <summary>The change set current at each rename call.</summary>
         public List<ChangeSet?> ChangeSets { get; } = [];
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default)
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default)
         {
             Renames.Add((oldId, newId));
             ChangeSets.Add(ChangeContext.Current);
@@ -531,97 +541,52 @@ public sealed class SettingsRepositoryRenameTests
                 : Result.Success(moved));
         }
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<TaskItemDto>>([]);
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<TaskView>>([]);
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(Result.Success(0));
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 
-    private sealed class RecordingInboxItems(int moved) : IInboxItems
+    /// <summary>The Inbox's half of a rename, as the page sends it: records the rename and the
+    /// change set it ran in, and answers with the count the test chose.</summary>
+    private sealed class RecordingInboxItems(int moved) : ICommandHandler<InboxRenameRepository.Command, Result<InboxRenameRepository.Response>>
     {
         public List<(string OldId, string NewId)> Renames { get; } = [];
 
         /// <summary>The change set current at each rename call.</summary>
         public List<ChangeSet?> ChangeSets { get; } = [];
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default)
+        public Task<Result<InboxRenameRepository.Response>> Handle(InboxRenameRepository.Command command, CancellationToken cancellationToken = default)
         {
-            Renames.Add((oldId, newId));
+            Renames.Add((command.OldId, command.NewId));
             ChangeSets.Add(ChangeContext.Current);
-            return Task.FromResult(Result.Success(moved));
+            return Task.FromResult(Result.Success(new InboxRenameRepository.Response(moved)));
         }
-
-        public Task<Result<IReadOnlyList<InboxSuggestionDto>>> SuggestAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result.Success<IReadOnlyList<InboxSuggestionDto>>([]));
-
-        public Task<Result> DismissSuggestionAsync(Guid id, string key, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result.Success());
-        public Task<InboxSnapshotDto> GetSnapshotAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxItemDto>> CaptureAsync(string title, string? notes = null, string channel = "manual", string? sourceUrl = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> SetTagsAsync(Guid id, IReadOnlyList<string> tags, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> AssignRepositoriesAsync(Guid id, IReadOnlyList<string> repoIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> MoveToListAsync(Guid id, Guid? listId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> EditNoteAsync(Guid id, string title, string? bodyMd, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> ArchiveAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> ArchiveAsDuplicateAsync(Guid id, Guid duplicateOf, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> LinkToTaskAsync(Guid id, Guid taskId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxRelationsDto>> RelatedAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result.Success(InboxRelationsDto.None(id)));
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> DeferAsync(Guid id, DateOnly? until, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> ResurfaceAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> RestoreAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> ReturnToInboxAsync(Guid id, bool deleteTasks, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> ReturnDoneNowToInboxAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<int>> ResurfaceDueAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<InboxBatchResultDto> SetTagsAsync(IReadOnlyDictionary<Guid, IReadOnlyList<string>> tagsByItem, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<InboxBatchResultDto> AssignRepositoriesAsync(IReadOnlyList<Guid> ids, IReadOnlyList<string> repoIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<InboxBatchResultDto> MoveToListAsync(IReadOnlyList<Guid> ids, Guid? listId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<InboxBatchResultDto> ArchiveAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<InboxBatchResultDto> DeleteAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxRoutedDto>> RouteToBacklogAsync(Guid id, string? entryType = null, InboxRouteScheduleDto? schedule = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxRoutedDto>> RouteDoneNowAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxRoutedDto>> RouteWaitingForAsync(Guid id, InboxWaitingForDto waitingFor, InboxRouteScheduleDto? schedule = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxBatchRoutedDto>> RouteToBacklogAsync(IReadOnlyList<Guid> ids, Guid? listId = null, InboxBatchRouteChoicesDto? choices = null, string? planTitle = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxBatchProposalDto>> ProposeBatchAsync(IReadOnlyList<Guid> ids, Guid? listId = null, string? planTitle = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxBrainRoutedDto>> RouteToBrainAsync(Guid id, string? folder = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxListDto>> CreateListAsync(string name, Guid? groupId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> RenameListAsync(Guid listId, string name, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> DeleteListAsync(Guid listId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> MoveListToGroupAsync(Guid listId, Guid? groupId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<InboxGroupDto>> CreateGroupAsync(string name, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> RenameGroupAsync(Guid groupId, string name, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> UngroupAsync(Guid groupId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task EnsureDefaultOrganizerAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> RetryAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result<byte[]>> ReadAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Result> OpenAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     /// <summary>A replicated store holding data under one alias, which records the

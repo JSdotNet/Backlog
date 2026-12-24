@@ -9,4 +9,4 @@ of a running Backlog. The home folder is written as `you`.
 | `hc-send-blocked.json` | 2026-12-03, hc 0.1.23 | `hc send` to a terminal blocked on Claude's login, exit 9, as herdr-ide's `docs/rehearsal.md` quotes it |
 | `hc-get-blocked-question.json` | 2026-12-07, hc 0.1.23 | `hc get --json` of a Claude terminal blocked on its `AskUserQuestion` dialog, trimmed to the fields the adapter reads |
 | `hc-interrupt-stopped.json` | 2026-12-07, hc 0.1.23 | `hc interrupt --json` to that terminal, exit 0: Esc ended the dialog |
-| `get-run.json` | held to the app by `GetRunFixtureTests` in `tests/Backlog.Modules.Sessions.Adapters.UnitTests` | Backlog's `get_run` for a run waiting at Personal Validation, its id replaced; when that test fails, its message holds the new answer |
+| `get-run.json` | held to the app by `GetRunFixtureTests` in `tests/Backlog.Modules.Sessions.UnitTests` | Backlog's `get_run` for a run waiting at Personal Validation, its id replaced; when that test fails, its message holds the new answer |

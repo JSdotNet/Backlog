@@ -47,7 +47,7 @@ public sealed class SessionListTests
     }
 
     /// <summary>Without a moment and a zone, the grouping reads both from the clock it is
-    /// handed (app-defaults ADR 0005).</summary>
+    /// handed (app-defaults ADR 0007).</summary>
     [Fact]
     public void By_when_without_a_moment_reads_the_given_clock()
     {

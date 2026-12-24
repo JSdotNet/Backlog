@@ -38,7 +38,7 @@ public sealed class SettingsTests
         await desktop.OpenSettingsAsync("repositories");
         Assert.Equal("settings/repositories", desktop.Address);
         await Expect(page.GetByTestId("settings-eyebrow")).ToHaveTextAsync("Settings · Workspace");
-        await Expect(desktop.ShownSettingsPage).ToHaveAttributeAsync("aria-label", "Repository settings");
+        await Expect(desktop.ShownSettingsPage).ToHaveAttributeAsync("aria-label", "Repositories settings");
         await Expect(desktop.SettingsMenu).ToBeVisibleAsync();
         await evidence.ScreenshotAsync(page, "repositories-by-address");
 
@@ -58,7 +58,7 @@ public sealed class SettingsTests
         await page.GoBackAsync();
         await desktop.SettingsPageIsShownAsync("repositories");
         Assert.Equal("settings/repositories", desktop.Address);
-        await Expect(desktop.ShownSettingsPage).ToHaveAttributeAsync("aria-label", "Repository settings");
+        await Expect(desktop.ShownSettingsPage).ToHaveAttributeAsync("aria-label", "Repositories settings");
         await evidence.ScreenshotAsync(page, "back-to-repositories");
 
         // 4. Find a setting lists the Backup card under its page, as a link to the

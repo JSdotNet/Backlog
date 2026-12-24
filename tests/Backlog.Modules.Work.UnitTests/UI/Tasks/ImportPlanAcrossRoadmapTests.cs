@@ -1,29 +1,33 @@
-using Backlog.Modules.Calendar.Adapters;
-using Backlog.Modules.Work.Adapters;
+using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Calendar.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Calendar.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Calendar;
+using Backlog.Modules.Calendar.Contracts;
+using Backlog.Modules.Calendar.Contracts.Services;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Plans;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
-/// One Import path, two kinds, both orders (ADR 0013, ruling 3), end to end over the
+/// One Import path, two kinds, both orders (ADR 0096 §5), end to end over the
 /// graph a host builds: Tasks' Import, the <see cref="RoadmapPlanIntake"/> adapter,
 /// Roadmap's own import command, and the rollup that draws an item's steps — every
 /// one of them real, over real SQLite stores in a temporary workspace.
@@ -53,7 +57,9 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(store);
         services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => store.RootDirectory));
+        services.AddSingleton<ITaskReads>(_ => new SqliteTaskReads(() => store.RootDirectory));
         services.AddSingleton<IRoadmapPlanRepository>(_ => new RootedSqliteRoadmapPlanRepository(() => store.RootDirectory));
+        services.AddSingleton<IPlanReads>(_ => new SqlitePlanReads(() => store.RootDirectory));
         services.AddSingleton(new GitHubSettingsStore(_temp.Combine("github", "github.json")));
         services.AddSingleton(new PlanningVelocitySettingsStore(_temp.Combine("velocity", "planning-velocity.json")));
         services.AddTasksAdapters();
@@ -62,6 +68,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         services.AddWorkJoins();
         services.AddWorkAdapters();
         services.AddCalendarAdapters();
+        services.AddCalendarModule();
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
@@ -112,7 +119,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(["First step", "Second step"], await StepTitlesAsync(item));
     }
 
-    /// <summary>Local ADR 0053 §2 — a Knowledge Ref may hold a Brain address — through the real adapter: a <c>plan</c> entry's
+    /// <summary>Local ADR 0092 §13 — a Knowledge Ref may hold a Brain address — through the real adapter: a <c>plan</c> entry's
     /// <c>devbook:</c> tokens land on the new item's Knowledge Refs, and in a host that
     /// composed no Brain the Brain address is still gathered, unresolved.</summary>
     [Fact]
@@ -210,7 +217,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(EffortWindow.EndFrom(b.Start, 3, 7m, WorkingHours.Default), b.End);
     }
 
-    /// <summary>The Calendar's shelf drop, through the Calendar's port and the real adapter:
+    /// <summary>The Calendar's shelf drop, through the Calendar's read port and its start command:
     /// the plan whose tasks arrived first is on the shelf, and dropping it on a day has the
     /// roadmap's own import open its window there, sized from its points at the pace.</summary>
     [Fact]
@@ -218,7 +225,8 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     {
         await ImportAsync(TaskDocument);
         using var scope = _provider.CreateScope();
-        var calendar = scope.ServiceProvider.GetRequiredService<ICalendarPlans>();
+        var calendar = scope.ServiceProvider.GetRequiredService<ICalendarPlanReads>();
+        var start = scope.ServiceProvider.GetRequiredService<ICommandHandler<StartShelfPlan.Command, Result>>();
         var today = DateOnly.FromDateTime(DateTime.Now);
 
         var before = await calendar.ReadAsync(today, TestContext.Current.CancellationToken);
@@ -229,7 +237,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
 
         // A Monday two weeks out, so the window is not floored to today.
         var monday = today.AddDays(14 - (((int)today.DayOfWeek + 6) % 7));
-        Assert.Null(await calendar.StartAsync("myplan", monday, TestContext.Current.CancellationToken));
+        Assert.IsType<Ok>((await start.Handle(new StartShelfPlan.Command("myplan", monday), TestContext.Current.CancellationToken)).Value);
 
         var item = await SingleItemAsync();
         Assert.Equal(monday, item.Start);
@@ -243,7 +251,8 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             (item.Id, monday, item.End, "myplan", 0, 8),
             (window.Id, window.Start, window.End, window.Tag, window.DonePoints, window.TotalPoints));
 
-        Assert.Equal("+nothing is no longer waiting on the shelf.", await calendar.StartAsync("nothing", monday, TestContext.Current.CancellationToken));
+        var refused = Assert.IsType<Failure>((await start.Handle(new StartShelfPlan.Command("nothing", monday), TestContext.Current.CancellationToken)).Value);
+        Assert.Equal("+nothing is no longer waiting on the shelf.", refused.Error.Message);
     }
 
     /// <summary>
@@ -262,11 +271,11 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
 
         using (var scope = _provider.CreateScope())
         {
-            var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+            var tasks = new ModuleTasks(scope.ServiceProvider);
             foreach (var entry in await tasks.ListAsync(TestContext.Current.CancellationToken))
             {
                 List<PlannedHoursDto> blocks = [.. Enumerable.Range(0, 10).Select(day => new PlannedHoursDto(today.AddDays(day), 24m))];
-                var planned = Assert.IsType<Ok<TaskItemDto>>((await tasks.SetPlannedHoursAsync(entry.Id, blocks, TestContext.Current.CancellationToken)).Value).Value;
+                var planned = Assert.IsType<Ok<TaskView>>((await tasks.SetPlannedHoursAsync(entry.Id, blocks, TestContext.Current.CancellationToken)).Value).Value;
                 Assert.Equal(10, planned.PlannedHours.Count);
             }
         }
@@ -281,7 +290,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     /// <summary>
     /// <c>calendar/requirements.md#requirement-planned-hours-move-no-plan</c>, its case
     /// as the Calendar acts it: hours set on a task of a plan, through the Calendar's own
-    /// Tasks port, on a day inside the plan's window, and the window the Calendar draws
+    /// SetDayHours command, on a day inside the plan's window, and the window the Calendar draws
     /// for the plan ends where it ended. Real stores, as the class's other tests.
     /// </summary>
     [Fact]
@@ -296,23 +305,23 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Guid taskId;
         using (var scope = _provider.CreateScope())
         {
-            taskId = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+            taskId = (await new ModuleTasks(scope.ServiceProvider).ListAsync(TestContext.Current.CancellationToken))
                 .First(entry => entry.Title == "First step").Id;
         }
 
-        // When six hours are set on the task, through the Calendar's Tasks port, on the window's first day
+        // When six hours are set on the task, through the Calendar's SetDayHours command, on the window's first day
         using (var scope = _provider.CreateScope())
         {
-            var refusal = await scope.ServiceProvider.GetRequiredService<ICalendarTasks>()
-                .SetPlannedHoursAsync(taskId, before.Start, 6m, TestContext.Current.CancellationToken);
-            Assert.Null(refusal);
+            var set = await scope.ServiceProvider.GetRequiredService<ICommandHandler<SetDayHours.Command, Result>>()
+                .Handle(new SetDayHours.Command(taskId, before.Start, 6m), TestContext.Current.CancellationToken);
+            Assert.IsType<Ok>(set.Value);
         }
 
         // Then the task holds the hours and the plan's window is where it was
         // The hours were kept, so the window below stands still with them on the task.
         using (var scope = _provider.CreateScope())
         {
-            var task = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+            var task = (await new ModuleTasks(scope.ServiceProvider).ListAsync(TestContext.Current.CancellationToken))
                 .Single(entry => entry.Id == taskId);
             Assert.Equal(6m, Assert.Single(task.PlannedHours, hours => hours.On == before.Start).Hours);
         }
@@ -323,10 +332,10 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(before.TotalPoints, after.TotalPoints);
     }
 
-    private async Task<Backlog.Modules.Calendar.Abstractions.DataTransferObjects.CalendarPlansDto> CalendarPlansAsync(DateOnly today)
+    private async Task<Backlog.Modules.Calendar.Contracts.DataTransferObjects.CalendarPlansDto> CalendarPlansAsync(DateOnly today)
     {
         using var scope = _provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ICalendarPlans>().ReadAsync(today, TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ICalendarPlanReads>().ReadAsync(today, TestContext.Current.CancellationToken);
     }
 
     /// <summary>The Calendar reads a day's capacity from the roadmap's working week through
@@ -348,7 +357,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     private async Task<string> RoadmapPictureAsync(DateOnly today)
     {
         using var scope = _provider.CreateScope();
-        var plan = await scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().GetPlanAsync(TestContext.Current.CancellationToken);
+        var plan = await new PlanCalls(scope.ServiceProvider).GetPlanAsync(TestContext.Current.CancellationToken);
         var gathered = await scope.ServiceProvider.GetRequiredService<IRoadmapItemRollup>().GatherPlanAsync(plan, TestContext.Current.CancellationToken);
         var velocity = scope.ServiceProvider.GetRequiredService<IPlanningVelocity>();
         var paces = new
@@ -356,7 +365,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             Global = await velocity.GetStoryPointsPerWeekAsync(null, TestContext.Current.CancellationToken),
             Backlog = await velocity.GetStoryPointsPerWeekAsync("backlog", TestContext.Current.CancellationToken)
         };
-        var calendar = await scope.ServiceProvider.GetRequiredService<ICalendarPlans>().ReadAsync(today, TestContext.Current.CancellationToken);
+        var calendar = await scope.ServiceProvider.GetRequiredService<ICalendarPlanReads>().ReadAsync(today, TestContext.Current.CancellationToken);
 
         return System.Text.Json.JsonSerializer.Serialize(new
         {
@@ -405,7 +414,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         // The band lives in the screen's scope and Import resolves its own; the
         // change has to cross from one to the other, or the band draws a stale plan.
         using var screen = _provider.CreateScope();
-        var planning = screen.ServiceProvider.GetRequiredService<IRoadmapPlanning>();
+        var planning = new PlanCalls(screen.ServiceProvider);
         var heard = 0;
         void Heard() => heard++;
         planning.Changed += Heard;
@@ -422,19 +431,19 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(1, heard);
     }
 
-    private async Task<ImportPlanResultDto> ImportAsync(string document, bool layOut = false)
+    private async Task<ImportPlan.Response> ImportAsync(string document, bool layOut = false)
     {
         using var scope = _provider.CreateScope();
-        var result = await scope.ServiceProvider.GetRequiredService<ITaskItems>()
+        var result = await new ModuleTasks(scope.ServiceProvider)
             .ImportPlanAsync(document, layOutOnRoadmap: layOut, cancellationToken: TestContext.Current.CancellationToken);
 
-        return Assert.IsType<Ok<ImportPlanResultDto>>(result.Value).Value;
+        return Assert.IsType<Ok<ImportPlan.Response>>(result.Value).Value;
     }
 
     private async Task<RoadmapPlanDto> PlanAsync()
     {
         using var scope = _provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().GetPlanAsync(TestContext.Current.CancellationToken);
+        return await new PlanCalls(scope.ServiceProvider).GetPlanAsync(TestContext.Current.CancellationToken);
     }
 
     private async Task<RoadmapItemDto> SingleItemAsync() => Assert.Single((await PlanAsync()).Items);
@@ -451,7 +460,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     private async Task<List<Guid>> TaskIdsAsync()
     {
         using var scope = _provider.CreateScope();
-        var entries = await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken);
+        var entries = await new ModuleTasks(scope.ServiceProvider).ListAsync(TestContext.Current.CancellationToken);
         return [.. entries.Select(entry => entry.Id).Order()];
     }
 }

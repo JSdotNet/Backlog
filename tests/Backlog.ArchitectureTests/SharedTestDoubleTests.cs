@@ -73,6 +73,11 @@ public partial class SharedTestDoubleTests
     /// implements, mapped to the double that implements it.</summary>
     private static readonly HashSet<string> LifetimeInterfaces = new(StringComparer.Ordinal) { "IDisposable", "IAsyncDisposable" };
 
+    /// <summary>The generic handler interfaces: <c>TaskHandlersDouble</c> implements them for the Tasks
+    /// requests only, and a handler double for any other request is no copy of it. With the type
+    /// arguments dropped the scan could not tell the two apart.</summary>
+    private static readonly HashSet<string> HandlerInterfaces = new(StringComparer.Ordinal) { "ICommandHandler", "IQueryHandler" };
+
     private static Dictionary<string, string> SharedDoubleInterfaces()
     {
         var covered = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -83,7 +88,7 @@ public partial class SharedTestDoubleTests
             {
                 // A product port is what a copy would duplicate; disposing is how a test
                 // double lets go of what it holds, and every fixture class has it too.
-                foreach (var implemented in Interfaces(declaration.Groups["bases"].Value).Where(name => !LifetimeInterfaces.Contains(name)))
+                foreach (var implemented in Interfaces(declaration.Groups["bases"].Value).Where(name => !LifetimeInterfaces.Contains(name) && !HandlerInterfaces.Contains(name)))
                 {
                     covered.TryAdd(implemented, declaration.Groups["name"].Value);
                 }
@@ -167,7 +172,8 @@ public partial class SharedTestDoubleTests
     /// A shared double implements a product interface, so it can only compile
     /// in a project that references that interface. It is linked into each
     /// project that uses it rather than into every test project from
-    /// <c>tests/Directory.Build.props</c>.
+    /// <c>tests/Directory.Build.props</c>. A shared fixture a project links counts as
+    /// that project's own source, since it compiles there.
     /// </summary>
     [Theory]
     [MemberData(nameof(SharedDoubles))]
@@ -183,6 +189,7 @@ public partial class SharedTestDoubleTests
             .Where(project => project.Directory!
                 .EnumerateFiles("*.cs", SearchOption.AllDirectories)
                 .Where(file => !Generated(file))
+                .Concat(LinkedFixtures(project))
                 // Constructed, called, passed, or the type of a field or local that a
                 // target-typed new() initialises, which names the double only there.
                 .Any(file => Regex.IsMatch(File.ReadAllText(file.FullName), $@"\bnew\s+{name}\b|\b{name}\s*[\(\{{<\[.,;)]|\b{name}\s+\w+\s*[=;]")))
@@ -197,6 +204,17 @@ public partial class SharedTestDoubleTests
             File.ReadAllText(RepositoryRoot.File("tests", "Directory.Build.props")),
             StringComparison.Ordinal);
     }
+
+    /// <summary>The files under <c>tests/Shared</c> a project links, the doubles themselves
+    /// left out.</summary>
+    private static IEnumerable<FileInfo> LinkedFixtures(FileInfo project) =>
+        XDocument.Load(project.FullName)
+            .Descendants("Compile")
+            .Select(compile => ((string?)compile.Attribute("Include") ?? string.Empty).Replace('\\', '/'))
+            .Where(include => include.StartsWith("../Shared/", StringComparison.Ordinal)
+                && !include.Contains("/TestDoubles/", StringComparison.Ordinal))
+            .Select(include => Path.Combine(project.Directory!.FullName, include))
+            .SelectMany(path => new DirectoryInfo(Path.GetDirectoryName(path)!).EnumerateFiles(Path.GetFileName(path)));
 
     /// <summary>
     /// Two clocks coexisted: a hand-rolled <c>FixedClock</c> in a dozen files and
@@ -265,10 +283,10 @@ public partial class SharedTestDoubleTests
     /// </summary>
     [Theory]
     [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/ActivityListingCacheTests.cs")]
-    [InlineData("tests/Backlog.Modules.Sessions.Adapters.UnitTests/FileSystem/AgentActivityCacheTests.cs")]
+    [InlineData("tests/Backlog.Modules.Sessions.UnitTests/FileSystem/AgentActivityCacheTests.cs")]
     [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/AiCreditUsageCacheTests.cs")]
     [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/PullRequestDetailCacheTests.cs")]
-    [InlineData("tests/Backlog.Modules.Sessions.Adapters.UnitTests/FileSystem/TranscriptFactsCacheTests.cs")]
+    [InlineData("tests/Backlog.Modules.Sessions.UnitTests/FileSystem/TranscriptFactsCacheTests.cs")]
     [InlineData("tests/Backlog.Infrastructure.Claude.UnitTests/ClaudeCodeUsageCacheTests.cs")]
     public void Forgetting_nothing_states_that_it_does_not_throw(string path)
     {

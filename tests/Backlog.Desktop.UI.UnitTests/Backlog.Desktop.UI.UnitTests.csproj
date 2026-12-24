@@ -27,53 +27,58 @@
          lines are unchanged: each module UI project keeps publishing the
          namespace it always did. Tests sit outside that boundary and check all
          of it, so the namespaces are imported once here instead of per file. -->
-    <Using Include="Backlog.Modules.Work.Abstractions.Tasks" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects" />
     <!-- Dev PC Management publishes the Copilot tool port, the DTOs behind it and
          the .tools catalog format. Unlike the contexts above it never had a
          folder in Backlog.Desktop.UI to keep a namespace from, so its types say
-         Backlog.Modules.DevPc.Abstractions. -->
-    <Using Include="Backlog.Modules.DevPc.Abstractions" />
+         Backlog.Modules.DevPc.Contracts. -->
+    <Using Include="Backlog.Modules.DevPc.Contracts" />
     <!-- And its module's and adapter's namespaces: the command lines and refresh
          ordering, and DevToolService. -->
     <Using Include="Backlog.Modules.DevPc" />
-    <Using Include="Backlog.Modules.DevPc.Adapters" />
+    <Using Include="Backlog.Modules.DevPc.Cli" />
+    <Using Include="Backlog.Modules.DevPc.FileSystem" />
+    <Using Include="Backlog.Modules.DevPc.Extensions" />
     <!-- Sessions publishes the session port, the DTOs behind it, the stale
          threshold and the grouping. Same shape as Dev PC Management above: a context
          that never had a folder in Backlog.Desktop.UI, so its types say
-         Backlog.Modules.Sessions.Abstractions. -->
-    <Using Include="Backlog.Modules.Sessions.Abstractions" />
+         Backlog.Modules.Sessions.Contracts. -->
+    <Using Include="Backlog.Modules.Sessions.Contracts" />
     <!-- Devbook publishes the devbook-folder port, the configured-folder
          format and the location it resolves to. Like Dev PC Management it never
          had a folder in Backlog.Desktop.UI, so its types say
-         Backlog.Modules.Devbook.Abstractions. -->
-    <Using Include="Backlog.Modules.Devbook.Abstractions" />
-    <!-- The Brain publishes its own ports (local ADR 0040), which the Brain mode
+         Backlog.Modules.Devbook.Contracts. -->
+    <Using Include="Backlog.Modules.Devbook.Contracts" />
+    <!-- The Brain publishes its own ports (local ADR 0092 §7), which the Brain mode
          of the Devbook pane and the shell's Brain card still read. -->
-    <Using Include="Backlog.Modules.Brain.Abstractions" />
+    <Using Include="Backlog.Modules.Brain.Contracts" />
     <!-- And its adapters, which the Brain harness composes for real. -->
-    <Using Include="Backlog.Modules.Brain.Adapters" />
+    <Using Include="Backlog.Modules.Brain.FileSystem" />
+    <Using Include="Backlog.Modules.Brain.Storage" />
+    <Using Include="Backlog.Modules.Brain.Extensions" />
     <!-- And its screens on the Devbook pane, with the registration that adds them. -->
     <Using Include="Backlog.Modules.Brain.UI" />
     <Using Include="Backlog.Modules.Brain.UI.Extensions" />
     <!-- And the chapter resolver, reader and writers, which left the Devbook UI
          project for its adapter under issue #738 and say so in their namespace. -->
     <Using Include="Backlog.Modules.Devbook.Chapters" />
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Instructions" />
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Documents" />
+    <Using Include="Backlog.Modules.Devbook.FileSystem.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.FileSystem.Instructions" />
+    <Using Include="Backlog.Modules.Devbook.FileSystem.Documents" />
     <!-- Roadmap Planning now has a domain module, so its feature key and its DTOs
          come from the abstractions project like every other context's; the .UI
          namespace is still imported for the band and the view that maps a plan onto
          the shared timeline. -->
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans.Services" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans.DataTransferObjects" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans.Services" />
     <Using Include="Backlog.Modules.Work.UI.Roadmap" />
     <Using Include="Backlog.Modules.Work.Services" />
     <!-- The Dashboard does have one, so its feature key comes from there and its
          pane from the .UI project beside it. -->
-    <Using Include="Backlog.Modules.Insights.Abstractions" />
+    <Using Include="Backlog.Modules.Insights.Contracts" />
+    <Using Include="Backlog.Modules.Insights.Extensions" />
     <!-- The app-wide ports and feature keys: the feature port, and the
          folder-editor port every knowledge screen's "Open in VS Code" goes
          through. Both are shared kernel because more than one context asks and
@@ -101,8 +106,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <!-- The desktop web harness. Referencing a harness from a test project is
          allowed; only shipping projects under src/ may not
@@ -115,15 +119,15 @@
          rather than only through Playwright. Also the command lines and refresh
          ordering the MCP tests check. The module's own tests, the tools pane's
          among them, are Backlog.Modules.DevPc.UnitTests. -->
-    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.UI\Backlog.Modules.Brain.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.UI\Backlog.Modules.Inbox.UI.csproj" />
     <!-- The Events takeover's registration, read by the takeover tests. -->
@@ -139,24 +143,20 @@
     <ProjectReference Include="..\..\src\App\Backlog.Mobile.UI\Backlog.Mobile.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.UI\Backlog.Modules.Work.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.UI\Backlog.Modules.Devbook.UI.csproj" />
-    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
-    <!-- The Sessions readers, for the tests here that drive the telemetry through
-         the shell's MCP tools; the pane's tests over them are
-         Backlog.Modules.Sessions.UnitTests and the readers' own are
-         Backlog.Modules.Sessions.Adapters.UnitTests. -->
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
-    <!-- The proof kit (local ADR 0079 §4): the two Claude API Request Log rules the shell's OTLP
-         receiver declares are proved here (Rules/), and the coverage gate fails one without a proof. -->
-    <PackageReference Include="JSdotNet.Domain.Testing" />
+    <!-- The Sessions module's own services, which the Devices settings and pop-out window
+         tests here compose; its readers' and pane's tests are
+         Backlog.Modules.Sessions.UnitTests. -->
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Capture, all three sides: the Home hosts here compose the module the way
          the application hosts do, the Inbox tests drive its port, and the
          sources panel on the Inbox pane is rendered on its own. -->
     <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture\Backlog.Modules.Capture.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture.Abstractions\Backlog.Modules.Capture.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture.Contracts\Backlog.Modules.Capture.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture.UI\Backlog.Modules.Capture.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.UI\Backlog.Modules.Sync.UI.csproj" />
     <ProjectReference Include="..\..\src\App\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
@@ -166,14 +166,12 @@
        from tests/Directory.Build.props: a double that implements a product
        interface only compiles in a project that references it. -->
   <ItemGroup>
-    <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
-    <Compile Include="..\Shared\TestDoubles\InMemoryAgentLimitStore.cs" Link="Shared\TestDoubles\InMemoryAgentLimitStore.cs" />
+    <Compile Include="..\Shared\TestDoubles\NotificationPortDoubles.cs" Link="Shared\TestDoubles\NotificationPortDoubles.cs" />
+    <Compile Include="..\Shared\TestDoubles\TaskHandlersDouble.cs" Link="Shared\TestDoubles\TaskHandlersDouble.cs" />
+    <Compile Include="..\Shared\TestDoubles\ModuleTasks.cs" Link="Shared\TestDoubles\ModuleTasks.cs" />
     <Compile Include="..\Shared\Mcp\FakeDevbook.cs" Link="Shared\Mcp\FakeDevbook.cs" />
-    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
-    <Compile Include="..\Shared\TestDoubles\InMemoryScheduleRegister.cs" Link="Shared\TestDoubles\InMemoryScheduleRegister.cs" />
-    <Compile Include="..\Shared\TestDoubles\InMemoryLoopRegister.cs" Link="Shared\TestDoubles\InMemoryLoopRegister.cs" />
-    <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />
-    <Compile Include="..\Shared\TestDoubles\RecordingTelemetry.cs" Link="Shared\TestDoubles\RecordingTelemetry.cs" />
+    <Compile Include="..\Shared\Mcp\FakeAuditLog.cs" Link="Shared\Mcp\FakeAuditLog.cs" />
+    <Compile Include="..\Shared\Mcp\FakeMcpServer.cs" Link="Shared\Mcp\FakeMcpServer.cs" />
     <Compile Include="..\Shared\TestDoubles\FailableMcpGrantStore.cs" Link="Shared\TestDoubles\FailableMcpGrantStore.cs" />
     <Compile Include="..\Shared\TestDoubles\StubGitHubClient.cs" Link="Shared\TestDoubles\StubGitHubClient.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
@@ -188,6 +186,9 @@
     <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
     <!-- The pane-header shape the shell panes share with the Sessions pane. -->
     <Compile Include="..\Shared\PaneHeaderAssertions.cs" Link="Shared\PaneHeaderAssertions.cs" />
+    <!-- The pull requests pane's host, shared with the pane's own tests in
+         Backlog.Modules.Repositories.UnitTests. -->
+    <Compile Include="..\Shared\Repositories\PullRequestsPaneFixture.cs" Link="Shared\Repositories\PullRequestsPaneFixture.cs" />
     <!-- The race-safe gestures the Sessions pane's tests use too. -->
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
   </ItemGroup>
@@ -204,13 +205,6 @@
        says why. Linked per project because only the bUnit projects reference bUnit. -->
   <ItemGroup>
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
-  </ItemGroup>
-
-  <!-- What Claude Code posted to an OTLP logs endpoint, scrubbed, for ClaudeCodeOtlpLogsTests
-       to replay. Shared from tests/Fixtures because the reader and the host route
-       replay the same capture. -->
-  <ItemGroup>
-    <None Include="..\Fixtures\claude-code-otlp\*" Link="Fixtures\claude-code-otlp\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Decision and debt records copied from .devbook/arc42 on 2026-12-16, for

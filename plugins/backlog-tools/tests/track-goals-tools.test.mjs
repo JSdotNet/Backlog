@@ -19,6 +19,12 @@ test("track-goals reads the goals and iterations through read_iterations", () =>
   assert.ok(named.includes("read_iterations"), `named: ${named.join(", ")}`);
 });
 
+test("a waiting ask never quickens the loop, and its reads are capped", () => {
+  const paces = [...skill.matchAll(/(\d+) s\b/g)].map((match) => match[1]);
+  assert.deepEqual(paces, ["1800"]);
+  assert.match(skill, /one `get_answer` per tick, at most \d+ for one `ask`/);
+});
+
 for (const name of named) {
   test(`${name}, named by track-goals, is a backlog tool`, () => {
     assert.ok(tools.has(name), `no [McpServerTool] named "${name}" in ${WHERE}`);

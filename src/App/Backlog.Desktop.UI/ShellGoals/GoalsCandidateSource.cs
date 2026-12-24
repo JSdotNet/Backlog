@@ -1,7 +1,6 @@
 using System.Globalization;
-using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
@@ -16,8 +15,8 @@ namespace Backlog.Desktop.UI.ShellGoals;
 /// it; the plan tags Work's plans hold; and the open pull requests the shell's reader
 /// found, with the same scope question; and the repositories a bare pull request number in
 /// the attach search is read in. The shell builds these because it holds the task
-/// list (local ADR 0035 §6; the Goals view and the Tasks pane share Work since local
-/// ADR 0075). Read on every asking, never kept.
+/// list (local ADR 0097 §2; the Goals view and the Tasks pane share Work since local
+/// ADR 0097). Read on every asking, never kept.
 /// </summary>
 internal static class GoalsCandidateSource
 {
@@ -39,7 +38,7 @@ internal static class GoalsCandidateSource
                 InScope(state.RepositoryAliasFor(pull.RepositoryFullName), aliases),
                 pull.Url))])
         {
-            Repositories = PullRequestRepositories(aliases, state.Repositories)
+            Repositories = PullRequestRepositories(aliases, [.. state.Repositories.Select(repository => (repository.Alias, repository.Id))])
         };
     }
 
@@ -49,14 +48,13 @@ internal static class GoalsCandidateSource
     /// the one, when it names one — else every registered one. The Brain names no
     /// repository, so a scope of the Brain alone reads as none.
     /// </summary>
-    internal static IReadOnlyList<string> PullRequestRepositories(IReadOnlyList<string> scope, IReadOnlyList<GitHubRepositoryRef> registered)
+    internal static IReadOnlyList<string> PullRequestRepositories(IReadOnlyList<string> scope, IReadOnlyList<(string Alias, string FullName)> registered)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(registered);
 
         var scoped = BrainScope.Repositories(scope)
-            .Select(alias => registered.FirstOrDefault(repository => string.Equals(repository.Alias, alias, StringComparison.Ordinal)))
-            .OfType<GitHubRepositoryRef>()
+            .SelectMany(alias => registered.Where(repository => string.Equals(repository.Alias, alias, StringComparison.Ordinal)).Take(1))
             .Select(repository => repository.FullName)
             .ToList();
 

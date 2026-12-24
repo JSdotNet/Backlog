@@ -1,12 +1,12 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The workflow state a decision or debt record is in, as Backlog's subject store
-/// holds it (local ADR 0044 §5), laid over the record's authored <c>status</c>, which is
-/// read only where the store holds nothing (local ADR 0046). A path is matched exactly as
+/// holds it (local ADR 0089 §12), laid over the record's authored <c>status</c>, which is
+/// read only where the store holds nothing (local ADR 0090 §2). A path is matched exactly as
 /// the store spells it; a decision record shows its path's most recently set state.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store</remarks>

@@ -5,7 +5,7 @@ namespace Backlog.UI.Components.UnitTests;
 /// level with the block its stored index names, clamped into the chapter, under its
 /// own label and marked as approximate. Inline, orphans keep the labelled group at
 /// the end. Where an orphan is drawn is presentation only — nothing here writes an
-/// anchor (local ADR 0011).
+/// anchor (local ADR 0087 §8).
 /// </summary>
 public sealed class MarkdownCommentMarginOrphanTests
 {

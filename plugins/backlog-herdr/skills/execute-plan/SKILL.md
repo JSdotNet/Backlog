@@ -25,7 +25,7 @@ Those assets are shared with Claude Desktop's `execute-plan`; where they name a 
 
 ## Inputs
 
-- The plan: a `+tag` (`get_plan_items`) or a plan file (statuses by `read_item`); neither → stop. `ticket:<value>` per **Repository conventions**.
+- The plan: a `+tag` (`get_plan_items`, `includeBody: true` on this first read) or a plan file (statuses by `read_item`); neither → stop. `ticket:<value>` per **Repository conventions**.
   After each read, save the answer outside the checkout — for a plan file, `{ planId, entries }` with their statuses — and run `node <this skill>/assets/write-plan-file.mjs @<that file> --title <title>` (herdr's plan file), the title the plan file's `plan` entry's, else the `get_planned_work` item's with the plan's tag.
 - **Landing** *branch* (default) or *stacked*; `attended` or *per item* stops the run. At most 3 children working at once unless the person names another number.
 
@@ -33,7 +33,7 @@ Those assets are shared with Claude Desktop's `execute-plan`; where they name a 
 
 1. **Graph.** Name this tab per **Names**; `link_session` the plan's first entry with `${CLAUDE_SESSION_ID}`.
    - Skip the `plan` entry; keep `prompt`, `task`, `test` with type, status, `after:`, `repo:`, title; refuse a cycle. Resolve every branch by **Repository conventions**, refusing a missing ticket or bad pattern.
-   - Read each entry's pull request (`gh pr list --head <entry-branch> --state all --json number,state,isDraft,baseRefName,headRefName,body`).
+   - Read each entry's pull request (`gh pr list --head <entry-branch> --state all --json number,url,state,isDraft,baseRefName,headRefName,body`).
    - *Done*: Done/Archived, or merged (into `<integration>` in branch mode). *Ready*: a `prompt` of this repository, not done, running or blocked, its `after:` edges met per the landing mode.
    - Check every entry's sources per **Sources** in `assets/plan-checks.md`. Show the graph, mode, branches and first frontier, then go.
 2. **Resume.** When an earlier run left pull requests, held or In progress entries, act on them first per **Resume** in `assets/plan-checks.md`; a child `children-call.mjs children` lists still live on an entry gets `hc send`, not a second start.
@@ -43,12 +43,13 @@ Those assets are shared with Claude Desktop's `execute-plan`; where they name a 
 4. **Gate.** None reaches this session (`landing-modes.md` **Gates**); each child returns `pr <url>`.
    - A child started with a project manager checked in waits on each gate through `wait_gate`, working, never blocked, and is never sent a gate's answer; any other child parks at its first gate, its pull request a draft whose body is the review handoff.
 5. **Land** per `assets/landing-modes.md`: branch — merge each settled entry into `<integration>`, then `transition` it to Done; stacked — a dependent may start on its parent's open pull request, a merge into `<base>` is Done and restacks the children.
-   - Re-read the graph (`get_plan_items`, then `write-plan-file.mjs` as in **Inputs**) for follow-ups; go to 3. A failure blocks the entry and its dependents only.
+   - Re-read the graph (`get_plan_items`, then `write-plan-file.mjs` as in **Inputs**) for follow-ups, a new entry's text by `read_item`; go to 3. A failure blocks the entry and its dependents only.
 6. **Wait.** End the turn on the background wait. On each wake — its answer, or a note herdr typed in (`<hc>t7 exited …</hc>`, a block, an error) — run `children-call.mjs children`, then `hc read` each child whose turn ended.
    - Its last message's first line is its return: `pr <url>`, `done-before` or `blocked <stage>: …`. A child blocked on a dialog is waiting on the person: list it.
 7. **Stop.** Nothing ready or running: list each `task`/`test` with the prompts waiting on it, each blocked entry with reason and dependents, each pull request and handoff waiting on the person.
    - Branch mode: open the closing pull request and link it on the sign-off; unless the orchestrator started this session, its `gh pr create` waits for the person to allow it (herdr-ide's `hooks/pr-policy.mjs`): say so. Start the app for the next manual entry per **Manual entries**.
 8. **Report** per entry: done before, landed (pull request), waiting, blocked, manual, handed off; the app's URLs and worktree; each child terminal still running, which ending this session ends.
+   - Every pull request named is a link: `[#<n>](<url>)`, another repository's `[<owner/name>#<n>](<url>)`.
    - The plan's tasks as the links `open_window` answers (`surface: "tasks"`, `plan: <tag>`, `target: "web"`), when it answers.
 
 ## Never

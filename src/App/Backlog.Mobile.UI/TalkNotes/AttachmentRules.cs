@@ -1,12 +1,12 @@
 using System.Globalization;
 
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Mobile.UI.TalkNotes;
 
 /// <summary>
 /// What the phone checks about a file before it will queue it: the cap and the
-/// allowlist of local ADR 0014, the same defaults the sync service enforces. A
+/// allowlist of local ADR 0087 §9, the same defaults the sync service enforces. A
 /// file the service would answer 413 or 415 to is refused on its tile, with the
 /// reason, rather than parked in the outbox an hour later with an error code.
 /// </summary>
@@ -40,7 +40,7 @@ public static class AttachmentRules
         [".m4a"] = "audio/mp4",
     };
 
-    /// <summary>The meeting recordings of local ADR 0048: AAC in an ADTS stream from the
+    /// <summary>The meeting recordings of local ADR 0095 §4: AAC in an ADTS stream from the
     /// phone, and in MPEG-4 from a browser or a file picked from the phone. Whether one may
     /// go up is the shared list's call, as for every other file; this only names the
     /// recordings, for the recorder's own files and the tile's player.</summary>

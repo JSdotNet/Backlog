@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Calendar.UI;
 using Backlog.UI.Components.Tasks;
 using Bunit;
@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Components;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Calendar's grid (local ADR 0056 §1): which days it lays out, how a task is drawn
+/// The Calendar's grid (local ADR 0099 §3): which days it lays out, how a task is drawn
 /// on its day, what folds behind "+N more", what a press and a drop report back, which
 /// days it tells its host are on screen, and the Show tasks box.
 /// <para>
@@ -100,7 +100,7 @@ public sealed class CalendarGridTests : IDisposable
         var today = calendar.Find("[data-calendar-day='2026-10-06']");
         Assert.Contains("task-calendar__day--today", today.ClassName);
         Assert.Equal("date", today.GetAttribute("aria-current"));
-        // My Day is the Tasks view's; the grid carries no count of it (local ADR 0056 §4).
+        // My Day is the Tasks view's; the grid carries no count of it (local ADR 0099 §4).
         Assert.Empty(calendar.FindAll("[data-testid='cal-my-day']"));
 
         // The 1st says its month, so a row that crosses into the next one says where.
@@ -212,7 +212,7 @@ public sealed class CalendarGridTests : IDisposable
             ],
             p => p.Add(c => c.OnOpen, (string id) => opened.Add(id)));
 
-        // The grid keeps no selection: the task opens in Tasks (local ADR 0056 §5).
+        // The grid keeps no selection: the task opens in Tasks (local ADR 0099 §5).
         Assert.Null(calendar.Find("[data-testid='cal-chip-chip']").GetAttribute("aria-current"));
         Assert.Empty(calendar.FindAll("[data-testid='cal-tray']"));
 
@@ -574,7 +574,7 @@ public sealed class CalendarGridTests : IDisposable
         Assert.Equal([new CalendarDueChange("persist", new DateOnly(2026, 10, 9))], changes);
     }
 
-    // --- The window and Show tasks (local ADR 0056 §1, §4) -----------------------
+    // --- The window and Show tasks (local ADR 0099 §3 and §4) -----------------------
 
     /// <summary>The host reads its layers for the days on screen, so the grid tells it of
     /// them on its first render and after every move — and not again for a redraw that

@@ -1,20 +1,19 @@
 ﻿using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
-/// Per ADR 0007, Import is a use case over the ordinary entry-text grammar: a
+/// Per ADR 0096, Import is a use case over the ordinary entry-text grammar: a
 /// plan is a block of text naming more than one entry, split and parsed exactly
 /// as a hand-typed multi-entry paste would be, with two-pass dependency
 /// resolution on top and — per that ADR's re-import rule — the plan's
 /// not-yet-started entries cleared before the version being brought in is
 /// written, work already under way matched by
 /// <c>(import_plan_id, import_item_id)</c> and kept.
-/// These tests drive <see cref="ImportPlanCommandHandler"/> directly against an
+/// These tests drive <see cref="ImportPlanHandler"/> directly against an
 /// in-memory repository, the same style <c>RecurringTaskTests</c> uses.
 /// </summary>
 public sealed class ImportPlanTests
@@ -58,7 +57,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>
-    /// Neither prompt has a real id when the document is parsed — see ADR 0007's
+    /// Neither prompt has a real id when the document is parsed — see ADR 0096's
     /// two-pass rule. The first prompt names the second as a dependency before
     /// the second has been created, so the dependency can only resolve once both
     /// entries exist.
@@ -110,7 +109,7 @@ public sealed class ImportPlanTests
         // Finished, so the re-import below leaves it standing rather than clearing
         // it as not-yet-started — which is also the realistic shape: the second
         // half of a plan is written once the first half has been done.
-        store.Entries[syncTasksId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[syncTasksId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# First deployment\n`prompt` `#myplan` `id:first-deploy` `after:sync-tasks`\n");
 
@@ -129,7 +128,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Task sync endpoints\n`prompt` `#local-sync-storage` `id:sync-tasks`\n");
         var syncTasksId = Assert.Single(first.Entries).Id;
-        store.Entries[syncTasksId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[syncTasksId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         const string batch =
             "# First deployment\n`prompt` `#local-sync-storage` `id:first-deploy` `after:sync-tasks`\n\n"
@@ -225,7 +224,7 @@ public sealed class ImportPlanTests
     /// A plan written before <c>follow-up</c> stopped being a type still imports.
     /// <para>
     /// Import reuses the entry text grammar rather than parsing a language of its
-    /// own (ADR 0007), so it inherits the retired token along with everything else:
+    /// own (ADR 0096), so it inherits the retired token along with everything else:
     /// the word names no type any more, and the entry falls to the default the way
     /// it would for any word the grammar does not know. A plan is the most likely
     /// place for that text to survive — it is written once, pasted later, and
@@ -423,7 +422,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Step one\n`task` `!in-progress` `#myplan` `id:step-one`\n");
 
@@ -446,7 +445,7 @@ public sealed class ImportPlanTests
         var store = new InMemoryTaskRepository();
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n\nOriginal instructions.\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
 
         // When the new version is imported
         await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n\nRevised instructions.\n");
@@ -468,7 +467,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
         store.Entries[firstId].SetBlockedSince(new DateOnly(2026, 10, 1));
 
         var second = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n\nRevised body.\n");
@@ -494,7 +493,7 @@ public sealed class ImportPlanTests
         var store = new InMemoryTaskRepository();
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
         const string newVersion = "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n";
 
         // When the new version is imported
@@ -520,7 +519,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>No tag is common to every entry, so there is nothing to derive a
-    /// plan id from — both entries still import, per ADR 0007's accepted
+    /// plan id from — both entries still import, per ADR 0096's accepted
     /// limitation, they simply cannot be matched by a later re-import.</summary>
     [Fact]
     public async Task No_shared_tag_still_imports_but_carries_no_plan_id()
@@ -566,7 +565,7 @@ public sealed class ImportPlanTests
         Assert.Equal("Revised body.", imported.Body.Trim());
 
         // The one it replaced is tombstoned rather than dropped, so the
-        // replacement travels to the other devices too (ADR 0005).
+        // replacement travels to the other devices too (ADR 0087).
         Assert.NotNull(store.Entries[firstId].DeletedAt);
     }
 
@@ -643,7 +642,7 @@ public sealed class ImportPlanTests
         // imported step
         var store = new InMemoryTaskRepository();
         var handTyped = new TaskItem("Hand typed", "Typed by hand.", EntryType.Task, Priority.Medium, tags: ["myplan"]);
-        handTyped.SetStatus(EntryStatus.Ready, new DateOnly(2026, 1, 1));
+        handTyped.OverrideStatus(EntryStatus.Ready, new DateOnly(2026, 1, 1));
         await store.SaveAsync(handTyped, TestContext.Current.CancellationToken);
         await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n");
 
@@ -670,8 +669,8 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        if (status is EntryStatus.Archived) store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
-        store.Entries[firstId].SetStatus(status, new DateOnly(2026, 1, 1));
+        if (status is EntryStatus.Archived) store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(status, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n");
 
@@ -705,7 +704,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Draft title\n`prompt` `#myplan` `id:step-one` `!ready`\n\nOriginal body.\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Revised title\n`prompt` `#myplan` `id:step-one`\n\nRevised body.\n");
 
@@ -729,8 +728,8 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Draft title\n`prompt` `#myplan` `id:step-one` `!ready`\n\nOriginal body.\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
-        store.Entries[firstId].SetStatus(EntryStatus.Archived, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Archived, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Revised title\n`prompt` `#myplan` `id:step-one`\n\nRevised body.\n");
 
@@ -769,7 +768,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one` `!ready`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         const string plan =
             "# Step one\n`prompt` `#myplan` `id:step-one`\n\n"
@@ -787,11 +786,11 @@ public sealed class ImportPlanTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand("\n\n   \n"), TestContext.Current.CancellationToken);
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command("\n\n   \n"), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlanCommandHandler.EmptyPlan, error);
+        Assert.Equal(ImportPlanHandler.EmptyPlan, error);
     }
 
     /// <summary>
@@ -812,10 +811,10 @@ public sealed class ImportPlanTests
             "# First prompt\n`prompt` `#myplan` `id:same` `repo:brand-new`\n\n"
             + "# Second prompt\n`prompt` `#myplan` `id:same` `repo:brand-new`\n";
 
-        var result = await new ImportPlanCommandHandler(store, directory).Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
+        var result = await new ImportPlanHandler(store, directory).Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlanCommandHandler.DuplicateItemId("same"), error);
+        Assert.Equal(ImportPlanHandler.DuplicateItemId("same"), error);
         Assert.Contains("same", error.Message, StringComparison.Ordinal);
 
         // Refused before the writing pass, so the plan leaves nothing half-imported.
@@ -844,11 +843,11 @@ public sealed class ImportPlanTests
             "# Renamed once\n`prompt` `#myplan` `id:same`\n\n"
             + "# Renamed twice\n`prompt` `#myplan` `id:same`\n";
 
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlanCommandHandler.DuplicateItemId("same"), error);
+        Assert.Equal(ImportPlanHandler.DuplicateItemId("same"), error);
         Assert.Equal(before, Assert.Single(store.Entries).Value.Title);
     }
 
@@ -923,7 +922,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>A name the registry already knows resolves to that repository's
-    /// id and nothing is registered — per ADR 0007 auto-registration is what
+    /// id and nothing is registered — per ADR 0096 auto-registration is what
     /// happens to an <em>unrecognized</em> name, so a plan naming repositories
     /// that already exist must leave the registry exactly as it found it.</summary>
     [Fact]
@@ -941,7 +940,7 @@ public sealed class ImportPlanTests
     /// <summary>An import that names an archived repository files its entries under
     /// that repository and leaves it archived: Register never unarchives, and the
     /// report names it so the reader learns the work went somewhere Backlog no
-    /// longer reads (local ADR 0029).</summary>
+    /// longer reads (local ADR 0102).</summary>
     [Fact]
     public async Task An_import_naming_an_archived_repository_files_under_it_leaves_it_archived_and_reports_it()
     {
@@ -997,8 +996,8 @@ public sealed class ImportPlanTests
         Assert.DoesNotContain("Fancy Widgets", directory.Resolved);
     }
 
-    /// <summary>A name nothing recognises is registered on the spot, per ADR
-    /// 0004 — once for the whole plan, however many entries name it. Registering
+    /// <summary>A name nothing recognises is registered on the spot, per local ADR
+    /// 0096 — once for the whole plan, however many entries name it. Registering
     /// per entry would be the same repository asked for twice, and a registry
     /// that answered by adding it twice would be a plan quietly corrupting the
     /// workspace it introduced itself to.</summary>
@@ -1031,8 +1030,8 @@ public sealed class ImportPlanTests
         var store = new InMemoryTaskRepository();
         var directory = new FakeRepositoryDirectory { FailsWith = "The registry could not be written." };
 
-        var result = await new ImportPlanCommandHandler(store, directory)
-            .Handle(new ImportPlanCommand("# Only prompt\n`prompt` `repo:newcomer`\n"), TestContext.Current.CancellationToken);
+        var result = await new ImportPlanHandler(store, directory)
+            .Handle(new ImportPlan.Command("# Only prompt\n`prompt` `repo:newcomer`\n"), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("The registry could not be written.", error.Message);
@@ -1056,9 +1055,9 @@ public sealed class ImportPlanTests
         store.Writes = 0;
 
         directory.FailsWith = "The registry could not be written.";
-        var result = await new ImportPlanCommandHandler(store, directory)
+        var result = await new ImportPlanHandler(store, directory)
             .Handle(
-                new ImportPlanCommand("# First prompt, revised\n`prompt` `#myplan` `id:first` `repo:newcomer`\n"),
+                new ImportPlan.Command("# First prompt, revised\n`prompt` `#myplan` `id:first` `repo:newcomer`\n"),
                 TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
@@ -1072,7 +1071,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>
-    /// A document may hold both kinds (ADR 0013 ruling 3). The task entries come
+    /// A document may hold both kinds (ADR 0096 §5). The task entries come
     /// in as they always have; the <c>plan</c> entry is not one of them and does
     /// not become a task — the one outcome ruling 2 rules out, and the one this
     /// path could still have produced, since Import is the only caller the entry
@@ -1125,17 +1124,17 @@ public sealed class ImportPlanTests
         Assert.Equal([first.Id.ToString()], second.DependsOn!);
     }
 
-    private static async Task<ImportPlanResultDto> Import(
+    private static async Task<ImportPlan.Response> Import(
         ITaskRepository store,
         string rawText,
         string? defaultRepo = null,
         FakeRepositoryDirectory? directory = null,
         IReadOnlyDictionary<string, string>? repoMatches = null)
     {
-        var handler = new ImportPlanCommandHandler(store, directory ?? new FakeRepositoryDirectory());
-        var result = await handler.Handle(new ImportPlanCommand(rawText, defaultRepo, repoMatches));
+        var handler = new ImportPlanHandler(store, directory ?? new FakeRepositoryDirectory());
+        var result = await handler.Handle(new ImportPlan.Command(rawText, defaultRepo, repoMatches));
 
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         return ok.Value;
     }
 
@@ -1145,9 +1144,9 @@ public sealed class ImportPlanTests
     private static IReadOnlyList<TaskItem> Live(InMemoryTaskRepository store) =>
         [.. store.Entries.Values.Where(entry => entry.DeletedAt is null)];
 
-    private static EntryType TypeOf(InMemoryTaskRepository store, ImportPlanResultDto result, string title) =>
+    private static EntryType TypeOf(InMemoryTaskRepository store, ImportPlan.Response result, string title) =>
         store.Entries[Assert.Single(result.Entries, e => e.Title == title).Id].Type;
 
-    private static EntryStatus StatusOf(InMemoryTaskRepository store, ImportPlanResultDto result, string title) =>
+    private static EntryStatus StatusOf(InMemoryTaskRepository store, ImportPlan.Response result, string title) =>
         store.Entries[Assert.Single(result.Entries, e => e.Title == title).Id].Status;
 }

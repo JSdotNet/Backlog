@@ -2,7 +2,7 @@ namespace Backlog.SharedKernel;
 
 /// <summary>
 /// A screen of the desktop shell that a module brings rather than the shell
-/// (local ADR 0043 §1), held by <see cref="ISurfaceCatalog"/>.
+/// (local ADR 0098 §2), held by <see cref="ISurfaceCatalog"/>.
 /// <para>
 /// The component must declare both <see cref="QueryParameter"/>
 /// (<c>IReadOnlyDictionary&lt;string, string&gt;</c>) and <see cref="CloseParameter"/>
@@ -22,7 +22,7 @@ namespace Backlog.SharedKernel;
 /// one that is always offered. While it is off the catalog leaves the surface out
 /// everywhere it is read.</param>
 /// <param name="QueryKeys">The query keys the surface accepts, such as
-/// <c>chapter</c> and <c>scope</c> (local ADR 0043 §6), or null for none.</param>
+/// <c>chapter</c> and <c>scope</c> (local ADR 0098 §9), or null for none.</param>
 /// <param name="EscapeCloses">Whether Escape closes the surface, as it closes a
 /// takeover, and whether the shell moves focus onto it when it opens. False for a
 /// surface that keeps Escape for keys of its own — the Inbox, which leaves triage
@@ -39,7 +39,7 @@ public sealed record ShellSurface(
     bool EscapeCloses = true)
 {
     /// <summary>The id reserved for the Review pane of the management bots'
-    /// proposal queue (local ADR 0043 §1). Until that pane registers its surface the
+    /// proposal queue (local ADR 0098 §2). Until that pane registers its surface the
     /// catalog answers it as not available, the same as an unknown id.</summary>
     public const string ProposalsId = "proposals";
 
@@ -51,7 +51,7 @@ public sealed record ShellSurface(
 }
 
 /// <summary>
-/// The two kinds of surface the shell header lists (local ADR 0043 §1), in the
+/// The two kinds of surface the shell header lists (local ADR 0098 §2), in the
 /// order the catalog lists them.
 /// </summary>
 public enum ShellSurfaceGroup

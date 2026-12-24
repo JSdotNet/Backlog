@@ -1,19 +1,19 @@
 using System.Globalization;
 
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The controls above the Tasks list beside the plan rail, which were the retired Flat
-/// view's, and the rail's Without plan (local ADR 0072 §2, §3;
+/// view's, and the rail's Without plan (local ADR 0097 §13;
 /// <c>.devbook/domain/work/requirements.task.md#plans-view</c>): the open entries in no plan,
 /// under quiet text tabs, and Select → new plan with its one line of text actions while
 /// rows are picked.

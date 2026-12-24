@@ -18,7 +18,8 @@
     from disagreeing about a week.
 *@
 @inherits InsightsPartBase<ProductivityHeadline>
-@inject IProductivityInsights Insights
+@inject IQueryHandler<GetProductivityHeadline.Query, InsightResult<ProductivityHeadline>> SendGetProductivityHeadline
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
 
 <PartFrame Title="Volume over time"
            Note="@Note"
@@ -134,7 +135,7 @@
     };
 
     protected override Task<InsightResult<ProductivityHeadline>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetHeadlineAsync(Scope, cancellationToken);
+        SendGetProductivityHeadline.Handle(new GetProductivityHeadline.Query(Scope), cancellationToken);
 
     /// <summary>Empty on the headline's rule: nothing merged and nothing closed.</summary>
     protected override bool IsEmpty(ProductivityHeadline value) =>
@@ -143,5 +144,5 @@
     protected override string EmptyMessage =>
         "Nothing merged and nothing closed in this window.";
 
-    protected override void InvalidateSource() => Insights.Invalidate(Scope);
+    protected override Task InvalidateSourceAsync() => SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
 }

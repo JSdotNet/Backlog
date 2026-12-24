@@ -1,6 +1,6 @@
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
 using Microsoft.Extensions.Time.Testing;
 

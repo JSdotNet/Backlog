@@ -3,13 +3,13 @@ using Backlog.Infrastructure.GitHub;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Domain view's Brain and task links (local ADR 0026 §3, ADR 0027 §6,
+/// The Domain view's Brain and task links (local ADR 0092 §3 and §10,
 /// <c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>): under each unit,
 /// feature and term the From your Brain box for the notes linking to it, a
 /// "◆ n note" badge on a model part and a glossary term, and on a feature and a
@@ -370,7 +370,7 @@ public sealed class DomainViewBrainTaskLinksTests : IDisposable
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHub, settings));
         context.Services.AddSingleton(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
         context.Services.AddSingleton<IBrainBacklinks>(new FixedChapterLinks(repository.Alias, links ?? BrainLinks));
-        // The notes reach the Domain view through the Brain's pane mode (local ADR 0040 §2).
+        // The notes reach the Domain view through the Brain's pane mode (local ADR 0092 §8).
         context.Services.AddSingleton<IDevbookPersonalSource>(new BrainFolderSource(() => null));
         context.Services.AddBrainPane();
 

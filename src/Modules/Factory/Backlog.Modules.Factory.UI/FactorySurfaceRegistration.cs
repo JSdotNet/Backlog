@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -7,7 +7,7 @@ namespace Backlog.Modules.Factory.UI;
 
 /// <summary>
 /// Puts the Factory tab in the shell as a takeover-group <see cref="ShellSurface"/> (local ADR
-/// 0043 §1), offered behind <see cref="FactoryFeatures.Factory"/> (local ADR 0081 §2), so with
+/// 0098 §2), offered behind <see cref="FactoryFeatures.Factory"/> (local ADR 0094 §23), so with
 /// the flag off nothing of it shows. The tab reads and saves through
 /// <see cref="IFactoryConfigurations"/>, which <c>AddFactory()</c> registers, and the window's
 /// repository through <see cref="FactorySurfaceWiring"/>. Safe to call twice.

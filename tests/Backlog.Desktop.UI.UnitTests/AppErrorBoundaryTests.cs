@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.GitHub;
@@ -97,7 +98,7 @@ public sealed class AppErrorBoundaryTests
     }
 
     /// <summary>The report's "When" is the moment the page threw, read from the host's clock
-    /// (app-defaults ADR 0005), not the moment the report is written.</summary>
+    /// (app-defaults ADR 0007), not the moment the report is written.</summary>
     [Fact]
     public void The_report_carries_the_moment_of_the_error_from_the_injected_clock()
     {
@@ -130,7 +131,6 @@ public sealed class AppErrorBoundaryTests
     private static LayoutHost Open(bool throwOnRender = false, TimeProvider? time = null)
     {
         var context = new BunitContext();
-
         if (time is not null)
         {
             context.Services.AddSingleton(time);
@@ -147,11 +147,11 @@ public sealed class AppErrorBoundaryTests
 
         context.Services.AddSingleton<IAppUpdateService>(new UnsupportedAppUpdateService(currentVersion: "1.2.3"));
         context.Services.AddSingleton<IAppFeatureSettings>(features);
-        context.Services.AddSingleton(new FeedbackReporter(
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(
             new GitHubIntegration(
                 new GitHubSettingsStore(Path.Combine(root, "github.json")),
                 new StubGitHubClient(),
-                new StubProbe())));
+                new StubProbe()))));
         context.Services.AddSingleton<FeedbackReportChannel>();
 
         var layout = context.Render<MainLayout>(parameters => parameters.Add(

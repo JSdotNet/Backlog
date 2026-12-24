@@ -14,7 +14,7 @@ Backlog holds each for one tick only.
      stage reported, relative to the worktree>"` and `"unchaptered":[each unchaptered criterion its Scope recorded]`.
   2. `pm-call.mjs facts <repo> <run> @<file>`, with `--gate-provider <gateProvider>` and `--gate-model <gateModel>` when given, runs the scripted checks: no protected path, decision
      record or devbook chapter touched, but for a requirement or invariant; not a `flow-spec` run; checks green, else Review, Build & Test and Verify done;
-     the day's budget and the entry's cap not reached; and the proof (local ADR 0080 §3): the run's own `trace.json`, of
+     the day's budget and the entry's cap not reached; and the proof (local ADR 0094 §17): the run's own `trace.json`, of
      its branch and written at the head commit the gate judges or the commit under it, with every marked spec `passed` and no flag of severity `error` — a missing one only when Build & Test
      and Spec Check were both skipped for a recorded reason — and no unchaptered criterion. A failed spec, another
      branch's or commit's trace, a missing trace or an unchaptered criterion is one reason each. No marked spec passes, its

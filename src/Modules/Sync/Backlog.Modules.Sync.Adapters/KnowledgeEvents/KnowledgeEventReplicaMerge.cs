@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,7 +15,7 @@ public sealed record KnowledgeEventMergeOutcome(int Applied);
 /// file, or of a kind this build does not know, is skipped and named rather than thrown on. The
 /// <see cref="KnowledgeEventKinds.EventsArea"/> switch is passed over silently: only the phone reads it.
 /// </summary>
-/// <remarks>Decision: local ADR 0050 §6</remarks>
+/// <remarks>Decision: local ADR 0101 §6</remarks>
 public sealed partial class KnowledgeEventReplicaMerge
 {
     private readonly IEventReplication _replication;
@@ -64,7 +64,7 @@ public sealed partial class KnowledgeEventReplicaMerge
 
         foreach (var record in Winners(page))
         {
-            // The phone's switch, not this desktop's: a desktop keeps its own flag (local ADR 0050 §6).
+            // The phone's switch, not this desktop's: a desktop keeps its own flag (local ADR 0101 §6).
             if (string.Equals(record.Change.Kind, KnowledgeEventKinds.EventsArea, StringComparison.Ordinal)) continue;
 
             var outcome = await _replication.OfferAsync(record.Change, cancellationToken).ConfigureAwait(false);

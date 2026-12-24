@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// Puts Work's capacity page on the settings screen: the working week.
 /// </summary>
 /// <remarks>
-/// Term: .devbook/domain/work/context.md#working-week (local ADR 0073 §1, local ADR 0019)
+/// Term: .devbook/domain/work/context.md#working-week (local ADR 0085 §1, local ADR 0096)
 /// Offered with no switch, as the <see cref="SettingsSection"/> this adds; its id stays fixed
 /// so a remembered settings page still opens it.
 /// </remarks>

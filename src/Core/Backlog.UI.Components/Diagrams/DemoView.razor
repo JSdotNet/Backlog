@@ -17,6 +17,11 @@
             <span class="language-badge">demo</span>
             <AppButton Size="ButtonSize.Small" Variant="ButtonVariant.Ghost" TestId="demo-view-fullscreen"
                        title="Show this demo full screen" OnClick="ToggleFullscreenAsync">Full screen</AppButton>
+            @if (OnOpenInWindow.HasDelegate)
+            {
+                <AppButton Size="ButtonSize.Small" Variant="ButtonVariant.Ghost" TestId="demo-view-window"
+                           title="Open this demo in a new window" OnClick="OpenInWindowAsync">New window</AppButton>
+            }
         </span>
     </figcaption>
 
@@ -94,6 +99,18 @@
     [Parameter]
     public IReadOnlyList<string> Addresses { get; set; } = [];
 
+    /// <summary>The place to open first when it is one of <see cref="Addresses"/>;
+    /// otherwise, or when null, the first address. A host showing a demo again
+    /// elsewhere hands it the place the reader had picked.</summary>
+    [Parameter]
+    public string? OpensAt { get; set; }
+
+    /// <summary>Opens this demo in a window of its own, handed the place the reader
+    /// last asked for, or null for a demo with no places. Without a delegate no
+    /// control is drawn: a host that cannot open a window offers none.</summary>
+    [Parameter]
+    public EventCallback<string?> OnOpenInWindow { get; set; }
+
     [Parameter]
     public string? CssClass { get; set; }
 
@@ -126,7 +143,9 @@
         _addresses = Addresses;
         if (_wanted is null || !Addresses.Contains(_wanted, StringComparer.Ordinal))
         {
-            _wanted = Addresses.Count > 0 ? Addresses[0] : null;
+            _wanted = OpensAt is { } opensAt && Addresses.Contains(opensAt, StringComparer.Ordinal)
+                ? opensAt
+                : Addresses.Count > 0 ? Addresses[0] : null;
         }
     }
 
@@ -186,6 +205,8 @@
         {
         }
     }
+
+    private Task OpenInWindowAsync() => OnOpenInWindow.InvokeAsync(_wanted);
 
     /// <summary>Full screen, on this frame's stage. A refusal is swallowed: the
     /// demo is still usable in the chapter.</summary>

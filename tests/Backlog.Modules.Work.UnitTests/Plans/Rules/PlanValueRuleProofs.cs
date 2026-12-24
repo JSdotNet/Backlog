@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Plans.Domain;
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Plans.Rules;
 
 /// <summary>
 /// One proving test per rule a value object of the plan declares (local ADR 0079 §4):

@@ -21,4 +21,4 @@ each once, on the tick it happens.
 | `gave-up` | two fixers ran at one commit | say it; it waits for a new commit, an update fixer for the next merge |
 | an error | the command or tool failed | say it |
 
-A `held` stays held until the person lifts it (local ADR 0080 §4–§6).
+A `held` stays held until the person lifts it (local ADR 0094 §18–§20).

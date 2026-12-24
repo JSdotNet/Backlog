@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
@@ -37,7 +37,7 @@ public sealed partial class NotificationSyncSession
     /// <summary>
     /// A reply to an open notification is accepted only from a device that is one of the owner's
     /// paired devices now (<c>.devbook/domain/notifications/domain.invariants.md#reply</c>, ADR
-    /// 0058 Phase 2, local ADR 0079). Asked of the sender's standing before the owner's gate
+    /// 0093 §16, local ADR 0079). Asked of the sender's standing before the owner's gate
     /// takes the reply; a refusal is answered with <c>reply.unpaired_device</c>, the code the
     /// phone and the extension already read, and audited as a dropped answer.
     /// </summary>
@@ -71,6 +71,11 @@ public sealed partial class NotificationSyncSession
     /// reads the owner as offline: one <see cref="PresenceRefresh"/>, a cycle of the worker
     /// that pushes it, and a margin for a slow pull.</summary>
     public static readonly TimeSpan PresenceWindow = TimeSpan.FromMinutes(15);
+
+    /// <summary>How old an open notification's own stamp may be before a viewer reads it as
+    /// stale: two <see cref="OpenRefresh"/>es, so an owner still tracking it has pushed it since.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-the-phone-marks-a-notification-its-owner-stopped-refreshing-as-stale</remarks>
+    public static readonly TimeSpan StaleAfter = OpenRefresh * 2;
 
     /// <summary>How long after a notification was published a screenshot another program holds
     /// open keeps it from being pushed. Past this the notification goes without that image, so
@@ -444,7 +449,7 @@ public sealed partial class NotificationSyncSession
 
             var uploaded = await _client.PutAttachmentAsync(attachment, bytes, cancellationToken).ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             var waiting = uploaded switch
             {
                 Ok<StoredAttachment> => Named(),
@@ -595,7 +600,7 @@ public sealed partial class NotificationSyncSession
                             : _notifications.RefuseUnpairedDevice();
                     }
 
-                    // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+                    // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
                     var taken = outcome.Outcome switch
                     {
                         NotificationReplyOutcome.Accepted => Accept(),

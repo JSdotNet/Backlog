@@ -1,5 +1,7 @@
 using Bunit;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
@@ -636,6 +638,9 @@ public sealed class BrainBookShelfPaneTests
         await using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         var shelf = new HeldShelf();
+        // The view sends its writes through the Brain's use cases, over the shelf the host registers.
+        context.Services.AddSingleton<IBrainBookShelf>(shelf);
+        context.Services.AddBrainUseCases();
         var component = context.Render<Backlog.Modules.Brain.UI.BrainBookShelfView>(parameters => parameters.Add(view => view.Shelf, shelf));
         component.WaitForAssertion(() => component.Find("[data-testid='brain-books-mark-read']"));
         var reads = shelf.Reads;

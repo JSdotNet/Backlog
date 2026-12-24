@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// What guards a repository's default branch, its tip, and files on it, read in one GraphQL
 /// call: whether a protection rule or a ruleset protects the branch, whether either requires
 /// status checks before a pull request merges, the commit the branch points at, and the text of
-/// each file asked for — <c>.devbook/config.json</c> for a raise (local ADR 0081 §3) and
+/// each file asked for — <c>.devbook/config.json</c> for a raise (local ADR 0094 §24) and
 /// <c>.devbook/factory.json</c> for the Factory map, so either reader asks once.
 /// </summary>
 public interface IGitHubDefaultBranchSafeguardsClient

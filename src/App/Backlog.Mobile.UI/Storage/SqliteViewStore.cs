@@ -20,7 +20,7 @@ internal sealed class SqliteViewStore<TRow>
     private readonly string _upsert;
 
     /// <param name="renamedFrom">The prefix the view was kept under before a rename (local
-    /// ADR 0073 §10), or null. A file that still has those tables, and not yet the new ones,
+    /// ADR 0085 §4), or null. A file that still has those tables, and not yet the new ones,
     /// has them renamed, so its rows and its cursor carry over as they were.</param>
     public SqliteViewStore(string databasePath, string prefix, SqliteViewMapping<TRow> mapping, string? renamedFrom = null)
     {

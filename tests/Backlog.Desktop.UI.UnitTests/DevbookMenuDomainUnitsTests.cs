@@ -1,12 +1,12 @@
 using Backlog.Infrastructure.GitHub;
 
 using Microsoft.Data.Sqlite;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Domain menu: a bounded context listed by unit, as local ADR 0047 decides — its kinds in
+/// The Domain menu: a bounded context listed by unit, as local ADR 0090 §4 decides — its kinds in
 /// the reading order, each split file nested under its kind and titled by its
 /// heading, the files that are a tab or a button on another page drawing no row.
 ///
@@ -288,7 +288,7 @@ public sealed class DevbookMenuDomainUnitsTests : IDisposable
         Assert.Equal(["Features", "Model"], context.Children.Select(node => node.Label));
     }
 
-    /// <summary>ADR 0047's file table gives the images folder no row, and the
+    /// <summary>ADR 0090 §4 gives the images folder no row, and the
     /// board draws none: the chapters show its images, the menu does not.</summary>
     [Fact]
     public async Task The_assets_folder_draws_no_row_but_another_folder_does()

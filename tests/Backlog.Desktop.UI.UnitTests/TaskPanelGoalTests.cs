@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.UI.Components.Goals;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The Tasks pane's side panel and its goal control
 /// (<c>.devbook/domain/work/features.goals.md#attaching-work-to-a-goal</c>): a goal is
 /// Work's own, so a stored entry's panel draws the goal control in process, for that task
-/// by its id, in the panel's Goal line (local ADR 0075 §3); with no goal port composed the
+/// by its id, in the panel's Goal line (local ADR 0097 §1); with no goal port composed the
 /// panel draws no goal line at all. The hook cascaded for the screens outside Work is not
 /// what the panel draws.
 /// </summary>
@@ -24,8 +24,8 @@ public sealed class TaskPanelGoalTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var row = await host.WriteEntryAsync(Entry);
-        host.Context.Services.AddSingleton<IGoals>(new GoalAttachTests.FakeGoals(
-            GoalAttachTests.Goal("Launch the desktop app", holds: GoalItemDto.ForTask(row.Id!.Value))));
+        new GoalAttachTests.FakeGoals(
+            GoalAttachTests.Goal("Launch the desktop app", holds: GoalItemDto.ForTask(row.Id!.Value))).AddTo(host.Context.Services);
         var hooked = 0;
         var slot = new GoalControlSlot(_ => builder => { hooked++; builder.AddContent(0, "goal"); });
 

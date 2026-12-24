@@ -1,6 +1,6 @@
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Tasks.Rules;
 
 /// <summary>
 /// The proving test for the Occurrence Spawning invariant a rule enforces

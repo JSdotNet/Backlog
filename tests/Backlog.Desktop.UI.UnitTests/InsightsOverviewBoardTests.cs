@@ -1,6 +1,6 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Insights.UI.Parts;
 using Bunit;
@@ -212,6 +212,7 @@ public sealed class InsightsOverviewBoardTests
     private static BunitContext Context(Action<IServiceCollection>? configure = null)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         configure?.Invoke(context.Services);
         return context;

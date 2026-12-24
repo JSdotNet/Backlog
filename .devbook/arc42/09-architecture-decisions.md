@@ -5,10 +5,10 @@
 
 This chapter links to the decision records rather than restating them. Two sets are numbered independently:
 
-- **Inherited decisions** in `.devbook/arc42/adr/guidelines/` are the organization's ADRs, imported on 2026-08-27 and authoritative here since. Nothing is fetched at read time.
+- **Inherited decisions** in `.devbook/arc42/adr/guidelines/` are trimmed copies of the organization's ADRs, imported on 2026-12-23 and authoritative here since. Nothing is fetched at read time.
 - **Local decisions** in `.devbook/arc42/adr/` are Backlog's own.
 
-Both start at 0001, so name the folder when citing one: *guidelines 0003* is Aspire, *local ADR 0003* is SQLite.
+Both start at 0001, so name the folder when citing one: *guidelines 0004* is the solution structure, *local ADR 0085* is Backlog's own.
 
 The ASP.NET-specific inherited decisions govern the **sync service** directly; the modules, shared kernel and shared component library are .NET too (*Beyond the sync service*). The TypeScript IDE channel stays outside the .NET decision set.
 
@@ -20,31 +20,21 @@ related: [".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/05-building
 
 The *alignment* column reads intent, not compliance; each linked document's own **Deviations and gaps** section is the accurate account.
 
-An inherited decision marked `proposed` rather than `active` is one no shipped code applies yet. Decisions 0012, 0013, 0017 and 0018 are in that state. Such a decision still binds the first work that reaches its ground.
-
 | Decision | Current alignment for the sync service |
 |---|---|
-| **[0001 — .NET 10](adr/guidelines/0001-adopt-dotnet-10.md)** | Target framework of `Backlog.Modules.Sync.Api`. |
-| **[0003 — .NET Aspire](adr/guidelines/0003-aspire-for-web-services.md)** | Followed: the service is an Aspire resource (`sync`) and calls `AddServiceDefaults()`. |
-| **[0005 — Modular monolith structure](adr/guidelines/0005-modular-monolith-structure.md)** | Followed: the service is the `Sync` module's own `.Api` project under `src/Modules/Sync/`. |
-| **[0006 — CQRS](adr/guidelines/0006-cqrs-for-api-projects.md)** | Followed: `Backlog.SharedKernel.Handlers` declares `ICommandHandler`/`IQueryHandler` once, with no mediator. |
-| **[0007 — Minimal APIs](adr/guidelines/0007-minimal-apis-over-controllers.md)** | Followed: `MapGroup` plus `Results` helpers, thin lambdas over handlers, and two endpoint filters. |
-| **[0010 — OpenTelemetry](adr/guidelines/0010-opentelemetry-observability.md)** | Wired through ServiceDefaults. Sync alone among the modules adds its own `ActivitySource` and counter. |
-| **[0012 — External identity (OIDC)](adr/guidelines/0012-authentication-external-identity-providers.md)** | Relevant only for the GitHub OAuth callback and any future external identity flow, not for device-session auth. |
-| **[0013 — Authorization & Zero Trust](adr/guidelines/0013-authorization-zero-trust.md)** | Applied to the MCP surface and to owner and device identity by local ADR 0058, built, and amended by local ADR 0059. |
-| **[0014 — Persistence & repository boundaries](adr/guidelines/0014-persistence-and-repository-boundaries.md)** | Relevant for sync-state persistence and data ownership boundaries. |
-| **[0015 — Resilience](adr/guidelines/0015-resilience-for-outbound-dependencies.md)** | Relevant for GitHub and push-delivery outbound calls. |
-| **[0017 — Problem Details](adr/guidelines/0017-http-error-contract-and-problem-details.md)** | Implemented: every failure is RFC 7807 with a `code` extension, mapped in one file. |
-| **[0018 — Configuration & options](adr/guidelines/0018-configuration-and-options-binding.md)** | Relevant for strongly typed settings and externalized secrets. |
+| **[0003 — Aspire, configuration and infrastructure](adr/guidelines/0003-aspire-configuration-and-infrastructure.md)** | The service is the Aspire resource `sync` and binds validated options. It deploys from hand-written Bicep (local ADR 0087 §4). |
+| **[0004 — Solution structure](adr/guidelines/0004-solution-structure.md)** | The service is a host under `src/App`, `Backlog.Sync.Api`, with its Cosmos stores folded in. |
+| **[0005 — Persistence](adr/guidelines/0005-persistence.md)** | Each replica writes through the Cosmos SDK, without EF Core (local ADR 0086 §3). |
+| **[0007 — Application layer](adr/guidelines/0007-application-layer.md)** | Every sync route calls a command or query handler, wrapped in tracing, validation and errors (local ADR 0085 §12). |
+| **[0009 — HTTP API](adr/guidelines/0009-http-api.md)** | Minimal APIs, and every failure but the OAuth endpoints' is Problem Details with a `code`. |
+| **[0011 — Security](adr/guidelines/0011-security.md)** | Applied to owner, device and agent identity by local ADR 0093. The rate limits of local ADR 0087 §12 are not built. |
+| **[0012 — Observability](adr/guidelines/0012-observability.md)** | Wired through ServiceDefaults (local ADR 0082), with an `ActivitySource` and counters of Sync's own. |
+| **[0013 — Resilience](adr/guidelines/0013-resilience.md)** | The standard HTTP handler comes from ServiceDefaults. Cosmos sits outside it. |
 
-- **0006 — CQRS:** Every sync route delegates to one of the module's ten feature slices.
-- **0007 — Minimal APIs:** The service has no controllers. OpenAPI is served in
-  Development only, and Scalar is not wired up.
-- **0015 — Resilience:** Cosmos is the service's own outbound dependency and sits outside
+- **0013 — Resilience:** Cosmos is the service's own outbound dependency and sits outside
   the standard HTTP pipeline by construction. Its timeout and retry caps are set on the
   client.
-- **0017 — Problem Details:** Unhandled exceptions go through `UseExceptionHandler()`.
-  The `proposed` marker on the record has not caught up.
+- **0009 — HTTP API:** OpenAPI and Scalar are served in Development only.
 
 ## Beyond the sync service
 
@@ -54,12 +44,24 @@ related: [".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/05-building
 
 | Decision | Where it lands |
 |---|---|
-| **[0002 — Central Package Management](adr/guidelines/0002-central-package-management.md)** | Adopted. `Directory.Packages.props` is the version catalog; transitive pinning is on, per org ADR 0001. |
-| **[0004 — Result objects](adr/guidelines/0004-result-objects-for-expected-failures.md)** | `JSdotNet.Results` implements `Result`, `Result<T>`, and `Error` ([local ADR 0079](adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)), and module handlers and aggregate behaviour return them. |
-| **[0009 — Feature slices](adr/guidelines/0009-feature-slices-module-structure.md)** | `Backlog.Modules.Work` uses the prescribed layout, once under `Tasks/` and once under `Plans/`. |
-| **[0011 — Centralized styling variables](adr/guidelines/0011-centralized-frontend-styling-variables.md)** | Design tokens live in one file, `src/Core/Backlog.UI.Components/wwwroot/components.css`, and `DesignTokenTests` enforces it. |
-
-- **0009 — Feature slices:** The prescribed layout is `DomainModels/`, `Features/`, the repository port at the module root, `Services/` and `Extensions/`.
+| **[0001 — Platform and build](adr/guidelines/0001-platform-and-build.md)** | `global.json`, `Directory.Build.props` and `.editorconfig`. |
+| **[0002 — Package management](adr/guidelines/0002-package-management.md)** | `Directory.Packages.props` as the version catalog, `nuget.config` and the lock files. |
+| **[0004 — Solution structure](adr/guidelines/0004-solution-structure.md)** | `src/Modules/`, as local ADR 0085 sets it. |
+| **[0005 — Persistence](adr/guidelines/0005-persistence.md)** | The local store is hand-written SQLite, per module (local ADR 0086). |
+| **[0005a — Shared transaction across modules](adr/guidelines/0005a-shared-transaction-across-modules.md)** | Proposed upstream. Nothing adopts it. |
+| **[0006 — Domain layer](adr/guidelines/0006-domain-layer.md)** | The modules' `Domain/` folders, on `JSdotNet.Domain`. Local ADR 0079 holds the domain rules. |
+| **[0006a — Immutable domain layer](adr/guidelines/0006a-immutable-domain-layer.md)** | Proposed upstream. One aggregate, `Goal`, derives from the immutable base. |
+| **[0007 — Application layer](adr/guidelines/0007-application-layer.md)** | `Backlog.SharedKernel.Handlers`, and `JSdotNet.Results` ([local ADR 0079](adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)). |
+| **[0008 — Messaging](adr/guidelines/0008-messaging.md)** | Domain events in the unit of work (local ADR 0086 §6), and change notices to open pages. |
+| **[0010 — Frontend](adr/guidelines/0010-frontend.md)** | Design tokens live in one file, `src/Core/Backlog.UI.Components/wwwroot/components.css`, and `DesignTokenTests` enforces it. |
+| **[0012 — Observability](adr/guidelines/0012-observability.md)** | ServiceDefaults, and a `[LoggerMessage]` for every log line (local ADR 0082). |
+| **[0013 — Resilience](adr/guidelines/0013-resilience.md)** | The standard handler on every `HttpClient`, with five kinds of client that size it themselves. |
+| **[0014 — Testing](adr/guidelines/0014-testing.md)** | `tests/`, with the differences of local ADR 0068. Evidence runs follow local ADR 0084. |
+| **[0015 — Scripts](adr/guidelines/0015-scripts.md)** | Scripts stay PowerShell in `build/` and Node in `tools/` (local ADR 0062). |
+| **[0016 — Setting up MCP](adr/guidelines/0016-setting-up-mcp.md)** | The `backlog` server in the desktop app (local ADR 0093). |
+| **[0017 — Agents in applications](adr/guidelines/0017-agents-in-applications.md)** | Nowhere yet: Backlog runs no agent (local ADR 0095 §1). |
+| **[0018 — Agent-ready repository](adr/guidelines/0018-agent-ready-repository.md)** | Nowhere: upstream withdrew the record, and it is retired here. |
+| **[0019 — Generated C4 model](adr/guidelines/0019-generated-c4-model.md)** | `workspace.dsl` beside this chapter, and the generated files under `c4/`. |
 
 ## Local system decisions
 
@@ -70,8 +72,8 @@ related: [".devbook/arc42/04-solution-strategy.md"]
 `.devbook/arc42/04-solution-strategy.md` frames these product choices, which no inherited decision covers:
 
 - **Local-first storage**, with one canonical local store per corpus: a SQLite
-  database for tasks (local ADR 0003), and markdown for a repository's knowledge
-  folders with a generated layer over it (local ADR 0004).
+  database for tasks (local ADR 0086 §1), and markdown for a repository's knowledge
+  folders with a generated layer over it (local ADR 0089 §1).
 - **Thin cloud, rich desktop** splits the responsibilities.
 - **Conflict policy** follows the glossary's *Last-write-wins* (`.devbook/arc42/12-glossary.md#terms`).
 - **Capture and Inbox** stay one pipeline, with a possible later split.

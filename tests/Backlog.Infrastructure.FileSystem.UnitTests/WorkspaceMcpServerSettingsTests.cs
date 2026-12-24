@@ -1,3 +1,4 @@
+using Backlog.SharedKernel.Storage;
 using System.Text.Json;
 
 using Backlog.SharedKernel.Mcp;
@@ -9,7 +10,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// listener takes, the grants the app made for what it installs, and the escape hatch's
 /// debug setting.
 /// <para>
-/// Since the shared token was retired (local ADR 0058, Phase 1) the file holds no MCP
+/// Since the shared token was retired (local ADR 0093 §10) the file holds no MCP
 /// secret: a token an earlier build wrote is read only to be retired, and dropped once the
 /// migration has rewritten what names it.
 /// </para>
@@ -197,7 +198,7 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         Assert.True(Store().McpServerAcceptsEnvironmentToken);
     }
 
-    /// <summary>The Unauthenticated row (local ADR 0059 §1): no scopes until somebody opens one,
+    /// <summary>The Unauthenticated row (local ADR 0093 §13): no scopes until somebody opens one,
     /// so a fresh or upgraded install answers a tokenless call with a bare 401.</summary>
     [Fact]
     public void The_unauthenticated_row_starts_with_no_scopes()
@@ -239,7 +240,7 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         }
     }
 
-    /// <summary>A hand edit cannot open what the row never offers (local ADR 0059 §2): the six
+    /// <summary>A hand edit cannot open what the row never offers (local ADR 0093 §13): the six
     /// locked scopes are stripped on read, and so is any scope the
     /// app does not know.</summary>
     [Fact]
@@ -255,7 +256,7 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         Assert.Equal([McpScopes.DevbookRead, McpScopes.InboxCapture], Store().McpServerUnauthenticatedScopes);
     }
 
-    /// <summary>A row saved before the Work scopes were renamed (local ADR 0073 §10) holds them
+    /// <summary>A row saved before the Work scopes were renamed (local ADR 0085 §4) holds them
     /// under their new names, and the old admin name stays locked.</summary>
     [Fact]
     public void A_row_saved_under_the_old_scope_names_reads_under_the_new_ones()
@@ -330,6 +331,55 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         // And the grants beside it are still read: one unusable field does not
         // discard the row.
         Assert.Equal("g_d", store.McpServerGrants?.Delivery);
+    }
+
+    /// <summary>The herdr account folders Settings writes Backlog's registration into: none until
+    /// the person names one, including in a file an older build wrote.</summary>
+    [Fact]
+    public void A_file_without_herdr_account_folders_names_none()
+    {
+        File.WriteAllText(
+            SettingsFile,
+            $$"""{ "rootDirectory": {{JsonSerializer.Serialize(_root)}}, "mcpServer": { "port": 6060 } }""");
+
+        var store = Store();
+
+        Assert.Empty(store.McpServerHerdrAccounts);
+        Assert.Empty(store.McpServerHerdrAccountFolders);
+    }
+
+    [Fact]
+    public void The_herdr_account_folders_survive_a_restart_without_blanks_and_are_announced()
+    {
+        var store = Store();
+        var raised = 0;
+        store.McpChanged += () => raised++;
+
+        Assert.Null(store.SetMcpServerHerdrAccounts([@"D:\herdr\work", "  ", "", @" D:\herdr\home "]));
+
+        Assert.Equal(1, raised);
+        Assert.Equal([@"D:\herdr\work", @"D:\herdr\home"], Store().McpServerHerdrAccounts);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+        Assert.Equal(
+            [@"D:\herdr\work", @"D:\herdr\home"],
+            document.RootElement.GetProperty("mcpServer").GetProperty("herdrAccounts").EnumerateArray().Select(folder => folder.GetString()));
+    }
+
+    /// <summary>A folder is kept as the person wrote it, so a variable in it still travels to the
+    /// next machine, and read with its variables expanded on this one.</summary>
+    [Fact]
+    public void A_folder_naming_an_environment_variable_is_kept_as_written_and_read_expanded()
+    {
+        Assert.Null(Store().SetMcpServerHerdrAccounts([@"%HERDR_HOME%\work", @"%NOT_SET%\home"]));
+
+        var store = new WorkspaceSettingsStore(_root, SettingsFile, _ => null)
+        {
+            ReadEnvironment = name => name == "HERDR_HOME" ? @"D:\herdr" : null
+        };
+
+        Assert.Equal([@"%HERDR_HOME%\work", @"%NOT_SET%\home"], store.McpServerHerdrAccounts);
+        Assert.Equal([@"D:\herdr\work", @"%NOT_SET%\home"], store.McpServerHerdrAccountFolders);
     }
 
     public void Dispose()

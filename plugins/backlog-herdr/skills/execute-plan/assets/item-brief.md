@@ -29,7 +29,7 @@ message is its return, its completion wakes the orchestrator, and its worktree i
 `list_events` never show it, its flow's usage is counted in the orchestrator's session, and
 the host has no row to open or archive.
 
-**Gates with a project manager** (local ADR 0080 §3; `backlog-herdr`'s `execute-plan` only —
+**Gates with a project manager** (local ADR 0094 §17; `backlog-herdr`'s `execute-plan` only —
 Claude Desktop's sends step 3 below as written). When a project manager is checked in for the
 entry's repository at dispatch, the brief's step 3 is replaced, word for word, by:
 
@@ -47,7 +47,7 @@ entry's repository at dispatch, the brief's step 3 is replaced, word for word, b
 >    - `approve` → record the decision with its `by`, and carry on through the flow to the pull
 >      request, still opened as a draft as step 4 says — `execute-plan` takes it out of draft when
 >      it lands it, so the flow's Ready leaves it in draft — its body naming each gate's decision
->      and who gave it. One exception (local ADR 0080 §3): when the answer is `by: stand-in` with
+>      and who gave it. One exception (local ADR 0094 §17): when the answer is `by: stand-in` with
 >      `delegated` and `<target>` is `<base>`, the flow's Create Pull Request marks it ready for
 >      review, and a repository that auto-merges may then merge it. Step 5's `comment` gives that decision instead of `pending`. Finish the
 >      flow's run as `done`.
@@ -105,4 +105,4 @@ You run one entry of the Backlog plan `<tag>`: `<n> - <Title>` (id `<id>`) in `<
 Entry:
 
 /backlog-tools:run-plan-item entry `<id>`:
-<entry text, exactly as the plan or `read_item` gives it>
+<entry text, exactly as `read_item` or the plan file gives it>

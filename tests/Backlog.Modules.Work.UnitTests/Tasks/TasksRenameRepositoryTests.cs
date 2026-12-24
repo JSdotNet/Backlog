@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.RenameRepository;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The entries' half of a repository rename. The registry carries its own row
@@ -116,10 +116,10 @@ public class TasksRenameRepositoryTests
     {
         var store = StoreWith(Entry([OldId]));
 
-        var result = await new RenameRepositoryCommandHandler(store).Handle(new RenameRepositoryCommand(OldId, "jsdotnet/backlog"), TestContext.Current.CancellationToken);
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(OldId, "jsdotnet/backlog"), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        Assert.Equal(0, ok.Value);
+        var ok = Assert.IsType<Ok<RenameRepository.Response>>(result.Value);
+        Assert.Equal(0, ok.Value.Changed);
         Assert.Equal(0, store.Writes);
     }
 
@@ -128,19 +128,19 @@ public class TasksRenameRepositoryTests
     {
         var store = StoreWith(Entry([OldId]));
 
-        var result = await new RenameRepositoryCommandHandler(store).Handle(new RenameRepositoryCommand(OldId, " "), TestContext.Current.CancellationToken);
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(OldId, " "), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(RenameRepositoryCommand.BlankId, error);
+        Assert.Equal(RenameRepository.Command.BlankId, error);
         Assert.Equal(0, store.Writes);
     }
 
     private static async Task<int> Rename(InMemoryTaskRepository store)
     {
-        var result = await new RenameRepositoryCommandHandler(store).Handle(new RenameRepositoryCommand(OldId, NewId));
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(OldId, NewId));
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        return ok.Value;
+        var ok = Assert.IsType<Ok<RenameRepository.Response>>(result.Value);
+        return ok.Value.Changed;
     }
 
     private static TaskItem Entry(IEnumerable<string> repoIds)

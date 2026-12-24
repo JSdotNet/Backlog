@@ -1,4 +1,4 @@
-// Meeting recording for the mobile browser harness (local ADR 0048, scope Q3):
+// Meeting recording for the mobile browser harness (local ADR 0095 §4, scope Q3):
 // getUserMedia plus MediaRecorder in audio/mp4 (AAC), which a note accepts, so
 // the phone's note page records in the harness the way it does on Android.
 //
@@ -14,8 +14,8 @@
 // name; `stop` resolves once the last slice has reached .NET. `abort` ends a
 // recording without handing anything more over, for a circuit going away.
 
-// AAC named outright: for a bare 'audio/mp4' Chromium records Opus, which the
-// desktop's MP4 demuxer cannot cut into parts (local ADR 0049 §3).
+// AAC named outright: for a bare 'audio/mp4' Chromium records Opus, and a
+// meeting recording is AAC (local ADR 0095 §4).
 const recordingType = 'audio/mp4;codecs=mp4a.40.2';
 const levelEveryMs = 200;
 

@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel.Changes;
 
 /// <summary>
-/// Takes a change set back (local ADR 0071 §4): a later save the person makes, never
+/// Takes a change set back (local ADR 0086 §9): a later save the person makes, never
 /// a rewind. <see cref="PlanAsync"/> says what a restore would do, so the person can
 /// confirm it; <see cref="RestoreAsync"/> does it, as a change set of its own.
 /// </summary>
@@ -15,7 +15,7 @@ public interface IChangeRestore
     /// <summary>
     /// Restores <paramref name="changeSetId"/> under a new change set, actor
     /// <see cref="ChangeActor.Person"/>, labelled "Restore of &lt;label&gt;", and points
-    /// the restored change set's <c>undone_by</c> at it (local ADR 0071 §4). A document
+    /// the restored change set's <c>undone_by</c> at it (local ADR 0086 §9). A document
     /// whose stamp moved since is a conflict, kept unless <paramref name="restoreAnyway"/>
     /// names it.
     /// </summary>

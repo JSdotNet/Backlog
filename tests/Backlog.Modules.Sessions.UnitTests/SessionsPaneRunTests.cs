@@ -1,5 +1,13 @@
 using Backlog.Modules.Sessions.UI;
-using Backlog.Modules.Sessions.Adapters;
+using Backlog.Modules.Sessions.DeliveryRuns;
+using Backlog.Modules.Sessions.Extensions;
+using Backlog.Modules.Sessions.FileSystem;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Sessions.Mcp;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Sessions.Subjects;
+using Backlog.Modules.Sessions.Sync;
+using Backlog.Modules.Sessions.Transcripts;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -1034,6 +1042,81 @@ public sealed class SessionsPaneRunTests
 
     private static string Stamp(DateTimeOffset moment) =>
         moment.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A stage's evidence is asked for with the head of the run's pull request once
+    /// the host has read it, else with the session's branch.</summary>
+    [Theory]
+    [InlineData(null, "claude/desktop-session-area")]
+    [InlineData("claude/guest-checkout", "claude/guest-checkout")]
+    public void A_stage_s_evidence_is_asked_for_with_the_branch_the_pane_knows(string? head, string expected)
+    {
+        var run = SessionRowsTests.Run("run-1", Worktree, Noon.AddMinutes(-90), Noon.AddMinutes(-10)) with
+        {
+            Stages =
+            [
+                new DeliveryRunStage("Verify", "done", 1000, 1)
+                {
+                    Scenarios = [new DeliveryScenario("Guest pays", "pass", null, ["https://github.com/JSdotNet/Backlog/blob/abc1234def/abc1234/manifest.json"])]
+                }
+            ]
+        };
+        var session = Live with
+        {
+            PullRequests = [new AgentPullRequest("JSdotNet/Backlog", 1036, "https://github.com/JSdotNet/Backlog/pull/1036", Noon.AddHours(-1))]
+        };
+        var evidence = new BranchRecordingEvidence();
+        using var context = Context([session], [run]);
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var pane = context.Render<SessionsPane>(parameters => parameters
+            .Add(p => p.PullRequestStatus, _ => Task.FromResult<SessionPullRequestStatus?>(new("Ready", "live") { HeadBranch = head })));
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='sessions-pull-request-verdict']")));
+
+        pane.Find("[data-testid='sessions-stage-toggle']").Click();
+
+        pane.WaitForAssertion(() => Assert.Equal(expected, evidence.Branches.LastOrDefault()));
+    }
+
+    [Theory]
+    [InlineData("claude/ten", "claude/ten")]
+    [InlineData(null, "claude/eleven")]
+    public void A_run_s_own_pull_request_names_its_branch_before_one_only_its_session_links(string? ownHead, string expected)
+    {
+        const string own = "https://github.com/JSdotNet/Backlog/pull/10";
+        const string linked = "https://github.com/JSdotNet/Backlog/pull/11";
+        var run = SessionRowsTests.Run("run-1", Worktree, Noon.AddMinutes(-90), Noon.AddMinutes(-10)) with
+        {
+            References = [new DeliveryRunReference(DeliveryRunReferenceKind.PullRequest, "PR #10", null, own, "JSdotNet/Backlog")],
+            Stages =
+            [
+                new DeliveryRunStage("Verify", "done", 1000, 1)
+                {
+                    Scenarios = [new DeliveryScenario("Guest pays", "pass", null, ["https://github.com/JSdotNet/Backlog/blob/abc1234def/abc1234/manifest.json"])]
+                }
+            ]
+        };
+        var session = Live with { PullRequests = [new AgentPullRequest("JSdotNet/Backlog", 11, linked, Noon.AddHours(-1))] };
+        var evidence = new BranchRecordingEvidence();
+        using var context = Context([session], [run]);
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var pane = context.Render<SessionsPane>(parameters => parameters
+            .Add(p => p.PullRequestStatus, pull => Task.FromResult<SessionPullRequestStatus?>(new("Ready", "live") { HeadBranch = pull.Url == own ? ownHead : "claude/eleven" })));
+        pane.WaitForAssertion(() => Assert.Equal(2, pane.FindAll("[data-testid='sessions-pull-request-verdict']").Count));
+
+        pane.Find("[data-testid='sessions-stage-toggle']").Click();
+
+        pane.WaitForAssertion(() => Assert.Equal(expected, evidence.Branches.LastOrDefault()));
+    }
+
+    private sealed class BranchRecordingEvidence : IDeliveryRunEvidence
+    {
+        public List<string?> Branches { get; } = [];
+
+        public Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, string? branch = null, CancellationToken cancellationToken = default)
+        {
+            Branches.Add(branch);
+            return Task.FromResult<DeliveryStageFrames?>(null);
+        }
+    }
 
     private static BunitContext Context(
         IReadOnlyList<AgentSession> sessions,

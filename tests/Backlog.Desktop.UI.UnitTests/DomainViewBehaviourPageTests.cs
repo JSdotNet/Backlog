@@ -6,7 +6,7 @@ using Backlog.Infrastructure.GitHub;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -259,6 +259,31 @@ public sealed class DomainViewBehaviourPageTests : IDisposable
             "Journeys 1",
             view.FindAll("[data-testid='domain-behaviour-roots'] button").Select(button => string.Join(' ', button.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))), Patience);
         Assert.Equal("none", view.Find("[data-testid='domain-behaviour']").GetAttribute("data-source"));
+    }
+
+    [Theory]
+    [InlineData("evidence/release", "evidence/release holds no trace")]
+    [InlineData("", "the evidence source is turned off")]
+    public async Task Beside_a_committed_run_the_page_follows_the_repository_s_evidence_setting(string evidenceRef, string says)
+    {
+        await using var harness = CreateHarness(behaviourView: true, withJourney: true);
+        var gitHub = harness.Context.Services.GetRequiredService<GitHubSettingsStore>();
+        var run = Path.Combine(gitHub.Current.Find(harness.RepositoryAlias)!.CloneDirectory!, ".domain", "tasks", "scenarios", "capture-a-task");
+        Directory.CreateDirectory(run);
+        File.WriteAllText(Path.Combine(run, "run.json"), """
+            { "version": 3, "signature": "abc12345", "ranAt": "2026-10-07T08:30:00Z",
+              "parts": [ { "title": "Write it down", "anchor": "write-it-down", "outcome": "passed" } ], "shots": {} }
+            """);
+        Assert.IsType<Ok>(gitHub.SetEvidenceSource(harness.RepositoryAlias, evidenceRef, null).Value);
+
+        var view = harness.Context.Render<DomainView>(parameters => parameters
+            .Add(v => v.RepositoryAlias, harness.RepositoryAlias)
+            .Add(v => v.SelectedPath, "tasks/@behaviour"));
+
+        view.WaitForAssertion(() => Assert.EndsWith(
+            says,
+            view.Find("[data-testid='domain-behaviour-source']").TextContent.Trim(),
+            StringComparison.Ordinal), Patience);
     }
 
     private static IElement? MenuItem(IRenderedComponent<DevbookPane> component, string label) =>

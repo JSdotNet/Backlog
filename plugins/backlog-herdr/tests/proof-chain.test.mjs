@@ -1,4 +1,4 @@
-// The proof of intent walked end to end on a fixture (local ADR 0080 §3): a change in a throwaway
+// The proof of intent walked end to end on a fixture (local ADR 0094 §17): a change in a throwaway
 // git repository, the vendored devbook check marking the trace against its base, and the project
 // manager's proof check and approval note reading that trace.
 //   node --test plugins/backlog-herdr/tests/proof-chain.test.mjs

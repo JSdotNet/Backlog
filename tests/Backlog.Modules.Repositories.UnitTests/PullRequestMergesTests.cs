@@ -1,5 +1,5 @@
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Repositories.UnitTests;
 
@@ -7,7 +7,7 @@ namespace Backlog.Modules.Repositories.UnitTests;
 /// The one merge a pull request is offered, wherever it is offered: a withdrawal while
 /// GitHub holds an auto-merge, then nothing for a draft, a conflict or a stacked pull
 /// request, then merge now where GitHub would merge it now, else merge when ready
-/// (local ADR 0042; the pane's rule, which a task's row now follows too).
+/// (local ADR 0102; the pane's rule, which a task's row now follows too).
 /// </summary>
 public sealed class PullRequestMergesTests
 {

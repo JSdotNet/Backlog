@@ -1,18 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    SQLite, the technology (local ADR 0074 §1): the backlog.db file every context's
+    SQLite, the technology (local ADR 0085 §9): the backlog.db file every context's
     tables share, the way into it (SqliteSchema: the open, WAL, and the stamp that runs
-    an owner's setup once per definition, local ADR 0006), the pool, copying and
+    an owner's setup once per definition, local ADR 0086 §4), the pool, copying and
     deleting the file, the bootstrap runner that sets every registered owner's tables up
-    in one order, and the change journal (local ADR 0071) - the change_sets and
+    in one order, and the change journal (local ADR 0086 §7) - the change_sets and
     revisions tables, the triggers' text, the read side and the restore.
 
     It references no module. Each context's tables and the repositories over them live
     in that context's Backlog.Modules.<Context>.Adapters/Sqlite; an owner registers its
     setup as a SqliteBootstrap and its journalled document kinds as a
     SqliteJournalledKind, which is how the shared journal reads and restores a row it
-    does not own. Inherited ADR 0014 puts persistence in the hands of the module that
+    does not own. Inherited ADR 0005 puts persistence in the hands of the module that
     owns the data, so no adapter reads, writes, or creates another's table - what they
     share is a database file, not a schema. The one shared table set is the change
     journal's: one change set can span several owners' tables, so it belongs to none.

@@ -1,13 +1,13 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The Plans view's main column while a plan is selected on the rail (local ADR 0072 §3;
+/// The Plans view's main column while a plan is selected on the rail (local ADR 0097 §13;
 /// <c>.devbook/domain/work/features.task.md#plans-view</c>): the plan read as Now, Next and
 /// Later by <see cref="PlanSections"/>, and nothing else.
 /// </summary>

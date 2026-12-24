@@ -62,7 +62,7 @@ public sealed class AgentComponentsTests
         Assert.Empty(row.FindAll("[data-testid='agent-row-revoke-question']"));
     }
 
-    /// <summary>A row that holds no token - the Unauthenticated row of local ADR 0059 - has
+    /// <summary>A row that holds no token - the Unauthenticated row of local ADR 0093 §13 - has
     /// nothing to revoke: no Revoke, while Edit scopes stays.</summary>
     [Fact]
     public void A_row_that_cannot_be_revoked_draws_no_Revoke_and_keeps_Edit_scopes()

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Factory.UnitTests.Sequencing;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Shipping;
 
 /// <summary>
-/// The merge queue (local ADR 0081 §7): at Dark it merges a watched pull request that
+/// The merge queue (local ADR 0094 §27): at Dark it merges a watched pull request that
 /// <c>pr-merge-ready</c> scored ready on its cleared, green head — one at a time per target, at
 /// most the repository's merges a day — watches the target for two hours, reverts a merge that
 /// turns it red and pauses the repository until it is green, and sets the spot-check share aside
@@ -330,7 +330,7 @@ public sealed class MergeQueueTests
 
     /// <summary>A target that turns red on a repository already paused for failures in a row
     /// reverts the merge and keeps its pause beneath the failures pause, so a green target never
-    /// lifts the failures pause: only the person's Resume does (local ADR 0081 §7).</summary>
+    /// lifts the failures pause: only the person's Resume does (local ADR 0094 §27).</summary>
     [Fact]
     public async Task A_red_target_never_replaces_a_failures_pause_so_a_green_target_does_not_lift_it()
     {

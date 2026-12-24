@@ -1,8 +1,9 @@
 extern alias DesktopHarness;
 
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.Tests;
 
@@ -12,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// An import is one change set (local ADR 0071 §2), in the desktop harness's own
+/// An import is one change set (local ADR 0086 §7), in the desktop harness's own
 /// composition: the tasks it creates and the roadmap plan document it lays out land in
 /// the journal under the one change set labelled "Import of +tag", so a restore takes
 /// them back together.
@@ -33,13 +34,13 @@ public sealed class ImportPlanChangeSetTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var databasePath = scope.ServiceProvider.GetRequiredService<RootedSqliteGoalRepository>().DatabasePath;
 
         var before = (await JournalRows.ReadAsync(databasePath, Ct)).Select(row => row.Sequence).DefaultIfEmpty(0).Max();
 
         var result = await tasks.ImportPlanAsync(Document, cancellationToken: Ct);
-        var imported = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value).Value;
+        var imported = Assert.IsType<Ok<ImportPlan.Response>>(result.Value).Value;
         Assert.Equal(2, imported.Created);
         Assert.Equal(1, imported.Roadmap?.Created);
 

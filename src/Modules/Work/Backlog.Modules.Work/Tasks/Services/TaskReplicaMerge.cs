@@ -1,6 +1,7 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.SharedKernel.Handlers;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -25,7 +26,7 @@ public readonly record struct TaskReplicaMergeResult(TaskReplicaMergeOutcome Out
 /// <summary>
 /// Work's rule for a task that arrived from another device: the one place a remote copy
 /// overwrites the local task, and the only caller of <see cref="ITaskRepository.SaveAsync"/>
-/// for one (local ADR 0074 §3). <see cref="ShouldApply"/> takes a copy strictly later by
+/// for one (local ADR 0085 §10). <see cref="ShouldApply"/> takes a copy strictly later by
 /// <c>UpdatedAt</c> or a tombstone of the version held; an identical one saves nothing.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence
@@ -34,16 +35,15 @@ public readonly record struct TaskReplicaMergeResult(TaskReplicaMergeOutcome Out
 /// A remote tick spawns the successor as the desktop's save does (<see cref="OccurrenceSpawning"/>).</para></remarks>
 public sealed partial class TaskReplicaMerge(
     ITaskRepository tasks,
-    ITaskChangeSignal? changes = null,
+    IServiceScopeFactory? scopes = null,
     TimeProvider? time = null,
     ILogger<TaskReplicaMerge>? log = null)
 {
     private readonly ITaskRepository _tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
 
-    /// <summary>The signal the repository raises on every write, held only to be silenced: a
-    /// copy from the replica is not a local change, and a loop that heard it as one would start
-    /// a cycle on the heels of every cycle that received anything.</summary>
-    private readonly ITaskChangeSignal? _changes = changes;
+    /// <summary>Where the handlers of a spawned occurrence's events are resolved, since a merge runs
+    /// in no command; null in a composition with none, which hands none on.</summary>
+    private readonly IServiceScopeFactory? _scopes = scopes;
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -104,12 +104,10 @@ public sealed partial class TaskReplicaMerge(
 
         // Not subject to the store's stale-write check: the aggregate was built here, no
         // store handed it out, so it carries no LoadedUpdatedAt and is written
-        // unconditionally. Whether it may replace the local copy was decided above. Inside a
-        // suppression, so the write is not announced as this machine's own edit.
-        using (_changes?.Suppress())
-        {
-            await _tasks.SaveAsync(task, cancellationToken).ConfigureAwait(false);
-        }
+        // unconditionally. Whether it may replace the local copy was decided above. It
+        // carries no event either (LoadStamps), so it is not heard as this machine's own edit:
+        // a loop that heard it would start a cycle after every cycle that received anything.
+        await _tasks.SaveAsync(task, cancellationToken).ConfigureAwait(false);
 
         await SpawnOccurrenceAsync(local, task, cancellationToken).ConfigureAwait(false);
 
@@ -119,13 +117,14 @@ public sealed partial class TaskReplicaMerge(
     /// <summary>Runs Occurrence Spawning when the copy just written ticked off a repeating task
     /// this machine held unticked. A task never seen here arriving ticked is a record of
     /// something done, not an occurrence finishing now, so a fresh device pulling a whole
-    /// history spawns nothing. The successor is saved outside the suppression: it is this
-    /// machine's own write and has to be pushed.</summary>
+    /// history spawns nothing. The successor is this machine's own write and has to be pushed,
+    /// so its events are handed on.</summary>
     private async Task SpawnOccurrenceAsync(TaskItem? local, TaskItem written, CancellationToken cancellationToken)
     {
         if (local is null || local.IsCompleted || local.DeletedAt is not null) return;
 
-        var successor = await OccurrenceSpawning.SpawnAsync(written, _tasks, _time, cancellationToken).ConfigureAwait(false);
+        Task<TaskItem?> Spawn() => OccurrenceSpawning.SpawnAsync(written, _tasks, _time, cancellationToken);
+        var successor = await (_scopes is null ? Spawn() : WriteOutsideCommand.RunAsync(_scopes, Spawn)).ConfigureAwait(false);
 
         if (successor is not null)
         {

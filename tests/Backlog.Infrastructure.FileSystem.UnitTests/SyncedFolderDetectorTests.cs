@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// nothing about the one that lost somebody's edits.</para>
 ///
 /// <para>R9 in <c>.devbook/arc42/11-risks-and-technical-debt.md</c> is what this is for,
-/// and local ADR 0005's <c>### The database filename</c> is why it is a warning
+/// and local ADR 0087 §15 is why it is a warning
 /// on the root rather than a per-device file name. Detection is heuristic, so it
 /// fails open throughout: an absent variable, a throwing probe or a machine it
 /// does not recognise all mean "nothing to say", never a false alarm and never an

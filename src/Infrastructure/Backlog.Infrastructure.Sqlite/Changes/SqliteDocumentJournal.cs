@@ -10,7 +10,7 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// <c>revisions</c> and <c>change_sets</c> tables the triggers fill, by the same rules. A
 /// journal that cannot be written records nothing and says so with null; the write still lands.
 /// </summary>
-/// <remarks>Rule: local ADR 0071 §2</remarks>
+/// <remarks>Rule: local ADR 0086 §7</remarks>
 public sealed class SqliteDocumentJournal(Func<string> currentRootDirectory, TimeProvider? timeProvider = null) : IDocumentRevisionJournal
 {
     private readonly Func<string> _currentRootDirectory =
@@ -66,7 +66,8 @@ public sealed class SqliteDocumentJournal(Func<string> currentRootDirectory, Tim
     private async Task<JournalRevision> RecordAsync(string kind, string id, string? before, string? after)
     {
         await using var connection = await SqliteJournal.OpenAsync(DatabasePath, CancellationToken.None).ConfigureAwait(false);
-        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync().ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, CancellationToken.None).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         var changeSet = ChangeContext.Current;
         Guid changeSetId;
@@ -140,14 +141,15 @@ public sealed class SqliteDocumentJournal(Func<string> currentRootDirectory, Tim
             }
         }
 
-        await transaction.CommitAsync().ConfigureAwait(false);
+        await joined.CommitAsync(CancellationToken.None).ConfigureAwait(false);
         return revision;
     }
 
     private async Task WithdrawAsync(JournalRevision revision)
     {
         await using var connection = await SqliteJournal.OpenAsync(DatabasePath, CancellationToken.None).ConfigureAwait(false);
-        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync().ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, CancellationToken.None).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         await using (var command = connection.CreateCommand())
         {
@@ -180,7 +182,7 @@ public sealed class SqliteDocumentJournal(Func<string> currentRootDirectory, Tim
             await command.ExecuteNonQueryAsync().ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync().ConfigureAwait(false);
+        await joined.CommitAsync(CancellationToken.None).ConfigureAwait(false);
     }
 
     private static async Task<bool> ChangeSetExistsAsync(SqliteConnection connection, SqliteTransaction transaction, Guid id)

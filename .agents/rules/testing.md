@@ -50,7 +50,7 @@ or the Docker CLI. Below the black-box levels, no project references or starts t
 
 ## Backlog's stack
 
-Org ADR 0010 (Testing) sets it (xUnit v3 on Microsoft Testing Platform); local ADR 0068, still
+Org ADR 0014 (Testing) sets it (xUnit v3 on Microsoft Testing Platform); local ADR 0068, still
 Proposed, records where Backlog differs, and this rule follows it as it stands:
 
 - Doubles are hand-written. When a shared double under `tests/Shared/TestDoubles` implements the
@@ -70,6 +70,6 @@ Proposed, records where Backlog differs, and this rule follows it as it stands:
   a trace table from claim to test.
 - **Gates:** coverage is reported, never a gate. Deterministic counts — queries, allocations,
   payload size — may fail a pull request; wall-clock timings never do.
-- **Not decided:** type-level proofs, new analyzers, C4 fitness tests (the `c4` job of
+- **Not decided:** type-level proofs, C4 fitness tests (the `c4` job of
   `devbook-metadata.yml` already checks levels 3–4), generated diagrams, telemetry assertions,
   timing budgets, benchmarks, load tests, CodeQL, model checking.

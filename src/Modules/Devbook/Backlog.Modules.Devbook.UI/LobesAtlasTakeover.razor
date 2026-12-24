@@ -494,7 +494,7 @@
     public EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter { get; set; }
 
     /// <summary>Where the graph comes from: the source the personal devbook's
-    /// context registered (local ADR 0040 §2), or, in a host that composes none,
+    /// context registered (local ADR 0092 §8), or, in a host that composes none,
     /// one with nothing to map.</summary>
     private IDevbookLobesSource Lobes => _lobes ??= Services.GetService<IDevbookLobesSource>() ?? UnavailableLobesSource.Instance;
 

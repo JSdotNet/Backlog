@@ -1,5 +1,5 @@
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Repositories.UnitTests;
 
@@ -17,7 +17,7 @@ public sealed class PullRequestStacksTests
         new(repository, number, $"https://github.com/{repository}/pull/{number}", $"Pull request {number}",
             PullRequestState.Open, head, @base, "octocat", ViewerDidAuthor: true, updated ?? Noon);
 
-    // --- Placing one pull request read by number (local ADR 0042, V2) --------------
+    // --- Placing one pull request read by number (local ADR 0102, V2) --------------
 
     /// <summary>One its repository's open list holds takes the list's placing, with a
     /// parent or without one.</summary>

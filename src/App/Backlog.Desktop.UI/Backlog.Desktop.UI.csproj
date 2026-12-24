@@ -9,21 +9,15 @@
   <PropertyGroup>
     <RootNamespace>Backlog.Desktop.UI</RootNamespace>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+    <!-- The shell compiles against the projects it names below and no others. A module's
+         .UI may reference technology, its .Adapters project or its own module (local ADR
+         0085 §5), and those would otherwise flow into the shell's compile. They still reach
+         a host's output, which takes them from the .UI itself. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
-    <!-- AddMcpServer, WithTools and the request filters, for the registration
-         under Extensions/ that the MAUI head and the web harness both call.
-         The dependency-injection half of the SDK only: .AspNetCore carries the
-         Microsoft.AspNetCore.App framework reference and belongs to the two
-         hosts, and this package's nuspec declares none. -->
-    <PackageReference Include="ModelContextProtocol" />
-    <!-- The grant tokens under Mcp/ (local ADR 0058 §3): the broker mints a JWT and the
-         listener validates it. The handler alone, which carries no framework reference,
-         so this project still takes no ASP.NET Core dependency (local ADR 0012 §2); the
-         same build the sync service issues its device tokens with. -->
-    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,19 +25,6 @@
          on its own, so they are worth testing directly rather than only through
          the page that happens to render them. -->
     <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- The question relay's hook script (local ADR 0041): embedded so the app can serve it
-         at GET /hooks/ask-backlog.mjs and write the same bytes to <app data>\hooks on every
-         start. The logical name is AskBacklogHook.ResourceName's. -->
-    <None Remove="Mcp\ask-backlog.mjs" />
-    <Content Remove="Mcp\ask-backlog.mjs" />
-    <EmbeddedResource Include="Mcp\ask-backlog.mjs" LogicalName="Backlog.Desktop.UI.Mcp.ask-backlog.mjs" />
-    <!-- And the headers helper (local ADR 0058, Phase 1), the repository's own file, written
-         beside it so a user-scope registration and the telemetry exporter can name it by an
-         absolute path. The logical name is McpHeadersHelperScript.ResourceName's. -->
-    <EmbeddedResource Include="..\..\..\tools\mcp\backlog-mcp-headers.mjs" LogicalName="Backlog.Desktop.UI.Mcp.backlog-mcp-headers.mjs" Link="Mcp\backlog-mcp-headers.mjs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -67,89 +48,70 @@
     <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
-    <!-- The Factory tab's window wiring (local ADR 0081 §2), and through it the Factory's
+    <!-- The Factory tab's window wiring (local ADR 0094 §23), and through it the Factory's
          published surface, for its feature key in the settings catalog. -->
     <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.UI\Backlog.Modules.Notifications.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.UI\Backlog.Modules.Capture.UI.csproj" />
     <!-- Sync has no pane, only the Devices page on the settings screen, which the
-         settings screen draws as the section AddSyncSettings() registers. -->
+         settings screen draws as the section AddSyncSettings() registers, and the
+         status phrase on the footer band, which the footer draws as the
+         ShellFooterItem AddSyncFooter() registers. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.UI\Backlog.Modules.Sync.UI.csproj" />
+    <!-- Repositories' Repositories and GitHub accounts pages, which the settings screen draws
+         as the sections AddRepositoriesSettings() registers, and the GitHubSettingsState the
+         screen holds for them and for its AI page; and its pull requests pane, whose window
+         wiring the shell fills (local ADR 0085 §5). -->
+    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.UI\Backlog.Modules.Repositories.UI.csproj" />
     <!-- Four published surfaces, for the feature catalog and nothing else. The
          catalog gathers keys that belong to the contexts they are features of,
          so the shell that renders the list of switches names them where they are
          declared rather than restating the strings. It still sees no DTO, no
          port and no aggregate: a key is a constant. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <!-- The Brain's published surface (local ADR 0040): the shell sees every
+    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
+    <!-- The Brain's published surface (local ADR 0092 §7): the shell sees every
          context, and Home, Settings and the Storage page's Brain card name the
          Brain's folder source, settings, setup words and task links. -->
-    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <!-- The Brain's adapters (local ADR 0040): the Storage page's Brain card runs
-         the folder setup, which is file-system work the ports do not carry. -->
-    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Capture's published surface: the runner the Inbox's Capture button is
          answered with; the sources panel on the Inbox pane is Capture.UI's. The
          implementation stays with the hosts, which compose it. -->
-    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Abstractions\Backlog.Modules.Capture.Abstractions.csproj" />
-    <!-- Sync's published surface, for the same reason as the four above. -->
-    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Contracts\Backlog.Modules.Capture.Contracts.csproj" />
+    <!-- Sync's published surface, for the same reason as the four above, and for
+         the ports the shell reads the loop through: ITaskSyncCycles, which Home
+         reloads on, and IRemoteConnector, the MCP server page's Remote connector
+         card. -->
+    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
+    <!-- The Factory's published surface, for its feature key in the settings catalog. -->
+    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.Contracts\Backlog.Modules.Factory.Contracts.csproj" />
+    <!-- The Calendar's published surface: the window scope the shell answers for it. -->
+    <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.Contracts\Backlog.Modules.Calendar.Contracts.csproj" />
     <!-- Notifications' published surface, for its feature key in the settings catalog. -->
-    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- Events' published surface, for the same reason: its feature key. There is no
-         Events pane yet, so nothing references Backlog.Modules.Events.UI. -->
-    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
-    <!-- The Calendar's UI (local ADR 0055): the shell names its view id, and answers its
+    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
+    <!-- Events' published surface, for the same reason: its feature key. -->
+    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
+    <!-- Events' UI, for the window's EventsDesktopState: the map key's Settings page
+         starts the address pass through it, as the Events pane does. -->
+    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.UI\Backlog.Modules.Events.UI.csproj" />
+    <!-- The Calendar's UI (local ADR 0099): the shell names its view id, and answers its
          view choices over the shell's navigation file. -->
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.UI\Backlog.Modules.Calendar.UI.csproj" />
     <!-- Inbox's published surface, for one record: the shell hears that an item
          was routed and reloads the Tasks pane on it. It reads nothing else. -->
-    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <!-- Repositories' published surface (local ADR 0042): the status
+    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
+    <!-- Repositories' published surface (local ADR 0102): the status
          every pull request reader draws, its one verdict, its stacks and merge
-         offer, and the pull-requests feature key. The pull requests pane is that
-         context's screen, kept in the shell until the module has a UI project. -->
-    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
-    <!-- Settings and the home page speak to these adapters directly: the
-         Claude usage report, and
-         the GitHub repository/devbook-folder settings plus the local clone
-         status the settings screen shows. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
-    <!-- The settings screen edits the workspace settings file itself: which
-         folder the backlog lives in, which repository backs it, and which
-         devbook folders are configured for it. The last two are named in
-         adapter and Devbook types, so they are not on the module's store
-         port and this screen takes the adapter, as it already does for GitHub
-         and Claude. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The footer and the home page read the sync loops directly - whether one
-         is running, and what it last did - the same arrangement the shell already
-         has with the GitHub and Claude adapters. The Devices page
-         that drives them went to Backlog.Modules.Sync.UI. -->
-    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
-    <!-- The MCP channel's technology half: the catalog shape, the gating and the
-         channel's own tools. Referenced for the registration under Extensions/
-         that both MCP hosts call; no screen in this project reads a tool. The
-         library is a leaf with no framework reference — see its csproj, which
-         makes never gaining one its stated rule. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
-    <!-- Each context's MCP tool group ships from its adapters' Mcp/ folder (local ADR
-         0074 §2); Mcp/BacklogMcpTools composes their sets into the channel's catalog. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.Adapters\Backlog.Modules.Factory.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
-    <!-- Also the Events map's key (local ADR 0061 §4): the Settings page that keeps it
-         takes AzureMaps/'s store, as the AI page takes Claude's. -->
-    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+         offer, and the pull-requests feature key. -->
+    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
+    <!-- No Infrastructure.*, .Adapters or module implementation project (local ADR 0085 §5):
+         every file a screen here reads or writes sits behind a port in the kernel or a
+         module's .Contracts, which the composition root answers.
+         DesktopUiReferenceRatchetTests holds it at none, here and in what the compiler was
+         handed. -->
   </ItemGroup>
 
 </Project>

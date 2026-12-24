@@ -1,5 +1,5 @@
 // What schedule-run-report.mjs decides, kept free of Node imports so a test can drive it with
-// plain strings (local ADR 0051 §1).
+// plain strings (local ADR 0094 §11).
 //
 // A run a Claude Desktop schedule starts opens with `<scheduled-task name="<taskId>" file="…">`;
 // the name is the task's id in the scheduler tool, and the id Backlog keys the schedule on.

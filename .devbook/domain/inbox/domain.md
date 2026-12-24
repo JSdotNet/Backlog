@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/capture/domain.md#capture, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md, .devbook/domain/inbox/domain.md#note, .devbook/arc42/06-runtime-view.md#mobile-note-sync]
+related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/capture/domain.md#capture, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/inbox/domain.md#note, .devbook/arc42/06-runtime-view.md#mobile-note-sync]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxAttachmentTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.NoteTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.ReceiveCaptureTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.CaptureEditTests]
 aliases: [InboxItem, InboxItemDto, inbox_items, dismissed_suggestions, DuplicateOf, DuplicateOfTask, duplicate_of, duplicate_of_task, RestoredAt, restored_at]
 ```
@@ -102,7 +102,7 @@ An item archived as the same capture as something else remembers what, as
 - another inbox item, for "Archive as duplicate of…": the one kept, at the root
   of its own chain;
 - a backlog task, on an item archived before Merge into a task was removed
-  (local ADR 0083).
+  (local ADR 0095).
 
 The Inbox cannot see a task, so a link to one ends a duplicate chain.
 
@@ -133,7 +133,7 @@ An item of kind `note` is a [Note](#note), the one kind that lives on the phone
 as well as the desktop. Each side may change its title,
 body and files, and both keep the later edit, by the last-write-wins rule the
 task feed uses
-(`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`).
+(`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`).
 
 A note keeps its id on every device. Unlike a `text` capture, it is not
 acknowledged away from the phone when the desktop takes it in or routes
@@ -217,7 +217,7 @@ immutable once set, and equality is by value.
 ```meta
 type: value-object
 related: [.devbook/domain/capture/domain.md#event-facts, .devbook/domain/inbox/features.md#route-to-event]
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.A_capture_from_any_other_source_has_no_facts, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.SqliteInboxRepositoryTests.An_items_event_facts_and_its_event_come_back_whole, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.A_capture_from_any_other_source_has_no_facts, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Storage.SqliteInboxRepositoryTests.An_items_event_facts_and_its_event_come_back_whole, unit:dotnet:Backlog.Modules.Capture.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake]
 ```
 
 The dates, place and watched page an event page capture found, mirrored from
@@ -230,7 +230,7 @@ Equality is by value.
 
 ```meta
 type: value-object
-related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/inbox/features.md#capture-attachments, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md]
+related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/inbox/features.md#capture-attachments, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxAttachmentTests]
 aliases: [InboxAttachment, InboxAttachmentDto, inbox_item_attachments, file]
 ```
@@ -268,7 +268,7 @@ halves, because they come from two places and change at different rates.
 
 The bytes do not travel on the replica. The capture names the file, and the
 desktop fetches it from the sync service's attachment store afterwards (local
-ADR 0014). A Recorded file is shown in the pane as *Waiting
+ADR 0087 §9). A Recorded file is shown in the pane as *Waiting
 to download*. A Downloaded file is in the item's
 [attachment folder](#attachment-folder). A Failed file keeps its reason and
 waits for the person to press Retry.
@@ -302,7 +302,7 @@ It is distinct from `Capture Source`, which says how it arrived:
   created as one.
 - `journal` — a [Journal](#journal): one day's journal lines written on the
   phone. It syncs both ways like a note, one per day, and is a journal because
-  it was created as one (local ADR 0076).
+  it was created as one (local ADR 0092 §15).
 - `article` — a web page worth reading, clipped or linked.
 - `link` — a bare URL not yet known to be an article.
 - `youtube` — a video, from the YouTube monitor or a shared link.
@@ -339,7 +339,7 @@ Lifecycle state of an Inbox Item:
 
 ```meta
 type: enum
-related: [.devbook/domain/capture/domain.md#capture-source, .devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md]
+related: [.devbook/domain/capture/domain.md#capture-source, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 aliases: [CaptureSource, source, channel]
 ```
 
@@ -369,7 +369,7 @@ entry above the lists in the side menu is not a list: it is the items whose
 `list_id` is empty.
 
 Lists are local-only organisation and are hard-deleted. Tombstoning exists for
-documents that travel (`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`),
+documents that travel (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`),
 and nothing replicates a list. Names are unique among siblings without regard
 to case. The create and rename commands apply that rule, because the aggregate
 cannot see its siblings.
@@ -398,9 +398,9 @@ and then removes the group
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#import, .devbook/domain/brain/domain.md#knowledge-note, .devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#import, .devbook/domain/brain/domain.md#knowledge-note, .devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment]
-aliases: [RouteToBacklogCommand, RouteBatchToBacklogCommand, ArchiveItemCommand]
+aliases: [RouteToBacklog, RouteBatchToBacklog, ArchiveItem]
 ```
 
 Coordinates the triage decision for an Inbox Item and the resulting
@@ -448,8 +448,8 @@ attachment.
 title and body kept. It records the routing target as `devbook`, with no
 repository and no task. Devbook is asked first, through an in-process port, and
 the item is routed only once the note is written.
-[No Brain folder, no route](requirements.md#requirement-no-brain-folder-no-route), and a failed write
-leaves the item unrouted. A note routed To Brain stays on the phone as the Inbox note it was,
+[No Brain folder, no route](requirements.md#requirement-no-brain-folder-no-route), and
+[a failed write leaves the item unrouted](requirements.md#requirement-a-note-that-cannot-be-written-leaves-the-item-unrouted). A note routed To Brain stays on the phone as the Inbox note it was,
 as one routed to Tasks does.
 
 **To Event** hands the item's title, link and [Event Facts](#event-facts) to
@@ -465,7 +465,7 @@ routing target as `events`, with the event's id and no task. The item is routed
 type: domain-service
 related: [.devbook/domain/inbox/domain.invariants.md#classification, .devbook/domain/inbox/features.md#classification-and-enrichment, .devbook/domain/inbox/context.md#inbox-routing-rules]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.ContentKindDetectorTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.A_picture_and_nothing_else_arrives_as_an_image_and_a_file_as_a_document, unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests]
-aliases: [ContentKindDetector, InboxClassifier, SuggestQuery, DismissSuggestionCommand, InboxSuggestionDto, suggestion]
+aliases: [ContentKindDetector, InboxClassifier, Suggest, DismissSuggestion, InboxSuggestionDto, suggestion]
 ```
 
 Reads what an Inbox Item is and proposes where it goes. It has two jobs.
@@ -529,9 +529,9 @@ Modelled and not built:
 Invocation semantics:
 
 - On intake, the intake and capture commands call it.
-- Otherwise it is a query (`SuggestQuery`) the pane asks for whenever the item
+- Otherwise it is a query (`Suggest.Query`) the pane asks for whenever the item
   on screen changes.
-- A refusal is the `DismissSuggestionCommand`.
+- A refusal is the `DismissSuggestion.Command`.
 
 ## ItemTriaged
 
@@ -569,7 +569,7 @@ shape is stable although the destination-specific fields differ.
 - Devbook, which writes a `Knowledge Note` into the Brain's inbox area for the
   `devbook` route, through an in-process port, not an event.
 - Events, which makes a Spotted `Knowledge Event` for the `events` route,
-  through an in-process port in `Backlog.Modules.Inbox.Abstractions` answered by
+  through an in-process port in `Backlog.Modules.Inbox.Contracts` answered by
   an adapter over Events' intake, not an event.
 
 ### Published language rules
@@ -582,7 +582,7 @@ shape is stable although the destination-specific fields differ.
   event, answered by an adapter over Work's published task items. The port and
   payload are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 - The adapter is the only place an inbox item becomes entry text
-  (`.devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md`).
+  (`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
   The module hands over facts and never composes markdown.
 - The same port carries a drafted plan to Tasks' import, with the item's
   repositories as the only ones the plan may name.
@@ -608,14 +608,14 @@ type: ubiquitous-language
 
 ```meta
 type: term
-aliases: [CaptureItemCommand, manual, ManualChannel]
+aliases: [CaptureItem, manual, ManualChannel]
 related: [.devbook/domain/inbox/domain.md#capture-source, .devbook/domain/inbox/features.md#add-by-hand]
 ```
 
 A thought typed into the capture field in the Inbox header: a title and,
 optionally, notes that become the item's body. It
 becomes an `unprocessed` Inbox Item with a fresh id, channel `manual`, and no
-replica behind it. `CaptureItemCommand` makes it, and
+replica behind it. `CaptureItem.Command` makes it, and
 `InboxEnumMap.ManualChannel` is the token. It is distinct from a `Capture` in
 the Capture context, which arrives from a device through sync.
 
@@ -637,12 +637,12 @@ A note is not a *Brain note*, a
 [Knowledge Note](../brain/domain.md#knowledge-note), which is a file in
 the person's [Brain](../brain/domain.md#brain). The folder's own sync carries
 it between machines, never the task feed, so the phone does not see it
-(local ADRs 0025 and 0026). Triaging a note
+(local ADRs 0088 §8 and 0092 §6). Triaging a note
 [To Brain](features.md#route-to-brain) writes a Brain note from it. The
 Capture context's [talk note](../capture/features.md#talk-note) is a note
 written on the phone. Its home is the Inbox only until the event it is attached
 to is marked Harvested: Events then writes it into the Brain's inbox and archives
-it here (local ADR 0073 §8). With no Brain set it stays.
+it here (local ADR 0085 §3). With no Brain set it stays.
 
 A recording added to a note later leaves it a note. Only an item started as a
 meeting is a [Meeting](#meeting).
@@ -666,22 +666,22 @@ recording's Transcribe button is disabled.
 ```meta
 type: term
 aliases: [journal, journal note]
-related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 An Inbox Item of `Content Kind` `journal`: the lines the phone writes into one
 day's journal, `- HH:MM <text>` each, one item per day, titled with the day. It syncs as a
-[Note](#note) does (local ADR 0025), and is never triaged: the desktop appends
+[Note](#note) does (local ADR 0088 §8), and is never triaged: the desktop appends
 each new line to the Brain's [journal day](../brain/domain.md#journal-day) for
 that date. A line marked `[ ]` reaches the Inbox as a capture only from the
-Brain's file, once sent (local ADR 0076 §7).
+Brain's file, once sent (local ADR 0092 §15).
 
 ### Plan tag
 
 ```meta
 type: term
 aliases: [PlanTag, InboxPlanTag, import_plan_id]
-related: [.devbook/domain/inbox/domain.md#triage, .devbook/domain/inbox/domain.md#batch, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
+related: [.devbook/domain/inbox/domain.md#triage, .devbook/domain/inbox/domain.md#batch, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 The `+tag` every entry of a plan shares, which Tasks reads as the plan's
@@ -699,7 +699,7 @@ Each plan is therefore new, and importing one never clears another's entries.
 
 ```meta
 type: term
-aliases: [InboxBatchRouteRequestDto, InboxBatchRoutedDto, RouteBatchToBacklogCommand]
+aliases: [InboxBatchRouteRequestDto]
 related: [.devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/domain/inbox/domain.md#plan-tag]
 ```
 
@@ -767,7 +767,7 @@ folder to every task the item becomes, as the task's single attachment
 
 ```meta
 type: term
-aliases: [ResurfaceDueItems, ResurfaceDueItemsCommand]
+aliases: [ResurfaceDueItems]
 related: [.devbook/domain/inbox/domain.invariants.md#invariant-a-deferred-item-resurfaces, .devbook/domain/inbox/features.md#defer]
 ```
 

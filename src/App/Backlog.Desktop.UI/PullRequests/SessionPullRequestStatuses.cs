@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 
 namespace Backlog.Desktop.UI.PullRequests;
@@ -10,11 +10,11 @@ namespace Backlog.Desktop.UI.PullRequests;
 /// <summary>
 /// How a pull request the session list shows stands, answered the way the pull requests
 /// pane answers it: read by number through Repositories' contract and given
-/// its one verdict (<see cref="PullRequestVerdict"/>, local ADR 0042), so a pull request
+/// its one verdict (<see cref="PullRequestVerdict"/>, local ADR 0102), so a pull request
 /// wears the same chip on both screens. An open one is placed in its stack by
 /// <see cref="PullRequestStacks.PlaceAmong"/>, so a stacked one names the pull request it waits on.
 /// </summary>
-/// <remarks>Read by number, not from the open list, since it may have merged or closed (local ADR 0042 §6).</remarks>
+/// <remarks>Read by number, not from the open list, since it may have merged or closed (local ADR 0102 §11).</remarks>
 internal static partial class SessionPullRequestStatuses
 {
     /// <summary>The verdict on one pull request, or null where it cannot be placed on
@@ -71,9 +71,11 @@ internal static partial class SessionPullRequestStatuses
     {
         ArgumentNullException.ThrowIfNull(pull);
 
-        return PullRequestVerdict.Of(pull) is { } verdict
+        var status = PullRequestVerdict.Of(pull) is { } verdict
             ? new SessionPullRequestStatus(verdict.Label, verdict.Tone.ToString().ToLowerInvariant(), pull.Title, verdict.Reason)
             : new SessionPullRequestStatus("Closed", "archived", pull.Title, "Closed without merging.");
+
+        return status with { HeadBranch = pull.HeadRefName };
     }
 
     /// <summary>

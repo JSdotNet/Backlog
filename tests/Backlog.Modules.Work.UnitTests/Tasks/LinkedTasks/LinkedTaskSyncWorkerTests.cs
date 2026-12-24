@@ -1,12 +1,13 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The desktop's timer for linked tasks: a tick syncs the targets that are due and
@@ -55,7 +56,7 @@ public sealed class LinkedTaskSyncWorkerTests
 
     /// <summary>A target whose repository is archived is not asked for, and no
     /// attempt is stamped, so the first tick after Unarchive syncs it rather than
-    /// waiting out an interval nobody ran (local ADR 0029 §5).</summary>
+    /// waiting out an interval nobody ran (local ADR 0102 §2).</summary>
     [Fact]
     public async Task A_tick_skips_a_target_whose_repository_is_archived_until_it_is_unarchived()
     {
@@ -98,7 +99,7 @@ public sealed class LinkedTaskSyncWorkerTests
         var outcome = await worker.RequestSync("stub", "JSdotNet/Archived");
 
         Assert.False(outcome.Succeeded);
-        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived.Code, outcome.ErrorCode);
+        Assert.Equal(SyncLinkedTasks.Handler.RepositoryArchived.Code, outcome.ErrorCode);
         Assert.Equal("Syncing JSdotNet/Archived is paused while its repository is archived.", outcome.Message);
         Assert.Empty(_handler.Commands);
     }
@@ -155,7 +156,7 @@ public sealed class LinkedTaskSyncWorkerTests
     public async Task A_target_that_synced_logs_what_it_did_at_information()
     {
         var log = new CapturingLogger<LinkedTaskSyncWorker>();
-        _handler.Summary = new LinkedTaskSyncSummary(Fetched: 5, Created: 2, Restored: 4, Updated: 1, Unchanged: 1, SkippedTombstoned: 1, SkippedUntouched: 0, Vanished: 3);
+        _handler.Summary = new SyncLinkedTasks.Response(Fetched: 5, Created: 2, Restored: 4, Updated: 1, Unchanged: 1, SkippedTombstoned: 1, SkippedUntouched: 0, Vanished: 3);
         using var worker = new LinkedTaskSyncWorker(
             new HandlerScopeFactory(_handler), new InMemoryConnectedTargets(new ConnectedTarget("stub", "a")), [new StubTaskConnector()], _time, log);
 
@@ -177,7 +178,7 @@ public sealed class LinkedTaskSyncWorkerTests
     [Fact]
     public async Task A_sync_that_restored_tasks_says_so()
     {
-        _handler.Summary = new LinkedTaskSyncSummary(Fetched: 3, Created: 1, Restored: 2, Updated: 0, Unchanged: 0, SkippedTombstoned: 0, SkippedUntouched: 0, Vanished: 0);
+        _handler.Summary = new SyncLinkedTasks.Response(Fetched: 3, Created: 1, Restored: 2, Updated: 0, Unchanged: 0, SkippedTombstoned: 0, SkippedUntouched: 0, Vanished: 0);
         using var worker = new LinkedTaskSyncWorker(
             new HandlerScopeFactory(_handler), new InMemoryConnectedTargets(new ConnectedTarget("stub", "a")), [new StubTaskConnector()], _time);
 
@@ -236,9 +237,9 @@ public sealed class LinkedTaskSyncWorkerTests
     public async Task A_request_for_one_target_the_sync_refuses_names_the_target(string code)
     {
         var targets = new InMemoryConnectedTargets(new ConnectedTarget("stub", "owner/repo"));
-        _handler.Refusing["owner/repo"] = code == SyncLinkedTasksCommandHandler.TargetNotFound.Code
-            ? SyncLinkedTasksCommandHandler.TargetNotFound
-            : SyncLinkedTasksCommandHandler.TargetDisabled;
+        _handler.Refusing["owner/repo"] = code == SyncLinkedTasks.Handler.TargetNotFound.Code
+            ? SyncLinkedTasks.Handler.TargetNotFound
+            : SyncLinkedTasks.Handler.TargetDisabled;
         using var worker = Worker(targets);
 
         var outcome = await worker.RequestSync("stub", "owner/repo");
@@ -256,7 +257,7 @@ public sealed class LinkedTaskSyncWorkerTests
         var outcome = await worker.RequestSync("jira", "PROJ");
 
         Assert.False(outcome.Succeeded);
-        Assert.Equal(SyncLinkedTasksCommandHandler.ConnectorNotFound.Code, outcome.ErrorCode);
+        Assert.Equal(SyncLinkedTasks.Handler.ConnectorNotFound.Code, outcome.ErrorCode);
         Assert.Contains("PROJ", outcome.Message, StringComparison.Ordinal);
         Assert.Empty(_handler.Commands);
     }

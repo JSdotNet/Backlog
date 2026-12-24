@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Sessions.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.PullRequests;
 
 /// <summary>
 /// Tells Notifications when a session's pull request, read through Repositories' contract
-/// (<see cref="IPullRequests"/>, local ADR 0042), ends
+/// (<see cref="IPullRequests"/>, local ADR 0102), ends
 /// (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / pull-request</c>):
 /// a read finding it merged or closed closes every notification about it, once per process, with
 /// <see cref="SessionNotificationSubjects.PullRequestMergedReason"/> or
@@ -21,11 +21,11 @@ namespace Backlog.Desktop.UI.PullRequests;
 /// <param name="pullRequests">The contract, resolved per call; null reads nothing.</param>
 public sealed partial class PullRequestSubjects(
     Func<IPullRequests?> pullRequests,
-    Func<INotifications?> notifications,
+    Func<NotificationPublishing?> notifications,
     ILogger<PullRequestSubjects>? logger = null) : ISessionPullRequestStates
 {
     private readonly Func<IPullRequests?> _pullRequests = pullRequests ?? throw new ArgumentNullException(nameof(pullRequests));
-    private readonly Func<INotifications?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+    private readonly Func<NotificationPublishing?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
     private readonly ConcurrentDictionary<string, bool> _ended = new(StringComparer.Ordinal);
 
@@ -50,7 +50,7 @@ public sealed partial class PullRequestSubjects(
                 ? SessionNotificationSubjects.PullRequestMergedReason
                 : SessionNotificationSubjects.PullRequestClosedReason;
 
-            var closed = await port.CloseForSubjectAsync(subject, reason, cancellationToken).ConfigureAwait(false);
+            var closed = await port.CloseForSubject.Handle(new CloseNotificationsForSubject.Command(subject, reason), cancellationToken).ToCountAsync().ConfigureAwait(false);
             if (closed is Failure { Error: var firstError }) LogNotificationsNotClosed(_logger, id, firstError.Message);
         }
         catch (Exception exception)

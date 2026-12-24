@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// its signature is this adapter's own, and a module may not reference infrastructure.
 /// It takes a title and a body; what makes a good issue is the asking context's business.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §4</remarks>
+/// <remarks>Decision: local ADR 0085 §5</remarks>
 public sealed partial class GitHubIntegration(
     GitHubSettingsStore settings,
     IGitHubClient client,
@@ -30,13 +30,13 @@ public sealed partial class GitHubIntegration(
     public IReadOnlyList<GitHubRepositoryRef> Repositories => settings.Current.Repositories;
 
     /// <summary>The configured repositories that are not archived, in their configured
-    /// order: the ones Backlog reads from GitHub (local ADR 0029). Every pull request
+    /// order: the ones Backlog reads from GitHub (local ADR 0102). Every pull request
     /// read below drops an archived repository by itself; a caller asks for these
     /// anyway, so the intent is stated where the list is built.</summary>
     public IReadOnlyList<GitHubRepositoryRef> ActiveRepositories => settings.Current.ActiveRepositories;
 
     /// <summary>The repository a single-repository setup falls back to: the first active
-    /// one (local ADR 0029), null only when nothing is configured.</summary>
+    /// one (local ADR 0102), null only when nothing is configured.</summary>
     public GitHubRepositoryRef? DefaultRepository => settings.Current.DefaultRepository;
 
     /// <summary>The repository an entry's area names, or null when the area is
@@ -248,7 +248,7 @@ public sealed partial class GitHubIntegration(
     }
 
     /// <summary>
-    /// Whether a repository is archived and so not read from GitHub (local ADR 0029).
+    /// Whether a repository is archived and so not read from GitHub (local ADR 0102).
     /// Asked of the current settings as well as of the reference handed in, because a
     /// caller may hold a list read before the repository was archived; a repository
     /// skipped this way is no failure, since nothing was asked of GitHub.

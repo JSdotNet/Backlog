@@ -1,0 +1,40 @@
+@using Backlog.Aspire.ServiceDefaults
+@using Backlog.UI.Components
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dev PCs (browser harness)</title>
+    @if (DevelopmentWorkspace.Current is not null)
+    {
+        @* Says which worktree served this tab, as the other harnesses do. *@
+        <script>@((MarkupString)DevelopmentWorkspace.TitleScript)</script>
+    }
+    <base href="/" />
+    <link rel="stylesheet" href="_content/Backlog.UI.Components/components.css" />
+    <link rel="stylesheet" href="_content/Backlog.Modules.DevPc.UI/devpc.css" />
+    <link rel="stylesheet" href="_content/Backlog.Modules.DevPc.UI/devpcs.css" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="icon" href="data:,">
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" />
+
+    @* Harness chrome, outside the app: which build, and which worktree served it. *@
+    <footer class="harness-footer" data-testid="build-footer">
+        <span>Version <code>@AppVersion.OfEntryAssembly()</code></span>
+        @if (DevelopmentWorkspace.Current is { } workspace)
+        {
+            <span class="harness-footer__separator" aria-hidden="true">·</span>
+            <span>Worktree <code data-testid="build-footer-workspace">@workspace</code></span>
+        }
+    </footer>
+
+    <script src="_framework/blazor.web.js"></script>
+    <script src="_content/Backlog.UI.Components/components.js"></script>
+</body>
+
+</html>

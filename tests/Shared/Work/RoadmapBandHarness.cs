@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Services;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.UI.Roadmap;
 
 using Bunit;
@@ -33,7 +35,7 @@ public abstract class RoadmapBandHarness : IDisposable
         Settings = new WorkspaceSettingsStore(_root, Path.Combine(_root, "settings.json"));
         RepositorySettings = new GitHubSettingsStore(Path.Combine(_root, "github.json"));
         // Carrying the device's working week, as the desktop host composes it, so a day
-        // head pressed on the band has a week to block the date in (local ADR 0019, §5).
+        // head pressed on the band has a week to block the date in (local ADR 0096 §9).
         WorkingWeek = new WorkingHoursSettingsStore(Path.Combine(_root, "working-hours", "working-hours.json"));
         PaceFile = new PlanningVelocitySettingsStore(Path.Combine(_root, "velocity", "planning-velocity.json"), workingHours: WorkingWeek);
 
@@ -48,7 +50,7 @@ public abstract class RoadmapBandHarness : IDisposable
 
     protected GitHubSettingsStore RepositorySettings { get; }
 
-    protected IRoadmapPlanning Planning { get; }
+    protected PlanCalls Planning { get; }
 
     /// <summary>The device's working week, under this test's own root.</summary>
     protected WorkingHoursSettingsStore WorkingWeek { get; }
@@ -84,7 +86,7 @@ public abstract class RoadmapBandHarness : IDisposable
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(Settings);
         context.Services.AddSingleton(RepositorySettings);
-        context.Services.AddSingleton(Planning);
+        Planning.AddTo(context.Services);
 
         // The band gathers an item's linked and tagged work through this port before it
         // opens the editor on one, so the real adapter over the same storage root is
@@ -98,7 +100,7 @@ public abstract class RoadmapBandHarness : IDisposable
         context.Services.AddSingleton(TasksTestHost.ImportedPlansFor(Settings));
 
         // What tells an open band to read again. Raised by hand here, since the band
-        // tests write no backlog for the task signal to hear.
+        // tests write no backlog for a task event to announce.
         context.Services.AddSingleton<IRoadmapWorkChanges>(WorkChanges);
 
         // The hours agents were actually active, which a begun head shows over its

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    The Repositories context's UI: the Repositories and GitHub accounts pages on the settings
+    screen, which the shell draws as the SettingsSections AddRepositoriesSettings() registers,
+    and the GitHubSettingsState the screen holds for them; and the pull requests pane, which the
+    shell shows as the ShellSurface AddPullRequestsSurface() registers.
+
+    It sees its own module's published surface, the shared control library and the GitHub
+    adapter the registry and the accounts are kept in. What else the pages reach is local
+    ADR 0085 §5's: Work and the Inbox through IRepositoryFollowers and PullRequestsSurfaceWiring,
+    never a reference, Devbook's folder source and source control for the card's devbook part,
+    and Sessions' published ports for the session and the evidence of a pull request.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Repositories.UI</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
+    <!-- The registry, the accounts and the local clones the pages edit and show. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+    <!-- The repository card's devbook part: Devbook's folder source and the devbook-source
+         control its pane offers (local ADR 0085 §5). -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.UI\Backlog.Modules.Devbook.UI.csproj" />
+    <!-- The session a pull request came from and its published evidence (local ADR 0085 §5). -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

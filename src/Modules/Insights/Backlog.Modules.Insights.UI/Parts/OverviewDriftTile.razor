@@ -14,7 +14,8 @@
     and the unit says so.
 *@
 @inherits InsightsPartBase<DriftInsight>
-@inject IDriftInsights Insights
+@inject IQueryHandler<GetDrift.Query, InsightResult<DriftInsight>> SendGetDrift
+@inject ICommandHandler<RefreshDrift.Command> SendRefreshDrift
 
 <OverviewTile OnRetry="RefreshAsync"
               Label="Devbook drift"
@@ -64,10 +65,10 @@
     }
 
     protected override Task<InsightResult<DriftInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetDriftAsync(Scope, cancellationToken);
+        SendGetDrift.Handle(new GetDrift.Query(Scope), cancellationToken);
 
     protected override bool IsEmpty(DriftInsight value) => false;
 
     // The issues are kept per repository focus, so a refresh drops them.
-    protected override void InvalidateSource() => Insights.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshDrift.Handle(new RefreshDrift.Command());
 }

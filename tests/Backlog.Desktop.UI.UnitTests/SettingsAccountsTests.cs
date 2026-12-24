@@ -1,14 +1,16 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Replication;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -240,7 +242,7 @@ public sealed class SettingsAccountsTests
         });
     }
 
-    /// <summary>Local ADR 0021: the identities travel to paired devices and the
+    /// <summary>Local ADR 0088 §6 and §7: the identities travel to paired devices and the
     /// credential does not, and the panel says exactly that rather than the old
     /// "never synced".</summary>
     [Fact]
@@ -259,7 +261,7 @@ public sealed class SettingsAccountsTests
         Assert.DoesNotContain("never synced", note, StringComparison.Ordinal);
     }
 
-    /// <summary>Local ADR 0021 Verification 4: a registry pulled from another device
+    /// <summary>Local ADR 0088 §7: a registry pulled from another device
     /// can bind a repository to a login this machine has no account for yet. The open
     /// panel reloads and lists the binding as unsatisfied — it never reads as the
     /// default.</summary>
@@ -815,7 +817,7 @@ public sealed class SettingsAccountsTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));
@@ -829,6 +831,10 @@ public sealed class SettingsAccountsTests
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(githubSettings, store));
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
+
+        context.Services.AddRepositoriesSettings();
+
+        context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), githubSettings);
     }

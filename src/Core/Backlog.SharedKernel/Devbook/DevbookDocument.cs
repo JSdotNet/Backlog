@@ -76,7 +76,7 @@ public sealed record DevbookDocument(
 /// <summary>
 /// One block's <c>meta</c> fields, as far as the panels read them: <see cref="Status"/>,
 /// <see cref="Related"/>, and the C4 links <see cref="C4"/>, <see cref="C4Touches"/>,
-/// <see cref="Code"/> and <see cref="Severity"/> (local ADR 0046 §2). Each is kept as
+/// <see cref="Code"/> and <see cref="Severity"/> (local ADR 0090 §2). Each is kept as
 /// written; <c>C4DevbookStore</c> resolves an identifier against the workspace.
 /// </summary>
 public sealed record DevbookMeta(string? Status, IReadOnlyList<string> Related)

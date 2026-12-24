@@ -1,4 +1,4 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 namespace Backlog.Modules.DevPc;
 
@@ -7,7 +7,7 @@ namespace Backlog.Modules.DevPc;
 /// runs, and the steps the last-run record keeps.
 ///
 /// <para>The rule moved out of the adapter's <c>DevToolService</c> (local ADR
-/// 0074 §3). The adapter lists the catalog and applies one tool when asked;
+/// 0085 §10). The adapter lists the catalog and applies one tool when asked;
 /// everything about the sweep itself is decided here.</para>
 /// </summary>
 public static class DevToolUpdateAll
@@ -18,13 +18,34 @@ public static class DevToolUpdateAll
     /// <param name="apply">Applies one tool by its key: install or update it.</param>
     /// <param name="progress">Receives the live queue as each step starts and ends.</param>
     /// <param name="ct">Cancels the sweep.</param>
-    public static async Task<DevToolActionResult> RunAsync(
+    public static Task<DevToolActionResult> RunAsync(
         DevToolCatalog catalog,
         Func<string, CancellationToken, Task<DevToolActionResult>> apply,
         IProgress<DevToolRunProgress>? progress,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(catalog);
+
+        return RunAsync(
+            catalog,
+            [.. catalog.Tools.Where(DevToolRunQueueItem.InUpdateAll)],
+            "No enabled tools have updates available.",
+            apply,
+            progress,
+            ct);
+    }
+
+    /// <summary>Runs <paramref name="candidates"/>, rows of <paramref name="catalog"/>, one after another.</summary>
+    /// <param name="nothingToDo">What the result says when there is no candidate.</param>
+    /// <inheritdoc cref="RunAsync(DevToolCatalog, Func{string, CancellationToken, Task{DevToolActionResult}}, IProgress{DevToolRunProgress}?, CancellationToken)" />
+    internal static async Task<DevToolActionResult> RunAsync(
+        DevToolCatalog catalog,
+        IReadOnlyList<DevToolInfo> candidates,
+        string nothingToDo,
+        Func<string, CancellationToken, Task<DevToolActionResult>> apply,
+        IProgress<DevToolRunProgress>? progress,
+        CancellationToken ct)
+    {
         ArgumentNullException.ThrowIfNull(apply);
 
         // "Update all" is several runs stitched together, so its log is too: the
@@ -33,19 +54,19 @@ public static class DevToolUpdateAll
         // failure that mattered behind whichever one happened to go last.
         var commands = new List<DevToolCommand>(catalog.Commands);
 
-        var candidates = catalog.Tools.Where(DevToolRunQueueItem.InUpdateAll).ToArray();
-        if (candidates.Length == 0)
+        if (candidates.Count == 0)
         {
-            return DevToolActionResult.Ok("No enabled tools have updates available.", commands);
+            return DevToolActionResult.Ok(nothingToDo, commands);
         }
 
         var updated = 0;
+        var removed = 0;
         var failures = new List<string>();
 
         // One step per tool, timed on its own, for the record of the last run:
         // which tool failed and how long each took is what that record is for,
         // and the aggregate message below says neither.
-        var steps = new List<DevToolRunStep>(candidates.Length);
+        var steps = new List<DevToolRunStep>(candidates.Count);
 
         // The live queue the pane draws while this runs: every step up front, then
         // a fresh snapshot as each one starts and finishes. Snapshots rather than
@@ -55,7 +76,7 @@ public static class DevToolUpdateAll
         void Report() => progress?.Report(new DevToolRunProgress([.. queue], [.. commands]));
         Report();
 
-        for (var index = 0; index < candidates.Length; index++)
+        for (var index = 0; index < candidates.Count; index++)
         {
             var tool = candidates[index];
             queue[index] = queue[index] with { State = DevToolRunStepState.Running };
@@ -76,7 +97,8 @@ public static class DevToolUpdateAll
 
             if (result.Succeeded)
             {
-                updated++;
+                if (tool.LeftoverHosts is not DevToolHosts.None && !tool.CanUpdate && !tool.CanInstall) removed++;
+                else updated++;
             }
             else
             {
@@ -84,11 +106,12 @@ public static class DevToolUpdateAll
             }
         }
 
+        var done = removed == 0 ? $"Updated {updated} tool(s)" : $"Updated {updated} tool(s), removed {removed}";
         if (failures.Count > 0)
         {
-            return DevToolActionResult.Failed($"Updated {updated} tool(s); {failures.Count} failed. {string.Join(" ", failures)}", commands) with { Steps = steps };
+            return DevToolActionResult.Failed($"{done}; {failures.Count} failed. {string.Join(" ", failures)}", commands) with { Steps = steps };
         }
 
-        return DevToolActionResult.Ok($"Updated {updated} tool(s).", commands) with { Steps = steps };
+        return DevToolActionResult.Ok($"{done}.", commands) with { Steps = steps };
     }
 }

@@ -1,10 +1,10 @@
-using global::Backlog.Modules.Notifications.Abstractions;
+using global::Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Notifications.UI;
 
 /// <summary>
 /// What the notification centre reads from its window that only the host can answer (local
-/// ADR 0043 §1, §3): the repository scope, which repository each notification is about, and
+/// ADR 0098 §2 and §5): the repository scope, which repository each notification is about, and
 /// a repository's hue. One per window; a window whose host fills nothing lists every notification.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-the-centre-follows-the-headers-repository-scope</remarks>

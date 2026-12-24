@@ -6,9 +6,9 @@ namespace Backlog.Infrastructure.Mcp.UnitTests;
 
 /// <summary>
 /// Every module's tool set, composed the way the channel composes them
-/// (<c>Backlog.Desktop.UI.Mcp.BacklogMcpTools</c>), with the group of each module named as the
+/// (<c>Backlog.Channel.Mcp.BacklogMcpTools</c>), with the group of each module named as the
 /// tests here read it. The channel's own composition is held to the same names by
-/// <c>McpToolNameSetTests</c> in <c>Backlog.HostComposition.UnitTests</c>.
+/// <c>McpToolNameSetTests</c> in <c>Backlog.Channel.Mcp.UnitTests</c>.
 /// </summary>
 internal static class BacklogMcpTools
 {
@@ -29,37 +29,43 @@ internal static class BacklogMcpTools
 
     public static IReadOnlyList<string> ToolNames => Catalog.ToolNames;
 
-    public static McpToolGroup Work => WorkMcpTools.Work;
+    public static IReadOnlyList<McpToolGroup> Work => WorkMcpTools.Work;
 
-    public static McpToolGroup Tracker => WorkMcpTools.Tracker;
+    public static IReadOnlyList<string> WorkToolNames => [.. WorkMcpTools.Work.SelectMany(group => group.ToolNames)];
 
-    public static McpToolGroup Roadmap => WorkMcpTools.Roadmap;
+    public static IReadOnlyList<McpToolGroup> Tracker => WorkMcpTools.Tracker;
 
-    public static McpToolGroup Devbook => DevbookMcpTools.Devbook;
+    public static IReadOnlyList<string> TrackerToolNames => WorkMcpTools.TrackerToolNames;
 
-    public static McpToolGroup Brain => BrainMcpTools.Brain;
+    public static IReadOnlyList<McpToolGroup> Roadmap => WorkMcpTools.Roadmap;
+
+    public static IReadOnlyList<McpToolGroup> Devbook => DevbookMcpTools.Devbook;
+
+    public static IReadOnlyList<McpToolGroup> Brain => BrainMcpTools.Brain;
 
     public static McpToolGroup Sessions => SessionsMcpTools.Sessions;
 
-    public static McpToolGroup Surface => SessionsMcpTools.Surface;
+    public static IReadOnlyList<McpToolGroup> Surface => SessionsMcpTools.Surface;
+
+    public static IReadOnlyList<string> SurfaceToolNames => SessionsMcpTools.SurfaceToolNames;
 
     public static McpToolGroup Usage => SessionsMcpTools.Usage;
 
     public static McpToolGroup Schedules => SessionsMcpTools.Schedules;
 
-    public static McpToolGroup SessionRequests => SessionsMcpTools.SessionRequests;
+    public static IReadOnlyList<McpToolGroup> SessionRequests => SessionsMcpTools.SessionRequests;
 
     public static McpToolGroup Loops => SessionsMcpTools.Loops;
 
-    public static McpToolGroup Digest => SessionsMcpTools.Digest;
+    public static IReadOnlyList<McpToolGroup> Digest => SessionsMcpTools.Digest;
 
-    public static McpToolGroup Impediments => GoalsMcpTools.Impediments;
+    public static IReadOnlyList<McpToolGroup> Impediments => GoalsMcpTools.Impediments;
 
-    public static McpToolGroup Goals => GoalsMcpTools.Goals;
+    public static IReadOnlyList<McpToolGroup> Goals => GoalsMcpTools.Goals;
 
-    public static McpToolGroup Notifications => NotificationsMcpTools.Notifications;
+    public static IReadOnlyList<McpToolGroup> Notifications => NotificationsMcpTools.Notifications;
 
-    public static McpToolGroup Inbox => InboxMcpTools.Inbox;
+    public static IReadOnlyList<McpToolGroup> Inbox => InboxMcpTools.Inbox;
 
     public static McpToolGroup Events => EventsMcpTools.Events;
 

@@ -4,7 +4,7 @@ using Backlog.Infrastructure.GitHub;
 using Microsoft.Data.Sqlite;
 
 using OutlineRow = Backlog.Desktop.UI.UnitTests.DevbookMenuOutlineRow;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -15,8 +15,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// the order the convention gives <c>.domain</c>, <c>.design</c> and
 /// <c>.tech</c> was invisible to a reader — the one surface where they would look
 /// for it. The order is derived from names alone (<c>DevbookReadingConvention</c>;
-/// local ADR 0016 retired <c>_reading-order.json</c>, and a stray one is ignored);
-/// these hold the rail to it, and hold it to the ladder ADR 0004 requires
+/// local ADR 0089 §2 retired <c>_reading-order.json</c>, and a stray one is ignored);
+/// these hold the rail to it, and hold it to the ladder ADR 0089 §8 requires
 /// underneath: a directory the convention says nothing about reads exactly as it
 /// did before, whether or not a generated database is there at all.</para>
 ///
@@ -432,7 +432,7 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
 
         var context = Assert.Single(tree.Children, node => node.Path == "inbox");
         Assert.Equal("Inbox", context.Label);
-        // Listed by unit (local ADR 0047): dependencies.md is a tab of the context
+        // Listed by unit (local ADR 0090 §4): dependencies.md is a tab of the context
         // page and draws no row, and a file the convention does not name follows
         // the kinds.
         Assert.Equal(
@@ -532,7 +532,7 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
     /// <summary>
     /// Deciding a label costs a <c>stat</c> and never a read. The database's drift
     /// check earns its exactness by hashing a file whose modification time moved
-    /// but whose length did not — correct for a panel, which ADR 0004 lets spend
+    /// but whose length did not — correct for a panel, which ADR 0089 §8 lets spend
     /// one file's parse to serve current content, and wrong for the rail, which
     /// asks the question once per row it draws. A branch switch moves every
     /// modification time in the corpus, so the exact check would turn one tab

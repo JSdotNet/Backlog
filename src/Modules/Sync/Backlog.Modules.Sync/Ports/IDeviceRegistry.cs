@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Ports;
 
@@ -28,7 +28,7 @@ public interface IDeviceRegistry
     /// <summary>
     /// Whether any device is on record under an owner other than this one. Asked
     /// only by a signed-in enrolment on a service with no pinned owner (local ADR
-    /// 0058 §1), so it reads across every owner on purpose: the question is whether
+    /// 0093 §15), so it reads across every owner on purpose: the question is whether
     /// joining <paramref name="ownerId"/> would leave someone else's devices behind.
     /// </summary>
     Task<bool> AnyOutside(OwnerId ownerId, CancellationToken cancellationToken = default);
@@ -38,8 +38,8 @@ public interface IDeviceRegistry
 
     /// <summary>
     /// Binds <paramref name="publicKey"/> to a device that has no key yet and drops
-    /// its credential hash, so the credential mints no further token (local ADR 0058
-    /// §2). Answers false when there is no such device or it is already bound — a
+    /// its credential hash, so the credential mints no further token (local ADR 0093
+    /// §16). Answers false when there is no such device or it is already bound — a
     /// concurrent binding included — so a device migrates once and only once.
     /// </summary>
     Task<bool> BindKey(DeviceId id, string publicKey, CancellationToken cancellationToken = default);

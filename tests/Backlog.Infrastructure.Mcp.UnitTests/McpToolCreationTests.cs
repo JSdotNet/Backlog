@@ -1,3 +1,5 @@
+using Backlog.Modules.Devbook;
+using Backlog.Modules.Events;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -35,37 +37,37 @@ public class McpToolCreationTests
     /// </summary>
     private static readonly string[] ReadOnly =
     [
-        WorkTools.ListEntries,
-        WorkTools.GetPlanItems,
-        TrackerTools.FindItem,
-        TrackerTools.ReadItem,
-        TrackerTools.ListDevbookReferences,
+        ListEntries.Tool.Name,
+        GetPlanItems.Tool.Name,
+        FindItem.Tool.Name,
+        ReadItem.Tool.Name,
+        ListItemDevbookReferences.Tool.Name,
         ChangeTools.ListChangeSets,
-        RoadmapTools.GetPlannedWork,
-        RoadmapTools.GetRoadmap,
-        DevbookTools.ListContexts,
-        DevbookTools.ListChapters,
-        DevbookTools.ReadChapter,
-        DevbookTools.ListAnnotations,
-        BrainTools.ListBrainReviews,
-        DecisionTools.GetState,
-        SyncDirectionTools.ListSyncDirections,
-        DecisionTools.ListNotes,
+        GetPlannedWork.Tool.Name,
+        GetRoadmap.Tool.Name,
+        ListContexts.Tool.Name,
+        ListChapters.Tool.Name,
+        ReadChapter.Tool.Name,
+        ListAnnotations.Tool.Name,
+        ListBrainReviews.Tool.Name,
+        GetDecisionState.Tool.Name,
+        ListSyncDirections.Tool.Name,
+        ListNotes.Tool.Name,
         SessionTools.ListSessions,
         SurfaceTools.ListRuns,
         SurfaceTools.GetRun,
         UsageTools.ListRunUsage,
-        InboxTools.ListInboxItems,
-        InboxTools.ReadInboxItem,
-        GoalTools.ListGoals,
+        ListInboxItems.Tool.Name,
+        ReadInboxItem.Tool.Name,
+        ListGoalsForAgent.Tool.Name,
         GrantTools.ListAgentRequests,
-        GoalTools.ReadIterations,
+        ReadIterations.Tool.Name,
         SessionRequestTools.ListSessionRequests,
         SessionRequestTools.ListDeliveries,
         NeedsYouTools.ListNeedsYou,
         AgentLimitTools.GetAgentLimits,
         DigestTools.ListDigest,
-        RepositoryTools.ListRepositoriesName
+        ListRepositories.Tool.Name
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
@@ -74,10 +76,10 @@ public class McpToolCreationTests
     /// notes off every panel. Every other writer adds or replaces.</summary>
     private static readonly string[] Destructive =
     [
-        GoalTools.DeleteGoal,
+        DeleteGoalForAgent.Tool.Name,
         GrantTools.RevokeAgent,
         ClearTools.ClearNotifications,
-        DecisionTools.RemoveResolvedNotes
+        RemoveResolvedNotes.Tool.Name
     ];
 
     /// <summary>
@@ -152,66 +154,66 @@ public class McpToolCreationTests
 
         Assert.Equal(
             [
-                EventTools.AddKnowledgeEvent,
+                AddKnowledgeEventForAgent.Tool.Name,
                 NeedsYouTools.AnswerQuestion,
-                InboxTools.ArchiveInboxItem,
+                ArchiveInboxItem.Tool.Name,
                 NotificationTools.Ask,
-                GoalTools.AttachToGoal,
-                BrainTools.CaptureNote,
-                InboxTools.CaptureToInbox,
+                AttachToGoalForAgent.Tool.Name,
+                CaptureNote.Tool.Name,
+                CaptureToInbox.Tool.Name,
                 LoopTools.CheckIn,
                 SessionRequestTools.ClaimDelivery,
                 SessionRequestTools.ClaimSessionRequest,
                 ClearTools.ClearNotifications,
                 NotificationTools.Close,
-                TrackerTools.Comment,
-                GoalTools.CreateGoal,
-                TrackerTools.CreateItem,
-                GoalTools.DeleteGoal,
-                GoalTools.DetachFromGoal,
-                DecisionTools.PostNote,
-                DecisionTools.RemoveResolvedNotes,
-                DecisionTools.ResolveNote,
-                DecisionTools.SetState,
+                CommentOnItem.Tool.Name,
+                CreateGoalForAgent.Tool.Name,
+                CreateItem.Tool.Name,
+                DeleteGoalForAgent.Tool.Name,
+                DetachFromGoalForAgent.Tool.Name,
+                PostNote.Tool.Name,
+                RemoveResolvedNotes.Tool.Name,
+                ResolveNote.Tool.Name,
+                SetDecisionState.Tool.Name,
                 GrantTools.EditAgentScopes,
                 SurfaceTools.FinishRun,
                 NotificationTools.GetAnswer,
                 GrantTools.GrantAgent,
-                TrackerTools.LinkChange,
-                TrackerTools.LinkSession,
-                ImpedimentTools.LinkToImpediment,
+                LinkChange.Tool.Name,
+                LinkSession.Tool.Name,
+                LinkToImpediment.Tool.Name,
                 SessionRequestTools.MarkDelivery,
                 SessionRequestTools.MarkSessionRequest,
                 NotificationTools.Notify,
                 SurfaceTools.OpenDashboard,
                 WindowTools.OpenWindow,
                 ChangeTools.ProposeRestore,
-                ImpedimentTools.RaiseImpediment,
+                RaiseImpedimentForAgent.Tool.Name,
                 DigestTools.RecordDigest,
                 SurfaceTools.RecordPrompt,
                 ScheduleTools.ReportScheduleRun,
                 AccessTools.RequestAccess,
-                DevbookTools.ResolveAnnotation,
+                ResolveAnnotation.Tool.Name,
                 AgentLimitTools.ResumeRepository,
                 GrantTools.RevokeAgent,
-                TrackerTools.SetBlocked,
-                TrackerTools.SetDevbookReferences,
+                SetItemBlocked.Tool.Name,
+                SetItemDevbookReferences.Tool.Name,
                 QueueControlTools.SetDispatchPaused,
-                ImpedimentTools.SetImpedimentState,
+                SetImpedimentState.Tool.Name,
                 AgentLimitTools.SetKillSwitch,
                 SurfaceTools.SetRunContext,
                 SurfaceTools.StartRun,
-                EntrySessionTools.StartSession,
-                TrackerTools.Transition,
-                ImpedimentTools.UnlinkFromImpediment,
-                GoalTools.UpdateGoal,
+                StartEntrySession.Tool.Name,
+                TransitionItem.Tool.Name,
+                UnlinkFromImpediment.Tool.Name,
+                UpdateGoal.Tool.Name,
                 SurfaceTools.UpdateStage
             ],
             [.. writers]);
     }
 
     /// <summary>
-    /// Every write takes the caller's <c>sessionId</c> (local ADR 0071 §3), so it can join the
+    /// Every write takes the caller's <c>sessionId</c> (local ADR 0086 §8), so it can join the
     /// session's change set: the change-set filter reads the argument by name, and a write
     /// that does not declare it is filed under its caller alone. Over every writer the catalog
     /// publishes, so the next one added is held to it too. <c>mark_session_request</c> and
@@ -242,8 +244,10 @@ public class McpToolCreationTests
             tool => tool.ProtocolTool.Name,
             tool => Properties(tool.ProtocolTool.InputSchema));
 
-        Assert.Equal(["repository"], schemas["list_entries"]);
-        Assert.Equal(["planId"], schemas["get_plan_items"]);
+        Assert.Equal(["repository", "status", "includeBody"], schemas["list_entries"]);
+        Assert.Equal(["repository"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "list_entries")));
+        Assert.Equal(["planId", "status", "includeBody"], schemas["get_plan_items"]);
+        Assert.Equal(["planId"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "get_plan_items")));
 
         // Every selector and every filter is advertised, because a model has to
         // be told a narrowing exists to use it — and find_item's whole contract
@@ -292,7 +296,7 @@ public class McpToolCreationTests
         Assert.Equal(["olderThanDays", "includeQuestions", "reason", "sessionId"], schemas["clear_notifications"]);
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "clear_notifications")));
 
-        // A session hook relaying its question passes questions instead of a title (local ADR 0041),
+        // A session hook relaying its question passes questions instead of a title (local ADR 0094 §8),
         // so ask requires neither at the schema level; the tool refuses a call with neither.
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "ask")));
         Assert.Equal(["id"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "get_answer")));
@@ -344,14 +348,14 @@ public class McpToolCreationTests
         Assert.Equal(["repository", "id", "sessionId"], schemas["devbook_resolve_note"]);
         Assert.Equal(["repository", "address", "sessionId"], schemas["devbook_remove_resolved_notes"]);
         Assert.All(
-            [DecisionTools.GetState, DecisionTools.SetState],
+            [GetDecisionState.Tool.Name, SetDecisionState.Tool.Name],
             name =>
             {
                 var tool = Tools().Single(candidate => candidate.ProtocolTool.Name == name);
                 var subject = tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty("subject");
 
                 Assert.Equal(["kind", "name", "path", "pullRequest"], Properties(subject));
-                // Every argument but the optional session id (local ADR 0071 §3).
+                // Every argument but the optional session id (local ADR 0086 §8).
                 Assert.Equal(schemas[name].Where(argument => argument != "sessionId"), Required(tool));
             });
 
@@ -378,7 +382,7 @@ public class McpToolCreationTests
         Assert.Equal(["worktree", "runId"], schemas["get_run"]);
 
         // The dispatcher tools take a request id and a dispatcher, never a brief
-        // (local ADR 0038 §4).
+        // (local ADR 0094 §4).
         Assert.Equal(["id", "dispatcher", "sessionId"], schemas["claim_session_request"]);
         Assert.Equal(["id", "outcome", "dispatcher", "sessionId"], schemas["mark_session_request"]);
         Assert.Equal(["id", "outcome", "dispatcher"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "mark_session_request")));
@@ -386,7 +390,7 @@ public class McpToolCreationTests
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "list_session_requests")));
 
         // The surface and where to show it are required; the query keys of local ADR
-        // 0043 §6 are each optional, and advertised so a model knows they exist.
+        // 0098 §9 are each optional, and advertised so a model knows they exist.
         Assert.Equal(["surface", "target", "plan", "entry", "chapter", "scope", "sessionId"], schemas["open_window"]);
         Assert.Equal(["surface", "target"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "open_window")));
         Assert.Equal(["scopes", "folder", "sessionId"], schemas["request_access"]);
@@ -398,13 +402,13 @@ public class McpToolCreationTests
         Assert.Equal(["grantId", "scopes", "sessionId"], schemas["edit_agent_scopes"]);
         Assert.Equal(["grantId", "scopes"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "edit_agent_scopes")));
         Assert.Equal(["grantId", "sessionId"], schemas["revoke_agent"]);
-        // The delivery tools take a delivery id and a dispatcher, never a message (local ADR 0041).
+        // The delivery tools take a delivery id and a dispatcher, never a message (local ADR 0094 §9).
         Assert.Equal(["id", "dispatcher", "sessionId"], schemas["claim_delivery"]);
         Assert.Equal(["id", "outcome", "dispatcher", "sessionId"], schemas["mark_delivery"]);
         Assert.Equal(["state"], schemas["list_deliveries"]);
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "list_deliveries")));
 
-        // A scheduled run's report: its two ids and its event are required, the rest optional (local ADR 0051 §1).
+        // A scheduled run's report: its two ids and its event are required, the rest optional (local ADR 0094 §11).
         Assert.Equal(["scheduleId", "sessionId", "event", "title", "repository", "cron", "verdict", "needsYou", "heldBy"], schemas["report_schedule_run"]);
         Assert.Equal(["scheduleId", "sessionId", "event"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "report_schedule_run")));
     }
@@ -415,7 +419,7 @@ public class McpToolCreationTests
     /// The SDK reads a tool's schema and annotations from its method, never from the target,
     /// so each target is an uninitialized instance of its class. That keeps this test free of
     /// every context's port doubles: those live with the context's own tool tests, in
-    /// <c>Backlog.Modules.&lt;Context&gt;.Adapters.UnitTests</c> (local ADR 0074 §6).
+    /// <c>Backlog.Modules.&lt;Context&gt;.Adapters.UnitTests</c> (local ADR 0085 §5).
     /// </para>
     /// </summary>
     private static IEnumerable<McpServerTool> Tools()

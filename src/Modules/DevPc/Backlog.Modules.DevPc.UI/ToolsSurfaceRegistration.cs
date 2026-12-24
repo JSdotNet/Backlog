@@ -1,4 +1,4 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -6,7 +6,7 @@ namespace Backlog.Modules.DevPc.UI;
 
 /// <summary>
 /// Puts Dev PC Management's Tools in the shell as a takeover-group
-/// <see cref="ShellSurface"/> (local ADR 0043 §1), offered behind
+/// <see cref="ShellSurface"/> (local ADR 0098 §2), offered behind
 /// <see cref="DevPcFeatures.SystemTools"/>, the flag its header option has always
 /// gated on. On the precedent of <c>AddDevbookSurface</c>; safe to call twice.
 /// </summary>

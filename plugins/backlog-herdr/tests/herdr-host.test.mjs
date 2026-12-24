@@ -863,7 +863,7 @@ test("a plan request dispatched through herdr opens a tab running herdr's execut
     assert.equal(JSON.parse(calls.find((c) => c[0] === "herdr-app")[3]).task, "/backlog-herdr:execute-plan +herdr-ide branch");
 });
 
-// ── The target branch a start leaves for its run (local ADR 0081 §1) ────────────────────────
+// ── The target branch a start leaves for its run (local ADR 0094 §22) ────────────────────────
 
 // A start against a git that answers `symbolic-ref` and `config` as told; every other git call succeeds.
 async function startWith({ symbolicRef = { status: 0, stdout: "origin/main\n", stderr: "" }, config = { status: 0, stdout: "", stderr: "" }, originHead = true } = {}) {
@@ -905,7 +905,7 @@ test("a start that cannot name the merge base still starts, and records why: the
     assert.match(local.record.mergeBaseUnset, /default branch/);
 });
 
-// ── A resume under the account it started on (local ADR 0080 §1) ────────────────────────────
+// ── A resume under the account it started on (local ADR 0094 §15) ────────────────────────────
 
 test("relaunch resumes under the account recorded at its start, not the clone's current one", async () => {
     const calls = [];

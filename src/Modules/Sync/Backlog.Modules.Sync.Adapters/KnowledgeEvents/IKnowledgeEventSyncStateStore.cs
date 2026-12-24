@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 /// under another owner or device starts this feed over.
 /// <para>
 /// <paramref name="Area"/> is this desktop's <c>events</c> switch as last seen and whether its
-/// move has reached the replica; null until first seen (local ADR 0050 §6).
+/// move has reached the replica; null until first seen (local ADR 0101 §6).
 /// </para>
 /// </summary>
 public sealed record KnowledgeEventSyncState(

@@ -1,5 +1,5 @@
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The first thing typed into an entry is its title, so it is written as a

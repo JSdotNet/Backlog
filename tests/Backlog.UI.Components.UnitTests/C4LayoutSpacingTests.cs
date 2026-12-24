@@ -4,7 +4,7 @@ namespace Backlog.UI.Components.UnitTests;
 /// The room the layout leaves between cards. Larger views were crowded: labels piled up
 /// on the lines round the system in the middle, and a frame full of components left
 /// them no gap to sit in. The gaps are the zoom navigation's wider ones, which every
-/// view is laid out with since the C4 tab is retired (local ADR 0046).
+/// view is laid out with since the C4 tab is retired (local ADR 0090 §1).
 /// </summary>
 public sealed class C4LayoutSpacingTests
 {

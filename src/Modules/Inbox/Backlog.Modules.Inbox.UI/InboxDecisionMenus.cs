@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.UI.Components.Menus;
 
 namespace Backlog.Modules.Inbox.UI;

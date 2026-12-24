@@ -6,8 +6,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The module: its derivations, its use cases and the adapters that folded into it
+         (local ADR 0085 §8), whose own tests moved here with them. -->
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
+    <!-- Work's roadmap hours, which the hours worked must add up to. -->
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <!--
       The component library, for one test and one reason: the module restates the
       metrics library's scoring formula because a module may not reference a UI
@@ -16,6 +20,16 @@
       agreement is asserted rather than assumed.
     -->
     <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+  </ItemGroup>
+
+  <!-- The shared test doubles this project uses. Linked per project rather than
+       from tests/Directory.Build.props: a double that implements a product
+       interface only compiles in a project that references it. -->
+  <ItemGroup>
+    <!-- The GitHub client tests' path-routing transport, which the drift-issue
+         source is driven through as well. -->
+    <Compile Include="..\Backlog.Infrastructure.GitHub.UnitTests\RoutingTransport.cs" Link="Shared\RoutingTransport.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
   </ItemGroup>
 
 </Project>

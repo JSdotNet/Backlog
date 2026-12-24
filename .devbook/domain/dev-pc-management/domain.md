@@ -8,57 +8,46 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
-aliases: [MachineRegistry]
+related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/sessions/domain.md#machine-registry, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
 ```
 
-The global singleton that owns all registered machines, the team tool baseline,
-and fleet analytics.
+The tool setup of each PC, held against one list for the team. It holds:
 
-A machine's baseline compliance is computed from its installed tools against the
-team baseline, and fleet analytics are aggregated from daily snapshots. The rules
-the registry holds are in [its invariants](domain.invariants.md#machine-registry).
+- the [entries](#tool-catalog-entry) of the tool catalog and the
+  [baseline](#team-tools-baseline) they declare;
+- each PC's own choices and [last run](#last-tool-run), in its [PC folder](#pc-folder).
 
-### Machine
+It owns no Machine. The Machine and the machine list are
+[Sessions'](../sessions/domain.md#machine-registry) (local ADR 0085 §3).
+
+Its fleet half is not built. For each Machine, by its `MachineId`, it would keep:
+
+- the network identity: `ip_local`, `ip_public`, `mac_address`, `rdp_port`;
+- `status`, `last_heartbeat`, and `desktop_version`, the desktop app's version;
+- the installed tool versions and a compliance flag, computed against the team baseline;
+- the queued updates, and the daily uptime, compliance and update history, which the
+  fleet analytics aggregate.
+
+The rules the registry holds are in [its invariants](domain.invariants.md#machine-registry).
+
+### PC Folder
 
 ```meta
-type: entity
-aliases: [machine_id, MachineId, IMachineRegistry]
-related: [.devbook/domain/dev-pc-management/domain.invariants.md#machine-registry, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/work/domain.md#device]
+type: value-object
+aliases: [PcFolder]
+related: [.devbook/domain/dev-pc-management/domain.invariants.md#invariant-per-pc-choices-follow-the-machine, .devbook/domain/sessions/domain.md#machine]
 ```
 
-A single development PC. This context owns it (local ADR 0073 §7). It is built
-over Sync's device identity, the [Device](../work/domain.md#device) the shared
-kernel mints once per installation:
+What names the folder, beside the tool list, that keeps one PC's choices and last run. It
+holds:
 
-- `MachineId` is that identity, a GUID that survives a rename;
-- `name` is what the operating system calls the box now, for a person to
-  recognise and never a key, because two machines can share a name.
+- `key`, the folder's name, which survives a rename and is never blank;
+- `name`, what the operating system calls the PC now, read only to find a folder an older
+  build named after the PC.
 
-`Machine` and `MachineId` are in `Backlog.Modules.DevPc.Abstractions`, with the
-`IMachineRegistry` port. The registry answers the current machine and every
-machine known since a date: this device, then each machine whose session
-records Sync replicated here, by name
-([a machine is known by its device identity](domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity)). An infrastructure
-adapter answers it, because it joins the kernel's identity to
-[Sessions](../sessions/domain.session-log.md#session-log)' records. Insights' machine filter
-and the tools pane read it.
-
-The tools pane keeps this machine's own choices and its
-[last run](#last-tool-run) in a per-PC folder named by `MachineId`
-([per-PC choices follow the machine](domain.invariants.md#invariant-per-pc-choices-follow-the-machine)).
-
-A machine also holds:
-
-- its network identity: `ip_local`, `ip_public`, `mac_address`, `rdp_port`;
-- `status`, `last_heartbeat`, and `desktop_version`, the desktop app's version;
-- its installed tool versions and compliance flag;
-- its queued updates, and its daily uptime, compliance and update history.
-
-An `Environment` in [Sessions](../sessions/domain.md#environment) corresponds to
-a Machine when the two name the same box. This is a lookup, not shared
-identity: a Machine is registered, wakeable and compliance-tracked; an
-environment is wherever an agent can run. [context.md](context.md) says why it holds no sessions.
+The app that shows the tools pane supplies both. Backlog passes the `MachineId` of
+Sessions' current [Machine](../sessions/domain.md#machine) as the key, and this context never
+learns what the key is built from.
 
 ### Tool Version
 
@@ -138,7 +127,8 @@ Its invariants are:
 A missing or unreadable record reads as none.
 
 The transcript is redacted before the record is written, because the record can
-sit inside a synced storage root. The MCP escape hatch's `BACKLOG_MCP_TOKEN`, where a debug setting switched it on, is masked by value.
+sit inside a synced storage root. A header or environment value the run
+passed to an MCP server's registration is masked by value.
 Every known secret shape a tool's output can carry is masked too, whoever passed it in:
 
 - a `Bearer` credential;
@@ -233,7 +223,7 @@ aliases: [TeamToolsBaseline]
 The team's required versions for all tracked tools: `tools`
 (name → Tool Baseline), `last_updated`, `updated_by`. The
 [tool catalog](features.md#copilot-tool-catalog) declares it, and this context
-owns it (local ADR 0073 §5).
+owns it (local ADR 0085 §1).
 
 ### Fleet Health Snapshot
 
@@ -326,7 +316,7 @@ Published when a registered machine changes runtime status.
 
 ### Payload
 
-- `machine_id` - the [Machine](#machine)'s `MachineId`.
+- `machine_id` - the `MachineId` of Sessions' [Machine](../sessions/domain.md#machine).
 - `previous_status` - prior `Machine Status`.
 - `new_status` - new `Machine Status`.
 - `last_heartbeat` - latest heartbeat observed.
@@ -353,7 +343,7 @@ team tools baseline.
 
 ### Payload
 
-- `machine_id` - the [Machine](#machine)'s `MachineId`.
+- `machine_id` - the `MachineId` of Sessions' [Machine](../sessions/domain.md#machine).
 - `compliance_score` - current score.
 - `baseline_version` - baseline snapshot used for the calculation.
 - `out_of_date_tools` - tools outside the baseline.

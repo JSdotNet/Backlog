@@ -1,16 +1,16 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
 /// Where an owner's factory configurations — one record per repository and record kind —
-/// are kept while they travel between that person's desktops (local ADR 0081 §1).
+/// are kept while they travel between that person's desktops (local ADR 0094 §22).
 /// Implemented outside, as <see cref="IDevbookSubjectReplica"/> is, with the same two
 /// operations; the desktop's Factory store is the system of record.
 /// <para>
 /// Every method takes the owner, from the caller's validated token; nothing underneath
-/// re-checks it (local ADR 0005 §Identity).
+/// re-checks it (local ADR 0087 §11).
 /// </para>
 /// </summary>
 public interface IFactoryConfigurationReplica

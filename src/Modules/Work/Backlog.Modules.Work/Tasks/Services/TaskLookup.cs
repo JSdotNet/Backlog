@@ -1,12 +1,12 @@
 using System.Globalization;
 
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 
 /// <summary>
 /// Work's answer to which task a session or a pull request belongs to, and which pull
-/// requests the tasks link (local ADR 0042 §9), over the rows <see cref="ITaskLookupCandidates"/> hands.
+/// requests the tasks link (local ADR 0102 §11), over the rows <see cref="ITaskLookupCandidates"/> hands.
 /// </summary>
 /// <remarks>
 /// The matching is built once per candidate list and kept with it as one reference, so a reader

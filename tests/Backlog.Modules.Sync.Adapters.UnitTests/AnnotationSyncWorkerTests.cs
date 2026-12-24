@@ -1,10 +1,10 @@
-using Backlog.Modules.Devbook.Adapters.Sync;
-using Backlog.Modules.Devbook.Remarks;
 using System.Net;
+using Backlog.Modules.Devbook.Sync;
+using Backlog.Modules.Devbook.Remarks;
 
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
@@ -130,7 +130,7 @@ public sealed class AnnotationSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal(2, fixture.TokenRequests);
     }
 
-    /// <summary>Inherited ADR 0015: a second refusal is shown, not asked
+    /// <summary>Inherited ADR 0013: a second refusal is shown, not asked
     /// again.</summary>
     [Fact]
     public async Task A_cycle_refused_twice_shows_the_failure_and_runs_no_third_time()

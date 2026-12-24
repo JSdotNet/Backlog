@@ -1,14 +1,17 @@
-using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
+using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Events;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Storage;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -123,11 +126,11 @@ public sealed class SqliteRegistrationTests
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<Backlog.Modules.Notifications.INotificationRepository>();
-        Assert.IsType<Backlog.Modules.Notifications.Adapters.Sqlite.RootedSqliteNotificationRepository>(store);
+        Assert.IsType<Backlog.Modules.Notifications.Storage.RootedSqliteNotificationRepository>(store);
         Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Notifications.INotificationRepository>());
     }
 
-    /// <summary>Events' two owned documents (local ADR 0050 §2): each port one rooted
+    /// <summary>Events' two owned documents (local ADR 0101 §2): each port one rooted
     /// singleton, the same instance on every resolve.</summary>
     [Fact]
     public void The_knowledge_event_and_event_series_stores_are_each_one_rooted_singleton()

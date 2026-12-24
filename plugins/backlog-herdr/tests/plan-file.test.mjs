@@ -1,4 +1,4 @@
-// The plan file of local ADR 0080 §8 (skills/execute-plan/assets/plan-file.mjs) and its writer
+// The plan file of local ADR 0094 §29 (skills/execute-plan/assets/plan-file.mjs) and its writer
 // (write-plan-file.mjs), against get_plan_items' answer shape (WorkPayloads.cs, EntryPayload).
 //   node --test plugins/backlog-herdr/tests/plan-file.test.mjs
 

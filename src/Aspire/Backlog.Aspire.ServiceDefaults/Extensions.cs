@@ -47,7 +47,11 @@ public static class Extensions
             })
             .WithTracing(tracing =>
             {
+                // The handler pipeline's spans, one per command or query (local ADR 0085 §12):
+                // Backlog.SharedKernel's HandlerTelemetry.Name, written out because this
+                // project references no Backlog project.
                 tracing.AddSource(builder.Environment.ApplicationName)
+                    .AddSource("Backlog.SharedKernel.Handlers")
                     .AddHttpClientInstrumentation();
             });
 

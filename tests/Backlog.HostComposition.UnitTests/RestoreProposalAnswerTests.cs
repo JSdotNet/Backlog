@@ -1,11 +1,12 @@
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Mcp;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Mcp;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.Tests;
@@ -15,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// The answer to an agent's restore proposal (local ADR 0071 §5), in the desktop harness's
+/// The answer to an agent's restore proposal (local ADR 0086 §10), in the desktop harness's
 /// own composition: the proposal is asked over the real <c>/mcp</c> endpoint, answered through
 /// the notification centre, and handed by the real delivery to every handler the host
 /// registers for the <c>mcp</c> source, with the real change journal and restore beside them.
@@ -76,11 +77,11 @@ public sealed class RestoreProposalAnswerTests
     private static async Task<(Guid Id, ChangeSet Agent)> SaveAsAgentAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var agent = ChangeSet.Start(ChangeActor.Agent, "an agent's run");
         using (ChangeContext.Enter(agent))
         {
-            var saved = Assert.IsType<Ok<SavedTaskDto>>((await tasks.SaveFromTextAsync(null, "# Written by the agent\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
+            var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await tasks.SaveFromTextAsync(null, "# Written by the agent\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
             return (saved.Entry.Id, agent);
         }
     }
@@ -97,7 +98,7 @@ public sealed class RestoreProposalAnswerTests
     /// stored, then handed to the source's handlers before the call returns.</summary>
     private static async Task AnswerAsync(IServiceProvider services, Guid notification, string choice)
     {
-        var answered = await services.GetRequiredService<INotificationCentre>().AnswerAsync(notification, [choice], null, cancellationToken: Ct);
+        var answered = await services.GetRequiredService<NotificationScreen>().Answer.Handle(new AnswerNotification.Command(notification, [choice], null), Ct);
         Assert.IsType<Ok<NotificationAnswer>>(answered.Value);
     }
 
@@ -118,7 +119,7 @@ public sealed class RestoreProposalAnswerTests
     private static async Task<string> StateAsync(IServiceProvider services, Guid id, Guid changeSetId)
     {
         using var scope = services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var databasePath = scope.ServiceProvider.GetRequiredService<RootedSqliteGoalRepository>().DatabasePath;
         var entry = await services.GetRequiredService<IChangeJournal>().FindAsync(changeSetId, Ct);
         Assert.NotNull(entry);

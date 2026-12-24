@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/calendar/context.md]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/calendar/context.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -21,13 +21,13 @@ the impediment reach each other inside the context, so no row names any of them;
 | Copilot CLI (external) | ACL (Work = supplier) | Command execution | `.devbook/domain/work/domain.md#projection` | One CLI task per target repository. |
 | [Brain](../brain/domain.md#knowledge-note) | Partnership | Id-based cross-link and read-side embedding | `.devbook/domain/brain/domain.md#cross-linking` | Knowledge Note content to embed or link by id. |
 | [Repositories](../repositories/domain.md#repository-registry) | Customer/Supplier (Work = customer) | Registry lookup on the read path; registration command | `.devbook/domain/repositories/domain.md#repository`, `.devbook/domain/repositories/features.md#repository-registration` | Resolving a task's `repo_ids` and a plan's Repository Scope aliases to registered repositories. |
-| [Repositories](../repositories/domain.md#pull-request-status), for pull request state | Customer/Supplier | Own port, answered by an adapter ([ADR 0042 §4](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port)) | `.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command` | A linked pull request's state and verdict, and the merge commands. |
+| [Repositories](../repositories/domain.md#pull-request-status), for pull request state | Customer/Supplier | Own port, answered by an adapter ([ADR 0102 §11](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)) | `.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command` | A linked pull request's state and verdict, and the merge commands. |
 | [Sessions](../sessions/domain.session-log.md#session-state) | Customer/Supplier | Own ports, answered by infrastructure adapters | `.devbook/domain/sessions/domain.session-log.md#session-state`, `.devbook/domain/sessions/domain.session-log.md#activity-window`; for actual hours, [human turns](../sessions/domain.md#human-turn) and runs (`AgentActivityRun`) | A linked session's state and activity window, and its human turns and runs. |
 | [Repositories](../repositories/domain.md#repository-registry), for a goal's pull requests | Customer/Supplier | Registry lookup by alias | `.devbook/domain/repositories/domain.md#repository-alias`, `.devbook/domain/repositories/domain.md#archived-repository` | The repository a pull request a goal or impediment names belongs to. |
 | [Repositories](../repositories/features.md#pull-request-status), for a goal's pull request state | Customer/Supplier | In-process read through an adapter | `.devbook/domain/repositories/domain.md#pull-request-status` | A goal's pull request's [status](features.goals.md#pull-request-status). |
-| [Sessions](../sessions/domain.session-log.md#agent-session), for a goal's sessions | Customer/Supplier | In-process read by session identity | `.devbook/domain/sessions/domain.session-log.md#session-identity`, `.devbook/domain/sessions/domain.session-log.md#session-state`, `.devbook/domain/sessions/domain.session-log.md#working-location` | An attached session's state ([local ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)). **Not built.** |
+| [Sessions](../sessions/domain.session-log.md#agent-session), for a goal's sessions | Customer/Supplier | In-process read by session identity | `.devbook/domain/sessions/domain.session-log.md#session-identity`, `.devbook/domain/sessions/domain.session-log.md#session-state`, `.devbook/domain/sessions/domain.session-log.md#working-location` | An attached session's state ([local ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)). **Not built.** |
 | [Devbook](../devbook/domain.md#shared-value-objects) | Customer/Supplier (Work = customer) | Read-side gather | `.devbook/domain/devbook/domain.md#shared-value-objects` | Chapters resolvable by reference or tag, with their registered effort. |
-| [Sync](../sync/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0005 | Carrying a task, the plan and the pace to the person's other devices. |
+| [Sync](../sync/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0087 | Carrying a task, the plan and the pace to the person's other devices. |
 
 - **Brain:** Queries can span both contexts.
 - **Repositories, for the registry:** Importing a plan that names an
@@ -37,9 +37,9 @@ the impediment reach each other inside the context, so no row names any of them;
 - **Repositories, for pull request state:** A task row's badge, its merge
   offer and a prompt entry's move to Done read the state and verdict. The row merges
   and switches auto-merge through the same port (local
-  [ADR 0042 §4](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port)).
+  [ADR 0102 §11](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)).
   The port is shaped like `ILinkedSessionStates`. The adapter is
-  `LinkedPullRequestStates`, under `Work.Adapters/FileSystem/`.
+  `LinkedPullRequestStates`, under `Backlog.Modules.Work/FileSystem/`.
   - Work keeps its own small record: the state, the verdict's label and tone, and
     for a merge the base and default branch.
   - That a pull request merged is Repositories' fact, read through the port's `Kept` from the first frame.
@@ -61,8 +61,8 @@ the impediment reach each other inside the context, so no row names any of them;
     task that recorded no start, or finished without a tick, from its linked AI
     sessions: the earliest start and the latest last activity.
   - It joins by the session ids the task carries and never writes a date back.
-- **Sessions, actual hours (ADR 0019):**
-  - A port in `Backlog.Modules.Work.Abstractions` serves them, answered by an
+- **Sessions, actual hours (ADR 0096):**
+  - A port in `Backlog.Modules.Work.Contracts` serves them, answered by an
     `Infrastructure.FileSystem` adapter over Sessions' agent-activity source and
     its cache, shaped like `RoadmapItemRollupService`.
   - Human turns and runs come from this machine and from the replicated records of
@@ -76,7 +76,7 @@ the impediment reach each other inside the context, so no row names any of them;
   repository scope. An archived repository's pull requests are not read. A goal asks
   for nothing but a pull request's repository and number, through Repositories'
   contract (local
-  [ADR 0042 §5](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#5-progresss-reader-goes-through-the-contract)),
+  [ADR 0102 §11](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)),
   answered by `RepositoriesGoalPullRequests`.
   - The same read covers every pull request an open impediment holds back, attached
     to a goal or not, so its state decides whether the item is
@@ -95,7 +95,7 @@ the impediment reach each other inside the context, so no row names any of them;
   (`knowledge_refs`) and those whose `roadmap` list names its tag. It reads their
   registered effort on the read path, and never writes a chapter or owns an effort value.
 - **Sync:** The feed moves through the sync service. Work answers Sync's
-  `ITaskReplication` in `Backlog.Modules.Work.Adapters/Sync`, and `TaskReplicaMerge` in
+  `ITaskReplication` in `Backlog.Modules.Work/Sync`, and `TaskReplicaMerge` in
   `Backlog.Modules.Work` decides whether a pulled copy replaces the local task. Sync
   stores the document without reading it. What a
   task is, and how a pulled copy merges into the local store, stay with Work
@@ -111,9 +111,9 @@ the impediment reach each other inside the context, so no row names any of them;
 | [Insights](../insights/domain.md#productivity-ledger) | OHS + Published Language (Work = supplier) | Published event | `.devbook/domain/work/domain.md#aiworklogged` | AI-assisted activity evidence linked to a task. |
 | [Insights](../insights/features.md#hours-worked) | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/domain/work/context.md#working-week`, `.devbook/domain/work/domain.md#day-override`, `.devbook/domain/work/domain.md#working-stretch` | The working week, its day overrides and the working stretch rule. |
 | [Sessions](../sessions/context.md) | Customer/Supplier (Work = supplier) | In-process call to a published capability | `.devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry`, `.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry` | Work filing one `ready` prompt per notification id. |
-| [Events](../events/context.md) | Customer/Supplier (Work = supplier) | Consumer's own port, answered by an adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/events/domain.md#harvest-task-policy`; local [ADR 0050](../../arc42/adr/0050-events-is-its-own-bounded-context.md) §3 | Filing a task under a caller's id at most once, reading a task by id, and ticking one off. |
-| [Calendar](../calendar/context.md) | Customer/Supplier (Work = supplier) | Consumer's own ports, answered by adapters ([ADR 0056 §2](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#2-tasks-answers-a-layer-port-icalendartasks)) | Work's published contracts; local [ADR 0056](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md) §2 | Tasks due in a window with their planned hours, the change signal, and writing a due date and hours; the plans, the shelf and the working week. |
-| Desktop shell (composition root), for Repositories' pull requests pane and Sessions' detail panel | OHS + Published Language (Work = supplier) | In-process lookup port ([ADR 0042 §9](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#9-tasks-publishes-a-lookup-from-a-session-or-a-pull-request-to-its-task)) | `.devbook/domain/work/domain.task.md#projection-ref` | The `session` or `pull-request` Projection Ref a task carries. |
+| [Events](../events/context.md) | Customer/Supplier (Work = supplier) | Consumer's own port, answered by an adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/events/domain.md#harvest-task-policy`; local [ADR 0101](../../arc42/adr/0101-events-its-own-context-and-its-map.md) §3 | Filing a task under a caller's id at most once, reading a task by id, and ticking one off. |
+| [Calendar](../calendar/context.md) | Customer/Supplier (Work = supplier) | Consumer's own ports, answered by adapters ([ADR 0099 §2](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md#2-every-layer-is-a-port-the-calendar-owns)) | Work's published contracts; local [ADR 0099](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md) §2 | Tasks due in a window with their planned hours, the change notice, and writing a due date and hours; the plans, the shelf and the working week. |
+| Desktop shell (composition root), for Repositories' pull requests pane and Sessions' detail panel | OHS + Published Language (Work = supplier) | In-process lookup port ([ADR 0102 §11](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)) | `.devbook/domain/work/domain.task.md#projection-ref` | The `session` or `pull-request` Projection Ref a task carries. |
 
 - **Insights:** Not built for the events. State changes would feed the GitHub-sync
   comparison, and occurrence provenance lets it read a recurring task as one series.
@@ -133,11 +133,11 @@ the impediment reach each other inside the context, so no row names any of them;
 - **Calendar:** Neither module references the other, and Work's UI registers nothing for
   the Calendar. No filter, open task or selection crosses: the Calendar reads the tasks
   under the window's repository scope alone. The due date is written through
-  `ITaskItems.SetDueAsync` (ADR 0056 §2). Pressing a task on the Calendar opens it in the
-  Tasks view by the `tasks` surface id and its `entry` key (local ADR 0043 §3). No Work
+  the `SetTaskDue` command (ADR 0099 §2). Pressing a task on the Calendar opens it in the
+  Tasks view by the `tasks` surface id and its `entry` key (local ADR 0098 §5). No Work
   type holds an event id.
 - **Desktop shell:** These find their task through the port
-  (local [ADR 0042 §9](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#9-tasks-publishes-a-lookup-from-a-session-or-a-pull-request-to-its-task)):
+  (local [ADR 0102 §11](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)):
   - the pane's Mine view;
   - the task card on a pull request;
   - the task card on a session;
@@ -145,7 +145,7 @@ the impediment reach each other inside the context, so no row names any of them;
 
 ## Notes
 
-- **The task and the plan meet inside Work** (local ADR 0073 §1). Their meeting
+- **The task and the plan meet inside Work** (local ADR 0085 §1). Their meeting
   points are services in `Backlog.Modules.Work` itself, under
   `Backlog.Modules.Work.Services`, composed by `AddWorkJoins`; they were adapters in
   `Backlog.Infrastructure.FileSystem` while the two sat in separate modules:
@@ -175,7 +175,7 @@ the impediment reach each other inside the context, so no row names any of them;
   - **My Day.** A plan's date lives on its Roadmap Item and is read by the one
     [My Day](domain.md#my-day) rule a task's date is read by.
 - **A goal and an impediment read the task and the plan inside Work** (local
-  [ADR 0075 §1](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments)),
+  [ADR 0097 §1](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired)),
   and neither the task nor the plan names a goal or an impediment:
   - **Tasks.** A goal decides whether a task is [delivered](domain.md#delivered),
     planned or blocked from its status, readiness, due date, `effort:`, completion
@@ -192,7 +192,7 @@ the impediment reach each other inside the context, so no row names any of them;
   - A task's blocked mark raises no impediment: the
     [Blocked Task Policy](domain.impediment.md#blocked-task-policy) is retired.
   - Goals and impediments travel to the person's other devices on the task feed, as
-    [local ADR 0035 §9](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md#9-goals-and-impediments-ride-the-task-feed)
+    [local ADR 0097 §8](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#8-goals-and-impediments-ride-the-task-feed)
     lays out ([Syncing goals and impediments](features.goals.md#syncing-goals-and-impediments)).
 - *Priority* is split inside Work: **a task owns its status and execution
   priority; a plan owns planning priority and sequence.** Neither writes or
@@ -224,7 +224,7 @@ the impediment reach each other inside the context, so no row names any of them;
   dependencies are a separate graph over planned work, not the same edge seen twice.
 - `OccurrenceSpawned` links a completed occurrence to its successor as provenance,
   not ownership: each occurrence is a separate task and a series is not one work item.
-- Pull requests run both ways through two different parts (local ADR 0042). Work reads a pull request's state through its own port, and an adapter translates Repositories' contract into it. The desktop shell asks Work's lookup which task a pull request belongs to, never Repositories. Neither module references the other, so the two form no cycle.
+- Pull requests run both ways through two different parts (local ADR 0102). Work reads a pull request's state through its own port, and an adapter translates Repositories' contract into it. The desktop shell asks Work's lookup which task a pull request belongs to, never Repositories. Neither module references the other, so the two form no cycle.
 - The working week is Work's own: it is set on the Working week settings page, travels
   as the `workingWeek` key in the synced `planning-pace` document, and is held in the
   shared kernel as `WorkingHours`, which Insights reads. The pace file's key wins,
@@ -238,7 +238,7 @@ What the block depends on:
 | --- | --- |
 | Shared kernel, UI Components | Project references |
 | `Infrastructure.Copilot`, `Infrastructure.GitHub` | Project references from the module UI |
-| Repositories | `IGoalPullRequestReader`, answered by the adapter in `Backlog.Modules.Work.Adapters/Goals/` |
+| Repositories | `IGoalPullRequestReader`, answered by the adapter in `Backlog.Modules.Work/Goals/Extensions/` |
 
 What depends on the block:
 
@@ -247,5 +247,5 @@ What depends on the block:
 | Shell, `Backlog.Desktop.UI` | Offers the panes and the views |
 | `Backlog.Desktop.Composition` | Registers the module and its adapters |
 | `Infrastructure.Sqlite` | Stores tasks and plans |
-| `Infrastructure.FileSystem`, `Backlog.Modules.Sync.Adapters`, `Infrastructure.SpecManager` | Implement Work's ports over files, the replica and Spec Manager |
-| Devbook, Sessions, Brain, Dev PC, GitHub and MCP adapters | Read through the Abstractions ports |
+| Work's own `FileSystem/`, `Sync/` and `SpecManager/` | Implement Work's ports over files, the replica and Spec Manager |
+| Devbook, Sessions, Brain, Calendar, Events, Factory, Inbox, Insights and Notifications | Send the use cases of Work's Contracts, or read its ports |

@@ -16,7 +16,7 @@ infra:
 
 services:
   sync:
-    project: ./src/Modules/Sync/Backlog.Modules.Sync.Api
+    project: ./src/App/Backlog.Sync.Api
     language: dotnet
     # No Dockerfile: the .NET SDK's own container publish builds the image, so the
     # service has one less artifact to keep in step with its csproj.

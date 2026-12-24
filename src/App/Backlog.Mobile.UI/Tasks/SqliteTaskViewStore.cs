@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 
 using Backlog.Mobile.UI.Storage;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Data.Sqlite;
 
@@ -41,7 +41,7 @@ public sealed class SqliteTaskViewStore : ITaskViewStore
     /// <summary>The table the plan document is kept in.</summary>
     internal const string PlanTable = "work_plan";
 
-    /// <summary>The plan's table before the rename (local ADR 0073 §10).</summary>
+    /// <summary>The plan's table before the rename (local ADR 0085 §4).</summary>
     internal const string LegacyPlanTable = "roadmap_plan";
 
     private readonly SqliteViewStore<TaskViewRow> _view;
@@ -56,7 +56,7 @@ public sealed class SqliteTaskViewStore : ITaskViewStore
         var hadPreferences = HasTable(connection, transaction, "my_day_preferences");
         var hadPlan = HasTable(connection, transaction, PlanTable);
 
-        // A file holding roadmap_plan renames it once (local ADR 0073 §10), keeping the plan
+        // A file holding roadmap_plan renames it once (local ADR 0085 §4), keeping the plan
         // and its cursor; nothing else reads that table, so it is renamed, not copied.
         if (!hadPlan && HasTable(connection, transaction, LegacyPlanTable))
         {
@@ -88,11 +88,11 @@ public sealed class SqliteTaskViewStore : ITaskViewStore
             """;
         command.ExecuteNonQuery();
 
-        // The one-time replay (.devbook/arc42/adr/0032, Verification 10): a build
+        // The one-time replay (.devbook/arc42/adr/0088 §3): a build
         // before the preferences table folded their document away and moved its
         // cursor past it, so the first build that keeps it pulls the feed again from
         // the start. The rows stay — a full pull folds over them to the same result.
-        // The roadmap plan document takes the same replay (local ADR 0072 §8): every
+        // The roadmap plan document takes the same replay (local ADR 0097 §15): every
         // build before its table folded it away too.
         if (!hadPreferences || !hadPlan)
         {

@@ -1,11 +1,11 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Modules.Devbook.Remarks;
 
 /// <summary>
 /// When a remark raises an alert and when the alerts about it end, kept apart from the
-/// decorator in <c>Backlog.Modules.Devbook.Adapters</c> that carries them to
-/// Notifications (local ADR 0074 §3): <see cref="Arrived"/>, <see cref="Ended"/> only on
+/// decorator in <c>Backlog.Modules.Devbook</c> that carries them to
+/// Notifications (local ADR 0085 §10): <see cref="Arrived"/>, <see cref="Ended"/> only on
 /// the step out of open, and <see cref="IsLive"/> while held, not deleted, not resolved.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-remark-left-elsewhere-raises-an-alert</remarks>

@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +8,7 @@ using static Backlog.Modules.Sessions.UnitTests.ScheduleFixtures;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Schedules page on its own (local ADR 0051 §6;
+/// The Schedules page on its own (local ADR 0094 §14;
 /// <c>.devbook/domain/sessions/features.md#what-the-schedules-page-shows</c>): the way back,
 /// the Show filter and its counts, the cards of the schedules that need the person, the
 /// table by repository, and the selected schedule's detail with its recent runs and what
@@ -80,7 +80,7 @@ public sealed class SchedulesPageTests
     }
 
     /// <summary>A host that passes no moment gets the one its clock says (app-defaults
-    /// ADR 0005), so "since" and "next" are said against a pinned now in a test.</summary>
+    /// ADR 0007), so "since" and "next" are said against a pinned now in a test.</summary>
     [Fact]
     public void Without_a_moment_the_page_reads_the_injected_clock()
     {

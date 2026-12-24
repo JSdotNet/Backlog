@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    TEST HARNESS — not deployed. See src/Harness/README.md.
+    Blazor Server host of the Dev PCs screens (Backlog.Modules.DevPc.UI's DevPcsApp), the same
+    root the MAUI head src/App/Backlog.DevPcs renders, so the app can be started by the Aspire
+    AppHost ("devpcs-web-harness") and driven by Playwright (local ADR 0103 §1). Its tools
+    service is the catalog-only one: it reads and edits the list and installs nothing.
+    Publishing flags come from src/Harness/Directory.Build.props.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.DevPcs.WebHarness</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Aspire\Backlog.Aspire.ServiceDefaults\Backlog.Aspire.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Replaces the SDK's implicit reference (private, like it), whose version follows the SDK
+         patch; why is at its PackageVersion in Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" PrivateAssets="all" />
+    <!-- The same MCP server the app's listener serves, mapped at /mcp (local ADR 0103 §6). -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+
+</Project>

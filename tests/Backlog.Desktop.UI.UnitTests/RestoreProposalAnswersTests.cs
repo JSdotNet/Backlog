@@ -1,15 +1,15 @@
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Mcp;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Mcp;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The answer to an agent's restore proposal (local ADR 0071 §5): Restore shows the main
+/// The answer to an agent's restore proposal (local ADR 0086 §10): Restore shows the main
 /// window's Changes view on that change set's confirmation panel, and Keep — or any other
 /// answer of the <c>mcp</c> source — shows nothing, so nothing is restored and nothing moves.
 /// <para>

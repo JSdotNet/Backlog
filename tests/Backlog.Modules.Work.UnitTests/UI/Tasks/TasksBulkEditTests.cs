@@ -4,13 +4,13 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// One field, changed on every row a reader has picked.
 /// <para>
 /// There is no field setter anywhere behind this pane: every change rewrites the
-/// entry's metadata line and saves the text (ADR 0002 — the module owns the entry
+/// entry's metadata line and saves the text (ADR 0096 — the module owns the entry
 /// text language). A bulk edit is therefore N rewrites of N different texts, and
 /// that is exactly what these tests are here to pin down: <c>ApplyToExisting</c>
 /// reads an absent token as "clear that field", so one metadata line applied to
@@ -1339,7 +1339,7 @@ public sealed class TasksBulkEditTests
     }
 
     /// <summary>A failure is a value, never a throw
-    /// (<c>.devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</c>).
+    /// (<c>.devbook/arc42/adr/guidelines/0007-application-layer.md</c>).
     /// A row whose text no longer parses to a title is the failure the module
     /// actually reports, and the outcome carries it back per row instead of the
     /// pane learning about it from an exception halfway through a batch.</summary>
@@ -1385,7 +1385,7 @@ public sealed class TasksBulkEditTests
         var token = TestContext.Current.CancellationToken;
         var theirs = (await elsewhere.ListAsync(token)).Single(entry => entry.Id == three.Id);
         var theirText = EntryTextParser.ToRawText(theirs) + "\nOrdered from the other supplier.\n";
-        Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(theirs.Id, theirText, theirs.Order, cancellationToken: token)).Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(theirs.Id, theirText, theirs.Order, cancellationToken: token)).Value);
 
         // When the person sets their status
         var outcome = await host.State.BulkChangeStatusAsync(EntryStatus.InProgress);

@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Sync.Adapters.Notifications;
 
@@ -40,7 +40,7 @@ public sealed class NotificationSyncClient
     }
 
     /// <summary>
-    /// Uploads one screenshot's bytes to the owner's attachment store (local ADR 0014, ADR 0039
+    /// Uploads one screenshot's bytes to the owner's attachment store (local ADRs 0087 §9 and 0039
     /// §7) under <paramref name="attachment"/>'s id, declaring its type and digest. Safe to send
     /// twice: the same bytes under the same id are answered as stored and written once. A refusal
     /// comes back with the service's code — <see cref="SyncErrorCodes.AttachmentTooLarge"/>,

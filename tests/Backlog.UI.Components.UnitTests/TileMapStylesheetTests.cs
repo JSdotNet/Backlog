@@ -54,7 +54,7 @@ public sealed class TileMapStylesheetTests
 
     /// <summary>The legend and the attribution share the map's foot and wrap
     /// rather than overlap, so the attribution stays visible on a narrow map
-    /// (ADR 0061 §6).</summary>
+    /// (ADR 0101 §11).</summary>
     [Fact]
     public void The_legend_and_the_attribution_wrap_rather_than_overlap()
     {

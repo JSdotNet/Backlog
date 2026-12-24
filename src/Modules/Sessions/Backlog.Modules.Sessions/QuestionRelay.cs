@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Microsoft.Extensions.Logging;
@@ -15,10 +15,10 @@ namespace Backlog.Modules.Sessions;
 /// <summary>
 /// The Sessions context's question relay: registers the questions a session asks as
 /// <see cref="WaitingQuestion"/>s, routes each by <see cref="IPresence"/>, publishes it
-/// through <see cref="INotifications"/> and turns every answer accepted in Backlog into a
+/// through <see cref="NotificationPublishing"/> and turns every answer accepted in Backlog into a
 /// delivery for the Manager. It keeps only the waiting question; the rest is Notifications'.
 /// </summary>
-/// <remarks>Term: .devbook/domain/sessions/domain.md#question-relay (local ADR 0041)</remarks>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#question-relay (local ADR 0094 §8)</remarks>
 public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 {
     /// <summary>
@@ -38,7 +38,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     private readonly IWaitingQuestionStore _store;
     private readonly IPresence? _presence;
     private readonly Func<TimeSpan> _notifyAfter;
-    private readonly Func<INotifications?> _notifications;
+    private readonly Func<NotificationPublishing?> _notifications;
     private readonly Func<bool> _available;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
@@ -64,7 +64,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// <param name="clock">The clock.</param>
     /// <param name="logger">Where a refused publish or close is noted.</param>
     /// <param name="available">Whether the <c>notifications</c> flag is on, read on every
-    /// question; always on when null. With it off nothing is registered (ADR 0041 §5).</param>
+    /// question; always on when null. With it off nothing is registered (ADR 0094 §8).</param>
     /// <param name="sessions">Where a publish looks up the session that asked, for the title;
     /// never a source that reads the relay back, which could close questions mid-publish. Null,
     /// a miss or a lookup past <see cref="SessionLookupLimit"/> leaves the title naming no place.</param>
@@ -75,13 +75,13 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// in the log alone.</param>
     /// <param name="projectManagers">Whether a project manager is checked in for the asking
     /// session's repository, and its tick: while one is, the question goes to it first and is held
-    /// from the person for that tick (local ADR 0080 §3). Null, or a factory answering null, holds
+    /// from the person for that tick (local ADR 0094 §17). Null, or a factory answering null, holds
     /// nothing, as does a session whose repository cannot be read.</param>
     public QuestionRelay(
         IWaitingQuestionStore store,
         IPresence? presence,
         Func<TimeSpan> notifyAfter,
-        Func<INotifications?> notifications,
+        Func<NotificationPublishing?> notifications,
         TimeProvider? clock = null,
         ILogger<QuestionRelay>? logger = null,
         Func<bool>? available = null,
@@ -118,7 +118,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// questions when <paramref name="toolUseId"/> is given, else one free-text question.
     /// Answers the waiting question, with its route; a repeat call for the same tool use
     /// answers the one already registered. With the <c>notifications</c> flag off or no
-    /// Notifications composed, answers <c>notifications.not_available</c> (local ADR 0041 §5).
+    /// Notifications composed, answers <c>notifications.not_available</c> (local ADR 0094 §8).
     /// A refused publish is answered as that failure and retried after the notify delay.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-one-waiting-question-per-tool-use</remarks>
@@ -153,7 +153,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// (InSession), not yet due to the person, and asked in a session whose repository has a
     /// project manager checked in —
     /// one per unanswered question of a dialog, oldest first: what a project manager reads first
-    /// (local ADR 0080 §3). With no project manager checked in, none is held. The first question of a waiting question is held under its own id, each
+    /// (local ADR 0094 §17). With no project manager checked in, none is held. The first question of a waiting question is held under its own id, each
     /// later one under an id derived from it (<see cref="HeldId"/>).
     /// </summary>
     public async Task<IReadOnlyList<HeldQuestion>> ListHeldAsync(CancellationToken cancellationToken = default)
@@ -193,7 +193,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     }
 
     /// <summary>
-    /// A project manager's answer to a question Backlog holds (local ADR 0080 §3): checked
+    /// A project manager's answer to a question Backlog holds (local ADR 0094 §17): checked
     /// against the question's answer spec, then recorded; once every question of the waiting
     /// question has one, its answers wait as a delivery, as an answer accepted in Backlog does.
     /// Null when no open question is held under <paramref name="id"/>. The project manager is asked
@@ -229,7 +229,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         if (found is null) return null;
 
-        // Asked first for one tick (local ADR 0080 §3): once the hold has ended the question has
+        // Asked first for one tick (local ADR 0094 §17): once the hold has ended the question has
         // gone to the person, and the first answer wins, so the project manager's would race theirs.
         if (found.State != WaitingQuestionState.InSession || HoldEnded(found, Now)) return HoldEndedFor(found);
 
@@ -382,7 +382,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// <summary>
     /// Closes an open question with <paramref name="reason"/> — answered in the session with
     /// <paramref name="answers"/>, one per question; timed out; or session ended — and closes
-    /// each of its notifications through <see cref="INotifications.CloseAsync"/>, with the
+    /// each of its notifications through <see cref="NotificationPublishing.Close"/>, with the
     /// answer given in the session as the reason. On a question Backlog answered first whose
     /// delivery is not yet sent, it withdraws the delivery and closes no notification.
     /// </summary>
@@ -508,7 +508,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         }
 
         // An answer steers the agent, so only one from a device paired now becomes a delivery
-        // (ADR 0058, Phase 2). A device that cannot be checked throws, and the
+        // (ADR 0093 §16). A device that cannot be checked throws, and the
         // answer is replayed on the next start rather than taken unchecked.
         // Only for an answer the question would take, so a stray reply is never audited.
         if (held is { IsOpen: true }
@@ -743,7 +743,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
             for (var i = 0; i < question.Questions.Count; i++)
             {
-                var published = await notifications.PublishAsync(Draft(question, i, session), cancellationToken).ConfigureAwait(false);
+                var published = await notifications.Publish.Handle(new PublishNotification.Command(Draft(question, i, session)), cancellationToken).ToIdAsync().ConfigureAwait(false);
 
                 Error? failure = published switch
                 {
@@ -835,7 +835,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         for (var i = 0; i < question.NotificationIds.Count; i++)
         {
-            var closed = await notifications.CloseAsync(question.NotificationIds[i], CloseReasonFor(question, i), cancellationToken).ConfigureAwait(false);
+            var closed = await notifications.Close.Handle(new CloseNotification.Command(question.NotificationIds[i], CloseReasonFor(question, i)), cancellationToken).ConfigureAwait(false);
 
             // One already answered in Backlog is settled, and stays as it was answered.
             if (closed is Failure { Error: var firstError })
@@ -845,11 +845,11 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         }
     }
 
-    private async Task CloseAllAsync(INotifications notifications, IEnumerable<Guid> ids, string reason, CancellationToken cancellationToken)
+    private async Task CloseAllAsync(NotificationPublishing notifications, IEnumerable<Guid> ids, string reason, CancellationToken cancellationToken)
     {
         foreach (var notificationId in ids)
         {
-            var closed = await notifications.CloseAsync(notificationId, reason, cancellationToken).ConfigureAwait(false);
+            var closed = await notifications.Close.Handle(new CloseNotification.Command(notificationId, reason), cancellationToken).ConfigureAwait(false);
             if (closed is Failure { Error: var firstError }) NotificationNotClosed(_logger, notificationId, firstError.Message);
         }
     }

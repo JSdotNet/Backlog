@@ -1,8 +1,11 @@
+using Backlog.SharedKernel.Storage;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Microsoft.Data.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -484,8 +487,8 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
     /// somebody's backlog on OneDrive is gone from the Storage screen, but a root
     /// already inside a synced folder stays there until somebody moves it — so the
     /// store looks, at construction, which is what "at startup" means for an app
-    /// that registers it as a singleton. Local ADR 0005's
-    /// <c>### The database filename</c> is where that was decided.
+    /// that registers it as a singleton. Local ADR 0087 §15
+    /// is where that was decided.
     /// <para>
     /// The probe is a seam for the same reason the VS Code launcher's is: whether
     /// OneDrive is signed in on the build agent is not something a test may
@@ -510,7 +513,7 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
 
         Assert.Equal("OneDrive", store.SyncedRoot?.ProviderName);
 
-        // The subject is the root folder and nothing else. ADR 0005 prefers the
+        // The subject is the root folder and nothing else. ADR 0087 prefers the
         // root precisely because everything under it carries the same hazard, so
         // a check on backlog.db would have answered for one file of several.
         Assert.Equal(store.RootDirectory, Assert.Single(probed));

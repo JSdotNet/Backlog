@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Sequencing;
 
@@ -11,7 +11,7 @@ namespace Backlog.Modules.Factory.Shipping;
 /// head <c>pr-merge-ready</c> scored ready, one at a time per target branch, then watches the
 /// target's checks for <see cref="WatchFor"/> and reverts a merge that turns them red.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §7</remarks>
+/// <remarks>Rule: local ADR 0094 §27</remarks>
 public sealed class MergeQueue(
     ISequencerRunStore runs,
     IShipWatchStore watches,
@@ -179,7 +179,7 @@ public sealed class MergeQueue(
                 merge.WatchEnded = true;
                 var reason = $"The checks on {merge.Target} turned red within {WatchFor.TotalHours.ToString(CultureInfo.InvariantCulture)} hours of merging {merge.Repository}#{merge.PullRequest}.";
                 // Landed on a failures pause, the red target's pause goes beneath it, so the
-                // person's Resume still comes first (local ADR 0081 §7).
+                // person's Resume still comes first (local ADR 0094 §27).
                 store.Pause(new RepositoryPause(merge.Repository, merge.Target, merge.PullRequest, reason, now));
                 var held = store.Find(merge.Repository)?.Cause ?? PauseCause.TargetRed;
                 if (merge.RevertReason is null) await RevertAsync(merge, reason, cancellationToken).ConfigureAwait(false);

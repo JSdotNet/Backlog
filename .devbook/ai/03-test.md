@@ -33,7 +33,7 @@ harnesses with the Playwright CLI, `playwright-cli`, as the `capture` procedure 
 Throughout, it monitors Aspire's resource state, logs and traces with the Aspire CLI:
 `aspire describe`, `aspire logs` and `aspire otel`, each naming this worktree's AppHost with
 `--apphost`. `.mcp.json` configures neither an Aspire nor a Playwright MCP server (org ADR
-0013, CLI first). Each harness also sends its browser console to the dashboard through
+0018, CLI first). Each harness also sends its browser console to the dashboard through
 `.WithBrowserLogs()`, so a client-side error shows beside the server's. It returns an
 evidence path for every scenario it reports.
 
@@ -99,9 +99,8 @@ This repository keeps four procedures as its own skills:
 - `diagnose` looks into an observed issue.
 - `estimate` sizes work.
 
-A wrapper per host reaches each one and fixes its goal; where each lives, how the stamp
-adopts the four, and why there is a `diagnose` and no `show` are in
-[local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status).
+A wrapper per host reaches each one and fixes its goal.
+`components.devbook.procedures` in `.devbook/config.json` names the four.
 `flow-code`'s `phase-verify` starts the application through `run` instead of guessing a
 command, and a flow walks a change through `run` and `capture`. A person on Claude Code who
 wants to see it working uses the built-in `/run`.
@@ -168,4 +167,4 @@ application and the review links; for documentation, a summary of the changed ch
 - **Limits** — an unattended run parks at this gate rather than approving itself. For work the
   owner queued, the repository's project manager may approve it instead, and that pull request may
   then merge unseen by the owner (local
-  [ADR 0080 §3](../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first)).
+  [ADR 0094 §17](../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).

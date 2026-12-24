@@ -2,20 +2,20 @@ using System.Text.RegularExpressions;
 
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Bunit;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The search surface in the Devbook pane, and the one state local ADR 0004's
+/// The search surface in the Devbook pane, and the one state local ADR 0089 §8's
 /// degradation ladder shows a user.
 ///
 /// <para>Every other knowledge consumer degrades quietly: no index means it reads

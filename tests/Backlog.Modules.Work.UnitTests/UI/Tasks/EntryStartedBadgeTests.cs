@@ -1,7 +1,7 @@
 using System.Globalization;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The day work started, in the Tasks detail panel. The design's "list and
@@ -55,7 +55,7 @@ public sealed class EntryStartedBadgeTests
         var pane = host.Render();
         Assert.Empty(pane.FindAll("[data-testid='entry-started-badge']"));
 
-        await host.State.ChangeStatusAsync(row, Backlog.Modules.Work.Abstractions.Tasks.EntryStatus.InProgress);
+        await host.State.ChangeStatusAsync(row, Backlog.Modules.Work.Contracts.Tasks.EntryStatus.InProgress);
         pane.Render();
 
         pane.WaitForAssertion(() =>

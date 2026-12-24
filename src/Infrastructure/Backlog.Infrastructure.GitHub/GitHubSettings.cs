@@ -52,7 +52,7 @@ public sealed class GitHubSettings
 
     /// <summary>
     /// The repository a single-repository setup falls back to: the first one in the
-    /// registry's order that is not archived, never an archived one (local ADR 0029).
+    /// registry's order that is not archived, never an archived one (local ADR 0102).
     /// Null only when nothing is configured: the store refuses every change that would
     /// leave configured repositories with no active one.
     /// </summary>
@@ -85,7 +85,7 @@ public sealed class GitHubSettings
     /// configured repository was known by before. Shared with the registry, because
     /// the entries that still name a former coordinate are not all on this machine.
     /// </summary>
-    /// <remarks>Term: .devbook/domain/repositories/domain.md#rename-record (local ADR 0021 §1)</remarks>
+    /// <remarks>Term: .devbook/domain/repositories/domain.md#rename-record (local ADR 0088 §6)</remarks>
     public List<RepositoryRename> Renames { get; init; } = [];
 
     /// <summary>
@@ -93,7 +93,7 @@ public sealed class GitHubSettings
     /// repository answered to before. One edit writes its moves with one
     /// <see cref="AliasMove.At"/>, which lets a swap be applied as one mapping.
     /// </summary>
-    /// <remarks>Term: .devbook/domain/repositories/domain.md#repository-alias (local ADR 0060 §2)</remarks>
+    /// <remarks>Term: .devbook/domain/repositories/domain.md#repository-alias (local ADR 0102 §3)</remarks>
     public List<AliasMove> AliasMoves { get; init; } = [];
 
     /// <summary>
@@ -123,7 +123,7 @@ public sealed class GitHubSettings
     /// configured row always wins over either. Key data by the returned row's own alias.
     /// Dispatches on shape, so an alias that reads like half a coordinate shadows nothing.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/repositories/domain.md#rename-record (local ADR 0060 §2)</remarks>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#rename-record (local ADR 0102 §3)</remarks>
     public GitHubRepositoryRef? Find(string? alias)
     {
         if (string.IsNullOrWhiteSpace(alias)) return null;
@@ -201,7 +201,7 @@ public sealed class GitHubSettings
     /// <c>owner-name</c> form, then a counter. Another repository's alias is never taken
     /// to make room. Here rather than in any caller, so callers cannot pick differently.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/repositories/domain.md#repository-alias (local ADR 0060 §1)</remarks>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#repository-alias (local ADR 0102 §3)</remarks>
     public string UniqueAlias(string alias, GitHubRepositoryRef repository)
     {
         ArgumentNullException.ThrowIfNull(repository);
@@ -276,7 +276,7 @@ public sealed class GitHubSettings
     /// <see cref="AccountForPath"/>. Pasted tokens only: asking <c>gh</c> is a subprocess
     /// and this is synchronous, so the CLI transport probes that itself.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     public bool HasAnyCredential => HasRepositoryToken || Accounts.Any(a => a.HasToken);
 
     /// <summary>
@@ -286,7 +286,7 @@ public sealed class GitHubSettings
     /// <c>orgs/</c>, <c>organizations/</c>, <c>users/</c> and <c>search/</c> paths; any
     /// other path takes the default.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     public GitHubAccountChoice AccountForPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return GitHubAccountChoice.Default;
@@ -337,7 +337,7 @@ public sealed class GitHubSettings
     /// <see cref="IGitHubCredentialResolver"/> and the availability probe asks
     /// <see cref="HasAnyCredential"/>.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     public string? TokenForPath(string? path) => AccountForPath(path).Token;
 
     private GitHubAccountChoice ChoiceForRepository(string owner, string name)
@@ -380,7 +380,7 @@ public sealed class GitHubSettings
     /// <see cref="ChoiceForOwner"/>, not <see cref="ChoiceForLogin"/>: in search they name
     /// whose repositories to look in, not whose account a report is about.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     private GitHubAccountChoice ChoiceForSearch(string path)
     {
         if (QueryValue(path, "q") is not { } query) return GitHubAccountChoice.Default;
@@ -488,7 +488,7 @@ public sealed class GitHubSettings
 public sealed record RepositoryRename(string OldId, string NewId, DateTimeOffset At);
 
 /// <summary>
-/// One relabel of a configured repository (local ADR 0060 §2):
+/// One relabel of a configured repository (local ADR 0102 §3):
 /// <see cref="OldAlias"/> is the label data was keyed by until then,
 /// <see cref="NewAlias"/> the one the registry states from there on,
 /// <see cref="RepositoryId"/> the row it belongs to, and <see cref="At"/> when.
@@ -511,7 +511,7 @@ public sealed record RepositoryRemoval(string Id, DateTimeOffset At);
 /// at once. The overlay keys on the id, never the mutable alias, so a relabel cannot
 /// orphan a clone directory or re-point a token.
 /// </summary>
-/// <remarks>Decision: local ADR 0021 §1 (replica half in <c>GitHubSettingsStore.Replica.cs</c>)</remarks>
+/// <remarks>Decision: local ADR 0088 §6 (replica half in <c>GitHubSettingsStore.Replica.cs</c>)</remarks>
 public sealed partial class GitHubSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -542,7 +542,7 @@ public sealed partial class GitHubSettingsStore
     /// to carry the record would silently drop it.</summary>
     private List<RepositoryRename> _renames = [];
 
-    /// <summary>The registry's alias moves (local ADR 0060), held as store state
+    /// <summary>The registry's alias moves (local ADR 0102), held as store state
     /// for the reason <see cref="_renames"/> is.</summary>
     private List<AliasMove> _aliasMoves = [];
 
@@ -613,7 +613,7 @@ public sealed partial class GitHubSettingsStore
     /// (those reach a listener as <see cref="Changed"/>), nor when the save failed: a
     /// re-key to an alias the next start may not know would orphan the data it moved.
     /// </summary>
-    /// <remarks>Decision: local ADR 0060 §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §4</remarks>
     public event Action<IReadOnlyList<AliasMove>>? AliasesMoved;
 
     public GitHubSettings Current { get; private set; }
@@ -680,7 +680,7 @@ public sealed partial class GitHubSettingsStore
         // the card; a line kept or added again is spent by Save.
         if (rememberRemovals) RememberRemoved(Current.Repositories.Where(r => !next.Any(n => IsSame(n, r))));
 
-        // A row continued by id under another alias is a relabel (local ADR 0060
+        // A row continued by id under another alias is a relabel (local ADR 0102
         // §4), recorded as a move. Every move of the one edit shares its time, so
         // a swap is applied as one mapping rather than as two moves in a row.
         var at = _clock.GetUtcNow();
@@ -734,7 +734,7 @@ public sealed partial class GitHubSettingsStore
     /// somebody removed, is added by <see cref="AddRepository"/> under a free alias from
     /// <see cref="GitHubSettings.UniqueAlias"/>, so read the alias back off the row by id.
     /// An upsert, never a list replace: other rows are never in the write's hands, and a
-    /// replace would travel to every paired device (local ADR 0021 §1).
+    /// replace would travel to every paired device (local ADR 0088 §6).
     /// </summary>
     public Result EnsureRepository(GitHubRepositoryRef repository)
     {
@@ -793,7 +793,7 @@ public sealed partial class GitHubSettingsStore
 
         // A merge always moves the renamed alias onto the kept one, custom or not,
         // because the renamed row goes; a plain rename relabels only an alias that
-        // is still its former name (local ADR 0060 §1).
+        // is still its former name (local ADR 0102 §3).
         var newAlias = into?.Alias ?? RelabelledAlias(target, parsed);
         List<AliasMove> moves = string.Equals(newAlias, target.Alias, StringComparison.Ordinal)
             ? []
@@ -839,7 +839,7 @@ public sealed partial class GitHubSettingsStore
     /// keeps a merge's kept row from being relabelled; the move this records is what makes
     /// a second run find nothing.
     /// </summary>
-    /// <remarks>Decision: local ADR 0060 §5</remarks>
+    /// <remarks>Decision: local ADR 0102 §3</remarks>
     public IReadOnlyList<AliasMove> RelabelRenamedRepositories()
     {
         if (_registryState is RegistryState.Unreadable) return [];
@@ -870,7 +870,7 @@ public sealed partial class GitHubSettingsStore
         return SaveMoving(WithRepositories(rows), moves) is Ok ? moves : [];
     }
 
-    /// <summary>Whether a Rename Record from before local ADR 0060 leads to this row
+    /// <summary>Whether a Rename Record from before local ADR 0102 leads to this row
     /// from a name its alias still is.</summary>
     private bool WasRenamedFromItsAlias(GitHubRepositoryRef row) =>
         _renames.Any(rename =>
@@ -1093,7 +1093,7 @@ public sealed partial class GitHubSettingsStore
     /// with a pasted personal access token. A CLI-backed account is stored with no
     /// token, whatever was passed, enforced here at the one door every account write uses.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §2</remarks>
+    /// <remarks>Decision: local ADR 0102 §6</remarks>
     public Result SetAccountCredential(string login, GitHubCredentialKind credential, string? token)
     {
         if (Current.Account(login) is not { } target) return NotAnAccountError(login);
@@ -1145,7 +1145,7 @@ public sealed partial class GitHubSettingsStore
     /// the binding is workspace data and this is a machine act, so what remains is an
     /// unsatisfied binding, reported rather than guessed around.
     /// </summary>
-    /// <remarks>Decision: local ADR 0021 §3</remarks>
+    /// <remarks>Decision: local ADR 0088 §7</remarks>
     public Result RemoveAccount(string login)
     {
         if (Current.Account(login) is not { } target) return NotAnAccountError(login);
@@ -1164,7 +1164,7 @@ public sealed partial class GitHubSettingsStore
     /// falls back to this machine's default. A shared write, like
     /// <see cref="SetRepositoryColour"/>, so it is refused while the registry is unreadable.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     public Result SetRepositoryAccount(string alias, string? login)
     {
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
@@ -1249,7 +1249,7 @@ public sealed partial class GitHubSettingsStore
     /// saves it, or says why it is refused and saves nothing; persisted as it is made.
     /// A shared write, refused while the registry is unreadable.
     /// </summary>
-    /// <remarks>Decision: local ADR 0077 §1</remarks>
+    /// <remarks>Decision: local ADR 0089 §4</remarks>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     /// <param name="path">The folder as the person typed it.</param>
     public Result AddReviewFolder(string alias, string? path)
@@ -1313,7 +1313,7 @@ public sealed partial class GitHubSettingsStore
     /// Changes the flag and nothing else, so Unarchive restores everything. A shared
     /// write, refused while the registry is unreadable and for the last active repository.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/repositories/domain.invariants.md#invariant-the-last-active-repository-cannot-be-archived (local ADR 0029 §1)</remarks>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.invariants.md#invariant-the-last-active-repository-cannot-be-archived (local ADR 0102 §1)</remarks>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     public Result SetRepositoryArchived(string alias, bool archived)
     {
@@ -1522,7 +1522,7 @@ public sealed partial class GitHubSettingsStore
         var dto = RegistryDtoFor(rows);
 
         // A write whose shared content differs from the last one is a new version of
-        // the registry document (local ADR 0021); one that rewrites the same content
+        // the registry document (local ADR 0088 §6); one that rewrites the same content
         // keeps the stamp it had, so an unrelated save never reads as a change.
         var restamped = StampRegistry(dto);
 
@@ -1615,7 +1615,7 @@ public sealed partial class GitHubSettingsStore
                         // break. A gh-sourced token is fetched per call and held in
                         // memory; the normalizer already drops it, and this makes
                         // the rule true at the point of writing too. A pasted one
-                        // is sealed (local ADR 0030).
+                        // is sealed (local ADR 0102 §7).
                         Token = account.Credential is GitHubCredentialKind.PersonalAccessToken
                             ? SecretEnvelope.Seal(account.Token)
                             : null,
@@ -1744,7 +1744,7 @@ public sealed partial class GitHubSettingsStore
         _accountsSignature = AccountsSignature(composed.Accounts);
 
         // A token an earlier release left in the clear is sealed now rather than at
-        // the next save (local ADR 0030).
+        // the next save (local ADR 0102 §7).
         if (local.HoldsPlaintextSecret) _ = WriteLocal(composed);
 
         return composed;
@@ -1813,11 +1813,11 @@ public sealed partial class GitHubSettingsStore
                         // request label filter lives, so it travels with the row.
                         PullRequestLabels = identity.PullRequestLabels ?? [],
 
-                        // Shared, and for the same reason (local ADR 0077 §1): a
+                        // Shared, and for the same reason (local ADR 0089 §4): a
                         // review folder is a path inside the repository.
                         ReviewFolders = identity.ReviewFolders ?? [],
 
-                        // Shared as well (local ADR 0029).
+                        // Shared as well (local ADR 0102).
                         Archived = identity.Archived,
 
                         // Machine-local, and absent stays absent rather than
@@ -1877,7 +1877,7 @@ public sealed partial class GitHubSettingsStore
     /// <summary>
     /// The local row this machine kept under an id the registry has since renamed to
     /// <paramref name="identity"/>, when no row is keyed on the new id yet. A rename made
-    /// on another device arrives naming only the new id (local ADR 0021 §1); this keeps
+    /// on another device arrives naming only the new id (local ADR 0088 §6); this keeps
     /// this machine's clone directory, token and folder overrides for it. An id that is
     /// itself configured again keeps its own row.
     /// </summary>
@@ -1978,7 +1978,7 @@ public sealed partial class GitHubSettingsStore
             if (dto is null) return new LocalFile();
 
             // Every token opened here, once, so nothing past this point ever sees
-            // an envelope (local ADR 0030).
+            // an envelope (local ADR 0102 §7).
             var plaintext = false;
 
             string? Open(string? stored)
@@ -2065,7 +2065,7 @@ public sealed partial class GitHubSettingsStore
                 : existing.ReviewFolders,
 
             // The grammar has no flag either, so a re-typed list would otherwise
-            // unarchive every repository (local ADR 0029). Only SetRepositoryArchived
+            // unarchive every repository (local ADR 0102). Only SetRepositoryArchived
             // changes it.
             Archived = repository.Archived || existing.Archived
         };
@@ -2285,14 +2285,14 @@ public sealed partial class GitHubSettingsStore
         public DateTimeOffset? AccountsUpdatedAt { get; init; }
 
         /// <summary>When the file was last written, which stands in for a missing
-        /// stamp once (local ADR 0021, as ADR 0018 does for the pace file).</summary>
+        /// stamp once (local ADR 0088 §6 and §7, as ADR 0088 §5 does for the pace file).</summary>
         public DateTimeOffset? LastWrite { get; init; }
 
         public string? ApiEndpoint { get; init; }
         public bool ShowRepositoryColours { get; init; }
 
         /// <summary>Whether any token was in the clear, as an earlier release wrote
-        /// it — the cue to write the file back sealed (local ADR 0030).</summary>
+        /// it — the cue to write the file back sealed (local ADR 0102 §7).</summary>
         public bool HoldsPlaintextSecret { get; init; }
 
         public Dictionary<string, DateTimeOffset>? AliasMovesAppliedThrough { get; init; }
@@ -2301,7 +2301,7 @@ public sealed partial class GitHubSettingsStore
     private sealed class RegistryDto
     {
         /// <summary>When the shared content last changed — the registry document's
-        /// stamp (local ADR 0021). Written on every change; omitted only by a
+        /// stamp (local ADR 0088 §6 and §7). Written on every change; omitted only by a
         /// registry nobody has put anything in yet, which is no document at all.
         /// Additive: a file without it is stamped once from its last-write
         /// time.</summary>
@@ -2317,7 +2317,7 @@ public sealed partial class GitHubSettingsStore
         public List<RegistryRenameDto>? Renames { get; set; }
 
         /// <summary>Every alias move applied to a row in this file, oldest first
-        /// (local ADR 0060). Omitted while empty, as the rename record is.</summary>
+        /// (local ADR 0102). Omitted while empty, as the rename record is.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<RegistryAliasMoveDto>? AliasMoves { get; set; }
 
@@ -2383,7 +2383,7 @@ public sealed partial class GitHubSettingsStore
         /// null — devbook's default — for the reason <see cref="Account"/> is; written
         /// as an empty string when the source is turned off, which is a choice and so
         /// has to survive the round trip. A build from before the setting drops it on
-        /// its next write, which local ADR 0021 accepts.</summary>
+        /// its next write, which local ADR 0088 §6 and §7 accepts.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? EvidenceRef { get; set; }
 
@@ -2395,22 +2395,22 @@ public sealed partial class GitHubSettingsStore
         /// <summary>The labels this repository's pull requests list is narrowed to.
         /// Omitted while empty, for the reason <see cref="Account"/> is: a workspace
         /// nobody has filtered writes the file it always wrote. A build from before
-        /// the filter drops it on its next write (local ADR 0021 accepts that of every
+        /// the filter drops it on its next write (local ADR 0088 §6 and §7 accepts that of every
         /// field a newer build adds).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? PullRequestLabels { get; set; }
 
-        /// <summary>The repository's review folders (local ADR 0077 §1). Omitted while
+        /// <summary>The repository's review folders (local ADR 0089 §4). Omitted while
         /// empty, for the reason <see cref="Account"/> is; a build from before review
-        /// folders drops it on its next write, the narrowing local ADR 0029 §6 accepts
+        /// folders drops it on its next write, the narrowing local ADR 0102 §1 accepts
         /// for <see cref="Archived"/>.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? ReviewFolders { get; set; }
 
-        /// <summary>Whether the repository is archived (local ADR 0029). Written as
+        /// <summary>Whether the repository is archived (local ADR 0102). Written as
         /// <c>true</c> or not at all, never <c>false</c>, so a workspace nobody archived
         /// anything in writes the file it always wrote. A build from before the flag
-        /// drops it on its next write, which local ADR 0021 accepts.</summary>
+        /// drops it on its next write, which local ADR 0088 §6 and §7 accepts.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? Archived { get; set; }
     }
@@ -2425,7 +2425,7 @@ public sealed partial class GitHubSettingsStore
         public List<AccountDto> Accounts { get; set; } = [];
 
         /// <summary>When an account identity last changed — the accounts document's
-        /// stamp (local ADR 0021). A credential change does not move it. Omitted
+        /// stamp (local ADR 0088 §6 and §7). A credential change does not move it. Omitted
         /// while no account was ever saved; additive, so a file without it is
         /// stamped once from its last-write time.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -2439,7 +2439,7 @@ public sealed partial class GitHubSettingsStore
         public bool ShowRepositoryColours { get; set; }
 
         /// <summary>Per local store, the <see cref="AliasMove.At"/> of the last alias
-        /// move group this device applied to it (local ADR 0060 §3). This install's
+        /// move group this device applied to it (local ADR 0102 §4). This install's
         /// alone, so never in the registry; omitted until a store has a cursor.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, DateTimeOffset>? AliasMovesAppliedThrough { get; set; }
@@ -2455,7 +2455,7 @@ public sealed partial class GitHubSettingsStore
         public string? CloneDirectory { get; set; }
 
         /// <summary>Held in the clear in memory and written sealed — see
-        /// <see cref="Sealed"/> (local ADR 0030).</summary>
+        /// <see cref="Sealed"/> (local ADR 0102 §7).</summary>
         public string? Token { get; set; }
 
         /// <summary>Every write sets it; absent reads as the defaults.</summary>
@@ -2486,7 +2486,7 @@ public sealed partial class GitHubSettingsStore
     /// CLI. <see cref="Token"/> is written only for
     /// <see cref="GitHubCredentialKind.PersonalAccessToken"/>, and sealed.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §2</remarks>
+    /// <remarks>Decision: local ADR 0102 §6</remarks>
     private sealed class AccountDto
     {
         public string? Login { get; set; }

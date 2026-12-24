@@ -13,7 +13,7 @@ namespace Backlog.SharedKernel;
 public sealed record WorkingDay(DayOfWeek Day, bool Working, TimeOnly Start, TimeOnly End);
 
 /// <summary>
-/// One date that differs from the weekly pattern (local ADR 0019, §5): a day of leave or
+/// One date that differs from the weekly pattern (local ADR 0096 §9): a day of leave or
 /// a public holiday the pattern would work, or one Saturday it would not.
 /// </summary>
 /// <param name="Date">The local date.</param>
@@ -24,7 +24,7 @@ public sealed record DayOverride(DateOnly Date, bool Worked);
 
 /// <summary>
 /// The person's own working week: seven independent days, the <em>pattern</em>, and the
-/// <see cref="Overrides"/> that differ from it (local ADR 0019 §5). The <see cref="DayOfWeek"/>
+/// <see cref="Overrides"/> that differ from it (local ADR 0096 §9). The <see cref="DayOfWeek"/>
 /// members read the pattern alone, the <see cref="DateOnly"/> members a date, its override first.
 /// <para>
 /// A record compares its lists by reference, so two weeks built apart are never equal
@@ -157,7 +157,7 @@ public sealed record WorkingHours
 
     /// <summary>
     /// This week with <paramref name="date"/> flipped: a date marked worked is blocked,
-    /// one marked off is unblocked (local ADR 0019, §5). A flip that brings the date back
+    /// one marked off is unblocked (local ADR 0096 §9). A flip that brings the date back
     /// to its pattern removes its override rather than storing one, so the set only ever
     /// holds dates that differ. The overrides stay sorted by date, one per date. What flips
     /// is the mark, not the hours, so a second press always returns the date to its pattern.
@@ -179,7 +179,7 @@ public sealed record WorkingHours
     /// <summary>
     /// This week with every date from <paramref name="from"/> through
     /// <paramref name="through"/> a day off, as the Days off dialog adds a holiday (local
-    /// ADR 0019 §4): a date the pattern works is blocked, and an unblocked date the pattern
+    /// ADR 0096 §11): a date the pattern works is blocked, and an unblocked date the pattern
     /// leaves off loses its override. One new week for the whole range, so a store writes
     /// and announces it once.
     /// </summary>
@@ -209,7 +209,7 @@ public sealed record WorkingHours
 
     /// <summary>
     /// This week with <paramref name="date"/> worked, as the Days off dialog adds a worked
-    /// day (local ADR 0019, §4): unblocked when the pattern leaves its weekday off, and
+    /// day (local ADR 0096 §11): unblocked when the pattern leaves its weekday off, and
     /// back to its pattern — no override — when the pattern works it. A date the pattern
     /// works and nobody blocked is this week unchanged.
     /// </summary>
@@ -228,7 +228,7 @@ public sealed record WorkingHours
 
     /// <summary>
     /// This week, or <see cref="Default"/> when its pattern holds no working hours at all
-    /// (local ADR 0019, §2). A week that works nothing cannot size a window or divide a
+    /// (local ADR 0096 §9). A week that works nothing cannot size a window or divide a
     /// pace; the settings screen refuses to make one a day at a time, so it takes a
     /// hand-edited file or every day switched off. The fallback keeps this week's
     /// overrides: they are dates the person set, and apply on top of whichever pattern is
@@ -261,7 +261,7 @@ public sealed record WorkingHours
 
     /// <summary>
     /// The day <paramref name="amount"/> at <paramref name="perWeek"/> a working week
-    /// runs out, counted from <paramref name="start"/> (local ADR 0019): the
+    /// runs out, counted from <paramref name="start"/> (local ADR 0096): the
     /// <see cref="Effective"/> week's hours × the amount ÷ the rate, multiplied before
     /// dividing so an amount equal to the rate is exactly one week. See
     /// <see cref="LastDayOf(DateOnly, TimeSpan)"/> for how the hours are counted.
@@ -288,7 +288,7 @@ public sealed record WorkingHours
     /// where they can be — any seven days in a row with no override hold the whole
     /// week's hours — so an absurd amount costs no more than a small one, and is clamped
     /// to the calendar's last day. A skip never reaches past the next override, so a
-    /// week holding one is walked date by date (local ADR 0019, §1).
+    /// week holding one is walked date by date (local ADR 0096 §9).
     /// </summary>
     private DateOnly LastDayOf(DateOnly start, decimal neededTicks)
     {
@@ -341,7 +341,7 @@ public sealed record WorkingHours
 
 /// <summary>
 /// Where the reader's working week is kept: the device's copy, which a pace document
-/// arriving with a week replaces (local ADR 0019 §3). In the kernel for the reason
+/// arriving with a week replaces (local ADR 0096 §10). In the kernel for the reason
 /// <see cref="IAppFeatureSettings"/> is.
 /// </summary>
 public interface IWorkingHoursSettings
@@ -373,7 +373,7 @@ public interface IWorkingHoursSettings
 
     /// <summary>
     /// Blocks <paramref name="date"/> when it is marked worked, or unblocks it when it is
-    /// not (<see cref="WorkingHours.Toggled"/>; local ADR 0019, §5), stores the result and
+    /// not (<see cref="WorkingHours.Toggled"/>; local ADR 0096 §9), stores the result and
     /// raises <see cref="Changed"/>. Returns null when it was stored, or a message saying
     /// why not.
     /// </summary>
@@ -381,7 +381,7 @@ public interface IWorkingHoursSettings
 
     /// <summary>
     /// Makes every date from <paramref name="from"/> through <paramref name="through"/> a
-    /// day off (<see cref="WorkingHours.WithDaysOff"/>; local ADR 0019, §4) — one store and
+    /// day off (<see cref="WorkingHours.WithDaysOff"/>; local ADR 0096 §11) — one store and
     /// one <see cref="Changed"/> for the whole range. Returns null when it was stored or
     /// changed nothing, or why it was refused: a range ending before it starts, or one
     /// longer than <see cref="WorkingHours.MaxDaysOffRange"/> days.

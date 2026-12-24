@@ -1,8 +1,8 @@
 # Backlog.EndToEndTests
 
 Browser end-to-end tests that drive the Aspire-hosted harnesses with Playwright. The suite
-**starts its own AppHost** (org ADR 0010 Testing, `JSdotNet/app-defaults`
-`defaults/arc42/adr/0010-testing.md`) and reaches it through the Aspire CLI, the way a person
+**starts its own AppHost** (org ADR 0014 Testing, `JSdotNet/app-defaults`
+`defaults/arc42/adr/0014-testing.md`) and reaches it through the Aspire CLI, the way a person
 runs it; a closed-box test of the app model alone starts it through `Aspire.Hosting.Testing`
 in `tests/Backlog.Aspire.EndToEndTests` (`.agents/rules/testing.md`). `E2EAppHost`, an xUnit assembly
 fixture, is the global setup:
@@ -66,7 +66,7 @@ requirement group, each listed under its requirement's `tests:` in
 | `The_pane_shows_the_declared_areas_and_the_journal_newest_first` | Nothing pressed shows the Brain with its badge and path; the tabs are the declared areas in order; the journal lists and opens its newest entry first; a `backlog` anchor shows `backlog`'s devbook. |
 | `Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text` | Capture writes the note into `_inbox` with one `meta` block, opens it, and a typed fence stays text. |
 | `To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area` | A desktop Inbox capture routed To Brain is a note in `_inbox` with its title. |
-| `A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back` | A gold `repo:backlog/…` chip opens ADR 0027 in `backlog`'s devbook with the scope still Brain; the Brain chip brings the Brain back. |
+| `A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back` | A gold `repo:backlog/…` chip opens ADR 0092 in `backlog`'s devbook with the scope still Brain; the Brain chip brings the Brain back. |
 | `The_scope_survives_a_restart_with_the_brain_as_its_anchor` | Brain then Ctrl-`backlog` reopens after `desktop-web-harness` restarts with both pressed and Brain the anchor. |
 
 `SettingsTests` — the Settings screen on the desktop harness, one test listed under the

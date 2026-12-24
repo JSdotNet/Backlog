@@ -1,5 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.SharedKernel.Changes;
 using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Modules.Work.UI.Roadmap;
@@ -8,7 +9,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// Offers, once per plan and device, to move a finished plan's project note to the Brain's
 /// archive through a toast whose one button is <see cref="ActionLabel"/>.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once (local ADR 0052 §5)</remarks>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once (local ADR 0092 §12)</remarks>
 public sealed class ProjectNoteArchiveOffers : IDisposable
 {
     /// <summary>The words on the toast's button.</summary>
@@ -22,26 +23,29 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
     public const int Duration = ToastMessage.ErrorDuration;
 
     private readonly IRoadmapProjectNoteArchive _archive;
-    private readonly IRoadmapPlanning _planning;
+    private readonly IPlanChangeNotice _planChanges;
     private readonly IRoadmapWorkChanges? _work;
     private readonly IToastChannel _toasts;
     private readonly HashSet<Guid> _finished = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _started;
     private bool _baselined;
-    private bool _disposed;
+    private volatile bool _disposed;
+
+    /// <summary>One while a change waits for a look that has not begun, else zero.</summary>
+    private int _changeWaits;
 
     public ProjectNoteArchiveOffers(
         IRoadmapProjectNoteArchive archive,
-        IRoadmapPlanning planning,
+        IPlanChangeNotice planChanges,
         IToastChannel toasts,
         IRoadmapWorkChanges? work = null)
     {
         ArgumentNullException.ThrowIfNull(archive);
-        ArgumentNullException.ThrowIfNull(planning);
+        ArgumentNullException.ThrowIfNull(planChanges);
         ArgumentNullException.ThrowIfNull(toasts);
         _archive = archive;
-        _planning = planning;
+        _planChanges = planChanges;
         _toasts = toasts;
         _work = work;
     }
@@ -56,7 +60,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
         if (_started || _disposed) return;
         _started = true;
 
-        _planning.Changed += OnChanged;
+        _planChanges.Changed += OnChanged;
         if (_work is not null) _work.Changed += OnChanged;
 
         await CheckAsync(cancellationToken).ConfigureAwait(false);
@@ -75,7 +79,13 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (_disposed) return;
+
+            // Before the read, so a change that lands during it is given a look of its own.
+            Interlocked.Exchange(ref _changeWaits, 0);
+
             var finished = await _archive.FinishedPlansAsync(cancellationToken).ConfigureAwait(false);
+            if (_disposed) return;
 
             if (_baselined)
             {
@@ -139,10 +149,20 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
         }
     }
 
-    private void OnChanged() => _ = CheckQuietlyAsync();
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#press-feedback</remarks>
+    private void OnChanged()
+    {
+        // The look already waiting reads after this change too.
+        if (Interlocked.Exchange(ref _changeWaits, 1) == 1) return;
 
-    // A change arrives from whichever thread raised it, and a failed look is retried on
-    // the next one; nothing here may take the publisher down.
+        // Off the raising thread, often the UI's: the gathering's SQLite reads complete synchronously.
+        using (ChangeContext.Detach())
+        {
+            _ = Task.Run(CheckQuietlyAsync);
+        }
+    }
+
+    // A failed look is retried on the next change; nothing here may go unobserved.
     private async Task CheckQuietlyAsync()
     {
         try
@@ -159,7 +179,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        _planning.Changed -= OnChanged;
+        _planChanges.Changed -= OnChanged;
         if (_work is not null) _work.Changed -= OnChanged;
     }
 }

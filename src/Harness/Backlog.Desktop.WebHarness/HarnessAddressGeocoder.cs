@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Backlog.Modules.Events;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Desktop.WebHarness;
 
@@ -12,7 +12,7 @@ namespace Backlog.Desktop.WebHarness;
 /// in <see cref="Towns"/> is Placed at its centre, <see cref="OfflineTown"/> gets no answer, as a
 /// failed call would, and anything else is Address not found.
 /// </summary>
-/// <remarks>Decision: local ADR 0061</remarks>
+/// <remarks>Decision: local ADR 0101</remarks>
 public sealed class HarnessAddressGeocoder : IAddressGeocoder
 {
     /// <summary>The configuration value that swaps this geocoder and the local tiles in.</summary>

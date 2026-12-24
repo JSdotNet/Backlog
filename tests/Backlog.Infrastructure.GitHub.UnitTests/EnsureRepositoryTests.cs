@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 /// <para>
 /// The web harness seeds its own checkout on every start, into a registry that is
 /// the workspace's shared <c>repos.json</c> and travels to every paired device
-/// (local ADR 0021). The seed used to be <c>SetRepositories</c> with a list of one,
+/// (local ADR 0088 §6). The seed used to be <c>SetRepositories</c> with a list of one,
 /// which replaced every other repository and its account binding, and a follow-up
 /// loop that reset the folder choices of the one it kept. These tests hold the
 /// upsert to the opposite contract: the other rows are not its business, and an

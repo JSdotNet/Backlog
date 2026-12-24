@@ -1,14 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    The Calendar's suite: the layers' read policies, and under FileSystem/ each layer's
+    join over its source's published surface, against hand-written doubles of that surface.
+  -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar\Backlog.Modules.Calendar.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Abstractions\Backlog.Modules.Calendar.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Contracts\Backlog.Modules.Calendar.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <!-- The pace store the working week is read from, for the capacity join's suite. -->
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- AddCalendarModule() is resolved through a real container. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\TaskHandlersDouble.cs" Link="Shared\TestDoubles\TaskHandlersDouble.cs" />
+    <Compile Include="..\Shared\TestDoubles\ModuleTasks.cs" Link="Shared\TestDoubles\ModuleTasks.cs" />
   </ItemGroup>
 
 </Project>

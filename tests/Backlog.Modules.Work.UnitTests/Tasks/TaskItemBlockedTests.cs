@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// <see cref="TaskItem.BlockedSince"/> records the day a person marked a task
@@ -57,7 +57,7 @@ public sealed class TaskItemBlockedTests
     public void Marking_blocked_moves_nothing_else_and_a_marked_entry_can_still_be_ticked()
     {
         var entry = new TaskItem("Title", string.Empty, EntryType.Task);
-        entry.SetStatus(EntryStatus.InProgress, Day);
+        entry.OverrideStatus(EntryStatus.InProgress, Day);
 
         entry.SetBlockedSince(Day);
 
@@ -90,7 +90,7 @@ public sealed class TaskItemBlockedTests
 
         // The DTO is what the canonical line is rebuilt from, so a mark the DTO
         // did not carry would be destroyed by the next save.
-        Assert.Equal(Day, entry.ToDto().BlockedSince);
+        Assert.Equal(Day, entry.ToView().BlockedSince);
     }
 
     /// <summary>What was in the way of last week's occurrence is not known to be
@@ -110,7 +110,7 @@ public sealed class TaskItemBlockedTests
     }
 
     /// <summary>The successor is created at the moment the clock it is handed says
-    /// (app-defaults ADR 0005), not the static one.</summary>
+    /// (app-defaults ADR 0007), not the static one.</summary>
     [Fact]
     public void A_recurrence_successor_is_created_at_the_given_clocks_now()
     {
@@ -125,10 +125,10 @@ public sealed class TaskItemBlockedTests
 
     private static async Task<Guid> Save(InMemoryTaskRepository store, Guid? id, string rawText)
     {
-        var result = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new SaveTaskFromTextCommand(id, rawText, 0));
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
+            .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 
-        var ok = Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        var ok = Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return ok.Value.Entry.Id;
     }
 }

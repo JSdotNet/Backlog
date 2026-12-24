@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
 /// The follower that keeps every alias-keyed store on the registry's aliases (local
-/// ADR 0060 §3).
+/// ADR 0102 §4).
 /// <list type="bullet">
 /// <item>The device that relabels re-keys the replicated stores.</item>
 /// <item>Every device re-keys its own local stores once per move group.</item>
@@ -333,7 +333,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         Assert.Equal(1, replicated.Changes);
     }
 
-    // --- Change sets (local ADR 0071 §2) ---------------------------------------------
+    // --- Change sets (local ADR 0086 §7) ---------------------------------------------
 
     [Fact]
     public async Task An_edit_raised_inside_a_change_set_re_keys_the_replicated_stores_under_it()
@@ -450,7 +450,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     [Fact]
     public async Task Start_relabels_a_repository_renamed_before_the_decision_and_its_data_follows()
     {
-        // What a store from before local ADR 0060 left: the rename kept the alias.
+        // What a store from before local ADR 0102 left: the rename kept the alias.
         WriteRegistry("a", """
             {
               "repositories": [ { "id": "JSdotNet/app-defaults", "alias": "project-guidelines-mcp" } ],

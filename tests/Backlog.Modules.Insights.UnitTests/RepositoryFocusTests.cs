@@ -1,4 +1,4 @@
-using Backlog.Modules.Insights.Abstractions;
+using Backlog.Modules.Insights.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Insights.UnitTests;
@@ -42,7 +42,7 @@ public sealed class RepositoryFocusTests
     }
 
     /// <summary>
-    /// The Brain rides the focus as its reserved empty value (local ADR 0027): kept in
+    /// The Brain rides the focus as its reserved empty value (local ADR 0092 §9): kept in
     /// its place where a blank is dropped, named in prose, and never matched by an
     /// alias — it is the work filed against no repository, which <see cref="RepositoryFocus.Covers"/>
     /// answers.

@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Badges;
 
 namespace Backlog.Modules.Work.UI.Tasks;
@@ -112,7 +112,7 @@ public sealed record OpenWorkReport(
     OpenWorkTotals Waiting)
 {
     /// <summary>The label a row with no resolvable repository is counted under —
-    /// the name the header's Brain chip gives the same rows (local ADR 0027).</summary>
+    /// the name the header's Brain chip gives the same rows (local ADR 0092 §9).</summary>
     public const string NoRepository = Backlog.SharedKernel.BrainScope.Name;
 
     /// <summary>How many days "recently done" and "due soon" each span, today

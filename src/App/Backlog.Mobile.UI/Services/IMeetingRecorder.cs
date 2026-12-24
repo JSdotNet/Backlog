@@ -117,7 +117,7 @@ public sealed record MeetingRecorderResult(IReadOnlyList<MeetingRecordingPart> P
 /// An ordinary failure never throws: start and stop answer a <see cref="MeetingRecorderResult"/>,
 /// and a failure while recording sets <see cref="Fault"/> and raises <see cref="Changed"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0048</remarks>
+/// <remarks>Decision: local ADR 0095 §4</remarks>
 public interface IMeetingRecorder : IAsyncDisposable
 {
     MeetingRecorderState State { get; }

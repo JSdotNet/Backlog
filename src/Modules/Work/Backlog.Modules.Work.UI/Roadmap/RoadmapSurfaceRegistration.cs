@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
 /// Puts the Roadmap in the shell as a view-group <see cref="ShellSurface"/> (local ADR
-/// 0043 §1), always offered. On the precedent of <c>AddDevbookSurface</c>; safe to
+/// 0098 §2), always offered. On the precedent of <c>AddDevbookSurface</c>; safe to
 /// call twice.
 /// </summary>
 public static class RoadmapSurfaceRegistration

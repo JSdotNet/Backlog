@@ -1,7 +1,7 @@
 using System.Text.Json;
 
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.Outbox;
 
@@ -12,7 +12,7 @@ namespace Backlog.Mobile.UI.Outbox;
 /// The same queue, order, backoff and waiting marker as a capture; only the
 /// endpoint and the body differ. No idempotency key is needed: the replica upserts
 /// whole documents under last-write-wins, so a retry that sends the same change
-/// under the same id lands the same document (.devbook/arc42/adr/0005).
+/// under the same id lands the same document (.devbook/arc42/adr/0087).
 /// </para>
 /// </summary>
 public sealed class TaskOutboxKind(CloudSyncClient sync) : IOutboxKind

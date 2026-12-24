@@ -1,7 +1,7 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.UI.Components.Goals;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -16,11 +16,11 @@ namespace Backlog.Desktop.UI.UnitTests;
 [Collection(WorkspaceSettingsCollection.Name)]
 public sealed class GoalsCandidateSourceTests
 {
-    private static readonly IReadOnlyList<GitHubRepositoryRef> Registered =
+    private static readonly IReadOnlyList<(string Alias, string FullName)> Registered =
     [
-        new("backlog", "JSdotNet", "Backlog"),
-        new("marketplace", "JSdotNet", "Marketplace"),
-        new("site", "JSdotNet", "Site")
+        ("backlog", "JSdotNet/Backlog"),
+        ("marketplace", "JSdotNet/Marketplace"),
+        ("site", "JSdotNet/Site")
     ];
 
     [Fact]

@@ -88,13 +88,13 @@ jobs:
             exit 0
           fi
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Desktop\.UI/Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Channel\.Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$herdr_files" -gt 0 ]; then
             echo "herdr=true" >> "$GITHUB_OUTPUT"
           else
             echo "herdr=false" >> "$GITHUB_OUTPUT"
           fi
-          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+\.Adapters/(.+/)?Mcp/|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Abstractions/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+/(.+/)?Mcp/|src/Modules/[^/]+/Backlog\.Modules\.[^/.]+/([^/]+/)?[^/]+\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Contracts/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$node_plugin_files" -gt 0 ]; then
             echo "node_plugins=true" >> "$GITHUB_OUTPUT"
           else
@@ -143,7 +143,7 @@ jobs:
           cache-dependency-path: '**/packages.lock.json'
 
       # DevbookBuilderParityTests runs tools/devbook/build-database.mjs to hold
-      # the app's C# builder to it (local ADR 0015), and the writer needs
+      # the app's C# builder to it (local ADR 0089 §7), and the writer needs
       # node:sqlite, which is Node 22.5 or later. Pinned rather than left to
       # whatever the runner image ships, so the comparison cannot silently stop
       # running when the image changes.
@@ -164,6 +164,7 @@ jobs:
         run: |
           $heads = @(
             'src\App\Backlog.Desktop\Backlog.Desktop.csproj',
+            'src\App\Backlog.DevPcs\Backlog.DevPcs.csproj',
             'src\App\Backlog.Mobile\Backlog.Mobile.csproj'
           )
           # Backlog.slnx writes forward slashes; the filter and $heads use backslashes.
@@ -230,6 +231,20 @@ jobs:
           --results-directory TestResults
           --report-trx
           --filter-class Backlog.ArchitectureTests.AgentContextPointerTests
+
+      # The AppHost build needs the Aspire CLI bundle (AspireUseCliBundle) and, where
+      # it is missing, unpacks it itself within a fixed 120 seconds. Beside a full
+      # parallel compile on a runner that can time out (ASPIRE009), so it is unpacked
+      # here first, by the command the build would run, and the build finds it ready.
+      - name: Prepare the Aspire CLI bundle
+        if: ${{ needs.changes.outputs.scope != 'plugin' }}
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $packages = [xml](Get-Content Directory.Packages.props -Raw)
+          $version = $packages.SelectSingleNode("//PackageVersion[@Include='Aspire.Hosting.AppHost']").Version
+          if (-not $version) { throw 'Directory.Packages.props names no Aspire.Hosting.AppHost version.' }
+          dotnet dnx --yes "aspire.cli@$version" -- setup --install-path (Join-Path $HOME '.aspire')
 
       # The solution builds at zero warnings (the rule severities are in the
       # root .editorconfig). TreatWarningsAsErrors is set in Directory.Build.props
@@ -460,6 +475,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet workload restore src\App\Backlog.Desktop\Backlog.Desktop.csproj
+          dotnet workload restore src\App\Backlog.DevPcs\Backlog.DevPcs.csproj
           dotnet workload restore src\App\Backlog.Mobile\Backlog.Mobile.csproj
 
       # Not --locked-mode, unlike the dotnet job: the heads keep no lock file,
@@ -469,6 +485,11 @@ jobs:
         shell: pwsh
         run: |
           dotnet restore src\App\Backlog.Desktop\Backlog.Desktop.csproj `
+            -p:RuntimeIdentifierOverride=win-x64 `
+            -p:WindowsPackageType=None `
+            -p:AppxPackageSigningEnabled=false `
+            -p:GenerateAppxPackageOnBuild=false
+          dotnet restore src\App\Backlog.DevPcs\Backlog.DevPcs.csproj `
             -p:RuntimeIdentifierOverride=win-x64 `
             -p:WindowsPackageType=None `
             -p:AppxPackageSigningEnabled=false `
@@ -490,6 +511,17 @@ jobs:
       - name: Build the Windows head
         run: >
           dotnet build src\App\Backlog.Desktop\Backlog.Desktop.csproj
+          --no-restore
+          --configuration Release
+          -p:RuntimeIdentifierOverride=win-x64
+          -p:WindowsPackageType=None
+          -p:AppxPackageSigningEnabled=false
+          -p:GenerateAppxPackageOnBuild=false
+
+      # Dev PCs (local ADR 0103 §1): the second Windows head, built the same way.
+      - name: Build the Dev PCs head
+        run: >
+          dotnet build src\App\Backlog.DevPcs\Backlog.DevPcs.csproj
           --no-restore
           --configuration Release
           -p:RuntimeIdentifierOverride=win-x64

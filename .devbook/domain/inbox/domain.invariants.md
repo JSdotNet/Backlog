@@ -170,19 +170,19 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.CaptureIntakeRuleProof
 
 A `Source` person, when present, is a stored `@name` tag — the sigil is the whole of the difference from a general tag.
 
-Enforced at: constructor; `ReceiveCaptureCommandHandler.SourcePersonCarriesItsSigil` (`inbox.item.source-person-carries-its-sigil`), in `ReceiveCapture`, which adds the `@` however the capture sent it
+Enforced at: constructor; `ReceiveCapture.Handler.SourcePersonCarriesItsSigil` (`inbox.item.source-person-carries-its-sigil`), in `ReceiveCapture`, which adds the `@` however the capture sent it
 
 ### Invariant: A person is never a tag
 
 ```meta
 type: invariant
 rule: inbox.item.person-is-never-a-tag
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxItemRuleProofs.A_person_among_the_tags_is_refused_and_the_tags_stay, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests.A_person_is_refused_as_a_tag]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxItemRuleProofs.A_person_among_the_tags_is_refused_and_the_tags_stay, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests.A_person_is_refused_as_a_tag, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_person_is_not_set_as_a_tag]
 ```
 
 A person is never a tag: a `@name` among the tags is refused.
 
-Enforced at: `InboxItemRules.PersonIsNeverATag` (`inbox.item.person-is-never-a-tag`), in `SetTags()`, which leaves the tags as they were
+Enforced at: `InboxItemFieldRules.PersonIsNeverATag` (`inbox.item.person-is-never-a-tag`), in `SetTags()`, which leaves the tags as they were; the validation step of the handler pipeline asks it before the handler of `SetTags` runs
 
 ### Invariant: Tags are bare and distinct
 
@@ -241,7 +241,7 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.CaptureIntakeRuleProof
 
 A capture's tags reach the item only through `SetTags()`, so they are stored bare and de-duplicated like any other.
 
-Enforced at: `ReceiveCaptureCommandHandler.CaptureTagsGoThroughSetTags` (`inbox.item.capture-tags-go-through-set-tags`), in `ReceiveCapture`
+Enforced at: `ReceiveCapture.Handler.CaptureTagsGoThroughSetTags` (`inbox.item.capture-tags-go-through-set-tags`), in `ReceiveCapture`
 
 ### Invariant: A person among capture tags is refused
 
@@ -253,14 +253,14 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.CaptureIntakeRuleProof
 
 A `@name` among a capture's tags is refused as a tag and does not become the person; intake still takes the rest of the capture rather than failing.
 
-Enforced at: `ReceiveCaptureCommandHandler.PersonAmongCaptureTagsIsRefused` (`inbox.item.person-among-capture-tags-is-refused`), in `ReceiveCapture` and `ReceiveNote`
+Enforced at: `ReceiveCapture.Handler.PersonAmongCaptureTagsIsRefused` (`inbox.item.person-among-capture-tags-is-refused`), in `ReceiveCapture` and `ReceiveNote`
 
 ### Invariant: The capture's person travels as its one @name tag
 
 ```meta
 type: invariant
 rule: inbox.item.person-travels-as-its-one-name-tag
-tests: [unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.Rules.InboxCaptureEdgeRuleProofs.A_tag_that_reads_as_a_person_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sync.CaptureReplicationTests.A_captures_person_tag_arrives_as_its_person_and_its_body_as_its_body]
+tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.InboxCaptureEdgeRuleProofs.A_tag_that_reads_as_a_person_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Sync.CaptureReplicationTests.A_captures_person_tag_arrives_as_its_person_and_its_body_as_its_body]
 ```
 
 On the replica, the capture's person travels as the one `@name` tag on its document; the sync service refuses any other tag that reads as a person.
@@ -272,12 +272,12 @@ Enforced at: `InboxEndpoints.PersonTravelsAsItsOneNameTag` (`inbox.item.person-t
 ```meta
 type: invariant
 rule: inbox.item.resent-capture-is-the-same-capture
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.InboxCaptureRuleProofs.A_capture_sent_again_with_its_id_is_answered_as_stored_and_nothing_is_written, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_retry_with_the_same_id_answers_the_stored_capture_and_writes_nothing]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.InboxCaptureRuleProofs.A_capture_sent_again_with_its_id_is_answered_as_stored_and_nothing_is_written, unit:dotnet:Backlog.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_retry_with_the_same_id_answers_the_stored_capture_and_writes_nothing]
 ```
 
 A capture sent again with the same client id is the same capture: the service answers the stored one and writes no second document, and never brings an acknowledged one back.
 
-Enforced at: `CaptureInboxItemCommandHandler.ResentCaptureIsTheSameCapture` (`inbox.item.resent-capture-is-the-same-capture`), in `CaptureInboxItemCommandHandler`
+Enforced at: `CaptureInboxItem.Handler.ResentCaptureIsTheSameCapture` (`inbox.item.resent-capture-is-the-same-capture`), in `CaptureInboxItem.Handler`
 
 ### Invariant: An item holds each file once
 
@@ -416,12 +416,12 @@ related: [.devbook/domain/inbox/domain.md#inbox-list]
 ```meta
 type: invariant
 rule: inbox.list.named
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_list_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.Renaming_trims_and_refuses_a_blank]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_list_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.Renaming_trims_and_refuses_a_blank, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_list_is_not_created_without_a_name, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_list_is_not_renamed_to_nothing]
 ```
 
 A list has a non-empty name, stored trimmed.
 
-Enforced at: `InboxListRules.Named` (`inbox.list.named`), in the constructor and `Rename()`
+Enforced at: `InboxListRules.Named` (`inbox.list.named`), in the constructor and `Rename()`; the validation step of the handler pipeline asks it before the handler of `CreateList` and `RenameList` runs
 
 ### Invariant: Deleting a list unfiles its items
 
@@ -433,7 +433,7 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.De
 
 Deleting a list returns every item it held to the unfiled inbox.
 
-Enforced at: `DeleteListCommandHandler.DeletingUnfilesItsItems` (`inbox.list.deleting-unfiles-its-items`), in the `DeleteList` command
+Enforced at: `DeleteListHandler.DeletingUnfilesItsItems` (`inbox.list.deleting-unfiles-its-items`), in the `DeleteList` command
 
 ### Invariant: Items are filed only in lists that exist
 
@@ -445,7 +445,7 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.An
 
 An item is only filed in a list that exists.
 
-Enforced at: `MoveToListCommandHandler.ItemsFiledOnlyInExistingLists` (`inbox.list.items-filed-only-in-existing-lists`), in the `MoveToList` command
+Enforced at: `MoveToListHandler.ItemsFiledOnlyInExistingLists` (`inbox.list.items-filed-only-in-existing-lists`), in the `MoveToList` command
 
 ## Inbox Group
 
@@ -459,12 +459,12 @@ related: [.devbook/domain/inbox/domain.md#inbox-group]
 ```meta
 type: invariant
 rule: inbox.group.named
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_group_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.A_group_is_named_uniquely_and_renamed_under_the_same_rule]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_group_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.A_group_is_named_uniquely_and_renamed_under_the_same_rule, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_group_is_not_created_without_a_name, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_group_is_not_renamed_to_nothing]
 ```
 
 A group has a non-empty name, stored trimmed.
 
-Enforced at: `InboxGroupRules.Named` (`inbox.group.named`), in the constructor and `Rename()`
+Enforced at: `InboxGroupRules.Named` (`inbox.group.named`), in the constructor and `Rename()`; the validation step of the handler pipeline asks it before the handler of `CreateGroup` and `RenameGroup` runs
 
 ### Invariant: Removing a group never removes a list
 
@@ -476,7 +476,7 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.Un
 
 Removing a group never removes a list: its lists are moved to the top level first.
 
-Enforced at: `UngroupListsCommandHandler.UngroupingKeepsItsLists` (`inbox.group.ungrouping-keeps-its-lists`), in the `UngroupLists` command
+Enforced at: `UngroupListsHandler.UngroupingKeepsItsLists` (`inbox.group.ungrouping-keeps-its-lists`), in the `UngroupLists` command
 
 ## Classification
 

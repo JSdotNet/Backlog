@@ -1,8 +1,5 @@
-using System.Reflection;
-using System.Runtime.ExceptionServices;
-
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
 
 namespace Backlog.Tests;
 
@@ -36,51 +33,158 @@ internal sealed class TaskStoreCalls
     public TaskCompletionSource? HoldSaves { get; set; }
 
     /// <summary>The same use cases, with every call through them counted.</summary>
-    public ITaskItems Watch(ITaskItems inner)
+    public TaskHandlersDouble Watch(TaskHandlersDouble inner) => new Counting(inner, this);
+
+    private void Record(string name)
     {
-        var proxy = DispatchProxy.Create<ITaskItems, CountingProxy>();
-        var counting = (CountingProxy)(object)proxy;
-        counting.Inner = inner;
-        counting.Calls = this;
-        return proxy;
+        Interlocked.Increment(ref _count);
+        Before?.Invoke(name);
     }
 
-    private void Record() => Interlocked.Increment(ref _count);
+    private Task<Result<SaveTaskFromText.Response>> Saving(Func<Task<Result<SaveTaskFromText.Response>>> save) =>
+        HoldSaves is { } hold ? HeldAsync(hold.Task, save) : save();
 
-    /// <summary>Public and unsealed because <see cref="DispatchProxy"/> derives
-    /// the proxy type from it.</summary>
-    public class CountingProxy : DispatchProxy
+    private static async Task<Result<SaveTaskFromText.Response>> HeldAsync(Task hold, Func<Task<Result<SaveTaskFromText.Response>>> save)
     {
-        internal ITaskItems Inner { get; set; } = null!;
+        await hold;
+        return await save();
+    }
 
-        internal TaskStoreCalls Calls { get; set; } = null!;
+    /// <summary>Forwards every call to the use cases it wraps, counting it first.</summary>
+    private sealed class Counting(TaskHandlersDouble inner, TaskStoreCalls calls) : TaskHandlersDouble
+    {
+        private TaskStoreCalls Calls { get; } = calls;
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default)
         {
-            ArgumentNullException.ThrowIfNull(targetMethod);
-            Calls.Record();
-            Calls.Before?.Invoke(targetMethod.Name);
-
-            if (Calls.HoldSaves is { } hold && targetMethod.Name == nameof(ITaskItems.SaveFromTextAsync))
-            {
-                return HeldAsync(hold.Task, () => (Task<Result<SavedTaskDto>>)targetMethod.Invoke(Inner, args)!);
-            }
-
-            try
-            {
-                return targetMethod.Invoke(Inner, args);
-            }
-            catch (TargetInvocationException exception) when (exception.InnerException is not null)
-            {
-                ExceptionDispatchInfo.Throw(exception.InnerException);
-                throw;
-            }
+            Calls.Record(nameof(ListAsync));
+            return inner.ListAsync(cancellationToken);
         }
 
-        private static async Task<Result<SavedTaskDto>> HeldAsync(Task hold, Func<Task<Result<SavedTaskDto>>> save)
+        public override Task<TaskView?> GetAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            await hold;
-            return await save();
+            Calls.Record(nameof(GetAsync));
+            return inner.GetAsync(id, cancellationToken);
+        }
+
+        public override Task<int> CountAsync(CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(CountAsync));
+            return inner.CountAsync(cancellationToken);
+        }
+
+        public override Task<DateTimeOffset?> GetUpdatedAtAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(GetUpdatedAtAsync));
+            return inner.GetUpdatedAtAsync(id, cancellationToken);
+        }
+
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(SaveFromTextAsync));
+            return Calls.Saving(() => inner.SaveFromTextAsync(id, rawText, order, sourceInboxId, cancellationToken));
+        }
+
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid id, string rawText, int order, DateTimeOffset expectedUpdatedAt, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(SaveFromTextAsync));
+            return Calls.Saving(() => inner.SaveFromTextAsync(id, rawText, order, expectedUpdatedAt, cancellationToken));
+        }
+
+        public override Task<Result<bool>> CreateFromTextIfAbsentAsync(Guid id, string rawText, int order, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(CreateFromTextIfAbsentAsync));
+            return inner.CreateFromTextIfAbsentAsync(id, rawText, order, cancellationToken);
+        }
+
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(DeleteAsync));
+            return inner.DeleteAsync(id, cancellationToken);
+        }
+
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(ReorderAsync));
+            return inner.ReorderAsync(idsInOrder, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(LinkToIssueAsync));
+            return inner.LinkToIssueAsync(id, repoId, externalId, targetType, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, DateTimeOffset expectedUpdatedAt, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(LinkToIssueAsync));
+            return inner.LinkToIssueAsync(id, repoId, externalId, targetType, expectedUpdatedAt, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(UnlinkFromIssueAsync));
+            return inner.UnlinkFromIssueAsync(id, repoId, externalId, targetType, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(SetDevbookReferencesAsync));
+            return inner.SetDevbookReferencesAsync(id, references, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, DateTimeOffset expectedUpdatedAt, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(SetDevbookReferencesAsync));
+            return inner.SetDevbookReferencesAsync(id, references, expectedUpdatedAt, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> SetPlannedHoursAsync(Guid id, IReadOnlyList<PlannedHoursDto> blocks, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(SetPlannedHoursAsync));
+            return inner.SetPlannedHoursAsync(id, blocks, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> SetDueAsync(Guid id, DateOnly? dueOn, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(SetDueAsync));
+            return inner.SetDueAsync(id, dueOn, cancellationToken);
+        }
+
+        public override Task<Result<TaskView>> ChangeStatusAsync(Guid id, EntryStatus to, DateTimeOffset? expectedUpdatedAt = null, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(ChangeStatusAsync));
+            return inner.ChangeStatusAsync(id, to, expectedUpdatedAt, cancellationToken);
+        }
+
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(RecordUsageAsync));
+            return inner.RecordUsageAsync(id, action, cancellationToken);
+        }
+
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(ReconcileRepositoryIdsAsync));
+            return inner.ReconcileRepositoryIdsAsync(cancellationToken);
+        }
+
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(RenameRepositoryAsync));
+            return inner.RenameRepositoryAsync(oldId, newId, cancellationToken);
+        }
+
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(RefileRepositoryTasksAsync));
+            return inner.RefileRepositoryTasksAsync(repositoryId, moveToId, drop, cancellationToken);
+        }
+
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default)
+        {
+            Calls.Record(nameof(ImportPlanAsync));
+            return inner.ImportPlanAsync(rawText, defaultRepo, repoMatches, sourceInboxId, sourceInboxIds, layOutOnRoadmap, cancellationToken);
         }
     }
 }

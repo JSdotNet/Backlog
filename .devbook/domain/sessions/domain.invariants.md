@@ -20,7 +20,7 @@ related: [.devbook/domain/sessions/domain.md#delivery-run-recording]
 ```meta
 type: invariant
 rule: sessions.delivery-run-recording.starting-a-run-under-way-reattaches
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Starting_again_for_the_same_skill_reattaches, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.Starting_again_for_the_same_skill_reattaches_rather_than_forking_the_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_finished_run_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_for_another_skill_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_in_another_worktree_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SurfaceToolsTests.Start_run_carries_the_stage_list_over_and_reports_a_reattach]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.Starting_again_for_the_same_skill_reattaches, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.Starting_again_for_the_same_skill_reattaches_rather_than_forking_the_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_finished_run_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_run_for_another_skill_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_run_in_another_worktree_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SurfaceToolsTests.Start_run_carries_the_stage_list_over_and_reports_a_reattach]
 ```
 
 Starting a run for a skill that has a run in progress in the same worktree continues that run rather than opening a second; a finished run is never reattached to.
@@ -32,7 +32,7 @@ Enforced at: `LocalDeliverySurfaceLifecycle.StartingARunUnderWayReattaches` (`se
 ```meta
 type: invariant
 rule: sessions.delivery-run-recording.a-picked-up-run-adds-its-session
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_run_records_every_session_that_drove_it, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_records_every_session_that_drove_it]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_run_records_every_session_that_drove_it, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_run_records_every_session_that_drove_it]
 ```
 
 A reattaching session is appended to the sessions the run names, never put in place of the one that started it, and a session already named is not added twice.
@@ -44,7 +44,7 @@ Enforced at: `LocalDeliverySurfaceLifecycle.APickedUpRunAddsItsSession` (`sessio
 ```meta
 type: invariant
 rule: sessions.delivery-run-recording.a-stage-outside-the-list-is-refused
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_stage_index_outside_the_list_is_refused, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_stage_index_outside_the_list_is_refused_rather_than_ignored]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_stage_index_outside_the_list_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_stage_index_outside_the_list_is_refused_rather_than_ignored]
 ```
 
 An update to a stage index outside the list fixed when the run began is refused, never ignored.
@@ -57,7 +57,7 @@ Enforced at: `LocalDeliverySurfaceLifecycle.AStageOutsideTheListIsRefused` (`ses
 ```meta
 type: invariant
 rule: sessions.delivery-run-recording.an-unknown-trigger-is-refused
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_trigger_the_contract_does_not_name_is_refused, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_trigger_the_contract_does_not_name_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_trigger_the_contract_does_not_name_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_trigger_the_contract_does_not_name_is_refused]
 ```
 
 Starting a run with a trigger the delivery engine does not name is refused.
@@ -69,7 +69,7 @@ Enforced at: `LocalDeliverySurfaceLifecycle.AnUnknownTriggerIsRefused` (`session
 ```meta
 type: invariant
 rule: sessions.delivery-run-recording.what-started-a-run-is-never-rewritten
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_reattach_never_rewrites_what_started_the_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_reattach_fills_in_what_started_the_run_and_never_rewrites_it]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_reattach_never_rewrites_what_started_the_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_reattach_fills_in_what_started_the_run_and_never_rewrites_it]
 ```
 
 A run's trigger, schedule and repository are written once: a reattach fills in only those an earlier start left out.
@@ -82,7 +82,7 @@ Enforced at: `LocalDeliverySurfaceLifecycle.WhatStartedARunIsNeverRewritten` (`s
 ```meta
 type: invariant
 rule: sessions.delivery-run-recording.one-status-vocabulary
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_status_the_vocabulary_does_not_have_is_refused, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_status_the_vocabulary_does_not_have_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_status_the_vocabulary_does_not_have_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_status_the_vocabulary_does_not_have_is_refused]
 ```
 
 A run this context records is written `in_progress` while under way and finishes only on `done`, `blocked`, `parked` or `cancelled`; any other status word is refused.
@@ -104,7 +104,7 @@ related: [.devbook/domain/sessions/domain.md#stage-resolution]
 ```meta
 type: invariant
 rule: sessions.stage-resolution.a-pending-stage-and-the-gate-are-never-compared
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_pending_stage_and_the_gate_are_never_compared, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunStageResolutionTests.A_pending_stage_and_the_gate_are_never_compared]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_pending_stage_and_the_gate_are_never_compared, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStageResolutionTests.A_pending_stage_and_the_gate_are_never_compared]
 ```
 
 A stage is compared against its configuration only once it is past pending, and the Personal Validation gate never is.
@@ -116,7 +116,7 @@ Enforced at: `DeliveryRunStageResolution.APendingStageAndTheGateAreNeverCompared
 ```meta
 type: invariant
 rule: sessions.stage-resolution.an-inferred-value-says-it-was-inferred
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_stage_the_phase_map_has_no_mode_for_says_it_was_inferred, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunStageResolutionTests.Without_resolved_phases_mode_and_agent_are_inferred_from_what_ran, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunStageResolutionTests.A_stage_the_phase_map_has_no_mode_for_is_inferred_and_says_why]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_stage_the_phase_map_has_no_mode_for_says_it_was_inferred, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStageResolutionTests.Without_resolved_phases_mode_and_agent_are_inferred_from_what_ran, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStageResolutionTests.A_stage_the_phase_map_has_no_mode_for_is_inferred_and_says_why]
 ```
 
 A mode or agent worked out from what was seen, rather than read from what the run recorded, is marked inferred.
@@ -138,7 +138,7 @@ related: [.devbook/domain/sessions/domain.md#claude-api-request-log]
 ```meta
 type: invariant
 rule: sessions.claude-api-request-log.a-request-is-stored-once
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.The_same_request_twice_is_stored_once, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteClaudeApiRequestStoreTests.The_same_request_twice_is_stored_once_and_the_first_copy_wins]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.The_same_request_twice_is_stored_once, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteClaudeApiRequestStoreTests.The_same_request_twice_is_stored_once_and_the_first_copy_wins]
 ```
 
 A request is identified by its `request_id`, and the first copy to arrive is the one kept.
@@ -151,7 +151,7 @@ Enforced at: `SqliteClaudeApiRequestStore.ARequestIsStoredOnce` (`sessions.claud
 ```meta
 type: invariant
 rule: sessions.claude-api-request-log.a-request-without-a-request-id-is-not-kept
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.Rules.SessionsOtlpRuleProofs.A_request_without_a_request_id_is_dropped, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests.A_request_without_a_request_id_is_dropped_because_it_could_not_be_stored_once]
+tests: [unit:dotnet:Backlog.Channel.Mcp.UnitTests.Rules.SessionsOtlpRuleProofs.A_request_without_a_request_id_is_dropped, unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests.A_request_without_a_request_id_is_dropped_because_it_could_not_be_stored_once]
 ```
 
 An event that carries no `request_id` is dropped on arrival, because it could not be told from its own retry.
@@ -163,7 +163,7 @@ Enforced at: `ClaudeCodeOtlpLogs.ARequestWithoutARequestIdIsNotKept` (`sessions.
 ```meta
 type: invariant
 rule: sessions.claude-api-request-log.only-the-api-request-event-is-kept
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.Rules.SessionsOtlpRuleProofs.Another_event_with_a_request_id_is_dropped, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests.The_captured_json_export_yields_its_api_requests_and_nothing_else, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests.Another_event_with_a_request_id_is_still_dropped]
+tests: [unit:dotnet:Backlog.Channel.Mcp.UnitTests.Rules.SessionsOtlpRuleProofs.Another_event_with_a_request_id_is_dropped, unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests.The_captured_json_export_yields_its_api_requests_and_nothing_else, unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests.Another_event_with_a_request_id_is_still_dropped]
 ```
 
 Of the events Claude Code exports, only `claude_code.api_request` is kept; every other event is dropped on arrival.
@@ -174,7 +174,7 @@ Enforced at: `ClaudeCodeOtlpLogs.OnlyTheApiRequestEventIsKept` (`sessions.claude
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteClaudeApiRequestStoreTests.Who_made_a_request_is_neither_a_field_of_the_request_nor_a_column_of_its_table, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests.The_captured_json_export_yields_its_api_requests_and_nothing_else]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteClaudeApiRequestStoreTests.Who_made_a_request_is_neither_a_field_of_the_request_nor_a_column_of_its_table, unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests.The_captured_json_export_yields_its_api_requests_and_nothing_else]
 ```
 
 The account, the organization and the e-mail address Claude Code attaches to every event are never stored with a request.
@@ -186,7 +186,7 @@ Enforced at: structure — `ClaudeApiRequest`, which has no field for them
 ```meta
 type: invariant
 rule: sessions.claude-api-request-log.an-unknown-figure-stays-unknown
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.An_unknown_figure_is_kept_unknown, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteClaudeApiRequestStoreTests.An_unknown_figure_is_kept_unknown_rather_than_zero]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.An_unknown_figure_is_kept_unknown, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteClaudeApiRequestStoreTests.An_unknown_figure_is_kept_unknown_rather_than_zero]
 ```
 
 A figure the event did not carry is stored as absent, never as zero.
@@ -207,7 +207,7 @@ related: [.devbook/domain/sessions/domain.md#cost-attribution]
 ```meta
 type: invariant
 rule: sessions.cost-attribution.a-stage-claims-only-its-own-requests
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_stage_takes_the_main_loop_requests_inside_its_window, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_stage_takes_the_owner_sessions_main_loop_requests_inside_its_window, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_stage_takes_the_sub_agent_requests_whose_agent_name_or_query_source_matches_its_workers, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_sub_agent_request_after_the_stage_ends_is_still_its_workers_while_the_call_runs, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_stage_still_under_way_has_no_end_to_its_window]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_stage_takes_the_main_loop_requests_inside_its_window, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_stage_takes_the_owner_sessions_main_loop_requests_inside_its_window, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_stage_takes_the_sub_agent_requests_whose_agent_name_or_query_source_matches_its_workers, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_sub_agent_request_after_the_stage_ends_is_still_its_workers_while_the_call_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_stage_still_under_way_has_no_end_to_its_window]
 ```
 
 A stage's reported cost counts the owner session's main-loop requests inside the stage's window and the requests of the stage's own workers, inside that window or inside the worker's call, and no other request.
@@ -219,7 +219,7 @@ Enforced at: `DeliveryRunCosts.AStageClaimsOnlyItsOwnRequests` (`sessions.cost-a
 ```meta
 type: invariant
 rule: sessions.cost-attribution.a-cost-that-cannot-be-told-apart-is-estimated
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_stage_holding_unnamed_sub_agent_requests_is_estimated, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_stage_re_entered_after_requested_changes_is_estimated_rather_than_reported_in_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.Two_overlapping_calls_of_one_agent_claim_no_requests_and_fall_back_to_their_estimates, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_call_with_no_end_claims_its_agents_requests_in_the_stage_only_when_it_is_the_only_call, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_stage_whose_window_holds_unnamed_sub_agent_requests_is_estimated_rather_than_reported_in_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_named_sub_agent_request_keeps_the_stage_reported]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_stage_holding_unnamed_sub_agent_requests_is_estimated, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_stage_re_entered_after_requested_changes_is_estimated_rather_than_reported_in_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.Two_overlapping_calls_of_one_agent_claim_no_requests_and_fall_back_to_their_estimates, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_call_with_no_end_claims_its_agents_requests_in_the_stage_only_when_it_is_the_only_call, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_stage_whose_window_holds_unnamed_sub_agent_requests_is_estimated_rather_than_reported_in_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_named_sub_agent_request_keeps_the_stage_reported]
 ```
 
 Four units are given an estimated cost, never a reported one:
@@ -238,7 +238,7 @@ Enforced at: `DeliveryRunCosts.ACostThatCannotBeToldApartIsEstimated` (`sessions
 ```meta
 type: invariant
 rule: sessions.cost-attribution.an-estimate-with-an-unpriced-part-is-no-figure
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.An_empty_rate_prices_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.With_neither_telemetry_nor_a_price_there_is_no_cost_rather_than_zero, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests.A_figure_reads_in_dollars_and_never_as_zero]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.An_empty_rate_prices_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.With_neither_telemetry_nor_a_price_there_is_no_cost_rather_than_zero, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests.A_figure_reads_in_dollars_and_never_as_zero]
 ```
 
 An estimate is absent, never zero, when any kind of token it spent has no price.
@@ -260,7 +260,7 @@ related: [.devbook/domain/sessions/domain.md#cost-baseline]
 ```meta
 type: invariant
 rule: sessions.cost-baseline.a-run-is-compared-with-the-latest-thirty-finished-runs-of-its-skill
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Only_finished_earlier_runs_of_the_same_flow_count, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunBaselinesTests.Only_finished_earlier_runs_of_the_same_flow_that_started_before_count_and_only_the_latest_thirty, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunBaselinesTests.A_run_of_the_same_id_in_another_worktree_is_still_an_earlier_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunBaselinesTests.One_runaway_run_does_not_move_the_median]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.Only_finished_earlier_runs_of_the_same_flow_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests.Only_finished_earlier_runs_of_the_same_flow_that_started_before_count_and_only_the_latest_thirty, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests.A_run_of_the_same_id_in_another_worktree_is_still_an_earlier_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests.One_runaway_run_does_not_move_the_median]
 ```
 
 A run's usual is the median over the latest 30 runs of the same skill that finished and started before it, never including the run itself.
@@ -282,7 +282,7 @@ related: [.devbook/domain/sessions/domain.md#weekly-usage]
 ```meta
 type: invariant
 rule: sessions.weekly-usage.nothing-reported-inside-the-week-is-no-share
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_session_that_reported_nothing_has_no_share, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.WeeklyUsageTests.Nothing_reported_inside_the_week_is_no_share]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_session_that_reported_nothing_has_no_share, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WeeklyUsageTests.Nothing_reported_inside_the_week_is_no_share]
 ```
 
 A session or run with no reported cost inside the week has no share, never a share of zero.
@@ -464,7 +464,7 @@ type: invariants
 related: [.devbook/domain/sessions/domain.md#session-request-queue]
 ```
 
-> The rules the queue holds every session request to (local ADR 0038). The record and its queue are built: `SessionRequest` and the pure transitions in `SessionRequests`, in the Sessions abstractions, and `SqliteSessionRequestStore`, which applies each transition inside one immediate transaction. The queue icons are built too, in the Tasks pane (on a prompt entry and beside a selected plan filter chip) and the roadmap item's dialog, through `SessionRequestActions`. So is the dispatcher side: the wait route, `SessionRequestWaitEndpoint`, and the MCP tools that claim, mark and list requests, `SessionRequestTools`. The person orders the Requested requests in the session queue; no tool does. The queue's pause is built: a single-row table beside the requests, read by `SqliteSessionRequestStore.ClaimAsync()` and `NextAsync()`.
+> The rules the queue holds every session request to (local ADR 0094 §3). The record and its queue are built: `SessionRequest` and the pure transitions in `SessionRequests`, in the Sessions contracts, and `SqliteSessionRequestStore`, which applies each transition inside one immediate transaction. The queue icons are built too, in the Tasks pane (on a prompt entry and beside a selected plan filter chip) and the roadmap item's dialog, through `SessionRequestActions`. So is the dispatcher side: the wait route, `SessionRequestWaitEndpoint`, and the MCP tools that claim, mark and list requests, `ClaimSessionRequest`, `MarkSessionRequest`, `ListSessionRequests` and their deliveries' three. The person orders the Requested requests in the session queue; no tool does. The queue's pause is built: a single-row table beside the requests, read by `SqliteSessionRequestStore.ClaimAsync()` and `NextAsync()`.
 
 ### Invariant: A request carries no entry text
 
@@ -484,26 +484,26 @@ A session request holds these and no field for anything an entry says:
 
 Entry text arrives through sync, imports and capture, so a brief built from it would run whatever anyone who can write an entry wrote.
 
-Enforced at: structure — `SessionRequest`, which has no field for entry text (ADR 0038 §1)
+Enforced at: structure — `SessionRequest`, which has no field for entry text (ADR 0094 §1)
 
 ### Invariant: Only the app creates a request
 
 ```meta
 type: invariant
 rule: sessions.session-request-queue.only-the-app-creates-a-request
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.Rules.SessionRequestAccessRuleProofs.Only_the_grants_the_app_makes_reach_start_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpManagerAccessTests.Only_the_grants_the_app_makes_reach_start_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpModAccessTests.The_new_tools_are_refused_to_every_other_grant_the_app_makes, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.EntrySessionToolsTests.An_entry_that_is_not_a_prompt_is_refused, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.EntrySessionToolsTests.An_entry_of_a_roadmap_plan_is_refused_because_a_plan_is_queued_as_a_whole]
+tests: [unit:dotnet:Backlog.Channel.Mcp.UnitTests.Rules.SessionRequestAccessRuleProofs.Only_the_grants_the_app_makes_reach_start_session, unit:dotnet:Backlog.Channel.Mcp.UnitTests.McpManagerAccessTests.Only_the_grants_the_app_makes_reach_start_session, unit:dotnet:Backlog.Channel.Mcp.UnitTests.McpModAccessTests.The_new_tools_are_refused_to_every_other_grant_the_app_makes, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.EntrySessionToolsTests.An_entry_that_is_not_a_prompt_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.EntrySessionToolsTests.An_entry_of_a_roadmap_plan_is_refused_because_a_plan_is_queued_as_a_whole]
 ```
 
-A request is created only by the app, in two ways. The person presses a queue icon in the desktop app, or `start_session` is called under one of the two grants the app makes on start. Those are Herdr mods, for a herdr mod's Start session, and Manager, for a project manager (ADR 0038 §4, local ADR 0058 §4, local ADR 0080 §2). The tool queues on the Start session action's terms. The app also queues a resume or ship request for a run a request started (ADR 0038 §1). No other MCP tool, no grant a person or an agent made, and no import, sync or capture creates one.
+A request is created only by the app, in two ways. The person presses a queue icon in the desktop app, or `start_session` is called under one of the two grants the app makes on start. Those are Herdr mods, for a herdr mod's Start session, and Manager, for a project manager (ADR 0094 §4, local ADR 0093 §11, local ADR 0094 §16). The tool queues on the Start session action's terms. The app also queues a resume or ship request for a run a request started (ADR 0094 §1). No other MCP tool, no grant a person or an agent made, and no import, sync or capture creates one.
 
-Enforced at: `McpToolScopes`, which places `start_session` under `herdr:mods`, a scope only the app's Herdr mods grant holds; `McpManagerAccess.OnlyTheAppCreatesARequest` (`sessions.session-request-queue.only-the-app-creates-a-request`), asked by `McpManagerAccess.Admits()`, which admits it for the app's own Manager grant alone; and `SessionStartRules`, the terms the tool and the Start session action share. `EntrySessionTools.StartSessionAsync()` is the only MCP tool that calls `IEntrySessionRequests.RequestAsync()`
+Enforced at: `McpToolScopes`, which places `start_session` under `herdr:mods`, a scope only the app's Herdr mods grant holds; `McpManagerAccess.OnlyTheAppCreatesARequest` (`sessions.session-request-queue.only-the-app-creates-a-request`), asked by `McpManagerAccess.Admits()`, which admits it for the app's own Manager grant alone; and `SessionStartRules`, the terms the tool and the Start session action share. `StartEntrySession.Handler` is the only MCP tool that calls `IEntrySessionRequests.RequestAsync()`
 
 ### Invariant: One open request per entry or plan
 
 ```meta
 type: invariant
 rule: sessions.session-request-queue.one-open-request-per-entry-or-plan
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.An_open_request_blocks_a_duplicate, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Claimed_or_Started_request_also_blocks_a_duplicate, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_does_not_block_a_new_one, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_second_ask_for_an_entry_with_an_open_request_returns_the_open_one_and_stores_nothing]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.An_open_request_blocks_a_duplicate, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Claimed_or_Started_request_also_blocks_a_duplicate, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_does_not_block_a_new_one, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_second_ask_for_an_entry_with_an_open_request_returns_the_open_one_and_stores_nothing]
 ```
 
 A second ask for an entry or plan with a request in Requested, Claimed or Started answers that request and queues nothing; once it is Linked or Cancelled, a new ask queues a new one.
@@ -516,47 +516,47 @@ Enforced at: `SessionRequests.OneOpenRequestPerEntryOrPlan` (`sessions.session-r
 ```meta
 type: invariant
 rule: sessions.session-request-queue.only-a-requested-request-can-be-claimed
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_second_claim_on_a_held_request_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_second_claim_on_a_held_request_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_Linked_or_Cancelled_request_cannot_be_claimed, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.Two_dispatchers_claiming_at_once_get_one_claim_between_them, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_refused_for_its_state_says_so_whether_or_not_the_queue_is_paused]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_second_claim_on_a_held_request_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_second_claim_on_a_held_request_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_Linked_or_Cancelled_request_cannot_be_claimed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.Two_dispatchers_claiming_at_once_get_one_claim_between_them, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_refused_for_its_state_says_so_whether_or_not_the_queue_is_paused]
 ```
 
 A claim succeeds only on a request in Requested while the queue runs, and moves it to Claimed in the same write. A claim on any other state is refused for that state, paused or not. A claim on a Requested request while the queue is paused is refused for the pause.
 So two dispatchers waiting at once never both start one request.
 
-Enforced at: `SessionRequests.OnlyARequestedRequestCanBeClaimed` (`sessions.session-request-queue.only-a-requested-request-can-be-claimed`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()` inside one immediate transaction (ADR 0038 §3)
+Enforced at: `SessionRequests.OnlyARequestedRequestCanBeClaimed` (`sessions.session-request-queue.only-a-requested-request-can-be-claimed`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()` inside one immediate transaction (ADR 0094 §3)
 
 ### Invariant: Only a Requested request moves
 
 ```meta
 type: invariant
 rule: sessions.session-request-queue.only-a-requested-request-moves
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.Only_a_Requested_request_moves, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Requested_request_moves_and_a_refused_move_changes_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_reads_as_Requested_and_moves, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_move_of_a_claimed_request_is_refused_and_changes_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_move_and_a_claim_at_once_never_leave_the_claimed_request_moved]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.Only_a_Requested_request_moves, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Requested_request_moves_and_a_refused_move_changes_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_reads_as_Requested_and_moves, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_move_of_a_claimed_request_is_refused_and_changes_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_move_and_a_claim_at_once_never_leave_the_claimed_request_moved]
 ```
 
 A move succeeds only on a request that reads Requested, a lapsed claim included, and places it among the Requested requests alone; a move of a Claimed, Started, Linked or Cancelled request is refused and changes no order.
 A dispatcher already acts on a Claimed or Started request, so moving it would change nothing it does, and a move racing a claim must not reorder what the claim took.
 
-Enforced at: `SessionRequests.OnlyARequestedRequestMoves` (`sessions.session-request-queue.only-a-requested-request-moves`), in `SessionRequests.Move()`; also held at `SessionRequests.Move()`, applied by `SqliteSessionRequestStore.MoveAsync()` inside one immediate transaction (ADR 0038 §4)
+Enforced at: `SessionRequests.OnlyARequestedRequestMoves` (`sessions.session-request-queue.only-a-requested-request-moves`), in `SessionRequests.Move()`; also held at `SessionRequests.Move()`, applied by `SqliteSessionRequestStore.MoveAsync()` inside one immediate transaction (ADR 0094 §4)
 
 ### Invariant: A paused queue hands out no request
 
 ```meta
 type: invariant
 rule: sessions.session-request-queue.a-paused-queue-hands-out-no-request
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_paused_queue_refuses_a_claim, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_cannot_be_claimed_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_cannot_be_claimed_again_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_can_be_claimed_once_the_queue_runs_again, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_paused_queue_hands_out_no_next_request_and_resuming_hands_out_the_oldest_again, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_claim_on_a_paused_queue_is_refused_and_the_request_stays_Requested, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_pause_between_two_claims_refuses_the_second, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_pause_does_not_revoke_a_claim_already_held, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_lapsed_holder_still_reports_late_on_a_paused_queue_but_nobody_reclaims, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_paused_queue_still_takes_a_new_request_and_a_cancel, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_pause_and_a_resume_are_written_and_survive_a_new_store, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_database_written_before_the_pause_existed_reads_as_running]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_paused_queue_refuses_a_claim, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_cannot_be_claimed_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_cannot_be_claimed_again_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_can_be_claimed_once_the_queue_runs_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_paused_queue_hands_out_no_next_request_and_resuming_hands_out_the_oldest_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_claim_on_a_paused_queue_is_refused_and_the_request_stays_Requested, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_pause_between_two_claims_refuses_the_second, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_pause_does_not_revoke_a_claim_already_held, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_lapsed_holder_still_reports_late_on_a_paused_queue_but_nobody_reclaims, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_paused_queue_still_takes_a_new_request_and_a_cancel, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_pause_and_a_resume_are_written_and_survive_a_new_store, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_database_written_before_the_pause_existed_reads_as_running]
 ```
 
 While the queue is paused, the next request reads as none and every claim on a Requested request, a lapsed one included, is refused with "The session queue is paused." and leaves it Requested. A pause changes no request's state, revokes no held claim, and refuses no request, cancel, report or release.
 A person who pauses the queue must be able to trust that a dispatcher starts nothing new, including one that claims at the moment of the pause.
 A queue never paused, or kept in a database written before the pause existed, runs.
 
-Enforced at: `SessionRequests.APausedQueueHandsOutNoRequest` (`sessions.session-request-queue.a-paused-queue-hands-out-no-request`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()`, which reads the pause inside the claim's immediate transaction, and `SqliteSessionRequestStore.NextAsync()`, which answers none while paused, so `SessionRequestWaitEndpoint` hands out no request (ADR 0038 §3, §4)
+Enforced at: `SessionRequests.APausedQueueHandsOutNoRequest` (`sessions.session-request-queue.a-paused-queue-hands-out-no-request`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()`, which reads the pause inside the claim's immediate transaction, and `SqliteSessionRequestStore.NextAsync()`, which answers none while paused, so `SessionRequestWaitEndpoint` hands out no request (ADR 0094 §3 and §4)
 
 ### Invariant: A lapsed claim returns the request to Requested
 
 ```meta
 type: invariant
 rule: sessions.session-request-queue.a-lapsed-claim-returns-the-request-to-requested
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_lapsed_claim_can_be_claimed_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_reads_as_Claimed_until_its_lease_ends_and_as_Requested_from_then, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_can_be_claimed_by_the_next_dispatcher, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_lapsed_claim_reads_as_Requested_and_is_handed_out_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_still_reports_its_session_while_nobody_else_claimed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_cannot_report_after_another_dispatcher_claimed]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_lapsed_claim_can_be_claimed_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_reads_as_Claimed_until_its_lease_ends_and_as_Requested_from_then, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_can_be_claimed_by_the_next_dispatcher, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_lapsed_claim_reads_as_Requested_and_is_handed_out_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_still_reports_its_session_while_nobody_else_claimed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_cannot_report_after_another_dispatcher_claimed]
 ```
 
 A claim holds the request for two minutes; a request still Claimed when its lease ends reads as Requested to every other dispatcher, and the next one may claim it.
@@ -564,44 +564,44 @@ The dispatcher whose lease ran out may still report its `started` session while 
 Once another dispatcher claims it, the late report is refused, and a lapsed holder can never release it.
 A dispatcher that stopped mid-dispatch does not keep the request from the next one, and a slow start is not dispatched a second time by the same dispatcher.
 
-Enforced at: `SessionRequest.ALapsedClaimReturnsTheRequestToRequested` (`sessions.session-request-queue.a-lapsed-claim-returns-the-request-to-requested`), in `SessionRequest.StateAt()`; also held at `SessionRequest.StateAt()`, which every read of `SqliteSessionRequestStore` and every transition in `SessionRequests` asks, and `SessionRequests.Report()`, applied by `SqliteSessionRequestStore.ReportStartedAsync()` inside one immediate transaction (ADR 0038 §3)
+Enforced at: `SessionRequest.ALapsedClaimReturnsTheRequestToRequested` (`sessions.session-request-queue.a-lapsed-claim-returns-the-request-to-requested`), in `SessionRequest.StateAt()`; also held at `SessionRequest.StateAt()`, which every read of `SqliteSessionRequestStore` and every transition in `SessionRequests` asks, and `SessionRequests.Report()`, applied by `SqliteSessionRequestStore.ReportStartedAsync()` inside one immediate transaction (ADR 0094 §3)
 
 ### Invariant: A request never expires
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_never_expires, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_Requested_request_is_still_waiting_a_year_on]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_never_expires, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_Requested_request_is_still_waiting_a_year_on]
 ```
 
 A Requested request stays Requested however long no dispatcher runs; only the person's cancel ends it unanswered.
 
-Enforced at: structure — `SessionRequests` and `SqliteSessionRequestStore`, which have no expiry (ADR 0038 §3)
+Enforced at: structure — `SessionRequests` and `SqliteSessionRequestStore`, which have no expiry (ADR 0094 §3)
 
 ### Invariant: Linked and Cancelled are final
 
 ```meta
 type: invariant
 rule: sessions.session-request-queue.linked-and-cancelled-are-final
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_Linked_or_Cancelled_request_cannot_be_cancelled, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_cannot_be_cancelled, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_late_link_session_on_a_cancelled_Started_request_links_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Started_request_can_be_Linked, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.Cancel_is_written_and_a_Cancelled_request_is_never_handed_out]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_Linked_or_Cancelled_request_cannot_be_cancelled, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_cannot_be_cancelled, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_late_link_session_on_a_cancelled_Started_request_links_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Started_request_can_be_Linked, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.Cancel_is_written_and_a_Cancelled_request_is_never_handed_out]
 ```
 
 A Linked or Cancelled request changes no further: it cannot be claimed, reported, linked again or cancelled.
 
-Enforced at: `SessionRequests.LinkedAndCancelledAreFinal` (`sessions.session-request-queue.linked-and-cancelled-are-final`), in `SessionRequests.Cancel()`; also held at `SessionRequests.Claim()`, `Report()`, `Link()` and `Cancel()` (ADR 0038 §3)
+Enforced at: `SessionRequests.LinkedAndCancelledAreFinal` (`sessions.session-request-queue.linked-and-cancelled-are-final`), in `SessionRequests.Cancel()`; also held at `SessionRequests.Claim()`, `Report()`, `Link()` and `Cancel()` (ADR 0094 §3)
 
 ### Invariant: A session is keyed by its transcript id, and a desktop id is its alias
 
 ```meta
 type: invariant
 rule: sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Marking_started_stores_the_transcript_id, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_given_a_desktop_alias_stores_the_transcript_id, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_finds_a_link_stored_under_the_desktop_alias, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_keeps_a_desktop_alias_no_record_names, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_also_tells_the_queue_the_sessions_desktop_id, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.Marking_started_stores_the_transcript_id_a_desktop_alias_resolves_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.DeliveryToolsTests.A_delivery_stored_under_a_desktop_alias_reports_the_transcript_id_and_its_desktop_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_link_stored_under_a_desktop_alias_resolves_to_its_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_session_linked_under_both_its_ids_is_drawn_once, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.LinkedSessionStatesTests.A_link_under_the_desktop_alias_reads_its_sessions_state, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_asked_for_by_its_desktop_alias_is_shown_and_marked]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.Marking_started_stores_the_transcript_id, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Link_session_given_a_desktop_alias_stores_the_transcript_id, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Link_session_finds_a_link_stored_under_the_desktop_alias, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Link_session_keeps_a_desktop_alias_no_record_names, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Link_session_also_tells_the_queue_the_sessions_desktop_id, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionRequestToolsTests.Marking_started_stores_the_transcript_id_a_desktop_alias_resolves_to, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.DeliveryToolsTests.A_delivery_stored_under_a_desktop_alias_reports_the_transcript_id_and_its_desktop_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_link_stored_under_a_desktop_alias_resolves_to_its_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_session_linked_under_both_its_ids_is_drawn_once, unit:dotnet:Backlog.Modules.Work.UnitTests.FileSystem.LinkedSessionStatesTests.A_link_under_the_desktop_alias_reads_its_sessions_state, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_asked_for_by_its_desktop_alias_is_shown_and_marked]
 ```
 
 A session link, a Started request and an answer delivery name a Claude session by its Claude Code transcript id.
 A Claude desktop app id, `local_<guid>`, is accepted wherever a session id is, and is stored as the transcript id its desktop record names; one no record names yet is kept as given.
 A link, request or delivery stored under the desktop id still resolves to the same session, so a session linked under either id is linked once.
 
-Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `TrackerTools.LinkSessionAsync()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0038 §3)
+Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `LinkSession.Handler.Handle()`, `MarkSessionRequest.Handler` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0094 §3)
 
 ## Agent Limits
 
@@ -610,14 +610,14 @@ type: invariants
 related: [.devbook/domain/sessions/domain.md#agent-limits]
 ```
 
-> The limits every start is checked against (local ADR 0080 §4–§6). Built: `AgentLimitSettings`, `AgentLimitsReading` and the pure `AgentLimits` in the Sessions abstractions, `AgentLimitsReader` in the Sessions module, `SqliteAgentLimitStore`, the MCP tools `get_agent_limits`, `set_kill_switch` and `resume_repository` (`AgentLimitTools`), the hold in `SessionRequestTools` and `SessionRequestWaitEndpoint`, and the Settings page `AgentLimitsSettingsPage`.
+> The limits every start is checked against (local ADR 0094 §18–§20). Built: `AgentLimitSettings`, `AgentLimitsReading` and the pure `AgentLimits` in the Sessions contracts, `AgentLimitsReader` in the Sessions module, `SqliteAgentLimitStore`, the MCP tools `get_agent_limits`, `set_kill_switch` and `resume_repository` (`GetAgentLimits`, `SetKillSwitch`, `ResumeRepository`), the hold in `ClaimSessionRequest` and `SessionRequestWaitEndpoint`, and the Settings page `AgentLimitsSettingsPage`.
 
 ### Invariant: A held request is neither claimed nor handed out
 
 ```meta
 type: invariant
 rule: sessions.agent-limits.a-held-request-is-not-started
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.AgentLimitRuleProofs.The_kill_switch_holds_every_request_before_any_other_limit, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.The_kill_switch_holds_every_request_before_any_other_limit, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.An_entry_at_its_cap_is_held_and_one_under_it_is_not, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_paused_repository_holds_its_requests_and_not_another_repositorys, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_while_the_kill_switch_is_on_and_taken_once_it_is_cleared, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_in_a_paused_repository_is_refused_and_another_repositorys_is_taken, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_once_the_budget_or_the_entry_cap_is_spent, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_request_the_limits_hold_is_passed_over_for_the_next_one_they_do_not, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.Nothing_is_handed_out_while_the_kill_switch_is_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.Nothing_is_handed_out_while_the_limits_cannot_be_read, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_while_the_limits_cannot_be_read, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.ProjectManagerGatesTests.The_project_managers_approve_is_refused_once_the_days_budget_is_spent, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.ProjectManagerGatesTests.The_project_managers_approve_is_refused_once_the_entry_has_spent_its_cap, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.ProjectManagerGatesTests.The_project_managers_approve_is_refused_when_the_spend_cannot_be_read, unit:dotnet:Backlog.Modules.Factory.Adapters.UnitTests.Gates.SessionAgentSpendLimitsTests.The_days_budget_spent_reads_as_reached, unit:dotnet:Backlog.Modules.Factory.Adapters.UnitTests.Gates.SessionAgentSpendLimitsTests.The_entrys_cap_spent_reads_as_reached_and_a_run_with_no_entry_has_none]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.AgentLimitRuleProofs.The_kill_switch_holds_every_request_before_any_other_limit, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.The_kill_switch_holds_every_request_before_any_other_limit, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.An_entry_at_its_cap_is_held_and_one_under_it_is_not, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_paused_repository_holds_its_requests_and_not_another_repositorys, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_while_the_kill_switch_is_on_and_taken_once_it_is_cleared, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.AgentLimitToolsTests.A_claim_in_a_paused_repository_is_refused_and_another_repositorys_is_taken, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_once_the_budget_or_the_entry_cap_is_spent, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.A_request_the_limits_hold_is_passed_over_for_the_next_one_they_do_not, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.Nothing_is_handed_out_while_the_kill_switch_is_on, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.Nothing_is_handed_out_while_the_limits_cannot_be_read, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_while_the_limits_cannot_be_read, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.ProjectManagerGatesTests.The_project_managers_approve_is_refused_once_the_days_budget_is_spent, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.ProjectManagerGatesTests.The_project_managers_approve_is_refused_once_the_entry_has_spent_its_cap, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.ProjectManagerGatesTests.The_project_managers_approve_is_refused_when_the_spend_cannot_be_read, unit:dotnet:Backlog.Modules.Factory.UnitTests.Gates.SessionAgentSpendLimitsTests.The_days_budget_spent_reads_as_reached, unit:dotnet:Backlog.Modules.Factory.UnitTests.Gates.SessionAgentSpendLimitsTests.The_entrys_cap_spent_reads_as_reached_and_a_run_with_no_entry_has_none]
 ```
 
 A Requested request is held by the kill switch, by its repository's failure pause, by the daily budget once today's spend reached it, or by the per-item cap once its entry's spend reached it, in that order. A claim on a held request is refused with the reason and leaves it Requested. The wait hands out the next request nothing holds instead.
@@ -626,14 +626,14 @@ Limits that cannot be read hold every request, so a failed read never lets the k
 A held request changes no state, and a reached limit stops no running session.
 The daily budget and the per-item cap also hold back a project manager's approval of a gate, refused with `sequencer.limit_reached`, and a spend that cannot be read refuses it with `sequencer.unread_fact`.
 
-Enforced at: `AgentLimits.AHeldRequestIsNotStarted` (`sessions.agent-limits.a-held-request-is-not-started`), through `AgentLimitsReading.HoldOf()`, asked by `SessionRequestTools.ClaimSessionRequestAsync()` before the claim and by `SessionRequestWaitEndpoint.WaitAsync()` before it hands a request out (ADR 0080 §4–§6); a project manager's approval is held back by `FactorySequencing.DecideGateAsync()`, which reads the spend through `SessionAgentSpendLimits` (ADR 0080 §3)
+Enforced at: `AgentLimits.AHeldRequestIsNotStarted` (`sessions.agent-limits.a-held-request-is-not-started`), through `AgentLimitsReading.HoldOf()`, asked by `ClaimSessionRequest.Handler` before the claim and by `SessionRequestWaitEndpoint.WaitAsync()` before it hands a request out (ADR 0094 §18–§20); a project manager's approval is held back by `FactorySequencing.DecideGateAsync()`, which reads the spend through `SessionAgentSpendLimits` (ADR 0094 §17)
 
 ### Invariant: Three failed sessions in a row pause a repository until the person resumes it
 
 ```meta
 type: invariant
 rule: sessions.agent-limits.three-failures-in-a-row-pause-a-repository
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.AgentLimitRuleProofs.Three_failed_sessions_in_a_row_pause_the_repository, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Three_failed_sessions_in_a_row_pause_the_repository, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Two_failures_do_not_pause_and_a_landed_session_resets_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_cancelled_or_unfinished_session_counts_neither_way, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_session_that_ended_without_finishing_its_run_failed_and_a_live_one_has_not_yet, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Resume_counts_only_the_sessions_requested_after_it, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.Resume_lifts_a_repository_paused_after_three_failures, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.AgentLimitRuleProofs.A_session_stopped_on_a_usage_limit_neither_fails_nor_resets_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_session_stopped_on_a_usage_limit_neither_fails_nor_resets_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_session_whose_last_activity_is_a_limit_refusal_stopped_on_it_and_one_that_ran_on_after_one_failed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.The_reader_reads_the_usage_limit_refusals_from_the_session_records, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.The_reader_reads_a_linked_sessions_usage_limit_stop_recorded_before_its_request]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.AgentLimitRuleProofs.Three_failed_sessions_in_a_row_pause_the_repository, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Three_failed_sessions_in_a_row_pause_the_repository, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Two_failures_do_not_pause_and_a_landed_session_resets_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_cancelled_or_unfinished_session_counts_neither_way, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_session_that_ended_without_finishing_its_run_failed_and_a_live_one_has_not_yet, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Resume_counts_only_the_sessions_requested_after_it, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.AgentLimitToolsTests.Resume_lifts_a_repository_paused_after_three_failures, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.AgentLimitRuleProofs.A_session_stopped_on_a_usage_limit_neither_fails_nor_resets_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_session_stopped_on_a_usage_limit_neither_fails_nor_resets_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_session_whose_last_activity_is_a_limit_refusal_stopped_on_it_and_one_that_ran_on_after_one_failed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.The_reader_reads_the_usage_limit_refusals_from_the_session_records, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.The_reader_reads_a_linked_sessions_usage_limit_stop_recorded_before_its_request]
 ```
 
 A repository is paused while its last three dispatched requests asked since its last resume failed: the run finished `blocked`, or the session ended without finishing one. A run `done` or `parked` resets the count, and a cancelled request or a session still running counts neither way.
@@ -641,19 +641,19 @@ A session stopped on a usage limit counts neither way either: the last thing its
 Its records are matched by session id, for each request started or linked since the last resume, however long before the request they were written.
 Only `resume_repository` or the Settings page's Resume lifts it, and no agent holds the Herdr mods grant it needs.
 
-Enforced at: `AgentLimits.ThreeFailuresInARowPauseARepository` (`sessions.agent-limits.three-failures-in-a-row-pause-a-repository`), in `AgentLimits.PausedRepositories()`, over `AgentLimits.OutcomeOf()` and `AgentLimits.StoppedOnAUsageLimit()`, which `AgentLimitsReader` feeds the usage-limit refusals `AgentSessionRecordStore` keeps in the session records; `SqliteAgentLimitStore.ResumeRepositoryAsync()` (ADR 0080 §5)
+Enforced at: `AgentLimits.ThreeFailuresInARowPauseARepository` (`sessions.agent-limits.three-failures-in-a-row-pause-a-repository`), in `AgentLimits.PausedRepositories()`, over `AgentLimits.OutcomeOf()` and `AgentLimits.StoppedOnAUsageLimit()`, which `AgentLimitsReader` feeds the usage-limit refusals `AgentSessionRecordStore` keeps in the session records; `SqliteAgentLimitStore.ResumeRepositoryAsync()` (ADR 0094 §19)
 
 ### Invariant: The kill switch answers a dispatcher's check-in with stop and delivers nothing
 
 ```meta
 type: invariant
 rule: sessions.agent-limits.the-kill-switch-answers-stop
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.KillSwitchRuleProofs.A_dispatcher_check_in_is_answered_stop_while_the_kill_switch_is_on, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_dispatcher_check_in_carries_the_limits_and_the_kill_switch_answers_stop, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.The_brain_tender_is_not_stopped_by_the_kill_switch, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteAgentLimitStoreTests.The_kill_switch_turns_on_with_when_and_off_again_and_keeps_the_budget, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.No_answer_delivery_is_handed_out_while_the_kill_switch_is_on]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.KillSwitchRuleProofs.A_dispatcher_check_in_is_answered_stop_while_the_kill_switch_is_on, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.AgentLimitToolsTests.A_dispatcher_check_in_carries_the_limits_and_the_kill_switch_answers_stop, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.AgentLimitToolsTests.The_brain_tender_is_not_stopped_by_the_kill_switch, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteAgentLimitStoreTests.The_kill_switch_turns_on_with_when_and_off_again_and_keeps_the_budget, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.No_answer_delivery_is_handed_out_while_the_kill_switch_is_on]
 ```
 
 While the kill switch is on, every dispatcher's `check_in` answer carries the command `stop`, the time the switch was set, and the limits it read. The wait hands out no answer delivery, and `claim_delivery` refuses one. A loop of another role is not stopped by it.
 
-Enforced at: `LoopCheckInPayload.TheKillSwitchAnswersStop` (`sessions.agent-limits.the-kill-switch-answers-stop`), in `LoopCheckInPayload.From()`, which `LoopTools.CheckInAsync()` answers through; `SessionRequestWaitEndpoint.WaitAsync()` and `SessionRequestTools.ClaimDeliveryAsync()` (ADR 0080 §6)
+Enforced at: `LoopCheckInPayload.TheKillSwitchAnswersStop` (`sessions.agent-limits.the-kill-switch-answers-stop`), in `LoopCheckInPayload.From()`, which `CheckIn.Handler` answers through; `SessionRequestWaitEndpoint.WaitAsync()` and `ClaimDelivery.Handler` (ADR 0094 §20)
 
 ## Question Relay
 
@@ -662,7 +662,7 @@ type: invariants
 related: [.devbook/domain/sessions/domain.md#question-relay]
 ```
 
-> The rules the relay holds every waiting question and every delivery to (local ADR 0041). `WaitingQuestions` holds the transitions, the delivery's claim among them. `QuestionRelay` holds the route, the publishing and the answers, and `SqliteWaitingQuestionStore` the record. The session-request tools and the dispatch wait route hand the deliveries to the Manager.
+> The rules the relay holds every waiting question and every delivery to (local ADR 0094 §9). `WaitingQuestions` holds the transitions, the delivery's claim among them. `QuestionRelay` holds the route, the publishing and the answers, and `SqliteWaitingQuestionStore` the record. The session-request tools and the dispatch wait route hand the deliveries to the Manager.
 
 ### Invariant: Presence picks the route once
 
@@ -695,7 +695,7 @@ Enforced at: `WaitingQuestions.PresenceNeverTakesAQuestionBack` (`sessions.quest
 ```meta
 type: invariant
 rule: sessions.question-relay.one-waiting-question-per-tool-use
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.The_same_tool_use_finds_the_first_question, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Registering_the_same_session_and_tool_use_finds_the_first_question, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Registering_the_same_session_and_tool_use_twice_returns_the_existing_question, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteWaitingQuestionStoreTests.Registering_the_same_session_and_tool_use_twice_returns_the_first]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.The_same_tool_use_finds_the_first_question, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Registering_the_same_session_and_tool_use_finds_the_first_question, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Registering_the_same_session_and_tool_use_twice_returns_the_existing_question, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteWaitingQuestionStoreTests.Registering_the_same_session_and_tool_use_twice_returns_the_first]
 ```
 
 A second `ask` for the same session and tool use answers the question already registered and publishes nothing new.
@@ -735,7 +735,7 @@ Enforced at: `WaitingQuestions.AnAnswerInTheSessionClosesTheQuestionEverywhere` 
 ```meta
 type: invariant
 rule: sessions.question-relay.an-answer-in-the-session-withdraws-an-undelivered-delivery
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.An_answer_in_the_session_withdraws_a_pending_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.An_answer_in_the_session_withdraws_a_pending_delivery_and_keeps_backlogs_answers, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.An_answer_in_the_session_leaves_a_claimed_delivery_to_its_dispatcher, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.An_answer_in_the_session_withdraws_a_claim_whose_lease_ran_out, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.The_session_ending_withdraws_a_claimed_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.A_withdrawn_delivery_is_never_offered_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.A_delivered_answer_is_not_withdrawn, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Every_answer_accepted_in_backlog_becomes_a_pending_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.An_answer_accepted_for_a_dialog_is_a_pending_delivery_even_right_after_a_get_answer, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Answered_in_the_session_after_Backlog_answered, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.A_delivered_answer_is_not_withdrawn_by_an_answer_in_the_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.The_session_ending_withdraws_the_undelivered_answers_of_its_questions, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteWaitingQuestionStoreTests.A_withdrawn_delivery_is_no_longer_listed_as_undelivered, unit:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.NotificationToolsRelayTests.Close_after_backlog_answered_withdraws_the_unsent_delivery_and_answers_backlogs_answers]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.An_answer_in_the_session_withdraws_a_pending_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.An_answer_in_the_session_withdraws_a_pending_delivery_and_keeps_backlogs_answers, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.An_answer_in_the_session_leaves_a_claimed_delivery_to_its_dispatcher, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.An_answer_in_the_session_withdraws_a_claim_whose_lease_ran_out, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.The_session_ending_withdraws_a_claimed_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.A_withdrawn_delivery_is_never_offered_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.A_delivered_answer_is_not_withdrawn, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Every_answer_accepted_in_backlog_becomes_a_pending_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.An_answer_accepted_for_a_dialog_is_a_pending_delivery_even_right_after_a_get_answer, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Answered_in_the_session_after_Backlog_answered, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.A_delivered_answer_is_not_withdrawn_by_an_answer_in_the_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.The_session_ending_withdraws_the_undelivered_answers_of_its_questions, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteWaitingQuestionStoreTests.A_withdrawn_delivery_is_no_longer_listed_as_undelivered, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Mcp.NotificationToolsRelayTests.Close_after_backlog_answered_withdraws_the_unsent_delivery_and_answers_backlogs_answers]
 ```
 
 A question answered in Backlog first, whose delivery is still Pending, gets no message once the person answers it in the session: the delivery is withdrawn and never handed out again.
@@ -765,38 +765,61 @@ Enforced at: `QuestionRelay.OnlyAPairedDevicesAnswerReachesTheSession` (`session
 ```meta
 type: invariant
 rule: sessions.question-relay.a-delivery-carries-only-the-stored-question-and-the-accepted-answer
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_delivery_carries_the_stored_question_and_the_accepted_answer, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_delivery_carries_the_stored_question_and_the_accepted_answer, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_dialog_of_several_questions_is_delivered_numbered_one_per_line, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_delivery_is_handed_out_before_an_older_session_request]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_delivery_carries_the_stored_question_and_the_accepted_answer, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_delivery_carries_the_stored_question_and_the_accepted_answer, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_dialog_of_several_questions_is_delivered_numbered_one_per_line, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.A_delivery_is_handed_out_before_an_older_session_request]
 ```
 
 A delivery holds the session id, the question as the session asked it and the answer the owner accepted, and nothing else the Manager could act on.
 The Manager never answers a question itself, and writes its message from these alone.
 
-Enforced at: `WaitingQuestions.ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer` (`sessions.question-relay.a-delivery-carries-only-the-stored-question-and-the-accepted-answer`), in `WaitingQuestions.DeliveryText()`; also held at `WaitingQuestions.DeliveryText()`, `AnswerDeliveryPayload.From()` (ADR 0041 §3)
+Enforced at: `WaitingQuestions.ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer` (`sessions.question-relay.a-delivery-carries-only-the-stored-question-and-the-accepted-answer`), in `WaitingQuestions.DeliveryText()`; also held at `WaitingQuestions.DeliveryText()`, `AnswerDeliveryPayload.From()` (ADR 0094 §9)
 
 ### Invariant: Only one Manager holds a delivery
 
 ```meta
 type: invariant
 rule: sessions.question-relay.only-one-manager-holds-a-delivery
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_second_dispatcher_cannot_claim_a_held_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_second_dispatcher_cannot_claim_a_held_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_reads_as_pending_again_and_can_be_claimed_by_another, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Delivered_is_final, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Only_the_holder_marks_a_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_nobody_took_since_is_still_marked_delivered_by_its_claimant, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_released_delivery_is_pending_and_held_back_from_the_route_for_one_lease, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.DeliveryToolsTests.A_lapsed_claim_reads_as_pending_and_its_holder_can_no_longer_release_it]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_second_dispatcher_cannot_claim_a_held_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_second_dispatcher_cannot_claim_a_held_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_reads_as_pending_again_and_can_be_claimed_by_another, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Delivered_is_final, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Only_the_holder_marks_a_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_nobody_took_since_is_still_marked_delivered_by_its_claimant, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_released_delivery_is_pending_and_held_back_from_the_route_for_one_lease, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.DeliveryToolsTests.A_lapsed_claim_reads_as_pending_and_its_holder_can_no_longer_release_it]
 ```
 
 A delivery is claimed only while Pending, under a two-minute lease; a lease that runs out reads as Pending again, and Delivered is final.
 Only the dispatcher holding the claim marks it, but its `delivered` still counts after its lease ran out while nobody else claimed it, because the answer was sent.
 A release holds the delivery back from the wait route and from a new claim for one lease.
 
-Enforced at: `WaitingQuestions.OnlyOneManagerHoldsADelivery` (`sessions.question-relay.only-one-manager-holds-a-delivery`), in `WaitingQuestions.ClaimDelivery()`; also held at `WaitingQuestions.ClaimDelivery()`, `MarkDelivered()`, `ReleaseDelivery()`, applied in one write by `SqliteWaitingQuestionStore.ChangeAsync()` (ADR 0041, Amends)
+Enforced at: `WaitingQuestions.OnlyOneManagerHoldsADelivery` (`sessions.question-relay.only-one-manager-holds-a-delivery`), in `WaitingQuestions.ClaimDelivery()`; also held at `WaitingQuestions.ClaimDelivery()`, `MarkDelivered()`, `ReleaseDelivery()`, applied in one write by `SqliteWaitingQuestionStore.ChangeAsync()` (ADR 0094 §9)
 
 ### Invariant: Deliveries come before session requests, and only for a session the desktop app holds open
 
 ```meta
 type: invariant
 rule: sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_delivery_whose_session_the_desktop_app_does_not_hold_open_is_passed_over, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_delivery_is_handed_out_before_an_older_session_request, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.Deliveries_are_handed_out_oldest_answer_first, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_delivery_whose_session_the_desktop_app_does_not_hold_open_is_not_handed_out, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_released_delivery_is_held_back_for_one_lease]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_delivery_whose_session_the_desktop_app_does_not_hold_open_is_passed_over, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.A_delivery_is_handed_out_before_an_older_session_request, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.Deliveries_are_handed_out_oldest_answer_first, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.A_delivery_whose_session_the_desktop_app_does_not_hold_open_is_not_handed_out, unit:dotnet:Backlog.Channel.Mcp.UnitTests.SessionRequestWaitEndpointTests.A_released_delivery_is_held_back_for_one_lease]
 ```
 
 The dispatch wait route hands out a due delivery, oldest answer first, before any session request, because its session already holds a worktree.
 A delivery whose session has no open record in the Claude desktop app is never handed out.
 A CLI session gets its answer only in the session, and an ended one has nobody to send it to.
 
-Enforced at: `WaitingQuestions.DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen` (`sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open`), in `WaitingQuestions.FirstDeliverable()`; also held at `SessionRequestWaitEndpoint.WaitAsync()`, `WaitingQuestions.DueDeliveries()`, `DesktopSessionIds` (ADR 0041, Amends)
+Enforced at: `WaitingQuestions.DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen` (`sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open`), in `WaitingQuestions.FirstDeliverable()`; also held at `SessionRequestWaitEndpoint.WaitAsync()`, `WaitingQuestions.DueDeliveries()`, `DesktopSessionIds` (ADR 0094 §9)
+
+## Machine Registry
+
+```meta
+type: invariants
+related: [.devbook/domain/sessions/domain.md#machine-registry]
+```
+
+> The rule the machine list holds every session record to.
+
+### Invariant: A machine is known by its device identity
+
+```meta
+type: invariant
+rule: sessions.machine-registry.machine-is-known-by-its-device-identity
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_machine_that_sent_two_records_and_this_device_echoed_back_are_one_row_each, unit:dotnet:Backlog.Modules.Sessions.UnitTests.FileSystem.SessionMachineRegistryTests]
+```
+
+A machine's `MachineId` is the device identity Sync pairs on, never its name. The
+registry lists a machine once per id, this device first, and passes over a
+record whose environment id is not a device identity.
+
+Enforced at: `SessionMachineRegistry.MachineIsKnownByItsDeviceIdentity` (`sessions.machine-registry.machine-is-known-by-its-device-identity`), in `SessionMachineRegistry.GetMachinesAsync()`

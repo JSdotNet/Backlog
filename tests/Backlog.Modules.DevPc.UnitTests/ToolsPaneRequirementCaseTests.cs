@@ -1,7 +1,5 @@
 using System.ComponentModel;
-using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Work.Adapters.FileSystem;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using static Backlog.Modules.DevPc.UnitTests.ToolsPaneTests;
@@ -23,7 +21,7 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
 {
     private readonly TemporaryDirectory _temp = new("tools-pane-requirement-cases");
 
-    private static readonly Machine DevPc = new(new MachineId(new Guid("7d3b1c4e-2f6a-4a8b-9c0d-1e2f3a4b5c6d")), "dev-pc");
+    private static readonly PcFolder DevPc = new("7d3b1c4e-2f6a-4a8b-9c0d-1e2f3a4b5c6d", "dev-pc");
 
     public void Dispose() => _temp.Dispose();
 
@@ -198,9 +196,9 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
         pane.Find("[data-testid='tools-create-catalog']").Click();
 
         // Then the catalog names the server and carries neither secret
-        pane.WaitForAssertion(() => Assert.True(File.Exists(catalogPath)));
+        // The file is there before it is written in full, so the wait is for its content.
+        pane.WaitForAssertion(() => Assert.Contains("search-server", File.ReadAllText(catalogPath), StringComparison.Ordinal));
         var written = await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken);
-        Assert.Contains("search-server", written, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-live-header-1234", written, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-live-env-5678", written, StringComparison.Ordinal);
         Assert.DoesNotContain("Bearer", written, StringComparison.Ordinal);
@@ -253,9 +251,7 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, ".tools"));
         File.WriteAllText(Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName), catalog);
 
-        return DevToolService.CatalogOnly(
-            new WorkspaceTaskStore(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))),
-            DevPc);
+        return DevToolService.CatalogOnly(Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName), DevPc);
     }
 
     /// <summary>
@@ -291,7 +287,7 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
             claudeDesktopConfigPaths: [Path.Combine(home, "claude-desktop", "claude_desktop_config.json")])
         {
             HostManifestPaths = manifests,
-            Machine = DevPc
+            Pc = DevPc
         };
 
         return (tools, paths.CatalogPath);

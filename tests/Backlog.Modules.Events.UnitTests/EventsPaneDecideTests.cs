@@ -1,4 +1,4 @@
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Services;
 
 namespace Backlog.Modules.Events.UnitTests;

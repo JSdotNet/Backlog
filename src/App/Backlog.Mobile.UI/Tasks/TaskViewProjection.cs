@@ -1,10 +1,10 @@
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
 
-using MyDayRule = Backlog.Modules.Work.Abstractions.Tasks.MyDay;
+using MyDayRule = Backlog.Modules.Work.Contracts.Tasks.MyDay;
 
 namespace Backlog.Mobile.UI.Tasks;
 
@@ -33,7 +33,7 @@ public sealed class TaskViewProjection : IDisposable
     private MyDayPreferencesDocument? _preferences;
 
     /// <summary>The roadmap plan document last pulled, under <see cref="_rowsLock"/> — read
-    /// for the plans on My Day alone (local ADR 0072 §8).</summary>
+    /// for the plans on My Day alone (local ADR 0097 §15).</summary>
     private RoadmapPlanCopy? _roadmapPlan;
 
     public TaskViewProjection(ITaskViewStore store, DeviceOutbox outbox, CloudSyncClient sync, TimeProvider clock)
@@ -54,7 +54,7 @@ public sealed class TaskViewProjection : IDisposable
     public event Action? Changed;
 
     /// <summary>
-    /// Clear My Day overnight, as a desktop last set it (.devbook/arc42/adr/0032). On
+    /// Clear My Day overnight, as a desktop last set it (.devbook/arc42/adr/0088 §9). On
     /// when no desktop has sent the preferences. The phone
     /// only reads it: it has no switch and pushes no preferences.
     /// </summary>
@@ -114,7 +114,7 @@ public sealed class TaskViewProjection : IDisposable
 
     /// <summary>
     /// The plans in the My Day of <paramref name="today"/>, one line each, in the roadmap's
-    /// item order (local ADR 0072 §8): a plan is in by exactly the rule a task is, under the
+    /// item order (local ADR 0097 §15): a plan is in by exactly the rule a task is, under the
     /// same <see cref="ClearsOvernight"/>. Empty until a desktop has sent the roadmap plan.
     /// </summary>
     public IReadOnlyList<TodayPlanLine> PlansToday(DateOnly today)
@@ -128,7 +128,7 @@ public sealed class TaskViewProjection : IDisposable
     }
 
     /// <summary>Every task the phone holds that is not deleted, in no particular order —
-    /// what the stand-up reads its work from (local ADR 0035 §8).</summary>
+    /// what the stand-up reads its work from (local ADR 0097 §7).</summary>
     public IReadOnlyList<TaskViewRow> Live()
     {
         lock (_rowsLock) return [.. _rows.Values.Where(row => row.DeletedAt is null)];
@@ -184,7 +184,7 @@ public sealed class TaskViewProjection : IDisposable
                 }
 
                 // The preferences and the plan go in the page's own write, so the cursor
-                // never moves past a copy the file did not keep (.devbook/arc42/adr/0032, §4).
+                // never moves past a copy the file did not keep (.devbook/arc42/adr/0088 §9).
                 await _store.SaveAsync(changed, page.Since, preferences, roadmapPlan, cancellationToken);
                 since = page.Since;
 
@@ -253,7 +253,7 @@ public sealed class TaskViewProjection : IDisposable
 
     /// <summary>
     /// Edits a task already in the view and pushes the whole of it, since the later document
-    /// wins whole (local ADR 0005): <paramref name="edit"/>'s answer is stamped, queued as
+    /// wins whole (local ADR 0087): <paramref name="edit"/>'s answer is stamped, queued as
     /// outbox kind <c>task</c> and written into the view at once with server stamp 0. Held
     /// under the pull's gate, so a pull cannot fold an older copy over it.
     /// </summary>

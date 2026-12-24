@@ -1,26 +1,27 @@
-using Backlog.Modules.Work.Adapters;
-using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Modules.Work.Extensions;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Backlog.Modules.Work.Extensions;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Plans;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Plans.Extensions;
-using Backlog.Modules.Work.UI.Roadmap;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.UI.Roadmap;
+using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Roadmap;
 
@@ -34,8 +35,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Two paired desktops sharing a roadmap through the task feed (local ADR 0018,
-/// Verification 1, 2, 4 and 5).
+/// Two paired desktops sharing a roadmap through the task feed (local ADR 0088 §2, §4 and
+/// §5).
 /// <para>
 /// Each device is composed the way a host composes itself — the real Roadmap module,
 /// the real plan row in its own <c>backlog.db</c>, the real pace file, the real
@@ -63,7 +64,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         _temp.Dispose();
     }
 
-    /// <summary>ADR 0018 Verification 1: A saves a plan and syncs; B syncs and loads
+    /// <summary>ADR 0088 §4: A saves a plan and syncs; B syncs and loads
     /// the same items and milestones, and its <c>roadmap_plan.updated_at</c> equals
     /// A's.</summary>
     [Fact]
@@ -89,7 +90,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Equal(sent.Content, held.Content);
     }
 
-    /// <summary>ADR 0018 Verification 2: both save before either syncs; after both
+    /// <summary>ADR 0088 §2: both save before either syncs; after both
     /// sync, both hold the later plan. The older push is refused — a short accepted
     /// count — and an older copy pulled writes nothing. Scenario "Both devices saved"
     /// of requirement "The newer saved plan replaces the older whole".</summary>
@@ -138,7 +139,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Equal(mine, await b.PlanCopyAsync());
     }
 
-    /// <summary>ADR 0018 Verification 4: A changes the typed pace, the source and one
+    /// <summary>ADR 0088 §5: A changes the typed pace, the source and one
     /// repository's pair and syncs; B then reads the same values and places by the
     /// same paces. A pace change on A and a plan edit on B, made in the same interval,
     /// both survive. Scenario "Pace on one device, plan on the other" of requirement
@@ -189,7 +190,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0018 Verification 4, driven the way a person drives it: B edits the plan, and
+    /// ADR 0088 §5, driven the way a person drives it: B edits the plan, and
     /// afterwards — so a plan stamp from A would be the newer one — A types a pace into
     /// its open roadmap. A pace change writes the pace's document and nothing else, so
     /// after both sync B's edit stands on both; and B, whose roadmap is open when the
@@ -240,7 +241,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 Verification 7: A edits the working week and syncs; B pulls, its
+    /// ADR 0096 §10: A edits the working week and syncs; B pulls, its
     /// <c>working-hours.json</c> holds A's week, it draws the same bars as A, and the
     /// working week its dashboard reads outlines the new hours.
     /// </summary>
@@ -263,7 +264,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         var onB = b.Roadmap();
 
         // A keeps a pace of its own, so it has a pace document to carry the week: a
-        // device that never set one sends nothing (ADR 0018 §3, ADR 0019 §3).
+        // device that never set one sends nothing (ADRs 0088 §2 and 0096 §10).
         Assert.Null(a.Pace.Set(14m));
 
         // A works Monday mornings only, 08:00 to 12:00.
@@ -323,7 +324,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         return (start, bars.Max(bar => bar.End).DayNumber - start.DayNumber + 1);
     }
 
-    /// <summary>ADR 0018 Verification 5, for the plan: B has no plan row, pairs and
+    /// <summary>ADR 0088 §2, for the plan: B has no plan row, pairs and
     /// syncs. It pushes nothing, and afterwards both hold A's plan. Scenario "Pairing a
     /// new machine" of requirement "A device that never saved a plan sends none".</summary>
     [Fact]
@@ -352,7 +353,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Equal("A's plan", Assert.Single((await b.Planning(planning => planning.GetPlanAsync())).Items).Title);
     }
 
-    /// <summary>ADR 0018 Verification 5, for the pace: B never set one, pairs and syncs,
+    /// <summary>ADR 0088 §2, for the pace: B never set one, pairs and syncs,
     /// and both then place plans at A's pace rather than B's untouched seven a week.
     /// Scenario "Pairing a device with no pace" of requirement "A device that never set
     /// a pace sends none".</summary>
@@ -378,7 +379,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §5 over sync: a date blocked by a press on the first device's day head
+    /// ADR 0096 §9 over sync: a date blocked by a press on the first device's day head
     /// travels inside its working week, and the second device counts no hours on it.
     /// Scenario "A blocked day reaches the other device" of requirement "Day overrides
     /// travel inside the working week".
@@ -447,7 +448,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §5 over sync: the overrides ride under the week's own stamp, so the newer
+    /// ADR 0096 §9 over sync: the overrides ride under the week's own stamp, so the newer
     /// change to the week wins with its overrides — here without the first device's
     /// block. Scenario "A newer change to the week wins with its overrides" of
     /// requirement "Day overrides travel inside the working week".
@@ -535,7 +536,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §4: the Hours switch is kept in the device's own shell file and never
+    /// ADR 0096 §11: the Hours switch is kept in the device's own shell file and never
     /// travels. Scenario "The choice stays on the device" of requirement "The Hours
     /// switch shows or hides the hours line".
     /// </summary>
@@ -575,7 +576,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §5: days off added as a range in the first device's dialog are the same
+    /// ADR 0096 §9: days off added as a range in the first device's dialog are the same
     /// overrides a head press writes, so they travel in its working week and the second
     /// device's dialog lists them. Scenario "A range reaches the other device" of
     /// requirement "The dialog writes the overrides a head press writes".
@@ -681,9 +682,11 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             var services = new ServiceCollection();
             services.AddSingleton(workspace);
             services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => workspace.RootDirectory));
+            services.AddSingleton<ITaskReads>(_ => new SqliteTaskReads(() => workspace.RootDirectory));
             services.AddSingleton(_ => new RootedSqliteRoadmapPlanRepository(() => workspace.RootDirectory));
             services.AddSingleton<IRoadmapPlanRepository>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
             services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
+            services.AddSingleton<IPlanReads>(_ => new SqlitePlanReads(() => workspace.RootDirectory));
             // Both devices configure the one repository the shared plan is filed under:
             // each draws it in that repository's band rather than under no repository.
             var repositories = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
@@ -735,10 +738,10 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
 
         public T Service<T>() where T : notnull => _provider.GetRequiredService<T>();
 
-        public async Task<T> Planning<T>(Func<IRoadmapPlanning, Task<T>> use)
+        public async Task<T> Planning<T>(Func<PlanCalls, Task<T>> use)
         {
             using var scope = _provider.CreateScope();
-            return await use(scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>());
+            return await use(new PlanCalls(scope.ServiceProvider));
         }
 
         public async Task<T> Velocity<T>(Func<IPlanningVelocity, Task<T>> use)
@@ -758,6 +761,10 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             var ui = new BunitContext();
             ui.JSInterop.Mode = JSRuntimeMode.Loose;
             ui.Services.AddFallbackServiceProvider(scope.ServiceProvider);
+            // The band gathers the plan's handlers from the IServiceProvider it is handed, which
+            // in a test context is the context's own container and not its fallback: so they are
+            // handed over from the device's scope, as the device's host would resolve them.
+            new PlanCalls(scope.ServiceProvider).AddTo(ui.Services);
             _open.Add(ui);
             _open.Add(scope);
 
@@ -771,7 +778,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         public async Task EntryAsync(string text)
         {
             using var scope = _provider.CreateScope();
-            var saved = await scope.ServiceProvider.GetRequiredService<ITaskItems>()
+            var saved = await new ModuleTasks(scope.ServiceProvider)
                 .SaveFromTextAsync(null, text, 0, cancellationToken: Cancellation);
             Assert.IsNotType<Failure>(saved.Value);
         }

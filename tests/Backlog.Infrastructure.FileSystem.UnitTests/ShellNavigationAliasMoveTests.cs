@@ -4,7 +4,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
 /// What the shell remembers on this device follows a relabelled repository (local
-/// ADR 0060 §3, local stores): the header's repository scope, the atlas's scope and the
+/// ADR 0102 §4, local stores): the header's repository scope, the atlas's scope and the
 /// surface in their <c>repo:</c> and <c>ghost:</c> forms, and the roadmap bands folded by
 /// alias. Each device re-keys its own copy, so the store is local.
 /// </summary>

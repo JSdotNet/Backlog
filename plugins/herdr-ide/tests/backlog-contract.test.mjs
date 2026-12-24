@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { LANGUAGE, NO_EVIDENCE } from "../mods/backlog-notify/stages.js";
 
 const PLUGIN = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MOD_ACCESS = "src/App/Backlog.Desktop.UI/Mcp/McpModAccess.cs";
+const MOD_ACCESS = "src/App/Backlog.Channel.Mcp/McpModAccess.cs";
 const FENCE = "src/Core/Backlog.UI.Components/Feedback/RunStagesFence.cs";
 const QUESTIONS = "src/Modules/Sessions/Backlog.Modules.Sessions/ValidationQuestions.cs";
 
@@ -42,6 +42,29 @@ function calledTools() {
 test("the mods' calls are found", () => {
   const calls = calledTools();
   for (const tool of ["list_needs_you", "answer_question", "list_session_requests"]) assert.ok(calls.has(tool), tool);
+});
+
+// The IDE holds its own pickup quotas (local ADR 0094 §18 and §20): no mod reads or sets Backlog's limits.
+test("no mod calls Backlog's agent limits or its kill switch", () => {
+  const calls = calledTools();
+  for (const tool of ["get_agent_limits", "set_kill_switch"]) assert.equal(calls.has(tool), false, `${tool} is called by ${[...(calls.get(tool) ?? [])].join(", ")}`);
+});
+
+// Plans reach the IDE through the plan file (local ADR 0094 §29), so its tool panes' Delivery and Plan
+// tabs and Projects read nothing from Backlog. The Delivery tab keeps the client to find whether the app
+// is set up, for Open in Backlog, and to send the person's Approve on a gate Backlog asks them about.
+test("the Delivery and Plan tabs and Projects read no Backlog tool, and only the Queue reads a plan from Backlog", () => {
+  const calls = calledTools();
+  for (const [tool, where] of calls) {
+    if (tool === "answer_question") continue;
+    for (const at of where) assert.doesNotMatch(at, /^backlog-(delivery|projects)\//, `${at} calls ${tool}`);
+  }
+  assert.deepEqual([...calls.get("get_plan_items")], ["backlog-queue/main.js"]);
+  const source = (file) => fs.readFileSync(path.join(PLUGIN, "mods", file), "utf8");
+  assert.deepEqual([...source("backlog-delivery/main.js").matchAll(/this\.backlog\.(\w+)/g)].map((m) => m[1]), ["locate", "call", "forget"]);
+  assert.equal([...calls.get("answer_question")].some((at) => at.startsWith("backlog-projects/")), false);
+  assert.doesNotMatch(source("backlog-projects/main.js"), /"\.\/backlog\.js"|BacklogClient|backlogDown/);
+  assert.equal(fs.existsSync(path.join(PLUGIN, "mods", "backlog-projects", "backlog.js")), false);
 });
 
 test("every tool a mod calls is on the herdr mods grant's list in Backlog", { skip }, () => {

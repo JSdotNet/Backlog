@@ -5,7 +5,7 @@ using Backlog.Desktop.UI.Shell;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// What activating a <c>backlog://</c> link does in the desktop app (local ADR 0043
+/// What activating a <c>backlog://</c> link does in the desktop app (local ADR 0098
 /// §7): a window on the surface it names once the app has started, and nothing but a
 /// warning for a link that names no surface on offer, <c>proposals</c> included.
 /// </summary>
@@ -38,7 +38,7 @@ public sealed class BacklogLinkActivationTests
     public void A_link_brings_a_hidden_main_window_back_before_it_opens_its_window()
     {
         // A link redirected to an app whose main window is hidden to the tray
-        // re-shows it, as a plain second launch does (local ADR 0043 §5); the pop-out
+        // re-shows it, as a plain second launch does (local ADR 0098 §8); the pop-out
         // opens after it, so it is the window in front.
         var activation = Activation("goals");
         activation.Started();

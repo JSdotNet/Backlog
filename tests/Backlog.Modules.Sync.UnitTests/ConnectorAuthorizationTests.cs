@@ -1,12 +1,11 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Features.Connector;
-using Backlog.Modules.Sync.Features.Enrolment;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Modules.Sync.UnitTests;
 
 /// <summary>
-/// The connector's authorize request through to the code (local ADR 0058 §8): one client,
+/// The connector's authorize request through to the code (local ADR 0093 §19): one client,
 /// one exact redirect, S256 only, <c>inbox:capture</c> only, the configured owner only, and
 /// every step usable once.
 /// </summary>
@@ -131,7 +130,7 @@ public sealed class ConnectorAuthorizationTests
     [Fact]
     public async Task A_state_the_connector_did_not_start_is_left_to_enrolment()
     {
-        var outcome = Assert.IsType<Failure>((await _connector.SignIn.Handle(new CompleteConnectorSignInCommand("an-enrolment-state", ConnectorFixture.OwnerCode), Cancellation)).Value).Error;
+        var outcome = Assert.IsType<Failure>((await _connector.SignIn.Handle(new CompleteConnectorSignIn.Command("an-enrolment-state", ConnectorFixture.OwnerCode), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.ConnectorSignInUnknown, outcome.Code);
     }
@@ -145,7 +144,7 @@ public sealed class ConnectorAuthorizationTests
         await _connector.Secret();
         var state = await _connector.StartedSignIn(EnrolmentPkce.CreateVerifier());
 
-        var outcome = Assert.IsType<Ok<ConnectorSignInOutcome>>((await _connector.SignIn.Handle(new CompleteConnectorSignInCommand(state, gitHubCode), Cancellation)).Value).Value;
+        var outcome = Assert.IsType<Ok<CompleteConnectorSignIn.Response>>((await _connector.SignIn.Handle(new CompleteConnectorSignIn.Command(state, gitHubCode), Cancellation)).Value).Value;
 
         var back = outcome.Redirect!;
         Assert.StartsWith(ConnectorSettings.DefaultRedirectUri + "?", back.AbsoluteUri, StringComparison.Ordinal);
@@ -161,8 +160,8 @@ public sealed class ConnectorAuthorizationTests
         await _connector.Secret();
         var state = await _connector.StartedSignIn(EnrolmentPkce.CreateVerifier());
 
-        var first = Assert.IsType<Ok<ConnectorSignInOutcome>>((await _connector.SignIn.Handle(new CompleteConnectorSignInCommand(state, ConnectorFixture.OwnerCode), Cancellation)).Value).Value;
-        var replay = await _connector.SignIn.Handle(new CompleteConnectorSignInCommand(state, ConnectorFixture.OwnerCode), Cancellation);
+        var first = Assert.IsType<Ok<CompleteConnectorSignIn.Response>>((await _connector.SignIn.Handle(new CompleteConnectorSignIn.Command(state, ConnectorFixture.OwnerCode), Cancellation)).Value).Value;
+        var replay = await _connector.SignIn.Handle(new CompleteConnectorSignIn.Command(state, ConnectorFixture.OwnerCode), Cancellation);
 
         Assert.NotNull(first.ConsentTicket);
         Assert.IsType<Failure>(replay.Value);
@@ -174,7 +173,7 @@ public sealed class ConnectorAuthorizationTests
         await _connector.Secret();
         var ticket = await _connector.ConsentTicket(EnrolmentPkce.CreateVerifier());
 
-        var prompt = Assert.IsType<Ok<ConnectorConsentPrompt>>((await _connector.DescribeConsent.Handle(new DescribeConnectorConsentQuery(ticket), Cancellation)).Value).Value;
+        var prompt = Assert.IsType<Ok<DescribeConnectorConsent.Response>>((await _connector.DescribeConsent.Handle(new DescribeConnectorConsent.Query(ticket), Cancellation)).Value).Value;
 
         Assert.Equal("Claude", prompt.ClientName);
         Assert.Equal("Add items to your Backlog Inbox.", Assert.Single(prompt.Scopes).Description);
@@ -186,8 +185,8 @@ public sealed class ConnectorAuthorizationTests
         await _connector.Secret();
         var ticket = await _connector.ConsentTicket(EnrolmentPkce.CreateVerifier());
 
-        var allowed = Assert.IsType<Ok<Uri>>((await _connector.Decide.Handle(new DecideConnectorConsentCommand(ticket, Allow: true), Cancellation)).Value).Value;
-        var again = await _connector.Decide.Handle(new DecideConnectorConsentCommand(ticket, Allow: true), Cancellation);
+        var allowed = Assert.IsType<Ok<Uri>>((await _connector.Decide.Handle(new DecideConnectorConsent.Command(ticket, Allow: true), Cancellation)).Value).Value;
+        var again = await _connector.Decide.Handle(new DecideConnectorConsent.Command(ticket, Allow: true), Cancellation);
 
         Assert.StartsWith(ConnectorSettings.DefaultRedirectUri + "?", allowed.AbsoluteUri, StringComparison.Ordinal);
         Assert.NotNull(ConnectorFixture.Query(allowed, "code"));
@@ -201,13 +200,13 @@ public sealed class ConnectorAuthorizationTests
         await _connector.Secret();
         var ticket = await _connector.ConsentTicket(EnrolmentPkce.CreateVerifier());
 
-        var denied = Assert.IsType<Ok<Uri>>((await _connector.Decide.Handle(new DecideConnectorConsentCommand(ticket, Allow: false), Cancellation)).Value).Value;
+        var denied = Assert.IsType<Ok<Uri>>((await _connector.Decide.Handle(new DecideConnectorConsent.Command(ticket, Allow: false), Cancellation)).Value).Value;
 
         Assert.Equal(OAuthErrors.AccessDenied, ConnectorFixture.Query(denied, "error"));
         Assert.Null(ConnectorFixture.Query(denied, "code"));
     }
 
-    private async Task<string?> RedirectedError(StartConnectorAuthorizationCommand command)
+    private async Task<string?> RedirectedError(StartConnectorAuthorization.Command command)
     {
         var started = Assert.IsType<Ok<Uri>>((await _connector.Start.Handle(command, Cancellation)).Value).Value;
 

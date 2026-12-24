@@ -1,8 +1,8 @@
 using System.Globalization;
 
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 
@@ -10,10 +10,10 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
-/// The session queue docked beside the Tasks list (local ADR 0072 §6;
+/// The session queue docked beside the Tasks list (local ADR 0097 §14;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>): a column on
 /// the right whatever the plan rail has selected, with the Manager's state and Pause at its head, then
 /// Needs you, Running, Up next, Landed today and the long-running agents; folded back into

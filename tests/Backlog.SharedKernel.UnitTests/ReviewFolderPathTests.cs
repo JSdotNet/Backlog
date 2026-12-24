@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>
-/// What a review folder may be (local ADR 0077 §1): a path inside the repository,
+/// What a review folder may be (local ADR 0089 §4): a path inside the repository,
 /// outside its devbook and backlog folder, spelled one way — the requirement
 /// <c>.devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository</c>
 /// and its four scenarios.

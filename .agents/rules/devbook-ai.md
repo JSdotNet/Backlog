@@ -87,7 +87,7 @@ best — one per stage of the path, one per part of the repository's own flow, o
 per theme — and number them so the folder reads in the order the work happens.
 Reading order needs no declaration: `adoption-map.md` is the root document and
 sorts first, the numbered files follow, and `concepts.md` sorts after them. See
-`devbook-chapter-metadata.md`. A chapter's position is its `stage` and `layer`
+`devbook-chapter-fields.md`. A chapter's position is its `stage` and `layer`
 fields, whichever file it is in, so moving a chapter between files changes
 nothing in the picture.
 
@@ -256,7 +256,7 @@ this record nobody can reconstruct later.
 moves on a chapter — when the trial started, when it was promoted, when it was
 retired — and leave it alone otherwise. It is what lets the picture show when a
 box got its shade, and it stays a real date rather than a modified timestamp,
-per `devbook-chapter-metadata.md`.
+per `devbook-chapter-fields.md`.
 
 ### type
 

@@ -1,4 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
@@ -34,7 +35,7 @@ public sealed record EntrySessionLink(string Repository, string SessionId)
 /// </summary>
 public static class EntryLinks
 {
-    public static IReadOnlyList<EntryPullRequestLink> PullRequests(TaskItemDto entry)
+    public static IReadOnlyList<EntryPullRequestLink> PullRequests(TaskView entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
@@ -50,7 +51,7 @@ public static class EntryLinks
     /// <summary>The pull request projections as stored, each once, unparsed and untrimmed.
     /// Read the way <c>GoalTasks</c> hands them to the goals, the exact target type
     /// included, so the Goals view's rows read what the goal's bar reads.</summary>
-    public static IReadOnlyList<EntryPullRequestProjection> PullRequestProjections(TaskItemDto entry)
+    public static IReadOnlyList<EntryPullRequestProjection> PullRequestProjections(TaskView entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
@@ -60,7 +61,7 @@ public static class EntryLinks
             .Distinct()];
     }
 
-    public static IReadOnlyList<EntrySessionLink> Sessions(TaskItemDto entry)
+    public static IReadOnlyList<EntrySessionLink> Sessions(TaskView entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 

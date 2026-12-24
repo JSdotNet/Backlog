@@ -3,7 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>
-/// One Windows Hello confirmation holds for five minutes (local ADR 0058 §6): an act the person
+/// One Windows Hello confirmation holds for five minutes (local ADR 0093 §17): an act the person
 /// starts within the window of a Verified answer is not asked again; a Declined or unavailable
 /// answer is never remembered; and <see cref="IUserConsent.VerifyEveryTimeAsync"/> always asks
 /// and never opens the window.

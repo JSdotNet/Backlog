@@ -6,7 +6,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// Adding, editing and deleting planned work through the dialog, against the real
@@ -508,7 +508,7 @@ public class RoadmapBandEditingTests : RoadmapBandHarness
     }
 
     /// <summary>An editor its host passes no Today takes the date the injected clock
-    /// says (app-defaults ADR 0005), not the machine's.</summary>
+    /// says (app-defaults ADR 0007), not the machine's.</summary>
     [Fact]
     public void AnItemEditorGivenNoTodayReadsTheInjectedClock()
     {

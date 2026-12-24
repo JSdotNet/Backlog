@@ -75,7 +75,7 @@ plan where every date claimed it would be a plan of lines.
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#owning-a-stored-plan, .devbook/domain/work/features.task.md#multi-device-sync]
-related: [.devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/domain.md#device, .devbook/domain/work/context.md#story-points-a-week, .devbook/domain/work/requirements.plan.md#syncing-the-plan-between-devices]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/domain.md#device, .devbook/domain/work/context.md#story-points-a-week, .devbook/domain/work/requirements.plan.md#syncing-the-plan-between-devices]
 ```
 
 Keep one plan on every device the person has paired, beside the tasks they
@@ -93,7 +93,7 @@ rather than wiping it, and how the plan is looked at stays with each device.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/context.md#working-week, .devbook/domain/work/requirements.plan.md#carrying-the-pace-with-the-person]
+related: [.devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/context.md#working-week, .devbook/domain/work/requirements.plan.md#carrying-the-pace-with-the-person]
 ```
 
 Carry the [pace](context.md#story-points-a-week) and the working week, with its
@@ -107,7 +107,7 @@ plan, so editing both on different devices loses neither. See
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#owning-a-stored-plan]
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md, .devbook/domain/sessions/context.md#session-requests]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/sessions/context.md#session-requests]
 ```
 
 Give every planned item a short [tag](domain.plan.md#roadmap-tag) other work can be
@@ -125,7 +125,7 @@ offers the plan's [queue icon](../sessions/features.md#start-a-session-from-an-e
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#tagging-planned-work]
-related: [.devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/work/domain.invariants.md#roadmap-item-gathering, .devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md]
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/work/domain.invariants.md#roadmap-item-gathering, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 **Gathering an item's work and totalling its effort**
@@ -291,7 +291,7 @@ not this case, because the registry still holds it.
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#dependency-planning, .devbook/domain/work/features.plan.md#repository-scoped-planning]
-related: [.devbook/design/interaction-guidelines.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/domain/work/requirements.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.plan.invariants.md#invariant-a-reschedule-leaves-the-dependencies-alone, .devbook/domain/work/domain.md#roadmapitemscheduled]
+related: [.devbook/design/interaction-guidelines.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/domain/work/requirements.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.plan.invariants.md#invariant-a-reschedule-leaves-the-dependencies-alone, .devbook/domain/work/domain.md#roadmapitemscheduled]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_roadmap_view_replaces_the_task_list_inside_the_workspace, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_devbook_and_the_inbox_each_take_the_screen_over_the_roadmap, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Escape_heard_at_the_document_leaves_the_roadmap_open, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_roadmap_surface_from_before_the_view_switch_reopens_as_the_roadmap_view]
 ```
 
@@ -345,7 +345,7 @@ Every move and resize can be made from the keyboard, and each step is announced.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/domain/work/domain.md#actual-hours, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/domain/work/domain.md#actual-hours, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Read the weeks around today closely and the far future at a glance: the axis is
@@ -359,7 +359,7 @@ hours planned or, once begun, [worked](domain.md#actual-hours). See
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.md#day-override, .devbook/domain/work/requirements.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/context.md#working-week, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#day-override, .devbook/domain/work/requirements.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/context.md#working-week, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Take a single day off, or work an extra one, by pressing its
@@ -371,7 +371,7 @@ dates change too, since measured paces count the hours that were really there.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.md#day-override, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/requirements.plan.md#setting-days-off-in-a-list, .devbook/domain/work/context.md#working-week, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#day-override, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/requirements.plan.md#setting-days-off-in-a-list, .devbook/domain/work/context.md#working-week, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 See every day off and extra worked day in one list, and set a two-week holiday in
@@ -397,7 +397,7 @@ repository and a plan is small enough to read whole.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md, .devbook/domain/brain/domain.md#cross-linking, .devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/design/interaction-guidelines.md#feedback-and-toasts, .devbook/domain/work/requirements.plan.md#archiving-a-finished-plans-project-note]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#cross-linking, .devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/design/interaction-guidelines.md#feedback-and-toasts, .devbook/domain/work/requirements.plan.md#archiving-a-finished-plans-project-note]
 ```
 
 Move a finished plan's project note out of the Brain's projects area and into its
@@ -410,7 +410,7 @@ every finished plan's note still waiting. See
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.plan.md#planned-window, .devbook/domain/work/domain.md#effort, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/domain/work/features.plan.md#reading-the-near-term-closely, .devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/requirements.plan.md#forecasting-work-in-flight, .devbook/domain/work/domain.md#started, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.plan.md#planned-window, .devbook/domain/work/domain.md#effort, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/domain/work/features.plan.md#reading-the-near-term-closely, .devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/requirements.plan.md#forecasting-work-in-flight, .devbook/domain/work/domain.md#started, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 ```mermaid
@@ -450,8 +450,8 @@ keeps none of its own.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/work/features.goals.md#the-goals-view]
-related: [.devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#4-the-roadmap-draws-a-goals-band, .devbook/domain/work/domain.goal.md#goal-forecast, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates, .devbook/domain/work/requirements.plan.md#requirement-a-goals-landing-date-is-a-marker-on-its-row-and-no-goal-draws-no-band, .devbook/domain/work/requirements.plan.md#requirement-a-goal-marks-the-plans-it-holds-and-picks-them-out, .devbook/domain/work/requirements.plan.md#requirement-a-plan-an-open-impediment-holds-back-carries-its-warning]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md#11-the-roadmap-draws-a-goals-band, .devbook/domain/work/domain.goal.md#goal-forecast, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates, .devbook/domain/work/requirements.plan.md#requirement-a-goals-landing-date-is-a-marker-on-its-row-and-no-goal-draws-no-band, .devbook/domain/work/requirements.plan.md#requirement-a-goal-marks-the-plans-it-holds-and-picks-them-out, .devbook/domain/work/requirements.plan.md#requirement-a-plan-an-open-impediment-holds-back-carries-its-warning]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar]
 ```
 
 See where each goal stands against the plan: a read-only Goals
@@ -517,7 +517,7 @@ observed downstream reaches back in and edits the plan.
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#tagging-planned-work, .devbook/domain/work/features.plan.md#gathering-work-under-an-item-and-totalling-its-effort, .devbook/domain/work/features.plan.md#dependency-planning]
-related: [.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/features.plan.md#sequencing-work-into-tracks, .devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.md#roadmap-item-gathering]
+related: [.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/features.plan.md#sequencing-work-into-tracks, .devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.md#roadmap-item-gathering]
 ```
 
 Put an [imported](features.task.md#import) plan on the roadmap without typing it
@@ -536,7 +536,7 @@ pressing Import is the one changing the plan, and the item is theirs to move.
 ```meta
 type: sub-feature
 setting: [.devbook/domain/work/context.md#story-points-a-week]
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/domain.plan.md#dependency, .devbook/domain/work/features.plan.md#reading-the-plan-by-repository, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/domain.plan.md#planned-window, .devbook/domain/work/domain.md#plan-sequencing, .devbook/domain/work/features.plan.md#surfacing-contradictions-instead-of-fixing-them, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#4-the-importer-places-the-window-velocity-is-the-readers, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/domain.md#part, .devbook/domain/work/domain.plan.invariants.md#invariant-a-hand-move-hands-the-window-to-the-person, .devbook/domain/work/domain.plan.invariants.md#invariant-the-importer-never-moves-a-window-a-person-placed, .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/domain.plan.md#dependency, .devbook/domain/work/features.plan.md#reading-the-plan-by-repository, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/domain.plan.md#planned-window, .devbook/domain/work/domain.md#plan-sequencing, .devbook/domain/work/features.plan.md#surfacing-contradictions-instead-of-fixing-them, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md#6-the-importer-places-the-window-the-pace-is-the-persons, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md#7-placed_by_import-says-which-rule-placed-a-window, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/domain.md#part, .devbook/domain/work/domain.plan.invariants.md#invariant-a-hand-move-hands-the-window-to-the-person, .devbook/domain/work/domain.plan.invariants.md#invariant-the-importer-never-moves-a-window-a-person-placed, .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time]
 ```
 
 ```mermaid
@@ -570,7 +570,7 @@ moves it by hand. See [the requirements](requirements.plan.md#placing-a-plan-in-
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/work/features.plan.md#sizing-a-track-by-the-effort-it-gathers, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#6-drawing-the-plans-steps-inside-its-item, .devbook/domain/work/requirements.plan.md#reading-a-plans-steps-inside-its-item]
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/work/features.plan.md#sizing-a-track-by-the-effort-it-gathers, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md#8-an-item-draws-its-tasks-progress-and-stores-none, .devbook/domain/work/requirements.plan.md#reading-a-plans-steps-inside-its-item]
 ```
 
 Open a planned item and see the steps it gathers laid end to end inside its bar,
@@ -598,7 +598,7 @@ plan is dropped on a day. See
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#tagging-planned-work, .devbook/domain/work/features.plan.md#gathering-work-under-an-item-and-totalling-its-effort]
-related: [.devbook/domain/work/features.plan.md#dependency-planning, .devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.plan.md#planning-lane, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md, .devbook/domain/work/domain.plan.md#repository-scope]
+related: [.devbook/domain/work/features.plan.md#dependency-planning, .devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.plan.md#planning-lane, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/domain.plan.md#repository-scope]
 ```
 
 **An idea to be argued with, not an agreed model.** Plan a repository's work as

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Modules.Sessions.UI;
@@ -15,7 +15,7 @@ namespace Backlog.Modules.Sessions.UI;
 public sealed record LoopWorkItem(string What, string Kind, string State, FlowStepTone Tone, string? Title = null);
 
 /// <summary>
-/// How a loop session reads on screen (local ADR 0051 §3, the design's "Loop session
+/// How a loop session reads on screen (local ADR 0094 §12, the design's "Loop session
 /// states" artboard): its state as a chip, the line of what it holds, its wake reasons,
 /// the four capacity tiles, and its work list. Pure functions, so the pane and its tests
 /// say the same words.
@@ -76,12 +76,12 @@ public static class LoopSessionView
     /// <param name="waitingRequests">The session requests waiting in the queue; null where
     /// the host composed no queue, and then the line leaves them out.</param>
     /// <param name="limits">The limits its working sessions are held against; the ones the
-    /// loop sent with its check-in (local ADR 0051 §4) when null.</param>
+    /// loop sent with its check-in (local ADR 0094 §13) when null.</param>
     /// <param name="measuredWorking">The dispatched sessions working as the app measured
-    /// them (local ADR 0051 §4), so the row and the card's Sessions tile say one number;
+    /// them (local ADR 0094 §13), so the row and the card's Sessions tile say one number;
     /// null where it measured none, and then the loop's own count stands.</param>
     /// <param name="queuePaused">Whether the person paused the session request queue
-    /// (local ADR 0038), so it hands out nothing; the line then reads the count as held,
+    /// (local ADR 0094 §4), so it hands out nothing; the line then reads the count as held,
     /// not waiting. Ignored where <paramref name="waitingRequests"/> is null.</param>
     public static string HeldLine(LoopSession loop, int? waitingRequests, CapacityLimits? limits = null, int? measuredWorking = null, bool queuePaused = false)
     {
@@ -102,7 +102,7 @@ public static class LoopSessionView
         else if (loop.CheckIn.Kind == LoopKind.ProjectManager)
         {
             // It starts nothing, so it holds no request, slot or delivery: the line names the
-            // repository it answers for (local ADR 0080 §2).
+            // repository it answers for (local ADR 0094 §16).
             parts.Add(RepositoryLine(loop.CheckIn));
         }
         else
@@ -213,7 +213,7 @@ public static class LoopSessionView
     }
 
     /// <summary>The app's measurement held against the limits <paramref name="checkIn"/>
-    /// sent (local ADR 0051 §4): the same four figures, each loop's own edges. Null where
+    /// sent (local ADR 0094 §13): the same four figures, each loop's own edges. Null where
     /// nothing was measured.</summary>
     public static CapacityReading? AgainstLimits(CapacityReading? measured, LoopCheckIn checkIn)
     {
@@ -223,7 +223,7 @@ public static class LoopSessionView
     }
 
     /// <summary>The reading that says what holds a dispatcher: the one the app took at its
-    /// check-in, which decided its Holding (local ADR 0051 §4), when that reaches a limit;
+    /// check-in, which decided its Holding (local ADR 0094 §13), when that reaches a limit;
     /// else the latest measurement against its limits. Null where neither is there.</summary>
     public static CapacityReading? WhatHolds(LoopCheckIn checkIn, CapacityReading? measured)
     {
@@ -321,11 +321,11 @@ public static class LoopSessionView
 
     /// <summary>
     /// A dispatcher's work list: the session requests still open, in the order the Sessions
-    /// queue shows them and the dispatcher takes them (local ADR 0038 §4, amended) — the
+    /// queue shows them and the dispatcher takes them (local ADR 0094 §4) — the
     /// Claimed and Started ones first, oldest first, then the Requested ones, a lapsed claim
     /// among them, in queue order (<see cref="SessionRequests.Waiting"/>: the person's rank,
     /// an unranked one last) — then the answer deliveries still to make. A request carries
-    /// none of its entry's text (local ADR 0038), so an entry is named by its id and a plan
+    /// none of its entry's text (local ADR 0094 §1), so an entry is named by its id and a plan
     /// by its tag.
     /// </summary>
     public static IReadOnlyList<LoopWorkItem> Work(
