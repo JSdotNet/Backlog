@@ -15,8 +15,9 @@ namespace Backlog.Modules.Sessions.DeliveryRuns;
 
 /// <summary>
 /// Resolves a stage's screenshots through the evidence manifest it names, on the
-/// repository's evidence ref (<see cref="IDevbookFolderSource.PrepareEvidenceAsync"/>), and a
-/// branch's published runs on its own <c>evidence/&lt;branch-slug&gt;</c> ref
+/// repository's evidence ref (<see cref="IDevbookFolderSource.PrepareEvidenceAsync"/>) or
+/// else a branch's own, and a branch's published runs on its own
+/// <c>evidence/&lt;branch-slug&gt;</c> ref
 /// (<see cref="IDevbookFolderSource.PrepareBranchEvidenceAsync"/>). A screenshot matches the
 /// item whose <c>source</c> is its path, else the one item of its file name; two of one name
 /// match neither. Every miss keeps the stage's file names and is no failure.
@@ -31,7 +32,7 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
 
     internal DeliveryRunEvidenceFrames(IDevbookFolderSource? folders) => _folders = folders;
 
-    public async Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default)
+    public async Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, string? branch = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(run);
 
@@ -40,16 +41,10 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
         var stage = run.Stages[stageIndex];
         if (DeliveryEvidenceManifestRef.Of(stage) is not { } named) return null;
 
-        var evidence = await _folders.PrepareEvidenceAsync(named.Repository ?? run.Repository, cancellationToken).ConfigureAwait(false);
-        if (evidence is null) return null;
+        var repository = named.Repository ?? run.Repository;
+        if (await LocatedAsync(repository, named, branch, cancellationToken).ConfigureAwait(false) is not { } located) return null;
 
-        if ((named.PathOn(evidence.Ref) ?? named.PathOn(evidence.Commit)) is not { } manifestPath) return null;
-        if (!Holds(evidence, manifestPath)) return null;
-
-        var manifestFile = Path.GetFullPath(Path.Combine(evidence.RootPath, manifestPath.Replace('/', Path.DirectorySeparatorChar)));
-        if (evidence.Relative(manifestFile) is null) return null;
-
-        await _folders.PrepareEvidenceFilesAsync(evidence, [manifestFile], cancellationToken).ConfigureAwait(false);
+        var (evidence, manifestFile) = located;
 
         var items = await ItemsAsync(manifestFile, cancellationToken).ConfigureAwait(false);
         if (items.Count == 0) return null;
@@ -80,6 +75,131 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
         }
 
         return new DeliveryStageFrames(evidence.Ref, evidence.Commit, images);
+    }
+
+    /// <summary>
+    /// The named manifest, fetched, from the configured evidence ref before a branch's. A run
+    /// folder both refs hold — a branch tip that is also a commit of the default branch — is
+    /// the branch's own where the configured ref's manifest names another branch.
+    /// </summary>
+    private async Task<(DevbookEvidence Evidence, string ManifestFile)?> LocatedAsync(string? repository, DeliveryEvidenceManifestRef named, string? branch, CancellationToken cancellationToken)
+    {
+        // A detached worktree's session records HEAD, which names no branch.
+        var known = string.IsNullOrWhiteSpace(branch) || string.Equals(branch.Trim(), "HEAD", StringComparison.Ordinal) ? null : branch.Trim();
+
+        var configured = await OnConfiguredRefAsync(repository, named, cancellationToken).ConfigureAwait(false);
+        if (configured is { } held
+            && (held.Exact || known is null || !await NamesAnotherBranchAsync(held.ManifestFile, known, cancellationToken).ConfigureAwait(false)))
+        {
+            return (held.Evidence, held.ManifestFile);
+        }
+
+        return await OnBranchRefAsync(repository, named, known, cancellationToken).ConfigureAwait(false)
+            ?? (configured is { } fallback ? (fallback.Evidence, fallback.ManifestFile) : null);
+    }
+
+    private static async Task<bool> NamesAnotherBranchAsync(string manifestFile, string branch, CancellationToken cancellationToken) =>
+        await ReadTextAsync(manifestFile, cancellationToken).ConfigureAwait(false) is { } text
+        && BranchManifest.Parse(text)?.Branch is { } published
+        && !string.Equals(published, branch, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The named manifest on the repository's configured evidence ref, fetched, or
+    /// null where that ref does not hold it; exact where the reference names that ref or its
+    /// commit rather than only a run folder.</summary>
+    private async Task<(DevbookEvidence Evidence, string ManifestFile, bool Exact)?> OnConfiguredRefAsync(string? repository, DeliveryEvidenceManifestRef named, CancellationToken cancellationToken)
+    {
+        if (await _folders!.PrepareEvidenceAsync(repository, cancellationToken).ConfigureAwait(false) is not { } evidence) return null;
+
+        var exact = named.PathOn(evidence.Ref) ?? named.PathOn(evidence.Commit);
+        if ((exact ?? RunPath(named)) is not { } path) return null;
+
+        return await FetchedAsync(evidence, path, cancellationToken).ConfigureAwait(false) is { } file ? (evidence, file, exact is not null) : null;
+    }
+
+    /// <summary>
+    /// The named manifest on a branch's evidence ref, fetched: the ref the reference names,
+    /// else those of <paramref name="branch"/>. Null where none holds it, or where it was
+    /// published by another branch (<see cref="PublishedBy"/>).
+    /// </summary>
+    private async Task<(DevbookEvidence Evidence, string ManifestFile)?> OnBranchRefAsync(string? repository, DeliveryEvidenceManifestRef named, string? branch, CancellationToken cancellationToken)
+    {
+        var (refs, path) = BranchLocation(named, branch);
+
+        foreach (var evidenceRef in refs)
+        {
+            if (await _folders!.PrepareBranchEvidenceAsync(repository, evidenceRef, cancellationToken).ConfigureAwait(false) is not { } evidence) continue;
+            if (await FetchedAsync(evidence, path, cancellationToken).ConfigureAwait(false) is not { } file) continue;
+            if (await ReadTextAsync(file, cancellationToken).ConfigureAwait(false) is not { } text || BranchManifest.Parse(text) is not { } manifest) continue;
+            if (manifest.Branch is { } published && !PublishedBy(published, evidenceRef, NamesEvidenceRef(named) ? null : branch)) continue;
+
+            return (evidence, file);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether a manifest that names <paramref name="published"/> is the one meant: that very
+    /// branch where the ref was found through <paramref name="branch"/>, since two branches can
+    /// share a slug; else any branch that publishes to <paramref name="evidenceRef"/>.
+    /// </summary>
+    private static bool PublishedBy(string published, string evidenceRef, string? branch) =>
+        branch is null
+            ? BranchEvidenceRefs(published).Contains(evidenceRef, StringComparer.OrdinalIgnoreCase)
+            : string.Equals(published, branch, StringComparison.OrdinalIgnoreCase);
+
+    private static bool NamesEvidenceRef(DeliveryEvidenceManifestRef named) =>
+        named.Location.StartsWith(EvidenceRefPrefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The branch evidence refs a reference may be on, and its path there. No refs
+    /// for a reference to anything but evidence.</summary>
+    private static (IReadOnlyList<string> Refs, string Path) BranchLocation(DeliveryEvidenceManifestRef named, string? branch)
+    {
+        if (NamesEvidenceRef(named))
+        {
+            var segments = named.Location.Split('/');
+            return segments.Length > 2 && IsSlug(segments[1])
+                ? ([EvidenceRefPrefix + segments[1]], string.Join('/', segments[2..]))
+                : ([], string.Empty);
+        }
+
+        return branch is not null && RunPath(named) is { } path ? (BranchEvidenceRefs(branch), path) : ([], string.Empty);
+    }
+
+    /// <summary>
+    /// The manifest's path on whichever evidence ref holds it, for a reference that names a
+    /// commit or a run folder alone; null for any other. The commit is left out: a ref moves
+    /// on with every run, and each run keeps its own folder.
+    /// </summary>
+    private static string? RunPath(DeliveryEvidenceManifestRef named) => named.Location.Split('/') switch
+    {
+        [var run, _] when IsCommit(run) => named.Location,
+        [var commit, _, _, ..] when IsCommit(commit) => named.Location[(commit.Length + 1)..],
+        _ => null
+    };
+
+    /// <summary>Whether a segment can be the slug of an evidence ref: a plain name, so the
+    /// snapshot folder made from the ref stays where snapshots are kept.</summary>
+    private static bool IsSlug(string segment) =>
+        segment.Length > 0
+        && !segment.Contains("..", StringComparison.Ordinal)
+        && segment != "."
+        && segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.');
+
+    private static bool IsCommit(string segment) =>
+        segment.Length is >= 7 and <= 40 && segment.All(char.IsAsciiHexDigit);
+
+    /// <summary>The full path of a file the evidence holds, once it was asked for; null
+    /// where the evidence does not list it or the path leaves the evidence.</summary>
+    private async Task<string?> FetchedAsync(DevbookEvidence evidence, string path, CancellationToken cancellationToken)
+    {
+        if (!Holds(evidence, path)) return null;
+
+        var file = Path.GetFullPath(Path.Combine(evidence.RootPath, path.Replace('/', Path.DirectorySeparatorChar)));
+        if (evidence.Relative(file) is null) return null;
+
+        await _folders!.PrepareEvidenceFilesAsync(evidence, [file], cancellationToken).ConfigureAwait(false);
+        return file;
     }
 
     public async Task<DeliveryBranchEvidence?> BranchEvidenceAsync(string repository, string branch, CancellationToken cancellationToken = default)
