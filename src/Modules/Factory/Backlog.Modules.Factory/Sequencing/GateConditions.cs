@@ -35,13 +35,13 @@ public static class GateConditions
         if (appliesWhen["target"] is JsonValue targetValue
             && targetValue.TryGetValue<string>(out var target)
             && !string.IsNullOrWhiteSpace(target)
-            && targetBranch is not null)
+            && SequencerRunRules.AnUnknownFactHoldsTheGate.Check(targetBranch))
         {
             var condition = $"target: {target}";
 
             if (string.Equals(target.Trim(), DefaultBranch, StringComparison.Ordinal))
             {
-                if (defaultBranch is not null && !string.Equals(targetBranch, defaultBranch, StringComparison.Ordinal))
+                if (SequencerRunRules.AnUnknownFactHoldsTheGate.Check(defaultBranch) && !string.Equals(targetBranch, defaultBranch, StringComparison.Ordinal))
                 {
                     return (false, condition, $"The run targets '{targetBranch}', not the default branch '{defaultBranch}'.");
                 }
@@ -49,14 +49,14 @@ public static class GateConditions
             else
             {
                 var patterns = target.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                if (patterns.Length > 0 && !patterns.Any(pattern => Matches(pattern, targetBranch)))
+                if (patterns.Length > 0 && !patterns.Any(pattern => Matches(pattern, targetBranch ?? string.Empty)))
                 {
                     return (false, condition, $"The run targets '{targetBranch}', which matches none of '{target}'.");
                 }
             }
         }
 
-        if (appliesWhen["paths"] is JsonArray paths && changedPaths is not null)
+        if (appliesWhen["paths"] is JsonArray paths && SequencerRunRules.AnUnknownFactHoldsTheGate.Check(changedPaths))
         {
             var globs = paths
                 .OfType<JsonValue>()
@@ -65,7 +65,7 @@ public static class GateConditions
                 .Select(glob => glob!.Trim())
                 .ToList();
 
-            if (globs.Count > 0 && !changedPaths.Any(path => globs.Any(glob => Matches(glob, path))))
+            if (globs.Count > 0 && !(changedPaths ?? []).Any(path => globs.Any(glob => Matches(glob, path))))
             {
                 return (false, $"paths: {string.Join(", ", globs)}", "The change touches none of these paths.");
             }

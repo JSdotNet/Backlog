@@ -49,16 +49,17 @@ internal static class KnowledgeEventSyncEndpoints
     {
         var changes = request.Events ?? [];
 
-        if (changes.Count > SyncRequestLimits.MaximumPushKnowledgeEvents)
+        if (!SyncRequestLimits.PushOverTheCapRefusedWhole.Check((changes.Count, SyncRequestLimits.MaximumPushKnowledgeEvents)))
         {
             // Refused whole rather than trimmed, so a device is never told 200 for events
             // nobody stored.
             return SyncResults.From(
                 context,
                 Result.Failure<PushKnowledgeEventsResponse>(Error.Validation(
-                    SyncErrorCodes.KnowledgeEventBatchTooLarge,
+                    SyncRequestLimits.PushOverTheCapRefusedWhole.Id,
                     $"A push may carry at most {SyncRequestLimits.MaximumPushKnowledgeEvents} knowledge event changes; this one carried {changes.Count}.")),
-                Results.Ok);
+                Results.Ok,
+                "events");
         }
 
         if (OutOfBounds(changes) is { } refusal)

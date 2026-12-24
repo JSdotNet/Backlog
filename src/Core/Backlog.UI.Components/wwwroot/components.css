@@ -33429,7 +33429,12 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
     background: var(--color-background-raised);
 }
 
+/* Only a root node is a card. A node unfolded inside it is set apart by its
+   indent and its level mark, so the levels do not stack box in box. */
 .domain-behaviour__body .domain-behaviour__node {
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
     background: transparent;
 }
 

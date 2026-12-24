@@ -170,7 +170,7 @@ internal sealed class InMemoryPauses : IRepositoryPauses
 
     public RepositoryPause? Resume(string repository, PauseCause cause, DateTimeOffset at)
     {
-        if (_pauses.GetValueOrDefault(repository) is not { } pause || pause.Cause != cause) return null;
+        if (_pauses.GetValueOrDefault(repository) is not { } pause || !RepositoryPauseRules.APauseLiftsOnlyForItsOwnCause.Check((pause.Cause, cause))) return null;
 
         if (pause.Beneath is { } beneath) _pauses[repository] = beneath;
         else _pauses.Remove(repository);

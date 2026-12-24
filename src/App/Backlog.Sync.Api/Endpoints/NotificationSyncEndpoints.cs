@@ -67,15 +67,16 @@ internal static class NotificationSyncEndpoints
     {
         var changes = request.Notifications ?? [];
 
-        if (changes.Count > SyncRequestLimits.MaximumPushNotifications)
+        if (!SyncRequestLimits.PushOverTheCapRefusedWhole.Check((changes.Count, SyncRequestLimits.MaximumPushNotifications)))
         {
             // Refused whole rather than trimmed, for the reason the task push is.
             return SyncResults.From(
                 context,
                 Result.Failure<PushNotificationsResponse>(Error.Validation(
-                    SyncErrorCodes.NotificationBatchTooLarge,
+                    SyncRequestLimits.PushOverTheCapRefusedWhole.Id,
                     $"A push may carry at most {SyncRequestLimits.MaximumPushNotifications} notifications; this one carried {changes.Count}.")),
-                Results.Ok);
+                Results.Ok,
+                "notifications");
         }
 
         foreach (var change in changes)
