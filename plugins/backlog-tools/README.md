@@ -78,13 +78,15 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   checkout has work of its own. Then it reviews each `prompt` entry against its instructions,
   checks and `Read first:` sections at that tip, with `file:line` for every verdict
   (*implemented*, *partial*, *missing*, *not landed*), looks across entries for duplicated
-  work, leftovers and specification nobody covered, and runs the repository's build, tests and
-  checks and reads the base branch's CI. Where the repository adopted `test-evidence`, the build
-  also leaves an evidence manifest; it runs the journeys the plan's specs name, runs the devbook
-  check with `--results` and `--base` on the commit before the plan's first merged entry, and
-  lists every spec a plan pull request added or touched with its entry, result and flags — one
-  not passed, or with an error flag, is a gap; one that moved from the plan's text is named.
-  Without `test-evidence` it says so and reviews as before. It reports one table and asks which numbered gaps
+  work, leftovers and specification nobody covered, and reads CI: the checks of the plan's pull
+  requests and the base's latest test run. It runs no suite itself; when no test run covers the
+  tip it says so and offers a local one. Where the repository adopted `test-evidence`, it takes the
+  evidence manifest CI published for a commit that covers the tip, or the one the accepted local run
+  leaves, runs the devbook check with `--results` and `--base` on the commit before the plan's first
+  merged entry, and lists every spec a plan pull request added or touched with its entry, result and
+  flags — one not passed, or with an error flag, is a gap; one that moved from the plan's text is
+  named. With no manifest it says the specs are not traced yet, and without `test-evidence` it says so
+  and reviews as before. It reports one table and asks which numbered gaps
   to fix; on a yes it fixes them in that same session as one run of the repository's gate, on a
   branch cut from the tip. User-invoked only; until that yes it edits and commits nothing, and it
   never transitions an entry.

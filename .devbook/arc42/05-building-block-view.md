@@ -600,7 +600,7 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 ### UI Components
 
 ```meta
-related: [".devbook/arc42/tdr/README.md#records", ".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/arc42/adr/guidelines/0010-frontend.md"]
+related: [".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/arc42/adr/guidelines/0010-frontend.md"]
 ```
 
 `Backlog.UI.Components` (`src/Core/Backlog.UI.Components`) is the shared control library every
