@@ -13,7 +13,8 @@ namespace Backlog.Channel.Mcp;
 /// </summary>
 /// <remarks>
 /// Rule: local ADR 0093 §11; local ADR 0094 §19. String literals because the modules keep their
-/// tool names internal; <c>McpModAccessTests</c> fails on a name no module serves.
+/// tool names internal; <c>McpModAccessTests</c> fails on a name no module serves. The mods that
+/// call these tools are in JSdotNet/herdr-ide, which checks this list weekly.
 /// </remarks>
 public static class McpModAccess
 {

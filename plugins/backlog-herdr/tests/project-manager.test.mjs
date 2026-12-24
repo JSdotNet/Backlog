@@ -1414,9 +1414,9 @@ test("a herdr note typed into its session is read, answered and resolved, or lef
   for (const phrase of ["`read` command", "`resolve` command", "leave it open, never resolve it", "needs a change", "§ <heading>", "Never run the script's `add`", "never edit `change-notes.json`", "`repository` set and not this one"]) {
     assert.ok(notes.includes(phrase), `notes.md never says ${phrase}`);
   }
-  // The line it answers to is the one herdr-ide's Send to session types.
-  const ide = fs.readFileSync(path.join(HERE, "..", "..", "herdr-ide", "mods", "backlog-changes", "change-notes.js"), "utf8");
-  assert.match(ide, /`A review note waits on \$\{where\}/);
+  // The line it answers to is the one herdr-ide's Send to session types, read from a copy (fixtures/README.md).
+  const ide = fs.readFileSync(path.join(HERE, "fixtures", "herdr-ide", "change-notes.js"), "utf8");
+  assert.match(ide, /`A review note waits on \$\{where\}/, "fixtures/herdr-ide/change-notes.js is a copy of plugins/herdr-ide/mods/backlog-changes/change-notes.js in JSdotNet/herdr-ide, whose weekly contract check reports a copy that is behind");
 });
 
 // ── The herdr IDE's quotas (local ADR 0094 §18, §20) ─────────────────────────────────────────

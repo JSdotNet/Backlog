@@ -439,8 +439,12 @@ test("herdrHost marks every start — a project manager's entry, an app-queued p
     }
 });
 
+// A copy of herdr-ide's launcher (fixtures/README.md).
+const LAUNCHER_FILE = path.join(HERE, "fixtures", "herdr-ide", "start-claude.ps1");
+const LAUNCHER_ORIGINAL = "fixtures/herdr-ide/start-claude.ps1 is a copy of plugins/herdr-ide/scripts/start-claude.ps1 in JSdotNet/herdr-ide, whose weekly contract check reports a copy that is behind";
+
 test("the orchestrator's launcher check reads the launcher's declaration", () => {
-    assert.equal(launcherMarks(fs.readFileSync(path.join(HERE, "..", "..", "herdr-ide", "scripts", "start-claude.ps1"), "utf8")), true);
+    assert.equal(launcherMarks(fs.readFileSync(LAUNCHER_FILE, "utf8")), true, LAUNCHER_ORIGINAL);
     assert.equal(launcherMarks("# an older launcher\n"), false);
 });
 
@@ -469,13 +473,11 @@ test("with no account configured a start records no account, and Default chosen 
 
 // ── Clean Up ────────────────────────────────────────────────────────────────────────────────
 
-const LAUNCHER_FILE = path.join(HERE, "..", "..", "herdr-ide", "scripts", "start-claude.ps1");
-
 test("a start hands the launcher its worktree as --backlog-worktree, when the launcher takes it", async () => {
     assert.deepEqual(launchArgv({ launcher: LAUNCHER, transcriptId: "i", marks: true, worktree: "D:/w/x" }).slice(-10),
         ["-File", LAUNCHER, "--backlog-unattended", "orchestrator", "--backlog-worktree", "D:/w/x", "--session-id", "i", "--permission-mode", "auto"]);
     assert.ok(!launchArgv({ launcher: LAUNCHER, transcriptId: "i" }).includes("--backlog-worktree"));
-    assert.equal(launcherTakesWorktree(fs.readFileSync(LAUNCHER_FILE, "utf8")), true, "the shipped launcher declares it");
+    assert.equal(launcherTakesWorktree(fs.readFileSync(LAUNCHER_FILE, "utf8")), true, LAUNCHER_ORIGINAL);
     assert.equal(launcherTakesWorktree("# accepts: --backlog-unattended"), false);
     for (const labelWorktree of [true, false]) {
         const calls = [];
