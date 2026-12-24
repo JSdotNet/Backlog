@@ -506,6 +506,11 @@
     /// for as long as the pane is mounted, across sections and the views that take
     /// the menu away; not across a restart.</summary>
     private double _menuWidthRem = 16;
+
+    /// <summary>The architecture surface's column widths, in rem, kept as
+    /// <see cref="_menuWidthRem"/> is.</summary>
+    private double _architectureNavigationWidthRem = C4SurfaceColumns.NavigationRem;
+    private double _architecturePanelWidthRem = C4SurfaceColumns.PanelRem;
     private bool _atlasOpen;
     private bool _searchOpen;
     private string? _loadedMenuRepositoryAlias;
@@ -2884,7 +2889,11 @@
                path either way and the selection this pane holds is the same. *@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
-            "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter" />,
+            "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter"
+                                           NavigationWidthRem="@_architectureNavigationWidthRem"
+                                           NavigationWidthRemChanged="rem => _architectureNavigationWidthRem = rem"
+                                           PanelWidthRem="@_architecturePanelWidthRem"
+                                           PanelWidthRemChanged="rem => _architecturePanelWidthRem = rem" />,
             @* The Domain area read by unit (local ADR 0090 §4). *@
             "domain" => @<DomainView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("domain", SelectedChapterPath)" OnNavigateToChapter="SelectChapter"
                                      TaskReferencesFor="@TaskReferencesFor"

@@ -178,12 +178,21 @@ export function buildTrace(graph, manifest, { manifestPath = "manifest.json", ru
         const derived = new Set(derivedOf.get(node.id) ?? []);
         const authored = tests.filter((entry) => !derived.has(entry));
         const authoredKind = isQuality ? "perf" : "test";
-        const missingAuthored = authored.length && ran(authoredKind) && !own.some((item) => item.kind === authoredKind);
+        const answers = own.filter((item) => item.kind === authoredKind);
+        // An item naming no `link` answers for the whole chapter: which test it was is unknown.
+        const perLink = answers.every((item) => item.link);
+        const unanswered = ran(authoredKind) && perLink ? authored.filter((entry) => !answers.some((item) => item.link === entry)) : [];
+        const missingAuthored = unanswered.length > 0;
         const missingJourney = derived.size && ran("journey") && !viaJourneys.length;
         if (missingAuthored || missingJourney) flags.push("linked test missing");
 
         // Every journey a `Proved by:` names owes a run, and one that proves today's journey.
-        const notes = {};
+        const notes = {
+            "linked test missing": ` — ${unanswered.length ? unanswered.join(", ") : "a `tests` link"} has no result in the manifest, so the test did not run or does not exist`,
+        };
+        for (const link of new Set(answers.map((item) => item.link).filter((link) => link && !tests.includes(link)))) {
+            problems.push({ severity: "warning", path: manifestPath, message: `${manifestPath} has a \`${authoredKind}\` item for ${node.id} answering ${link}, which its \`tests\` do not list.` });
+        }
         const unrun = journeys.filter((id) => !(runs ? runs.has(id) : items.some((item) => item.kind === "journey" && item.claim === id)));
         if (unrun.length && !missingJourney) {
             flags.push("no run");
@@ -226,8 +235,7 @@ export function buildTrace(graph, manifest, { manifestPath = "manifest.json", ru
         });
         for (const flag of flags) {
             if (CHECK_FLAGS.has(flag)) continue;
-            const note = flag === "linked test missing" ? " — a `tests` link no result in the manifest answered, so the test did not run or does not exist" : notes[flag] ?? "";
-            problems.push({ severity: severityOf(flag), path: node.path, message: `${node.id} is flagged in the trace: ${flag}${note}.` });
+            problems.push({ severity: severityOf(flag), path: node.path, message: `${node.id} is flagged in the trace: ${flag}${notes[flag] ?? ""}.` });
         }
     }
 

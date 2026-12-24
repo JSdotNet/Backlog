@@ -141,12 +141,14 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         if (target >= AutonomyLevel.Factory)
         {
             checks.Add(new(AutonomyPrecondition.DailyBudget, !string.IsNullOrWhiteSpace(record.Limits.DailyBudget)));
-            checks.Add(new(AutonomyPrecondition.RequiredPullRequestChecks, facts.RequiredPullRequestChecks == true));
-            checks.Add(new(AutonomyPrecondition.BranchProtection, facts.BranchProtection == true));
+            checks.Add(new(AutonomyPrecondition.RequiredPullRequestChecks, Met(facts.RequiredPullRequestChecks)));
+            checks.Add(new(AutonomyPrecondition.BranchProtection, Met(facts.BranchProtection)));
             checks.Add(new(AutonomyPrecondition.ProtectedPaths, record.ProtectedPaths.Count > 0));
         }
 
         return new AutonomyPreconditions(target, facts.Ceiling, checks);
+
+        static bool Met(bool? fact) => AutonomyRecordRules.AnUnreadFactCountsAsMissing.Check(fact) && fact != false;
     }
 
     /// <summary>Why a policy edit was not proposed on a host with no configuration path.</summary>
@@ -229,13 +231,13 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         ArgumentException.ThrowIfNullOrWhiteSpace(by);
 
         var held = Get(repositoryAlias);
-        if (held.Level == AutonomyLevel.Dark) return new AutonomyChangeResult(AutonomyChangeOutcome.AtTop, held);
+        if (!AutonomyRecordRules.ARaiseGoesUpOneLevel.Check(held.Level)) return new AutonomyChangeResult(AutonomyChangeOutcome.AtTop, held);
 
         var from = held.Level;
         var target = from + 1;
         var facts = await _facts.ReadAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
         var preconditions = Preconditions(held, facts, target);
-        if (preconditions.Missing.Count > 0)
+        if (!AutonomyRecordRules.ARaiseNeedsEveryPrecondition.Check(preconditions))
         {
             return new AutonomyChangeResult(AutonomyChangeOutcome.PreconditionMissing, held, preconditions);
         }
@@ -261,7 +263,7 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
             // precondition. A lower, another raise, a protected paths save that cleared them, or a
             // file read that took the budget away while Windows Hello was asking changes what that
             // was for.
-            if (current.Level != from || Preconditions(Overlaid(current), facts, target).Missing.Count > 0)
+            if (!AutonomyRecordRules.ARaiseLandsOnlyWhereItWasAskedFrom.Check((from, current.Level, Preconditions(Overlaid(current), facts, target))))
             {
                 outcome = AutonomyChangeOutcome.ChangedMeanwhile;
                 return null;
@@ -285,7 +287,7 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         var record = _store.Update(repositoryAlias, held =>
         {
             var current = held ?? AutonomyRecord.Default(repositoryAlias);
-            if (target >= current.Level)
+            if (!AutonomyRecordRules.ALowerNeverRaises.Check((target, current.Level)))
             {
                 outcome = AutonomyChangeOutcome.NotLower;
                 return null;

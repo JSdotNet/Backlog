@@ -100,14 +100,16 @@ it is online, because
 [an answer counts once that desktop accepts it](requirements.md#requirement-a-viewers-reply-becomes-the-answer-only-when-the-owner-accepts-it).
 
 On the phone, the Notifications screen pages through what waits, one card at a
-time. A card draws the body and takes the answer, typed or dictated, and a reply
-made offline goes once the phone is back online. Dismiss
+time. A card takes a typed or dictated answer, and an offline reply
+goes once it is online. Dismiss
 [acknowledges an alert through its owner](requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner).
 An abandoned card is
 [stale](requirements.md#requirement-the-phone-marks-a-notification-its-owner-stopped-refreshing-as-stale).
 [Two filters narrow the pager](requirements.md#requirement-the-phone-filters-its-notifications-by-system-and-repository).
+A question can be [hidden](requirements.md#requirement-a-question-is-hidden-on-the-phone-alone), and
+[Clear all](requirements.md#requirement-clear-all-settles-alerts-and-hides-questions) empties the pager.
 A push brings each new or changed notification to the tray, where a short question
-is [answered in place](requirements.md#requirement-a-reply-from-the-tray-is-queued-like-one-made-in-the-app). The phone's screens are in [Owner screens](context.md#owner-screens).
+is [answered in place](requirements.md#requirement-a-reply-from-the-tray-is-queued-like-one-made-in-the-app). See [Owner screens](context.md#owner-screens).
 
 ## Asking from the contexts
 

@@ -8,8 +8,8 @@
     tools pane. That row is a catalog entry of provider `command`: its `detect`
     runs this script with -Side deployed, its `available` runs it with -Side
     wanted, and the pane compares the two lines and offers Update when they
-    differ. Update itself is `build/Deploy-Azure.ps1 -Component sync -Mode
-    deploy` — see docs/deployment/sync.md for the catalog entry.
+    differ. Update itself is `build/Deploy-Azure.ps1 -Mode deploy` with the
+    subscription — see docs/deployment/sync.md for the catalog entry.
 
     Both sides print the same vocabulary — the first seven characters of a commit
     sha — because the pane compares them as strings and nothing else.
@@ -18,8 +18,8 @@
                  running container was built from (the SDK stamps HEAD into the
                  informational version on every build), so this needs no Azure
                  sign-in when -Endpoint is given. Without -Endpoint the container
-                 app is found through az, by the tags azd matches on, exactly as
-                 Deploy-Azure.ps1 finds it.
+                 app is found through az in -SubscriptionId, by the tags azd
+                 matches on.
 
       wanted     Asks the repository. Not the tip of origin/main — a deploy after
                  every unrelated merge would be a row that is never current — but
@@ -42,7 +42,20 @@
 .PARAMETER Endpoint
     The sync service's base URL. Given, the deployed side is a single anonymous
     GET; absent, it is resolved through az for the container app tagged for
-    -SyncEnvironment in -SyncResourceGroup.
+    -SyncEnvironment in -SyncResourceGroup. The wanted side compares with the
+    deployed build, so give it the same.
+
+.PARAMETER SubscriptionId
+    The subscription the sync tier is deployed to, for a run without -Endpoint.
+    There is no default, because the repository is public and names none. With
+    neither, the deployed side fails, and the wanted side prints the newest commit
+    even when the deployed build already holds it.
+
+.PARAMETER SyncResourceGroup
+    The resource group of the sync tier. Defaults to rg-backlog-sync.
+
+.PARAMETER SyncEnvironment
+    The azd environment the container app is tagged for. Defaults to backlog-sync.
 
 .PARAMETER Remote
     The git remote the wanted side reads from. Defaults to origin.
@@ -58,7 +71,7 @@
     ./build/Get-SyncServiceVersion.ps1 -Side deployed -Endpoint https://backlog-sync.example.azurecontainerapps.io
 
 .EXAMPLE
-    ./build/Get-SyncServiceVersion.ps1 -Side wanted
+    ./build/Get-SyncServiceVersion.ps1 -Side wanted -Endpoint https://backlog-sync.example.azurecontainerapps.io
 #>
 
 [CmdletBinding()]
@@ -70,9 +83,9 @@ param(
     [string]$Endpoint,
 
     [ValidatePattern('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')]
-    [string]$SubscriptionId = '8235e3b9-4cd0-4426-879a-471503d9e4fc',
+    [string]$SubscriptionId,
 
-    [string]$SyncResourceGroup = 'JS-AI',
+    [string]$SyncResourceGroup = 'rg-backlog-sync',
     [string]$SyncEnvironment = 'backlog-sync',
 
     [string]$Remote = 'origin',
@@ -118,6 +131,10 @@ function Resolve-SyncEndpoint {
         The container app by the tags azd writes (azd-env-name, azd-service-name),
         then its ingress, so a renamed environment moves with it.
     #>
+    if (-not $SubscriptionId) {
+        throw 'Pass -Endpoint, or -SubscriptionId to find the service through az. See docs/deployment/sync.md.'
+    }
+
     if (-not (Get-Command az -ErrorAction SilentlyContinue)) {
         throw 'No -Endpoint given and az is not on PATH; pass the service URL or install the Azure CLI.'
     }

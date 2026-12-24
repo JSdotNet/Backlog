@@ -48,16 +48,17 @@ internal static class FactoryConfigurationSyncEndpoints
     {
         var changes = request.Configurations ?? [];
 
-        if (changes.Count > SyncRequestLimits.MaximumPushFactoryConfigurations)
+        if (!SyncRequestLimits.PushOverTheCapRefusedWhole.Check((changes.Count, SyncRequestLimits.MaximumPushFactoryConfigurations)))
         {
             // Refused whole rather than trimmed, so a device is never told 200 for records
             // nobody stored.
             return SyncResults.From(
                 context,
                 Result.Failure<PushFactoryConfigurationsResponse>(Error.Validation(
-                    SyncErrorCodes.FactoryConfigurationBatchTooLarge,
+                    SyncRequestLimits.PushOverTheCapRefusedWhole.Id,
                     $"A push may carry at most {SyncRequestLimits.MaximumPushFactoryConfigurations} factory configuration changes; this one carried {changes.Count}.")),
-                Results.Ok);
+                Results.Ok,
+                "configurations");
         }
 
         if (OutOfBounds(changes) is { } refusal)

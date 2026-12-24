@@ -22,12 +22,18 @@ public sealed class NotificationStack
     {
         _items = Waiting(notifications);
         Stale = StaleOf(notifications);
+        Hidden = HiddenOf(notifications);
         Land(0);
     }
 
     /// <summary>The stale notifications, oldest first: listed past the end of the stack and
     /// never counted in it.</summary>
     public IReadOnlyList<PhoneNotification> Stale { get; private set; }
+
+    /// <summary>The questions hidden on this phone, oldest first: never in the stack, and what the
+    /// end of it offers to show again.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-hidden-questions-can-be-shown-again</remarks>
+    public IReadOnlyList<PhoneNotification> Hidden { get; private set; }
 
     /// <summary>The items in the stack, oldest first.</summary>
     public IReadOnlyList<PhoneNotification> Items => _items;
@@ -56,13 +62,14 @@ public sealed class NotificationStack
 
     /// <summary>Whether <paramref name="notification"/> waits on the person: an open question
     /// they may answer, or answer again after a rejection, one only the owner takes an answer
-    /// to, or an open alert. A reply on its way, a stale one and everything settled are not.</summary>
+    /// to, or an open alert. A reply on its way, a stale one, a hidden one and everything settled
+    /// are not.</summary>
     /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-the-phone-marks-a-notification-its-owner-stopped-refreshing-as-stale</remarks>
     public static bool IsWaiting(PhoneNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        return !notification.IsStale && notification.Standing is NotificationStanding.Answerable
+        return !notification.IsStale && !notification.IsHidden && notification.Standing is NotificationStanding.Answerable
             or NotificationStanding.Rejected
             or NotificationStanding.OwnerOnly
             or NotificationStanding.Alert;
@@ -148,6 +155,7 @@ public sealed class NotificationStack
 
         _items = items;
         Stale = StaleOf(notifications);
+        Hidden = HiddenOf(notifications);
         Land(index);
     }
 
@@ -165,7 +173,10 @@ public sealed class NotificationStack
     }
 
     private static List<PhoneNotification> StaleOf(IReadOnlyList<PhoneNotification> notifications) =>
-        [.. notifications.Where(notification => notification.IsStale).OrderBy(Key)];
+        [.. notifications.Where(notification => notification.CanDismissHere).OrderBy(Key)];
+
+    private static List<PhoneNotification> HiddenOf(IReadOnlyList<PhoneNotification> notifications) =>
+        [.. notifications.Where(notification => notification.IsHidden).OrderBy(Key)];
 
     private static bool Later(PhoneNotification item, PhoneNotification than) =>
         Comparer<(DateTimeOffset, Guid)>.Default.Compare(Key(item), Key(than)) > 0;

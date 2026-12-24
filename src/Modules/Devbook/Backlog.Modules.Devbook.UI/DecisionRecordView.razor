@@ -14,13 +14,16 @@
     Remarks are the exception to "parts only": a record's remarks are review state a
     reader must not miss, so the passages that carry one are drawn first, each with
     its thread and the read view's own reply, resolve, edit and delete. A new remark
-    on another passage starts from the raw view, where every block is drawn.
+    starts from any passage the parts draw, and its draft opens in that Remarks part
+    (.devbook/domain/devbook/requirements.md#requirement-a-remark-starts-from-any-passage-a-records-parts-draw).
+    The proposal's comparison takes none: both sides repeat text drawn elsewhere, and
+    a scope draws each file block once.
 
     The host keys this view on the record's path, so a different record starts with
     no ticks and every fold closed.
 *@
 
-<div class="arc42-decision" data-testid="decision-record">
+<MarkdownRemarkScope CssClass="arc42-decision" TestId="decision-record" OnAddComment="@StartsRemark">
     @if (Parts.Proposed is { } proposed)
     {
         <Callout Heading="A change is proposed" Tone="warning" TestId="decision-record-proposed">
@@ -69,7 +72,9 @@
     <section class="arc42-decision__choice" aria-label="Standing choice">
         @if (Parts.Choice.Headline.Count > 0)
         {
-            <p class="arc42-decision__headline" data-testid="decision-record-headline">@MarkdownRender.Inlines(Parts.Choice.Headline, InlineTarget)</p>
+            <MarkdownRemarkPassage BlockIndex="@Parts.Choice.HeadlineBlockIndex" Label="@LabelOf(Parts.Choice.Headline)">
+                <p class="arc42-decision__headline" data-testid="decision-record-headline">@MarkdownRender.Inlines(Parts.Choice.Headline, InlineTarget)</p>
+            </MarkdownRemarkPassage>
         }
         @if (Parts.Choice.Detail.Count > 0)
         {
@@ -83,17 +88,23 @@
     {
         <section class="arc42-decision__part" aria-labelledby="@PartId("why")">
             <h3 class="arc42-decision__heading" id="@PartId("why")">Why</h3>
-            <ul class="arc42-decision__why" data-testid="decision-record-why">
-                @for (var index = 0; index < why.Items.Count; index++)
+            <div class="arc42-decision__groups" data-testid="decision-record-why">
+                @foreach (var group in why.ItemGroups)
                 {
-                    var item = index;
-                    <li class="arc42-decision__constraint">
-                        <Checkbox Checked="@_ticked.Contains(item)"
-                                  CheckedChanged="@(isChecked => Tick(item, isChecked))"
-                                  TestId="decision-record-why-item"><span class="arc42-decision__constraint" data-testid="decision-record-why-text">@MarkdownRender.Inlines(why.Items[item], InlineTarget)</span></Checkbox>
-                    </li>
+                    <MarkdownRemarkPassage BlockIndex="@group.BlockIndex" Label="@LabelOf(why.Items[group.FirstItem])">
+                        <ul class="arc42-decision__why">
+                            @foreach (var item in Enumerable.Range(group.FirstItem, group.ItemCount))
+                            {
+                                <li class="arc42-decision__constraint">
+                                    <Checkbox Checked="@_ticked.Contains(item)"
+                                              CheckedChanged="@(isChecked => Tick(item, isChecked))"
+                                              TestId="decision-record-why-item"><span class="arc42-decision__constraint" data-testid="decision-record-why-text">@MarkdownRender.Inlines(why.Items[item], InlineTarget)</span></Checkbox>
+                                </li>
+                            }
+                        </ul>
+                    </MarkdownRemarkPassage>
                 }
-            </ul>
+            </div>
         </section>
     }
 
@@ -110,31 +121,38 @@
         </section>
     }
 
-    @if (Parts.ConsequenceItems.Count > 0)
+    @if (Parts.Consequences is { ItemGroups.Count: > 0 } consequences)
     {
         <section class="arc42-decision__part" aria-labelledby="@PartId("consequences")">
             <h3 class="arc42-decision__heading" id="@PartId("consequences")">Consequences</h3>
-            <ul class="arc42-decision__consequences" data-testid="decision-record-consequences">
-                @foreach (var consequence in Parts.ConsequenceItems)
+            <div class="arc42-decision__groups" data-testid="decision-record-consequences">
+                @foreach (var group in consequences.ItemGroups)
                 {
-                    <li class="arc42-decision__consequence">
-                        <span>@MarkdownRender.Inlines(consequence.Content, InlineTarget)</span>
-                        @foreach (var badge in consequence.DebtLinks.Select(link => DebtBadge?.Invoke(link)).OfType<DecisionDebtBadge>())
-                        {
-                            <span class="arc42-decision__debt" data-testid="decision-record-debt" data-path="@badge.Path">
-                                @if (badge.Severity is { } severity)
-                                {
-                                    <Badge Kind="severity" Slug="@SeveritySlug(severity)" TestId="decision-record-debt-severity">@severity</Badge>
-                                }
-                                @if (badge.Lifecycle is { } lifecycle)
-                                {
-                                    <Badge BaseClass="arc42-decision__rung" Kind="" TestId="decision-record-debt-rung">@DevbookDebtRungs.Label(lifecycle)</Badge>
-                                }
-                            </span>
-                        }
-                    </li>
+                    <MarkdownRemarkPassage BlockIndex="@group.BlockIndex" Label="@LabelOf(consequences.Items[group.FirstItem])">
+                        <ul class="arc42-decision__consequences">
+                            @foreach (var consequence in Parts.ConsequenceItems.Skip(group.FirstItem).Take(group.ItemCount))
+                            {
+                                <li class="arc42-decision__consequence">
+                                    <span>@MarkdownRender.Inlines(consequence.Content, InlineTarget)</span>
+                                    @foreach (var badge in consequence.DebtLinks.Select(link => DebtBadge?.Invoke(link)).OfType<DecisionDebtBadge>())
+                                    {
+                                        <span class="arc42-decision__debt" data-testid="decision-record-debt" data-path="@badge.Path">
+                                            @if (badge.Severity is { } severity)
+                                            {
+                                                <Badge Kind="severity" Slug="@SeveritySlug(severity)" TestId="decision-record-debt-severity">@severity</Badge>
+                                            }
+                                            @if (badge.Lifecycle is { } lifecycle)
+                                            {
+                                                <Badge BaseClass="arc42-decision__rung" Kind="" TestId="decision-record-debt-rung">@DevbookDebtRungs.Label(lifecycle)</Badge>
+                                            }
+                                        </span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </MarkdownRemarkPassage>
                 }
-            </ul>
+            </div>
         </section>
     }
 
@@ -142,20 +160,22 @@
     {
         <section class="arc42-decision__part" aria-labelledby="@PartId("history")">
             <h3 class="arc42-decision__heading" id="@PartId("history")">History</h3>
-            <ol class="arc42-decision__timeline" data-testid="decision-record-history">
-                @for (var index = 0; index < History.Count; index++)
-                {
-                    var row = History[index];
-                    <li class="arc42-decision__event @(index == 0 ? "arc42-decision__event--standing" : null)" data-testid="decision-record-history-row">
-                        <span class="arc42-decision__date">@row.Date</span>
-                        <p class="arc42-decision__change">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Change), InlineTarget)</p>
-                        @if (!string.IsNullOrWhiteSpace(row.Why))
-                        {
-                            <p class="arc42-decision__reason">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Why), InlineTarget)</p>
-                        }
-                    </li>
-                }
-            </ol>
+            <MarkdownRemarkPassage BlockIndex="@HistoryBlockIndex" Label="Comment on History">
+                <ol class="arc42-decision__timeline" data-testid="decision-record-history">
+                    @for (var index = 0; index < History.Count; index++)
+                    {
+                        var row = History[index];
+                        <li class="arc42-decision__event @(index == 0 ? "arc42-decision__event--standing" : null)" data-testid="decision-record-history-row">
+                            <span class="arc42-decision__date">@row.Date</span>
+                            <p class="arc42-decision__change">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Change), InlineTarget)</p>
+                            @if (!string.IsNullOrWhiteSpace(row.Why))
+                            {
+                                <p class="arc42-decision__reason">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Why), InlineTarget)</p>
+                            }
+                        </li>
+                    }
+                </ol>
+            </MarkdownRemarkPassage>
         </section>
     }
 
@@ -170,7 +190,7 @@
             </FoldControl>
         </section>
     }
-</div>
+</MarkdownRemarkScope>
 
 @code {
     private readonly string _id = "decision-record-" + Guid.NewGuid().ToString("N");
@@ -186,6 +206,11 @@
     /// <summary>The History rows, newest first, as the parser reads them.</summary>
     [Parameter]
     public IReadOnlyList<DevbookHistoryRow> History { get; set; } = [];
+
+    /// <summary>The block of <see cref="FileBlocks"/> the History rows were read from; null
+    /// where its place is unknown, and History then takes no remark.</summary>
+    [Parameter]
+    public int? HistoryBlockIndex { get; set; }
 
     /// <summary>The badge for a debt record a Consequence links; null draws the link
     /// alone. The host resolves it against its own catalog and stored states.</summary>
@@ -250,6 +275,18 @@
         if (isChecked) _ticked.Add(item);
         else _ticked.Remove(item);
     }
+
+    /// <summary>What the parts' passages raise a remark through; nothing while the host
+    /// takes none.</summary>
+    private EventCallback<MarkdownCommentStart> StartsRemark =>
+        OnAddComment.HasDelegate ? EventCallback.Factory.Create<MarkdownCommentStart>(this, StartRemarkAsync) : default;
+
+    /// <summary>A remark on a passage of the parts, whose index already counts in the file.
+    /// One past <see cref="FileBlocks"/> names no passage and is dropped.</summary>
+    private Task StartRemarkAsync(MarkdownCommentStart start) =>
+        start.BlockIndex < FileBlocks.Count ? OnAddComment.InvokeAsync(start) : Task.CompletedTask;
+
+    private static string LabelOf(IReadOnlyList<MdInline> content) => MarkdownRemarkPassage.LabelFor(MarkdownRender.PlainText(content));
 
     private Task AddRemarkAsync(MarkdownCommentStart start) =>
         OnAddComment.InvokeAsync(start with { BlockIndex = _remarks.FileIndexOf(start.BlockIndex) });

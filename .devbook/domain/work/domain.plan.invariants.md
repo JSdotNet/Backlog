@@ -33,7 +33,7 @@ tests: unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapPlanTests.EmptyPl
 A plan with no items and no milestones is a valid plan.
 It is what a first run holds, and what is left once everything has been delivered.
 
-Enforced at: structure — `RoadmapPlan.Empty()`
+Enforced at: structure — `RoadmapPlan.Empty()`; its ordinary test is `RoadmapPlanTests.EmptyPlan_IsAValidPlan`
 
 ### Invariant: A cycle is refused
 
@@ -264,7 +264,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanTaggingTests.TwoIte
 A Roadmap Tag already carried by another item is accepted, and asking for that tag returns every item that carries it.
 A tag names a grouping rather than one item, so a person may file two items under one tag on purpose.
 
-Enforced at: structure — `AddItem()` and `UpdateItem()` never compare a tag with the other items'; `ItemsTagged()` returns every item carrying it
+Enforced at: structure — `AddItem()` and `UpdateItem()` never compare a tag with the other items'; `ItemsTagged()` returns every item carrying it; its ordinary test is `PlanTaggingTests.TwoItemsMayShareATag_AndBothAreFound`
 
 ### Invariant: A knowledge ref is never read through
 

@@ -102,6 +102,16 @@ public sealed class PushTrayTests
         Assert.Null(PushTray.Entry(new PushMessage(question.Id, "open", null, null, null, null), Held(question))!.Subtitle);
     }
 
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-hidden-question-stays-out-of-the-tray</remarks>
+    [Fact]
+    public void A_push_for_a_hidden_question()
+    {
+        var question = Question();
+        var message = new PushMessage(question.Id, "open", "question", "critical", "Run the migration against staging?", null);
+
+        Assert.Null(PushTray.Entry(message, Held(question) with { IsHidden = true }));
+    }
+
     [Fact]
     public void A_notification_the_pull_found_settled_shows_nothing()
     {

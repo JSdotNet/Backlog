@@ -286,7 +286,7 @@ public class AnnotationSyncEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private static PushAnnotationsRequest Batch(int count) =>
+    internal static PushAnnotationsRequest Batch(int count) =>
         new([.. Enumerable.Range(0, count).Select(index =>
             new AnnotationChange(Guid.CreateVersion7(), DateTimeOffset.UtcNow, null, Payload($"Remark {index}")))]);
 

@@ -299,6 +299,238 @@ public sealed class NotificationPagerScreenTests
         app.WaitForAssertion(() => Assert.Equal("notifications", app.Find("[data-testid='notification-back']").GetAttribute("href")));
     }
 
+    /// <summary>Two alerts, a question, one only its owner answers, and a stale card, oldest first.</summary>
+    private static (ShellHost Host, ScriptedNotificationService Service, NotificationSnapshot[] Items) MixedPhone()
+    {
+        var stale = TestNotifications.Question("Which release note?", Now.AddDays(-20));
+        NotificationSnapshot[] waiting =
+        [
+            TestNotifications.Alert("Remark left on the tech chapter", Now.AddMinutes(-50)),
+            TestNotifications.Alert("The dispatcher stopped", Now.AddMinutes(-40)),
+            Older,
+            Newer with { AnswerSpec = TestNotifications.YesNo with { AnswerOn = AnswerOn.Owner } },
+        ];
+        var (host, service, _) = Phone(waiting);
+        service.Publish(stale, Now.AddDays(-15));
+
+        return (host, service, [.. waiting, stale]);
+    }
+
+    private static NotificationViewProjection Projection(ShellHost host) => host.Service<NotificationViewProjection>();
+
+    private static void AskToClear(IRenderedComponent<Routes> app)
+    {
+        app.Find("[data-testid='notifications-pager-clear']").Click();
+        app.WaitForAssertion(() => Assert.NotEmpty(app.FindAll("[data-testid='notifications-clear-dialog']")));
+    }
+
+    [Fact]
+    public void Hiding_the_card_on_screen_moves_the_focus_to_the_next_and_sends_nothing()
+    {
+        var (host, service, _) = Phone(Newer, Older);
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 2", Position(app)));
+        Assert.Equal("Hide on this phone", app.Find("[data-testid='notification-hide']").TextContent.Trim());
+
+        app.Find("[data-testid='notification-hide']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal("1 / 1", Position(app)));
+        Assert.Equal(Newer.Title, Title(app));
+        app.WaitForAssertion(() => Assert.Equal(1, Focuses(host)));
+        Assert.Empty(host.Outbox.Entries);
+        Assert.Empty(service.Replies);
+    }
+
+    [Fact]
+    public void Only_a_question_offers_hide_on_this_phone()
+    {
+        var (host, _, _) = Phone(
+            Newer with { AnswerSpec = TestNotifications.YesNo with { AnswerOn = AnswerOn.Owner } },
+            TestNotifications.Alert("Remark left on the tech chapter", Now.AddMinutes(-50)));
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 2", Position(app)));
+        Assert.Empty(app.FindAll("[data-testid='notification-hide']"));
+
+        app.Find("[data-testid='notifications-pager-next']").Click();
+
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notification-hide']")));
+    }
+
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-hidden-questions-can-be-shown-again</remarks>
+    [Fact]
+    public void Showing_the_hidden_questions_again()
+    {
+        var (host, _, _) = Phone(Newer, Older);
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 2", Position(app)));
+        app.Find("[data-testid='notification-hide']").Click();
+        app.WaitForAssertion(() => Assert.Equal(Newer.Title, Title(app)));
+        app.Find("[data-testid='notification-hide']").Click();
+
+        app.WaitForAssertion(() => Assert.Contains("2 hidden on this phone", app.Find("[data-testid='notifications-pager-hidden']").TextContent));
+        Assert.NotNull(app.Find("[data-testid='notifications-pager-done']"));
+        Assert.NotNull(app.Find("[data-testid='tab-bar-notifications']"));
+
+        app.Find("[data-testid='notifications-pager-show-again']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal("1 / 2", Position(app)));
+        Assert.Equal(Older.Title, Title(app));
+        Assert.NotNull(app.Find("[data-testid='notification-choice-yes']"));
+    }
+
+    [Fact]
+    public void A_hide_the_phone_cannot_keep_leaves_the_card_and_says_so()
+    {
+        var (host, _, _) = Phone(Older);
+        using var disposing = host;
+        ((InMemoryNotificationViewStore)host.Service<INotificationViewStore>()).RefuseHidden = true;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 1", Position(app)));
+
+        app.Find("[data-testid='notification-hide']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "This phone could not keep that. Try again.",
+            app.Find("[data-testid='notifications-pager-reply-error']").TextContent.Trim()));
+        Assert.Equal(Older.Title, Title(app));
+    }
+
+    [Fact]
+    public void Clear_all_is_offered_only_while_there_is_something_to_clear()
+    {
+        var (host, _, _) = Phone(Older);
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("Clear all", app.Find("[data-testid='notifications-pager-clear']").GetAttribute("aria-label")));
+
+        app.Find("[data-testid='notification-hide']").Click();
+
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll("[data-testid='notifications-pager-clear']")));
+    }
+
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-clear-all-says-what-happens-to-each-kind-first</remarks>
+    [Fact]
+    public void Asking_to_clear_a_mixed_stack()
+    {
+        var (host, _, _) = MixedPhone();
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 4", Position(app)));
+
+        AskToClear(app);
+
+        Assert.Equal(
+            [
+                "2 alerts are dismissed on every device.",
+                "2 questions are hidden on this phone. They stay open and unanswered on their desktop.",
+                "1 stale card is removed from this phone.",
+            ],
+            app.Find("[data-testid='notifications-clear-dialog'] .confirm-dialog__message").TextContent.Split('\n'));
+        Assert.Empty(host.Outbox.Entries);
+    }
+
+    [Fact]
+    public void Cancelling_clear_all()
+    {
+        var (host, service, _) = MixedPhone();
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 4", Position(app)));
+        AskToClear(app);
+
+        app.Find("[data-testid='notifications-clear-cancel']").Click();
+
+        AssertNothingCleared(host, service, app);
+    }
+
+    [Fact]
+    public void Escape_closes_clear_all_and_changes_nothing()
+    {
+        var (host, service, _) = MixedPhone();
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 4", Position(app)));
+        AskToClear(app);
+
+        app.Find("[data-testid='notifications-clear-dialog']").KeyDown("Escape");
+
+        AssertNothingCleared(host, service, app);
+    }
+
+    private static void AssertNothingCleared(ShellHost host, ScriptedNotificationService service, IRenderedComponent<Routes> app)
+    {
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll("[data-testid='notifications-clear-dialog']")));
+        Assert.Equal("1 / 4", Position(app));
+        Assert.Equal(5, NotificationClearing.Of(Projection(host).Notifications()).Total);
+        Assert.Empty(host.Outbox.Entries);
+        Assert.Empty(service.Replies);
+    }
+
+    [Fact]
+    public void Confirming_clear_all_empties_the_stack_and_takes_the_focus_to_the_end_screen()
+    {
+        var (host, service, items) = MixedPhone();
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 4", Position(app)));
+        AskToClear(app);
+        // The dialog took the focus as it opened.
+        var focuses = Focuses(host);
+
+        app.Find("[data-testid='notifications-clear-confirm']").Click();
+
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notifications-pager-done']")));
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll("[data-testid='notifications-clear-dialog']")));
+        app.WaitForAssertion(() => Assert.Equal(focuses + 1, Focuses(host)));
+        Assert.Contains("2 hidden on this phone", app.Find("[data-testid='notifications-pager-hidden']").TextContent);
+        Assert.Empty(app.FindAll("[data-testid='notifications-pager-stale']"));
+        app.WaitForAssertion(() => Assert.Equal(
+            new[] { items[0].Id, items[1].Id }.Order(),
+            service.Replies.Select(reply => reply.NotificationId).Order()));
+    }
+
+    [Fact]
+    public void A_notification_arrives_while_the_dialog_is_open()
+    {
+        var (host, service, _) = Phone(Older);
+        using var disposing = host;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 1", Position(app)));
+        AskToClear(app);
+
+        service.Publish(Newer, Now);
+        host.Service<Backlog.Mobile.UI.Services.AppLifecycle>().Resume();
+        app.WaitForAssertion(() => Assert.Equal("1 / 2", Position(app)));
+        Assert.StartsWith("1 question is hidden", app.Find("[data-testid='notifications-clear-dialog'] .confirm-dialog__message").TextContent, StringComparison.Ordinal);
+
+        app.Find("[data-testid='notifications-clear-confirm']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal("1 / 1", Position(app)));
+        Assert.Equal(Newer.Title, Title(app));
+        Assert.True(Projection(host).Find(Older.Id)!.IsHidden);
+    }
+
+    [Fact]
+    public void A_clear_the_phone_cannot_finish_says_so()
+    {
+        var (host, _, _) = Phone(Older);
+        using var disposing = host;
+        ((InMemoryNotificationViewStore)host.Service<INotificationViewStore>()).RefuseHidden = true;
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 1", Position(app)));
+        AskToClear(app);
+
+        app.Find("[data-testid='notifications-clear-confirm']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal(
+            NotificationPager.CouldNotClear,
+            app.Find("[data-testid='notifications-pager-reply-error']").TextContent.Trim()));
+        Assert.Equal(Older.Title, Title(app));
+    }
+
     private static int Focuses(ShellHost host) =>
         host.JSInterop.Invocations.Count(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
 

@@ -1461,41 +1461,8 @@
     outline-offset: 2px;
 }
 
-/* Where an ADR or a TDR lands on the model, beside the record on the architecture
-   surface (the design's ADR screen). A column of its own beside the chapter, which keeps
-   scrolling on its own; in a narrow pane it goes under the chapter, capped so the
-   chapter still has the room. */
-.arc42-devbook-layout--record {
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
-    align-items: start;
-}
-
-.devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record {
-    flex-direction: row;
-    align-items: stretch;
-}
-
-.devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model {
-    flex: 0 0 20rem;
-    max-height: 100%;
-    overflow: auto;
-}
-
-@container devbook-stack (max-width: 48rem) {
-    .arc42-devbook-layout--record {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record {
-        flex-direction: column;
-    }
-
-    .devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model {
-        flex: 0 1 auto;
-        max-height: 40%;
-    }
-}
-
+/* Where an ADR or a TDR lands on the model, the record's right-hand panel on the
+   architecture surface (the design's ADR screen). */
 .devbook-record-model {
     display: flex;
     flex-direction: column;
@@ -2552,7 +2519,6 @@
 .folder-devbook__documents,
 .folder-document,
 .folder-section,
-.arc42-devbook-layout,
 .tech-devbook-pane {
     display: grid;
     gap: var(--spacing-md);
@@ -4146,13 +4112,7 @@
 }
 
 .arc42-surface__chapters {
-    display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    gap: var(--spacing-md);
-    align-items: stretch;
-    min-height: 0;
 }
 
 .arc42-surface__nav {
@@ -4604,12 +4564,6 @@
     overflow: hidden;
 }
 
-.arc42-surface .arc42-devbook-layout--record {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
-    align-items: stretch;
-}
-
 .devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout {
     display: grid;
     flex: 1 1 auto;
@@ -4619,19 +4573,49 @@
     overflow: hidden;
 }
 
-.devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .devbook-record-model,
-.devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .arc42-chapter-links {
+.arc42-surface .arc42-devbook-layout--record > .split-pane__end > .devbook-record-model,
+.arc42-surface .arc42-devbook-layout--record > .split-pane__end > .arc42-chapter-links {
     align-self: start;
     max-height: 100%;
     overflow: auto;
 }
 
+/* A readable measure: a full line of prose holds about 90 characters, which is some
+   70ch because a zero is wider than an average letter. On the text blocks and not on
+   the document, so tables, code and diagrams keep the column; a block holding a
+   picture is one of those. The devbook- names are DevbookMarkdownView's, which draws
+   a record's parts and a chapter read without its file. The padding a status column
+   adds is outside the measure. */
+.arc42-surface .devbook-document :is(.md-p, .md-list, .md-quote, .devbook-p, .devbook-list, .devbook-quote):not(:has(.devbook-c4-embed, .md-image)),
+.arc42-surface .arc42-decision__headline,
+.arc42-surface .arc42-decision__side-text,
+.arc42-surface .arc42-decision__why,
+.arc42-surface .arc42-decision__consequences,
+.arc42-surface .arc42-decision__change,
+.arc42-surface .arc42-decision__reason {
+    box-sizing: content-box;
+    max-width: 70ch;
+}
+
 /* Narrow: one column, and the whole document area scrolls as one — the chapter,
    then its panel under it. */
 @container devbook-stack (max-width: 60rem) {
-    .arc42-surface .arc42-devbook-layout--record,
+    .arc42-surface .arc42-devbook-layout,
     .arc42-surface__chapters {
         grid-template-columns: minmax(0, 1fr);
+        gap: var(--spacing-md);
+    }
+
+    .arc42-surface .arc42-devbook-layout > .split-pane__start,
+    .arc42-surface .arc42-devbook-layout > .split-pane__end,
+    .arc42-surface__chapters > .split-pane__start,
+    .arc42-surface__chapters > .split-pane__end {
+        grid-column: 1;
+    }
+
+    .arc42-surface .arc42-devbook-layout > .split-pane__separator,
+    .arc42-surface__chapters > .split-pane__separator {
+        display: none;
     }
 
     .arc42-surface__chapters {
@@ -4820,6 +4804,14 @@
     flex-direction: column;
     gap: var(--spacing-md);
     padding: var(--spacing-md);
+    /* A long code span breaks rather than run on under the comment button beside it. */
+    overflow-wrap: anywhere;
+}
+
+/* A remarked table scrolls sideways instead, and a diagram's labels are measured outside this rule. */
+.arc42-decision .md-table-scroll,
+.arc42-decision .diagram-view {
+    overflow-wrap: normal;
 }
 
 .arc42-decision__lead {
@@ -4843,6 +4835,13 @@
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-secondary);
+}
+
+/* Why and Consequences are one list per block of the file, spaced as one. */
+.arc42-decision__groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
 }
 
 .arc42-decision__why {

@@ -20,7 +20,7 @@
     a group those of the invariants chapter its rules are written under
     (DomainRuleGroup.Chapter), the mark beside the heading and on the row, the
     thread under the group. A rule draws its own thread where its detail opens, and
-    always in a group with no such chapter.
+    always in a group with no such chapter. The add icon stands wherever a thread does.
 *@
 
 <div class="domain-rules" data-testid="domain-always-true">
@@ -52,33 +52,36 @@
         <div class="domain-rules__groups">
             @foreach (var group in Groups)
             {
-                <section @key="group.Reference" class="domain-rules__group" data-testid="domain-rule-group" data-concept="@group.Title" aria-labelledby="@HeadingId(group)">
+                <section @key="group.Reference" class="domain-rules__group" data-testid="domain-rule-group" data-concept="@group.Title" data-remark-chapter="@Remarks?.RegionOf(group.Chapter)" aria-labelledby="@HeadingId(group)">
                     <div class="domain-rules__header">
-                        <h3 class="domain-rules__heading" id="@HeadingId(group)">
-                            @if (group.Type is { } type)
-                            {
-                                <DevbookTypeMarker Value="@type" CssClass="devbook-type-marker--leads" Labelled="true" ShowTooltip="false" />
-                                @if (DevbookReference.Parse(group.Reference) is { } reference)
+                        <div class="domain-remark-heading">
+                            <h3 class="domain-rules__heading" id="@HeadingId(group)">
+                                @if (group.Type is { } type)
                                 {
-                                    <DevbookReferenceLink Reference="@reference"
-                                                          Text="@group.Title"
-                                                          OnNavigate="OnNavigate"
-                                                          TestId="domain-rule-group-link" />
+                                    <DevbookTypeMarker Value="@type" CssClass="devbook-type-marker--leads" Labelled="true" ShowTooltip="false" />
+                                    @if (DevbookReference.Parse(group.Reference) is { } reference)
+                                    {
+                                        <DevbookReferenceLink Reference="@reference"
+                                                              Text="@group.Title"
+                                                              OnNavigate="OnNavigate"
+                                                              TestId="domain-rule-group-link" />
+                                    }
+                                    else
+                                    {
+                                        @group.Title
+                                    }
                                 }
                                 else
                                 {
                                     @group.Title
                                 }
-                            }
-                            else
+                            </h3>
+                            @if (Remarked(group))
                             {
-                                @group.Title
+                                <DomainCardRemarks Reference="@group.Chapter" Others="@OtherCards(group)" />
+                                <DomainCardRemarks Reference="@group.Chapter" Shape="DomainCardRemarksShape.Add" />
                             }
-                        </h3>
-                        @if (Remarked(group))
-                        {
-                            <DomainCardRemarks Reference="@group.Chapter" Others="@OtherCards(group)" />
-                        }
+                        </div>
                         @if (group.Links.Count > 0)
                         {
                             <span class="domain-rules__about">
@@ -103,6 +106,7 @@
                                 data-testid="domain-rule"
                                 data-proof="@ProofName(rule.Proof)"
                                 data-rule="@(rule.Reference.Length > 0 ? rule.Reference : null)"
+                                data-remark-chapter="@(RuleThreads(group) ? Remarks?.RegionOf(rule.Reference) : null)"
                                 data-focused="@(focused ? "true" : null)"
                                 tabindex="@(focused ? "-1" : null)"
                                 @ref="_rows[rule]">
@@ -111,7 +115,10 @@
                                 <span class="domain-rules__line"><span class="domain-rules__claim">@Headline(rule)</span>@if (rule.Proof == DomainRuleProof.Open)
                                 {
                                     @(" ")<span class="domain-rules__unsettled">Open — not built until someone decides.</span>
-                                }<DomainCardRemarks Reference="@rule.Reference" /></span>
+                                }<DomainCardRemarks Reference="@rule.Reference" />@if (RuleThreads(group))
+                                {
+                                    <DomainCardRemarks Reference="@rule.Reference" Shape="DomainCardRemarksShape.Add" />
+                                }</span>
                                 @if (_showEnforced)
                                 {
                                     @if (!string.Equals(rule.Claim, Headline(rule), StringComparison.Ordinal))
@@ -141,6 +148,11 @@
 </div>
 
 @code {
+    /// <summary>The remarks on the chapters the page draws, which say where one can be
+    /// started; unset, nowhere.</summary>
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
+
     /// <summary>The unit's rules, grouped — <see cref="DomainUnits.RulesOf"/>.</summary>
     [Parameter]
     public IReadOnlyList<DomainRuleGroup> Groups { get; set; } = [];

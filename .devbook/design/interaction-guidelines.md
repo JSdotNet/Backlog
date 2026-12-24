@@ -1782,13 +1782,23 @@ the same page.
 
 The thread opens under the card's body, or where its detail opens, `--spacing-sm` below
 it like the From your Brain box. It lists only the remarked passages, with the read
-view's controls, and ends in a small ghost "Add remark" button named "Add a remark on" and the heading,
-which anchors the remark to the chapter's heading, where As written draws it.
-Each control is a button reached by Tab. A remark shows in exactly one thread per
+view's controls. A remark shows in exactly one thread per
 page: a parent's thread leaves out the sub-chapters that draw their own. In Always true
 a group's thread holds its rules' remarks until "Show where each is enforced" opens one
-under each row; a group with no chapter always does. On an archived repository the mark
-and thread only read, and a thread with no remarks is not drawn.
+under each row; a group with no chapter always does. A thread with no remarks is not drawn.
+
+A remark starts from the read view's 💬, beside the card's heading and never inside
+another button, named "Add a remark on" and the heading. It shows while its own card is
+hovered, not a card nested in it, while it has focus, and always on touch; Tab reaches it
+at any time. It is there only where the card's thread opens: not on a closed Behaviour
+node, nor on a rule whose group holds its thread. A context's page has one, on its title.
+It puts the remark on the chapter's heading, where As written draws it.
+
+Selecting words in a card floats the same button beside them, as in the read view, also on
+Ctrl+Alt+M. The remark then quotes the words and goes on the block that holds them, or on
+the heading for words the page composed. The card's own 💬 does the same while words in
+that card are selected. On an archived repository there is no icon and no floating button,
+and the mark and thread only read.
 
 ## Materialization
 

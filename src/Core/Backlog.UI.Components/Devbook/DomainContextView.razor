@@ -19,7 +19,7 @@
     <DomainNeighboursView Neighbours="@Neighbours" ContextName="@ContextName" ContextSummary="@ContextSummary" OnNavigate="OnNavigate" />
 
     <div class="domain-context-page__overview" data-testid="domain-context-page-overview">
-        <header class="domain-context-page__intro" data-testid="domain-context-page-header">
+        <header class="domain-context-page__intro" data-testid="domain-context-page-header" data-remark-chapter="@Region">
             @if (SubdomainLabel is not null || Overview.Host is not null || ShownStatus is not null)
             {
                 <div class="domain-context-page__badges">
@@ -37,7 +37,13 @@
                     }
                 </div>
             }
-            <h2 class="domain-context-page__title" data-testid="domain-context-page-title">@ContextName</h2>
+            <div class="domain-remark-heading">
+                <h2 class="domain-context-page__title" data-testid="domain-context-page-title">@ContextName</h2>
+                @if (Overview.Chapters.Count > 0)
+                {
+                    <DomainCardRemarks Reference="@Overview.Chapters[0]" Shape="DomainCardRemarksShape.Add" />
+                }
+            </div>
             @if (Overview.Lead.Length > 0)
             {
                 <div class="domain-context-page__lead" data-testid="domain-context-page-lead">
@@ -61,7 +67,7 @@
 
         @if (Overview.Inside.Length > 0 || Overview.Outside.Count > 0 || Overview.OutsideNote.Length > 0 || Overview.More.Length > 0)
         {
-            <section class="domain-context-page__section" data-testid="domain-context-page-boundary" aria-labelledby="@($"{_id}-boundary")">
+            <section class="domain-context-page__section" data-testid="domain-context-page-boundary" data-remark-chapter="@Region" aria-labelledby="@($"{_id}-boundary")">
                 <h3 class="domain-context-page__heading" id="@($"{_id}-boundary")">The boundary</h3>
                 <div class="domain-context-page__boundary">
                     @if (Overview.Inside.Length > 0)
@@ -280,6 +286,15 @@
 </section>
 
 @code {
+    /// <summary>The remarks on the chapters the page draws, which say where one can be
+    /// started; unset, nowhere.</summary>
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
+
+    /// <summary>context.md, the file the header and the boundary are both drawn from: a
+    /// remark started in either goes on its block there, whichever thread shows it.</summary>
+    private string? Region => Overview.Chapters.Count > 0 ? Remarks?.RegionOf(Overview.Chapters[0]) : null;
+
     /// <summary>Whether the status the chapters state is drawn: the Devbook status
     /// switch, as the host cascades it. None cascaded draws it.</summary>
     [CascadingParameter]

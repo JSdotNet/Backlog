@@ -17,7 +17,7 @@ namespace Backlog.Mobile;
 /// What the entry says is <see cref="PushTray"/>'s to decide; this class only draws it.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/context.md#owner-screens (the tray), local ADR 0039 §4.</remarks>
-public sealed class PushTrayPresenter(Context context)
+public sealed class PushTrayPresenter(Context context) : INotificationTray
 {
     /// <summary>The intent action of a tap on an entry: <see cref="MainActivity"/> opens the
     /// notification named by <see cref="NotificationIdExtra"/>.</summary>

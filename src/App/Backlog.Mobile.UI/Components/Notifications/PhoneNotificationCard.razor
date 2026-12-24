@@ -35,12 +35,21 @@
     A stale notification (requirements.md#requirement-the-phone-marks-a-notification-its-owner-stopped-refreshing-as-stale)
     wears a Stale tag and says it is no longer coming back from its owner. It draws
     no answer controls and a Dismiss of its own, OnDismissHere, which hides it on
-    this phone and sends nothing. Compact leaves the body out, for the list of
+    this phone and sends nothing.
+
+    A question that waits also offers Hide on this phone, a quiet action outside the
+    answer controls because it answers nothing: OnHide. On a question that takes no
+    answer here it is the card's one control, so it stands where Dismiss does. Hidden, the
+    card says so, draws no answer controls and offers Show again in the same place
+    (requirements.md#requirement-a-question-is-hidden-on-the-phone-alone).
+
+    Compact leaves the body out, for the list of
     stale cards past the pager's end.
 *@
 
 <article class="phone-notification" data-testid="notification-card" data-standing="@StandingSlug"
          data-stale="@(Notification.IsStale ? "true" : null)"
+         data-hidden="@(Notification.IsHidden ? "true" : null)"
          data-notification="@Notification.Id" aria-labelledby="@TitleId">
     @* One line: kind and severity as glyphs, where it came from, then its age. A glyph's
        word is its tooltip and, hidden, what a screen reader says, so the glyph never
@@ -98,7 +107,7 @@
         </div>
     }
 
-    @if (Notification.Standing == NotificationStanding.Rejected && !string.IsNullOrWhiteSpace(Notification.Verdict))
+    @if (Notification.Standing == NotificationStanding.Rejected && !Notification.IsHidden && !string.IsNullOrWhiteSpace(Notification.Verdict))
     {
         <Alert Message="@RejectedText" Inline="true" TestId="notification-rejected" />
     }
@@ -136,6 +145,19 @@
         </div>
     }
 
+    @if (Notification.CanHide || Notification.IsHidden)
+    {
+        @* One button for both, so the focus stays on it when the question is hidden or shown again. *@
+        <div class="@(Notification.CanAnswer ? "phone-notification__quiet" : "phone-notification__answer")" data-testid="notification-hide-bar">
+            <AppButton Variant="@(Notification.CanAnswer ? ButtonVariant.Ghost : ButtonVariant.Secondary)"
+                       Busy="@Busy"
+                       CssClass="phone-notification__hide"
+                       TestId="@(Notification.IsHidden ? "notification-show-again" : "notification-hide")"
+                       OnClick="() => Notification.IsHidden ? OnShowAgain.InvokeAsync() : OnHide.InvokeAsync()">@(Notification.IsHidden ? "Show again" : "Hide on this phone")</AppButton>
+        </div>
+    }
+
+    <Alert Message="@HiddenText" Role="status" BaseClass="phone-notification__standing" TestId="notification-hidden" />
     <Alert Message="@StandingText" Role="status" BaseClass="phone-notification__standing" TestId="notification-standing" />
 
     @if (Notification.Waiting is { IsParked: true, Refused: false } parked)
@@ -185,6 +207,14 @@
     /// <summary>Dismiss pressed on a stale notification, for the host to hide it on this phone.</summary>
     [Parameter]
     public EventCallback OnDismissHere { get; set; }
+
+    /// <summary>Hide on this phone pressed on a question that waits, for the host to hide it.</summary>
+    [Parameter]
+    public EventCallback OnHide { get; set; }
+
+    /// <summary>Show again pressed on a hidden question, for the host to show it.</summary>
+    [Parameter]
+    public EventCallback OnShowAgain { get; set; }
 
     /// <summary>True to leave the body out: the card in a list rather than on its own screen.</summary>
     [Parameter]
@@ -294,6 +324,10 @@
     private string OwnerName => string.IsNullOrWhiteSpace(Notification.OwnerName) ? "a desktop" : Notification.OwnerName!;
 
     private string StaleText => $"No longer coming back from {OwnerName}: it has not pushed this since {Local(Notification.StampedAt)}.";
+
+    private string? HiddenText => Notification.IsHidden
+        ? $"Hidden on this phone. It stays open and unanswered on {OwnerName}."
+        : null;
 
     private string OwnerLine => Notification.Presence switch
     {

@@ -106,7 +106,7 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
         // An edit the checker refuses never leaves this device: no branch, no commit, no pull
         // request.
         var refusals = FactoryChecker.Check(configuration);
-        if (refusals.Count > 0)
+        if (!FactoryConfigurationRules.PassesOnlyWithoutARefusal.Check(refusals))
         {
             var drafted = Draft(repositoryAlias, new FactoryConfigurationDraft(configuration, refusals, by, _time.GetUtcNow()));
             return new FactorySaveResult(FactorySaveOutcome.Draft, Compose(repositoryAlias, drafted.LastRead ?? FactoryFileRead.Unreadable, drafted), refusals);
@@ -266,7 +266,7 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
 
         var exported = Exported(stored.Configuration, _autonomy?.Read(repositoryAlias));
         var refusals = FactoryChecker.Check(exported);
-        if (refusals.Count > 0)
+        if (!FactoryConfigurationRules.PassesOnlyWithoutARefusal.Check(refusals))
         {
             var drafted = Draft(repositoryAlias, new FactoryConfigurationDraft(exported, refusals, by, _time.GetUtcNow()));
             return new FactoryExportResult(FactoryExportOutcome.Draft, Compose(repositoryAlias, file, drafted), refusals);

@@ -29,6 +29,7 @@
       "required": ["kind", "path", "outcome"],
       "properties": {
         "claim": { "type": "string", "minLength": 1 },
+        "link": { "description": "A test or perf item only: the entry of the claimed chapter's tests this result answers, as written there. Without it the item answers for the whole chapter.", "type": "string", "minLength": 1 },
         "kind": { "enum": ["test", "red-run", "journey", "screenshot", "sequence", "video", "log", "proof", "perf"] },
         "role": { "enum": ["before", "after"] },
         "path": { "type": "string", "minLength": 1 },
@@ -41,7 +42,12 @@
         "budget": { "description": "A perf item only: the most value may be and pass, in unit.", "type": "number", "minimum": 0 },
         "unit": { "description": "A perf item only: what value and budget count, such as queries or ms.", "type": "string", "minLength": 1 }
       },
+      "dependentRequired": { "link": ["claim"] },
       "allOf": [
+        {
+          "if": { "required": ["link"] },
+          "then": { "properties": { "kind": { "enum": ["test", "perf"] } } }
+        },
         {
           "if": { "properties": { "kind": { "const": "proof" } }, "required": ["kind"] },
           "then": { "required": ["verdict"] },

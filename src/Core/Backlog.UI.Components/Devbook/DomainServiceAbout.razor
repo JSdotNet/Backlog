@@ -14,7 +14,10 @@
 <div class="domain-about domain-about--summary" data-testid="domain-service-about">
     <section class="domain-about__intro" data-testid="domain-unit-hero" aria-labelledby="@($"{_id}-title")">
         <span class="domain-about__kicker" data-testid="domain-unit-kicker">@DomainUnits.Kicker(DomainUnitKind.DomainService, StatusShown ? Chapter.Status : null)</span>
-        <h2 class="domain-about__title" id="@($"{_id}-title")" data-testid="domain-unit-title">@Chapter.Title</h2>
+        <div class="domain-remark-heading">
+            <h2 class="domain-about__title" id="@($"{_id}-title")" data-testid="domain-unit-title">@Chapter.Title</h2>
+            @TitleEnd
+        </div>
         @if (_lead.Length > 0)
         {
             <p class="domain-about__lead" data-testid="domain-unit-lead">@_lead</p>
@@ -95,6 +98,10 @@
     /// heading says. Unset reads "the domain".</summary>
     [Parameter]
     public string? DomainName { get; set; }
+
+    /// <summary>What stands beside the title: the unit's add-remark icon.</summary>
+    [Parameter]
+    public RenderFragment? TitleEnd { get; set; }
 
     /// <summary>What closes the article: the reader's Brain notes on the unit.</summary>
     [Parameter]

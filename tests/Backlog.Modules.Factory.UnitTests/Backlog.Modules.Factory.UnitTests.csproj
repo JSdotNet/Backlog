@@ -20,6 +20,9 @@
     <!-- FakeTimeProvider: who saved a version and when is read off the clock. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="bunit" />
+    <!-- The proof kit (local ADR 0079 §4): each Factory rule's [ProofFact] runs with the rule on
+         and knocked out, and the coverage gate fails a rule without one. -->
+    <PackageReference Include="JSdotNet.Domain.Testing" />
   </ItemGroup>
 
   <ItemGroup>

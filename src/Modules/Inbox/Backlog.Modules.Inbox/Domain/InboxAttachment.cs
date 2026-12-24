@@ -90,12 +90,10 @@ public sealed record InboxAttachment
     /// <c>application/octet-stream</c>, because a file with no name is still a
     /// file somebody sent.
     /// </summary>
-    public static InboxAttachment Named(Guid id, string? name, string? contentType, long sizeBytes, string? sha256)
+    public static Result<InboxAttachment> Named(Guid id, string? name, string? contentType, long sizeBytes, string? sha256)
     {
         var digest = (sha256 ?? string.Empty).Trim().ToLowerInvariant();
-        var verdict = UnfetchableFileIsRefused.Enforce((id, sizeBytes, digest));
-        if (verdict is Failure { Error: var firstRefused })
-            throw new ArgumentException(firstRefused.Message, nameof(sha256));
+        if (UnfetchableFileIsRefused.Enforce((id, sizeBytes, digest)) is Failure { Error: var refused }) return refused;
 
         var named = new NamedFile(id, name?.Trim() ?? string.Empty, contentType?.Trim() ?? string.Empty);
         NamelessFileIsStillAFile.Apply(named, 0, static (file, _) =>
@@ -104,7 +102,7 @@ public sealed record InboxAttachment
             if (file.ContentType.Length == 0) file.ContentType = "application/octet-stream";
         });
 
-        return new(
+        return new InboxAttachment(
             id,
             named.Name,
             named.ContentType,

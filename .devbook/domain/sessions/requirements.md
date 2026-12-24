@@ -206,10 +206,10 @@ related: [.devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-s
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/requirements.md#evidence-source]
-tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_published_to_its_branch_s_evidence_ref_draws_its_screenshots_from_there, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.The_configured_ref_is_read_before_the_run_s_branch, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_run_folder_on_both_refs_is_read_from_the_one_its_branch_published, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_stage_s_evidence_is_asked_for_with_the_branch_the_pane_knows]
 ```
 
-The system SHALL draw a verify stage's screenshots from the repository's evidence branch, through the published manifest the stage names, and never from the worktree the run ran in.
+The system SHALL draw a verify stage's screenshots through the published manifest the stage names, on the repository's evidence branch or else the run's own, and never from the worktree the run ran in.
 
 #### Scenario: A finished run whose worktree is gone
 
@@ -218,9 +218,31 @@ The system SHALL draw a verify stage's screenshots from the repository's evidenc
 - **When** the reader opens the Verify stage
 - **Then** its screenshots are drawn from the evidence branch
 
+#### Scenario: A run published to its own evidence branch
+
+- **Given** a Verify stage naming a manifest on `evidence/claude-guest-checkout`
+- **And** the repository's evidence branch is `evidence/main`
+- **When** the person opens the stage's panel
+- **Then** its screenshots are drawn from `evidence/claude-guest-checkout`
+
+#### Scenario: A stage that names a commit
+
+- **Given** a Verify stage naming its manifest by commit
+- **And** the run's pull request merges from `claude/guest-checkout`
+- **And** `evidence/main` does not hold that manifest
+- **When** the person opens the stage's panel
+- **Then** its screenshots are drawn from `evidence/claude-guest-checkout`
+
+#### Scenario: Both evidence branches hold the commit's run
+
+- **Given** a Verify stage naming its manifest by a commit both evidence branches hold a run of
+- **And** `evidence/main`'s manifest names `main`
+- **When** the person opens the stage's panel
+- **Then** its screenshots are drawn from the run's own evidence branch
+
 #### Scenario: The evidence branch is still being fetched
 
-- **Given** a Verify stage naming a manifest whose evidence branch is not fetched yet
+- **Given** a Verify stage naming a manifest on the repository's evidence branch, not fetched yet
 - **When** the person opens the stage's panel before the fetch and again after it
 - **Then** the first opening lists the file names
 - **And** the second draws the pictures
@@ -229,10 +251,10 @@ The system SHALL draw a verify stage's screenshots from the repository's evidenc
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_s_manifest_naming_another_branch_than_the_run_s_is_not_read, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_whose_branch_is_not_published_to_the_named_ref_is_not_read, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
 ```
 
-The system SHALL list a verify stage's screenshots by file name when the stage names no published manifest, or names one the evidence branch does not hold, and SHALL read no picture from outside the evidence.
+The system SHALL list a verify stage's screenshots by file name when the stage names no published manifest, or names one neither evidence branch holds, and SHALL read no picture from outside the evidence.
 
 #### Scenario: A stage that names only worktree paths
 
@@ -240,6 +262,15 @@ The system SHALL list a verify stage's screenshots by file name when the stage n
 - **When** the person opens the stage's panel
 - **Then** the five screenshots are listed by file name
 - **And** the evidence branch is not asked for
+
+#### Scenario: A manifest another branch published
+
+- **Given** a Verify stage naming its manifest by commit
+- **And** its run worked on `claude/guest-checkout`
+- **And** the only manifest for its commit is on `evidence/claude-guest-checkout`
+- **And** it names another branch
+- **When** the person opens the stage's panel
+- **Then** its screenshots are listed by file name
 
 #### Scenario: A manifest item that climbs out of the evidence
 
@@ -1420,9 +1451,10 @@ type: requirements
 related: [.devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/sessions/domain.md#loop-register]
 ```
 
-> Local ADR 0094 §12 decides these requirements. They are built, and the harness validation of
-> 2026-11-11 exercised Listening, Holding and Stalled rows, Pause, Resume and Stop, and the loop
-> alerts.
+> Local ADR 0094 §12 and §13 decide these requirements. They are built, except that plan usage
+> still comes from the weekly usage estimate instead of Claude's own percentage. The harness
+> validation of 2026-11-11 exercised Listening, Holding and Stalled rows, Pause, Resume and Stop,
+> and the loop alerts.
 
 ### Requirement: A loop session's state is read from its check-ins
 
@@ -1526,7 +1558,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.Sessions_waiting_on_questions]
 ```
 
-The system SHALL measure the dispatched sessions working, plan usage from its own weekly usage estimate, CPU and free memory, and SHALL count no Waiting session as working.
+The system SHALL measure CPU, free memory, the dispatched sessions working without the Waiting ones, and plan usage as the weekly all-models percentage Claude reports for the dispatcher's account until that percentage resets.
 
 #### Scenario: Sessions waiting on questions
 
@@ -1534,6 +1566,29 @@ The system SHALL measure the dispatched sessions working, plan usage from its ow
 - **And** three dispatched sessions all Waiting
 - **When** it checks in with a request waiting
 - **Then** the answer says there is room
+
+#### Scenario: The estimate is over the limit
+
+- **Given** a Manager with a usage limit of 80%
+- **And** a weekly usage estimate of 163%
+- **When** it checks in while Claude reports 14% for its account
+- **Then** the answer reads plan usage as 14%
+- **And** it says there is room
+
+#### Scenario: Claude reports no percentage
+
+- **Given** a Manager whose account has no percentage from Claude
+- **When** it checks in with its other figures within their limits
+- **Then** the answer reads plan usage as unavailable
+- **And** it says there is room
+
+#### Scenario: The reset has passed
+
+- **Given** a Manager with a usage limit of 80%
+- **And** a percentage from Claude of 95%, past its reset time
+- **When** it checks in with its other figures within limits
+- **Then** the answer reads plan usage as unavailable
+- **And** it says there is room
 
 ### Requirement: A loop that stops raises one alert
 

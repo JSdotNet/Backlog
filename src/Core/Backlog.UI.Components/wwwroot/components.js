@@ -3296,37 +3296,71 @@
         for (const key of backlogPaneOwners.keys()) backlogReportPaneBound(key);
     }
 
-    // One split's ceiling. A stacked split with no height yet is not laid out — its
-    // host's column has not been sized — and its measurement would be its own
-    // minimum, which the component would then hold the pane to. It reports nothing
-    // until its observer sees a height.
-    function backlogReportPaneBound(key) {
-        const owner = backlogPaneOwners.get(key);
-        const layout = backlogLayoutForKey(key);
-        if (!owner || !layout) return;
-        if (backlogPaneVertical(layout) && layout.clientHeight === 0) return;
+    // The ceiling each split was last told.
+    const backlogPaneReported = new Map();
 
-        owner.invokeMethodAsync('SetSidePaneMaxWidthAsync', backlogPaneMaxRem(layout));
+    // The splits whose ceiling changed during the drag in progress, or null when there
+    // is none. Dragging an outer edge moves an inner split's ceiling on nearly every
+    // frame, so its report waits for the release.
+    let backlogPaneHeld = null;
+
+    function backlogReleasePaneBounds() {
+        const held = backlogPaneHeld ?? [];
+        backlogPaneHeld = null;
+        for (const key of held) backlogReportChangedPaneBound(key);
+    }
+
+    // One split's ceiling, or null for one with nobody to tell or no size along its
+    // axis yet. That one is not laid out — its host's column has not been sized, or is
+    // hidden — and its measurement would be its own minimum, which the component would
+    // then hold the pane to. It is told nothing until it has a size.
+    function backlogPaneCeiling(key) {
+        const layout = backlogLayoutForKey(key);
+        if (!layout || !backlogPaneOwners.has(key)) return null;
+        if ((backlogPaneVertical(layout) ? layout.clientHeight : layout.clientWidth) === 0) return null;
+
+        return backlogPaneMaxRem(layout);
+    }
+
+    function backlogReportPaneBound(key) {
+        if (backlogPaneHeld) {
+            backlogPaneHeld.add(key);
+            return;
+        }
+
+        const owner = backlogPaneOwners.get(key);
+        const ceiling = backlogPaneCeiling(key);
+        if (ceiling === null) return;
+
+        backlogPaneReported.set(key, ceiling);
+        owner.invokeMethodAsync('SetSidePaneMaxWidthAsync', ceiling);
+    }
+
+    function backlogReportChangedPaneBound(key) {
+        if (backlogPaneCeiling(key) !== backlogPaneReported.get(key)) backlogReportPaneBound(key);
     }
 
     /**
      * A stacked split's height comes from the column it sits in, and that column
      * changes with no window resize: a map shown or hidden beside it, a host laid out
-     * after the first render. So each stacked split is watched on its own box. A
-     * side-by-side split's room follows the window, and stays measured on its resize.
-     * The observer also reports once on observe, after layout, which is the first
-     * height a split not laid out at initialize gets.
+     * after the first render. So each stacked split is watched on its own box. So is
+     * a side-by-side split inside another split, whose room changes when the outer
+     * edge is dragged or its pane folded. Any other side-by-side split's room follows
+     * the window, and stays measured on its resize. The observer also fires once on
+     * observe, after layout, which is the first size a split not laid out at
+     * initialize gets, and reports only a changed ceiling.
      */
     const backlogPaneObservers = new Map();
 
-    function backlogObserveStackedPane(key) {
+    function backlogObservePane(key) {
         backlogPaneObservers.get(key)?.disconnect();
         backlogPaneObservers.delete(key);
 
         const layout = backlogLayoutForKey(key);
-        if (!layout || !backlogPaneVertical(layout) || typeof ResizeObserver !== 'function') return;
+        if (!layout || typeof ResizeObserver !== 'function') return;
+        if (!backlogPaneVertical(layout) && !layout.parentElement?.closest(BACKLOG_PANE_LAYOUT_SELECTOR)) return;
 
-        const observer = new ResizeObserver(() => backlogReportPaneBound(key));
+        const observer = new ResizeObserver(() => backlogReportChangedPaneBound(key));
         observer.observe(layout);
         backlogPaneObservers.set(key, observer);
     }
@@ -3338,12 +3372,13 @@
          */
         initialize(owner, key) {
             backlogPaneOwners.set(key, owner);
-            backlogObserveStackedPane(key);
+            backlogObservePane(key);
             backlogReportPaneBounds();
         },
         dispose(key) {
             backlogPaneObservers.get(key)?.disconnect();
             backlogPaneObservers.delete(key);
+            backlogPaneReported.delete(key);
             backlogPaneOwners.delete(key);
         }
     };
@@ -3510,6 +3545,8 @@
         // The rows modifier gives a stacked drag the row-resize cursor.
         const rows = backlogPaneVertical(layout);
         document.body.classList.add('is-resizing-pane');
+        handle.setAttribute('data-pane-resizing', '');
+        backlogPaneHeld ??= new Set();
         document.body.classList.toggle('is-resizing-pane--rows', rows);
 
         let size = backlogPaneSizeAt(layout, event);
@@ -3525,6 +3562,9 @@
             document.removeEventListener('pointerup', onUp);
             document.removeEventListener('pointercancel', onUp);
             document.body.classList.remove('is-resizing-pane', 'is-resizing-pane--rows');
+            handle.removeAttribute('data-pane-resizing');
+            // Before the width, which the component holds to the ceiling it knows.
+            backlogReleasePaneBounds();
             owner.invokeMethodAsync('SetSidePaneWidthAsync', size);
         };
 
@@ -8227,6 +8267,10 @@
     // corner button asks for the same quote through quote(), from the selection
     // as it stood when the pointer went down on it, since the press may collapse it.
     //
+    // A Domain view page (DomainRemarkSelection) attaches the same way but holds no
+    // block rows: its cards wear data-remark-chapter, the nearest one around the
+    // selection's start names the chapter, and C# finds the block that holds the words.
+    //
     // One button and one set of document listeners for every view attached,
     // held only while one is. The button is placed beside the end of the
     // selection, kept inside the viewport, and shown as a manual popover where
@@ -8267,6 +8311,12 @@
         // between them, so a space is put after each before the text is read.
         const SEPARATE = 'p, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote, div, br';
 
+        const CHAPTER = '[data-remark-chapter]';
+        // What a chapter's card draws beside its words: threads and marks, badges,
+        // controls, and what is only for the eye or only for a listener. A devbook
+        // reference is a button inside a sentence, so its words are the sentence's.
+        const NOT_WORDS = '.domain-card-remarks, .devbook-remark-mark, .brain-notes-badge, .badge, button:not(.devbook-ref), .md-fnref, .sr-only, [aria-hidden="true"], textarea, style, script';
+
         let button = null;
         let current = null;
         let frame = 0;
@@ -8292,7 +8342,7 @@
             if (!target) return;
 
             const state = views.get(target.id);
-            state?.ref?.invokeMethodAsync('CommentOnSelectionAsync', target.index, target.quote ?? null).catch(() => undefined);
+            state?.ref?.invokeMethodAsync('CommentOnSelectionAsync', target.at, target.quote ?? null).catch(() => undefined);
         };
 
         const ensureButton = () => {
@@ -8345,9 +8395,50 @@
             return text.trim() ? text : null;
         };
 
-        // The view, row and block index the selection starts in, or null when it
-        // starts outside every attached view, outside a block, in a block that
-        // takes no remark (a review note draws no corner button), or in a remark.
+        // The selected words of one chapter's card: its own text inside the range,
+        // without what a nested card or a control says, and a line break where the
+        // page draws a new box. Read from the live text, since only the layout says
+        // whether two spans stand in one line. Null when the range holds no words.
+        const wordsOf = (range, card) => {
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            let words = '';
+            let last = null;
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                const parent = node.parentElement;
+                if (!range.intersectsNode(node) || parent.closest(CHAPTER) !== card || parent.closest(NOT_WORDS)) continue;
+
+                const from = node === range.startContainer ? range.startOffset : 0;
+                const to = node === range.endContainer ? range.endOffset : node.data.length;
+                const text = node.data.slice(from, to);
+                if (!text) continue;
+
+                let box = parent;
+                while (box !== card && /^(inline|contents)/.test(getComputedStyle(box).display)) box = box.parentElement;
+                if (last && box !== last) words += '\n';
+                words += text;
+                last = box;
+            }
+
+            return words.trim() ? words : null;
+        };
+
+        // The words selected in the cards of one chapter, which may be drawn as more
+        // than one: the first card the range holds words of.
+        const wordsIn = (range, view, chapter) => {
+            for (const card of view.querySelectorAll(CHAPTER)) {
+                if (card.getAttribute('data-remark-chapter') !== chapter) continue;
+                const words = wordsOf(range, card);
+                if (words) return words;
+            }
+
+            return null;
+        };
+
+        // The view the selection starts in, what in it a remark goes on — a block's
+        // index, or a card's chapter — and the quote. Null when it starts outside
+        // every attached view, outside a block or card, in a block that takes no
+        // remark (a review note draws no corner button), in a remark, or holds no
+        // words of its card.
         const target = (selection) => {
             if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
             if (!selection.toString().trim()) return null;
@@ -8363,13 +8454,19 @@
             const id = view?.getAttribute('data-md-select');
             if (!id || !views.has(id)) return null;
 
+            const card = element.closest(CHAPTER);
+            if (card && view.contains(card)) {
+                const words = wordsOf(range, card);
+                return words ? { id, view, at: card.getAttribute('data-remark-chapter'), range, quote: words } : null;
+            }
+
             const block = element.closest('.md-block');
             const row = block?.closest('.md-block-row[data-block]');
             if (!row || row.closest('[data-md-select]') !== view) return null;
             if (!row.querySelector(':scope > .md-block > .md-block__affordances > .md-block__comment')) return null;
 
             const index = Number.parseInt(row.getAttribute('data-block') ?? '', 10);
-            return Number.isInteger(index) ? { id, view, row, index, range } : null;
+            return Number.isInteger(index) ? { id, view, at: index, range, quote: quoteOf(range, row) } : null;
         };
 
         const place = (range, view) => {
@@ -8407,7 +8504,7 @@
                 return;
             }
 
-            current = { id: found.id, index: found.index, quote: quoteOf(found.range, found.row) };
+            current = found;
             place(found.range, found.view);
         };
 
@@ -8450,7 +8547,7 @@
             if (!found) return;
 
             event.preventDefault();
-            current = { id: found.id, index: found.index, quote: quoteOf(found.range, found.row) };
+            current = found;
             press();
         };
 
@@ -8516,34 +8613,41 @@
                 if (views.size === 0) unlisten();
             },
 
-            // The quote for a remark started from block `index`'s corner button:
-            // the live selection when it reaches that block, else the one held
-            // when the pointer went down on that block's row, else null. Read
-            // once — a later press starts from what is selected then.
-            quote(id, index) {
+            // The quote for a remark started from a comment button — block `at`'s
+            // corner button, or the icon of the card whose chapter `at` names: the
+            // live selection when it reaches that block or card, else the one held
+            // when the pointer went down on that button, else null. Read once — a
+            // later press starts from what is selected then.
+            quote(id, at) {
                 const view = views.get(id)?.view;
-                // This view's own row, not one of a view drawn inside its blocks.
-                const row = view
-                    ? [...view.querySelectorAll(`.md-block-row[data-block="${Number(index)}"]`)]
-                        .find((candidate) => candidate.closest('[data-md-select]') === view)
-                    : null;
                 const held = pressed;
                 pressed = null;
-                if (!row) return null;
+                if (!view) return null;
+
+                const byChapter = typeof at === 'string';
+                // This view's own row, not one of a view drawn inside its blocks.
+                const row = byChapter
+                    ? null
+                    : [...view.querySelectorAll(`.md-block-row[data-block="${Number(at)}"]`)]
+                        .find((candidate) => candidate.closest('[data-md-select]') === view);
+                if (!byChapter && !row) return null;
+
+                const quoted = (range) => byChapter ? wordsIn(range, view, at) : quoteOf(range, row);
 
                 const selection = window.getSelection?.();
                 const live = selection && selection.rangeCount > 0 && !selection.isCollapsed
-                    ? quoteOf(selection.getRangeAt(0), row)
+                    ? quoted(selection.getRangeAt(0))
                     : null;
                 if (live) return live;
 
-                // Only a press on this row's own corner button: any other press
-                // in the row may have been the reader deselecting those words.
+                // Only a press on this row's or card's own button: any other press
+                // in it may have been the reader deselecting those words.
                 const corner = held?.on instanceof Element ? held.on : held?.on?.parentElement;
                 const button = corner?.closest('.md-block__comment');
-                return button && row.contains(button) && button.closest('.md-block-row[data-block]') === row
-                    ? quoteOf(held.range, row)
-                    : null;
+                const own = byChapter
+                    ? button?.closest(CHAPTER)?.getAttribute('data-remark-chapter') === at
+                    : button && row.contains(button) && button.closest('.md-block-row[data-block]') === row;
+                return own ? quoted(held.range) : null;
             }
         };
     })();

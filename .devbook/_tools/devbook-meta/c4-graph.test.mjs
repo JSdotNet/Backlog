@@ -199,6 +199,23 @@ const edge = (graph, type, source, target) => graph.edges.some((e) => e.type ===
     check(JSON.stringify(node(graph, ".devbook/arc42/building-blocks/shop.md")?.code) === '["src/shop"]', "code is carried on the block's node", dump(node(graph, ".devbook/arc42/building-blocks/shop.md")));
 }
 
+// ── the graph: chapter 5 opens with the building blocks ─────────────────────
+
+{
+    // A package is a component of the container it runs in; the pipeline, which
+    // runs in none, is a container of a system of its own the view includes.
+    const workspace = WORKSPACE
+        .replace('web = container "Web" "Serves pages." "ASP.NET Core"', 'web = container "Web" "Serves pages." "ASP.NET Core" {\n                results = component "Results" "The result every layer returns." "Package"\n            }')
+        .replace('        customer -> shop.web "Browses"', '        harness = softwareSystem "Development harness" "Builds and checks the shop." {\n            pipeline = container "CI/CD pipeline" "Checks every change." "GitHub Actions"\n        }\n        customer -> shop.web "Browses"')
+        .replace("        container shop containers {", "        component shop.web building-blocks {\n            include shop.web.results harness.pipeline\n        }\n        container shop containers {");
+    const chapter = `# 05. Building Block View\n\n${fence()}\n## Building Blocks\n\n${fence()}\n![Building blocks](c4:building-blocks)\n\n## Parts the Shop Writes\n\n${fence()}\n![Containers](c4:containers)\n`;
+    const graph = await graphOf({ ".devbook/arc42/workspace.dsl": workspace, ".devbook/arc42/05-building-block-view.md": chapter });
+    const relevant = c4Problems(graph).filter((p) => p.path?.startsWith(".devbook/arc42") || p.message.includes("c4"));
+    check(relevant.length === 0, "chapter 5 holds the building-blocks view and the container view", dump(relevant));
+    check(edge(graph, "embeds", ".devbook/arc42/05-building-block-view.md#building-blocks", "c4-view:building-blocks"), "the building-blocks view is embedded in its section");
+    check(edge(graph, "embeds", ".devbook/arc42/05-building-block-view.md#parts-the-shop-writes", "c4-view:containers"), "the container view stays valid below it");
+}
+
 // ── the graph: every error and the warning ─────────────────────────────────
 
 const ws = (from, to) => ({ ".devbook/arc42/workspace.dsl": WORKSPACE.replace(from, to) });

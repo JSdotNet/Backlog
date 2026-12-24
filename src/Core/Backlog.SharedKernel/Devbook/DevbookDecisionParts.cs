@@ -124,7 +124,10 @@ public sealed record DevbookDecisionParts(
         var headline = blocks.FirstOrDefault() as DevbookParagraphBlock;
         return headline is null
             ? new DevbookDecisionChoice([], blocks)
-            : new DevbookDecisionChoice(headline.Content, [.. blocks.Where(block => !ReferenceEquals(block, headline))]);
+            : new DevbookDecisionChoice(headline.Content, [.. blocks.Where(block => !ReferenceEquals(block, headline))])
+            {
+                HeadlineBlockIndex = headline.BlockIndex,
+            };
     }
 
     private static bool Is(DevbookDecisionSection section, string heading) =>
@@ -175,24 +178,68 @@ public sealed record DevbookDecisionParts(
 /// <summary>The standing choice: its first paragraph as the headline, and every other
 /// block of it below — a legacy <c>## Decision</c> often runs to <c>###</c>
 /// subsections.</summary>
-public sealed record DevbookDecisionChoice(IReadOnlyList<MdInline> Headline, IReadOnlyList<DevbookBlock> Detail);
+public sealed record DevbookDecisionChoice(IReadOnlyList<MdInline> Headline, IReadOnlyList<DevbookBlock> Detail)
+{
+    /// <summary>The <see cref="DevbookBlock.BlockIndex"/> of the paragraph
+    /// <see cref="Headline"/> was read from; null when there is no headline, or its place in
+    /// the file is unknown.</summary>
+    public int? HeadlineBlockIndex { get; init; }
+}
 
 /// <summary>One <c>##</c> section of a record, its heading as written and its blocks.</summary>
-public sealed record DevbookDecisionSection(string Heading, IReadOnlyList<DevbookBlock> Blocks)
+public sealed record DevbookDecisionSection
 {
+    public DevbookDecisionSection(string heading, IReadOnlyList<DevbookBlock> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(heading);
+        ArgumentNullException.ThrowIfNull(blocks);
+
+        var items = new List<IReadOnlyList<MdInline>>();
+        var groups = new List<DevbookItemGroup>();
+        foreach (var block in blocks)
+        {
+            var first = items.Count;
+            switch (block)
+            {
+                case DevbookListBlock list:
+                    items.AddRange(list.Items);
+                    break;
+                case DevbookParagraphBlock paragraph:
+                    items.Add(paragraph.Content);
+                    break;
+            }
+
+            if (items.Count > first) groups.Add(new DevbookItemGroup(block.BlockIndex, first, items.Count - first));
+        }
+
+        Heading = heading;
+        Blocks = blocks;
+        Items = items;
+        ItemGroups = groups;
+    }
+
+    public string Heading { get; }
+
+    public IReadOnlyList<DevbookBlock> Blocks { get; }
+
     /// <summary>
     /// The section as items, in order: one per bullet and one per paragraph, so a
     /// bulleted Why reads one item per bullet and a prose one per paragraph. A table,
     /// a fence or a subheading is no item; <see cref="Blocks"/> still holds it.
     /// </summary>
-    public IReadOnlyList<IReadOnlyList<MdInline>> Items { get; } =
-        [.. Blocks.SelectMany(block => block switch
-        {
-            DevbookListBlock list => list.Items,
-            DevbookParagraphBlock paragraph => [paragraph.Content],
-            _ => Enumerable.Empty<IReadOnlyList<MdInline>>(),
-        })];
+    public IReadOnlyList<IReadOnlyList<MdInline>> Items { get; }
+
+    /// <summary><see cref="Items"/> grouped by the block each came from, in the same order
+    /// and covering every item once.</summary>
+    public IReadOnlyList<DevbookItemGroup> ItemGroups { get; }
 }
+
+/// <summary>The run of a section's items one block gave: a list its bullets, a paragraph
+/// itself.</summary>
+/// <param name="BlockIndex">The block's <see cref="DevbookBlock.BlockIndex"/>.</param>
+/// <param name="FirstItem">The first item's index in <see cref="DevbookDecisionSection.Items"/>.</param>
+/// <param name="ItemCount">How many items the block gave; never zero.</param>
+public sealed record DevbookItemGroup(int? BlockIndex, int FirstItem, int ItemCount);
 
 /// <summary>One Consequence item and the debt records it links, as repository paths
 /// in the record's own layout.</summary>

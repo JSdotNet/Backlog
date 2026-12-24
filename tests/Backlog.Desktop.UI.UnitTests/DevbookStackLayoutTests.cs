@@ -1,3 +1,5 @@
+using Backlog.UI.Components.Diagrams.C4;
+
 namespace Backlog.Desktop.UI.UnitTests;
 
 public sealed class DevbookStackLayoutTests
@@ -308,6 +310,83 @@ public sealed class DevbookStackLayoutTests
         Assert.Contains("grid-row: 1;", RuleBody(pane, withMenu + " > .split-pane__start {"), StringComparison.Ordinal);
         Assert.Contains("grid-row: 2;", RuleBody(pane, withMenu + " > .split-pane__end {"), StringComparison.Ordinal);
         Assert.Contains("display: none;", RuleBody(pane, withMenu + " > .split-pane__separator {"), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The surface's columns are SplitPanes: a folded column, and a chapter with no
+    /// panel, has no edge; stacked, no split has one and both panes share the one
+    /// column.
+    /// </summary>
+    [Fact]
+    public void The_architecture_surface_splits_drop_their_edge_when_folded_solo_or_stacked()
+    {
+        var components = NormalizeLineEndings(File.ReadAllText(RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css")));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookCss()));
+
+        Assert.Contains("grid-template-columns: 1.5rem 0 minmax(0, 1fr);", RuleBody(components, "\n.c4-zoom-split--folded {"), StringComparison.Ordinal);
+        Assert.Contains("grid-template-columns: minmax(0, 1fr) 0 1.5rem;", RuleBody(components, "\n.c4-zoom-split--folded.split-pane--end {"), StringComparison.Ordinal);
+        Assert.Contains(
+            "display: none;",
+            RuleBody(components, ".c4-zoom-split--folded > .split-pane__separator,\n.c4-zoom-split--solo > .split-pane__separator,\n.c4-zoom-split--solo > .split-pane__end {"),
+            StringComparison.Ordinal);
+
+        var narrow = Block(components, "@container c4-zoom-surface (max-width: 60rem) {");
+        Assert.Contains("grid-template-columns: minmax(0, 1fr);", RuleBody(narrow, ".c4-zoom-split,\n    .c4-zoom-split--folded.split-pane--end {"), StringComparison.Ordinal);
+        Assert.Contains("grid-column: 1;", RuleBody(narrow, ".c4-zoom-split > .split-pane__start,\n    .c4-zoom-split > .split-pane__end {"), StringComparison.Ordinal);
+        Assert.Contains("display: none;", RuleBody(narrow, ".c4-zoom-split > .split-pane__separator {"), StringComparison.Ordinal);
+
+        var stack = Block(css, "@container devbook-stack (max-width: 60rem) {");
+        Assert.Contains(
+            "display: none;",
+            RuleBody(stack, ".arc42-surface .arc42-devbook-layout > .split-pane__separator,\n    .arc42-surface__chapters > .split-pane__separator {"),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>The outer split's floor holds the content's floor, the right column's
+    /// minimum and 1.5rem for the edge between them, so the right column gives way first.</summary>
+    [Fact]
+    public void On_the_architecture_surface_the_right_column_yields_before_the_navigation()
+    {
+        var components = NormalizeLineEndings(File.ReadAllText(RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css")));
+
+        Assert.Equal(15, C4SurfaceColumns.PanelMinRem);
+        Assert.Contains("--pane-min-width: 22rem;", RuleBody(components, "\n.c4-zoom-split {\n"), StringComparison.Ordinal);
+        Assert.Contains("--pane-min-width: 38.5rem;", RuleBody(components, "\n.c4-zoom-split--outer {\n"), StringComparison.Ordinal);
+    }
+
+    /// <summary>Its own rule follows the split's at equal specificity, so a template in it
+    /// would win over the width the reader set.</summary>
+    [Fact]
+    public void The_architecture_surface_leaves_its_columns_to_the_split()
+    {
+        var components = NormalizeLineEndings(File.ReadAllText(RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css")));
+
+        Assert.DoesNotContain("grid-template-columns", RuleBody(components, "\n.c4-zoom-explorer__surface {\n"), StringComparison.Ordinal);
+    }
+
+    /// <summary>The round fold handle overhangs its column.</summary>
+    [Fact]
+    public void The_architecture_surface_panes_do_not_clip_the_fold_handle()
+    {
+        var components = NormalizeLineEndings(File.ReadAllText(RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css")));
+
+        Assert.Contains("overflow: visible;", RuleBody(components, "\n.c4-zoom-split > .split-pane__start,\n.c4-zoom-split > .split-pane__end {"), StringComparison.Ordinal);
+    }
+
+    /// <summary>The measure is on the text blocks, so a table, a code block and a
+    /// paragraph holding a picture keep the full column.</summary>
+    [Fact]
+    public void On_the_architecture_surface_the_measure_caps_prose_and_nothing_else()
+    {
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookCss()));
+
+        const string blocks = ".arc42-surface .devbook-document :is(.md-p, .md-list, .md-quote, .devbook-p, .devbook-list, .devbook-quote):not(:has(.devbook-c4-embed, .md-image))";
+        var rule = RuleBody(css, blocks + ",\n");
+        Assert.Contains("max-width: 70ch;", rule, StringComparison.Ordinal);
+        Assert.Contains(".arc42-surface .arc42-decision__headline", rule, StringComparison.Ordinal);
+        Assert.Contains(".arc42-surface .arc42-decision__consequences", rule, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("max-width", RuleBody(css, ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout {\n"), StringComparison.Ordinal);
     }
 
     /// <summary>The rules that find the architecture surface through the body's
