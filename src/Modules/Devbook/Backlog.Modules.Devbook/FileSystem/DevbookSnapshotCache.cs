@@ -450,7 +450,25 @@ public sealed class DevbookSnapshotCache(
         // re-fetched after its record was lost.
         var staging = target + ".fetching";
         File.WriteAllBytes(staging, bytes);
-        File.Move(staging, target, overwrite: true);
+        MoveIntoPlace(staging, target);
+    }
+
+    /// <summary>Windows refuses to replace a file a panel or a database build has open, and
+    /// each reads it for a moment, so the move is tried again for up to half a second.</summary>
+    private static void MoveIntoPlace(string staging, string target)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(staging, target, overwrite: true);
+                return;
+            }
+            catch (Exception exception) when (exception is (IOException or UnauthorizedAccessException) && attempt < 5)
+            {
+                Thread.Sleep(TimeSpan.FromMilliseconds(50 * attempt));
+            }
+        }
     }
 
     private static string FullPath(string tree, string relativePath) =>
@@ -502,7 +520,7 @@ public sealed class DevbookSnapshotCache(
         // write cannot keep a stale copy under a stamp it has not seen yet; after
         // it, so one that parsed in between is not kept either.
         _parsed.TryRemove(path, out _);
-        File.Move(staging, path, overwrite: true);
+        MoveIntoPlace(staging, path);
         _parsed.TryRemove(path, out _);
     }
 
