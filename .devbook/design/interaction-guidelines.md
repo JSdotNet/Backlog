@@ -1793,8 +1793,8 @@ and thread only read, and a thread with no remarks is not drawn.
 ## Materialization
 
 ```meta
-related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/accessibility.md", ".devbook/arc42/05-building-block-view.md#interaction", ".devbook/arc42/tdr/README.md#records"]
+related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/accessibility.md", ".devbook/arc42/05-building-block-view.md#interaction", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
 ```
 
 Where these rules live in code is the [building block view](../arc42/05-building-block-view.md#interaction).
-Where the code falls short is debt records 0005 to 0012 ([records](../arc42/tdr/README.md#records)).
+Where the code falls short is debt records 0005 to 0012 ([list](../arc42/11-risks-and-technical-debt.md#technical-debt)).

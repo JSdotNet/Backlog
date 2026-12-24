@@ -53,12 +53,12 @@ Debt that belongs to no single decision:
 
 | # | Debt | Consequence |
 |---|---|---|
-| D1 | The organization's **coding and testing conventions** were left behind when the ADRs were imported on 2026-08-27. | Agents and contributors have no checked-in statement of those conventions. |
+| D1 | The organization's **coding and testing conventions** were left behind when the ADRs were imported on 2026-08-27 (2026-10-05, [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md)). | Agents and contributors have no checked-in statement of those conventions. |
 | D2 | ~~The **Storage settings screen describes the pre-ADR-0003 world**~~ — **resolved.** | Kept in the table because this copy caused the data loss recorded in R9. |
 | D3 | ~~**No migration mechanism for the local SQLite store**~~ — **story written, residual gap narrowed.** | **There is no mechanism for a non-additive change.** |
-| D4 | ~~**Archify artifacts are invisible on a branch-sourced repository.**~~ — **resolved by retiring Archify.** | None: every diagram is drawn by Mermaid, from a branch or a clone. |
-| D5 | **The devbook check still prints warnings, and a set of prose findings stands deliberately** (2026-09-26). | The check is not a zero-warning signal, and agents read the deferred prose as current. |
-| D6 | **The side panel reads sessions outside `ILinkedSessionStates`** (2026-11-02, the follow-up local ADR 0102 named). | One session's badge and side panel card can briefly disagree, and each refresh reads the record twice. |
+| D4 | ~~**Archify artifacts are invisible on a branch-sourced repository.**~~ — **resolved by retiring Archify** (2026-09-16, resolved 2026-11-19, [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md)). | None: every diagram is drawn by Mermaid, from a branch or a clone. |
+| D5 | **The devbook check still prints warnings, and a set of prose findings stands deliberately** (2026-09-26, [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md)). | The check is not a zero-warning signal, and agents read the deferred prose as current. |
+| D6 | **The side panel reads sessions outside `ILinkedSessionStates`** (2026-11-02, the follow-up local ADR 0102 named, [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md)). | One session's badge and side panel card can briefly disagree, and each refresh reads the record twice. |
 | D7 | **The save indicator builds three of the five states, under different words** (2026-11-30, [TDR 0005](tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md)). | The words a person reads differ from the vocabulary the design states, and a reader of the code and of the guideline meets two names for the failed state. |
 | D8 | **The save indicator has no Offline or Conflict state** (2026-11-30, [TDR 0006](tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md)). | A save that cannot reach the sync service, or meets a concurrent edit, has no state of its own to show. |
 | D9 | **The icon set has no size tokens and lacks the status icons** (2026-11-30, [TDR 0007](tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md)). | Icon sizes are set per component rather than from the scale, the save indicator falls back to a dot, and emoji glyphs render differently per platform. |
@@ -84,15 +84,9 @@ Debt that belongs to no single decision:
 | D29 | **The backup's sha lookup sends the default media type** (2026-12-10, [TDR 0027](tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md)). | GitHub documents that media type only up to 1 MB, so every backup between 1 and 100 MB rests on undocumented behaviour. |
 | D30 | **The C4 container level has no CI drift check** (2026-12-24, [TDR 0028](tdr/0028-the-c4-container-level-has-no-ci-drift-check.md)). | The container view on `main` can be stale until the weekly devbook review refreshes it. |
 
-- **D1:** See [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
 - **D2:** The screen told the user to point the folder at a synced one, the instruction behind R9. It now says the backlog is one SQLite database that must stay on a local disk, and `SettingsStorageCopyTests` pins that.
 - **D3:** [Local ADR 0086 §4](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
-- **D4:** See [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md), resolved by [local ADR 0091 §1](adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md).
-- **D5:** See [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md).
-- **D6:** See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md).
-- **D7–D25:** The design guidelines' known gaps: [TDRs 0005–0023](tdr/README.md#records).
-- **D26–D28:** The Sessions chapters that run ahead of the code: [TDRs 0024–0026](tdr/README.md#records).
-- **D29:** See [TDR 0027](tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md), which [local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) links from its Consequences.
-- **D30:** See [TDR 0028](tdr/0028-the-c4-container-level-has-no-ci-drift-check.md).
+- **D4:** Resolved by [local ADR 0091 §1](adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md).
+- **D29:** [Local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) links this record from its Consequences.
 
-New concrete debt is recorded as a TDR under `tdr/` and linked here; `tdr/README.md` is the index.
+New concrete debt is recorded as a TDR under `tdr/` and gets a row here: this table is the index. Each record moves through `identified → planned → in-progress → resolved` in its own `## Status` section. A resolved record stays in the folder, and its row is struck through.
