@@ -313,7 +313,7 @@ public sealed class InboxBacklogTargetTests
         [.. rawText.Split('\n').Where(line => line.StartsWith("Attached:", StringComparison.Ordinal))];
 
     [Fact]
-    public async Task A_failure_part_way_names_what_was_already_created()
+    public async Task A_refusal_part_way_comes_back_as_it_was_given()
     {
         var tasks = new RecordingTaskItems(existing: 0) { FailOnSave = 2 };
         var request = new InboxRouteRequestDto(Item, "Ship it", string.Empty, null, [], ["a/one", "a/two"]);
@@ -322,8 +322,7 @@ public sealed class InboxBacklogTargetTests
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("entry.needs_title", error.Code);
-        Assert.Contains("1 of 2", error.Message, StringComparison.Ordinal);
-        Assert.Contains(tasks.Saves[0].Id.ToString("D"), error.Message, StringComparison.Ordinal);
+        Assert.Equal("An entry needs a title line before it can be saved.", error.Message);
     }
 
     private static readonly Guid Other = Guid.Parse("0199a3f2-7c41-7d1a-9d0f-000000000002");

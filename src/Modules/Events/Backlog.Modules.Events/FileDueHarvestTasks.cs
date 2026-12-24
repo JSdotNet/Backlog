@@ -12,7 +12,7 @@ namespace Backlog.Modules.Events;
 public static class FileDueHarvestTasks
 {
     /// <param name="Today">The desktop's local date.</param>
-    [OutsideUnitOfWork("Files each due event's harvest task through the Tasks port, in a store of its own, and links it on the event, one event at a time, so one event's fault leaves the others filed.")]
+    [OutsideUnitOfWork("Files each due event's harvest task through Work's CreateTaskIfAbsent command, which runs in its own unit of work, and links it on the event, one event at a time, so one event's fault leaves the others filed.")]
     public sealed record Command(DateOnly Today);
 
     /// <summary>How many harvest tasks were filed.</summary>

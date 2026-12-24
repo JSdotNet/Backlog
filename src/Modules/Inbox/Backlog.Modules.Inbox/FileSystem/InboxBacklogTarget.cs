@@ -46,35 +46,22 @@ internal sealed partial class InboxBacklogTarget(
                 .Handle(new SaveTaskFromText.Command(null, InboxEntryText.Compose(request, repo), order++, request.InboxItemId.ToString("D")), cancellationToken)
                 .ConfigureAwait(false);
 
-            Error? failure = saved switch
+            Failure? refusal = saved switch
             {
                 Ok<SaveTaskFromText.Response>(var savedTask) => Created(savedTask.Entry.Id),
-                Failure { Error: var refused } => Named(refused),
+                Failure failure => failure,
             };
-            if (failure is { } failed) return Result.Failure<IReadOnlyList<Guid>>(failed);
+            if (refusal is not null) return refusal;
         }
 
         return created;
 
         // Null once the entry is counted, so the loop goes on.
-        Error? Created(Guid id)
+        Failure? Created(Guid id)
         {
             created.Add(id);
             return null;
         }
-
-        // Not compensated: the entries already made are real work in the
-        // backlog and deleting them would be a second surprise. Named
-        // instead, so the person can see what is there. Theoretical in
-        // practice — the only validation failure on this path needs an
-        // empty title, and an inbox item always has one.
-        Error Named(Error refused) => created.Count == 0
-            ? refused
-            : refused with
-            {
-                Message = $"{refused.Message} {created.Count} of {targets.Count} entries were created first: "
-                    + string.Join(", ", created.Select(id => id.ToString("D"))) + ".",
-            };
     }
 
     /// <summary>

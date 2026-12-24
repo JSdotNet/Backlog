@@ -141,10 +141,9 @@ public sealed partial class RouteBatchToBacklogHandler(
                 }
                 catch (Exception failure) when (IsStoreFailure(failure))
                 {
-                    // The entries exist and this item does not know it. Named with
-                    // them, as a partial single route names what it made first; the
-                    // items saved before it stay routed and the ones after it are
-                    // still tried, each being its own save.
+                    // The entries exist and this item does not know it, so it is named
+                    // with them; the items saved before it stay routed and the ones
+                    // after it are still tried, each being its own save.
                     failed.Add((at, new InboxBatchFailureDto(item.Id, InboxErrors.BatchSaveFailed(routed.TaskIds, failure.Message))));
                 }
             }

@@ -70,7 +70,7 @@ public sealed class InsightsAdapterPlacementTests
     public void The_module_sees_the_insights_published_surface_and_the_providers_and_no_screen()
     {
         Assert.False(
-            ProjectFolder("src", "Modules", "Insights", FoldedAdapters).Exists,
+            Repository.HoldsSource(ProjectFolder("src", "Modules", "Insights", FoldedAdapters).FullName),
             $"src/Modules/Insights/{FoldedAdapters} is back; its adapters folded into {InsightsModule} (local ADR 0085 §8).");
 
         var references = Repository.ReferencedProjectNames(Project("src", "Modules", "Insights", InsightsModule)).ToList();
@@ -94,7 +94,7 @@ public sealed class InsightsAdapterPlacementTests
             references,
             reference => reference.StartsWith("Backlog.Modules.Insights", StringComparison.OrdinalIgnoreCase));
         Assert.False(
-            ProjectFolder("src", "Infrastructure", provider, "Insights").Exists,
+            Repository.HoldsSource(ProjectFolder("src", "Infrastructure", provider, "Insights").FullName),
             $"{provider} still has an Insights/ folder.");
     }
 

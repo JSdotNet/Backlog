@@ -12,8 +12,8 @@ public interface IInboxBacklogTarget
     /// <summary>One entry per repository in the request — or exactly one
     /// untargeted entry when it names none — each stamped with the item's id as
     /// its source. The ids come back in the same order as the repositories.
-    /// A failure leaves the item unrouted; the entries created before the
-    /// failure are named in the error so nothing is silently orphaned.</summary>
+    /// A refusal comes back as Work gave it. The entries made before it are the
+    /// caller's to roll back, with its unit of work (local ADR 0086 §5).</summary>
     Task<Result<IReadOnlyList<Guid>>> CreateTasksAsync(InboxRouteRequestDto request, CancellationToken cancellationToken = default);
 
     /// <summary>A batch of items as one plan import under the batch's shared plan tag, each entry stamped with its
