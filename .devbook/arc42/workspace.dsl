@@ -39,17 +39,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
 
-            herdrPlugin = container "herdr Plugin" "plugins/herdr-ide: the Backlog window's mods, layout and Claude launcher that herdr loads, and the pull request skills. plugins/backlog-herdr, installed beside it: the dispatcher, project manager and plan skills its sessions run (local ADR 0094 §15 and §16)." "JavaScript (herdr mods), PowerShell, Claude Code skills" {
-                topBar = component "Top Bar" "backlog-topbar: Claude's weekly limit, the herdr IDE's own daily token budget counted over the UTC day from the transcripts of the sessions it started, the bell that polls the open questions, raises them as herdr notifications and opens the Notifications page, and Stop all agents, the IDE's own switch in its quotas.json (local ADR 0094 §18 and §20)." "herdr mod"
-                needsYou = component "Needs You" "backlog-notify: every question Backlog holds open for the person, listed in the menu's bell mode in one group per project, filtered by project and by approval or question, and answered on the Notifications page in the Session area, which pages through that list and points the tool panes at its session or run." "herdr mod"
-                menu = component "Menu" "One menu in three modes, in the order Work, Reviews and bell, back in Work on every herdr start. Work is backlog-shaping, backlog-agents and backlog-projects: the shaping sessions, the long-running agents, and each repository's project manager and sessions with its plans' progress from their plan files. Reviews lists the Reviews component's pull requests, the bell Needs You's questions." "herdr mods"
-                reviews = component "Reviews" "backlog-reviews: the Menu's Reviews mode, the team members' open pull requests in the person's repository list, kept in herdr's app home, and a pull request's page in the Session area — its overview, its head fetched into refs/backlog/reviews/<number> of the listed clone for the Changes tab, the Walkthrough tab, and the Remarks tab where the person decides each remark and posts the approved ones as one review. The list is read page by page and says when it was cut. One Claude session per pull request runs the walkthrough and review skills in that clone, labelled backlog.review, held read-only and unable to post by the plugin's review hook, and ended once the pull request is merged or closed." "herdr mod, Node.js"
-                sessionViews = component "Session Views" "backlog-chat, backlog-session and backlog-sessions: the selected session's chat and Activity pane, New session and the session menu." "herdr mods"
-                toolPanes = component "Tool Panes" "backlog-changes, backlog-devbook, backlog-artifacts and backlog-delivery: the session's diff and the notes on its lines, kept in the mod's own file, the devbook in its worktree (else the default branch's, read with git) and the notes on its chapters, kept in the mod's own file, its artifacts, a plan session's Plan tab (the entries of its plan file in waves by what each waits on, done/total in the title, local ADR 0094 §29) and a task session's Delivery tab (its one run: the stage stepper, the current stage's detail and a live dot)." "herdr mods"
-                queue = component "Queue" "backlog-queue: the session requests on their way, the answers not yet delivered, the Dispatch switch and the repositories paused after failures." "herdr mod"
-                usage = component "Agent Usage" "backlog-usage: token use, cost and pace against Claude's limits, per project." "herdr mod"
-                layout = component "Layout and Settings" "backlog-area, layouts/backlog.json and mods.lock.json: the window's areas and headers, the Backlog settings dialog, and the pinned mods install-mods.mjs copies into herdr." "herdr mod, JSON, Node.js"
-                launcher = component "Claude Launcher" "start-claude.ps1: starts Claude Code under a new session id, announces its resume command, refuses bypassPermissions, and marks an unattended session and a review session for the plugin's two Claude Code hooks: one makes any other session's pull request wait for the person, the other holds a review session read-only." "PowerShell"
+            herdrPlugin = container "herdr Plugin" "plugins/backlog-herdr: the dispatcher, the project manager and the plan skill herdr's sessions run, and the sequencer that relays a delivery run's steps to Backlog (local ADR 0094 §15 and §16)." "Claude Code skills, Node.js" {
                 orchestrator = component "Orchestrator" "The herdr dispatcher: turns each queued session request into a tab in its own worktree and delivers accepted answers, inside Backlog's limits (local ADR 0094 §4, §9 and §15)." "Claude Code skill, Node.js"
                 projectManager = component "Project Manager" "One per repository: queues its next ready entry and answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10 (local ADR 0094 §16)." "Claude Code skill, Node.js"
                 executePlan = component "Execute Plan" "Runs a plan's prompt entries as child sessions of the plan's tab, one worktree each." "Claude Code skill, Node.js"
@@ -117,7 +107,8 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         group "AI" {
             claude = softwareSystem "Claude" "Usage and cost reporting." "External"
             codingAgents = softwareSystem "Coding Agents" "Claude Code and Copilot sessions on this PC." "External"
-            herdr = softwareSystem "herdr" "The terminal workspace on this PC that runs Claude Code sessions in tabs and hosts the Backlog plugin's mods and layout." "External"
+            herdr = softwareSystem "herdr" "The terminal workspace on this PC that runs Claude Code sessions in tabs and hosts the herdr IDE's mods and layout." "External"
+            herdrIde = softwareSystem "herdr IDE" "JSdotNet/herdr-ide: the window layout, mods and Claude launcher that herdr loads, and the pull request skills." "External"
         }
 
         group "Maps" {
@@ -204,34 +195,22 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.sessions -> herdr "Reads the live agent terminals and their states" "hc CLI"
         herdr -> codingAgents "Runs Claude Code sessions in its terminals" "terminal"
 
-        # --- the herdr plugin ----------------------------------------------------
+        # --- the herdr IDE, and Backlog's herdr plugin ----------------------------
 
-        herdr -> backlog.herdrPlugin.layout "Loads the Backlog layout and its mods"
-        backlog.herdrPlugin.layout -> herdr "Installs the pinned mods and layout, and checks each mod" "file system, herdr-app check"
-        backlog.herdrPlugin.topBar -> backlog.desktop.mcp "Reads the open questions" "HTTP on loopback, Herdr mods grant"
-        backlog.herdrPlugin.needsYou -> backlog.desktop.mcp "Reads and answers the open questions" "HTTP on loopback, Herdr mods grant"
-        backlog.herdrPlugin.reviews -> github "Reads open pull requests and one pull request's overview; fetches its head into the clone; its review session reads the review threads; posts the review the person approved, as the account chosen per repository" "HTTPS / gh CLI, git"
-        backlog.herdrPlugin.reviews -> backlog.herdrPlugin.toolPanes "Hands the fetched pull request to Changes"
-        backlog.herdrPlugin.reviews -> backlog.herdrPlugin.launcher "Starts or resumes the pull request's review session in a background tab, marked as a review session"
-        backlog.herdrPlugin.reviews -> herdr "Sends the second skill, interrupts and ends the review session" "hc CLI"
-        backlog.herdrPlugin.menu -> backlog.herdrPlugin.launcher "Opens the long-running agents and the project managers in pinned tabs"
-        backlog.herdrPlugin.sessionViews -> backlog.desktop.mcp "Reads the session titles and questions; answers a question" "HTTP on loopback, Herdr mods grant"
-        backlog.herdrPlugin.sessionViews -> backlog.herdrPlugin.launcher "Starts a new session"
-        backlog.herdrPlugin.sessionViews -> herdr "Reads and writes to the session's terminal" "hc read, hc send"
-        backlog.herdrPlugin.queue -> backlog.desktop.mcp "Reads the queue, a queued plan's progress and the undelivered answers; pauses dispatch and resumes a repository" "HTTP on loopback, Herdr mods grant"
-        backlog.herdrPlugin.usage -> codingAgents "Reads the Claude Code transcripts" "file system"
-        backlog.herdrPlugin.launcher -> codingAgents "Starts Claude Code under a new session id" "CLI"
-        backlog.herdrPlugin.launcher -> herdr "Announces the resume command" "OSC 7577"
+        herdr -> herdrIde "Loads its layout and mods"
+        herdrIde -> herdr "Installs its mods and layout; reads and writes the session terminals; announces the resume command" "file system, hc CLI, OSC 7577"
+        herdrIde -> backlog.desktop.mcp "Reads and answers the open questions; reads the session titles, the queue, a queued plan's progress and the undelivered answers; pauses dispatch and resumes a repository" "HTTP on loopback, Herdr mods grant"
+        herdrIde -> github "Reads open pull requests and fetches their heads; posts the review the person approved" "HTTPS / gh CLI, git"
+        herdrIde -> codingAgents "Starts Claude Code under a new session id; reads the transcripts" "CLI, file system"
         backlog.herdrPlugin.orchestrator -> backlog.desktop.mcp "Claims and reports session requests; reads Backlog's limits" "HTTP on loopback, Manager grant"
         backlog.herdrPlugin.orchestrator -> herdr "Opens a tab per session in its own worktree; delivers answers" "herdr-app do tab.new, hc send"
-        backlog.herdrPlugin.orchestrator -> backlog.herdrPlugin.launcher "Starts each session"
+        backlog.herdrPlugin.orchestrator -> herdrIde "Starts each session" "launcher"
         backlog.herdrPlugin.projectManager -> backlog.desktop.mcp "Reads entries and plans, queues the next entry, answers its sessions' questions" "HTTP on loopback, Manager grant"
         backlog.herdrPlugin.projectManager -> backlog.herdrPlugin.orchestrator "Passes a question that crosses projects up" "orchestrator-inbox file"
         backlog.herdrPlugin.executePlan -> backlog.desktop.mcp "Reads the plan's items" "HTTP on loopback"
-        backlog.herdrPlugin.executePlan -> backlog.herdrPlugin.toolPanes "Hands over the plan's entries" "plan file"
-        backlog.herdrPlugin.executePlan -> backlog.herdrPlugin.menu "Hands over the plan's entries" "plan file"
+        backlog.herdrPlugin.executePlan -> herdrIde "Hands over the plan's entries" "plan file"
         backlog.herdrPlugin.executePlan -> herdr "Starts each entry as a child terminal and waits on it" "hc run --bg, hc wait"
-        backlog.herdrPlugin.executePlan -> backlog.herdrPlugin.launcher "Starts each entry session"
+        backlog.herdrPlugin.executePlan -> herdrIde "Starts each entry session" "launcher"
         backlog.desktop.sync -> backlog.cloud.gateway "Pairs, pushes and pulls state" "HTTPS"
 
         # --- the other channels --------------------------------------------------
@@ -291,6 +270,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
                 herdrHost = deploymentNode "herdr" "The terminal workspace the agents' sessions run in, beside the desktop app." "herdr-app" {
                     softwareSystemInstance herdr
+                    softwareSystemInstance herdrIde
                     containerInstance backlog.herdrPlugin
                 }
             }
@@ -369,7 +349,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         component backlog.desktop "components-desktop" "Component Diagram — Desktop App" {
             include *
-            exclude backlog.herdrPlugin.topBar backlog.herdrPlugin.needsYou backlog.herdrPlugin.menu backlog.herdrPlugin.sessionViews backlog.herdrPlugin.toolPanes backlog.herdrPlugin.queue backlog.herdrPlugin.orchestrator backlog.herdrPlugin.projectManager backlog.herdrPlugin.executePlan
+            exclude backlog.herdrPlugin.orchestrator backlog.herdrPlugin.projectManager backlog.herdrPlugin.executePlan
             autolayout tb
         }
 

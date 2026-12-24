@@ -400,7 +400,7 @@ is [UI Components](../arc42/05-building-block-view.md#ui-components).
 
 | Layer | Recommended | In use |
 |---|---|---|
-| Design tokens | One logical set emitted per stack | One `:root` block in `components.css`, linked by every host; hand-maintained, not generated. The herdr mods read `plugins/herdr-ide/theme/backlog-theme.js`, generated from that plugin's own `tokens.json`, which follows no stylesheet here. Every herdr mod, the vendored ones included, takes its colours through the module's `palette()`, so a herdr theme pick cannot change them |
+| Design tokens | One logical set emitted per stack | One `:root` block in `components.css`, linked by every host; hand-maintained, not generated. The herdr mods' theme is in JSdotNet/herdr-ide and follows no stylesheet here |
 | Mobile base controls | `Backlog.UI.Components` | The Android head hosts `Backlog.Mobile.UI`, Razor over the library, in a `BlazorWebView` |
 | Reorder — mobile | The library's pointer gesture and keyboard commands, plus autoscroll | None. `src/App/Backlog.Mobile*` reorders nothing, so the mobile row in `#per-channel-recommendations` is a requirement |
 | Diagrams | Mermaid | `DiagramView`, storybook *Diagrams* |
