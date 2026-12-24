@@ -240,7 +240,8 @@ and agents under the run's row, with the token use and the context gauge.
 - **Adopted by** — every Claude Code session with `backlog-tools` installed.
 - **Evidence** — the per-run tool-call and MCP-server ranking the Sessions pane shows
   (PR #653).
-- **Limits** — Claude Code only; the output of a tool is dropped before posting, and a
+- **Limits** — Claude Code only; the output of a tool is dropped before posting, except a
+  sub-agent's id, status and totals, and a
   closed app costs a session one refused connection.
 
 ## Out-of-scope findings become issues

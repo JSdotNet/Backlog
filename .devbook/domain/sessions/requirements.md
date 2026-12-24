@@ -330,11 +330,11 @@ when telemetry first saw the session on a run.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Channel.Mcp.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_without_totals_records_none, integration:dotnet:Backlog.Channel.Mcp.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_carries_the_totals_its_response_reported]
+tests: [integration:dotnet:Backlog.Channel.Mcp.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_without_totals_records_none, integration:dotnet:Backlog.Channel.Mcp.UnitTests.DeliveryRunTelemetryTests.A_delegated_agent_carries_the_totals_its_response_reported, integration:dotnet:Backlog.Channel.Mcp.UnitTests.DeliveryRunTelemetryTests.A_background_agent_carries_what_its_own_transcript_shows, integration:dotnet:Backlog.Channel.Mcp.UnitTests.DeliveryRunTelemetryTests.A_finished_agents_transcript_outranks_the_total_its_response_states]
 ```
 
-The system SHALL record a delegated agent's tokens and tool calls only where the Agent
-call's response stated them, and record no zero in their place.
+The system SHALL record a delegated agent's tokens and tool calls only where its transcript
+or the response of the call that ran it gave them, and record no zero in their place.
 
 #### Scenario: A response that states no totals
 

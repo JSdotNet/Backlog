@@ -157,7 +157,7 @@ public sealed class McpScopePoliciesTests
     [InlineData("/mcp", McpScopePolicies.Caller)]
     [InlineData("/MCP/", McpScopePolicies.Caller)]
     [InlineData("/v1/logs", "mcp:" + McpScopes.TelemetryWrite)]
-    [InlineData("/telemetry", "mcp:" + McpScopes.RunsWrite)]
+    [InlineData("/telemetry", "mcp:" + McpScopes.TelemetryWrite)]
     [InlineData("/session-requests/wait", "mcp:" + McpScopes.SessionsDispatch)]
     [InlineData("/hooks/ask-backlog.mjs", "mcp:" + McpScopes.NotifyAsk)]
     [InlineData("/change-notes", "mcp:" + McpScopes.HerdrMods)]
@@ -167,12 +167,14 @@ public sealed class McpScopePoliciesTests
     public void Each_route_names_its_policy_and_any_other_meets_the_fallback(string? path, string policy) =>
         Assert.Equal(policy, McpScopePolicies.RoutePolicy(path));
 
-    [Fact]
-    public async Task The_logs_route_admits_telemetry_write_and_refuses_the_rest()
+    [Theory]
+    [InlineData("/v1/logs")]
+    [InlineData("/telemetry")]
+    public async Task The_telemetry_routes_admit_telemetry_write_and_refuse_the_rest(string path)
     {
-        Assert.True(await McpScopePolicies.AuthorizeRouteAsync(Authorization, Holding(McpScopes.TelemetryWrite), "/v1/logs"));
+        Assert.True(await McpScopePolicies.AuthorizeRouteAsync(Authorization, Holding(McpScopes.TelemetryWrite), path));
         Assert.False(await McpScopePolicies.AuthorizeRouteAsync(
-            Authorization, Holding([.. McpScopes.Grantable.Where(scope => scope != McpScopes.TelemetryWrite)]), "/v1/logs"));
+            Authorization, Holding([.. McpScopes.Grantable.Where(scope => scope != McpScopes.TelemetryWrite)]), path));
     }
 
     [Fact]
