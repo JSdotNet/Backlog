@@ -1130,6 +1130,26 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='arc42-record-model']"));
     }
 
+    /// <summary>An unnumbered file is neither chapter nor record, so it has no panel: the
+    /// split folds to the document and the stylesheet hides its separator
+    /// (DevbookStackLayoutTests).</summary>
+    [Fact]
+    public async Task A_document_with_no_panel_has_the_whole_width()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withIndex: false);
+        await File.WriteAllTextAsync(
+            Path.Combine(harness.Root, ".arc42", "overview.md"),
+            "# Overview\n\nWhere to start.\n",
+            TestContext.Current.CancellationToken);
+
+        var component = harness.Render(".arc42/overview.md");
+        component.WaitForAssertion(() => Assert.Contains("Where to start.", component.Find("[data-testid='arc42-document']").TextContent, StringComparison.Ordinal));
+
+        var columns = component.Find("[data-testid='arc42-document-columns']");
+        Assert.Contains("c4-zoom-split--solo", columns.ClassList);
+        Assert.Empty(columns.Children.Single(pane => pane.ClassList.Contains("split-pane__end")).Children);
+    }
+
     /// <summary>
     /// The map: every container of the container view, the ones the record is about
     /// ringed as "decides", the ones its consequences name as "touches" — a component
@@ -1154,6 +1174,17 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal("outside", roles["backlog.mobile"]);
         Assert.Contains("GitHub (touches)", component.Find("[data-testid='arc42-record-beyond']").TextContent, StringComparison.Ordinal);
         Assert.Single(component.FindAll(".arc42-devbook-layout--record"));
+    }
+
+    [Fact]
+    public async Task A_records_panel_is_the_right_hand_side_of_a_split_with_a_named_separator()
+    {
+        await using var harness = CreateModelHarness();
+
+        var component = harness.Render(ModelDecisionPath);
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".arc42-devbook-layout--record > .split-pane__end > [data-testid='arc42-record-model']")));
+        Assert.Equal("Details width", component.Find("[data-testid='arc42-panel-split-handle']").GetAttribute("aria-label"));
     }
 
     /// <summary>

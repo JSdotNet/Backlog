@@ -9638,9 +9638,14 @@ button.task-panel__check:focus-visible {
 
 .pane-resizer:hover .pane-resizer__grip,
 .pane-resizer:focus-visible .pane-resizer__grip,
-body.is-resizing-pane .pane-resizer__grip {
+.pane-resizer[data-pane-resizing] .pane-resizer__grip {
     transform: scaleX(1);
     background: var(--color-primary);
+}
+
+/* A drag that crosses another separator does not light it. */
+body.is-resizing-pane .pane-resizer:not([data-pane-resizing]) {
+    pointer-events: none;
 }
 
 .pane-resizer:focus-visible {
@@ -13650,7 +13655,7 @@ select.field__input {
 
 .split-pane--vertical > .split-pane__separator:hover > .pane-resizer__grip,
 .split-pane--vertical > .split-pane__separator:focus-visible > .pane-resizer__grip,
-body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-resizer__grip {
+.split-pane--vertical > .split-pane__separator[data-pane-resizing] > .pane-resizer__grip {
     transform: scaleY(1);
 }
 
@@ -21243,10 +21248,6 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
     align-items: start;
     gap: var(--spacing-md);
-}
-
-.c4-code__body--collapsed {
-    grid-template-columns: minmax(0, 1fr) 1.5rem;
 }
 
 .c4-code__stage {
@@ -31942,7 +31943,7 @@ button.domain-field-rules[aria-expanded="true"] {
 
    Navigation set (local ADR 0090 §1): the bar across the top, then three
    columns — the host's navigation, the picture, the inspector — as the design draws
-   every screen. A document the host opens in place of the picture takes the picture's
+   every screen, the side ones resized through two nested SplitPanes. A document the host opens in place of the picture takes the picture's
    and the inspector's room. Nothing here reaches the explorer without Navigation.
    One column under 60rem of surface width.
 
@@ -31959,33 +31960,57 @@ button.domain-field-rules[aria-expanded="true"] {
     min-height: 0;
 }
 
-.c4-zoom-explorer__surface {
-    --c4-zoom-nav-column: minmax(12.5rem, 15.5rem);
-    --c4-zoom-aside-column: minmax(16.5rem, 19.5rem);
-    display: grid;
-    flex: 1 1 auto;
-    grid-template-columns: var(--c4-zoom-nav-column) minmax(0, 1fr) var(--c4-zoom-aside-column);
+/* A SplitPane that is one of the surface's columns; a host puts it on the split it
+   draws in its Document too. The columns scroll themselves, so the panes clip
+   nothing: the round fold handle overhangs its column. The gap and the separator
+   between them are the handle's room. */
+.c4-zoom-split {
+    --pane-min-width: 22rem;
     grid-template-rows: minmax(0, 1fr);
-    gap: var(--spacing-sm);
-    align-items: stretch;
+    gap: 0 var(--spacing-xs);
     min-width: 0;
+}
+
+.c4-zoom-split > .split-pane__start,
+.c4-zoom-split > .split-pane__end {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: visible;
+}
+
+/* A folded side column is only its edge strip (C4PanelEdge), with no edge to drag.
+   The split keeps its width for the unfold. */
+.c4-zoom-split--folded {
+    grid-template-columns: 1.5rem 0 minmax(0, 1fr);
+}
+
+.c4-zoom-split--folded.split-pane--end {
+    grid-template-columns: minmax(0, 1fr) 0 1.5rem;
+}
+
+/* No side column: its content has the whole width. */
+.c4-zoom-split--solo {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.c4-zoom-split--folded > .split-pane__separator,
+.c4-zoom-split--solo > .split-pane__separator,
+.c4-zoom-split--solo > .split-pane__end {
+    display: none;
+}
+
+/* The outer split reserves the content's 22rem, the right column's minimum
+   (C4SurfaceColumns.PanelMinRem) and 1.5rem for the edge between them, so the right
+   column yields before the navigation does. */
+.c4-zoom-split--outer {
+    --pane-min-width: 38.5rem;
+}
+
+.c4-zoom-explorer__surface {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
-}
-
-/* A document, or the Code level, takes both columns beside the navigation: the Code
-   level's type panel is its own right-hand column, so the explorer draws no aside. */
-.c4-zoom-explorer__surface--document,
-.c4-zoom-explorer__surface--code {
-    grid-template-columns: var(--c4-zoom-nav-column) minmax(0, 1fr);
-}
-
-/* A folded side column is only its edge strip (C4PanelEdge). */
-.c4-zoom-explorer__surface:has(> .c4-zoom-explorer__nav--collapsed) {
-    --c4-zoom-nav-column: 1.5rem;
-}
-
-.c4-zoom-explorer__surface:has(> .c4-zoom-explorer__aside--collapsed) {
-    --c4-zoom-aside-column: 1.5rem;
 }
 
 /* The nav is its content then its strip; the aside its strip then its content. */
@@ -32700,16 +32725,26 @@ button.domain-field-rules[aria-expanded="true"] {
 }
 
 @container c4-zoom-surface (max-width: 60rem) {
-    .c4-zoom-explorer__surface,
-    .c4-zoom-explorer__surface--document,
-    .c4-zoom-explorer__surface--code {
+    .c4-zoom-split,
+    .c4-zoom-split--folded.split-pane--end {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-auto-rows: max-content;
+        align-content: start;
+        gap: var(--spacing-sm);
+    }
+
+    .c4-zoom-split > .split-pane__start,
+    .c4-zoom-split > .split-pane__end {
+        grid-column: 1;
+    }
+
+    .c4-zoom-split > .split-pane__separator {
+        display: none;
     }
 
     .c4-zoom-explorer__surface {
         grid-template-rows: none;
-        grid-auto-rows: max-content;
-        align-content: start;
         overflow: auto;
     }
 
@@ -33305,12 +33340,8 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
     min-height: 0;
 }
 
-.c4-zoom-explorer--surface .c4-code__body {
+.c4-code__split {
     flex: 1 1 auto;
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-    gap: var(--spacing-sm);
-    min-height: 0;
 }
 
 .c4-zoom-explorer--surface .c4-code__stage {

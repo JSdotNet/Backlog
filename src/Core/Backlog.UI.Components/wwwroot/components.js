@@ -3296,37 +3296,71 @@
         for (const key of backlogPaneOwners.keys()) backlogReportPaneBound(key);
     }
 
-    // One split's ceiling. A stacked split with no height yet is not laid out — its
-    // host's column has not been sized — and its measurement would be its own
-    // minimum, which the component would then hold the pane to. It reports nothing
-    // until its observer sees a height.
-    function backlogReportPaneBound(key) {
-        const owner = backlogPaneOwners.get(key);
-        const layout = backlogLayoutForKey(key);
-        if (!owner || !layout) return;
-        if (backlogPaneVertical(layout) && layout.clientHeight === 0) return;
+    // The ceiling each split was last told.
+    const backlogPaneReported = new Map();
 
-        owner.invokeMethodAsync('SetSidePaneMaxWidthAsync', backlogPaneMaxRem(layout));
+    // The splits whose ceiling changed during the drag in progress, or null when there
+    // is none. Dragging an outer edge moves an inner split's ceiling on nearly every
+    // frame, so its report waits for the release.
+    let backlogPaneHeld = null;
+
+    function backlogReleasePaneBounds() {
+        const held = backlogPaneHeld ?? [];
+        backlogPaneHeld = null;
+        for (const key of held) backlogReportChangedPaneBound(key);
+    }
+
+    // One split's ceiling, or null for one with nobody to tell or no size along its
+    // axis yet. That one is not laid out — its host's column has not been sized, or is
+    // hidden — and its measurement would be its own minimum, which the component would
+    // then hold the pane to. It is told nothing until it has a size.
+    function backlogPaneCeiling(key) {
+        const layout = backlogLayoutForKey(key);
+        if (!layout || !backlogPaneOwners.has(key)) return null;
+        if ((backlogPaneVertical(layout) ? layout.clientHeight : layout.clientWidth) === 0) return null;
+
+        return backlogPaneMaxRem(layout);
+    }
+
+    function backlogReportPaneBound(key) {
+        if (backlogPaneHeld) {
+            backlogPaneHeld.add(key);
+            return;
+        }
+
+        const owner = backlogPaneOwners.get(key);
+        const ceiling = backlogPaneCeiling(key);
+        if (ceiling === null) return;
+
+        backlogPaneReported.set(key, ceiling);
+        owner.invokeMethodAsync('SetSidePaneMaxWidthAsync', ceiling);
+    }
+
+    function backlogReportChangedPaneBound(key) {
+        if (backlogPaneCeiling(key) !== backlogPaneReported.get(key)) backlogReportPaneBound(key);
     }
 
     /**
      * A stacked split's height comes from the column it sits in, and that column
      * changes with no window resize: a map shown or hidden beside it, a host laid out
-     * after the first render. So each stacked split is watched on its own box. A
-     * side-by-side split's room follows the window, and stays measured on its resize.
-     * The observer also reports once on observe, after layout, which is the first
-     * height a split not laid out at initialize gets.
+     * after the first render. So each stacked split is watched on its own box. So is
+     * a side-by-side split inside another split, whose room changes when the outer
+     * edge is dragged or its pane folded. Any other side-by-side split's room follows
+     * the window, and stays measured on its resize. The observer also fires once on
+     * observe, after layout, which is the first size a split not laid out at
+     * initialize gets, and reports only a changed ceiling.
      */
     const backlogPaneObservers = new Map();
 
-    function backlogObserveStackedPane(key) {
+    function backlogObservePane(key) {
         backlogPaneObservers.get(key)?.disconnect();
         backlogPaneObservers.delete(key);
 
         const layout = backlogLayoutForKey(key);
-        if (!layout || !backlogPaneVertical(layout) || typeof ResizeObserver !== 'function') return;
+        if (!layout || typeof ResizeObserver !== 'function') return;
+        if (!backlogPaneVertical(layout) && !layout.parentElement?.closest(BACKLOG_PANE_LAYOUT_SELECTOR)) return;
 
-        const observer = new ResizeObserver(() => backlogReportPaneBound(key));
+        const observer = new ResizeObserver(() => backlogReportChangedPaneBound(key));
         observer.observe(layout);
         backlogPaneObservers.set(key, observer);
     }
@@ -3338,12 +3372,13 @@
          */
         initialize(owner, key) {
             backlogPaneOwners.set(key, owner);
-            backlogObserveStackedPane(key);
+            backlogObservePane(key);
             backlogReportPaneBounds();
         },
         dispose(key) {
             backlogPaneObservers.get(key)?.disconnect();
             backlogPaneObservers.delete(key);
+            backlogPaneReported.delete(key);
             backlogPaneOwners.delete(key);
         }
     };
@@ -3510,6 +3545,8 @@
         // The rows modifier gives a stacked drag the row-resize cursor.
         const rows = backlogPaneVertical(layout);
         document.body.classList.add('is-resizing-pane');
+        handle.setAttribute('data-pane-resizing', '');
+        backlogPaneHeld ??= new Set();
         document.body.classList.toggle('is-resizing-pane--rows', rows);
 
         let size = backlogPaneSizeAt(layout, event);
@@ -3525,6 +3562,9 @@
             document.removeEventListener('pointerup', onUp);
             document.removeEventListener('pointercancel', onUp);
             document.body.classList.remove('is-resizing-pane', 'is-resizing-pane--rows');
+            handle.removeAttribute('data-pane-resizing');
+            // Before the width, which the component holds to the ceiling it knows.
+            backlogReleasePaneBounds();
             owner.invokeMethodAsync('SetSidePaneWidthAsync', size);
         };
 
