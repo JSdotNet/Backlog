@@ -229,20 +229,27 @@ related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-a
 
 Local ADR 0087 introduced the delivery artifacts `infra/sync/main.bicep`, `azure.yaml` and `.github/workflows/deploy-sync.yml`.
 
-**Provisioned and running, by hand.** The whole `infra/sync/` template sits in
-resource group `JS-AI`. It holds:
+**Provisioned and running.** The whole `infra/sync/` template sits in resource group
+`rg-backlog-sync`. It holds:
 
 - the Cosmos DB account, the Key Vault, and the Storage account;
 - the Container Apps environment and the sync container app;
 - the Container Registry and the user-assigned managed identity;
 - the Log Analytics workspace, with Application Insights over it.
 
-A local run of `build/Deploy-Azure.ps1` provisioned it on 2026-09-14, and the service image came later from a manual `azd deploy`. On 2026-10-05 Azure showed one active revision, created 2026-10-01 and healthy with one replica.
+The tier moved to another Azure subscription and Entra tenant on 2026-12-24, as a new
+deployment. The previous resources stay in resource group `JS-AI`, with ingress disabled, until
+a person removes them.
 
-**Proven as far as a preview.** `deploy-sync.yml` first completed a run on
-2026-10-20 (run 39494451800, dispatched from `main`). That run was a `preview`: it passed `Verify deployment target`, signed in through the OIDC federated credential and ran `azd provision --preview`, so the `backlog-sync` environment's variables and the credential work. Still unverified:
+**Proven by two workflow runs.** On 2026-12-24 a person dispatched `deploy-sync.yml` from
+`main` twice, and both runs succeeded:
 
-- a `provision`, `deploy` or `service` run of the workflow;
+- run 51525127695, a `provision`, created the infrastructure;
+- run 51527101442, a `service` run, deployed the sync service to it.
+
+Still unverified:
+
+- a `deploy` run, which does both in one;
 - the budget alert;
 - a second device syncing against the deployed service in real use.
 
