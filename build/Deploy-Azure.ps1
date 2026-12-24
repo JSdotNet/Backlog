@@ -18,10 +18,11 @@
     resource-group scoped, and letting a typo spawn a second group is worse than
     failing.
 
-    The sync tier lands in JS-AI by default. One thing that makes dangerous:
-    `azd down` on the sync environment deletes the resource group it was pointed
-    at, with everything else in it. Never run it against a shared group; remove
-    the sync resources by hand instead.
+    It has no default subscription: the repository is public and names none, so
+    every run says which deployment it acts on.
+
+    Never run `azd down` on the sync environment: it deletes the whole resource
+    group, the live sync tier and its data included.
 
     The sync tier needs no secret in the process environment. The key the sync
     service signs device tokens with lives in Key Vault kv-backlog-sync-we as
@@ -37,12 +38,11 @@
     validate, what-if, or deploy. Defaults to what-if, which changes nothing.
 
 .PARAMETER SubscriptionId
-    Target subscription. Defaults to the Sponsorship subscription the sync tier
-    lives in.
+    Target subscription. Required. An azd environment that belongs to another
+    subscription is refused.
 
 .PARAMETER SyncResourceGroup
-    Existing resource group for the sync tier. Defaults to JS-AI: one personal
-    deployment does not earn a group of its own.
+    Existing resource group for the sync tier. Defaults to rg-backlog-sync.
 
 .PARAMETER SyncLocation
     Region for the azd environment. Defaults to westeurope, matching every other
@@ -51,12 +51,18 @@
 .PARAMETER SyncEnvironment
     azd environment name. Defaults to backlog-sync.
 
-.EXAMPLE
-    ./build/Deploy-Azure.ps1
-    Previews the sync deployment. Changes nothing.
+.PARAMETER OwnerId
+    The existing owner id the service is pinned to (local ADR 0093 §15), kept in the
+    azd environment as SYNC_OWNER_ID. Without it, the one that environment holds is
+    used. A deploy with neither fails, because a provision without a pin removes it
+    from the running service; a preview only warns.
 
 .EXAMPLE
-    ./build/Deploy-Azure.ps1 -Mode deploy
+    ./build/Deploy-Azure.ps1 -SubscriptionId <subscription-id>
+    Previews the sync deployment. Changes nothing in Azure.
+
+.EXAMPLE
+    ./build/Deploy-Azure.ps1 -Mode deploy -SubscriptionId <subscription-id> -OwnerId <owner-id>
     Provisions and pushes the sync service, then prints the sync endpoint.
 #>
 #Requires -Version 7.0
@@ -69,15 +75,24 @@ param(
     [string]$Mode = 'what-if',
 
     [ValidatePattern('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')]
-    [string]$SubscriptionId = '8235e3b9-4cd0-4426-879a-471503d9e4fc',
+    [string]$SubscriptionId,
 
-    [string]$SyncResourceGroup = 'JS-AI',
+    [string]$SyncResourceGroup = 'rg-backlog-sync',
     [string]$SyncLocation = 'westeurope',
-    [string]$SyncEnvironment = 'backlog-sync'
+    [string]$SyncEnvironment = 'backlog-sync',
+
+    [ValidatePattern('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')]
+    [string]$OwnerId
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+# Thrown rather than declared Mandatory: the System tools row runs this with nobody
+# at a prompt.
+if (-not $SubscriptionId) {
+    throw 'Pass -SubscriptionId: the subscription the sync tier is deployed to. See docs/deployment/sync.md.'
+}
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 
@@ -117,7 +132,7 @@ function Assert-AzureAccess([string] $Subscription) {
 
     az account show --only-show-errors --output none 2>$null
     if ($LASTEXITCODE -ne 0) {
-        throw "Not signed in to Azure. Run: az login --tenant innovadis.com"
+        throw "Not signed in to Azure. Run: az login --tenant <tenant-id>, with the tenant of subscription $Subscription."
     }
 
     Invoke-Native { az account set --subscription $Subscription --only-show-errors } `
@@ -133,7 +148,7 @@ If this is AADSTS50076, the token lacks an MFA claim: a cached or non-interactiv
 session cannot satisfy the tenant's conditional-access policy. Re-authenticate
 interactively:
 
-    az login --tenant innovadis.com
+    az login --tenant <tenant-id>
 "@
     }
 
@@ -179,6 +194,11 @@ Create it first:
     }
 }
 
+function Get-AzdValue([object] $Values, [string] $Name) {
+    if ($Values -and $Values.PSObject.Properties.Name -contains $Name) { return [string]$Values.$Name }
+    return ''
+}
+
 function Deploy-Sync {
     if (-not $SyncResourceGroup) {
         throw 'SyncResourceGroup is empty. Pass an existing group, or leave the default; see docs/deployment/sync.md.'
@@ -191,14 +211,38 @@ function Deploy-Sync {
     Push-Location $repositoryRoot
     try {
         Write-Step 'Signing azd in'
-        # Separate from the az sign-in above: azd keeps its own token cache.
-        Invoke-Native { azd auth login } 'azd auth login'
+        # Separate from the az sign-in above: azd keeps its own token cache, and
+        # without a tenant it signs in to the account's home tenant.
+        $tenant = az account show --query tenantId --output tsv
+        if ($LASTEXITCODE -ne 0 -or -not $tenant) { throw 'Could not read the tenant of the selected subscription.' }
+        Invoke-Native { azd auth login --tenant-id $tenant } 'azd auth login'
 
         Write-Step "Selecting azd environment $SyncEnvironment"
         # `azd env new` is not idempotent, so select an existing one and only
         # create when that fails.
         azd env select $SyncEnvironment 2>$null
-        if ($LASTEXITCODE -ne 0) {
+        $environmentExists = $LASTEXITCODE -eq 0
+
+        $values = $null
+        if ($environmentExists) {
+            $values = Invoke-Native { azd env get-values --output json } 'azd env get-values' | ConvertFrom-Json
+
+            # azd deploys to the subscription its environment names, whatever was
+            # passed here.
+            $environmentSubscription = Get-AzdValue $values 'AZURE_SUBSCRIPTION_ID'
+            if ($environmentSubscription -ne $SubscriptionId) {
+                throw "The azd environment '$SyncEnvironment' belongs to subscription '$environmentSubscription', not $SubscriptionId. Remove its folder under .azure/ and run this again with -OwnerId; a Cosmos region other than the template's default has to be set again with azd env set AZURE_COSMOS_LOCATION."
+            }
+        }
+
+        $owner = if ($OwnerId) { $OwnerId } else { Get-AzdValue $values 'SYNC_OWNER_ID' }
+        if (-not $owner) {
+            $missing = "No owner pin: pass -OwnerId with the existing owner's id. A provision without it removes the pin from the running service, which then refuses to enrol a device. See docs/deployment/sync.md."
+            if ($Mode -eq 'deploy') { throw $missing }
+            Write-Warning $missing
+        }
+
+        if (-not $environmentExists) {
             Invoke-Native {
                 azd env new $SyncEnvironment `
                     --subscription $SubscriptionId `
@@ -210,6 +254,10 @@ function Deploy-Sync {
         # infra/sync/main.bicep is resource-group scoped, so azd deploys into an
         # existing group rather than creating one.
         Invoke-Native { azd env set AZURE_RESOURCE_GROUP $SyncResourceGroup } 'azd env set'
+        if ($owner) {
+            Write-Host "Owner pin: $owner ($(if ($OwnerId) { 'from -OwnerId' } else { 'from the azd environment' }))." -ForegroundColor DarkGray
+            Invoke-Native { azd env set SYNC_OWNER_ID $owner } 'azd env set'
+        }
 
         Write-Step 'Previewing infrastructure changes'
         Invoke-Native { azd provision --preview --no-prompt } 'azd provision --preview'
