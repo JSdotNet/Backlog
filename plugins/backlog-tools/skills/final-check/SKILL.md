@@ -1,6 +1,6 @@
 ---
 name: final-check
-description: Close a finished Backlog plan once, at the end, in the session it was written in — bring the checkout up to the plan's landed tip, review what each entry actually implemented against the plan and the specification this session holds (its artifacts, design or plan text), confirm the whole builds and its tests pass, then fix the gaps the person accepts in this same session through the repository's gate. Run after execute-plan has landed every entry.
+description: Close a finished Backlog plan once, at the end, in the session it was written in — bring the checkout up to the plan's landed tip, review what each entry actually implemented against the plan and the specification this session holds (its artifacts, design or plan text), read from CI whether the whole builds and its tests pass, then fix the gaps the person accepts in this same session through the repository's gate. Run after execute-plan has landed every entry.
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,7 @@ and merges only inside step 6's gate run, and never transitions an entry or tick
 
 1. **Plan.** The `+tag` from the request, else the plan this session wrote, else ask.
    - `get_plan_items` (`includeBody: true`) on the `backlog` MCP server, else the plan text in this session.
-   - Per step: type, status, pull request (`gh pr list --head <entry-branch> --state all --json number,state,baseRefName,mergedAt,url`,
+   - Per step: type, status, pull request (`gh pr list --head <entry-branch> --state all --json number,state,baseRefName,mergedAt,mergeCommit,url`,
      the name resolved per `repository-conventions.md`).
    - The specification: the artifacts this session published (each read back, latest version), a design canvas, the plan text.
 2. **Update.** `git fetch origin`. The tip is `origin/<base>`, except: branch mode → `origin/<integration>`
@@ -31,12 +31,20 @@ and merges only inside step 6's gate run, and never transitions an entry or tick
    - across entries: two that built the same thing, leftovers (`TODO`, skipped tests, dead flags) in the
      merged diffs, and what the specification asked that no entry covered;
    - more than five entries → one fresh-context reviewer sub-agent per entry, briefed with the entry and the tip, never the verdict.
-4. **Build.** The build, test and check commands (the devbook check where there is one) the repository's
-   instructions name, at the tip; read what the test run reported, not its exit code. Then
-   `gh run list --branch <base> --limit 5` for red CI on the tip.
-5. **Report.** One table: `<n> - <Title>`, status, pull request, verdict, evidence. Then build, tests and CI with
-   failures verbatim, cross-entry findings, the `task`/`test` entries still open, and whether the sign-off is
-   ready to tick, and why. Number each gap; close with one question: fix all, some, or none.
+4. **CI.** Read results; run no build, test or check command. The repository's workflow files say which workflows
+   run its tests, when, and which changes narrow or skip them.
+   - Each entry's pull request and the closing one: `gh pr checks <number>`. No checks reported → say why (a conflict, no trigger).
+   - The base's latest test run, scheduled, pushed or manual: the newest `success` or `failure` in
+     `gh run list --workflow <file> --branch <base> --limit 10 --json event,headSha,conclusion,url`.
+   - The tip is *covered* by one run of the full suite, passed or failed, never one skipped or narrowed to its own diff:
+     a closing pull request open → its checks; a stack not yet merged → its top's checks; else the base's run, when its
+     `headSha` descends from every entry's merge commit, or from the last closing pull request's
+     (`git merge-base --is-ancestor`). Entries green one by one do not cover it.
+5. **Report.** One table: `<n> - <Title>`, status, pull request, verdict, evidence. Then CI: each red or missing run with
+   its link and failures verbatim, and the run that covers the tip, or that none does. Then cross-entry findings, the
+   `task`/`test` entries still open, and whether the sign-off is ready to tick, and why. Number each gap; close with one
+   question: fix all, some, or none. With the tip uncovered it also offers a run of the repository's test suite here, at
+   the tip: only on a yes, and read what the run reported, not its exit code.
 6. **Fix**, only on the person's yes, in this session: one run of the repository's code gate (its `flow-*`
    skill) for the accepted gaps, its request naming each gap with its entry and `file:line`.
    - Its base is the tip's branch (base, integration branch, or the stack's top entry branch); it works in
