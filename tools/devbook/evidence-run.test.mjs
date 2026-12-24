@@ -12,7 +12,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { collectJourneys, dotnetLinks, isJourneyRun, journeyEntries, isResultFile, journeyItems, mapResults, outcomeOf, parseTrx, selects, staleReason } from './evidence-run.mjs';
+import { collectJourneys, dotnetLinks, isJourneyRun, journeyEntries, isResultFile, journeyItems, manifestTakesLink, mapResults, outcomeOf, parseTrx, selects, staleReason } from './evidence-run.mjs';
 import { parseScenariosFile } from '../../.devbook/_tools/scenarios/parse.mjs';
 import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
 import { validateManifest } from '../../.devbook/_tools/devbook-meta/evidence-manifest.mjs';
@@ -77,7 +77,7 @@ test('only dotnet links of chapters are read from the graph', () => {
     },
   };
   graph.scopes['.devbook/domain'] = graph.scopes['.'];
-  assert.deepEqual(dotnetLinks(graph), [{ claim: 'a.md#x', selector: 'Shop.Tests.CartTests' }], 'a chapter in two scopes counts once');
+  assert.deepEqual(dotnetLinks(graph), [{ claim: 'a.md#x', selector: 'Shop.Tests.CartTests', entry: 'unit:dotnet:Shop.Tests.CartTests' }], 'a chapter in two scopes counts once');
 });
 
 test("a journey class's derived e2e entry is left to the journey's run, and every other dotnet link is read", () => {
@@ -96,9 +96,14 @@ test("a journey class's derived e2e entry is left to the journey's run, and ever
     },
   };
   assert.deepEqual(dotnetLinks(graph, new Set(['e2e:dotnet:Shop.E2E.Journeys.BuyJourney'])), [
-    { claim: 'a.md#x', selector: 'Shop.Tests.CartTests' },
-    { claim: 'a.md#x', selector: 'Shop.E2E.CartPageTests' },
+    { claim: 'a.md#x', selector: 'Shop.Tests.CartTests', entry: 'integration:dotnet:Shop.Tests.CartTests' },
+    { claim: 'a.md#x', selector: 'Shop.E2E.CartPageTests', entry: 'e2e:dotnet:Shop.E2E.CartPageTests' },
   ]);
+});
+
+test('one selector linked at two levels is two links', () => {
+  const nodes = [{ data: { id: 'a.md#x', type: 'chapter', tests: ['unit:dotnet:Shop.CartTests', 'seam:dotnet:Shop.CartTests'] } }];
+  assert.deepEqual(dotnetLinks({ scopes: { '.': { graph: { elements: { nodes } } } } }).map((link) => link.entry), ['unit:dotnet:Shop.CartTests', 'seam:dotnet:Shop.CartTests']);
 });
 
 test('the derived journey entries are the [Journey] classes under the root, build output left out', async (t) => {
@@ -127,6 +132,28 @@ test('results fold into one item per claim, file and outcome, a failure kept bes
     { claim: 'order.md#total', kind: 'test', path: 'tests/shop.trx', outcome: 'failed' },
   ]);
   assert.deepEqual(unanswered, ['order.md#gone Shop.Tests.Missing']);
+});
+
+test('where the manifest takes a link, each item names the tests entry it answers', () => {
+  const files = [{ path: 'tests/shop.trx', results: parseTrx(trx) }];
+  const links = [
+    { claim: 'cart.md#empty', selector: 'Shop.Tests.CartTests.A_cart_starts_empty', entry: 'unit:dotnet:Shop.Tests.CartTests.A_cart_starts_empty' },
+    { claim: 'cart.md#empty', selector: 'Shop.Tests', entry: 'seam:dotnet:Shop.Tests' },
+  ];
+  assert.deepEqual(mapResults(links, files, { withLink: true }).items.map((item) => `${item.link} ${item.outcome}`), [
+    'unit:dotnet:Shop.Tests.CartTests.A_cart_starts_empty passed',
+    'seam:dotnet:Shop.Tests passed',
+    'seam:dotnet:Shop.Tests failed',
+    'seam:dotnet:Shop.Tests skipped',
+  ]);
+  assert.ok(mapResults(links, files).items.every((item) => !('link' in item)));
+});
+
+test('an item carries a link only where the vendored manifest accepts one', () => {
+  const [item] = mapResults([{ claim: 'cart.md#empty', selector: 'Shop.Tests.CartTests', entry: 'unit:dotnet:Shop.Tests.CartTests' }], [{ path: 'tests/shop.trx', results: parseTrx(trx) }], { withLink: manifestTakesLink() }).items;
+  assert.deepEqual(validateManifest({ version: 1, branch: 'main', commit: 'abcdef1', ranAt: '2026-12-07T00:00:00Z', depth: 'full', items: [item] }), []);
+  assert.equal(manifestTakesLink(() => []), true);
+  assert.equal(manifestTakesLink(() => ['items[0]: unknown field `link`']), false);
 });
 
 test('the items make a manifest devbook accepts', () => {

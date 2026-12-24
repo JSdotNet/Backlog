@@ -19,7 +19,8 @@ dotnet test --solution Backlog.WithoutAppHeads.slnf --configuration Release --re
 One TRX file per test project lands under `.evidence/tests/`; the MAUI heads are left out, as
 in `.github/workflows/nightly-tests.yml`. A build error is no result: say so and return no
 items. For a new test's failing run — red first, before the code that makes it pass — run only
-that test project, filtered to the test, into `.evidence/red/`.
+that test project, filtered to the test, into `.evidence/red/<test>/`: a project's TRX file always
+has the same name, so a folder shared by two tests keeps only the last run.
 
 ## Map
 
@@ -31,7 +32,7 @@ It reads every chapter's `tests` links from `build.mjs --print`, matches each `d
 against each TRX result — equal to its fully qualified name, or a namespace or class prefix of it
 followed by a dot — copies the TRX files to `tests/` and writes the items into the run's
 `manifest.json`, one item per chapter, TRX file and outcome — a failure is never folded into a
-pass. A link to a `[Journey]` class — the `e2e` entry devbook derives from a
+pass — and, once the vendored manifest takes an item's `link`, one per link too. A link to a `[Journey]` class — the `e2e` entry devbook derives from a
 `Proved by:` case — is not matched: the trace answers it with the journey's `journey` item, from
 `journey-run`; the class's TRX result is a skip where the AppHost cannot start and, from the
 Linux e2e job, the same walk the journey's `run.json` reports part by part. The links no result answered are printed, one per line; the level each claim is proved at
@@ -45,6 +46,7 @@ the run folder:
 | Field | Value |
 | --- | --- |
 | `claim` | the chapter address that links the test, `<path>#<slug>` |
+| `link` | the `tests` entry it answers, once the vendored manifest takes one; not on a `red-run` |
 | `kind` | `test`; `red-run` for the failing run above |
 | `path` | the TRX file the result is in |
 | `outcome` | TRX `Passed` → `passed`, `Failed` or `Error` → `failed`, `NotExecuted` → `skipped` |

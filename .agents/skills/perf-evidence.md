@@ -23,8 +23,11 @@ links; read them, with each scenario's address, from the graph
 `perf: <value> of <budget> <unit>`, as in `perf: 3 of 4 queries`.
 
 ```bash
-dotnet test --filter "FullyQualifiedName~<selector>" --logger "trx;LogFileName=count.trx" --results-directory .evidence/perf
+dotnet test --filter "FullyQualifiedName~<selector>" --report-trx --results-directory .evidence/perf/<selector>
 ```
+
+Each selector has its own folder: a project's TRX file always has the same name, so a shared folder
+keeps only the last run.
 
 Read the line from the TRX `UnitTestResult` whose `testName` the selector names, under
 `Output/StdOut`.
