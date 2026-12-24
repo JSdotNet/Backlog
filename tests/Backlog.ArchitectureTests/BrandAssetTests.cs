@@ -17,15 +17,22 @@ namespace Backlog.ArchitectureTests;
 /// has an opinion about it.</para>
 ///
 /// <para>So the rules here are the ones a reviewer cannot see in a diff: that the
-/// two heads have not drifted apart, that no colour arrived from outside the
+/// two Backlog heads have not drifted apart, that Dev PCs does not wear Backlog's
+/// mark, that no colour arrived from outside the
 /// palette, and that the mark still fits the circle Android is allowed to crop
 /// it to — which is geometry, and is the kind of thing that looks right in an
 /// SVG preview and is wrong on a phone.</para>
 /// </summary>
 public class BrandAssetTests
 {
+    /// <summary>The heads of the Backlog product, which wear one mark.</summary>
+    private static readonly string[] BacklogHeads = ["Backlog.Desktop", "Backlog.Mobile"];
+
+    /// <summary>The head of the second app, which wears a mark of its own.</summary>
+    private const string DevPcsHead = "Backlog.DevPcs";
+
     /// <summary>The executable heads that package an icon.</summary>
-    private static readonly string[] Heads = ["Backlog.Desktop", "Backlog.Mobile", "Backlog.DevPcs"];
+    private static readonly string[] Heads = [.. BacklogHeads, DevPcsHead];
 
     /// <summary>Every brand asset, relative to a head's project folder.</summary>
     private static readonly string[] BrandAssets =
@@ -76,15 +83,15 @@ public class BrandAssetTests
     }
 
     [Fact]
-    public void The_heads_ship_the_same_brand_assets()
+    public void The_backlog_heads_ship_the_same_brand_assets()
     {
-        var reference = Heads[0];
+        var reference = BacklogHeads[0];
 
         foreach (var asset in BrandAssets)
         {
             var expected = File.ReadAllText(RepositoryRoot.File("src", "App", reference, asset));
 
-            foreach (var head in Heads.Skip(1))
+            foreach (var head in BacklogHeads.Skip(1))
             {
                 var actual = File.ReadAllText(RepositoryRoot.File("src", "App", head, asset));
 
@@ -94,6 +101,34 @@ public class BrandAssetTests
                     + "wearing one mark; the two copies exist only because MAUI resolves resources per "
                     + "project, not because the heads are allowed to look different.");
             }
+        }
+    }
+
+    [Fact]
+    public void Dev_pcs_wears_its_own_mark()
+    {
+        var own = Mark(DevPcsHead, "AppIcon", "appiconfg.svg");
+
+        Assert.NotEmpty(own);
+
+        foreach (var head in BacklogHeads)
+        {
+            Assert.False(
+                own.SequenceEqual(Mark(head, "AppIcon", "appiconfg.svg")),
+                $"{DevPcsHead} draws the same icon as {head}. They are two apps installed side by side, "
+                + "and one icon for both leaves the taskbar unable to tell them apart.");
+        }
+    }
+
+    [Fact]
+    public void The_splash_draws_the_same_mark_as_the_icon()
+    {
+        foreach (var head in Heads)
+        {
+            Assert.True(
+                Mark(head, "AppIcon", "appiconfg.svg").SequenceEqual(Mark(head, "Splash", "splash.svg")),
+                $"{head}'s splash draws a different mark from its icon. The launcher and the window that "
+                + "opens from it show one image.");
         }
     }
 
@@ -190,6 +225,13 @@ public class BrandAssetTests
             }
         }
     }
+
+    /// <summary>The shapes an asset draws, in order, without its comments or layout.</summary>
+    private static List<string> Mark(string head, string folder, string file) =>
+        XDocument.Load(RepositoryRoot.File("src", "App", head, "Resources", folder, file))
+            .Root!.Elements()
+            .Select(shape => shape.ToString(SaveOptions.DisableFormatting))
+            .ToList();
 
     /// <summary>
     /// How far a rounded rectangle's ink reaches from the canvas centre. The
