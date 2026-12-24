@@ -205,6 +205,16 @@ test("the forwarder posts each event under the Telemetry grant's token, without 
     assert.equal(received[0].body.tool_name, "Bash");
 });
 
+test("an agent's or a forked skill's response is cut to its id, status and totals", async () => {
+    const response = { status: "completed", agentId: "a1", totalTokens: 52000, totalToolUseCount: 33, content: "what it said", prompt: "what it was asked" };
+    for (const tool_name of ["Agent", "Task", "Skill"]) {
+        const { received } = await forward((port) => ({ mcpServer: { port, grants } }), {
+            events: [{ hook_event_name: "PostToolUse", session_id: "s1", tool_name, tool_response: response }],
+        });
+        assert.deepEqual(received[0].body.tool_response, { status: "completed", agentId: "a1", totalTokens: 52000, totalToolUseCount: 33 });
+    }
+});
+
 test("a 401 from the route costs the session nothing: the forwarder exits 0", async () => {
     const { received, code } = await forward((port) => ({ mcpServer: { port, grants } }), { status: 401 });
     assert.equal(code, 0);

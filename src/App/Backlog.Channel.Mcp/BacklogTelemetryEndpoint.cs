@@ -20,7 +20,7 @@ public static class BacklogTelemetryEndpoint
 
     /// <summary>
     /// The largest body accepted. The forwarder drops the tool's response before
-    /// posting, so what is left is the event and the tool's input; a <c>Write</c> of a
+    /// posting, but for a sub-agent call's few figures, so what is left is the event and the tool's input; a <c>Write</c> of a
     /// large file is the biggest of those, and nothing this endpoint records reads the
     /// content anyway. A bound because the endpoint parses what it is sent.
     /// </summary>

@@ -57,6 +57,16 @@ function startFile(folder, id) {
     return typeof id === "string" && /^[\w-]{1,128}$/.test(id) ? path.join(folder, `${PREFIX}start-${id}`) : null;
 }
 
+// What the response of a call that ran a sub-agent (a forked skill included) says about it: its
+// id, status and totals, never what it was asked or answered. Null for any other call.
+function agentFigures({ tool_name: tool, tool_response: response }) {
+    if (!["Agent", "Task", "Skill"].includes(tool) || response === null || typeof response !== "object") return null;
+    const kept = {};
+    for (const name of ["status", "agentId"]) if (typeof response[name] === "string") kept[name] = response[name];
+    for (const name of ["totalTokens", "totalToolUseCount"]) if (Number.isFinite(response[name])) kept[name] = response[name];
+    return Object.keys(kept).length > 0 ? kept : null;
+}
+
 // Removes this forwarder's files in `folder` older than STALE_MS.
 async function sweep(folder) {
     const cutoff = Date.now() - STALE_MS;
@@ -91,8 +101,11 @@ async function handOff() {
             // No start recorded: the app times the call without one.
         }
     }
-    // The tool's output is the bulk of a PostToolUse payload and is not forwarded.
+    // The tool's output is the bulk of a PostToolUse payload and is not forwarded, but for the
+    // figures of a delegated agent, which the app joins to that agent's own transcript by its id.
+    const figures = agentFigures(event);
     delete event.tool_response;
+    if (figures) event.tool_response = figures;
 
     const file = path.join(folder, `${PREFIX}${randomUUID()}.json`);
     await writeFile(file, JSON.stringify(event), "utf8");
