@@ -290,7 +290,9 @@ public sealed partial class DevToolService : IDevToolService
         // servers are all registered by command has nothing to look up in it — so
         // running it anyway would be a launch on behalf of rows it cannot say
         // anything about.
-        var asksDotNetTools = DevToolConfiguration.ReadMcpServers(root).Any(server => server.Mechanism is DevToolMcpMechanism.DotNetTool);
+        var cliTools = DevToolConfiguration.ReadCliTools(root);
+        var asksDotNetTools = DevToolConfiguration.ReadMcpServers(root).Any(server => server.Mechanism is DevToolMcpMechanism.DotNetTool)
+            || cliTools.Any(tool => tool is { Enabled: true, NpmPackage: null, DotNetTool: not null });
 
         // Only when some entry targets the Claude desktop app, which is a file
         // rather than a CLI: one config document every row targeting it reads,
@@ -342,11 +344,13 @@ public sealed partial class DevToolService : IDevToolService
             () => ReadApplicationInventoryAsync(applications, inventoryLog, ct));
 
         var pluginRows = DescribePluginsAsync(plugins, log, copilot, claude, defaultMarketplace, refreshed, config.HerdrAccounts, ct);
-        var serverRows = DescribeMcpServersAsync(servers, log, dotNet, claudeCli, claudeDesktop, ct);
+        var serverRows = DescribeMcpServersAsync(servers, log, dotNet, claude, claudeDesktop, ct);
+        var cliLog = log.Child();
+        var cliRows = DescribeCliToolsAsync(cliTools, dotNet, cliLog, ct);
 
         // Every unit awaited together, so a failure or a cancellation in one is
         // never left beside another still running that nobody observes.
-        await Task.WhenAll(copilot, dotNet, claudeCli, claude, claudeDesktop, inventory, pluginRows, serverRows).ConfigureAwait(false);
+        await Task.WhenAll(copilot, dotNet, claudeCli, claude, claudeDesktop, inventory, pluginRows, serverRows, cliRows).ConfigureAwait(false);
 
         var copilotListing = await copilot.ConfigureAwait(false);
         var dotNetListing = await dotNet.ConfigureAwait(false);
@@ -364,6 +368,7 @@ public sealed partial class DevToolService : IDevToolService
         log.Append(desktopLog);
         log.Append(serverLogs);
         log.Append(inventoryLog);
+        log.Append(cliLog);
 
         var messages = new List<string>();
         messages.AddRange(copilotListing.Messages);
@@ -419,7 +424,7 @@ public sealed partial class DevToolService : IDevToolService
             }
         }
 
-        tools.AddRange(DevToolConfiguration.ReadCliTools(root).Select(DescribeCliTool));
+        tools.AddRange(await cliRows.ConfigureAwait(false));
 
         for (var index = 0; index < tools.Count; index++)
         {
@@ -441,8 +446,75 @@ public sealed partial class DevToolService : IDevToolService
     /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-write-stops-when-the-list-changed-since-it-was-read</remarks>
     private string? _loadedStamp;
 
-    /// <summary>A command-line tool row: listed and switched on or off, with nothing checked or run
-    /// for it yet, so its versions read unknown and it offers no Install.</summary>
+    /// <summary>Every command-line tool row, each looked up where its entry installs it: npm's global
+    /// packages, the .NET tools or the command itself. One switched off here is not looked up.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-is-looked-up-where-it-installs</remarks>
+    private static async Task<IReadOnlyList<DevToolInfo>> DescribeCliToolsAsync(
+        IReadOnlyList<DevToolCliTool> tools,
+        Task<DotNetToolListing> dotNet,
+        CommandLog log,
+        CancellationToken ct)
+    {
+        IReadOnlyDictionary<string, string>? npmPackages = null;
+        if (tools.Any(tool => tool is { Enabled: true, NpmPackage: not null }))
+        {
+            // Read whatever the exit code: npm answers 1 with the whole listing when a peer dependency is off.
+            var npm = await RunAsync(DevToolCommands.NpmGlobalList(), log, ct).ConfigureAwait(false);
+            npmPackages = DevToolOutput.ParseNpmGlobalList(npm.Output);
+        }
+
+        var dotNetTools = await dotNet.ConfigureAwait(false);
+        var (rows, logs) = await FanOutAsync(tools, log, DescribeAsync).ConfigureAwait(false);
+        log.Append(logs);
+
+        return rows;
+
+        async Task<DevToolInfo> DescribeAsync(DevToolCliTool tool, CommandLog rowLog)
+        {
+            if (!tool.Enabled)
+            {
+                return DescribeCliTool(tool);
+            }
+
+            if (tool.NpmPackage is { } npmPackage)
+            {
+                return npmPackages is null ? DescribeCliTool(tool) : FoundCliTool(tool, npmPackages.GetValueOrDefault(npmPackage));
+            }
+
+            if (tool.DotNetTool is { } dotNetTool)
+            {
+                return dotNetTools.Known ? FoundCliTool(tool, dotNetTools.Installed.GetValueOrDefault(dotNetTool)) : DescribeCliTool(tool);
+            }
+
+            if (tool.Command is not { } command)
+            {
+                return DescribeCliTool(tool);
+            }
+
+            var probe = await RunAsync(new DevToolCommandSpec(Environment.ExpandEnvironmentVariables(command), ["--version"]), rowLog, ct).ConfigureAwait(false);
+            return probe.ExitCode switch
+            {
+                0 => FoundCliTool(tool, DevToolOutput.ParseVersionProbe(probe.Output) ?? DevToolOutput.Installed),
+                CommandNotFound => FoundCliTool(tool, version: null),
+                _ => DescribeCliTool(tool)
+            };
+        }
+    }
+
+    /// <summary>A command-line tool row after its lookup; a <see langword="null"/>
+    /// <paramref name="version"/> is one that is not on this PC.</summary>
+    private static DevToolInfo FoundCliTool(DevToolCliTool tool, string? version) =>
+        DescribeCliTool(tool) with
+        {
+            Installed = version is not null,
+            InstalledVersion = version ?? DevToolOutput.NotInstalled,
+            Status = version is null
+                ? "Not installed: this app does not install command-line tools yet"
+                : "Installed; its newest version is not looked up"
+        };
+
+    /// <summary>A command-line tool row with nothing looked up for it, so its versions read unknown;
+    /// it never offers an Install.</summary>
     internal static DevToolInfo DescribeCliTool(DevToolCliTool tool) =>
         new(
             tool.Key,
@@ -453,7 +525,7 @@ public sealed partial class DevToolService : IDevToolService
             Installed: true,
             DevToolOutput.Unknown,
             DevToolOutput.Unknown,
-            tool.Enabled ? "Not checked: this app does not install command-line tools yet" : "Disabled in config")
+            tool.Enabled ? "Not checked on this PC" : "Disabled in config")
         {
             Hosts = DevToolHosts.None,
             Installable = false
@@ -470,6 +542,9 @@ public sealed partial class DevToolService : IDevToolService
             {
                 Setup = DevToolConfiguration.ReadSetupStep(node),
                 ClaudePermissions = tool.Kind is DevToolKind.Plugin ? DevToolConfiguration.ReadClaudePermissions(node) : null,
+                Marketplace = tool.Kind is DevToolKind.Plugin
+                    ? GetString(node, "claudeMarketplace") is { Length: > 0 } marketplace ? marketplace : DevToolConfiguration.DefaultMarketplaceName(root)
+                    : null,
                 PreviousNames = tool.Kind is DevToolKind.Marketplace ? DevToolConfiguration.ReadPreviousNames(node) : []
             };
     }
@@ -487,7 +562,31 @@ public sealed partial class DevToolService : IDevToolService
     private sealed record CopilotListing(
         (string Command, string[] Prefix)? Cli,
         IReadOnlyDictionary<string, string> Installed,
-        IReadOnlyList<string> Messages);
+        IReadOnlyList<string> Messages)
+    {
+        /// <summary>Copilot's own config, which says where each plugin came from, or <see langword="null"/>.</summary>
+        public string? Config { get; init; }
+    }
+
+    /// <summary>Where Copilot keeps the config that says where each plugin came from.</summary>
+    internal string CopilotConfigPath { get; init; } = Path.Combine(
+        Environment.GetEnvironmentVariable("COPILOT_HOME") is { Length: > 0 } home
+            ? home
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".copilot"),
+        "config.json");
+
+    /// <summary>The text of <see cref="CopilotConfigPath"/>, or <see langword="null"/> when it cannot be read.</summary>
+    private async Task<string?> ReadCopilotConfigAsync(CancellationToken ct)
+    {
+        try
+        {
+            return File.Exists(CopilotConfigPath) ? await File.ReadAllTextAsync(CopilotConfigPath, ct).ConfigureAwait(false) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <inheritdoc cref="CopilotListing" />
     private async Task<CopilotListing> ReadCopilotPluginsAsync(CommandLog log, CancellationToken ct)
@@ -500,7 +599,10 @@ public sealed partial class DevToolService : IDevToolService
 
         try
         {
-            return new CopilotListing(cli, await GetInstalledPluginsAsync(cli.Value, log, ct).ConfigureAwait(false), []);
+            return new CopilotListing(cli, await GetInstalledPluginsAsync(cli.Value, log, ct).ConfigureAwait(false), [])
+            {
+                Config = await ReadCopilotConfigAsync(ct).ConfigureAwait(false)
+            };
         }
         catch (Exception ex)
         {
@@ -514,7 +616,10 @@ public sealed partial class DevToolService : IDevToolService
     private sealed record DotNetToolListing(IReadOnlyDictionary<string, string> Installed, IReadOnlyList<string> Messages)
     {
         /// <summary>A catalog with no .NET-tool server, which asks nothing.</summary>
-        public static DotNetToolListing NotAsked { get; } = new(NoVersions, []);
+        public static DotNetToolListing NotAsked { get; } = new(NoVersions, []) { Known = false };
+
+        /// <summary>Whether the listing answered; false when it was not asked or failed, so nothing in it is missing.</summary>
+        public bool Known { get; init; } = true;
     }
 
     /// <inheritdoc cref="DotNetToolListing" />
@@ -527,7 +632,7 @@ public sealed partial class DevToolService : IDevToolService
         catch (Exception ex)
         {
             if (_logger is not null) DotNetToolListingFailed(_logger, ex);
-            return new DotNetToolListing(NoVersions, [".NET tools could not be checked."]);
+            return new DotNetToolListing(NoVersions, [".NET tools could not be checked."]) { Known = false };
         }
     }
 
@@ -540,7 +645,11 @@ public sealed partial class DevToolService : IDevToolService
         IReadOnlyDictionary<string, DevToolOutput.ClaudePluginState> Plugins,
         IReadOnlyDictionary<string, int> InstallPaths,
         bool InstallsKnown,
-        IReadOnlyList<string> Messages);
+        IReadOnlyList<string> Messages)
+    {
+        /// <summary>The plugins Claude has switched on, by id, with the folder each loads from.</summary>
+        public IReadOnlyList<(string Id, string Folder)> PluginFolders { get; init; } = [];
+    }
 
     /// <inheritdoc cref="ClaudeListing" />
     private static async Task<ClaudeListing> ReadClaudeListingAsync(
@@ -588,9 +697,9 @@ public sealed partial class DevToolService : IDevToolService
             }
         }
 
-        var (plugins, installPaths, installsKnown) = await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false);
+        var installs = await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false);
 
-        return new ClaudeListing(cli, marketplaces, plugins, installPaths, installsKnown, messages);
+        return new ClaudeListing(cli, marketplaces, installs.Plugins, installs.InstallPaths, installs.Known, messages) { PluginFolders = installs.Folders };
     }
 
     /// <summary>
@@ -620,6 +729,7 @@ public sealed partial class DevToolService : IDevToolService
                 GetString(plugin, "name"),
                 copilotListing.Cli,
                 copilotListing.Installed,
+                copilotListing.Config,
                 claudeListing.Cli,
                 claudeListing.Plugins,
                 claudeListing.InstallPaths,
@@ -641,19 +751,19 @@ public sealed partial class DevToolService : IDevToolService
         (JsonNode Node, DevToolMcpServer Declared)[] servers,
         CommandLog log,
         Task<DotNetToolListing> dotNet,
-        Task<string?> claudeCli,
+        Task<ClaudeListing> claude,
         Task<ClaudeDesktopState?> claudeDesktop,
         CancellationToken ct)
     {
-        await Task.WhenAll(dotNet, claudeCli, claudeDesktop).ConfigureAwait(false);
+        await Task.WhenAll(dotNet, claude, claudeDesktop).ConfigureAwait(false);
         var installedTools = (await dotNet.ConfigureAwait(false)).Installed;
-        var cli = await claudeCli.ConfigureAwait(false);
+        var claudeListing = await claude.ConfigureAwait(false);
         var desktop = await claudeDesktop.ConfigureAwait(false);
 
         return await FanOutAsync(
             servers,
             log,
-            (server, rowLog) => DescribeMcpServerAsync(server.Node, server.Declared, installedTools, cli, desktop, rowLog, ct)).ConfigureAwait(false);
+            (server, rowLog) => DescribeMcpServerAsync(server.Node, server.Declared, installedTools, claudeListing, desktop, rowLog, ct)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -688,6 +798,7 @@ public sealed partial class DevToolService : IDevToolService
         string name,
         (string Command, string[] Prefix)? copilotCli,
         IReadOnlyDictionary<string, string> installedPlugins,
+        string? copilotConfig,
         string? claudeCli,
         IReadOnlyDictionary<string, DevToolOutput.ClaudePluginState> claudePlugins,
         IReadOnlyDictionary<string, int> claudeInstallPaths,
@@ -755,7 +866,8 @@ public sealed partial class DevToolService : IDevToolService
                     // pull - so the two columns are one authority and comparing
                     // them means something.
                     InstalledAuthority = DevToolVersionAuthority.CopilotSource,
-                    AvailableAuthority = DevToolVersionAuthority.CopilotSource
+                    AvailableAuthority = DevToolVersionAuthority.CopilotSource,
+                    Removable = !installed || DevToolOutput.IsCopilotPluginFrom(copilotConfig, name, GetString(plugin, "source"))
                 });
             }
         }
@@ -827,7 +939,9 @@ public sealed partial class DevToolService : IDevToolService
                         : DevToolStatus.Describe(enabledHosts.HasFlag(DevToolHosts.Claude), state is not null, DevToolInfo.VersionDiffers(installedVersion, available), "Claude plugin"))
                 {
                     InstalledAuthority = DevToolVersionAuthority.ClaudeMarketplace,
-                    AvailableAuthority = DevToolVersionAuthority.ClaudeMarketplace
+                    AvailableAuthority = DevToolVersionAuthority.ClaudeMarketplace,
+                    Removable = state is not { UserScope: false },
+                    SwitchedOff = state is { Enabled: false, UserScope: true }
                 });
             }
         }
@@ -968,11 +1082,12 @@ public sealed partial class DevToolService : IDevToolService
         JsonNode server,
         DevToolMcpServer declared,
         IReadOnlyDictionary<string, string> installedTools,
-        string? claudeCli,
+        ClaudeListing claudeListing,
         ClaudeDesktopState? claudeDesktop,
         CommandLog log,
         CancellationToken ct)
     {
+        var claudeCli = claudeListing.Cli;
         var enabled = declared.Enabled;
         var hosts = declared.Hosts;
         var toolInstalled = declared.Installable && installedTools.ContainsKey(declared.PackageId);
@@ -1049,7 +1164,9 @@ public sealed partial class DevToolService : IDevToolService
             else
             {
                 var details = await GetClaudeMcpServerAsync(claudeCli, serverName, log, ct).ConfigureAwait(false);
-                var state = DescribeClaudeRegistration(serverName, DeclaredTransport(claude), target, details);
+                var state = details is null && ClaudePluginServers.ProviderOf(serverName, claudeListing.PluginFolders) is { } provider
+                    ? new DevToolHostState(DevToolHosts.Claude, Installed: true, $"{provider} plugin", $"{provider} plugin", $"Provided by the {provider} plugin")
+                    : DescribeClaudeRegistration(serverName, DeclaredTransport(claude), target, details);
 
                 states.Add(WithoutAnInventedVersion(state, declared));
             }
@@ -1284,7 +1401,7 @@ public sealed partial class DevToolService : IDevToolService
             return await _catalogOnly.AcknowledgeAsync(key, acknowledged, ct).ConfigureAwait(false);
         }
 
-        var log = new CommandLog();
+        var log = new CommandLog(_runner);
         var result = await AcknowledgeCoreAsync(key, acknowledged, log, ct).ConfigureAwait(false);
 
         return result with { Commands = log.Commands };
@@ -1420,7 +1537,7 @@ public sealed partial class DevToolService : IDevToolService
             return await _catalogOnly.RemoveCachedVersionAsync(key, version, ct).ConfigureAwait(false);
         }
 
-        var log = new CommandLog();
+        var log = new CommandLog(_runner);
         var result = await RemoveCachedVersionCoreAsync(key, version, log, ct).ConfigureAwait(false);
 
         return result with { Commands = log.Commands };
@@ -1512,7 +1629,7 @@ public sealed partial class DevToolService : IDevToolService
             return await _catalogOnly.RemoveStaleCacheAsync(ct).ConfigureAwait(false);
         }
 
-        var log = new CommandLog();
+        var log = new CommandLog(_runner);
         var result = await RemoveStaleCacheCoreAsync(log, ct).ConfigureAwait(false);
 
         return result with { Commands = log.Commands };
@@ -1636,7 +1753,7 @@ public sealed partial class DevToolService : IDevToolService
     /// report an exception message with nothing behind it.</summary>
     private async Task<DevToolActionResult> ApplyAsync(string key, bool? enabled, CancellationToken ct)
     {
-        var log = new CommandLog();
+        var log = new CommandLog(_runner);
         var result = await ApplyCoreAsync(key, enabled, log, ct).ConfigureAwait(false);
 
         return result with { Commands = log.Commands };
@@ -1780,7 +1897,7 @@ public sealed partial class DevToolService : IDevToolService
 
         if (await ResolveCopilotCliAsync(log, ct).ConfigureAwait(false) is not { } cli)
         {
-            return DevToolActionResult.Failed(CopilotCliMissing);
+            return enabled ? DevToolActionResult.Failed(CopilotCliMissing) : DevToolActionResult.Ok("not on this PC.");
         }
 
         var installed = await GetInstalledPluginsAsync(cli, log, ct).ConfigureAwait(false);
@@ -1791,6 +1908,12 @@ public sealed partial class DevToolService : IDevToolService
             if (!isInstalled)
             {
                 return DevToolActionResult.Ok("already disabled.");
+            }
+
+            // Copilot uninstalls by bare name, so another source's plugin of the same name would go instead.
+            if (!DevToolOutput.IsCopilotPluginFrom(await ReadCopilotConfigAsync(ct).ConfigureAwait(false), name, GetString(plugin, "source")))
+            {
+                return DevToolActionResult.Ok("left in Copilot, which did not get it from this list's source.");
             }
 
             var uninstall = await RunAsync(cli.Command, [.. cli.Prefix, "plugin", "uninstall", name], log, ct).ConfigureAwait(false);
@@ -1822,9 +1945,10 @@ public sealed partial class DevToolService : IDevToolService
             return DevToolActionResult.Ok($"skipped, '{kind}' is a Copilot-only mechanism.");
         }
 
+        var enabled = DevToolConfiguration.EnabledHosts(plugin, DevToolConfiguration.ParseHosts(plugin)).HasFlag(DevToolHosts.Claude);
         if (await ResolveClaudeCliAsync(log, ct).ConfigureAwait(false) is not { } cli)
         {
-            return DevToolActionResult.Failed(ClaudeCliMissing);
+            return enabled ? DevToolActionResult.Failed(ClaudeCliMissing) : DevToolActionResult.Ok("not on this PC.");
         }
 
         if (ClaudePluginIdFor(plugin, name, defaultMarketplace) is not { } pluginId)
@@ -1834,13 +1958,17 @@ public sealed partial class DevToolService : IDevToolService
 
         var installed = (await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false)).Plugins;
         var state = installed.GetValueOrDefault(pluginId);
-        var enabled = DevToolConfiguration.EnabledHosts(plugin, DevToolConfiguration.ParseHosts(plugin)).HasFlag(DevToolHosts.Claude);
 
         if (!enabled)
         {
             if (state is null)
             {
                 return DevToolActionResult.Ok("already absent.");
+            }
+
+            if (!state.UserScope)
+            {
+                return DevToolActionResult.Ok($"{pluginId} left in the project that installed it.");
             }
 
             var uninstall = await RunAsync(cli, ["plugin", "uninstall", pluginId, "--scope", "user"], log, ct).ConfigureAwait(false);
@@ -2363,7 +2491,7 @@ public sealed partial class DevToolService : IDevToolService
             var spec = application.Provider switch
             {
                 DevToolProvider.Command => application.Detect ?? application.Probe,
-                DevToolProvider.Winget => wingetInventory.Packages.ContainsKey(application.Id) ? null : application.Probe,
+                DevToolProvider.Winget => WingetPackageOf(application, wingetInventory.Packages) is not null ? null : application.Probe,
                 DevToolProvider.VsCodeExtension => vsCodeInventory.Extensions.ContainsKey(application.Id) ? null : application.Probe,
                 DevToolProvider.Manual => null
             };
@@ -2472,7 +2600,7 @@ public sealed partial class DevToolService : IDevToolService
         // only read the index, so they run side by side under the listing's
         // bound and are collected in catalog order.
         var pending = wingetRows
-            .Where(application => application.Enabled && !wingetPackages.ContainsKey(application.Id))
+            .Where(application => application.Enabled && WingetPackageOf(application, wingetPackages) is null)
             .Select(application => application.Id)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -2724,6 +2852,27 @@ public sealed partial class DevToolService : IDevToolService
             DevToolProvider.Manual => DescribeManualApplication(application)
         };
 
+    /// <summary>The package that says this machine has <paramref name="application"/>: its own id's, else the
+    /// first one <see cref="DevToolApplication.AlsoInstalledAs"/> matches, else <see langword="null"/>.</summary>
+    private static DevToolOutput.WingetPackage? WingetPackageOf(
+        DevToolApplication application,
+        IReadOnlyDictionary<string, DevToolOutput.WingetPackage> packages) =>
+        packages.GetValueOrDefault(application.Id)
+        ?? application.AlsoInstalledAs
+            .Select(alias => alias.EndsWith('*')
+                ? packages.Values.FirstOrDefault(package => package.Id.StartsWith(alias[..^1], StringComparison.OrdinalIgnoreCase))
+                : packages.GetValueOrDefault(alias))
+            .FirstOrDefault(package => package is not null);
+
+    /// <summary>Whether what answered on PATH is at least the version the entry asks for; one whose version
+    /// cannot be read is not.</summary>
+    private static bool IsNewEnough(DevToolApplication application, CommandProbe probe) =>
+        application.ProbeAtLeast is not { } least
+        || (Numbers(least) is { } wanted && Numbers(probe.InstalledVersion) is { } found && found >= wanted);
+
+    private static Version? Numbers(string version) =>
+        Version.TryParse(version.Split('-', '+')[0] is var number && number.Contains('.') ? number : $"{number}.0", out var parsed) ? parsed : null;
+
     private static DevToolInfo DescribeWingetApplication(DevToolApplication application, ApplicationInventory inventory)
     {
         var notes = ApplicationNotes(application);
@@ -2751,7 +2900,19 @@ public sealed partial class DevToolService : IDevToolService
             return ApplicationRow(application, false, DevToolOutput.Unknown, DevToolOutput.Unknown, Installable: false, notes, "Nothing could be checked");
         }
 
-        var package = inventory.WingetPackages.GetValueOrDefault(application.Id);
+        var package = WingetPackageOf(application, inventory.WingetPackages);
+        if (package is null && inventory.Probes.GetValueOrDefault(application.Id) is { Detected: true } onPath && IsNewEnough(application, onPath))
+        {
+            return ApplicationRow(
+                application,
+                installed: true,
+                onPath.InstalledVersion == DevToolOutput.NoVersion ? DevToolOutput.Installed : onPath.InstalledVersion,
+                DevToolOutput.Unknown,
+                Installable: false,
+                notes,
+                $"Installed outside winget: '{application.Probe?.Command}' answers on PATH");
+        }
+
         var installed = package is not null;
 
         // winget prints a literal "Unknown" in the Version column for packages
@@ -2771,12 +2932,15 @@ public sealed partial class DevToolService : IDevToolService
             // every up-to-date row on the machine.
             ?? (installed ? installedVersion : DevToolOutput.Unknown);
 
+        if (package is not null && !package.Id.Equals(application.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            return ApplicationRow(application, installed: true, installedVersion, DevToolOutput.Unknown, Installable: false, notes, $"Installed as {package.Id}");
+        }
+
         if (application.DetectOnly)
         {
             notes.Add("Install this one by hand: winget knows it and cannot install it unattended.");
         }
-
-        AddProbeDisagreement(application, inventory, installed, notes);
 
         return ApplicationRow(
             application,
@@ -2978,6 +3142,7 @@ public sealed partial class DevToolService : IDevToolService
             // it and does not interpret it: a heading this version has never seen
             // is a heading somebody added to the catalog, not an error.
             Group = application.Group,
+            IsSetting = application.IsSetting,
 
             // Carried as the catalog spelled it; the pane decides whether it is
             // an address it may link.
@@ -3355,7 +3520,10 @@ public sealed partial class DevToolService : IDevToolService
 
         if (result.ExitCode == 0 && DevToolOutput.TryParseClaudePluginInstallPaths(result.Output, out var installPaths))
         {
-            return new ClaudeInstallListing(DevToolOutput.ParseClaudePluginList(result.Output), installPaths, Known: true);
+            return new ClaudeInstallListing(DevToolOutput.ParseClaudePluginList(result.Output), installPaths, Known: true)
+            {
+                Folders = DevToolOutput.ParseClaudePluginFolders(result.Output)
+            };
         }
 
         return new ClaudeInstallListing(
@@ -3377,7 +3545,11 @@ public sealed partial class DevToolService : IDevToolService
     private sealed record ClaudeInstallListing(
         IReadOnlyDictionary<string, DevToolOutput.ClaudePluginState> Plugins,
         IReadOnlyDictionary<string, int> InstallPaths,
-        bool Known);
+        bool Known)
+    {
+        /// <inheritdoc cref="ClaudeListing.PluginFolders" />
+        public IReadOnlyList<(string Id, string Folder)> Folders { get; init; } = [];
+    }
 
     private const string ClaudeListingUnreadable =
         "Claude's plugin listing could not be read, so nothing can be told stale from in use. Nothing was removed; see the command log.";
@@ -3506,7 +3678,8 @@ public sealed partial class DevToolService : IDevToolService
                     DevToolStatus.Describe(enabled, installed: false, updateAvailable: false, label))
                 {
                     InstalledAuthority = DevToolVersionAuthority.RepositoryMirror,
-                    AvailableAuthority = DevToolVersionAuthority.RepositoryMirror
+                    AvailableAuthority = DevToolVersionAuthority.RepositoryMirror,
+                    Removable = false
                 },
                 notes);
         }
@@ -3538,7 +3711,8 @@ public sealed partial class DevToolService : IDevToolService
                 DevToolStatus.Describe(enabled, installed, DevToolInfo.VersionDiffers(installedVersion, availableVersion), label))
             {
                 InstalledAuthority = DevToolVersionAuthority.RepositoryMirror,
-                AvailableAuthority = DevToolVersionAuthority.RepositoryMirror
+                AvailableAuthority = DevToolVersionAuthority.RepositoryMirror,
+                Removable = false
             },
             notes);
     }
@@ -3922,11 +4096,12 @@ public sealed partial class DevToolService : IDevToolService
 
         private readonly List<DevToolCommand> _commands = [];
 
-        /// <summary>The log an action uses: real processes with no bound, because
+        /// <summary>The log an action uses: no bound, because
         /// an action runs its commands one after another anyway, each held to
         /// <see cref="ProbeTimeout"/> unless it passes a budget of its own.</summary>
-        public CommandLog()
-            : this(DevToolProcessRunner.Instance, throttle: null, claudeLane: null, ProbeTimeout, new HashSet<string>(StringComparer.Ordinal))
+        /// <param name="runner">What starts each process.</param>
+        public CommandLog(IDevToolProcessRunner runner)
+            : this(runner, throttle: null, claudeLane: null, ProbeTimeout, new HashSet<string>(StringComparer.Ordinal))
         {
         }
 

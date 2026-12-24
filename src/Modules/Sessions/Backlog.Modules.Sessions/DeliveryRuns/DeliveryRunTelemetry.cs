@@ -156,11 +156,19 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
 
                 AppendInsight(run, ToolCall(tool, durationMs, now, track.LastModel, stage));
 
-                // A Task or Agent call is the one place a hook learns which sub-agent
-                // ran, so it doubles as the dashboard's agent record.
-                if (tool is "Task" or "Agent")
+                // The call that ran a sub-agent is the one place a hook learns which one
+                // ran, so it doubles as the dashboard's agent record. A skill ran one when
+                // its response names it: a forked skill, never an inline one.
+                if (tool is "Task" or "Agent" || (tool is "Skill" && Text(Response(hookEvent), "agentId") is not null))
                 {
-                    AppendInsight(run, AgentUse(hookEvent, durationMs, now, track.LastModel, stage));
+                    // A skill call names no model, and a forked one need not run on the
+                    // session's: its transcript says which (PlaceAgentTokens).
+                    AppendInsight(run, AgentUse(hookEvent, durationMs, now, tool is "Skill" ? null : track.LastModel, stage));
+
+                    if (Text(Response(hookEvent), "agentId") is { } launched && track.Stops.Remove(launched, out var stopped))
+                    {
+                        AgentStopped(run, track, launched, stopped);
+                    }
                 }
 
                 Sync(run, track, transcript, stage, now);
@@ -172,6 +180,7 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
                 break;
 
             case "Stop" or "SubagentStop" or "SessionEnd":
+                if (name == "SubagentStop") AgentStopped(run, track, Text(hookEvent, "agent_id"), now);
                 Sync(run, track, transcript, stage, now);
                 break;
 
@@ -317,7 +326,7 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
             ? given
             : default;
 
-        var agent = Text(input, "subagent_type");
+        var agent = Text(input, "subagent_type") ?? Text(input, "skill");
 
         var entry = new JsonObject
         {
@@ -334,14 +343,72 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
         // dashboard writes them, so a stage's execution panel can say what each
         // sub-agent call cost. A response that carries none adds nothing rather
         // than a zero.
-        var response = hookEvent.TryGetProperty("tool_response", out var answered) && answered.ValueKind is JsonValueKind.Object
-            ? answered
-            : default;
+        var response = Response(hookEvent);
 
+        if (Text(response, "agentId") is { } id) entry["agentId"] = id;
+        if (Text(response, "status") == "async_launched") entry["running"] = true;
         if (Whole(response, "totalTokens") is { } tokens) entry["totalTokens"] = tokens;
         if (Whole(response, "totalToolUseCount") is { } calls) entry["totalToolCalls"] = calls;
 
         return WithStage(entry, stage);
+    }
+
+    private static JsonElement Response(JsonElement hookEvent) =>
+        hookEvent.TryGetProperty("tool_response", out var answered) && answered.ValueKind is JsonValueKind.Object ? answered : default;
+
+    private static JsonObject? AgentRecord(JsonObject run, string? agentId) =>
+        agentId is null
+            ? null
+            : (run["insights"] as JsonArray)?.OfType<JsonObject>()
+                .LastOrDefault(entry => Text(entry, "kind") == "agent" && Text(entry, "agentId") == agentId);
+
+    /// <summary>Moves the end of a background agent's record from its launch, all its call
+    /// waited for, to its first stop. A stop that overtook its launch is held for it.</summary>
+    private static void AgentStopped(JsonObject run, SessionTrack track, string? agentId, DateTimeOffset now)
+    {
+        if (agentId is null) return;
+
+        if (AgentRecord(run, agentId) is not { } record)
+        {
+            track.Stops[agentId] = now;
+            return;
+        }
+
+        if (!record.Remove("running")
+            || !DateTimeOffset.TryParse(Text(record, "endedAt"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var ended)
+            || now <= ended) return;
+
+        record["durationMs"] = Number(record, "durationMs") + (long)(now - ended).TotalMilliseconds;
+        record["endedAt"] = Stamp(now);
+    }
+
+    /// <summary>
+    /// Adds what each sub-agent's transcript showed since the last event to that agent's
+    /// record. The first figure replaces the total the call's response stated, which is the
+    /// size of the agent's last request and not the sum of them; one whose record has not
+    /// arrived yet is held on its cursor. A transcript joined part-way shows only its tail,
+    /// so a larger stated total stands over that.
+    /// </summary>
+    private static void PlaceAgentTokens(JsonObject run, SessionTrack track)
+    {
+        foreach (var (file, cursor) in track.SubAgents)
+        {
+            if (cursor.UnplacedTokens == 0) continue;
+
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (!name.StartsWith("agent-", StringComparison.Ordinal) || AgentRecord(run, name["agent-".Length..]) is not { } record) continue;
+
+            var measured = record["tokensMeasured"] is JsonValue;
+
+            var stated = Number(record, "totalTokens");
+
+            record["totalTokens"] = measured ? stated + cursor.UnplacedTokens
+                : cursor.JoinedPartWay ? Math.Max(stated, cursor.UnplacedTokens)
+                : cursor.UnplacedTokens;
+            if (record["model"] is null && cursor.Model is { } model) record["model"] = model;
+            record["tokensMeasured"] = true;
+            cursor.UnplacedTokens = 0;
+        }
     }
 
     private static long? Whole(JsonElement element, string name) =>
@@ -426,6 +493,8 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
             Fold(run, file, cursor, subAgent: true, stage, now);
         }
 
+        PlaceAgentTokens(run, track);
+
         if (root.LastModel is not null) track.LastModel = root.LastModel;
 
         // Sub-agents run a context window of their own, so only the root's samples
@@ -444,7 +513,8 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
 
         foreach (var file in SubAgentTranscripts(transcript))
         {
-            track.SubAgents[file] = new Cursor { Offset = LengthOf(file) };
+            var length = LengthOf(file);
+            track.SubAgents[file] = new Cursor { Offset = length, JoinedPartWay = length > 0 };
         }
     }
 
@@ -554,6 +624,14 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
                 var cacheWrite = Number(usage, "cache_creation_input_tokens");
 
                 RecordTokenUsage(run, input, Number(usage, "output_tokens"), cacheRead, cacheWrite, model, sidechain, stage, now);
+
+                if (subAgent)
+                {
+                    cursor.UnplacedTokens += input + Number(usage, "output_tokens") + cacheRead + cacheWrite;
+
+                    // "<synthetic>" is Claude Code's own notice, an error or a limit, and no model.
+                    if (model is not (null or "<synthetic>")) cursor.Model = model;
+                }
 
                 if (!sidechain)
                 {
@@ -777,6 +855,15 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
         public long Offset { get; set; }
 
         public string? LastMessageId { get; set; }
+
+        /// <summary>A sub-agent's tokens read but not yet on its record.</summary>
+        public long UnplacedTokens { get; set; }
+
+        /// <summary>The model a sub-agent's transcript last named.</summary>
+        public string? Model { get; set; }
+
+        /// <summary>Whether a sub-agent's transcript already held something when it was first seen.</summary>
+        public bool JoinedPartWay { get; init; }
     }
 
     /// <summary>What one session's events have left to remember between them.</summary>
@@ -793,6 +880,9 @@ internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
         public Dictionary<string, Cursor> SubAgents { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public string? LastModel { get; set; }
+
+        /// <summary>Sub-agent stops with no record to end yet, by agent id.</summary>
+        public Dictionary<string, DateTimeOffset> Stops { get; } = new(StringComparer.Ordinal);
 
         /// <summary>Starts are queued per tool name and matched first-in first-out,
         /// which is the order parallel calls of one tool complete in often enough for a

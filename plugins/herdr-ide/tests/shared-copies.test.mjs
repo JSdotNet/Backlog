@@ -39,6 +39,12 @@ for (const copy of [
   });
 }
 
+// Showing one tab of the tool panes: the chat's delivery card and the Activity pane's change counts.
+test("mods/backlog-session/tab-commands.js is mods/backlog-chat/tab-commands.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "tab-commands.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-session"), read("backlog-chat"), "edit mods/backlog-chat/tab-commands.js and copy it to mods/backlog-session/tab-commands.js");
+});
+
 // The IDE's pickup quotas: backlog-area's quotas.js, which the settings dialog's Agents tab writes,
 // copied into the top bar for its budget meter and Stop all.
 test("mods/backlog-topbar/quotas.js is mods/backlog-area/quotas.js, unchanged", () => {
@@ -174,6 +180,12 @@ for (const mod of ["backlog-projects", "backlog-notify"]) {
     assert.equal(read(mod), read("backlog-delivery"), `edit mods/backlog-delivery/runs.js and copy it to mods/${mod}/runs.js`);
   });
 }
+
+// The Delivery tab and the Devbook open a backlog:// link the same way.
+test("mods/backlog-devbook/open-link.js is mods/backlog-delivery/open-link.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "open-link.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-devbook"), read("backlog-delivery"), "edit mods/backlog-delivery/open-link.js and copy it to mods/backlog-devbook/open-link.js");
+});
 
 // A plan's file is read by one reader: backlog-delivery's plan-file.js, copied into the Projects menu.
 test("mods/backlog-projects/plan-file.js is mods/backlog-delivery/plan-file.js, unchanged", () => {

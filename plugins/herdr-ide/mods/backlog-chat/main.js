@@ -10,14 +10,14 @@
 // question answered on the phone or in the Backlog app closes the card (./session.js).
 
 import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex, TextView, TextareaState, Textarea, InputState, Input, Popover, ScrollHandle, Scrollbar,
+import { v_flex, h_flex, TextView, TextareaState, Textarea, InputState, Input, Popover, Popup, ScrollHandle, Scrollbar,
   SliderState, Slider, SliderTrack, SliderIndicator, SliderThumb } from "gpui-base";
 import { readFile, readdir, exists, writeFile, unlink } from "fs/promises";
 import os from "os";
 import { Buffer } from "buffer";
 import { agents, terminals, panes, focused, props, layout, hc, exec, home, run, theme, settings, watchFolder, shared, setShared, openOverlay, appHome, readTextFile, writeTextFile, fonts, checking, pickFiles, pickFolder, window as app } from "herdr";
 // Backlog's look (../../theme): herdr's own `fonts()` keeps its name, so the theme's families come in as backlogFonts.
-import { design, fonts as backlogFonts, message as messageStyle, palette } from "./backlog-theme.js";
+import { design, fonts as backlogFonts, hoverButton, hoverItem, message as messageStyle, palette } from "./backlog-theme.js";
 import { claudeFoldersReader } from "./agent-settings.js";
 import { claudeFiles, sessionFolders, transcriptIn } from "./claude-files.js";
 import COMMANDS from "./commands.js";
@@ -35,7 +35,7 @@ import { ANNOTATED, annotatedFor, attachmentsFrom, clipboardResult, clipboardScr
 import ImageViewer from "./image-viewer.js";
 import { hostPath, imagePathsIn, imagePathsOfTool } from "./image-view.js";
 import { AGENT_TOOLS, GROUPS, GROUP_DEFAULTS, collapseRuns, filterTip, forgetRuns, groupTip, groupsChanged, lookGroups, lookReset, runKey, runSummary, seekRows } from "./filter.js";
-import { closesFence, fenceOpener, hardBreaks } from "./markdown.js";
+import { closesFence, fenceOpener, hardBreaks, recommendationRanges } from "./markdown.js";
 
 // Backlog's open questions are read at most this often while the chat shows; after a failure (the
 // app closed, the grant revoked) it backs off. Titles change rarely.
@@ -776,6 +776,10 @@ const plainMarked = (s, re, color) => s.replace(/\r/g, "").split(/\n\s*\n/)
 function starting(tab) {
   return tab != null && panes().some((p) => p.tab === tab && p.terminal && /^claude/.test(p.program?.key ?? ""));
 }
+
+// How long the pointer rests on a message or a code block before its button shows: a redraw
+// rebuilds every message, so scrolling them past the pointer makes none.
+const HOVER_REST_MS = 80;
 
 export default class ClaudeChat extends View {
   init(_props, cx) {
@@ -2715,7 +2719,7 @@ export default class ClaudeChat extends View {
       // Full width on the left: a box like the VS Code extension's, tinted with the accent, or a bar.
       const mine = chatLook().mine;
       const images = this.imagesOf(item);
-      return div().w_full().px(12).py(8).text_color(t.foreground)
+      return hoverItem(div().id(`mine-${i}`), this, `mine-${i}`, { restMs: HOVER_REST_MS }).w_full().px(12).py(8).text_color(t.foreground)
         .on_mouse_down("right", (e) => this.ctxHit(e, item))
         .when(mine === "box", (el) => el.rounded(8).bg(t.surface).border(1).border_color(t.border))
         .when(mine === "tint", (el) => el.rounded(8).bg(fade(t.accent, "1f")).border(1).border_color(fade(t.accent, "59")))
@@ -2726,9 +2730,10 @@ export default class ClaudeChat extends View {
             this.markIn(i) ? plainMarked(item.text, this.marks.re, this.markIn(i)) : plainMarkdown(item.text))))
           // Sent while Claude worked: it read this at its next step, not as a turn of its own.
           .when(Boolean(item.mid), (el) => el.child(div().flex_none().text_size(px(11)).text_color(t.dim).tooltip("Sent while Claude was working; it read it at its next step").child("mid-turn")))
-          .when(Boolean(item.before && this.agentNow), (el) => el.child(div().id(`fork-${i}`).flex_none().p(2).rounded(4)
+          .when(Boolean(item.before && this.agentNow), (el) => el.child(hoverButton(div().id(`fork-${i}`), this.hovered === `mine-${i}`).flex_none().p(2).rounded(4)
             .text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
             .tooltip("Fork from here: a copy of the conversation up to just before this message, in a new tab")
+            .accessibility_label("Fork from here")
             .on_click((_e, cx) => { const agent = this.agentNow; cx.spawn(async (cx) => { await this.fork(agent, item.before, cx); }); })
             .child(svg("mods/workspace-chrome/git-branch.svg").size(13))))
         // The images it attached, each a link to the viewer.
@@ -2739,23 +2744,31 @@ export default class ClaudeChat extends View {
       // single newline in markdown joins the lines, so a report's lines ran together. Unmarked,
       // the result is kept on the text's holder (`o`: the item, or a piece of it).
       const shown = (o, md) => this.markIn(i) ? hardBreaks(markMarkdown(md, this.marks.re, this.markIn(i))) : (o.broken ??= hardBreaks(md));
+      // "Recommendation" stands out in the accent, except while the message shows search hits:
+      // their marks are HTML in the source, and only the hits should stand out then.
+      const claudeView = (id, o, md) => {
+        const src = shown(o, md);
+        const ranges = this.markIn(i) ? [] : (o.recommended ??= recommendationRanges(src));
+        return ranges.reduce((view, r) => view.highlight_range(r.start, r.end, fade(t.accent, "59")), this.selView(id, src));
+      };
       const parts = codeParts(item);
       return h_flex().w_full().gap(8).items_start()
         .on_mouse_down("right", (e) => this.ctxHit(e, item))
         .child(div().mt(4).size(8).flex_none().rounded(4).bg(t.accent))
         .when(!parts, (el) => el.child(div().flex_1().min_w(0).text_color(t.foreground)
-          .child(this.selView(`md-${i}`, shown(item, item.text)))))
+          .child(claudeView(`md-${i}`, item, item.text))))
         // With code blocks: a TextView per piece, each block with its copy button on top.
         .when(Boolean(parts), (el) => el.child(v_flex().flex_1().min_w(0).gap(8).text_color(t.foreground)
           .children(parts.map((p, k) => {
-            const view = this.selView(`md-${i}-${k}`, p.code === undefined ? shown(p, p.md) : p.md);
+            const view = p.code === undefined ? claudeView(`md-${i}-${k}`, p, p.md) : this.selView(`md-${i}-${k}`, p.md);
             if (p.code === undefined) return div().w_full().child(view);
             const id = `copy-${i}-${k}`, done = this.copied === id;
-            return div().relative().w_full().child(view)
-              .child(div().id(id).absolute().top(4).right(4).p(4).rounded(4).bg(t.surface)
+            return hoverItem(div().id(`code-${i}-${k}`), this, id, { restMs: HOVER_REST_MS }).relative().w_full().child(view)
+              .child(hoverButton(div().id(id), done || this.hovered === id).absolute().top(4).right(4).p(4).rounded(4).bg(t.surface)
                 .text_color(done ? t.accent : t.dim).cursor_pointer()
                 .hover((s) => s.bg(t.hover).text_color(t.foreground))
                 .tooltip(done ? "Copied" : "Copy code")
+                .accessibility_label(done ? "Copied" : "Copy code")
                 .on_click((_e, cx) => {
                   cx.write_to_clipboard(p.code);
                   this.copied = id; cx.notify();
@@ -3546,7 +3559,7 @@ export default class ClaudeChat extends View {
         .hover((s) => s.bg(t.surface).text_color(t.foreground)).tooltip("Copy link")
         .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(l.url); close(cx); })
         .child("Copy"));
-    return v_flex().id("ctx-menu").absolute().left(x).top(y).w(W).p(4).gap(1).rounded(8)
+    const menu = v_flex().id("ctx-menu").w(W).p(4).gap(1).rounded(8)
       .bg(t.popover).border(1).border_color(t.border).shadow_md()
       .on_mouse_down_out((_e, cx) => close(cx))
       .when(Boolean(sel), (el) => el.child(row("copy-sel", "Copy selection", (cx) => cx.write_to_clipboard(sel.text))))
@@ -3555,6 +3568,8 @@ export default class ClaudeChat extends View {
       .when(links.length > 0, (el) => el
         .child(div().my(4).h(1).bg(t.border))
         .children(links.map(linkRow)));
+    // A Popup, unlike an absolute element, keeps the pointer from the messages the menu covers.
+    return Popup.new("ctx-popup", div()).absolute().left(x).top(y).anchor("top_left").content(menu);
   }
 
   // Puts text into the box as a markdown quote, after what's there, and gives the box the keyboard.

@@ -308,7 +308,7 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 | `notify:ask` | `notify`, `ask`, `get_answer`, `close` | Coding agents, the question hook |
 | `ui:open` | `open_window` and its link tokens | Coding agents |
 | `sessions:dispatch` | Session requests, answer deliveries, the wait route, the digest | The Manager grant |
-| `telemetry:write` | `/v1/logs` | The Telemetry grant |
+| `telemetry:write` | `/v1/logs`, `/telemetry` | The Telemetry grant |
 | `inbox:capture` | `capture_to_inbox`, and nothing that reads | Personal assistants, the remote connector |
 | `agents:grant` | Answering other agents' requests (§12) | None |
 | `herdr:mods` | Its own list, below | The Herdr mods grant |

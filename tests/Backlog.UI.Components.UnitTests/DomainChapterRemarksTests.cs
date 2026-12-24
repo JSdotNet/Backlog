@@ -180,6 +180,47 @@ public sealed class DomainChapterRemarksTests
         Assert.Equal(["a"], Ids(remarks, reference));
     }
 
+    [Fact]
+    public void A_files_own_card_carries_what_no_excluded_chapter_does()
+    {
+        var remarks = For(
+            FileBlocks,
+            Remark("title", IndexOf(FileBlocks, "Features")),
+            Remark("lead", IndexOf(FileBlocks, "Lead.")),
+            Remark("capture", IndexOf(FileBlocks, "First paragraph.")),
+            Remark("triage", IndexOf(FileBlocks, "Triage paragraph.")));
+
+        var file = remarks.On(".devbook/domain/devbook/features.md", [Capture])!;
+
+        Assert.Equal(["title", "lead", "triage"], file.Comments.Select(comment => comment.Id));
+        Assert.Equal(IndexOf(FileBlocks, "Features"), file.HeadingIndex);
+    }
+
+    /// <summary>An anchor lands on the first heading that has it, so a chapter named as the
+    /// title is the whole file: its card stands for the file's own.</summary>
+    [Fact]
+    public void A_file_whose_chapter_shares_its_title_leaves_every_remark_to_that_chapter()
+    {
+        var blocks = MarkdownPreview.ParseDocument("# Capture\n\nLead.\n\n## Capture\n\nInside.\n");
+        var remarks = For(blocks, Remark("lead", IndexOf(blocks, "Lead.")), Remark("inside", IndexOf(blocks, "Inside.")));
+
+        Assert.Null(remarks.On(".devbook/domain/devbook/features.md", [Capture]));
+        Assert.Equal(["lead", "inside"], Ids(remarks, Capture));
+    }
+
+    [Fact]
+    public void A_file_without_a_title_leaves_its_first_chapters_remarks_to_that_chapter()
+    {
+        var blocks = MarkdownPreview.ParseDocument("## Capture\n\nInside.\n\n## Triage\n\nAfter.\n");
+        var remarks = For(blocks, Remark("inside", IndexOf(blocks, "Inside.")), Remark("after", IndexOf(blocks, "After.")));
+
+        Assert.Equal(["after"], remarks.On(".devbook/domain/devbook/features.md", [Capture])!.Comments.Select(comment => comment.Id));
+    }
+
+    [Fact]
+    public void An_empty_file_has_no_card() =>
+        Assert.Null(For([]).On(".devbook/domain/devbook/features.md"));
+
     private static DomainChapterRemarks For(IReadOnlyList<MdBlock> blocks, params MarkdownComment[] comments) =>
         new() { Files = [new DomainRemarkedFile(Path, blocks, comments)] };
 

@@ -266,7 +266,25 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
         }
     }
 
+    /// <summary>One check of a root at a time: a build that started on older files and
+    /// finished last would put the older database back over the newer one.</summary>
     private bool RefreshCore(string repositoryRoot, CancellationToken cancellationToken)
+    {
+        if (DevbookDatabaseLocation.NormalizedRoot(repositoryRoot) is not { } key) return false;
+
+        var checking = _entries.GetOrAdd(key, _ => new Entry()).Checking;
+        checking.Wait(cancellationToken);
+        try
+        {
+            return CheckAndBuild(repositoryRoot, cancellationToken);
+        }
+        finally
+        {
+            checking.Release();
+        }
+    }
+
+    private bool CheckAndBuild(string repositoryRoot, CancellationToken cancellationToken)
     {
         if (_devbookCacheDirectory() is not { Length: > 0 } cache) return false;
         if (DevbookDatabaseLocation.PathFor(Path.Combine(cache, DevbookDatabaseLocation.DatabasesFolderName), repositoryRoot) is not { } target) return false;
@@ -318,6 +336,10 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
     private sealed class Entry
     {
         public Task? Running { get; set; }
+
+        /// <summary>Held for the length of a check. Never disposed: it hands out no wait
+        /// handle.</summary>
+        public SemaphoreSlim Checking { get; } = new(1, 1);
 
         public DateTimeOffset? LastChecked { get; set; }
 

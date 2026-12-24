@@ -71,7 +71,8 @@ public static class McpScopes
     /// <summary>Claim and mark session requests and answer deliveries, and the wait route.</summary>
     public const string SessionsDispatch = "sessions:dispatch";
 
-    /// <summary>Claude Code's OpenTelemetry logs route.</summary>
+    /// <summary>What Claude Code reports about itself: the OpenTelemetry logs route and the
+    /// hook events' <c>/telemetry</c> route.</summary>
     public const string TelemetryWrite = "telemetry:write";
 
     /// <summary>The Inbox's captures.</summary>

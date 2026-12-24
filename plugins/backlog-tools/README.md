@@ -369,7 +369,8 @@ kept in a file. `BACKLOG_MCP_TOKEN`, the dev and CI escape hatch, is sent only w
 Telemetry grant is recorded, and `BACKLOG_MCP_PORT` overrides the port. The tool-call events
 are matched to shell, edits, sub-agents, skills and MCP tools, the calls a run's figures are
 read for, so a session is not paying a process spawn on every `Read` and `Grep`. The script
-needs Node and drops the tool's output. The hook itself only spools the event to a temp file and
+needs Node and drops the tool's output, except the id, status and totals of a sub-agent an
+`Agent` call or a forked skill ran, which the app joins to that agent's own transcript. The hook itself only spools the event to a temp file and
 hands it to a detached copy of the script, which asks for the token, posts, and removes the file;
 so the hook returns once the event is read, however slow the helper, the app or the machine, and
 never runs into its timeout. Senders finish in any order, so each event carries the moment its

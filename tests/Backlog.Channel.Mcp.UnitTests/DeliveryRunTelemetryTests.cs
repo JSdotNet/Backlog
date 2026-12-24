@@ -170,6 +170,146 @@ public sealed class DeliveryRunTelemetryTests : IDisposable
         Assert.False(agent.ContainsKey("totalToolCalls"));
     }
 
+    /// <summary>A background agent's response says only that it was launched: what it moved is in
+    /// its own transcript, and how long it ran is known when it stops.</summary>
+    [Fact]
+    public async Task A_background_agent_carries_what_its_own_transcript_shows()
+    {
+        var runId = await StartRunAsync(stageInProgress: 1);
+        var telemetry = Telemetry();
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+
+        await telemetry.RecordAsync(Event("PreToolUse", tool: "Agent"), Ct);
+        await telemetry.RecordAsync(
+            Event("PostToolUse", tool: "Agent", input: new JsonObject { ["subagent_type"] = "qa:qa" }, extra: Response("async_launched", "a1")), Ct);
+
+        Append(SubAgentTranscript("a1"), Assistant("sub-1", input: 100, output: 10, cacheRead: 1_000, cacheWrite: 50));
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        await telemetry.RecordAsync(Event("PostToolUse", tool: "Bash"), Ct);
+
+        Append(SubAgentTranscript("a1"), Assistant("sub-2", input: 200, output: 20, cacheRead: 2_000));
+        Append(SubAgentTranscript("a2"), Assistant("other", input: 9_000, output: 9_000));
+        _clock.Advance(TimeSpan.FromSeconds(40));
+        await telemetry.RecordAsync(Event("SubagentStop", extra: new JsonObject { ["agent_id"] = "a1" }), Ct);
+
+        var call = Assert.Single((await ReadAsync(runId)).Stages[1].SubAgentRuns);
+        Assert.Equal("qa:qa", call.Agent);
+        Assert.Equal(3_380, call.Tokens);
+        Assert.Equal(60_000, call.DurationMs);
+        Assert.Equal(_clock.GetUtcNow(), call.EndedAt);
+    }
+
+    /// <summary>A finished agent's response states the size of its last request, not the sum of
+    /// all of them, so the transcript's figure stands where there is one.</summary>
+    [Fact]
+    public async Task A_finished_agents_transcript_outranks_the_total_its_response_states()
+    {
+        var runId = await StartRunAsync(stageInProgress: 1);
+        var telemetry = Telemetry();
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+
+        Append(SubAgentTranscript("a1"), Assistant("sub-1", input: 100, output: 10, cacheRead: 1_000));
+        Append(SubAgentTranscript("a1"), Assistant("sub-2", input: 200, output: 20, cacheRead: 2_000));
+
+        // The agent's stop lands before the call that ran it returns.
+        await telemetry.RecordAsync(Event("SubagentStop", extra: new JsonObject { ["agent_id"] = "a1" }), Ct);
+        var extra = Response("completed", "a1");
+        extra["tool_response"]!["totalTokens"] = 2_220;
+        await telemetry.RecordAsync(Event("PostToolUse", tool: "Agent", input: new JsonObject { ["subagent_type"] = "qa:qa" }, extra: extra), Ct);
+
+        Assert.Equal(3_330, Assert.Single((await ReadAsync(runId)).Stages[1].SubAgentRuns).Tokens);
+    }
+
+    [Fact]
+    public async Task A_skill_that_forked_is_a_delegated_agent_and_one_that_ran_inline_is_not()
+    {
+        var runId = await StartRunAsync(stageInProgress: 1);
+        var telemetry = Telemetry();
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+
+        Append(SubAgentTranscript("a1"), Assistant("sub-1", input: 100, output: 10));
+        await telemetry.RecordAsync(
+            Event("PostToolUse", tool: "Skill", input: new JsonObject { ["skill"] = "delivery:phase-review" }, extra: Response("forked", "a1")), Ct);
+        await telemetry.RecordAsync(Event("PostToolUse", tool: "Skill", input: new JsonObject { ["skill"] = "devbook:validate" }), Ct);
+
+        var call = Assert.Single((await ReadAsync(runId)).Stages[1].SubAgentRuns);
+        Assert.Equal("delivery:phase-review", call.Agent);
+        Assert.Equal(110, call.Tokens);
+    }
+
+    /// <summary>The senders are detached, so a short agent's stop can overtake its launch.</summary>
+    [Fact]
+    public async Task A_background_agents_stop_that_overtook_its_launch_still_ends_it()
+    {
+        var runId = await StartRunAsync(stageInProgress: 1);
+        var telemetry = Telemetry();
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+        var launched = _clock.GetUtcNow();
+
+        await telemetry.RecordAsync(Event("SubagentStop", extra: Stamped(launched.AddSeconds(5), new() { ["agent_id"] = "a1" })), Ct);
+        await telemetry.RecordAsync(
+            Event("PostToolUse", tool: "Agent", input: new JsonObject { ["subagent_type"] = "qa:qa" }, extra: Stamped(launched, Response("async_launched", "a1"))), Ct);
+
+        var call = Assert.Single((await ReadAsync(runId)).Stages[1].SubAgentRuns);
+        Assert.Equal(5_000, call.DurationMs);
+        Assert.Equal(launched.AddSeconds(5), call.EndedAt);
+    }
+
+    /// <summary>Continuing a stopped agent stops it again; the idle time between is not its work.</summary>
+    [Theory]
+    [InlineData("completed", 0)]
+    [InlineData("async_launched", 10_000)]
+    public async Task Only_a_background_agents_first_stop_moves_its_end(string status, long expected)
+    {
+        var runId = await StartRunAsync(stageInProgress: 1);
+        var telemetry = Telemetry();
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+        await telemetry.RecordAsync(
+            Event("PostToolUse", tool: "Agent", input: new JsonObject { ["subagent_type"] = "qa:qa" }, extra: Response(status, "a1")), Ct);
+
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        await telemetry.RecordAsync(Event("SubagentStop", extra: new JsonObject { ["agent_id"] = "a1" }), Ct);
+        _clock.Advance(TimeSpan.FromMinutes(30));
+        await telemetry.RecordAsync(Event("SubagentStop", extra: new JsonObject { ["agent_id"] = "a1" }), Ct);
+
+        Assert.Equal(expected, Assert.Single((await ReadAsync(runId)).Stages[1].SubAgentRuns).DurationMs);
+    }
+
+    [Fact]
+    public async Task A_forked_skill_carries_the_model_its_transcript_names_not_the_sessions()
+    {
+        var runId = await StartRunAsync(stageInProgress: 1);
+        var telemetry = Telemetry();
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+        Append(Transcript, Assistant("root-1", input: 1, output: 1, model: "claude-fable-5-2"));
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+
+        Append(SubAgentTranscript("a1"), Assistant("sub-1", input: 100, output: 10, model: "claude-opus-5-6"));
+        Append(SubAgentTranscript("a1"), Assistant("sub-2", input: 0, output: 0, model: "<synthetic>"));
+        await telemetry.RecordAsync(
+            Event("PostToolUse", tool: "Skill", input: new JsonObject { ["skill"] = "delivery:phase-review" }, extra: Response("forked", "a1")), Ct);
+
+        Assert.Equal("claude-opus-5-6", Assert.Single((await ReadAsync(runId)).Stages[1].SubAgentRuns).Model);
+    }
+
+    /// <summary>An application restarted while an agent runs reads only the rest of its
+    /// transcript, which must not shrink the total the call's response states.</summary>
+    [Fact]
+    public async Task A_transcript_joined_part_way_does_not_shrink_the_stated_total()
+    {
+        var runId = await StartRunAsync(stageInProgress: 1);
+        Append(SubAgentTranscript("a1"), Assistant("sub-1", input: 50_000, output: 10));
+        var telemetry = Telemetry();
+        await telemetry.RecordAsync(Event("Stop"), Ct);
+
+        Append(SubAgentTranscript("a1"), Assistant("sub-2", input: 3_000, output: 10));
+        var extra = Response("completed", "a1");
+        extra["tool_response"]!["totalTokens"] = 52_000;
+        await telemetry.RecordAsync(Event("PostToolUse", tool: "Agent", input: new JsonObject { ["subagent_type"] = "qa:qa" }, extra: extra), Ct);
+
+        Assert.Equal(52_000, Assert.Single((await ReadAsync(runId)).Stages[1].SubAgentRuns).Tokens);
+    }
+
     [Fact]
     public async Task Tokens_are_folded_from_the_transcripts_once_per_message()
     {
@@ -493,6 +633,22 @@ public sealed class DeliveryRunTelemetryTests : IDisposable
                 }
             }
         }.ToJsonString();
+
+    private static JsonObject Response(string status, string agentId) =>
+        new() { ["tool_response"] = new JsonObject { ["status"] = status, ["agentId"] = agentId } };
+
+    private static JsonObject Stamped(DateTimeOffset at, JsonObject extra)
+    {
+        extra["backlog_at"] = at.ToString("O");
+        return extra;
+    }
+
+    private string SubAgentTranscript(string agentId)
+    {
+        var file = _temp.Combine("transcripts", Session, "subagents", $"agent-{agentId}.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        return file;
+    }
 
     private static void Append(string file, string line) => File.AppendAllText(file, line + "\n");
 }

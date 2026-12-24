@@ -209,6 +209,9 @@ public sealed record DevToolApplication(
     /// array order, which nothing preserves once a person hand-edits the file.</summary>
     public string? Group { get; init; }
 
+    /// <inheritdoc cref="DevToolInfo.IsSetting" />
+    public bool IsSetting { get; init; }
+
     /// <summary>Something the row has to say to the person reading it: an install
     /// that needs a reboot, a version that legitimately reads backwards.</summary>
     public string? Note { get; init; }
@@ -248,6 +251,16 @@ public sealed record DevToolApplication(
     /// <remarks>A string passed straight through, not an enum: winget owns and extends the vocabulary
     /// and rejects what it does not know, and coercing a mistyped pin would install silently another way.</remarks>
     public string? InstallerType { get; init; }
+
+    /// <summary>The other package ids that mean this program is installed, such as another edition's or
+    /// the one a click-to-run installer registers; a trailing <c>*</c> matches the rest of an id. They
+    /// answer whether it is there, never what an install takes.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-program-installed-another-way-is-not-missing</remarks>
+    public IReadOnlyList<string> AlsoInstalledAs { get; init; } = [];
+
+    /// <summary>The lowest version its <c>probe</c> has to answer with for the program to count as
+    /// installed, or <see langword="null"/> when any will do.</summary>
+    public string? ProbeAtLeast { get; init; }
 
     /// <inheritdoc cref="DevToolInfo.Download" />
     public string? Download { get; init; }
@@ -460,6 +473,13 @@ public sealed record DevToolHostState(
     /// reads, such as herdr, so the row offers no Install or Update for it. Defaults to true.</summary>
     public bool Runnable { get; init; } = true;
 
+    /// <summary>Whether this build can take the plugin off this host again; false where it only copies
+    /// files, where the install is a project's own or where it came from somewhere else. Defaults to true.</summary>
+    public bool Removable { get; init; } = true;
+
+    /// <summary>Whether the plugin is there but the host itself has it switched off, so it does not load.</summary>
+    public bool SwitchedOff { get; init; }
+
     /// <summary>Whether the two version columns may be compared: true when they share an authority or
     /// either is <see cref="DevToolVersionAuthority.Unattributed" />.</summary>
     /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority</remarks>
@@ -522,6 +542,26 @@ public sealed record DevToolInfo(
     private IEnumerable<DevToolHostState> ActionableStates =>
         HostStates.Where(state => state.Runnable && (EnabledOn is not { } on || (on & state.Host) is not DevToolHosts.None));
 
+    /// <summary>The hosts that still hold this plugin while the row is off for them, which its Update
+    /// takes it off again; none for a row of another kind or one a script manages.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them</remarks>
+    public DevToolHosts LeftoverHosts => Kind is not DevToolKind.Plugin || ManagedByScript is not null
+        ? DevToolHosts.None
+        : HostStates
+            .Where(state => state is { Installed: true, Runnable: true, Removable: true } && (EnabledHosts & state.Host) is DevToolHosts.None)
+            .Aggregate(DevToolHosts.None, (hosts, state) => hosts | state.Host);
+
+    /// <summary>The hosts the row is on for that have the plugin and keep it switched off, which its Update
+    /// switches on; none for a row of another kind or one a script manages.</summary>
+    public DevToolHosts SwitchedOffHosts => Kind is not DevToolKind.Plugin || ManagedByScript is not null
+        ? DevToolHosts.None
+        : HostStates
+            .Where(state => state is { Installed: true, Runnable: true, SwitchedOff: true } && (EnabledHosts & state.Host) is not DevToolHosts.None)
+            .Aggregate(DevToolHosts.None, (hosts, state) => hosts | state.Host);
+
+    /// <summary>The marketplace Claude installs this plugin from, or <see langword="null"/> for another kind.</summary>
+    public string? Marketplace { get; init; }
+
     /// <summary>What the row says about its setup step, or <see langword="null"/> when it says nothing.</summary>
     public DevToolSetupStep? Setup { get; init; }
 
@@ -534,6 +574,11 @@ public sealed record DevToolInfo(
     /// <summary>Which heading the row files under, or <see langword="null"/> for the ungrouped rest.
     /// A property of the entry rather than of array order, which a hand edit does not keep.</summary>
     public string? Group { get; init; }
+
+    /// <summary>Whether the row sets something up on the PC, such as a drive, a folder or a Git setting,
+    /// rather than installing a program. The list says so with <c>"setting": true</c>.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-row-that-sets-up-the-pc-is-not-an-application</remarks>
+    public bool IsSetting { get; init; }
 
     /// <summary>Whether the person said they had done this, for a row nothing can
     /// probe.
@@ -1677,6 +1722,7 @@ public static partial class DevToolConfiguration
             IsEnabled(entry))
         {
             Group = GetOptionalString(entry, "group"),
+            IsSetting = GetBool(entry, "setting"),
             Note = GetOptionalString(entry, "note"),
             DetectOnly = GetBool(entry, "detectOnly"),
             Probe = ReadCommandSpec(entry["probe"]),
@@ -1684,6 +1730,8 @@ public static partial class DevToolConfiguration
             Install = ReadCommandSpec(entry["install"]),
             Available = ReadCommandSpec(entry["available"]),
             InstallerType = GetOptionalString(entry, "installerType"),
+            AlsoInstalledAs = ReadArgs(entry["alsoInstalledAs"]),
+            ProbeAtLeast = GetOptionalString(entry, "probeAtLeast"),
             Download = GetOptionalString(entry, DownloadPropertyName),
             Acknowledged = GetBool(entry, "acknowledged"),
             DeclaredProvider = declaredProvider,

@@ -6,10 +6,9 @@
 
 @*
     The Dev PCs app (local ADR 0103 §1): the first start until a list is chosen, then the setup run,
-    the overview, disk space (§7), the tool list, the setup guide and Settings under one header. A setup run left unfinished, by a
+    the overview, disk space (§7), the setup guide and Settings, which holds the tool list, under one header. A setup run left unfinished, by a
     restart or by the app closing, opens again where it stood. The app head and its harness both render this as
-    their root, so the two show the same screens. The tool list is the tools pane with the list alone:
-    .devbook/domain/dev-pc-management/features.md#tool-list-page
+    their root, so the two show the same screens.
 *@
 <div class="devpcs-app" data-testid="devpcs-app">
     <header class="devpcs-header">
@@ -49,19 +48,16 @@
                 <DevPcsSetupScreen OpenOverview="() => Show(View.Overview)" OpenGuide="ShowGuide" />
                 break;
             case View.Overview:
-                <DevPcsOverviewScreen OpenTools="_ => Show(View.Tools)" OpenDisk="() => Show(View.Disk)" />
+                <DevPcsOverviewScreen OpenTools="_ => ShowToolList()" OpenDisk="() => Show(View.Disk)" OpenSetup="() => Show(View.Setup)" OpenGuide="ShowGuide" />
                 break;
             case View.Disk:
                 <DevPcsDiskScreen OpenOverview="() => Show(View.Overview)" />
-                break;
-            case View.Tools:
-                <div class="devpcs-tools"><ToolsPane ListOnly="true" /></div>
                 break;
             case View.Guide:
                 <DevPcsGuideScreen Heading="@_guideHeading" />
                 break;
             case View.Settings:
-                <DevPcsSettingsScreen />
+                <DevPcsSettingsScreen @bind-Page="_settingsPage" />
                 break;
         }
     }
@@ -73,7 +69,6 @@
         Setup,
         Overview,
         Disk,
-        Tools,
         Guide,
         Settings
     }
@@ -83,7 +78,6 @@
         (View.Overview, "Overview"),
         (View.Disk, "Disk space"),
         (View.Setup, "Set up this PC"),
-        (View.Tools, "Tool list"),
         (View.Guide, "Guide"),
         (View.Settings, "Settings")
     ];
@@ -91,6 +85,7 @@
     private bool _started;
     private View _view = View.Overview;
     private string? _guideHeading;
+    private DevPcsSettingsPage _settingsPage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -114,6 +109,14 @@
     {
         _view = view;
         _guideHeading = null;
+        _settingsPage = DevPcsSettingsPage.General;
+    }
+
+    /// <summary>Settings on its Tool list page.</summary>
+    private void ShowToolList()
+    {
+        Show(View.Settings);
+        _settingsPage = DevPcsSettingsPage.ToolList;
     }
 
     /// <summary>The Guide page at <paramref name="heading"/>, or at its start when null.</summary>

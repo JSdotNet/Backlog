@@ -92,10 +92,12 @@ A session first seen mid-way
 [counts from there on](requirements.md#requirement-a-run-never-counts-what-came-before-its-session-was-seen):
 a gap is lost rather than a whole conversation counted as the run's.
 
-**A delegated agent carries what its call reported.** The Agent call's response states
-the tokens the sub-agent moved and the tool calls it made. Both are kept on the agent's
-record, under the names the dashboard writes them, and
-[a response that states neither adds nothing](requirements.md#requirement-a-delegated-agent-with-no-figures-adds-nothing).
+**A delegated agent carries what its transcript shows.** The call that ran it, a forked
+skill's included, names the agent, and the agent's own transcript gives the tokens it
+moved. The call's response gives the tool calls it made. Its token total stands only until the
+transcript has been read, because it is the size of the agent's last request. A background
+agent's call returns at its launch, so its record ends when the agent stops.
+[An agent neither source gives a figure for adds nothing](requirements.md#requirement-a-delegated-agent-with-no-figures-adds-nothing).
 
 **Best effort, and never the session's problem.** The reporter is a hook, and
 [telemetry never fails the tool call it reports on](requirements.md#requirement-telemetry-never-fails-the-tool-call-it-reports-on).

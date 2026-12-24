@@ -1,4 +1,4 @@
-// The Devbook tab's navigator (design artboard Navigator): the area chips, the delivery-state
+// The Devbook tab's navigator (design artboard Navigator): the areas, the delivery-state
 // toggles and the chapter tree under them, as plain rows main.js draws. Pure functions, no herdr
 // import, so node --test reads it.
 //
@@ -7,16 +7,16 @@
 // chapter with none (not read yet) is never counted and never hidden.
 
 import { ORDER, STATES } from "./delivery-state.js";
+import { joinedChange } from "./change-lines.js";
 import { chapterMatches, chapterName, groupOf, searchWords } from "./devbook.js";
 
 // The areas, in the order the area menu lists them (design artboard Compact). One is always picked
-// and only its chapters are read: there is no area of everything. C4 and Quality are views, not
-// lists: C4 draws the workspace, Quality the proof per boundary (./quality-proof.js).
+// and only its chapters are read: there is no area of everything. Architecture is the arc42 folder,
+// its decision records, C4 chapters and quality chapter among the rest. Quality is a view, not a
+// list: the proof per boundary (./quality-proof.js).
 export const AREAS = Object.freeze([
   { key: "domain", label: "Domain" },
-  { key: "arc42", label: "arc42" },
-  { key: "adr", label: "ADR" },
-  { key: "c4", label: "C4", view: true },
+  { key: "arc42", label: "Architecture" },
   { key: "quality", label: "Quality", view: true },
   { key: "tech", label: "Tech" },
   { key: "design", label: "Design" },
@@ -26,12 +26,18 @@ export const AREAS = Object.freeze([
 export const DEFAULT_AREA = "domain";
 // Whether an area key draws a view in place of a chapter list.
 export const isViewArea = (key) => AREAS.some((a) => a.key === key && a.view);
+// The views an area's list opens with, each drawn in place of the list: C4 the workspace.
+export const VIEWS = Object.freeze([
+  { key: "c4", label: "C4", area: "arc42" },
+].map(Object.freeze));
+// What the body shows by name: the view when one is open, else the area.
+export const placeLabel = (area, view = null) => (VIEWS.find((v) => v.key === view) ?? AREAS.find((a) => a.key === area))?.label ?? area;
 
-// The desktop's DevbookAreaIcon glyphs, one per devbook folder: Lucide's boxes, landmark, cpu,
-// palette and sparkles outlines, each an area-<key>.svg beside this file, stroked in currentColor
-// so the area menu's ink draws it. ADR, C4 and Quality have none.
-export const AREA_GLYPHS = Object.freeze({ domain: "boxes", arc42: "landmark", tech: "cpu", design: "palette", ai: "sparkles" });
-// The edge a glyph is drawn at beside an area chip and a top folder, px.
+// The desktop's DevbookAreaIcon glyphs, one per area: Lucide's boxes, landmark, activity,
+// cpu, palette and sparkles outlines, each an area-<key>.svg beside this file, stroked in
+// currentColor so the area menu's ink draws it.
+export const AREA_GLYPHS = Object.freeze({ domain: "boxes", arc42: "landmark", quality: "activity", tech: "cpu", design: "palette", ai: "sparkles" });
+// The edge a glyph is drawn at beside an area and a top folder, px.
 export const GLYPH_SIZE = 14;
 
 // The asset path of an area's glyph, as herdr's svg() takes it; null for a key with none.
@@ -46,16 +52,13 @@ const rest = (path) => {
 };
 const fileOf = (path) => (rest(path).at(-1) ?? "").replace(/\.md$/i, "").toLowerCase();
 
-// The one list a chapter belongs to: arc42 splits into its decision records (adr/) and the rest,
-// its C4 chapters (c4/) and its quality chapter (10-quality…) among them; every other folder is
-// its own area. No chapter is in a view area.
+// The area a chapter belongs to, its devbook folder; null for a path in none.
 export function areaOf(path) {
-  const [folder, sub] = rest(path);
-  if (folder !== "arc42") return AREAS.some((a) => a.key === folder && !a.view) ? folder : null;
-  return sub === "adr" ? "adr" : "arc42";
+  const [folder] = rest(path);
+  return AREAS.some((a) => a.key === folder && !a.view) ? folder : null;
 }
 
-// How many chapters each list area holds, from the paths alone: { domain: n, … }.
+// How many chapters each area holds, from the paths alone: { domain: n, … }.
 export function areaCounts(paths) {
   const counts = Object.fromEntries(AREAS.filter((a) => !a.view).map((a) => [a.key, 0]));
   for (const path of paths ?? []) {
@@ -65,7 +68,7 @@ export function areaCounts(paths) {
   return counts;
 }
 
-// The area a session opens on: that of its first related chapter in a list area, else Domain.
+// The area a session opens on: that of its first related chapter in one, else Domain.
 export function areaFor(relatedPaths) {
   for (const path of relatedPaths ?? []) {
     const area = areaOf(path);
@@ -75,8 +78,7 @@ export function areaFor(relatedPaths) {
 }
 
 // The session's related rows ([{ path, … }]) under the picked area: `rows` those in it, in order,
-// and `elsewhere` how many each other area holds, [{ label, count }] in the menu's order. A view
-// area holds none.
+// and `elsewhere` how many each other area holds, [{ label, count }] in the menu's order.
 export function relatedIn(related, area) {
   const rows = (related ?? []).filter((r) => areaOf(r.path) === area);
   const counts = areaCounts((related ?? []).map((r) => r.path));
@@ -109,9 +111,10 @@ export function domainPartOf(path) {
 export function kindTagOf(path) {
   const area = areaOf(path);
   if (area === "domain") return TAGS[domainPartOf(path).part] ?? "";
-  if (area === "adr") return "ADR";
   if (area !== "arc42") return "";
-  if (rest(path)[1] === "c4") return "C4";
+  const folder = rest(path).length > 2 ? rest(path)[1] : null;
+  if (folder === "adr") return "ADR";
+  if (folder === "c4") return "C4";
   return /^10-quality/i.test(fileOf(path)) ? "QS" : "ARC";
 }
 
@@ -245,6 +248,9 @@ function leaf(c, label = null) {
   return { path: c.path, label: label ?? c.name ?? chapterName(c.path), notes: c.notes, status: c.status };
 }
 
+// A subfolder's name in the tree where its own is not the word readers use.
+const FOLDER_LABELS = { adr: "ADR", "adr/guidelines": "ADR guidelines", c4: "C4 chapters", tdr: "TDR" };
+
 // Any other folder's chapters as nodes: the ones at its top, then a node per subfolder.
 function folderNodes(chapters, contextPath) {
   const top = [];
@@ -257,25 +263,30 @@ function folderNodes(chapters, contextPath) {
       groups.get(g).push(leaf(c));
     }
   }
-  return [...top, ...[...groups].map(([g, list]) => ({ key: `${contextPath}/${g}`, label: g, children: list }))];
+  return [...top, ...[...groups].map(([g, list]) => ({ key: `${contextPath}/${g}`, label: FOLDER_LABELS[g] ?? g, children: list }))];
 }
 
 // The navigator for one moment: { areas, states, rows }.
 // - areas: each menu item with its chapter count and `selected`: `counts` ({ key: n }, areaCounts')
 //   when given and no search is typed — a worktree's tree holds the picked area alone — else the
-//   tree's, search applied, state toggles not; a view area counts null;
+//   tree's, search applied, state toggles not;
 // - states: each toggle with its count (search and area applied) and `on`;
 // - areas also carry `glyph`, the area's glyph asset or null (areaGlyphOf);
 // - rows: the tree flattened, [{ key, depth, label, group, glyph, open, path, tag, status, notes, bar,
 //   mine }], `bar` { built, building, total } on a requirement or invariant row, and on a closed
 //   group that holds any; `notes` on a closed group is the sum under it; `mine` on a chapter
 //   related to the session and on each group holding one; a context's Behaviour row has no `path`
-//   but `behaviour`, the context's folder, and `context`, its name; it sums its files' bar, notes and `mine`.
+//   but `behaviour`, the context's folder, and `context`, its name; it sums its files' bar, notes and `mine`;
+// - areas and rows also carry `change`, "added", "changed" or null: what the session's branch did to
+//   the chapter, or to those the group or area holds, whatever the search and toggles hide of an area;
+// - the area's views come first, as rows with `view` its key: a search keeps those its words name,
+//   the state toggles never hide one, and `only` hides them all.
 // `tree` is devbookOf-shaped; `delivery` a Map path → chapterDelivery; `area` an
 // AREAS key; `off` the states toggled off; `collapsed` the group keys the reader closed;
 // `related` a Set of the session's related chapter paths, and `only` keeps those alone, every group
-// held open, as a search does.
-export function navigatorOf(tree, { delivery = new Map(), query = "", area = DEFAULT_AREA, counts = null, off = new Set(), collapsed = new Set(), related = null, only = false } = {}) {
+// held open, as a search does; `changes` is a Map path → "added" | "changed", and `c4Change` the
+// C4 view's own, its sources being no chapters.
+export function navigatorOf(tree, { delivery = new Map(), query = "", area = DEFAULT_AREA, counts = null, off = new Set(), collapsed = new Set(), related = null, only = false, changes = new Map(), c4Change = null } = {}) {
   const words = searchWords(query);
   const mine = (path) => Boolean(related?.has(path));
   const narrowed = only && related !== null;
@@ -296,7 +307,8 @@ export function navigatorOf(tree, { delivery = new Map(), query = "", area = DEF
     if (counts && a.key !== area) return null;
     return all.filter((c) => areaOf(c.path) === a.key).length;
   };
-  const areas = AREAS.map((a) => ({ ...a, view: Boolean(a.view), glyph: areaGlyphOf(a.key), count: countOf(a), selected: a.key === area }));
+  const areaChange = (key) => joinedChange([...[...changes].filter(([p]) => areaOf(p) === key).map(([, c]) => c), key === "arc42" ? c4Change : null]);
+  const areas = AREAS.map((a) => ({ ...a, glyph: areaGlyphOf(a.key), count: countOf(a), selected: a.key === area, change: areaChange(a.key) }));
   const counted = all.filter(inArea).reduce((n, c) => addUnits(n, unitsOf(delivery.get(c.path))), zero());
   const states = ORDER.map((s) => ({ key: s, label: STATES[s].label, count: counted[s], on: !off.has(s) }));
 
@@ -311,28 +323,29 @@ export function navigatorOf(tree, { delivery = new Map(), query = "", area = DEF
       }
       continue;
     }
-    // ADR, a subfolder of arc42, lists that subfolder's chapters at the top.
-    const base = area === "adr" ? `${f.context.path}/${area}` : f.context.path;
+    const base = f.context.path;
     tops.push(...(f.context.key === "domain" ? domainNodes(chapters, base) : folderNodes(chapters, base)));
   }
 
-  const rows = [];
+  const views = narrowed ? [] : VIEWS.filter((v) => v.area === area && words.every((w) => v.label.toLowerCase().includes(w)));
+  const rows = views.map((v) => ({ key: `view:${v.key}`, depth: 0, label: v.label, group: false, view: v.key, change: v.key === "c4" ? c4Change : null }));
   // What a node stands for: a group's nodes, the Behaviour row's files.
   const under = (n) => n.children ?? n.files;
   const unitsUnder = (n) => (under(n) ? under(n).reduce((u, c) => addUnits(u, unitsUnder(c)), zero()) : ruled(n) ? rulesShown(delivery.get(n.path), off) ?? zero() : zero());
   const notesUnder = (n) => (under(n) ? sum(under(n).map(notesUnder)) : n.notes ?? 0);
   const mineUnder = (n) => (under(n) ? under(n).some(mineUnder) : mine(n.path));
+  const changeUnder = (n) => (under(n) ? joinedChange(under(n).map(changeUnder)) : changes.get(n.path) ?? null);
   const ruled = (n) => ["REQ", "INV"].includes(kindTagOf(n.path));
   const barOf = (u) => (u && u.total > 0 ? { built: u.built, building: u.building, total: u.total } : null);
   const walk = (n, depth) => {
     if (n.children) {
       const open = words.length > 0 || narrowed || !collapsed.has(n.key);
-      rows.push({ key: n.key, depth, label: n.label, group: true, glyph: null, open, message: n.message ?? null, notes: open ? 0 : notesUnder(n), bar: open ? null : barOf(unitsUnder(n)), mine: mineUnder(n) });
+      rows.push({ key: n.key, depth, label: n.label, group: true, glyph: null, open, message: n.message ?? null, notes: open ? 0 : notesUnder(n), bar: open ? null : barOf(unitsUnder(n)), mine: mineUnder(n), change: changeUnder(n) });
       if (open) for (const c of n.children) walk(c, depth + 1);
       return;
     }
     if (n.files) {
-      rows.push({ key: n.key, depth, label: n.label, group: false, behaviour: n.behaviour, context: n.context, path: null, tag: BEHAVIOUR_TAG, status: null, notes: notesUnder(n), bar: barOf(unitsUnder(n)), mine: mineUnder(n) });
+      rows.push({ key: n.key, depth, label: n.label, group: false, behaviour: n.behaviour, context: n.context, path: null, tag: BEHAVIOUR_TAG, status: null, notes: notesUnder(n), bar: barOf(unitsUnder(n)), mine: mineUnder(n), change: changeUnder(n) });
       return;
     }
     rows.push({
@@ -346,6 +359,7 @@ export function navigatorOf(tree, { delivery = new Map(), query = "", area = DEF
       notes: n.notes ?? 0,
       bar: ruled(n) ? barOf(rulesShown(delivery.get(n.path), off)) : null,
       mine: mine(n.path),
+      change: changeUnder(n),
     });
   };
   for (const n of tops) walk(n, 0);
