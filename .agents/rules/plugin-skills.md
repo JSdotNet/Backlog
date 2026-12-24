@@ -106,7 +106,8 @@ calls an `execute-plan` run makes.
 - **`tend-brain`** — model- or user-invoked, once or under `/loop`; changes only the Brain folder it
   runs in (local ADR 0092), outside every repository, by the rules that folder carries, plus the
   Backlog `task` and `plan` entries it files for the follow-ups the person routes there or the app's
-  inbox holds, and the app inbox items it archives once their Brain copy exists.
+  inbox holds, and the app inbox items it archives once their Brain copy exists. For a YouTube item it
+  runs the `watch:watch` skill, when installed, on captions alone, in a temporary folder it deletes.
 - **`track-goals`** — model- or user-invoked, once or under `/loop`; changes no file. It attaches a
   task or plan whose dependencies, one or more, one goal holds, through the `backlog` server — and
   writes an impediment, a goal, a pull request link or a move between goals only on the person's yes
