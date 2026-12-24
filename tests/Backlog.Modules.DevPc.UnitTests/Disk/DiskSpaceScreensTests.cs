@@ -36,7 +36,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
 
         overview.WaitForAssertion(() =>
             Assert.Equal("One thing needs you", overview.Find("[data-testid=devpcs-overview-heading]").TextContent.Trim()));
-        var row = overview.Find("[data-testid=devpcs-overview-needs] > .devpcs-row");
+        var row = overview.Find("[data-testid=devpcs-overview-drives] > .devpcs-row");
         Assert.Equal("devpcs-need-disk-d", row.GetAttribute("data-testid"));
         Assert.Equal("Drive D: is running out of space", row.QuerySelector(".devpcs-row__name")!.TextContent.Trim());
         Assert.Equal("60 GB free, 12%. You can free 38.4 GB.", row.QuerySelector(".devpcs-quiet")!.TextContent.Trim());
@@ -54,7 +54,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
 
         overview.WaitForAssertion(() =>
             Assert.Equal("Nothing needs you", overview.Find("[data-testid=devpcs-overview-heading]").TextContent.Trim()));
-        Assert.Empty(overview.FindAll("[data-testid=devpcs-overview-needs]"));
+        Assert.Empty(overview.FindAll("[data-testid=devpcs-overview-drives]"));
     }
 
     [Fact]

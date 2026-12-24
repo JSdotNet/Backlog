@@ -54,8 +54,10 @@ public sealed class DomainChapterRemarks
     public bool ReadOnly => !OnAdd.HasDelegate;
 
     /// <summary>The remarks on the chapter <paramref name="reference"/> names, in either
-    /// spelling of the domain folder; null when its file or heading is not here.</summary>
-    /// <param name="reference">The chapter, as <c>path#anchor</c>.</param>
+    /// spelling of the domain folder; null when its file or heading is not here, or when
+    /// an excluded chapter is the whole file asked for.</summary>
+    /// <param name="reference">The chapter, as <c>path#anchor</c>, or a file's path alone
+    /// for the whole file, its title included.</param>
     /// <param name="excluding">Chapters inside it whose remarks are left out, because
     /// their own threads stand on the same page; a reference to the chapter itself, to
     /// another file or to a heading outside it leaves nothing out.</param>
@@ -64,10 +66,14 @@ public sealed class DomainChapterRemarks
         if (reference is not { Length: > 0 }) return null;
 
         var hash = reference.IndexOf('#');
-        if (hash < 0 || !_byKey.TryGetValue(Key(reference[..hash]), out var file)) return null;
-        if (DomainChapterRange.In(file.Blocks, reference[(hash + 1)..], file.Lines) is not { } range) return null;
+        if (!_byKey.TryGetValue(Key(hash < 0 ? reference : reference[..hash]), out var file)) return null;
 
-        var apart = Inside(file, range, excluding);
+        var named = hash < 0 ? DomainChapterRange.Whole(file.Blocks) : DomainChapterRange.In(file.Blocks, reference[(hash + 1)..], file.Lines);
+        if (named is not { } range) return null;
+
+        // A chapter is not inside itself, but one that starts a file is inside the file.
+        var apart = Inside(file, range, excluding, own: hash < 0 ? null : range.Heading);
+        if (apart.Contains(range)) return null;
 
         // An orphan anchors nowhere, so it is on no card; As written still shows it. A
         // read-only card leaves an empty draft out: MarkdownView would open it in an
@@ -83,8 +89,9 @@ public sealed class DomainChapterRemarks
     }
 
     /// <summary>The ranges of <paramref name="excluding"/> that are sub-chapters of
-    /// <paramref name="range"/> in <paramref name="file"/>.</summary>
-    private static List<DomainChapterRange> Inside(DomainRemarkedFile file, DomainChapterRange range, IEnumerable<string>? excluding)
+    /// <paramref name="range"/> in <paramref name="file"/>, without the one headed at
+    /// <paramref name="own"/>.</summary>
+    private static List<DomainChapterRange> Inside(DomainRemarkedFile file, DomainChapterRange range, IEnumerable<string>? excluding, int? own)
     {
         var inside = new List<DomainChapterRange>();
         if (excluding is null) return inside;
@@ -95,7 +102,7 @@ public sealed class DomainChapterRemarks
             var hash = each?.IndexOf('#') ?? -1;
             if (hash < 0 || !string.Equals(Key(each![..hash]), key, StringComparison.Ordinal)) continue;
             if (DomainChapterRange.In(file.Blocks, each[(hash + 1)..], file.Lines) is { } sub
-                && sub.Heading != range.Heading
+                && sub.Heading != own
                 && range.Contains(sub.Heading))
             {
                 inside.Add(sub);
