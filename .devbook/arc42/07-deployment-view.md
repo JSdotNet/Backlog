@@ -27,7 +27,7 @@ The storage root defaults to `%LOCALAPPDATA%\Backlog` and holds:
   backlog.db               # tasks, roadmap plan, inbox items, lists and groups
   _inbox/                  # the files inbox items carry
   config/repos.json        # the repository registry
-  .tools/                  # the tools catalog, when kept here
+  .tools/                  # a tools catalog an earlier build kept here
   devbook-annotations/     # remarks on devbook chapters, one JSON file per repository
   devbook-subjects/        # workflow state of proposals, decision and debt records, one JSON file per repository
   devbook-imports/         # which repositories' devbook import has run, one JSON file

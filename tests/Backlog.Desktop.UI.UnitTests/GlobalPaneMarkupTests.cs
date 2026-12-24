@@ -84,7 +84,6 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"pull-requests-toggle-button\"",
             "TestId=\"workspace-surface-switcher\"",
             "TestId=\"insights-toggle-button\"",
-            "TestId=\"tools-toggle-button\"",
             "</nav>",
         };
         for (var i = 1; i < order.Length; i++)
@@ -99,7 +98,6 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("ListTestId=\"dashboard-tabs\"", home, StringComparison.Ordinal);
 
         // Each takeover toggle is a selection, not a disclosure.
-        Assert.Contains("PressedChanged=\"ToggleTools\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"ToggleInsights\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"ToggleSessions\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"TogglePullRequests\"", home, StringComparison.Ordinal);
@@ -162,9 +160,9 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("header-group--panes", home, StringComparison.Ordinal);
 
         // Three standalone toggles — the Inbox, the weekly review and the registered
-        // takeovers' — the Calendar tab, and the four loose takeovers wear the loose
+        // takeovers' — the Calendar tab, and the three loose takeovers wear the loose
         // option. Changes opens from the footer's Settings menu instead.
-        Assert.Equal(8, CountOccurrences(home, "<ToggleButton BaseClass=\"header-group__option header-group__option--loose\""));
+        Assert.Equal(7, CountOccurrences(home, "<ToggleButton BaseClass=\"header-group__option header-group__option--loose\""));
 
         // The workspace's own three controls are one cluster, closer together than
         // the groups around them.
@@ -516,7 +514,7 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("<LobesAtlasTakeover", home, StringComparison.Ordinal);
 
         // The shell names none of the takeovers' panes (local ADR 0098 §2).
-        foreach (var pane in new[] { "<DevbookPane ", "<ToolsPane ", "<InsightsPane ", "<SessionsPane ", "<PullRequestsPane ", "<NotificationCentrePane ", "<InboxPane " })
+        foreach (var pane in new[] { "<DevbookPane ", "<InsightsPane ", "<SessionsPane ", "<PullRequestsPane ", "<NotificationCentrePane ", "<InboxPane " })
         {
             Assert.Equal(0, CountOccurrences(home, pane));
         }

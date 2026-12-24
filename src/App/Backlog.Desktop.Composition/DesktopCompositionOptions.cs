@@ -12,7 +12,6 @@ using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Insights.Contracts.Services;
-using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
@@ -170,16 +169,6 @@ public sealed class DesktopCompositionOptions
     /// 0101 §9): the per-user <c>azure-maps.json</c> in the installed app; one under the content
     /// root in the harness, so a key typed there is not the installed app's.</summary>
     public required Func<IServiceProvider, AzureMapsSettingsStore> AzureMapsSettings { get; init; }
-
-    /// <summary>Dev PC Management's tools adapter: the full one that runs the CLIs
-    /// in the installed app, the catalog-only one in the harness.</summary>
-    public required Func<IServiceProvider, IDevToolService> DevToolService { get; init; }
-
-    /// <summary>Dev PC Management's own settings file, where the tools pane keeps its tab and host
-    /// filter: <c>%LOCALAPPDATA%\DevPCs\settings.json</c> in the installed app (local ADR 0103
-    /// §5); one under the content root in the harness, so a choice made there is not the
-    /// installed app's.</summary>
-    public required string DevPcSettingsPath { get; init; }
 
     /// <summary>Where the Brain folder setting is kept (local ADR 0092 §1): the
     /// per-user file beside the workspace settings in the installed app; one under

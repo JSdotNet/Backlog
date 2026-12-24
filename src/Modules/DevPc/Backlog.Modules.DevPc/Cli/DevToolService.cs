@@ -10,10 +10,10 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.DevPc.Cli;
 
 /// <summary>
-/// Dev PC Management's adapter: the one <see cref="IDevToolService"/> both hosts
-/// compose.
+/// Dev PC Management's adapter: the one <see cref="IDevToolService"/> the
+/// Dev PCs app and its harness compose.
 ///
-/// <para>The desktop head composes it with a store and its MCP endpoint source,
+/// <para>The app composes it with the tool list's path,
 /// and it answers by running the CLIs a catalog entry names. The web harness
 /// composes <see cref="CatalogOnly"/>, which answers from the catalog JSON alone
 /// and starts no process — see <see cref="CatalogOnlyDevTools"/> for what it
@@ -123,7 +123,7 @@ public sealed partial class DevToolService : IDevToolService
     private readonly TimeSpan _probeTimeout = ProbeTimeout;
 
     /// <summary>
-    /// The composition the desktop head uses: the shared tool list at <paramref name="configPath"/>,
+    /// The composition the Dev PCs app uses: the shared tool list at <paramref name="configPath"/>,
     /// which the host works out (local ADR 0103), with this PC's folder beside it.
     /// </summary>
     public DevToolService(string configPath, ILogger<DevToolService>? logger = null)

@@ -12,9 +12,9 @@ namespace Backlog.ArchitectureTests;
 /// <c>Backlog.Modules.DevPc.Contracts</c>, <c>Backlog.Modules.DevPc.UI</c> and
 /// <c>Backlog.Modules.DevPc</c> (whose adapter sits behind the pane) live in a test project
 /// of their own now, <c>Backlog.Modules.DevPc.UnitTests</c>, which the adapter's own tests
-/// joined when the adapters folded into the module (<see cref="DevPcAdapterTests"/>),
-/// and the Dev PC tests that need the desktop shell or the harness composition stay
-/// where they were.</para>
+/// joined when the adapters folded into the module (<see cref="DevPcAdapterTests"/>).
+/// None is left in the desktop UI tests: Backlog's desktop app holds no Dev PC code
+/// (local ADR 0103 §1).</para>
 /// </summary>
 public class DevPcModuleTestPlacementTests
 {
@@ -33,15 +33,12 @@ public class DevPcModuleTestPlacementTests
         "DevToolOutputTests.cs",
         "DevToolApplicationTests.cs",
         "McpEndpointExpansionTests.cs",
-        "ProcessEnvironmentCollection.cs"
-    ];
-
-    /// <summary>The Dev PC tests that depend on the desktop shell's MCP registration
-    /// or on the harness composition, and so stay behind.</summary>
-    public static TheoryData<string> ShellDependentTestFiles() =>
-    [
+        "ProcessEnvironmentCollection.cs",
         "DevToolMcpServerTests.cs",
-        "HarnessDevToolServiceTests.cs"
+        "HarnessDevToolServiceTests.cs",
+        "McpRegistrationDriftTests.cs",
+        "ClaudeHttpRegistrationArgumentTests.cs",
+        "ToolsInventoryLayoutTests.cs"
     ];
 
     [Theory]
@@ -59,14 +56,6 @@ public class DevPcModuleTestPlacementTests
         var namespaces = Namespace.Matches(source).Select(match => match.Groups[1].Value).ToList();
         Assert.Equal([ModuleTests], namespaces);
         Assert.DoesNotContain($"using static {DesktopUiTests}.", source, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [MemberData(nameof(ShellDependentTestFiles))]
-    public void The_shell_dependent_test_stays_in_the_desktop_ui_tests(string file)
-    {
-        Assert.True(File.Exists(PathOf("tests", DesktopUiTests, file)), $"{file} is not in tests/{DesktopUiTests}.");
-        Assert.False(File.Exists(PathOf("tests", ModuleTests, file)), $"{file} depends on the desktop shell, so it does not belong in tests/{ModuleTests}.");
     }
 
     /// <summary>The helpers other test classes borrow — <c>ToolsPaneTests.FakeDevToolService</c>

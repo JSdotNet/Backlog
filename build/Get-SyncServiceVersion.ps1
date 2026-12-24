@@ -1,18 +1,18 @@
 <#
 .SYNOPSIS
     Prints which build of the sync service is deployed, or which build it should
-    be running — one short commit sha, one line, for a system tools row to read.
+    be running — one short commit sha, one line, for a Dev PCs row to read.
 
 .DESCRIPTION
-    The two halves of the "Backlog sync service" row in the desktop app's System
-    tools pane. That row is a catalog entry of provider `command`: its `detect`
-    runs this script with -Side deployed, its `available` runs it with -Side
-    wanted, and the pane compares the two lines and offers Update when they
-    differ. Update itself is `build/Deploy-Azure.ps1 -Mode deploy` with the
-    subscription — see docs/deployment/sync.md for the catalog entry.
+    The two halves of the "Backlog sync service" row in Dev PCs. That row is a
+    catalog entry of provider `command`: its `detect` runs this script with
+    -Side deployed, its `available` runs it with -Side wanted, and Dev PCs
+    compares the two lines and offers Update when they differ. Update itself is
+    `build/Deploy-Azure.ps1 -Mode deploy` with the subscription — see
+    docs/deployment/sync.md for the catalog entry.
 
     Both sides print the same vocabulary — the first seven characters of a commit
-    sha — because the pane compares them as strings and nothing else.
+    sha — because Dev PCs compares them as strings and nothing else.
 
       deployed   Asks the service. Its anonymous root reports the commit the
                  running container was built from (the SDK stamps HEAD into the
@@ -32,7 +32,7 @@
                  deployed sha is printed back, and the row reads as current.
 
     Exit code is non-zero when the side cannot be answered: the service is not
-    reachable, the container app is not there, or the fetch failed. The pane
+    reachable, the container app is not there, or the fetch failed. Dev PCs
     reads that as "not installed" (deployed) or "unknown" (wanted), which is the
     honest state, and the transcript beside the row carries this script's error.
 

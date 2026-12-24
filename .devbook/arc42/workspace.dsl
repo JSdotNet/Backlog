@@ -39,6 +39,8 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
 
+            devPcs = container "Dev PCs" "The second Windows app: sets up the PC it runs on from one tool list, keeps it up to date, and runs without Backlog." ".NET MAUI Blazor Hybrid"
+
             herdrPlugin = container "herdr Plugin" "plugins/herdr-ide: the Backlog window's mods, layout and Claude launcher that herdr loads, and the pull request skills. plugins/backlog-herdr, installed beside it: the dispatcher, project manager and plan skills its sessions run (local ADR 0094 §15 and §16)." "JavaScript (herdr mods), PowerShell, Claude Code skills" {
                 topBar = component "Top Bar" "backlog-topbar: Claude's weekly limit, the herdr IDE's own daily token budget counted over the UTC day from the transcripts of the sessions it started, the bell that polls the open questions, raises them as herdr notifications and opens the Notifications page, and Stop all agents, the IDE's own switch in its quotas.json (local ADR 0094 §18 and §20)." "herdr mod"
                 needsYou = component "Needs You" "backlog-notify: every question Backlog holds open for the person, listed in the menu's bell mode in one group per project, filtered by project and by approval or question, and answered on the Notifications page in the Session area, which pages through that list and points the tool panes at its session or run." "herdr mod"
@@ -133,6 +135,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         me -> backlog.desktop "Captures, triages, manages tasks, roadmap and devbook" "local"
         me -> backlog.mobile "Captures on the move" "touch / voice"
+        me -> backlog.devPcs "Sets up this PC and keeps its tools up to date" "local"
 
         # --- desktop ------------------------------------------------------------
 
@@ -144,7 +147,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.devbook "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.brain "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.insights "Offers the pane"
-        backlog.desktop.shell -> backlog.desktop.devPc "Offers the pane"
+        backlog.desktop.shell -> backlog.devPcs "Opens the app, or its install page" "devpcs:// link"
         backlog.desktop.shell -> backlog.desktop.sessions "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.notifications "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.sync "Offers the Devices settings and draws the footer's sync status"
@@ -197,7 +200,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.insights -> claude "Reads usage and cost" "HTTPS, optional"
         backlog.desktop.sessions -> codingAgents "Reads session transcripts" "file system"
         backlog.desktop.work -> codingAgents "Starts a Copilot session" "CLI"
-        backlog.desktop.devPc -> codingAgents "Writes tool configuration" "file system"
+        backlog.devPcs.devPc -> codingAgents "Writes tool configuration" "file system"
         backlog.desktop.shell -> codingAgents "Registers Backlog's MCP server and question hooks in each Claude folder" "file system"
         codingAgents -> backlog.desktop.mcp "Calls tools" "HTTP on loopback"
         backlog.desktop.factory -> github "Reads the default branch's autonomy ceiling and safeguards" "HTTPS"
@@ -284,6 +287,10 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
                     containerInstance backlog.desktop
                 }
 
+                devPcsMsix = deploymentNode "Dev PCs MSIX package" "Signed under an identity of its own, with its own App Installer manifest, and installed beside Backlog." "MSIX" {
+                    containerInstance backlog.devPcs
+                }
+
                 userRoot = deploymentNode "User-owned root" "The storage root, %LOCALAPPDATA%\Backlog by default, holding backlog.db and the per-device settings." "File system" {
                     containerInstance backlog.taskStore
                     clones = infrastructureNode "Repository working copies" "The devbook folders are read in place, wherever the repository was cloned." "Git"
@@ -335,7 +342,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.insights -> backlog.desktop.devbook "Customer/Supplier: sync verdicts of the drifted units"
         backlog.desktop.insights -> backlog.desktop.repositories "Customer/Supplier: registered repositories, archived skipped"
         backlog.desktop.insights -> backlog.desktop.sessions "Customer/Supplier: the machine list, this device and the machines records name, IMachineRegistry"
-        backlog.desktop.devPc -> backlog.desktop.insights "OHS + Published Language: MachineStatusChanged and ComplianceUpdated; not built"
+        backlog.devPcs.devPc -> backlog.desktop.insights "OHS + Published Language: MachineStatusChanged and ComplianceUpdated; not built"
         backlog.desktop.insights -> backlog.desktop.sessions "Customer/Supplier: agent session facts from the Session Log; the stalled-session alert is not built"
         backlog.desktop.work -> backlog.desktop.sessions "Customer/Supplier: linked session state, dated work, actual hours"
         backlog.desktop.sessions -> backlog.desktop.work "Customer/Supplier: file a follow-up after an entry, ITaskFollowUps"
@@ -369,7 +376,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         component backlog.desktop "components-desktop" "Component Diagram — Desktop App" {
             include *
-            exclude backlog.herdrPlugin.topBar backlog.herdrPlugin.needsYou backlog.herdrPlugin.menu backlog.herdrPlugin.sessionViews backlog.herdrPlugin.toolPanes backlog.herdrPlugin.queue backlog.herdrPlugin.orchestrator backlog.herdrPlugin.projectManager backlog.herdrPlugin.executePlan
+            exclude backlog.herdrPlugin.topBar backlog.herdrPlugin.needsYou backlog.herdrPlugin.menu backlog.herdrPlugin.sessionViews backlog.herdrPlugin.toolPanes backlog.herdrPlugin.queue backlog.herdrPlugin.orchestrator backlog.herdrPlugin.projectManager backlog.herdrPlugin.executePlan backlog.devPcs.devPc
             autolayout tb
         }
 

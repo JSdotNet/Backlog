@@ -73,7 +73,7 @@ internal sealed record DevToolCatalogSeedResult(
 /// <summary>
 /// Builds the first catalog for "Create from this machine" out of the hosts' own manifests,
 /// each entry enabled as its host has it; what goes in and what stays out:
-/// .devbook/domain/dev-pc-management/context.md#system-tools.
+/// .devbook/domain/dev-pc-management/domain.md#team-tools-baseline.
 /// </summary>
 /// <remarks>No header, environment value, or URL or argument that looks like it carries a credential
 /// (.devbook/domain/dev-pc-management/requirements.md#requirement-a-catalog-created-from-this-machine-carries-no-secret),

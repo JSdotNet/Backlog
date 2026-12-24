@@ -140,13 +140,12 @@ public class ModuleStylesheetTests
             "_content/Backlog.Modules.DevPc.UI/devpc.css",
             [".tools-"],
             [],
-            // The takeover the pane fills is the shell's (Home.razor).
-            [".workspace-surface > .tools-panel"],
-            // Only the desktop UI references the DevPc module; neither mobile head
-            // renders the tools takeover.
+            [],
+            // The Dev PCs app and its harness render the module; Backlog's own heads
+            // hold no Dev PC code (local ADR 0103 §1).
             [
-                "src/App/Backlog.Desktop/wwwroot/index.html",
-                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor"
+                "src/App/Backlog.DevPcs/wwwroot/index.html",
+                "src/Harness/Backlog.DevPcs.WebHarness/Components/App.razor"
             ]),
         new(
             "Inbox",

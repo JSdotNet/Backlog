@@ -3,8 +3,9 @@
   <!--
     The Dev PC Management context's UI: what the machines the work system runs on
     are configured with, and what an operator can do about it (see
-    .devbook/domain/dev-pc-management/context.md). Today that is the system tools pane — the Copilot
-    plugins, repository tools and MCP servers this PC is set up for.
+    .devbook/domain/dev-pc-management/context.md). It holds the Dev PCs app's screens (DevPcs/) and the
+    tools pane its Tool list page renders — the Copilot plugins, repository
+    tools and MCP servers this PC is set up for.
 
     It references the shared control library rather than growing its own
     controls, which is the rule every module UI project follows, and its own
@@ -14,8 +15,8 @@
 
     The pane's own rules ship here too, in wwwroot/devpc.css, served at
     _content/Backlog.Modules.DevPc.UI/devpc.css; every host that renders the
-    takeover links it after the library's components.css and the Dashboard's
-    dashboard.css, whose overview parts the pane reuses, and before the shell's app.css.
+    pane links it after the library's components.css and the Dashboard's
+    dashboard.css, whose overview parts the pane reuses, and before the host's app.css, where it has one.
   -->
   <PropertyGroup>
     <!--
@@ -39,7 +40,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
     <InternalsVisibleTo Include="Backlog.Modules.DevPc.UnitTests" />
   </ItemGroup>
 

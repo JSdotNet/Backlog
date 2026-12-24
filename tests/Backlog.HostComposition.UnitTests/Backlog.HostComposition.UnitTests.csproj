@@ -38,10 +38,13 @@
     <!-- The composition both desktop heads share, which MauiDesktopCompositionTests
          builds with the MAUI head's options: that head cannot be referenced, so
          its container is proven through the call it makes. The adapters it hands
-         in - DPAPI, the full tools service, the Devbook block - are named for the
+         in - DPAPI, the Devbook block - are named for the
          same reason as the two references above. -->
     <ProjectReference Include="..\..\src\App\Backlog.Desktop.Composition\Backlog.Desktop.Composition.csproj" />
+    <!-- Dev PC Management and its screens, which the port guard and the handler rule
+         scan; no Backlog host brings them in (local ADR 0103 §1). -->
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The sync service's own module, whose AddSyncModule() ModuleHandlerRegistrationTests

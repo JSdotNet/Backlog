@@ -2,8 +2,8 @@
 
 ```meta
 date: 2026-12-24
-related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on", ".devbook/domain/dev-pc-management/requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
-c4-touches: [backlog.desktop.devPc, backlog.desktop.shell]
+related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/domain/dev-pc-management/requirements.md#requirement-backlogs-header-links-to-dev-pcs", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
+c4-touches: [backlog.devPcs.devPc, backlog.desktop.shell]
 ```
 
 Dev PC Management leaves the Backlog desktop app and becomes **Dev PCs**, a second .NET MAUI
@@ -147,9 +147,12 @@ own `DevPCs.appinstaller`, until it moves to its own repository. Backlog opens i
 ```meta
 ```
 
-The machine list and Backlog's own MCP registration stay in Backlog. Backlog's tools pane leaves
-once Dev PCs has set up one PC and updated it once. Until it leaves, the pane is off by default,
-for one release, behind the System tools switch in Settings › Features.
+The machine list, Backlog's own MCP registration and the header's link to Dev PCs stay in
+Backlog. Backlog has no tools pane, and no setting for one.
+
+The condition for the pane to leave was one PC set up and updated once with Dev PCs. The person
+skipped that trial on 24 December 2026 and chose to remove the pane without it, so the condition
+is not shown.
 
 ### 10. Left out
 
@@ -219,8 +222,8 @@ This record amends:
 
 - **A blocked Backlog release blocks Dev PCs,** and the other way round, while they share
   `release-all.yml`.
-- **Two apps edit the same tool settings until the pane leaves.** Backlog's pane becomes
-  read-only once Dev PCs ships, so only one app writes.
+- **Only the tests show that Dev PCs works.** The trial on a real PC was skipped (§9), and
+  Backlog has no pane to fall back on.
 - **The package name is fixed.** `JSdotNet.DevPcs` cannot change later without a reinstall.
 - **Moving to its own repository needs:** Dev PC modules that reference no other Backlog module,
   kept by an architecture test; `Backlog.UI.Components` and the kernel types it uses as
@@ -228,9 +231,6 @@ This record amends:
   here pointing its installer file at the new address, which is assumed and not yet tested.
 - **Backlog's own registration must reach the herdr accounts.** Settings › MCP server lists the
   account folders on this PC and writes the registration into each.
-- **The domain chapters describe more than is built.** Until the plan lands, the setup run, the
-  scripts, the MCP server and disk space are described in
-  [Dev PC Management](../../domain/dev-pc-management/features.md) and not built.
 
 ## History
 
@@ -239,6 +239,7 @@ This record amends:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | §9: Backlog's tools pane and its System tools switch are removed; the header link to Dev PCs stays. The consequence that the domain chapters describe more than is built goes. | The person skipped the PC trial §9 asked for and chose to go on with the removal (plan `+dev-pcs-app`), so the trial is not shown. The setup run, scripts, MCP server and disk space are built. |
 | 2026-12-24 | §9: Backlog's tools pane is off by default for one release before it leaves; the System tools switch turns it back on, and the header link to Dev PCs stays. | The person started this step without the PC trial (plan `+dev-pcs-app`), so §9's condition for the pane to leave is not yet shown. |
 | 2026-12-23 | Accepted as it stands, with its amendments of ADR 0085 §3, ADR 0093 §3 and ADR 0094 §10. | The person agreed every point in the specification, and confirmed the record on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806). |
 | 2026-12-23 | References only: ADRs 0012, 0041, 0067 and 0073 are merged into 0093, 0094 and 0085. No decision changes. | Plan `backlog-solution-refactor`. |

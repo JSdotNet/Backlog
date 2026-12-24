@@ -1945,7 +1945,7 @@ related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-window
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Escape_in_the_roadmap, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Closing_the_Inbox]
 ```
 
-The system SHALL keep the roadmap as the main view until the person picks another view, and return to it when the Inbox, the Devbook, Insights, Tools, the session list or the pull requests list opened over it closes.
+The system SHALL keep the roadmap as the main view until the person picks another view, and return to it when the Inbox, the Devbook, Insights, the session list or the pull requests list opened over it closes.
 
 #### Scenario: Escape in the roadmap
 

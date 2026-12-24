@@ -8,8 +8,8 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Desktop.Mcp;
 
 /// <summary>
-/// This machine's own MCP server, answered for the tools pane and the Settings
-/// screen's MCP server page: the configured port, whether and where the listener
+/// This machine's own MCP server, answered for the Settings screen's MCP
+/// server page and the Claude registration: the configured port, whether and where the listener
 /// holds it, why nothing is listening when nothing is, and the escape hatch's
 /// token where a debug setting switched it on.
 /// </summary>

@@ -18,8 +18,6 @@ using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Devbook.Sync;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.DevPc.Cli;
-using Backlog.Modules.DevPc.Extensions;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Factory.Extensions;
 using Backlog.Modules.Work.Goals.Extensions;
@@ -67,7 +65,6 @@ using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Brain.UI.Extensions;
 using Backlog.Modules.Devbook.Contracts;
-using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.UI;
@@ -94,7 +91,6 @@ using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Repositories.FileSystem;
 using Backlog.Modules.Insights.FileSystem;
@@ -460,8 +456,8 @@ public static partial class DesktopCompositionRegistration
         // through a navigator of its own (§3). The five views — Tasks and Board from
         // Tasks, the Calendar from its own module, which draws its own grid from the
         // layers it reads (local ADR 0099), the Roadmap, Goals — and the takeovers: the
-        // Inbox, the Devbook, the Factory, Events, Sessions, Insights, the notification centre,
-        // Tools and the Lobes atlas from their modules, and the pull requests from the
+        // Inbox, the Devbook, the Factory, Events, Sessions, Insights, the notification centre
+        // and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();
         // The Tasks editor's forms (local ADR 0079): registered from Work.UI, the assembly
@@ -484,7 +480,6 @@ public static partial class DesktopCompositionRegistration
         services.AddPullRequestsSurface();
         services.AddInsightsSurface();
         services.AddNotificationsSurface();
-        services.AddToolsSurface();
         services.AddAtlasSurface();
         // The agent request window (local ADR 0093 §12), opened on a request and never offered
         // in the header. Its desk is the desktop head's; a host without one says so in it.
@@ -689,13 +684,6 @@ public static partial class DesktopCompositionRegistration
         // the Sync activity window, when the sync service is newer than this app. One
         // per window, like the footer that listens.
         services.Add(new ServiceDescriptor(typeof(AppUpdateWindowRequests), typeof(AppUpdateWindowRequests), options.WindowStateLifetime));
-        // Read-only for the list itself, which is changed in Dev PCs so only one app writes it
-        // (local ADR 0103, Consequences); installs and updates on this PC still go through.
-        services.AddSingleton<Backlog.Modules.DevPc.Contracts.IDevToolService>(sp =>
-            new Backlog.Modules.DevPc.ToolList.ListChangedInDevPcsToolService(options.DevToolService(sp)));
-        // The tools pane's tab and host filter, kept per device in Dev PC Management's own file.
-        services.AddSingleton<Backlog.Modules.DevPc.Contracts.IToolsViewPreferences>(_ =>
-            new ToolsViewPreferences(options.DevPcSettingsPath));
         // The Devbook pane's view choices that outlive it — the C4 zoom navigation's dismissed
         // hint — kept in the same per-device navigation file.
         services.AddSingleton<Backlog.Modules.Devbook.Contracts.IDevbookViewPreferences>(sp =>
@@ -770,12 +758,8 @@ public static partial class DesktopCompositionRegistration
         services.AddAgentActivitySource();
 
         // Sessions' machines: this device and the machines Sessions' records name, read by
-        // the Insights filter and, for this device, by the heads that key the tools pane's
-        // per-PC folder (local ADR 0085 §3, local ADR 0103).
+        // the Insights filter (local ADR 0085 §3).
         services.AddMachineRegistry();
-
-        // The use cases the tools pane sends (local ADR 0085 §6), over the IDevToolService above.
-        services.AddDevPcModule();
 
         // The ports the shell's screens read and write its stores through (local ADR 0085 §5),
         // over the stores registered above.

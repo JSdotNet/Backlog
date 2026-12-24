@@ -1,6 +1,4 @@
-using Backlog.Modules.DevPc.Contracts;
-
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
 /// Whether what a host has registered still points where the catalog says it

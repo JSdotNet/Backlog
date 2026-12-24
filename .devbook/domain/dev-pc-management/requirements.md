@@ -15,69 +15,24 @@ type: requirements
 related: [.devbook/domain/dev-pc-management/features.md#system-tools-pane]
 ```
 
-> The requirements of offering the system tools pane, and of its header and kind tabs.
+> The requirements of Backlog's link to Dev PCs, and of the pane's header and kind tabs. What an
+> app shows of the pane is in [the feature](features.md#system-tools-pane).
 
-### Requirement: Backlog offers its tools pane only once switched on
-
-```meta
-type: requirement
-related: [.devbook/domain/dev-pc-management/context.md#system-tools, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.No_choice_stored, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_pane_was_open_last, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Settings_from_an_earlier_build, integration:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Switched_on_and_restarted]
-```
-
-Backlog SHALL offer its tools pane only on a device where a person has switched System tools on in Settings › Features.
-
-#### Scenario: No choice stored
-
-- **Given** a device with no stored choice for System tools
-- **When** Backlog opens
-- **Then** the header offers no Tools option
-
-#### Scenario: The pane was open last
-
-- **Given** a device with no stored choice for System tools that last showed the tools pane
-- **When** Backlog opens
-- **Then** the workspace shows instead of the tools pane
-
-#### Scenario: Settings from an earlier build
-
-- **Given** a settings file from an earlier build that names no choice for System tools
-- **When** Backlog reads it
-- **Then** System tools is off
-
-#### Scenario: Switched on
-
-- **Given** a device where System tools is switched on
-- **When** Backlog opens
-- **Then** the header offers the Tools option
-
-#### Scenario: Switched on and restarted
-
-- **Given** a person who switched System tools on
-- **When** Backlog restarts
-- **Then** System tools is still on
-
-### Requirement: The header links to Dev PCs whatever the pane's switch says
+### Requirement: Backlog's header links to Dev PCs
 
 ```meta
 type: requirement
-related: [.devbook/domain/dev-pc-management/context.md#system-tools, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_pane_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_pane_is_on]
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInitialLoadTests.Every_optional_feature_is_off]
 ```
 
-Backlog SHALL show the link to Dev PCs in its header whether System tools is on or off.
+Backlog SHALL show the link to Dev PCs in its header, whichever optional features are on.
 
-#### Scenario: The pane is off
+#### Scenario: Every optional feature is off
 
-- **Given** a device where System tools is off
+- **Given** a device where every optional feature is off
 - **When** Backlog opens
 - **Then** the header shows the Dev PCs link
-
-#### Scenario: The pane is on
-
-- **Given** a device where System tools is switched on
-- **When** Backlog opens
-- **Then** the header shows the Dev PCs link beside the Tools option
 
 ### Requirement: The host filter narrows every tab and every count
 
@@ -353,7 +308,7 @@ The system tools pane SHALL reach every control from the keyboard in reading ord
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Dialog_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.No_dialog]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Dialog_open]
 ```
 
 Escape in one of the system tools pane's dialogs SHALL close that dialog and leave the pane open.
@@ -363,12 +318,6 @@ Escape in one of the system tools pane's dialogs SHALL close that dialog and lea
 - **Given** the Add tool dialog open over the pane
 - **When** the reader presses Escape
 - **Then** the dialog closes with the pane still open
-
-#### Scenario: No dialog
-
-- **Given** the pane with no dialog open
-- **When** the reader presses Escape
-- **Then** the pane closes
 
 ## Overview tab
 

@@ -65,7 +65,6 @@ public sealed class AppFeatureSettingsStoreTests
                 DevbookFeatures.Editing,
                 DevbookFeatures.Status,
                 DevbookFeatures.BehaviourView,
-                DevPcFeatures.SystemTools,
                 SessionFeatures.Sessions,
                 RepositoriesFeatures.PullRequests,
                 SessionFeatures.SessionRequests,
@@ -177,32 +176,25 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.True(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(key));
     }
 
-    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
+    /// <summary>System tools left the catalog with the tools pane (local ADR 0103 §9); a person who had
+    /// it on keeps the file they had, and the choice does not outlive the next save.</summary>
+    /// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
     [Fact]
-    public void Settings_from_an_earlier_build()
+    public void A_stored_system_tools_choice_is_ignored_and_left_out_of_the_next_save()
     {
         using var temp = new TemporaryDirectory("backlog-feature-tests");
         var path = temp.Combine("features.json");
-
-        // An earlier build kept a feature on by default in neither list while it was left on.
-        File.WriteAllText(path, """{ "disabledFeatures": [], "enabledFeatures": [] }""");
-
-        Assert.False(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(DevPcFeatures.SystemTools));
-    }
-
-    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
-    [Fact]
-    public void Switched_on_and_restarted()
-    {
-        using var temp = new TemporaryDirectory("backlog-feature-tests");
-        var path = temp.Combine("features.json");
+        File.WriteAllText(path, """{ "disabledFeatures": [], "enabledFeatures": [ "system-tools", "usage-metrics" ] }""");
 
         var store = new AppFeatureSettingsStore(AppFeatures.All, path);
-        Assert.False(store.IsEnabled(DevPcFeatures.SystemTools));
 
-        store.SetEnabled(DevPcFeatures.SystemTools, enabled: true);
+        Assert.Equal(["usage-metrics"], store.Current.EnabledFeatures);
 
-        Assert.True(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(DevPcFeatures.SystemTools));
+        store.SetEnabled(AppFeatureKeys.CopilotCli, enabled: false);
+
+        var saved = File.ReadAllText(path);
+        Assert.DoesNotContain("system-tools", saved, StringComparison.Ordinal);
+        Assert.Contains("usage-metrics", saved, StringComparison.Ordinal);
     }
 
     [Fact]

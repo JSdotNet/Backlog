@@ -682,9 +682,9 @@ public sealed partial class McpServerWorker : IDisposable
 
                 IsListening = true;
                 LastError = null;
-                // Built by the shared helper, not restated here: the tools pane
-                // writes a registration from the same helper, and a listener
-                // answering at one string while a row registers another would be
+                // Built by the shared helper, not restated here: the Claude
+                // registration is written from the same helper, and a listener
+                // answering at one string while Claude is given another would be
                 // drift this app caused itself.
                 Address = BacklogMcpServerRegistration.EndpointUri(port);
             }

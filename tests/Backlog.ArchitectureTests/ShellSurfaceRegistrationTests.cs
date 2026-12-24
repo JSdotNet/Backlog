@@ -32,7 +32,7 @@ public partial class ShellSurfaceRegistrationTests
         foreach (var expected in new[]
         {
             "DevbookSurface", "TasksSurface", "BoardSurface", "CalendarSurface", "RoadmapSurface", "GoalsSurface",
-            "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "PullRequestsSurface", "InsightsSurface", "NotificationsSurface", "ToolsSurface", "AtlasSurface",
+            "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "PullRequestsSurface", "InsightsSurface", "NotificationsSurface", "AtlasSurface",
             "DevbookDemoSurface",
         })
         {
@@ -72,7 +72,6 @@ public partial class ShellSurfaceRegistrationTests
     [InlineData("AddPullRequestsSurface(")]
     [InlineData("AddInsightsSurface(")]
     [InlineData("AddNotificationsSurface(")]
-    [InlineData("AddToolsSurface(")]
     [InlineData("AddAtlasSurface(")]
     public void The_desktop_composition_registers_each_module_surface(string registration) =>
         Assert.Contains(registration, Repository.DesktopCompositionSource(), StringComparison.Ordinal);

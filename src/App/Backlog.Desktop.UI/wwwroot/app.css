@@ -4885,7 +4885,7 @@ h1, h2, h3 {
   exactly one view is always on; and the Sessions group, Sessions and Pull
   requests, one context's two lists. The pressed state, not the shape, says how
   many are on. The `--loose` modifiers below say "related only by kind": the
-  Dashboard and Tools, two takeovers from two contexts.
+  Dashboard and Notifications, two takeovers from two contexts.
 
   A loose option can also stand entirely alone. The Inbox and Devbook toggles are
   two: not one of a set at all, each a single on-or-off beside the view switch,
@@ -5361,7 +5361,7 @@ h1, h2, h3 {
     overflow: hidden;
 }
 
-/* A takeover: Tools, the Dashboard, Sessions, Pull requests, the Inbox or the Devbook, filling everything below the header. The
+/* A takeover: the Dashboard, Sessions, Pull requests, the Inbox or the Devbook, filling everything below the header. The
    panel inside owns the scrollbar rather than this landmark, so the header — and
    the control that closes the surface — can never be scrolled out of reach. */
 .workspace-surface {
@@ -5375,7 +5375,6 @@ h1, h2, h3 {
 /* The panel inside a takeover is the scroll container. The Inbox pane is one too,
    and stays the inbox-pane container its @container rules read, so it still
    restacks when the window is narrow. */
-.workspace-surface > .tools-panel,
 .workspace-surface > .dashboard-panel,
 .workspace-surface > .sessions-panel,
 .workspace-surface > .pull-requests-panel,

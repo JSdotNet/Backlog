@@ -430,7 +430,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore,
 
     /// <summary>The folders in the root that are the app's, beside the
     /// database: the inbox folder, the shared repository registry, the
-    /// tools catalog when it was put here, the Devbook remarks, the
+    /// tools catalog Dev PCs imports this PC's old choices from, the Devbook remarks, the
     /// workflow state of the devbook subjects and the Factory's configurations
     /// and autonomy records (local ADR 0094 §22). This list is the whole of what a
     /// move carries: anything else in the root is the person's and stays.</summary>

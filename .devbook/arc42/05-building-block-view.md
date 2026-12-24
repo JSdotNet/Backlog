@@ -40,9 +40,12 @@ flowchart TB
       BrainSvc["Brain\n(personal notes)"]
       EventsSvc["Events\n(knowledge events)"]
       InsightsSvc["Insights\n(dashboard)"]
-      DevPCSvc["Dev PC Management\n(tool catalog, updates)"]
       SessionsSvc["Sessions\n(agent session record)"]
       RepoMgmtSvc["Repositories\n(repo registry, health)"]
+    end
+
+    subgraph "Dev PCs (second desktop app)"
+      DevPCSvc["Dev PC Management\n(tool catalog, updates)"]
     end
 
     subgraph "Cloud Service (optional)"
@@ -147,7 +150,7 @@ Every container is composed from the same kinds of project. Infrastructure is or
 related: [".devbook/arc42/06-runtime-view.md#task-to-github-issue", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0100-inbox-capture-and-clarify.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md", ".devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/arc42/adr/0095-model-calls-and-audio.md"]
 ```
 
-The desktop app is the local-first Windows client and the one channel that serves every domain. It runs **Standalone** or **Connected** (`.devbook/arc42/12-glossary.md#terms`).
+The desktop app is the local-first Windows client and the one channel that serves every domain but Dev PC Management, which has [an app of its own](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md). It runs **Standalone** or **Connected** (`.devbook/arc42/12-glossary.md#terms`).
 
 ![Component Diagram — Desktop App](c4:components-desktop)
 
@@ -165,7 +168,6 @@ graph TB
       BrainUI["Backlog.Modules.Brain.UI"]
       InsightsUI["Backlog.Modules.Insights.UI"]
       CaptureUI["Backlog.Modules.Capture.UI"]
-      ToolsUI["Backlog.Modules.DevPc.UI\n(Tools)"]
       SessionsUI["Backlog.Modules.Sessions.UI"]
       SyncUI["Backlog.Modules.Sync.UI\n(Devices settings)"]
       EventsUI["Backlog.Modules.Events.UI"]
@@ -184,7 +186,6 @@ graph TB
       Devbook["Backlog.Modules.Devbook\n(chapter format, write guard, remarks)"]
       Brain["Backlog.Modules.Brain\n(pickup, To Brain routing)"]
       Sessions["Backlog.Modules.Sessions\n(validation questions, alerts, relay)"]
-      DevPc["Backlog.Modules.DevPc\n(tool catalog, refresh policy)"]
       Factory["Backlog.Modules.Factory\n(configuration reader and checker,\nlocal drafts,\nautonomy record, level change,\nsequencer: lanes, gates, stand-in,\nship flow, merge queue)"]
     end
 
@@ -218,14 +219,13 @@ graph TB
   GitHub["GitHub API"]
   Sources["YouTube, websites / feeds,\nimport manifests"]
 
-  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & FactoryUI & CalendarUI
+  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & SessionsUI & SyncUI & EventsUI & FactoryUI & CalendarUI
   Shell --> Claude & GitHubInfra & FileSystem & Mcp
 
   WorkUI -->|Contracts| Work
   InboxUI -->|Contracts| Inbox
   InsightsUI -->|Contracts| Insights
   CaptureUI -->|Contracts| Capture
-  ToolsUI -->|Contracts| DevPc
   SessionsUI -->|Contracts| Sessions
   SyncUI -->|pairing, sync loops, footer status| SyncClient
   EventsUI -->|Contracts| Events
@@ -585,7 +585,7 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 | `IRepositoryDirectory` | `SettingsRepositoryDirectory` | the registered repositories |
 
 - **The device identity.** The shared kernel's `IDeviceIdentitySource` (`Backlog.SharedKernel/DeviceIdentity.cs`) answers the installation identity a Machine, an Environment and a sync Device are built over.
-- **Dev PC's own ground.** `Backlog.Modules.DevPc` references only its contracts and the shared kernel; `DevPcAdapterTests` holds it there. The host passes `DevToolService` the catalog's path and a `PcFolder`, whose key names the folder of this PC's choices and last run. The desktop head fills the key from the Sessions Machine's device identity.
+- **Dev PC's own ground.** `Backlog.Modules.DevPc` references only its contracts and the shared kernel; `DevPcAdapterTests` holds it there. Its hosts are the Dev PCs app and that app's harness, which pass `DevToolService` the tool list's path and the path of this PC's choices beside the app's settings.
 - **The tools pane's settings file.** `ToolsViewPreferences` keeps the pane's tab and host filter, as `pane.tab` and `pane.hostFilter`, in `%LOCALAPPDATA%\DevPCs\settings.json`. A debug build uses `DevPCs.Debug`. A file it cannot read is never rewritten.
 
 ### UI Components

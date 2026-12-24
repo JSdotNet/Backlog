@@ -1,19 +1,19 @@
 /* Backlog.Modules.DevPc.UI — the DevPc module's screen rules: the installed
    tools side pane. Served at _content/Backlog.Modules.DevPc.UI/devpc.css and
-   linked by every host that renders the tools takeover, after the component
+   linked by every host that renders the tools pane, after the component
    library's components.css, whose tokens these use and whose tabs, fold, code
    view and data table rules the pane's descendant rules override, after the
    Dashboard's dashboard.css, whose overview parts the pane reuses and tightens,
-   and before the shell's app.css. */
+   and before the host's app.css, where it has one. */
 
 /* The pane, and the container its own content answers to.
 
    container-type sits here rather than on .tools-panel__content because a
    container query styles descendants of its container and never the container
    itself — and it is the content grid that has to decide whether there is room
-   for a second column. The pane is a takeover filling the window below the
-   header, so its inline size is set by the surface and not by what is in it,
-   which is what inline-size containment already assumes. */
+   for a second column. The pane fills the page that renders it, so its inline
+   size is set by that page and not by what is in it, which is what inline-size
+   containment already assumes. */
 .tools-panel {
     display: grid;
     /* start, not the grid default. The pane is as tall as the column it sits in,
@@ -97,14 +97,6 @@
 .tools-inventory__meta {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
-}
-
-/* The host's reason the list is read-only here: Backlog's says it is changed in Dev PCs. */
-.tools-panel__read-only {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    overflow-wrap: anywhere;
 }
 
 /* One column until there is room for two: the inventory, and then the transcript
@@ -878,7 +870,7 @@
 /* The inventory: the shared library's DataTable wearing this pane's names.
 
    container-type is what lets the table below answer to the pane rather than to
-   the window. The pane is a surface the shell opens beside a workspace, so its
+   the window. The pane sits inside the page that renders it, so its
    width is never the window's — the same mismatch the filter bar's container
    query exists for, where a viewport threshold fires at the wrong moment or not
    at all. The container is this element rather than the table inside it because a
@@ -886,7 +878,7 @@
    itself, and it is the table that has to restack.
 
    The library draws the frame out of the plain surface tokens, which is right for
-   a pane in the app's own grey and wrong inside this one: this is a takeover with
+   a pane in the app's own grey and wrong inside this one: this pane has
    an amber border of its own, and a neutral table in the middle of it reads as a
    different screen. So the rules that follow re-dress the library's frame rather
    than replace it — the scroll box, the heading row and the row lines are still

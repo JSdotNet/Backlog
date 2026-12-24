@@ -283,8 +283,6 @@
           "Backlog.Modules.Calendar": "[1.0.0, )",
           "Backlog.Modules.Calendar.UI": "[1.0.0, )",
           "Backlog.Modules.Capture": "[1.0.0, )",
-          "Backlog.Modules.DevPc": "[1.0.0, )",
-          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
           "Backlog.Modules.Devbook": "[1.0.0, )",
           "Backlog.Modules.Events": "[1.0.0, )",
           "Backlog.Modules.Events.UI": "[1.0.0, )",
@@ -309,8 +307,6 @@
           "Backlog.Modules.Calendar.UI": "[1.0.0, )",
           "Backlog.Modules.Capture.Contracts": "[1.0.0, )",
           "Backlog.Modules.Capture.UI": "[1.0.0, )",
-          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
-          "Backlog.Modules.DevPc.UI": "[1.0.0, )",
           "Backlog.Modules.Devbook.Contracts": "[1.0.0, )",
           "Backlog.Modules.Devbook.UI": "[1.0.0, )",
           "Backlog.Modules.Events.Contracts": "[1.0.0, )",
@@ -515,34 +511,6 @@
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Modules.Devbook": "[1.0.0, )",
           "Backlog.Modules.Devbook.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "Backlog.UI.Components": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.32, )",
-          "JSdotNet.Results": "[1.0.32, )"
-        }
-      },
-      "backlog.modules.devpc": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.32, )",
-          "JSdotNet.Results": "[1.0.32, )",
-          "ModelContextProtocol": "[2.5.0, )"
-        }
-      },
-      "backlog.modules.devpc.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.32, )",
-          "JSdotNet.Results": "[1.0.32, )"
-        }
-      },
-      "backlog.modules.devpc.ui": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.32, )",

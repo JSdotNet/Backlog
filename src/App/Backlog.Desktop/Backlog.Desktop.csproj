@@ -118,14 +118,6 @@
     <!-- The Dashboard module implementation, for AddInsightsModule(). The host is
          the only thing that sees it: the parts ask through the abstractions project. -->
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
-    <!-- Dev PC Management's published surface: the port and the catalog format,
-         from here rather than from the UI project that happens to render the
-         answer. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
-    <!-- And its adapter, DevToolService, which answers that port against the
-         Copilot, Claude, dotnet and winget CLIs. The head composes it with its
-         MCP endpoint source. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
     <!-- The Brain's published surface (local ADR 0092 §7): this head answers its
          folder picker port with the Windows folder dialog. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
