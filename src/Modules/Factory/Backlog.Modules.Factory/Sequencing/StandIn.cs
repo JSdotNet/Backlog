@@ -51,6 +51,9 @@ public static class StandIn
         DecisionRecords.Any(glob => GateConditions.Matches(glob, path))
         && !Specs.Any(glob => GateConditions.Matches(glob, path, whenUnsure: false));
 
+    private static bool IsProtected(string path, AutonomyRecord record) =>
+        AlwaysProtected.Concat(record.ProtectedPaths).Any(glob => GateConditions.Matches(glob, path));
+
     /// <summary>The switches first — a spec lane or a decision record while devbook changes are
     /// on, a protected path, or unreadable changes while protected areas are on go to the
     /// person — then the run's merge checks from the outcomes its blocks reported, then the
@@ -71,54 +74,52 @@ public static class StandIn
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(phaseOutcomes);
 
-        if (record.Switches.DevbookChanges)
-        {
-            // Even when it touches requirements and invariants alone: local ADR 0094 §26.
-            if (flow == "flow-spec")
-            {
-                return new(StandInOutcome.ToPerson, "A run on the spec lane waits for the person: the devbook-changes switch is on.");
-            }
+        var devbookChanges = record.Switches.DevbookChanges;
 
-            if (changedPaths?.FirstOrDefault(IsDecisionRecord) is { } chapter)
-            {
-                return new(StandInOutcome.ToPerson, $"The change touches the decision record or devbook chapter '{chapter}', and the devbook-changes switch is on.");
-            }
+        // Even when it touches requirements and invariants alone: local ADR 0094 §26.
+        if (!StandInRules.ASwitchSendsTheChangeToThePerson.Check((devbookChanges, flow == "flow-spec")))
+        {
+            return new(StandInOutcome.ToPerson, "A run on the spec lane waits for the person: the devbook-changes switch is on.");
         }
 
-        if (record.Switches.ProtectedAreas)
+        var chapter = devbookChanges ? changedPaths?.FirstOrDefault(IsDecisionRecord) : null;
+        if (!StandInRules.ASwitchSendsTheChangeToThePerson.Check((devbookChanges, chapter is not null)))
         {
-            if (changedPaths is null)
-            {
-                return new(StandInOutcome.ToPerson, "The change set could not be read, so a protected path cannot be ruled out.");
-            }
+            return new(StandInOutcome.ToPerson, $"The change touches the decision record or devbook chapter '{chapter}', and the devbook-changes switch is on.");
+        }
 
-            var protectedPaths = AlwaysProtected.Concat(record.ProtectedPaths).ToList();
-            var hit = changedPaths.FirstOrDefault(path => protectedPaths.Any(glob => GateConditions.Matches(glob, path)));
-            if (hit is not null)
-            {
-                return new(StandInOutcome.ToPerson, $"The change touches the protected path '{hit}'.");
-            }
+        var protectedAreas = record.Switches.ProtectedAreas;
+
+        if (!StandInRules.AnUnreadableChangeSetGoesToThePerson.Check((protectedAreas, changedPaths)))
+        {
+            return new(StandInOutcome.ToPerson, "The change set could not be read, so a protected path cannot be ruled out.");
+        }
+
+        var hit = protectedAreas ? changedPaths?.FirstOrDefault(path => IsProtected(path, record)) : null;
+        if (!StandInRules.ASwitchSendsTheChangeToThePerson.Check((protectedAreas, hit is not null)))
+        {
+            return new(StandInOutcome.ToPerson, $"The change touches the protected path '{hit}'.");
         }
 
         var failing = FailingChecks(flow, phaseOutcomes);
-        if (failing.Count > 0)
+        if (!StandInRules.AFailingMergeCheckSendsTheChangeBack.Check(failing))
         {
             return new(StandInOutcome.Revise, "These merge checks did not pass: " + string.Join("; ", failing) + ".");
         }
 
-        if (review is null)
+        if (!StandInRules.WithoutAReviewerTheRunWaits.Check(review))
         {
             return new(StandInOutcome.Wait, "No reviewer on another provider is available, so the run waits for one or for the person.");
         }
 
-        if (review.ChecksGreen == false)
+        if (review?.ChecksGreen == false)
         {
             return new(StandInOutcome.Revise, "The draft pull request's checks failed, or none ran.", review.Provider, review.Model);
         }
 
-        if (!review.Approved)
+        if (review?.Approved != true)
         {
-            return new(StandInOutcome.Revise, review.Note ?? "The reviewer did not approve the change.", review.Provider, review.Model);
+            return new(StandInOutcome.Revise, review?.Note ?? "The reviewer did not approve the change.", review?.Provider, review?.Model);
         }
 
         if (review.ChecksGreen is null)

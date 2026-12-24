@@ -190,7 +190,7 @@ public sealed class FactorySequencing(
     private static JsonObject RequireAccepted(PinnableFile file, string repositoryAlias)
     {
         var refusals = FactoryChecker.Check(file.Text);
-        if (refusals.Count > 0)
+        if (!FactoryConfigurationRules.PassesOnlyWithoutARefusal.Check(refusals))
         {
             throw new SequencerRefusal(
                 "sequencer.configuration_refused",
@@ -278,7 +278,7 @@ public sealed class FactorySequencing(
 
             // A level lowered while the count was read applies; a raised one waits for the next run.
             var now = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
-            if (now < level) level = now;
+            level = AutonomyLevels.InFlight(level, now);
 
             if (level >= AutonomyLevel.Factory) RequireRoomForPullRequest(repository, level, open, AutonomyPolicy.From(parsed).Limits.OpenPullRequests);
             var branches = await workspace.ReadBranchesAsync(worktree, cancellationToken).ConfigureAwait(false);
@@ -1503,7 +1503,8 @@ public sealed class FactorySequencing(
         var run = Require(runId);
         if (PauseOf(run) is not { } paused) return PauseCleared();
 
-        if (decision == SequencerSteps.Approve && paused.Cause == PauseCause.FailuresInARow)
+        if (decision == SequencerSteps.Approve
+            && RepositoryPauseRules.APauseLiftsOnlyForItsOwnCause.Check((paused.Cause, PauseCause.FailuresInARow)))
         {
             // The check and the lift are one step in the store, so a red target's pause that
             // lands between them is never lifted here.
@@ -1553,8 +1554,7 @@ public sealed class FactorySequencing(
     private AutonomyLevel EffectiveLevel(SequencerRun run)
     {
         var pinned = AutonomyLevels.Parse(run.Level) ?? AutonomyLevels.DefaultCeiling;
-        var now = autonomy.Get(run.RepositoryAlias).Level;
-        return now < pinned ? now : pinned;
+        return AutonomyLevels.InFlight(pinned, autonomy.Get(run.RepositoryAlias).Level);
     }
 
     private async Task<GateDecision?> StandInAnswerAsync(SequencerRun run, CancellationToken cancellationToken)
@@ -1607,7 +1607,7 @@ public sealed class FactorySequencing(
     internal static GateDecision? PersonAnswer(RunApproval? approval, DateTimeOffset? reachedAt)
     {
         if (approval?.DecidedAt is not { } decidedAt) return null;
-        if (reachedAt is { } since && decidedAt < since) return null;
+        if (!SequencerRunRules.AnAnswerFromBeforeTheGateDoesNotCount.Check((decidedAt, reachedAt))) return null;
         if (approval.Note?.TrimStart().StartsWith("by: stand-in", StringComparison.OrdinalIgnoreCase) == true) return null;
         if (approval.Note?.TrimStart().StartsWith($"by: {SequencerSteps.ByProjectManager}", StringComparison.OrdinalIgnoreCase) == true) return null;
 

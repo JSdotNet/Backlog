@@ -108,20 +108,21 @@ public sealed class MergeQueue(
 
         // One at a time per target branch: the next merge waits until the last one's checks on
         // the target read green, or its watch ended.
-        if (merges.Any(merge => !merge.WatchEnded && merge.TargetGreenAt is null && SameTarget(merge, run.Repository, target))) return;
+        if (!MergeQueueRules.OneMergeAtATimePerTarget.Check([.. merges.Where(merge => SameTarget(merge, run.Repository, target))])) return;
 
-        var limit = policy.Limits.MergesPerDay;
         var today = Day(now);
-        if (merges.Count(merge => SameRepository(merge.Repository, run.Repository) && Day(merge.MergedAt) == today) >= limit) return;
+        var mergedToday = merges.Count(merge => SameRepository(merge.Repository, run.Repository) && Day(merge.MergedAt) == today);
+        if (!MergeQueueRules.AtMostTheRepositorysMergesADay.Check((mergedToday, policy.Limits.MergesPerDay))) return;
 
         if (_refused.TryGetValue(run.RunId, out var refusedAt) && now - refusedAt < RetryAfter) return;
 
         var pull = await pullRequests.ReadAsync(watch.Repository, watch.PullRequest, cancellationToken).ConfigureAwait(false);
         if (pull is not { IsOpen: true, ChecksGreen: true, Behind: false, Conflicts: false, Head: { } head }) return;
-        if (!ShipHeads.Same(watch.ClearedHead, head) || !watch.MergeReadyOn(head)) return;
+        if (!MergeQueueRules.OnlyAHeadScoredMergeReadyMerges.Check((watch, head))) return;
 
         // Only onto a green target: a red one would blame this merge for what was already broken.
-        if (await acts.ReadTargetAsync(watch.Repository, target, cancellationToken).ConfigureAwait(false) != TargetChecks.Green) return;
+        var checks = await acts.ReadTargetAsync(watch.Repository, target, cancellationToken).ConfigureAwait(false);
+        if (!MergeQueueRules.NothingMergesOntoATargetThatIsNotGreen.Check(checks)) return;
 
         if (await acts.MergeAsync(watch.Repository, watch.PullRequest, head, cancellationToken).ConfigureAwait(false) is { } refusal)
         {
@@ -257,7 +258,7 @@ public sealed class MergeQueue(
     /// failures in a row is the person's to lift, never the queue's.</summary>
     private async Task LiftAsync(RepositoryPause pause, CancellationToken cancellationToken)
     {
-        if (pause.Cause != PauseCause.TargetRed) return;
+        if (!RepositoryPauseRules.APauseLiftsOnlyForItsOwnCause.Check((pause.Cause, PauseCause.TargetRed))) return;
         if (await acts.ReadTargetAsync(pause.Repository, pause.Target, cancellationToken).ConfigureAwait(false) != TargetChecks.Green) return;
 
         // Lifted only while it is still a red target's: a failures pause that landed on it since
@@ -283,8 +284,7 @@ public sealed class MergeQueue(
     private AutonomyLevel EffectiveLevel(SequencerRun run)
     {
         var pinned = AutonomyLevels.Parse(run.Level) ?? AutonomyLevels.DefaultCeiling;
-        var now = autonomy.Get(run.RepositoryAlias).Level;
-        return now < pinned ? now : pinned;
+        return AutonomyLevels.InFlight(pinned, autonomy.Get(run.RepositoryAlias).Level);
     }
 
     /// <summary>The calendar day <paramref name="at"/> falls on where this desktop is.</summary>

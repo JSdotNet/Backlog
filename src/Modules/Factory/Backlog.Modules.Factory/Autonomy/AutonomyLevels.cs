@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Backlog.Modules.Factory.Contracts;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Factory.Autonomy;
 
@@ -10,6 +11,23 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// </summary>
 public static class AutonomyLevels
 {
+    /// <summary>The ceiling taking the place of a level above it.</summary>
+    /// <remarks>Invariant: .devbook/domain/factory/domain.invariants.md#invariant-a-run-applies-the-lower-of-level-and-ceiling</remarks>
+    public static readonly Effect ARunAppliesTheLowerOfLevelAndCeiling =
+        Rule.Effect("factory.autonomy-record.a-run-applies-the-lower-of-level-and-ceiling");
+
+    /// <summary>A run's pinned level taking the place of a repository's level above it.</summary>
+    /// <remarks>Invariant: .devbook/domain/factory/domain.invariants.md#invariant-a-runs-level-only-falls</remarks>
+    public static readonly Effect ARunsLevelOnlyFalls = Rule.Effect("factory.sequencer-run.a-runs-level-only-falls");
+
+    /// <summary>Asked with a run's effective level and the record's auto-merge switch.</summary>
+    /// <remarks>Invariant: .devbook/domain/factory/domain.invariants.md#invariant-the-queue-merges-only-at-dark-or-at-factory-with-auto-merge-on</remarks>
+    public static readonly Guard<(AutonomyLevel Level, bool AutoMerge)> MergesOnlyAtDarkOrFactoryWithAutoMerge =
+        Rule.Guard<(AutonomyLevel Level, bool AutoMerge)>(
+            "factory.merge-queue.merges-only-at-dark-or-factory-with-auto-merge",
+            run => run.Level == AutonomyLevel.Dark || (run.Level == AutonomyLevel.Factory && run.AutoMerge),
+            "The queue merges at Dark, and at Factory with auto-merge on.");
+
     /// <summary>The policy key the ceiling is committed under.</summary>
     public const string CeilingPolicyKey = "autonomy.ceiling";
 
@@ -43,7 +61,12 @@ public static class AutonomyLevels
     /// <summary>The level a run applies: the lower of the repository's level and its
     /// ceiling.</summary>
     public static AutonomyLevel Effective(AutonomyLevel level, AutonomyLevel ceiling) =>
-        level <= ceiling ? level : ceiling;
+        ARunAppliesTheLowerOfLevelAndCeiling.Apply(level, ceiling, static (held, cap) => held <= cap ? held : cap);
+
+    /// <summary>The level a run in flight applies: the one it was <paramref name="pinned"/> at, or
+    /// the repository's level <paramref name="now"/> when that is lower.</summary>
+    public static AutonomyLevel InFlight(AutonomyLevel pinned, AutonomyLevel now) =>
+        ARunsLevelOnlyFalls.Apply(now, pinned, static (held, start) => held < start ? held : start);
 
     /// <summary>
     /// Whether Backlog's merge queue merges at <paramref name="level"/> (local ADR 0094 §27): at
@@ -52,7 +75,7 @@ public static class AutonomyLevels
     /// level or switching auto-merge off stops the next merge alike.
     /// </summary>
     public static bool QueueMerges(AutonomyLevel level, bool autoMerge) =>
-        level == AutonomyLevel.Dark || (level == AutonomyLevel.Factory && autoMerge);
+        MergesOnlyAtDarkOrFactoryWithAutoMerge.Check((level, autoMerge));
 
     /// <summary>
     /// The ceiling <c>.devbook/config.json</c>'s text commits: <c>policy["autonomy.ceiling"]</c>.

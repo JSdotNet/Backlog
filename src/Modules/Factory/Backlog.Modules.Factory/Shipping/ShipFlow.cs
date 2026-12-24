@@ -153,7 +153,7 @@ public sealed partial class ShipFlow(
                     $"No {Block(step)} event waits on {watch.Repository}#{watch.PullRequest} at {head}: call next_step with the brief.");
             }
 
-            if (outcome != SequencerSteps.Blocked && !ShipEvents.Outcomes[pending.Block].Contains(outcome, StringComparer.Ordinal))
+            if (outcome != SequencerSteps.Blocked && !SequencerRunRules.AStepOutOfTurnIsRefused.Check((outcome, ShipEvents.Outcomes[pending.Block])))
             {
                 throw new SequencerRefusal(
                     "sequencer.unknown_outcome",
@@ -298,7 +298,7 @@ public sealed partial class ShipFlow(
         }
 
         // At Factory a push is nobody's to review again: the person takes the pull request.
-        if (!fixes && !ShipHeads.Same(watch.ClearedHead, pull.Head))
+        if (!fixes && !ShipWatchRules.APushIsClearedAgainBeforeItMerges.Check((watch.ClearedHead, pull.Head)))
         {
             await StopAsync(watch, $"A push moved {watch.Repository}#{watch.PullRequest} past the head the stand-in cleared. {AtFactory}", now, cancellationToken).ConfigureAwait(false);
             return;
@@ -316,7 +316,7 @@ public sealed partial class ShipFlow(
             return;
         }
 
-        if (pull.ChecksGreen && !ShipHeads.Same(watch.ClearedHead, pull.Head))
+        if (pull.ChecksGreen && !ShipWatchRules.APushIsClearedAgainBeforeItMerges.Check((watch.ClearedHead, pull.Head)))
         {
             await ReviewAgainAsync(run, watch, pull.Head, now, cancellationToken).ConfigureAwait(false);
             return;
@@ -328,7 +328,7 @@ public sealed partial class ShipFlow(
         if (pull.ChecksGreen
             && pauses?.Find(watch.Repository) is null
             && !watch.MergeReadyOn(pull.Head)
-            && !watch.Handled.Contains(HandledKey(ShipEvents.Ready, pull.Head))
+            && ShipWatchRules.TheSameFailureOnTheSameHeadIsQueuedOnce.Check((watch.Handled, HandledKey(ShipEvents.Ready, pull.Head)))
             && !(watch.ChecksSettleAt > now))
         {
             await QueueAsync(run, watch, limits, ShipEvents.Ready, pull.Head, null, now, cancellationToken).ConfigureAwait(false);
@@ -343,9 +343,14 @@ public sealed partial class ShipFlow(
     /// then a trusted comment. An event already handled on this head is not raised again.</summary>
     private async Task<(string Event, DateTimeOffset? CommentAt)?> EventAsync(ShipWatch watch, ShipPullRequest pull, CancellationToken cancellationToken)
     {
-        if ((pull.Conflicts || pull.Behind) && !watch.Handled.Contains(HandledKey(ShipEvents.Branch, pull.Head!))) return (ShipEvents.Branch, null);
+        if ((pull.Conflicts || pull.Behind)
+            && ShipWatchRules.TheSameFailureOnTheSameHeadIsQueuedOnce.Check((watch.Handled, HandledKey(ShipEvents.Branch, pull.Head!))))
+        {
+            return (ShipEvents.Branch, null);
+        }
+
         if (pull.ChecksFailing
-            && !watch.Handled.Contains(HandledKey(ShipEvents.Checks, pull.Head!))
+            && ShipWatchRules.TheSameFailureOnTheSameHeadIsQueuedOnce.Check((watch.Handled, HandledKey(ShipEvents.Checks, pull.Head!)))
             && !(watch.ChecksSettleAt > _clock.GetUtcNow()))
         {
             return (ShipEvents.Checks, null);
@@ -463,8 +468,7 @@ public sealed partial class ShipFlow(
     private AutonomyLevel EffectiveLevel(SequencerRun run)
     {
         var pinned = AutonomyLevels.Parse(run.Level) ?? AutonomyLevels.DefaultCeiling;
-        var now = autonomy.Get(run.RepositoryAlias).Level;
-        return now < pinned ? now : pinned;
+        return AutonomyLevels.InFlight(pinned, autonomy.Get(run.RepositoryAlias).Level);
     }
 
     private static ShipLimits Limits(SequencerRun run) =>

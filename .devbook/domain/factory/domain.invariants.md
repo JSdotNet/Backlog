@@ -20,7 +20,8 @@ related: [.devbook/domain/factory/domain.md#factory-configuration, .devbook/doma
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_vector_agrees_with_the_checker, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists]
+rule: factory.factory-configuration.passes-only-without-a-refusal
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.An_edit_that_fails_the_checker_is_never_committed_and_never_reaches_github, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_stored_configuration_the_checker_refuses_is_not_exported, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_committed_file_the_checker_refuses_is_never_pinned, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_vector_agrees_with_the_checker, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists]
 ```
 
 A configuration passes only when it breaks none of the factory contract's refusals:
@@ -49,31 +50,33 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | `unknown-step` | names a step its lane does not hold |
 | `missing-edge` | leaves an outcome its block reports without an edge |
 
-Enforced at: structure — `FactoryChecker.Check()`; its ordinary test is `FactoryConformanceVectorTests.Every_vector_agrees_with_the_checker`
+Enforced at: `FactoryConfigurationRules.PassesOnlyWithoutARefusal` (`factory.factory-configuration.passes-only-without-a-refusal`), in `FactoryConfigurations.SaveAsync()` and `ExportAsync()`, `FactorySequencing.RequireAccepted()`
 
 ### Invariant: A configuration that breaks the schema is refused shape alone
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.A_bad_value_anywhere_is_refused_shape_alone, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.Text_that_is_not_a_configuration_is_refused_shape]
+rule: factory.factory-configuration.bad-shape-is-refused-alone
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_key_the_schema_does_not_hold_is_refused_shape_alone, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.A_bad_value_anywhere_is_refused_shape_alone, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.Text_that_is_not_a_configuration_is_refused_shape]
 ```
 
 Text that is not JSON, or JSON the schema refuses, trips `shape` and no other code
 (`shape`). The other rules read a well-formed graph.
 
-Enforced at: structure — `FactoryChecker.Check()`; its ordinary test is `FactoryCheckerTests.A_bad_value_anywhere_is_refused_shape_alone`
+Enforced at: `FactoryConfigurationRules.BadShapeIsRefusedAlone` (`factory.factory-configuration.bad-shape-is-refused-alone`), in `FactoryChecker.Check()`
 
 ### Invariant: Every refusal found is reported
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.Every_refusal_found_is_reported_not_only_the_first, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.A_refusal_says_where_it_applies]
+rule: factory.factory-configuration.every-refusal-is-reported-once
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.Two_unknown_keys_on_one_step_are_one_refusal, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.Every_refusal_found_is_reported_not_only_the_first, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryCheckerTests.A_refusal_says_where_it_applies]
 ```
 
 A well-formed configuration is answered with every refusal it trips, each once, each
 with where it applies.
 
-Enforced at: structure — `FactoryChecker.Check()`; its ordinary test is `FactoryCheckerTests.Every_refusal_found_is_reported_not_only_the_first`
+Enforced at: `FactoryConfigurationRules.EveryRefusalIsReportedOnce` (`factory.factory-configuration.every-refusal-is-reported-once`), in `FactoryChecker.Check()`
 
 ### Invariant: A committed level is refused
 
@@ -85,18 +88,19 @@ tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequenci
 A configuration that commits a `level` under `autonomy` is refused (`shape`), so no file
 raises a repository's autonomy.
 
-Enforced at: structure — `FactoryShape.IsValid()`, through `FactoryChecker.Check()`; its ordinary test is `FactorySequencingTests.A_committed_level_is_refused_as_shape_and_starts_no_run`
+Enforced at: structure — the schema's `autonomy` object, which holds no `level`, read by `FactoryShape.IsValid()`; its ordinary test is `FactorySequencingTests.A_committed_level_is_refused_as_shape_and_starts_no_run`
 
 ### Invariant: The retired withReview is refused
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.The_retired_with_review_is_refused_and_with_previous_is_accepted]
+rule: factory.factory-configuration.a-key-outside-a-steps-fields-is-refused
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.The_retired_with_review_is_refused, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.The_retired_with_review_is_refused_and_with_previous_is_accepted]
 ```
 
 A step carrying `withReview` is refused (`unknown-field`); `withPrevious` replaced it.
 
-Enforced at: structure — `FactoryChecker.Check()`; its ordinary test is `FactoryConformanceVectorTests.The_retired_with_review_is_refused_and_with_previous_is_accepted`
+Enforced at: `FactoryConfigurationRules.AKeyOutsideAStepsFieldsIsRefused` (`factory.factory-configuration.a-key-outside-a-steps-fields-is-refused`), in `FactoryChecker.Check()`
 
 ## Autonomy Record
 
@@ -111,84 +115,91 @@ related: [.devbook/domain/factory/domain.md#autonomy-record, .devbook/arc42/adr/
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Raising_goes_one_level_after_windows_hello, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Nothing_is_above_dark]
+rule: factory.autonomy-record.a-raise-goes-up-one-level
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.Nothing_is_above_dark, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Raising_goes_one_level_after_windows_hello, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Nothing_is_above_dark]
 ```
 
 A raise moves the level one step up, and a repository at Dark has nothing above it.
 
-Enforced at: structure — `FactoryAutonomy.RaiseAsync()`; its ordinary test is `FactoryAutonomyTests.Raising_goes_one_level_after_windows_hello`
+Enforced at: `AutonomyRecordRules.ARaiseGoesUpOneLevel` (`factory.autonomy-record.a-raise-goes-up-one-level`), in `FactoryAutonomy.RaiseAsync()`
 
 ### Invariant: A raise needs every precondition of its target
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Raising_to_factory_is_refused_without_asking_while_a_precondition_is_missing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Raising_from_manual_to_assisted_needs_only_the_ceiling]
+rule: factory.autonomy-record.a-raise-needs-every-precondition
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.Raising_to_factory_is_refused_without_asking_while_a_precondition_is_missing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Raising_to_factory_is_refused_without_asking_while_a_precondition_is_missing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Raising_from_manual_to_assisted_needs_only_the_ceiling]
 ```
 
 A raise with any precondition of its target missing writes nothing and asks no
 Windows Hello.
 
-Enforced at: structure — `FactoryAutonomy.RaiseAsync()`, through `FactoryAutonomy.Preconditions()`; its ordinary test is `FactoryAutonomyTests.Raising_to_factory_is_refused_without_asking_while_a_precondition_is_missing`
+Enforced at: `AutonomyRecordRules.ARaiseNeedsEveryPrecondition` (`factory.autonomy-record.a-raise-needs-every-precondition`), in `FactoryAutonomy.RaiseAsync()`
 
 ### Invariant: A fact that cannot be read counts as missing
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.A_fact_that_could_not_be_read_counts_as_missing]
+rule: factory.autonomy-record.an-unread-fact-counts-as-missing
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.A_fact_that_could_not_be_read_counts_as_missing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.A_fact_that_could_not_be_read_counts_as_missing]
 ```
 
 A ceiling, required checks or branch protection that cannot be read is a missing
 precondition, so a raise never passes on an unknown.
 
-Enforced at: structure — `FactoryAutonomy.Preconditions()`; its ordinary test is `FactoryAutonomyTests.A_fact_that_could_not_be_read_counts_as_missing`
+Enforced at: `AutonomyRecordRules.AnUnreadFactCountsAsMissing` (`factory.autonomy-record.an-unread-fact-counts-as-missing`), in `FactoryAutonomy.Preconditions()`; an unread ceiling reads as `AutonomyLevels.DefaultCeiling`
 
 ### Invariant: A raise lands only on the level it was asked from
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.A_lower_while_windows_hello_asks_keeps_the_raise_from_landing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Clearing_the_protected_paths_while_windows_hello_asks_keeps_the_raise_from_landing]
+rule: factory.autonomy-record.a-raise-lands-only-where-it-was-asked-from
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.A_lower_while_windows_hello_asks_keeps_the_raise_from_landing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.Clearing_the_protected_paths_while_windows_hello_asks_keeps_the_raise_from_landing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.A_lower_while_windows_hello_asks_keeps_the_raise_from_landing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Clearing_the_protected_paths_while_windows_hello_asks_keeps_the_raise_from_landing]
 ```
 
 A level change, or a cleared precondition the record holds, while Windows Hello asks
 keeps the raise from landing.
 
-Enforced at: structure — `FactoryAutonomy.RaiseAsync()`; its ordinary test is `FactoryAutonomyTests.A_lower_while_windows_hello_asks_keeps_the_raise_from_landing`
+Enforced at: `AutonomyRecordRules.ARaiseLandsOnlyWhereItWasAskedFrom` (`factory.autonomy-record.a-raise-lands-only-where-it-was-asked-from`), in `FactoryAutonomy.RaiseAsync()`
 
 ### Invariant: A lower never raises
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Lower_never_raises, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Lowering_needs_no_confirmation_and_may_skip_levels]
+rule: factory.autonomy-record.a-lower-never-raises
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.Lower_never_raises, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Lower_never_raises, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.Lowering_needs_no_confirmation_and_may_skip_levels]
 ```
 
 A lower takes any level below the current one, and a target that is not below changes
 nothing.
 
-Enforced at: structure — `FactoryAutonomy.Lower()`; its ordinary test is `FactoryAutonomyTests.Lower_never_raises`
+Enforced at: `AutonomyRecordRules.ALowerNeverRaises` (`factory.autonomy-record.a-lower-never-raises`), in `FactoryAutonomy.Lower()`
 
 ### Invariant: A run applies the lower of level and ceiling
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyLevelsTests.A_run_applies_the_lower_of_level_and_ceiling, unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyLevelsTests.Anything_else_reads_assisted]
+rule: factory.autonomy-record.a-run-applies-the-lower-of-level-and-ceiling
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.A_level_above_its_ceiling_applies_as_the_ceiling, unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyLevelsTests.A_run_applies_the_lower_of_level_and_ceiling, unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyLevelsTests.Anything_else_reads_assisted]
 ```
 
 The effective level is the lower of the person's level and the committed ceiling, and
 a missing or damaged ceiling reads Assisted.
 
-Enforced at: structure — `AutonomyLevels.Effective()`, `AutonomyLevels.ReadCeiling()`; its ordinary test is `AutonomyLevelsTests.A_run_applies_the_lower_of_level_and_ceiling`
+Enforced at: `AutonomyLevels.ARunAppliesTheLowerOfLevelAndCeiling` (`factory.autonomy-record.a-run-applies-the-lower-of-level-and-ceiling`), in `AutonomyLevels.Effective()`; a missing or damaged ceiling is read as Assisted by `AutonomyLevels.ReadCeiling()`
 
 ### Invariant: A pulled level applies only when lower and set later
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyReplicasTests.A_lower_level_set_later_applies, unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyReplicasTests.A_higher_level_pulled_in_is_kept_as_the_other_devices_and_never_applied]
+rule: factory.autonomy-record.a-pulled-level-applies-only-when-lower-and-later
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.A_higher_level_pulled_in_is_kept_as_the_other_devices_and_never_applied, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.A_lower_set_before_this_devices_raise_does_not_apply, unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyReplicasTests.A_lower_level_set_later_applies, unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyReplicasTests.A_higher_level_pulled_in_is_kept_as_the_other_devices_and_never_applied]
 ```
 
 A level from another device replaces this device's only when it is lower and was set
 later; a higher one is kept as the other device's and not applied.
 
-Enforced at: structure — `AutonomyReplicas.Merge()`; its ordinary test is `AutonomyReplicasTests.A_lower_level_set_later_applies`
+Enforced at: `AutonomyRecordRules.APulledLevelAppliesOnlyWhenLowerAndLater` (`factory.autonomy-record.a-pulled-level-applies-only-when-lower-and-later`), in `AutonomyReplicas.Merge()`
 
 ## Sequencer Run
 
@@ -203,60 +214,65 @@ related: [.devbook/domain/factory/domain.md#sequencer-run, .devbook/domain/facto
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.A_step_reported_out_of_turn_or_with_an_outcome_its_block_does_not_report_is_refused]
+rule: factory.sequencer-run.a-step-out-of-turn-is-refused
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_step_reported_out_of_turn_or_with_an_outcome_its_block_does_not_report_is_refused, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.An_outcome_the_shared_start_does_not_report_is_refused, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.An_outcome_a_lane_steps_block_does_not_report_is_refused, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.An_outcome_a_ship_block_does_not_report_is_refused, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.A_step_reported_out_of_turn_or_with_an_outcome_its_block_does_not_report_is_refused]
 ```
 
 A run takes an outcome only for the step it stands at (`sequencer.wrong_step`), and only
 one that step's block reports (`sequencer.unknown_outcome`).
 
-Enforced at: structure — `LaneWalker.Complete()`; its ordinary test is `LaneWalkerTests.A_step_reported_out_of_turn_or_with_an_outcome_its_block_does_not_report_is_refused`
+Enforced at: `SequencerRunRules.AStepOutOfTurnIsRefused` (`factory.sequencer-run.a-step-out-of-turn-is-refused`), in `LaneWalker.Complete()` and `ShipFlow.CompleteStepAsync()`
 
 ### Invariant: A spent budget takes the block's first outcome
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.The_ready_checks_missing_spends_its_budget_and_once_spent_goes_on_by_ready]
+rule: factory.sequencer-run.a-spent-budget-takes-the-first-outcome
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.The_ready_checks_missing_spends_its_budget_and_once_spent_goes_on_by_ready]
 ```
 
 A hand-back to a step whose budget is spent takes that block's first outcome instead,
 so no cycle runs past its budget.
 
-Enforced at: structure — `LaneWalker.Complete()`; its ordinary test is `LaneWalkerTests.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again`
+Enforced at: `SequencerRunRules.ASpentBudgetTakesTheFirstOutcome` (`factory.sequencer-run.a-spent-budget-takes-the-first-outcome`), in `LaneWalker.Complete()`
 
 ### Invariant: An unknown target or change set holds a gate
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.GateConditionsTests.An_unknown_target_or_default_branch_holds_the_gate, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.GateConditionsTests.Paths_apply_when_the_change_touches_one_and_unknown_paths_hold_the_gate]
+rule: factory.sequencer-run.an-unknown-fact-holds-the-gate
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.An_unknown_target_or_default_branch_holds_the_gate, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.GateConditionsTests.An_unknown_target_or_default_branch_holds_the_gate, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.GateConditionsTests.Paths_apply_when_the_change_touches_one_and_unknown_paths_hold_the_gate]
 ```
 
 A gate applies unless a known fact fails its condition, so missing knowledge only
 holds a run back.
 
-Enforced at: structure — `GateConditions.Evaluate()`; its ordinary test is `GateConditionsTests.An_unknown_target_or_default_branch_holds_the_gate`
+Enforced at: `SequencerRunRules.AnUnknownFactHoldsTheGate` (`factory.sequencer-run.an-unknown-fact-holds-the-gate`), in `GateConditions.Evaluate()`
 
 ### Invariant: An answer from before the gate does not count
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactoryGatesTests.An_answer_given_before_the_run_reached_the_approval_gate_does_not_count, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.An_answer_from_before_the_gate_or_a_stand_ins_echo_is_no_persons]
+rule: factory.sequencer-run.an-answer-from-before-the-gate-does-not-count
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.An_answer_from_before_the_gate_is_no_answer, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactoryGatesTests.An_answer_given_before_the_run_reached_the_approval_gate_does_not_count, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.An_answer_from_before_the_gate_or_a_stand_ins_echo_is_no_persons]
 ```
 
 A gate takes only an answer given after the run reached it.
 
-Enforced at: structure — `FactorySequencing.WaitGateAsync()`; its ordinary test is `FactoryGatesTests.An_answer_given_before_the_run_reached_the_approval_gate_does_not_count`
+Enforced at: `SequencerRunRules.AnAnswerFromBeforeTheGateDoesNotCount` (`factory.sequencer-run.an-answer-from-before-the-gate-does-not-count`), in `FactorySequencing.PersonAnswer()`
 
 ### Invariant: A run's level only falls
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_level_lowered_since_the_start_applies_at_the_next_gate_and_a_raised_one_does_not, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_level_pulled_from_another_device_lowers_a_run_at_its_next_gate_and_never_raises_one]
+rule: factory.sequencer-run.a-runs-level-only-falls
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_level_raised_since_the_start_does_not_reach_the_run, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_level_lowered_since_the_start_applies_at_the_next_gate_and_a_raised_one_does_not, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_level_pulled_from_another_device_lowers_a_run_at_its_next_gate_and_never_raises_one]
 ```
 
 A level lowered since the run started applies at its next gate, and a raised one waits
 for the next run.
 
-Enforced at: structure — `FactorySequencing.WaitGateAsync()`; its ordinary test is `FactorySequencingTests.A_level_lowered_since_the_start_applies_at_the_next_gate_and_a_raised_one_does_not`
+Enforced at: `AutonomyLevels.ARunsLevelOnlyFalls` (`factory.sequencer-run.a-runs-level-only-falls`), in `AutonomyLevels.InFlight()`, which the sequencer, the ship flow and the merge queue ask
 
 ## Ship Watch
 
@@ -271,35 +287,38 @@ related: [.devbook/domain/factory/domain.md#ship-watch]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.ShipFlowTests.The_limits_default_to_three_rounds_and_seven_days_and_never_watch_longer]
+rule: factory.ship-watch.a-watch-lasts-at-most-seven-days
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.ShipWatchRuleProofs.A_configuration_that_names_thirty_days_is_watched_seven, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.ShipFlowTests.The_limits_default_to_three_rounds_and_seven_days_and_never_watch_longer]
 ```
 
 A watch runs at most seven days, and each event gets three rounds unless the pinned
 file's `ship` section names others.
 
-Enforced at: structure — `ShipLimits` (`MostDays`, `DefaultBudget`); its ordinary test is `ShipFlowTests.The_limits_default_to_three_rounds_and_seven_days_and_never_watch_longer`
+Enforced at: `ShipWatchRules.AWatchLastsAtMostSevenDays` (`factory.ship-watch.a-watch-lasts-at-most-seven-days`), in `ShipLimits.From()`; the three rounds are `ShipLimits.DefaultBudget`
 
 ### Invariant: The same failure on the same head is queued once
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.ShipFlowTests.Complete_step_answers_the_event_and_the_same_failure_on_the_same_head_is_not_queued_again]
+rule: factory.ship-watch.the-same-failure-on-the-same-head-is-queued-once
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.ShipWatchRuleProofs.The_same_failure_on_the_same_head_is_not_queued_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.ShipWatchRuleProofs.A_branch_event_answered_on_a_head_is_not_queued_again_on_it, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.ShipFlowTests.Complete_step_answers_the_event_and_the_same_failure_on_the_same_head_is_not_queued_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.ShipFlowTests.A_branch_event_answered_on_a_head_is_not_queued_again_on_it]
 ```
 
 An event a block finished on a head is not raised again on that head.
 
-Enforced at: structure — `ShipWatch.Handled`; its ordinary test is `ShipFlowTests.Complete_step_answers_the_event_and_the_same_failure_on_the_same_head_is_not_queued_again`
+Enforced at: `ShipWatchRules.TheSameFailureOnTheSameHeadIsQueuedOnce` (`factory.ship-watch.the-same-failure-on-the-same-head-is-queued-once`), in `ShipFlow.TickAsync()`
 
 ### Invariant: A push is cleared again before it may merge
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.ShipFlowTests.A_push_goes_through_the_reviewer_and_every_merge_check_again_before_it_is_cleared]
+rule: factory.ship-watch.a-push-is-cleared-again-before-it-merges
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.ShipWatchRuleProofs.A_push_goes_through_the_reviewer_and_every_merge_check_again_before_it_is_cleared, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.ShipFlowTests.A_push_goes_through_the_reviewer_and_every_merge_check_again_before_it_is_cleared]
 ```
 
 A new head is cleared only once the stand-in and every merge check pass on it.
 
-Enforced at: structure — `ShipWatch.ClearedHead`, compared by `ShipHeads.Same()`; its ordinary test is `ShipFlowTests.A_push_goes_through_the_reviewer_and_every_merge_check_again_before_it_is_cleared`
+Enforced at: `ShipWatchRules.APushIsClearedAgainBeforeItMerges` (`factory.ship-watch.a-push-is-cleared-again-before-it-merges`), in `ShipFlow.TickAsync()`
 
 ## Repository Pause
 
@@ -314,25 +333,27 @@ related: [.devbook/domain/factory/domain.md#repository-pause]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_red_target_never_replaces_a_failures_pause_so_a_green_target_does_not_lift_it, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_failure_pauses_over_a_red_targets_pause_and_keeps_it_beneath]
+rule: factory.repository-pause.a-red-target-goes-beneath-a-failures-pause
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.RepositoryPauseRuleProofs.A_red_target_never_replaces_a_failures_pause, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_red_target_never_replaces_a_failures_pause_so_a_green_target_does_not_lift_it, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_failure_pauses_over_a_red_targets_pause_and_keeps_it_beneath]
 ```
 
 A red target's pause that lands on a failures pause goes beneath it, and a failures
 pause that lands on a red target's keeps it beneath.
 
-Enforced at: structure — `RepositoryPause.Over()`; its ordinary test is `MergeQueueTests.A_red_target_never_replaces_a_failures_pause_so_a_green_target_does_not_lift_it`
+Enforced at: `RepositoryPauseRules.ARedTargetGoesBeneathAFailuresPause` (`factory.repository-pause.a-red-target-goes-beneath-a-failures-pause`), in `RepositoryPause.Over()`
 
 ### Invariant: A green target never lifts a failures pause
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_green_target_lifts_a_red_targets_pause_but_never_a_failures_pause_and_records_no_resume, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_failures_pause_set_while_the_target_is_read_is_not_lifted_by_a_green_target]
+rule: factory.repository-pause.a-pause-lifts-only-for-its-own-cause
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.RepositoryPauseRuleProofs.Resume_lifts_only_the_cause_asked_for, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_green_target_lifts_a_red_targets_pause_but_never_a_failures_pause_and_records_no_resume, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_failures_pause_set_while_the_target_is_read_is_not_lifted_by_a_green_target]
 ```
 
 A pause lifts only for its own cause: a green target lifts a red target's pause, and
 only the person's Resume lifts a failures pause.
 
-Enforced at: structure — `IRepositoryPauses.Resume()`, which lifts only the cause it is given; its ordinary test is `MergeQueueTests.A_green_target_lifts_a_red_targets_pause_but_never_a_failures_pause_and_records_no_resume`
+Enforced at: `RepositoryPauseRules.APauseLiftsOnlyForItsOwnCause` (`factory.repository-pause.a-pause-lifts-only-for-its-own-cause`), in `MergeQueueStore.Resume()`, `MergeQueue.TickAsync()` and `FactorySequencing.DecideGateAsync()`
 
 ## Stand-In
 
@@ -347,47 +368,51 @@ related: [.devbook/domain/factory/domain.md#stand-in]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.A_devbook_change_goes_to_the_person_while_its_switch_is_on, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.A_protected_path_goes_to_the_person]
+rule: factory.stand-in.a-switch-sends-the-change-to-the-person
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.StandInRuleProofs.A_devbook_change_goes_to_the_person_while_its_switch_is_on, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.StandInRuleProofs.A_protected_path_goes_to_the_person, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.A_devbook_change_goes_to_the_person_while_its_switch_is_on, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.A_protected_path_goes_to_the_person]
 ```
 
 A devbook change while `devbookChanges` is on, or a change under a protected path while
 `protectedAreas` is on, goes to the person before any check is read.
 
-Enforced at: structure — `StandIn.Evaluate()`; its ordinary test is `StandInTests.A_devbook_change_goes_to_the_person_while_its_switch_is_on`
+Enforced at: `StandInRules.ASwitchSendsTheChangeToThePerson` (`factory.stand-in.a-switch-sends-the-change-to-the-person`), in `StandIn.Evaluate()`
 
 ### Invariant: An unreadable change set goes to the person
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.An_unreadable_change_set_goes_to_the_person_while_protected_areas_is_on]
+rule: factory.stand-in.an-unreadable-change-set-goes-to-the-person
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.StandInRuleProofs.An_unreadable_change_set_goes_to_the_person_while_protected_areas_is_on, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.An_unreadable_change_set_goes_to_the_person_while_protected_areas_is_on]
 ```
 
 While `protectedAreas` is on, a change set that cannot be read goes to the person.
 
-Enforced at: structure — `StandIn.Evaluate()`; its ordinary test is `StandInTests.An_unreadable_change_set_goes_to_the_person_while_protected_areas_is_on`
+Enforced at: `StandInRules.AnUnreadableChangeSetGoesToThePerson` (`factory.stand-in.an-unreadable-change-set-goes-to-the-person`), in `StandIn.Evaluate()`
 
 ### Invariant: A failing merge check sends the change back
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.A_failing_merge_check_sends_the_change_back]
+rule: factory.stand-in.a-failing-merge-check-sends-the-change-back
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.StandInRuleProofs.A_failing_merge_check_sends_the_change_back, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.A_failing_merge_check_sends_the_change_back]
 ```
 
 A merge check that did not pass answers revise, whatever the reviewer says.
 
-Enforced at: structure — `StandIn.Evaluate()`; its ordinary test is `StandInTests.A_failing_merge_check_sends_the_change_back`
+Enforced at: `StandInRules.AFailingMergeCheckSendsTheChangeBack` (`factory.stand-in.a-failing-merge-check-sends-the-change-back`), in `StandIn.Evaluate()`
 
 ### Invariant: Without a reviewer the run waits
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.Without_a_reviewer_the_run_waits]
+rule: factory.stand-in.without-a-reviewer-the-run-waits
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.StandInRuleProofs.Without_a_reviewer_the_run_waits, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.StandInTests.Without_a_reviewer_the_run_waits]
 ```
 
 With no reviewer on another provider available, the stand-in answers wait and never
 approve.
 
-Enforced at: structure — `StandIn.Evaluate()`; its ordinary test is `StandInTests.Without_a_reviewer_the_run_waits`
+Enforced at: `StandInRules.WithoutAReviewerTheRunWaits` (`factory.stand-in.without-a-reviewer-the-run-waits`), in `StandIn.Evaluate()`
 
 ## Merge Queue
 
@@ -402,57 +427,62 @@ related: [.devbook/domain/factory/domain.md#merge-queue, .devbook/arc42/adr/0094
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyLevelsTests.The_queue_merges_at_dark_and_at_factory_with_auto_merge_on, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.Below_dark_nothing_merges]
+rule: factory.merge-queue.merges-only-at-dark-or-factory-with-auto-merge
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.MergeQueueRuleProofs.Below_factory_the_queue_merges_nothing_whatever_the_switch_says, unit:dotnet:Backlog.Modules.Factory.UnitTests.AutonomyLevelsTests.The_queue_merges_at_dark_and_at_factory_with_auto_merge_on, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.Below_dark_nothing_merges]
 ```
 
 The queue merges a run's pull request only at an effective Dark, or at Factory with
 `autoMerge` on.
 
-Enforced at: structure — `AutonomyLevels.QueueMerges()`; its ordinary test is `AutonomyLevelsTests.The_queue_merges_at_dark_and_at_factory_with_auto_merge_on`
+Enforced at: `AutonomyLevels.MergesOnlyAtDarkOrFactoryWithAutoMerge` (`factory.merge-queue.merges-only-at-dark-or-factory-with-auto-merge`), in `AutonomyLevels.QueueMerges()`
 
 ### Invariant: Only a head scored merge-ready merges
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.Nothing_merges_that_pr_merge_ready_did_not_score_ready, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_head_pushed_past_the_cleared_one_does_not_merge]
+rule: factory.merge-queue.only-a-head-scored-merge-ready-merges
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.MergeQueueRuleProofs.Nothing_merges_that_pr_merge_ready_did_not_score_ready, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.Nothing_merges_that_pr_merge_ready_did_not_score_ready, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.A_head_pushed_past_the_cleared_one_does_not_merge]
 ```
 
 The queue merges only the cleared head, and only once `pr-merge-ready` scored it
 `merge-ready`.
 
-Enforced at: structure — `MergeQueue.MergeAsync()`; its ordinary test is `MergeQueueTests.Nothing_merges_that_pr_merge_ready_did_not_score_ready`
+Enforced at: `MergeQueueRules.OnlyAHeadScoredMergeReadyMerges` (`factory.merge-queue.only-a-head-scored-merge-ready-merges`), in `MergeQueue.MergeAsync()`
 
 ### Invariant: One merge at a time per target branch
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.One_merge_at_a_time_per_target_until_its_checks_on_the_target_read_green]
+rule: factory.merge-queue.one-merge-at-a-time-per-target
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.MergeQueueRuleProofs.One_merge_at_a_time_per_target_until_its_checks_on_the_target_read_green, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.One_merge_at_a_time_per_target_until_its_checks_on_the_target_read_green]
 ```
 
 A merge waits until the last merge into the same target reads green there, or its
 watch ended.
 
-Enforced at: structure — `MergeQueue.MergeAsync()`; its ordinary test is `MergeQueueTests.One_merge_at_a_time_per_target_until_its_checks_on_the_target_read_green`
+Enforced at: `MergeQueueRules.OneMergeAtATimePerTarget` (`factory.merge-queue.one-merge-at-a-time-per-target`), in `MergeQueue.MergeAsync()`
 
 ### Invariant: Nothing merges onto a target that is not green
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.Nothing_merges_onto_a_target_that_is_not_green]
+rule: factory.merge-queue.nothing-merges-onto-a-target-that-is-not-green
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.MergeQueueRuleProofs.Nothing_merges_onto_a_target_that_is_not_green, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.Nothing_merges_onto_a_target_that_is_not_green]
 ```
 
 The queue merges only onto a target branch whose checks read green.
 
-Enforced at: structure — `MergeQueue.MergeAsync()`; its ordinary test is `MergeQueueTests.Nothing_merges_onto_a_target_that_is_not_green`
+Enforced at: `MergeQueueRules.NothingMergesOntoATargetThatIsNotGreen` (`factory.merge-queue.nothing-merges-onto-a-target-that-is-not-green`), in `MergeQueue.MergeAsync()`
 
 ### Invariant: At most the repository's merges a day
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.At_most_the_repositorys_merges_a_day_and_the_rest_wait_for_tomorrow]
+rule: factory.merge-queue.at-most-the-repositorys-merges-a-day
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.MergeQueueRuleProofs.At_most_the_repositorys_merges_a_day_and_the_rest_wait_for_tomorrow, unit:dotnet:Backlog.Modules.Factory.UnitTests.Shipping.MergeQueueTests.At_most_the_repositorys_merges_a_day_and_the_rest_wait_for_tomorrow]
 ```
 
 A repository gets at most `mergesPerDay` merges on one calendar day, and the rest wait
 for the next.
 
-Enforced at: structure — `MergeQueue.MergeAsync()`; its ordinary test is `MergeQueueTests.At_most_the_repositorys_merges_a_day_and_the_rest_wait_for_tomorrow`
+Enforced at: `MergeQueueRules.AtMostTheRepositorysMergesADay` (`factory.merge-queue.at-most-the-repositorys-merges-a-day`), in `MergeQueue.MergeAsync()`
