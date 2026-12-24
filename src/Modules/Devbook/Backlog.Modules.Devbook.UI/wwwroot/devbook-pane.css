@@ -139,6 +139,51 @@
     display: contents;
 }
 
+/* The refresh beside the source field: a round of the field's height, the edge and
+   ink of the strip's other quiet pills. */
+.devbook-stack__refresh-toggle {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+/* The 44px press square (accessibility.md#target-sizes-and-text) around the round,
+   which moves nothing on the strip. */
+.devbook-stack__refresh-toggle::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+}
+
+.devbook-stack__refresh-toggle:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+}
+
+.devbook-stack__refresh-toggle:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width);
+}
+
+.devbook-stack__refresh-toggle[aria-busy="true"] {
+    cursor: default;
+}
+
 .devbook-stack__source .combobox__input {
     width: 100%;
     padding: var(--spacing-2xs) var(--spacing-sm);

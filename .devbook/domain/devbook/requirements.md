@@ -1465,6 +1465,38 @@ The system SHALL show the version control only while the pane reads the local cl
 - **When** the reader looks under the area strip
 - **Then** no version control is shown
 
+### Requirement: A refresh reads the source again
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/features.md#reading-the-devbook-again]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.Refreshing_lists_the_renamed_and_new_chapters_a_stale_index_hid, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.Refreshing_from_any_tab_fetches_the_branch_and_rebuilds_its_index, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.The_open_chapter_stays_open_when_it_still_exists, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_refused_fetch_is_reported_and_keeps_what_is_on_screen, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_press_while_a_refresh_runs_starts_no_second_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_file_refused_after_the_fetch_is_reported_and_the_new_listing_is_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.A_build_that_fails_is_reported_and_the_files_are_still_read_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.What_a_refresh_said_goes_when_the_source_moves_elsewhere, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRefreshTests.Refreshing_a_clone_indexes_it_again_and_fetches_nothing]
+```
+
+The system SHALL, when the reader refreshes, fetch the branch in view, prepare its chapters again and show them with the open chapter kept, and on a refused fetch say why and leave the screen as it is.
+
+#### Scenario: Chapters renamed and added on the branch
+
+- **Given** the pane lists the chapters of an earlier `main`
+- **And** `main` has since renamed one chapter and added another
+- **When** the reader refreshes
+- **Then** the pane lists the renamed and the added chapter
+- **And** the old name is gone
+
+#### Scenario: Refreshing offline
+
+- **Given** the machine is offline
+- **When** the reader refreshes
+- **Then** the pane says why the branch could not be read
+- **And** the chapters on screen stay
+
+#### Scenario: Refreshing a clone
+
+- **Given** the pane reads the local clone
+- **When** the reader refreshes
+- **Then** the pane shows the clone's files as they stand
+- **And** nothing is fetched or pulled
+
 ### Requirement: A typed branch is checked before it is refused
 
 ```meta
