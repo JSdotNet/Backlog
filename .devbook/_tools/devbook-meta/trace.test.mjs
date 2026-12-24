@@ -96,6 +96,27 @@ const flagsOf = (trace, id) => (row(trace, id)?.flags ?? []).map((f) => f.flag);
     check(trace.problems.some((p) => p.severity === "info" && p.message.includes("no `proof` item")), "a missing proof column is noted once", dump(trace.problems));
 }
 
+// ── One chapter, several links ─────────────────────────────────────────────
+
+{
+    const links = ["seam:dotnet:Ordering.Tests.AckTests.confirm_an_order", "integration:dotnet:Ordering.Tests.AckMailTests.confirm_an_order"];
+    const files = { ...FILES, [REQUIREMENTS]: FILES[REQUIREMENTS].replace(`tests: ${links[0]}`, `tests: [${links.join(", ")}]`) };
+    const traced = (items) => inRepo(2, async (root) => buildTrace(await buildGraph(root), manifestOf(items)), files);
+    const answer = (link, outcome = "passed") => ({ claim: ACK, kind: "test", path: "tests/a.trx", outcome, ...(link ? { link } : {}) });
+
+    const one = await traced([answer(links[0])]);
+    check(flagsOf(one, ACK).includes("linked test missing"), "a second link no item answered is flagged linked test missing", dump(row(one, ACK)));
+    check(one.problems.some((p) => p.severity === "error" && p.message.includes(links[1]) && !p.message.includes(links[0])), "the problem names the unanswered link alone", dump(one.problems));
+    const both = await traced(links.map((link) => answer(link)));
+    check(row(both, ACK).result === "passed" && row(both, ACK).flags.length === 0, "every link answered reads clean", dump(row(both, ACK)));
+    const skipped = await traced([answer(links[0]), answer(links[1], "skipped")]);
+    check(dump(flagsOf(skipped, ACK)) === dump(["skipped"]), "a link answered by a skip is skipped, not missing", dump(row(skipped, ACK)));
+    const unnamed = await traced([answer(null)]);
+    check(!flagsOf(unnamed, ACK).includes("linked test missing"), "an item naming no link answers for the whole chapter, as before", dump(row(unnamed, ACK)));
+    const stray = await traced([...links.map((link) => answer(link)), answer("unit:dotnet:Gone.Tests")]);
+    check(stray.problems.some((p) => p.severity === "warning" && p.message.includes("unit:dotnet:Gone.Tests")), "an item naming a link its chapter does not carry is a warning", dump(stray.problems));
+}
+
 // ── Proof items ────────────────────────────────────────────────────────────
 
 {

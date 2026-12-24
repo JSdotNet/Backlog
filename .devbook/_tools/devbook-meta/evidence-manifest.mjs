@@ -32,8 +32,9 @@ export const VERDICTS = ["PROVEN", "VACUOUS", "MISWIRED", "INCONCLUSIVE"];
 const TOP_KEYS = ["version", "branch", "commit", "ranAt", "depth", "artifact", "items"];
 const REQUIRED = ["version", "branch", "commit", "ranAt", "depth", "items"];
 const HTTPS_URL = /^https:\/\/\S+$/;
-const ITEM_KEYS = ["claim", "kind", "role", "path", "outcome", "verdict", "value", "budget", "unit"];
+const ITEM_KEYS = ["claim", "link", "kind", "role", "path", "outcome", "verdict", "value", "budget", "unit"];
 const PERF_KEYS = ["value", "budget", "unit"];
+const LINK_KINDS = ["test", "perf"];
 const COMMIT = /^[0-9a-f]{7,40}$/;
 // RFC 3339 date-time, the JSON Schema `date-time` format.
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -75,6 +76,11 @@ function checkItem(item, i, errors) {
         if (!(key in item)) errors.push(`${at}: missing \`${key}\``);
     }
     if ("claim" in item && !nonEmpty(item.claim)) errors.push(`${at}.claim: must be a non-empty string`);
+    if ("link" in item) {
+        if (!nonEmpty(item.link)) errors.push(`${at}.link: must be a non-empty string`);
+        if (!LINK_KINDS.includes(item.kind)) errors.push(`${at}.link: only a test or perf item carries one`);
+        if (!("claim" in item)) errors.push(`${at}.link: needs the \`claim\` whose \`tests\` list it`);
+    }
     if ("kind" in item) oneOf(item.kind, KINDS, `${at}.kind`, errors);
     if ("role" in item) oneOf(item.role, ROLES, `${at}.role`, errors);
     if ("path" in item) checkPath(item.path, `${at}.path`, errors);

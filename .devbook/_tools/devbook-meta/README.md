@@ -185,7 +185,7 @@ it and warns below; the trace prints a blocking one in bold.
 | --- | --- | --- |
 | no test linked | A rule chapter has no `tests` and no `Proved by:` case | 2 |
 | wrong level | Its links reach none of the expected levels, or a `Proved by:` requirement has no `e2e` | 2 |
-| linked test missing | It links a test and no item of the kind that answers it claims it, while the manifest holds that kind — `test` for an authored link, `perf` for a quality scenario's, `journey` for a derived `e2e` | 2 |
+| linked test missing | A link it lists has no result, while the manifest holds the kind that answers it — `test` for an authored link, `perf` for a quality scenario's, `journey` for a derived `e2e`. An item's `link` says which entry it answers; an item without one answers for the whole chapter | 2 |
 | skipped, failed | The result | 2 |
 | name drift | An authored link's test title names none of its `#### Scenario:` cases | 3 |
 | no run | A journey its `Proved by:` cases name has no `journey` item in the manifest and no `run.json` committed in its run folder; left to linked test missing when that already covers it | 3 |
