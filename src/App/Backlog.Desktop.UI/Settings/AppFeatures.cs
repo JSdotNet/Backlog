@@ -75,7 +75,8 @@ public static class AppFeatures
         new(
             DevPcFeatures.SystemTools,
             "System tools",
-            "Check, update, enable, and disable what this machine is configured to have: Copilot and Claude plugins, marketplaces, MCP servers, and the applications and checks the setup guide asks for.",
+            "Bring back Backlog's own tools pane, which checks, updates, enables, and disables the plugins, marketplaces, MCP servers, and applications on this machine. Off by default because the Dev PCs app does this now, and the pane leaves in a later release. The Dev PCs link in the header stays either way.",
+            EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(
             SessionFeatures.Sessions,

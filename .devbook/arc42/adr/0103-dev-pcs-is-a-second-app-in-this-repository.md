@@ -1,8 +1,8 @@
 # ADR 0103: Dev PCs is a second app in this repository
 
 ```meta
-date: 2026-12-23
-related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
+date: 2026-12-24
+related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on", ".devbook/domain/dev-pc-management/requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
 c4-touches: [backlog.desktop.devPc, backlog.desktop.shell]
 ```
 
@@ -148,7 +148,8 @@ own `DevPCs.appinstaller`, until it moves to its own repository. Backlog opens i
 ```
 
 The machine list and Backlog's own MCP registration stay in Backlog. Backlog's tools pane leaves
-once Dev PCs has set up one PC and updated it once.
+once Dev PCs has set up one PC and updated it once. Until it leaves, the pane is off by default,
+for one release, behind the System tools switch in Settings › Features.
 
 ### 10. Left out
 
@@ -238,6 +239,7 @@ This record amends:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | §9: Backlog's tools pane is off by default for one release before it leaves; the System tools switch turns it back on, and the header link to Dev PCs stays. | The person started this step without the PC trial (plan `+dev-pcs-app`), so §9's condition for the pane to leave is not yet shown. |
 | 2026-12-23 | Accepted as it stands, with its amendments of ADR 0085 §3, ADR 0093 §3 and ADR 0094 §10. | The person agreed every point in the specification, and confirmed the record on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806). |
 | 2026-12-23 | References only: ADRs 0012, 0041, 0067 and 0073 are merged into 0093, 0094 and 0085. No decision changes. | Plan `backlog-solution-refactor`. |
 | 2026-12-22 | §7 widened: disk space shows Docker's usage beside the worktrees and cleans up stopped containers, untagged images and build cache the person confirmed, never a volume; each Docker call has a deadline, and the harness simulates Docker (§1). | The person, testing the harness, asked that disk space cover Docker (plan `+dev-pcs-app`). |
