@@ -70,34 +70,55 @@
                    Tools="@(Document is null && _codeFor is null ? BarTools : null)"
                    TestId="c4-zoom-bar" />
 
-        <div class="@SurfaceClass" data-testid="c4-zoom-surface">
+        @* Two nested splits: the navigation against the rest, and in the rest the
+           picture against the right-hand column. *@
+        <SplitPane CssClass="@SurfaceClass"
+                   TestId="c4-zoom-surface"
+                   SeparatorTestId="c4-zoom-nav-split-handle"
+                   AriaLabel="Navigation width"
+                   FixedWidthRem="@NavigationWidthRem"
+                   FixedWidthRemChanged="SetNavigationWidthAsync"
+                   MinRem="C4SurfaceColumns.NavigationMinRem">
+            <Start>
             @* Each side column folds to a rail with its toggle, the right one folded
                until the reader opens it; the state holds across every level. The
                content stays rendered under the fold, so the host's navigation keeps
                its own state. *@
-            <div class="@NavClass" data-testid="c4-zoom-nav">
+            <div class="c4-zoom-explorer__nav" data-testid="c4-zoom-nav">
                 <div class="c4-zoom-explorer__nav-body" id="@_navBodyId" hidden="@_navCollapsed">@Navigation</div>
                 <C4PanelEdge Start="true" Collapsed="@_navCollapsed" Label="Navigation" Controls="@_navBodyId" OnToggle="ToggleNav" TestId="c4-zoom-nav-toggle" />
             </div>
+            </Start>
 
+            <End>
             @if (Document is not null)
             {
                 <div class="c4-zoom-explorer__document" data-testid="c4-zoom-document">@Document</div>
             }
+            else if (_codeFor is not null)
+            {
+                @* The Code level draws its own right-hand column, the type panel. *@
+                <div class="c4-zoom-explorer__main">@Picture</div>
+            }
             else
             {
-                <div class="c4-zoom-explorer__main">
-                    @{ RenderPicture(__builder); }
-                </div>
+                <SplitPane CssClass="@ColumnsClass"
+                           Anchor="SplitPaneAnchor.End"
+                           TestId="c4-zoom-columns"
+                           SeparatorTestId="c4-zoom-aside-split-handle"
+                           AriaLabel="Details width"
+                           FixedWidthRem="@PanelWidthRem"
+                           FixedWidthRemChanged="SetPanelWidthAsync"
+                           MinRem="C4SurfaceColumns.PanelMinRem">
+                <Start>
+                <div class="c4-zoom-explorer__main">@Picture</div>
+                </Start>
 
+                <End>
                 @* On a dynamic view the steps panel heads the right-hand column, beside
                    the picture as the design's Dynamic screen draws it, and the
-                   inspector of a selected element follows it there. The Code level has
-                   no such column: its type panel is its own, and the level takes both
-                   columns, so no component inspector stands beside the selected type. *@
-                @if (_codeFor is null)
-                {
-                <div class="@AsideClass" data-testid="c4-zoom-aside">
+                   inspector of a selected element follows it there. *@
+                <div class="c4-zoom-explorer__aside" data-testid="c4-zoom-aside">
                     <C4PanelEdge Collapsed="@_asideCollapsed" Label="Details" Controls="@_asideBodyId" OnToggle="ToggleAside" TestId="c4-zoom-aside-toggle" />
                     <div class="c4-zoom-explorer__aside-body" id="@_asideBodyId" hidden="@_asideCollapsed">
                     @if (_playback.Count > 0)
@@ -121,9 +142,11 @@
                     }
                     </div>
                 </div>
-                }
+                </End>
+                </SplitPane>
             }
-        </div>
+            </End>
+        </SplitPane>
     }
     else
     {
@@ -132,6 +155,8 @@
 </div>
 
 @code {
+    private RenderFragment Picture => RenderPicture;
+
     /// <summary>The open view: the bar (off the surface), the hint, and either the Code
     /// level or the picture with everything under it. Off the surface the inspector is
     /// drawn beside the picture; on the surface it is
@@ -177,6 +202,8 @@
                         OnZoomOut="CloseCode"
                         Collapsible="@Surface"
                         @bind-PanelCollapsed="_asideCollapsed"
+                        PanelWidthRem="@PanelWidthRem"
+                        PanelWidthRemChanged="SetPanelWidthAsync"
                         FocusOnOpen="@_focusCode"
                         TestId="c4-zoom-code" />
         }
@@ -591,11 +618,44 @@
 
     private bool Surface => Navigation is not null;
 
+    /// <summary>How wide the surface's left navigation is, in rem. The host binds it to
+    /// keep the reader's width past this component; unbound, the explorer keeps it.</summary>
+    [Parameter]
+    public double NavigationWidthRem { get; set; } = C4SurfaceColumns.NavigationRem;
+
+    [Parameter]
+    public EventCallback<double> NavigationWidthRemChanged { get; set; }
+
+    /// <summary>How wide the surface's right-hand column is, in rem — the inspector, the
+    /// steps, the Code level's type panel. Bound as <see cref="NavigationWidthRem"/> is; a
+    /// host that draws a panel in its <see cref="Document"/> shares the same value.</summary>
+    [Parameter]
+    public double PanelWidthRem { get; set; } = C4SurfaceColumns.PanelRem;
+
+    [Parameter]
+    public EventCallback<double> PanelWidthRemChanged { get; set; }
+
+    private Task SetNavigationWidthAsync(double widthRem)
+    {
+        NavigationWidthRem = widthRem;
+        return NavigationWidthRemChanged.InvokeAsync(widthRem);
+    }
+
+    private Task SetPanelWidthAsync(double widthRem)
+    {
+        PanelWidthRem = widthRem;
+        return PanelWidthRemChanged.InvokeAsync(widthRem);
+    }
+
     private string SurfaceClass =>
-        "c4-zoom-explorer__surface"
+        "c4-zoom-split c4-zoom-split--outer c4-zoom-explorer__surface"
         + (Document is not null ? " c4-zoom-explorer__surface--document"
             : _codeFor is not null ? " c4-zoom-explorer__surface--code"
-            : string.Empty);
+            : string.Empty)
+        + (_navCollapsed ? " c4-zoom-split--folded" : string.Empty);
+
+    private string ColumnsClass =>
+        "c4-zoom-split" + (_asideCollapsed ? " c4-zoom-split--folded" : string.Empty);
 
     private string ExplorerClass =>
         "c4-zoom-explorer"
@@ -687,12 +747,6 @@
     private void ToggleNav() => _navCollapsed = !_navCollapsed;
 
     private void ToggleAside() => _asideCollapsed = !_asideCollapsed;
-
-    private string NavClass =>
-        "c4-zoom-explorer__nav" + (_navCollapsed ? " c4-zoom-explorer__nav--collapsed" : string.Empty);
-
-    private string AsideClass =>
-        "c4-zoom-explorer__aside" + (_asideCollapsed ? " c4-zoom-explorer__aside--collapsed" : string.Empty);
 
     private C4ZoomLocation? _reported;
 

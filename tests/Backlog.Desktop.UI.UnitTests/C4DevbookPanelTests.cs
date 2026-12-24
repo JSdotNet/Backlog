@@ -122,6 +122,19 @@ public sealed class C4DevbookPanelTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='arc42-surface-back']"));
     }
 
+    [Fact]
+    public async Task With_no_workspace_on_disk_the_navigation_still_resizes()
+    {
+        await using var harness = CreateHarness(workspace: string.Empty, writeWorkspace: false);
+
+        var component = harness.Render(null);
+        harness.Settle(component);
+
+        var separator = component.Find("[data-testid='arc42-surface-nav-split-handle']");
+        Assert.Equal("Navigation width", separator.GetAttribute("aria-label"));
+        Assert.Equal("20", separator.GetAttribute("aria-valuenow"));
+    }
+
     // ---- the architecture surface ----------------------------------------------
 
     /// <summary>The C4 key on: the pane is the architecture surface — no Chapters or C4

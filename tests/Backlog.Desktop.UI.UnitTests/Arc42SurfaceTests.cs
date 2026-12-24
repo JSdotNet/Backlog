@@ -1,7 +1,9 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.UI.Components.Diagrams.C4;
+using System.Text.RegularExpressions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
@@ -491,6 +493,24 @@ public sealed class Arc42SurfaceTests : IDisposable
     }
 
     [Fact]
+    public async Task The_chapter_links_and_the_model_share_the_width_the_reader_set()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render(ChapterPath);
+        Settle(component);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-chapter-links']")));
+
+        var handle = component.Find("[data-testid='arc42-panel-split-handle']");
+        Assert.Equal("separator", handle.GetAttribute("role"));
+        Assert.Equal("24", handle.GetAttribute("aria-valuenow"));
+        await component.InvokeAsync(() => handle.KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" }));
+        Assert.Equal("26", component.Find("[data-testid='arc42-panel-split-handle']").GetAttribute("aria-valuenow"));
+
+        await component.Find("[data-testid='arc42-chapter-links-view']").ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Equal("26", component.Find("[data-testid='c4-zoom-aside-split-handle']").GetAttribute("aria-valuenow")));
+    }
+
+    [Fact]
     public async Task A_view_the_chapter_documents_opens_in_the_picture()
     {
         await using var harness = CreateHarness();
@@ -505,6 +525,93 @@ public sealed class Arc42SurfaceTests : IDisposable
             Assert.Empty(component.FindAll("[data-testid='arc42-document']"));
             Assert.Equal("containers-backlog", component.Find("[data-testid='c4-zoom-key']").TextContent);
         });
+    }
+
+    /// <summary>One of every block a record can hold, under its parts and in a section no
+    /// part claims.</summary>
+    private const string EveryBlock = """
+        # ADR 0007: Every block
+
+        The standing choice.
+
+        A detail paragraph.
+
+        - A bullet.
+          - A nested bullet.
+
+        1. A step.
+
+        > A quote.
+
+        | Column | Other |
+        | --- | --- |
+        | Cell | Cell |
+
+        ```text
+        a listing
+        ```
+
+        ![A picture](https://example.org/picture.png)
+
+        ## Why
+
+        - A constraint.
+
+        ## Rejected
+
+        - An alternative.
+
+        ## Consequences
+
+        - A consequence.
+
+        ## History
+
+        | Date | Change | Why |
+        | --- | --- | --- |
+        | 2026-12-16 | A change. | A reason. |
+
+        ## Notes
+
+        A paragraph no part claims.
+        """;
+
+    /// <summary>The measure reaches every prose block a rendered record emits, under
+    /// whatever class it emits it, and no table, listing or picture: the stylesheet's own
+    /// selectors are matched against the markup.</summary>
+    [Fact]
+    public async Task Every_prose_block_of_a_decision_record_has_the_measure_and_nothing_else_does()
+    {
+        var css = await File.ReadAllTextAsync(
+            RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.UI", "wwwroot", "devbook.css"),
+            TestContext.Current.CancellationToken);
+        var measure = Regex.Match(css, @"\*/\s*([^{}]+)\{[^{}]*max-width:\s*70ch;").Groups[1].Value;
+        Assert.NotEmpty(measure);
+
+        await using var harness = CreateHarness(extra: new Dictionary<string, string> { ["adr/0007-every-block.md"] = EveryBlock });
+        var component = harness.Render(".arc42/adr/0007-every-block.md");
+        Settle(component);
+        component.WaitForAssertion(() => Assert.Contains("A detail paragraph.", component.Find("[data-testid='decision-record']").TextContent, StringComparison.Ordinal));
+
+        await component.Find("[data-testid='decision-record-rejected'] button, button[data-testid='decision-record-rejected']").ClickAsync(new());
+        await component.Find("[data-testid='decision-record-other'] button, button[data-testid='decision-record-other']").ClickAsync(new());
+
+        var record = component.Find("[data-testid='decision-record']");
+        const string notProse = "img, pre, table, [role='table']";
+
+        // A list of paragraphs, the History, is measured on its paragraphs.
+        var prose = record.QuerySelectorAll("p, ul:not(:has(p)), ol:not(:has(p)), blockquote")
+            .Where(block => block.QuerySelector(notProse) is null && block.Closest(notProse) is null)
+            .ToList();
+
+        string[] samples = ["A detail paragraph.", "A nested bullet.", "A step.", "A quote.", "An alternative.", "A consequence.", "A reason.", "A paragraph no part claims."];
+        Assert.All(samples, sample => Assert.Contains(prose, block => block.TextContent.Contains(sample, StringComparison.Ordinal)));
+        Assert.Empty(prose.Where(block => block.Closest(measure) is null).Select(block => block.OuterHtml));
+
+        Assert.Single(record.QuerySelectorAll("img"));
+        Assert.Single(record.QuerySelectorAll("pre"));
+        Assert.Single(record.QuerySelectorAll("table, [role='table']"));
+        Assert.All(record.QuerySelectorAll(notProse), block => Assert.Null(block.Closest(measure)));
     }
 
     /// <summary>A view the chapter embeds inline (`![…](c4:key)`) is drawn once, and its
