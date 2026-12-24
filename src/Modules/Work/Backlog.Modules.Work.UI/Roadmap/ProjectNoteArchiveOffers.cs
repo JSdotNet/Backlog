@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.SharedKernel.Changes;
 using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Modules.Work.UI.Roadmap;
@@ -29,7 +30,10 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _started;
     private bool _baselined;
-    private bool _disposed;
+    private volatile bool _disposed;
+
+    /// <summary>One while a change waits for a look that has not begun, else zero.</summary>
+    private int _changeWaits;
 
     public ProjectNoteArchiveOffers(
         IRoadmapProjectNoteArchive archive,
@@ -75,7 +79,13 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (_disposed) return;
+
+            // Before the read, so a change that lands during it is given a look of its own.
+            Interlocked.Exchange(ref _changeWaits, 0);
+
             var finished = await _archive.FinishedPlansAsync(cancellationToken).ConfigureAwait(false);
+            if (_disposed) return;
 
             if (_baselined)
             {
@@ -139,10 +149,20 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
         }
     }
 
-    private void OnChanged() => _ = CheckQuietlyAsync();
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#press-feedback</remarks>
+    private void OnChanged()
+    {
+        // The look already waiting reads after this change too.
+        if (Interlocked.Exchange(ref _changeWaits, 1) == 1) return;
 
-    // A change arrives from whichever thread raised it, and a failed look is retried on
-    // the next one; nothing here may take the publisher down.
+        // Off the raising thread, often the UI's: the gathering's SQLite reads complete synchronously.
+        using (ChangeContext.Detach())
+        {
+            _ = Task.Run(CheckQuietlyAsync);
+        }
+    }
+
+    // A failed look is retried on the next change; nothing here may go unobserved.
     private async Task CheckQuietlyAsync()
     {
         try

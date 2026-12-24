@@ -613,6 +613,23 @@ public sealed class TasksDetailPaneTests
         Assert.False(host.State.CanSortVisibleByStatus);
     }
 
+    /// <summary>Two rows that wait for each other can never be unblocked, so they follow the
+    /// rest, the better-ranked one first.</summary>
+    [Fact]
+    public async Task Sorting_by_status_puts_rows_that_wait_for_each_other_after_the_rest()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var second = await host.WriteEntryAsync("# 2 - Second\n`task` `!ready`\n");
+        var first = await host.WriteEntryAsync("# 1 - First\n`task` `!ready`\n");
+        await host.WriteEntryAsync("# Free\n`task` `!draft`\n");
+        second.RawText = $"# 2 - Second\n`task` `!ready` `after:{first.Id!.Value}`\n";
+        first.RawText = $"# 1 - First\n`task` `!ready` `after:{second.Id!.Value}`\n";
+
+        await host.State.SortVisibleByStatusAsync();
+
+        Assert.Equal(["Free", "1 - First", "2 - Second"], host.State.Rows.Select(row => row.PreviewTitle));
+    }
+
     [Fact]
     public async Task The_sort_button_reorders_the_list_and_disables_once_sorted()
     {
