@@ -1787,12 +1787,14 @@ page: a parent's thread leaves out the sub-chapters that draw their own. In Alwa
 a group's thread holds its rules' remarks until "Show where each is enforced" opens one
 under each row; a group with no chapter always does. A thread with no remarks is not drawn.
 
-A remark starts from the read view's 💬, beside the card's heading and never inside
-another button, named "Add a remark on" and the heading. It shows while its own card is
-hovered, not a card nested in it, while it has focus, and always on touch; Tab reaches it
-at any time. It is there only where the card's thread opens: not on a closed Behaviour
-node, nor on a rule whose group holds its thread. A context's page has one, on its title.
-It puts the remark on the chapter's heading, where As written draws it.
+A remark starts from the read view's 💬, beside the card's heading, or on Behaviour at the
+end of the open node's first text, and never inside another button. It is named "Add a
+remark on" and the heading. It shows while its own card is hovered, not a card nested in
+it, while it has focus, and always on touch; Tab reaches it at any time. It is there only
+where the card's thread opens: not on a closed Behaviour node, nor on a rule whose group
+holds its thread. A context's page has one, on its title. Opening a Behaviour node never
+moves the mark on its line. The icon puts the remark on the chapter's heading, where As
+written draws it.
 
 Selecting words in a card floats the same button beside them, as in the read view, also on
 Ctrl+Alt+M. The remark then quotes the words and goes on the block that holds them, or on

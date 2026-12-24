@@ -131,6 +131,39 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         Enforced at: constructor
         """;
 
+    private const string RequirementsPath = ".domain/tasks/requirements.md";
+
+    private const string Requirements = """
+        # Requirements
+
+        ```meta
+        type: requirements
+        ```
+
+        ## Capture
+
+        ```meta
+        type: requirements
+        related: [.domain/tasks/features.md#capture]
+        ```
+
+        ### Requirement: A captured task keeps its words
+
+        ```meta
+        type: requirement
+        ```
+
+        The system SHALL keep a captured task's `words` as written.
+
+        ### Requirement: A captured task has a home
+
+        ```meta
+        type: requirement
+        ```
+        """;
+
+    private static readonly IReadOnlyList<MdBlock> RequirementBlocks = MarkdownPreview.ParseDocument(Requirements);
+
     private static readonly IReadOnlyList<MdBlock> Blocks = MarkdownPreview.ParseDocument(Features);
 
     private static readonly IReadOnlyList<MdBlock> ContextBlocks = MarkdownPreview.ParseDocument(Context);
@@ -285,7 +318,7 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         var thread = $"{CaptureNode} [data-testid='domain-behaviour-feature-body'] [data-testid='domain-card-remarks']";
         view.WaitForAssertion(() => Assert.Contains("Still true?", view.Find(thread).TextContent, StringComparison.Ordinal), Patience);
 
-        await view.InvokeAsync(() => view.Find($"{CaptureNode} > .domain-behaviour__remarks [data-testid='domain-card-remark-add']").Click());
+        await view.InvokeAsync(() => view.Find($"{CaptureNode} [data-testid='domain-behaviour-feature-body'] > .domain-behaviour__opening > [data-testid='domain-card-remark-add']").Click());
 
         var added = Assert.Single(harness.Store.List(Alias, FeaturesPath), remark => remark.Body is not { Length: > 0 });
         Assert.Equal(CaptureHeading, added.BlockIndex);
@@ -368,6 +401,61 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         view.WaitForAssertion(() => Assert.Contains("One line, then Enter.", RowOf(view, draft.Id).TextContent, StringComparison.Ordinal), Patience);
     }
 
+    [Fact]
+    public async Task Words_selected_in_an_unfolded_requirement()
+    {
+        using var harness = CreateHarness();
+        var view = await RenderRequirementAsync(harness, "a-captured-task-keeps-its-words");
+        var node = view.Find(Node("a-captured-task-keeps-its-words"));
+        var sentence = node.QuerySelector("[data-testid='domain-behaviour-requirement-body'] p")!.TextContent.Trim();
+
+        await view.InvokeAsync(() => view.FindComponent<DomainRemarkSelection>().Instance
+            .CommentOnSelectionAsync(node.GetAttribute("data-remark-chapter")!, sentence));
+
+        var draft = Assert.Single(harness.Store.List(Alias, RequirementsPath));
+        Assert.Equal("The system SHALL keep a captured task's words as written.", draft.Quote);
+        Assert.Equal(IndexOf(RequirementBlocks, block => block is MdParagraph), draft.BlockIndex);
+    }
+
+    [Theory]
+    [InlineData("a-captured-task-keeps-its-words")]
+    [InlineData("a-captured-task-has-a-home")]
+    public async Task An_unfolded_requirements_icon_stands_in_its_body_and_not_beside_its_line(string requirement)
+    {
+        using var harness = CreateHarness();
+
+        var view = await RenderRequirementAsync(harness, requirement);
+
+        var icon = Assert.Single(view.FindAll($"{Node(requirement)} [data-testid='domain-card-remark-add']"));
+        Assert.Equal("domain-behaviour-requirement-body", icon.ParentElement!.ParentElement!.GetAttribute("data-testid"));
+        Assert.Empty(view.FindAll($"{Node(requirement)} > .domain-behaviour__remarks button"));
+    }
+
+    [Fact]
+    public async Task An_archived_repositorys_unfolded_requirement_offers_no_icon()
+    {
+        using var harness = CreateHarness(archived: true);
+
+        var view = await RenderRequirementAsync(harness, "a-captured-task-has-a-home", readOnly: true);
+
+        Assert.Empty(view.FindAll("[data-testid='domain-card-remark-add']"));
+        Assert.Empty(view.FindAll($"{Node("a-captured-task-has-a-home")} .domain-behaviour__opening"));
+    }
+
+    private static string Node(string requirement) =>
+        $"[data-testid='domain-behaviour-requirement'][data-key='tasks/requirements.md#requirement-{requirement}']";
+
+    /// <summary>The Behaviour page on its Requirements root with one requirement unfolded.</summary>
+    private static async Task<IRenderedComponent<DomainView>> RenderRequirementAsync(Harness harness, string requirement, bool readOnly = false)
+    {
+        var view = harness.RenderBehaviour();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-behaviour-root-requirements']")), Patience);
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-behaviour-root-requirements']").Click());
+        await view.InvokeAsync(() => view.Find($"{Node(requirement)} [data-testid='domain-behaviour-requirement-trigger']").Click());
+        if (!readOnly) view.WaitForAssertion(() => Assert.NotNull(view.Find(Node(requirement)).GetAttribute("data-remark-chapter")), Patience);
+        return view;
+    }
+
     // --- Fixtures --------------------------------------------------------------
 
     private const string DetailAdd = "[data-testid='domain-feature-detail'] [data-testid='domain-card-remark-add']";
@@ -427,6 +515,7 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), Context);
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "features.md"), Features);
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "requirements.md"), Requirements);
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.md"), Domain);
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.invariants.md"), Invariants);
 

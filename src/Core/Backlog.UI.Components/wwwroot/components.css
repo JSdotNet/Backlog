@@ -33607,6 +33607,20 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
     padding: var(--spacing-xs) 0 var(--spacing-xs) var(--spacing-lg);
 }
 
+/* The body's first row: what the chapter says first, its remark icon at the end. */
+.domain-behaviour__opening {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+}
+
+.domain-behaviour__said {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
 .domain-behaviour__lead,
 .domain-behaviour__proof-line {
     margin: 0;
