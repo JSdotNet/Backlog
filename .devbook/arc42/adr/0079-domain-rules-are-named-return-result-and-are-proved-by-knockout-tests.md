@@ -1,7 +1,7 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-23
+date: 2026-12-24
 related: [".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0014-testing.md", ".devbook/arc42/adr/guidelines/0006a-immutable-domain-layer.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
@@ -139,9 +139,18 @@ The exception is a context whose edge never published a code a client relied on 
 refusal: it may publish the rule id itself. Work's goal and impediment refusals do, by the
 person's choice in PR #2388, since those codes had no external consumer to keep: `GoalsErrors`
 answers on the MCP tools and in the UI with the rule id, as `work.goal.item-belongs-to-one-goal`,
-and `GoalsErrorCodeTests` ties each such code to its rule. A refusal no invariant names keeps its
-old code, as `work.goal_not_found`. Sync (`SyncPublishedCodes`) and Notifications
-(`NotificationsPublishedCodes`) translate.
+and `GoalsErrorCodeTests` ties each such code to its rule. Work's `transition` names the refusing
+rule in its answer too
+([ADR 0093 §5](0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#5-an-agents-status-change-goes-through-the-task)).
+
+Events' `add_knowledge_event` is an exception too. It answers a broken rule with its id, as
+`events.knowledge-event.end-not-before-start`. The tool published other codes for those refusals
+until PR #2281, on `main` since 2026-12-06, before this section asked an edge to translate. No
+client is known to have relied on them, so they are not restored. The Events screens show the
+message, not the code.
+
+A refusal no invariant names keeps its old code, as `work.goal_not_found`. Sync
+(`SyncPublishedCodes`) and Notifications (`NotificationsPublishedCodes`) translate.
 
 ### 4. A rule is proved by a knockout test
 
@@ -198,8 +207,10 @@ An invariant is in one of three states:
 ### 7. Scope
 
 The contexts are the ones ADR 0085 §1 redrew: Tasks, Roadmap and Progress are Work; Environment is
-Repositories. Insights, whose invariants are all `Enforced at: open`, adopts the package when it
-is implemented; so does every open invariant elsewhere.
+Repositories. Insights holds no invariant yet: no code keeps its Productivity Ledger, and
+[its page](../../domain/insights/domain.invariants.md) lists the rules it is to hold. They become
+invariants, each ruled or structure (§6), when it is built. An invariant marked
+`Enforced at: open` adopts the package when it is implemented.
 
 ### 8. `Failure` replaces the `Error` case in steps
 
@@ -350,6 +361,7 @@ form validates the form.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | §3 excepts Events' `add_knowledge_event`, which publishes the rule id, and links the exception ADR 0093 §5 records for Work's `transition`. §7 says Insights holds no invariant yet. | Final check of plan `proven-domain-rules`: the Events tool has answered with rule ids since PR #2281, and no client is known to have relied on its earlier codes. |
 | 2026-12-23 | §1 and §10 name `JSDOM009`, no persistence attribute on an immutable aggregate, and Status no longer waits for it. No decision changes. | Plan `backlog-solution-refactor`, entry `jsdotnet-packages-bump`: the packages moved to 1.0.32, and the rule first shipped in 1.0.30. |
 | 2026-12-21 | Built: §10's first immutable aggregate, `Goal`, on `ImmutableAggregateRoot<Goal, GoalId>`; Status names the persistence-attribute rule app-defaults has still to add. No decision changes. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
 | 2026-12-21 | §11: the handler pipeline's validation step runs the command validator, and a `RuleAdapter` on a command is proved by a `[ProofFact]` that validates the command. | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline`. |

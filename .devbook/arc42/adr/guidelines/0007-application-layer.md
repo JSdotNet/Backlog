@@ -48,7 +48,8 @@ unexpected technical fault inside a handler stays an exception.
   code, a message safe to show, and an `ErrorType`.
 - Aggregates return their refusals as a `Failure` coded by the rule id
   ([local ADR 0079 §3](../0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#3-behaviour-returns-result-coded-by-the-rule-id)).
-  Outside the domain, an edge translates the id to the code it already publishes.
+  Outside the domain, an edge translates the id to the code it already publishes; the
+  exceptions that section names publish the id itself.
 - `TimeProvider` is registered and injected. `ClockReadTests` refuses a new direct read of the clock.
 
 ## Deviations and gaps
