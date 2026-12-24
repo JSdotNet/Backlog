@@ -28,9 +28,9 @@
 
     The Insights view's shape: a header that names the tab and says in one sentence
     what is outstanding on it, the controls that scope the whole surface beside it,
-    then one tab per kind of row. Applications split in two, because the rows
-    confirmed by hand are a checklist somebody walks, not software anything can
-    install. Overview is the landing: the tab a machine with no remembered tab
+    then one tab per kind of row. Applications split in three: the rows confirmed
+    by hand are a checklist somebody walks, the rows that set up the PC are settings,
+    and neither is software. Overview is the landing: the tab a machine with no remembered tab
     opens on, and the one place every kind is read at once.
 
     Every panel is Eager — rendered while another tab is shown — for the reason the
@@ -41,7 +41,8 @@
 
     The host filter scopes every tab and every count: Claude means Claude Code or
     Claude Desktop, Copilot means Copilot, and the rows with no host at all —
-    applications and the checklist — show only under All hosts. The tab and the
+    applications and the checklist — show only under All hosts. The list alone draws
+    and applies it only on the kinds whose entries name hosts. The tab and the
     filter are remembered per machine through IToolsViewPreferences, resolved
     optionally so a host that composes none still renders the pane.
 
@@ -77,7 +78,7 @@
     are simply not drawn rather than drawn and refused.
 *@
 
-<section @key=@("tools-pane") class="tools-panel" id="tools-pane" aria-labelledby="installed-tools-title" data-testid="tools-panel">
+<section @key=@("tools-pane") class="@(ListOnly ? "tools-panel tools-panel--list" : "tools-panel")" id="tools-pane" aria-labelledby="installed-tools-title" data-testid="tools-panel">
     @* The library's section header wearing this pane's class names, in the
        Insights view's arrangement: eyebrow and headline on the left, the controls that
        scope the whole surface on the right, wrapping under the sentence when the
@@ -89,7 +90,7 @@
                    DescriptionCssClass="tools-panel__subtitle"
                    DescriptionTestId="tools-checked"
                    ActionsCssClass="tools-panel__header-actions"
-                   Eyebrow="@Eyebrow"
+                   Eyebrow="@(ListOnly ? null : Eyebrow)"
                    TitleId="installed-tools-title"
                    Title="@Headline"
                    Description="@CheckedLine"
@@ -103,16 +104,10 @@
             }
             @* One choice of three, so a radio group: one stop in the tab order and
                the arrows move and select, as the Insights view's window does. *@
-            <ButtonGroup Radio="true" AriaLabel="Hosts to show" CssClass="tools-panel__hosts" TestId="tools-host-filter">
-                @foreach (var host in HostFilters)
-                {
-                    <ToggleButton Pressed="@(_hostFilter == host.Id)"
-                                  PressedChanged="_ => ChooseHostFilter(host.Id)"
-                                  TestId="@($"tools-host-{host.Id}")">
-                        @host.Label
-                    </ToggleButton>
-                }
-            </ButtonGroup>
+            @if (!ListOnly)
+            {
+                @HostFilterGroup
+            }
             @* Checking and updating both read the catalog, so neither is offered
                while there is no catalog to read. *@
             @* While an Update all is going both say so: the check would re-read rows
@@ -870,21 +865,26 @@
     /// <summary>One kind tab: its panel id, the slug its test ids and the
     /// remembered value use, its title, the kind attribute its section carries, and
     /// which rows it holds.</summary>
-    private sealed record KindTab(string Id, string Slug, string Title, string KindKey, string Noun, string NounOne, Func<DevToolInfo, bool> Holds);
+    /// <param name="NamesHosts">Whether its entries choose between Copilot and Claude, which is what
+    /// gives a host filter something to narrow.</param>
+    private sealed record KindTab(string Id, string Slug, string Title, string KindKey, string Noun, string NounOne, Func<DevToolInfo, bool> Holds, bool NamesHosts = false);
 
     /// <summary>The kind tabs in the order the strip draws them. Applications are
-    /// two tabs: the rows confirmed by hand are a checklist somebody walks, and
-    /// filed with the software they read as rows that failed to install.</summary>
+    /// three tabs: the rows that set up the PC install nothing, and the rows confirmed
+    /// by hand are a checklist somebody walks; filed with the software, both read as
+    /// rows that failed to install.</summary>
     private static readonly KindTab[] KindTabs =
     [
         new("tools-plugins", "plugins", "Plugins", nameof(DevToolKind.Plugin), "plugins", "plugin",
-            tool => tool.Kind is DevToolKind.Plugin),
+            tool => tool.Kind is DevToolKind.Plugin, NamesHosts: true),
         new("tools-marketplaces", "marketplaces", "Marketplaces", nameof(DevToolKind.Marketplace), "marketplaces", "marketplace",
             tool => tool.Kind is DevToolKind.Marketplace),
         new("tools-mcp-servers", "mcp-servers", "MCP servers", nameof(DevToolKind.McpServer), "MCP servers", "MCP server",
-            tool => tool.Kind is DevToolKind.McpServer),
+            tool => tool.Kind is DevToolKind.McpServer, NamesHosts: true),
         new("tools-applications", "applications", "Applications", nameof(DevToolKind.Application), "applications", "application",
-            tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand),
+            tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand && !tool.IsSetting),
+        new("tools-pc-settings", "pc-settings", "PC settings", "PcSetting", "PC settings", "PC setting",
+            tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand && tool.IsSetting),
         new("tools-checklist", "checklist", "Checklist", "Checklist", "checklist items", "checklist item",
             tool => tool.Kind is DevToolKind.Application && tool.ConfirmedByHand),
         new("tools-cli-tools", "cli-tools", "Command lines", nameof(DevToolKind.CliTool), "command-line tools", "command-line tool",
@@ -985,8 +985,28 @@
     /// <summary>The rows a tab holds under the host filter, before its own
     /// toolbar narrows them. What its counts are counted over.</summary>
     private IReadOnlyList<DevToolInfo> RowsOn(string tabId) => KindTabOf(tabId) is { } tab
-        ? HostRows.Where(tab.Holds).ToArray()
+        ? (HostFilterApplies(tabId) ? HostRows : _tools).Where(tab.Holds).ToArray()
         : HostRows.ToArray();
+
+    /// <summary>Whether the host filter narrows a tab: every tab of the whole pane, and on the
+    /// list alone only a kind whose entries name hosts.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts</remarks>
+    private bool HostFilterApplies(string tabId) => !ListOnly || KindTabOf(tabId) is { NamesHosts: true };
+
+    /// <summary>Whether the tab shows every row it holds, whichever hosts they are for.</summary>
+    private bool ShowsAllHosts(string tabId) => _hostFilter == AllHosts || !HostFilterApplies(tabId);
+
+    private RenderFragment HostFilterGroup =>
+        @<ButtonGroup Radio="true" AriaLabel="Hosts to show" CssClass="tools-panel__hosts" TestId="tools-host-filter">
+            @foreach (var host in HostFilters)
+            {
+                <ToggleButton Pressed="@(_hostFilter == host.Id)"
+                              PressedChanged="_ => ChooseHostFilter(host.Id)"
+                              TestId="@($"tools-host-{host.Id}")">
+                    @host.Label
+                </ToggleButton>
+            }
+        </ButtonGroup>;
 
     private bool NeedsActionOnly(string tabId) => _needsActionOnly.TryGetValue(tabId, out var only) && only;
 
@@ -1064,15 +1084,14 @@
         : "Nothing matches";
 
     private string EmptyTabDescription(string tabId) => RowsOn(tabId).Count == 0
-        ? _hostFilter == AllHosts
+        ? ShowsAllHosts(tabId)
             ? "The catalog has none of these for this machine."
             : "None of these are for the hosts the filter shows."
         : "No row on this tab matches the toolbar's filters.";
 
     // ------------------------------------------------------------ the header
 
-    private string Eyebrow => ListOnly ? "Tool list · " + TabTitle(_activeTab)
-        : Updating ? "System tools · Updating" : "System tools · " + TabTitle(_activeTab);
+    private string Eyebrow => Updating ? "System tools · Updating" : "System tools · " + TabTitle(_activeTab);
 
     /// <summary>The list alone's sentence: how many of the tab's kind the list holds under the
     /// host filter, in words up to twenty, as <see cref="Headline"/> counts.</summary>
@@ -1086,7 +1105,7 @@
 
             if (rows.Count == 0)
             {
-                return _hostFilter == AllHosts ? $"No {noun} in the list" : $"No {noun} for these hosts";
+                return ShowsAllHosts(_activeTab) ? $"No {noun} in the list" : $"No {noun} for these hosts";
             }
 
             return Capitalised($"{NumberWord(rows.Count, rows.Count < SmallNumbers.Length)} {noun} in the list");
@@ -1119,7 +1138,7 @@
         get
         {
             if (_run is { } run) return RunHeadline(run);
-            if (_toolsLoading && _tools.Count == 0) return ListOnly ? "Reading the tool list" : "Checking this machine";
+            if (_toolsLoading && _tools.Count == 0) return ListOnly ? "Tool list" : "Checking this machine";
             if (!_catalogExists) return "No tool catalog on this machine yet";
             if (_tools.Count == 0) return "The catalog is empty";
             if (ListOnly) return ListHeadline;
@@ -1230,12 +1249,12 @@
     /// a match nor outstanding, so it is in the entries and not in the matches.
     /// The time is relative and read when the line renders — nothing polls it, so
     /// "just now" stays until something else redraws the header.</para></summary>
-    private string CheckedLine
+    private string? CheckedLine
     {
         get
         {
             if (_run is { } run) return RunCheckedLine(run);
-            if (_toolsLoading && _tools.Count == 0) return ListOnly ? "Reading the list" : "Checking the catalog";
+            if (_toolsLoading && _tools.Count == 0) return ListOnly ? null : "Checking the catalog";
             if (!_catalogExists) return "No catalog on this machine";
             if (ListOnly) return ListLine;
 
@@ -1391,6 +1410,10 @@
                                   PressedChanged="_ => SetNeedsActionOnly(tabId, false)"
                                   TestId="tools-needs-all">@($"All ({RowsOn(tabId).Count})")</ToggleButton>
                 </ButtonGroup>
+                }
+                else if (HostFilterApplies(tabId))
+                {
+                    @HostFilterGroup
                 }
                 <TextField AriaLabel="Filter by name"
                            Compact="true"
@@ -1929,8 +1952,8 @@
     /// Two sections rather than the real four: enough to show the pane arrives
     /// grouped, without a screenful of grey where a short catalog is coming.</para></summary>
     /// <summary>The placeholder tab strip: one bar per tab the strip will draw,
-    /// Overview and the five kinds, each about as wide as its title.</summary>
-    private static readonly string[] SkeletonTabs = ["4.5rem", "4rem", "6rem", "6rem", "6.5rem", "5rem"];
+    /// Overview and the kinds, each about as wide as its title.</summary>
+    private static readonly string[] SkeletonTabs = ["4.5rem", "4rem", "6rem", "6rem", "6.5rem", "5.5rem", "5rem", "7rem"];
 
     private static readonly string[][] SkeletonSections =
     [

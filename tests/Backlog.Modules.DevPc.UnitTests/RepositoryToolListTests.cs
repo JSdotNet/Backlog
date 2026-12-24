@@ -147,6 +147,44 @@ public sealed class RepositoryToolListTests
         Assert.All(needs, need => Assert.Contains(need, ids));
     }
 
+    /// <summary>The setup run and the Applications tab both keep the list's order, so the list is written
+    /// in the order the rows are installed.</summary>
+    [Fact]
+    public void Every_application_comes_after_the_rows_it_needs()
+    {
+        var applications = (ReadList()["applications"] as JsonArray ?? []).OfType<JsonObject>().ToArray();
+        var ids = applications.Select(row => (string)row["id"]!).ToList();
+
+        Assert.All(applications, row => Assert.All(
+            DevToolConfiguration.ReadSetupStep(row)?.Needs ?? [],
+            need => Assert.True(ids.IndexOf(need) < ids.IndexOf((string)row["id"]!), $"{row["id"]} is listed before {need}, which it needs.")));
+    }
+
+    /// <summary>A group whose rows are apart would draw as one card at its first row's place.</summary>
+    [Fact]
+    public void The_application_groups_are_whole_and_in_the_order_they_are_installed()
+    {
+        var groups = DevToolConfiguration.ReadApplications(ReadList()).Select(row => row.Group).ToArray();
+        var runs = groups.Where((group, index) => index == 0 || groups[index - 1] != group);
+
+        Assert.Equal(
+            [
+                "Windows", "Developer Configurations baseline", "Microsoft 365 and productivity", "Visual Studio Code",
+                "Visual Studio family", "Team developer tools", "Container workflow", "Dev Drive and package caches",
+                "Git configuration", "AI tools", "Manual verification"
+            ],
+            runs);
+    }
+
+    [Theory]
+    [InlineData("dev-drive", true)]
+    [InlineData("package-caches-on-dev-drive", true)]
+    [InlineData("git-pull-rebase", true)]
+    [InlineData("herdr", false)]
+    [InlineData("Docker.DockerDesktop", false)]
+    public void The_list_marks_the_rows_that_set_up_the_pc(string id, bool setting) =>
+        Assert.Equal(setting, DevToolConfiguration.ReadApplications(ReadList()).Single(row => row.Id == id).IsSetting);
+
     /// <summary>The repository is public: herdr's account folders are a setting on each PC,
     /// and Backlog registers its own server from its Settings.</summary>
     [Fact]
