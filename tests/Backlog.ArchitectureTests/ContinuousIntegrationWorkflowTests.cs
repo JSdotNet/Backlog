@@ -258,6 +258,19 @@ public class ContinuousIntegrationWorkflowTests
     }
 
     /// <summary>
+    /// A delivery update can change <c>.devbook/config.json</c> alone, and the .NET suite is
+    /// what holds the copied factory contract to the version it stamps, so it is code scope.
+    /// </summary>
+    [Fact]
+    public void The_stack_configuration_is_code_scope()
+    {
+        var workflow = Workflow(PullRequestWorkflow);
+
+        Assert.Contains("""stack_config=$(printf '%s\n' "$files" | grep -c '^\.devbook/config\.json$' || true)""", workflow, StringComparison.Ordinal);
+        Assert.Matches("""if \[ "\$stack_config" -gt 0 \]; then\s+echo "code=true" >> "\$GITHUB_OUTPUT"\s+echo "scope=code" """.TrimEnd(), workflow);
+    }
+
+    /// <summary>
     /// The plan job numbers the release once for both channels, through
     /// <c>build/Get-NextReleaseVersion.ps1</c> (whose own cases are
     /// <see cref="NextReleaseVersionScriptTests"/>), from the tags of both namespaces,
