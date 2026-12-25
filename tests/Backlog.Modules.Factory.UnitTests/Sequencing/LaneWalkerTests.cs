@@ -434,4 +434,54 @@ public sealed class LaneWalkerTests
 
         return (run, parsed);
     }
+
+    [Fact]
+    public void Scope_continues_update_base_and_not_a_step_that_sent_the_run_back()
+    {
+        var run = SequencerFixtures.Run(SequencerFixtures.Continue);
+        var configuration = LaneWalker.Parse(SequencerFixtures.Continue);
+
+        LaneWalker.Complete(run, configuration, "update-base", "updated", null, Facts(run), Now);
+        Assert.Equal("update-base", LaneWalker.Describe(run, configuration)["continues"]!.GetValue<string>());
+
+        LaneWalker.Complete(run, configuration, "scope", "scoped", "feature", Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "implement", "revise-scope", null, Facts(run), Now);
+        Assert.Equal("scope", run.Current);
+        Assert.False(LaneWalker.Describe(run, configuration).ContainsKey("continues"));
+    }
+
+    [Theory]
+    [InlineData("red", "build-test")]
+    [InlineData("green", null)]
+    public void A_step_reached_past_an_inform_takes_turns_and_keeps_its_chains_model(string outcome, string? continues)
+    {
+        // Build & Test leads to Verify itself on red, and past an inform on green.
+        var edited = JsonNode.Parse(SequencerFixtures.Continue)!.AsObject();
+        var steps = edited["lanes"]!["feature"]!["steps"]!.AsObject();
+        steps["build-test"]!["next"] = new JsonObject { ["green"] = "tell", ["red"] = "verify" };
+        steps["tell"] = JsonNode.Parse("""{ "gate": { "kind": "notification", "mode": "inform", "text": "Green." }, "next": "verify" }""");
+
+        var (run, configuration) = Scoped(edited.ToJsonString(), "feature");
+        LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "review", "clean", null, Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "build-test", outcome, null, Facts(run), Now);
+
+        var answer = LaneWalker.Describe(run, configuration);
+        Assert.Equal("verify", answer["step"]!.GetValue<string>());
+        Assert.Equal(continues, answer["continues"]?.GetValue<string>());
+        Assert.Equal("sonnet", answer["fields"]!["model"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Blocked_leaves_the_session_a_step_continues()
+    {
+        var (run, configuration) = Scoped(SequencerFixtures.Continue, "feature");
+        LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "review", "clean", null, Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "build-test", "green", null, Facts(run), Now);
+
+        LaneWalker.Complete(run, configuration, "verify", "blocked", null, Facts(run), Now);
+
+        Assert.Equal("build-test", LaneWalker.Describe(run, configuration)["continues"]!.GetValue<string>());
+    }
 }
