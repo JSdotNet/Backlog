@@ -647,6 +647,7 @@ public sealed class TechnologyClustersViewTests : IDisposable
         context.Services.AddSingleton<TechnologyDevbookService>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
 
         return new Harness(context);
     }

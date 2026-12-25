@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Backlog.Modules.Devbook.Contracts.Database;
+using Backlog.Modules.Devbook.FileSystem;
 using Microsoft.Data.Sqlite;
 using Backlog.SharedKernel.Devbook;
 
@@ -28,7 +29,7 @@ public sealed class DevbookAtlasDatabaseTests : IDisposable
     public async Task A_folder_scope_draws_from_the_database_and_keeps_its_boundary_nodes()
     {
         var source = Arrange(withDatabase: true);
-        var service = new DevbookAtlasService(source);
+        var service = new DevbookAtlasService(source, new DevbookGraphDocuments(source));
 
         var graph = await service.ReadAsync(DomainScope, null, TestContext.Current.CancellationToken);
 
@@ -54,7 +55,7 @@ public sealed class DevbookAtlasDatabaseTests : IDisposable
     public async Task The_whole_repository_scope_keeps_every_folder_but_the_technology_stack()
     {
         var source = Arrange(withDatabase: true);
-        var service = new DevbookAtlasService(source);
+        var service = new DevbookAtlasService(source, new DevbookGraphDocuments(source));
 
         var graph = await service.ReadAsync(DevbookAtlasScope.All, null, TestContext.Current.CancellationToken);
 
@@ -73,13 +74,66 @@ public sealed class DevbookAtlasDatabaseTests : IDisposable
     public async Task With_no_database_and_no_committed_graph_the_atlas_says_the_index_is_not_generated()
     {
         var source = Arrange(withDatabase: false);
-        var service = new DevbookAtlasService(source);
+        var service = new DevbookAtlasService(source, new DevbookGraphDocuments(source));
 
         var graph = await service.ReadAsync(DomainScope, null, TestContext.Current.CancellationToken);
 
         Assert.False(graph.Available);
         Assert.Empty(graph.Nodes);
         Assert.Contains("has not been built yet", graph.Message);
+    }
+
+    [Fact]
+    public async Task The_database_is_read_before_a_committed_graph()
+    {
+        var source = Arrange(withDatabase: true);
+        WriteGraph(".domain");
+        var service = new DevbookAtlasService(source, new DevbookGraphDocuments(source));
+
+        var graph = await service.ReadAsync(DomainScope, null, TestContext.Current.CancellationToken);
+
+        Assert.True(graph.Available);
+        Assert.DoesNotContain(graph.Nodes, node => node.Id == CommittedNode);
+    }
+
+    [Theory]
+    [InlineData(".domain", ".domain")]
+    [InlineData(null, "")]
+    public async Task With_no_database_a_committed_graph_is_drawn(string? folderKey, string graphFolder)
+    {
+        var source = Arrange(withDatabase: false);
+        WriteGraph(graphFolder);
+        var service = new DevbookAtlasService(source, new DevbookGraphDocuments(source));
+
+        var graph = await service.ReadAsync(new DevbookAtlasScope("scope", "Scope", folderKey), null, TestContext.Current.CancellationToken);
+
+        Assert.True(graph.Available);
+        Assert.Equal(CommittedNode, Assert.Single(graph.Nodes).Id);
+    }
+
+    [Fact]
+    public async Task A_folder_the_repository_does_not_have_is_not_available()
+    {
+        var source = Arrange(withDatabase: false);
+        var service = new DevbookAtlasService(source, new DevbookGraphDocuments(source));
+
+        var graph = await service.ReadAsync(new DevbookAtlasScope("design", "Design", ".design"), null, TestContext.Current.CancellationToken);
+
+        Assert.False(graph.Available);
+        Assert.Equal("Design is not available for this repository.", graph.Message);
+    }
+
+    /// <summary>A chapter only the committed graph names, so a test can tell which source
+    /// the map came from.</summary>
+    private const string CommittedNode = ".domain/committed.md";
+
+    private void WriteGraph(string folder)
+    {
+        var meta = Path.Combine(_temp.Path, folder, "_meta");
+        Directory.CreateDirectory(meta);
+        File.WriteAllText(Path.Combine(meta, "graph.json"), $$"""
+            { "elements": { "nodes": [ { "data": { "id": "{{CommittedNode}}", "label": "Committed", "folder": "domain", "type": "file", "status": "active", "path": "{{CommittedNode}}" } } ], "edges": [] } }
+            """);
     }
 
     private IDevbookFolderSource Arrange(bool withDatabase)

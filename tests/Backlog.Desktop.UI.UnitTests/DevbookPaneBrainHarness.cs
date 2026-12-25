@@ -145,6 +145,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton(new DevbookScenarioStore(repositoryFolders));
         context.Services.AddSingleton<Arc42DevbookStore>();
@@ -152,6 +153,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
         // The repository's two whole-devbook readings, so a test can open them on the
         // repository side and watch what a flip to the Brain does with them.
         context.Services.AddSingleton<DevbookAtlasService>();
+        context.Services.AddSingleton<IDevbookGraphDocuments, DevbookGraphDocuments>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
         context.Services.AddSingleton<IDevbookSearch>(sp => new DevbookFullTextSearch(sp.GetRequiredService<IDevbookFolderSource>()));
 

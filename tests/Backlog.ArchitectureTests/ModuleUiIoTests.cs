@@ -29,10 +29,6 @@ public sealed partial class ModuleUiIoTests
         // Backlog.Modules.Devbook.
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/Arc42Devbook.cs",
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/C4Devbook.cs",
-        // The atlas reader moved to the pane's published surface (local ADR 0085 §3)
-        // with its graph-file fallback.
-        "src/Modules/Devbook/Backlog.Modules.Devbook.UI/DevbookAtlas.cs",
-        "src/Modules/Devbook/Backlog.Modules.Devbook.UI/DevbookFolderOpenService.cs",
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/DomainDevbookStore.cs",
         // Only by name: it has a private Directory(path) helper of its own, which
         // the pattern cannot tell from System.IO.Directory.

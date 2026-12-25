@@ -476,6 +476,7 @@ public sealed class TechnologyDevbookPanelTests : IDisposable
         context.Services.AddSingleton<TechnologyDevbookService>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
 
         if (status is { } shown)
         {
