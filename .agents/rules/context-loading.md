@@ -65,7 +65,8 @@ entry out of draft.
 - **Checked-in end-to-end tests** — `tests/Backlog.EndToEndTests` is the repeatable form of
   scenarios QA has already walked, such as `ConferenceDayTests`.
   - Run it in Verify when the change touches a flow it covers:
-    `$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests`. It starts
+    `$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests --no-build`,
+    after building that project. It starts
     and stops its own isolated AppHost, so stop this worktree's first (or set
     `BACKLOG_E2E_ATTACH=1` to use it). Its screenshots and error logs under
     `.qa-workspace/e2e/` are evidence.
