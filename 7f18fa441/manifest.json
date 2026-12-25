@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "branch": "claude/eager-wright-896560",
+  "commit": "7f18fa441915eab26c81185feedab9ed198fe5a1",
+  "ranAt": "2026-12-25T23:18:36.272Z",
+  "depth": "targeted",
+  "items": [
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/00-before-after.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/after-pressed-focused-mark1.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/after-pressed-focused-mark2.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/after-pressed-focused-mark3.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/after-pressed-focused-mark4.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/after-pressed-focused-mark5.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/after-pressed-focused.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/after-pressed-unfocused-next-focused.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/before-pressed-focused-mark1.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/before-pressed-focused-mark2.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/before-pressed-focused-mark3.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/before-pressed-focused-mark4.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/before-pressed-focused-mark5.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/before-pressed-focused.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/before-pressed-unfocused-next-focused.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/forced-pressed-focused-mark1.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/forced-pressed-focused-mark2.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/forced-pressed-focused-mark3.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/forced-pressed-focused-mark4.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/forced-pressed-focused-mark5.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/forced-pressed-focused.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/forced-pressed-unfocused-next-focused.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/window-pressed-focused-mark1.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/window-pressed-focused-mark2.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/window-pressed-focused-mark3.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/window-pressed-focused-mark4.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/window-pressed-focused-mark5.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/window-pressed-focused.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/window-pressed-unfocused-next-focused.png",
+      "outcome": "captured"
+    }
+  ]
+}
