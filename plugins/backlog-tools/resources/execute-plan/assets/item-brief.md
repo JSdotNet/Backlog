@@ -43,7 +43,7 @@ entry's repository at dispatch, the brief's step 3 is replaced, word for word, b
 >    `approval: pending`, never self-approved, land the change as the draft that stands in for
 >    every gate, and finish the flow's run as `parked`.
 >    A Personal Validation the sequencer lists as skipped, because `<target>` is not the default
->    branch, is no gate: carry on through the flow, never call `wait_gate` on it, and finish the
+>    branch or the change is a small one, is no gate: carry on through the flow, never call `wait_gate` on it, and finish the
 >    flow's run as `done`.
 >    When the ready check spends its budget with items open, park there: push, open the draft
 >    listing them, finish the run as `parked`, and return `blocked ready: <the open items>`.
@@ -92,7 +92,7 @@ You run one entry of the Backlog plan `<tag>`: `<n> - <Title>` (id `<id>`) in `<
    when `.devbook/config.json` lists it, `create-pr` — park with `approval: pending`, never self-approved,
    and land the change as the draft that stands in for every gate. Finish the flow's run as
    `parked`. A Personal Validation the sequencer lists as skipped, because `<target>` is not the
-   default branch, is no gate: carry on through the flow and finish its run as `done`. When the
+   default branch or the change is a small one, is no gate: carry on through the flow and finish its run as `done`. When the
    ready check spends its budget with items open, park there: push, open the draft listing them,
    finish the run as `parked`, and return `blocked ready: <the open items>`.
 4. **Pull request.** It stays a draft when you are done, whatever a gate answered or skipped, unless

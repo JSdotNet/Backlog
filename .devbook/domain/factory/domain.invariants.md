@@ -36,8 +36,8 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | `kind-claimed-twice` | has two lanes claim one kind |
 | `personal-validation-bypassed` | reaches Create Pull Request without Personal Validation |
 | `shared-start` | starts other than Update Base then Scope, or puts either in a lane |
-| `unknown-condition` | holds an `appliesWhen` key other than `target` and `paths` |
-| `personal-validation-condition` | limits Personal Validation other than to the default branch |
+| `unknown-condition` | holds an `appliesWhen` key other than `target` and `paths`, or `unlessSmall` off Personal Validation |
+| `personal-validation-condition` | limits Personal Validation other than to the default branch, alone or with `unlessSmall` |
 | `pair-broken` | pairs a step where the contract does not allow it |
 | `sliced-without-slices` | slices a step that does not follow Implement |
 | `hand-back-unbudgeted` | hands a paired step back with no budget on its target |
@@ -235,6 +235,21 @@ A hand-back to a step whose budget is spent takes that block's first outcome ins
 so no cycle runs past its budget.
 
 Enforced at: `SequencerRunRules.ASpentBudgetTakesTheFirstOutcome` (`factory.sequencer-run.a-spent-budget-takes-the-first-outcome`), in `LaneWalker.Complete()`
+
+### Invariant: Only a measured small change passes Personal Validation into the default branch
+
+```meta
+type: invariant
+rule: factory.sequencer-run.only-a-small-change-passes-validation
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Only_a_change_within_every_limit_passes, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_path_on_the_never_list_is_never_small, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_target_not_known_to_be_the_default_branch_passes_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Limits_outside_the_contract_pass_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_into_the_default_branch_passes_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_change_that_is_not_provably_small_holds_personal_validation]
+```
+
+Where a lane sets `unlessSmall`, a change passes only when git measured it, it is within the lane's
+files and lines, and every path is one the lane lists. A path on the walker's never-small list, or one
+the repository protects, never passes, and neither does any change at Manual or on a target not known
+to be the default branch.
+
+Enforced at: `SequencerRunRules.OnlyASmallChangePassesValidation` (`factory.sequencer-run.only-a-small-change-passes-validation`), in `LaneWalker.Complete()`
 
 ### Invariant: An unknown target or change set holds a gate
 
