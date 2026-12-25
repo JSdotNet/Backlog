@@ -13,7 +13,7 @@ Backlog holds each for one tick only.
      Only when the stages carry no `output` key, an older app's answer, add `"trace":"<the trace.json path its latest Spec Check
      stage reported, relative to the worktree>"` and `"unchaptered":[each unchaptered criterion its Scope recorded]`.
   2. `pm-call.mjs facts <repo> <run> @<file>`, with `--gate-provider <gateProvider>` and `--gate-model <gateModel>` when given, runs the scripted checks: no protected path, decision
-     record or devbook chapter touched, but for a requirement or invariant; not a `flow-spec` run; checks green, else Review, Build & Test and Verify done;
+     record or devbook chapter touched, but for a requirement or invariant; not a `flow-spec` run; checks green or still running, else Review, Build & Test and Verify done;
      the day's budget and the entry's cap not reached; and the proof (local ADR 0094 §17): the run's own `trace.json`, of
      its branch and written at the head commit the gate judges or the commit under it, with every marked spec `passed` and no flag of severity `error` — a missing one only when Build & Test
      and Spec Check were both skipped for a recorded reason — and no unchaptered criterion. A failed spec, another
@@ -35,6 +35,9 @@ Backlog holds each for one tick only.
   `sequencer.hold_ended` or `sequencer.judge_not_independent` (this session worked on the run) — it passes to the person and records: then `notify` them, `title`
   `<repository> · <entry title> · Gate`, `severity` `warning`, with its `reasons`.
 - `decision: pending`: Backlog answered `sequencer.checks_pending` — the checks are still running or
-  no pull request is open yet. Nothing is recorded; the next tick lists the gate again while Backlog
-  holds it, and once the hold ends it is the person's.
+  no pull request is open yet. Nothing is recorded, and the hold ends before your next tick. So decide
+  every other gate first, then run the same `decide` with `--wait 540`, its shell call's timeout at ten
+  minutes, again after each `pending` until a minute before the gate's `heldUntil`. With several
+  pending, give each `--wait 60` in turn, the earliest `heldUntil` first. After the hold it is the
+  person's: Backlog asks them itself, so neither decide nor notify.
 - `decision: elsewhere`: the person or the session already decided it.

@@ -57,8 +57,8 @@ Decision describes it.
 | 6 | The update fixer, the merge order, and at most two fixers a tick; not the update fixer's cap | ADR 0038 §6; ADR 0080 §1, §2 |
 | 8 | A project manager may answer | ADR 0080 §3 |
 | 12 | The project managers check in | ADR 0080 §2 |
-| 15 to 21, 29 | The whole section | ADR 0080 |
-| 22 to 28 | The whole section | ADR 0081 |
+| 15 to 21, 29 | The whole section, but not that the project manager approves Personal Validation (§17) | ADR 0080 |
+| 22 to 28 | The whole section, but not the delegated answer and the small change (§26) | ADR 0081 |
 
 Accepting a part takes it out of this table and adds a [History](#history) row. Declining one also
 adds a History row, and changes its section.
@@ -577,7 +577,8 @@ Its grant is bound to its repository and has no `start_session` (ADR 0093 §11).
 ```meta
 ```
 
-**[Proposed](#proposed).** No person has accepted this section.
+**[Proposed](#proposed) in part:** a person accepted on 2026-12-25 that the project manager approves
+Personal Validation for queued work into `main`, under the conditions below. The rest is proposed.
 
 | The question or gate | Who answers |
 | --- | --- |
@@ -625,6 +626,11 @@ approval reads those marks:
 - **The approval's note names each spec** the change added, changed or removed, with its result and a
   link to its evidence; a removed one is only named as removed. The digest keeps that note, so the
   person sees every adjusted spec even when the change merged without them.
+
+**Running checks are not a reason for the person.** The run opens its draft as it reaches the gate, so
+the pull request's checks are usually still running when the project manager looks. It judges the
+change meanwhile, then asks Backlog again until the checks end or the hold is about to. A red check still
+goes to the person.
 
 The proof is a condition of the approval, not of Done: an entry still moves to Done when its pull
 request merges where work lands (§16).
@@ -866,7 +872,8 @@ The scope admits `get_configuration`, `next_step`, `complete_step`, `wait_gate`,
 ```meta
 ```
 
-**[Proposed](#proposed).** No person has accepted this section.
+**[Proposed](#proposed) in part:** a person accepted the project manager's delegated answer and the
+small change on 2026-12-25. The rest is proposed.
 
 | Gate | Answered by | Reaches the engine as |
 | --- | --- | --- |
@@ -919,6 +926,14 @@ lane as in the built-in order, and Backlog never sees it. A session Backlog's di
 entry is unattended: its launcher sets `BACKLOG_UNATTENDED`, which `run-plan-item` reads, so such a
 gate follows its `unattended` value. This repository declares none. Its `create-pr` gate asked the
 person again for what Personal Validation had just approved, so it is gone.
+
+**A small change may pass Personal Validation into `main`.** A lane may set `unlessSmall` beside its
+default-branch condition: the most files, the most lines, and the paths such a change may touch,
+within the caps devbook's contract sets. Backlog measures the committed change with git and never
+reads a size a session reports. The gate stays for a change it cannot measure, at Manual, for a path
+the repository's record protects, and for the paths devbook's engine never counts as small. The run
+records the skip with its size and commit, never as an approval. No lane of this repository sets it yet: the
+app and the delivery plugin on every machine must know the key first, or they refuse the file.
 
 **Personal Validation applies to work into `main` only.** Each lane limits it to the default branch. A
 plan entry's run skips it, runs its checks as before, and ends as a draft that `execute-plan` lands on
@@ -1174,6 +1189,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §17: accepted that the project manager approves Personal Validation for queued work, and checks still running no longer send a gate to the person. §26: accepted the delegated answer, and a lane may let a small change pass Personal Validation into `main`. | The person asked for fewer stops. The project manager had judged 14 gates and passed on every one, 6 of them with checks still running. |
 | 2026-12-25 | §23: the whole Factory page becomes the last tab of the Devbook, with no header option of its own. Status names it as not built. A person decided where the page sits, not the rest of the section, so §23 stays proposed. | The page edits `.devbook/factory.json`, which is part of the repository's devbook. |
 | 2026-12-25 | §1 and §26: this repository drops its `create-pr` gate and limits Personal Validation to the default branch. A plan is validated once, on its closing pull request, which lists what no person has accepted. | The person was asked twice for one pull request, and again for each plan entry. |
 | 2026-12-24 | The herdr IDE has left this repository, as the Context said it would. What §4, §21 and §29 say of the `herdr-ide` plugin, its launcher and its plan-file reader now describes JSdotNet/herdr-ide. No decision changes. | A change to the IDE waited on checks that say nothing about it ([ADR 0104](0104-the-herdr-ide-moves-to-its-own-repository.md)). |
