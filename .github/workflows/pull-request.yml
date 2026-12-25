@@ -33,7 +33,9 @@ concurrency:
 # changes only the repository's own plugins -- plugins/, .claude-plugin/, CLAUDE.md,
 # with or without .devbook/ -- does not build the heads, and
 # the .NET job runs just the architecture test class that reads those files
-# (AgentContextPointerTests). The skip is
+# (AgentContextPointerTests). The exception is a plugin file another test project
+# links, the get_run answer GetRunFixtureTests holds to the app: it counts as code,
+# so the whole suite runs. The skip is
 # a job-level `if`, not a `paths-ignore` on the workflow, because these jobs are
 # required checks: a skipped job reports success to the ruleset, and so to
 # auto-merge, while a workflow that never starts leaves them Expected forever.
@@ -64,7 +66,8 @@ jobs:
     steps:
       # scope is 'devbook' when every changed file is under .devbook/, 'plugin'
       # when every one is under .devbook/, plugins/ or .claude-plugin/ or is
-      # CLAUDE.md, and 'code' otherwise; code is 'false' for the first two. A
+      # CLAUDE.md and none is a plugin file a .NET test project links, and
+      # 'code' otherwise; code is 'false' for the first two. A
       # manual run, an empty file list, or anything else answers 'code'. herdr
       # is 'false' only when a listed file set holds none the herdr job reads, and
       # node_plugins when it holds none the node-plugins job reads. A renamed file
@@ -97,11 +100,12 @@ jobs:
           fi
           outside_devbook=$(printf '%s\n' "$files" | grep -v '^\.devbook/' | grep -c . || true)
           outside_plugin=$(printf '%s\n' "$files" | grep -v -E '^(\.devbook/|plugins/|\.claude-plugin/|CLAUDE\.md$)' | grep -c . || true)
+          dotnet_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^plugins/backlog-herdr/tests/fixtures/get-run\.json$' || true)
           if [ -n "$files" ] && [ "$outside_devbook" -eq 0 ]; then
             echo "Only .devbook/ changed; the build jobs are skipped."
             echo "code=false" >> "$GITHUB_OUTPUT"
             echo "scope=devbook" >> "$GITHUB_OUTPUT"
-          elif [ -n "$files" ] && [ "$outside_plugin" -eq 0 ]; then
+          elif [ -n "$files" ] && [ "$outside_plugin" -eq 0 ] && [ "$dotnet_plugin_files" -eq 0 ]; then
             echo "Only the plugin changed; the .NET job runs the tests that read it, the other build jobs are skipped."
             echo "code=false" >> "$GITHUB_OUTPUT"
             echo "scope=plugin" >> "$GITHUB_OUTPUT"
@@ -196,8 +200,9 @@ jobs:
         run: dotnet restore Backlog.WithoutAppHeads.slnf --locked-mode
 
       # Plugin scope: Backlog.ArchitectureTests has no project references, so it
-      # restores and builds alone in seconds, and these two classes are the only
-      # .NET tests that read plugins/ or CLAUDE.md. The rest of the project --
+      # restores and builds alone in seconds, and this one class holds the .NET
+      # tests that read the files of this scope; a plugin file another test project
+      # links is code scope instead. The rest of the project --
       # ModuleAssemblyReferenceTests above all -- needs the module builds this
       # scope skips.
       #

@@ -585,6 +585,7 @@ internal sealed partial class DeliveryRunReader
                 ],
                 ToolCalls = toolCalls.Count(call => InStage(call.Index, call.Stage, position, name)),
                 Execution = ObjectText(stage, "execution"),
+                Output = Text(stage, "output") is { } output && !string.IsNullOrWhiteSpace(output) ? output : null,
                 Round = ExecutionCount(stage, "round"),
                 Blockers = ExecutionCount(stage, "blockers"),
                 DefectsFound = ExecutionCount(stage, "defectsFound"),
