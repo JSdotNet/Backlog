@@ -96,7 +96,7 @@ test("a change that adjusts a requirement reaches the approval's note with its c
 
   const decision = gateDecisionOf({ gate: QUEUED, failures: checks.failures, judge: JUDGE, proof });
   assert.equal(decision.decision, "approve");
-  assert.match(decision.note, new RegExp(`- ${SHIPS.replace(/[.#]/g, "\\$&")}: changed, passed — https://github\\.com/o/r/blob/abc1234/`));
+  assert.match(decision.note, new RegExp(`- ${RegExp.escape(SHIPS)}: changed, passed — https://github\\.com/o/r/blob/abc1234/`));
 });
 
 test("a change that touches only the linked test is marked test and reaches the approval's note", () => {

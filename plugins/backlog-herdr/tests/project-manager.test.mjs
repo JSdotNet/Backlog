@@ -1682,7 +1682,7 @@ test("facts reads the trace Spec Check reported in the run's worktree, hands the
   const decided = h.pm("decide", REPO, "r", h.file("j.json", yes));
   assert.equal(decided.out.decision, "approve", decided.err);
   const note = h.calls().find((c) => c.tool === "decide_gate").args.note;
-  assert.match(note, new RegExp(`- ${SPEC.replace(/[.#]/g, "\\$&")}: added, passed — https://github.com/${REPO}/blob/e1e1e1e1/abc1234/capture/01.png`));
+  assert.match(note, new RegExp(`- ${RegExp.escape(SPEC)}: added, passed — https://github.com/${REPO}/blob/e1e1e1e1/abc1234/capture/01.png`));
   assert.match(note, /- \.devbook\/domain\/work\/requirements\.md#old: removed/);
 });
 
