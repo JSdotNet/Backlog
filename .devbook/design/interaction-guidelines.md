@@ -902,8 +902,8 @@ decides; any surface can also open in its own window, as local
 [ADR 0098](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
 The Devbook and the Brain open only in windows of their own (ADR 0098 §6).
 
-> **Not built yet:** the **Devbook** and **Brain** buttons and their windows. Today one
-> toggle gives the Devbook the whole screen and reads **Brain** while it shows the Brain,
+> **Not built yet:** the **Devbook** and **Brain** buttons, and the Devbook's own window. The
+> Brain's window exists, opened by a link or `open_window`. In the header one toggle gives the Devbook the whole screen and reads **Brain** while it shows the Brain,
 > which the `Brain | <repo>` switch picks.
 
 | Region | Answers | Holds |

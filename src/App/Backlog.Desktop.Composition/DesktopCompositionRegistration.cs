@@ -474,6 +474,8 @@ public static partial class DesktopCompositionRegistration
         // project draws, since no module owns the journal.
         global::Backlog.Desktop.UI.Changes.ChangesSurfaceRegistration.AddChangesSurface(services);
         services.AddDevbookSurface();
+        // The Brain, in one window of its own over the same pane (local ADR 0098 §6).
+        services.AddBrainSurface();
         // A page's click demo in a window of its own, opened from the demo's New window.
         services.AddDevbookDemoSurface();
         services.AddInboxSurface();

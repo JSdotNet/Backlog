@@ -216,6 +216,41 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
+    /// The Brain opens only in a window of its own (local ADR 0098 §3): asked of this window —
+    /// as an alert's link asks — it opens there on its note, and this window keeps its view.
+    /// </summary>
+    [Fact]
+    public async Task The_brain_asked_of_this_window_opens_in_its_own_and_never_takes_the_screen()
+    {
+        var mainWindow = new MainWindowSurfaces();
+        var windows = new RecordingShellWindows();
+        using var harness = CreateHarness(configureServices: services => services.AddSingleton(mainWindow).AddSingleton<IShellWindows>(windows));
+        var component = Render(harness);
+        component.WaitForAssertion(() => Assert.True(mainWindow.Attached));
+
+        Assert.True(await mainWindow.ShowAsync(new SurfaceRequest("brain", new Dictionary<string, string> { ["chapter"] = "work/plan.md" })));
+
+        var opened = Assert.Single(windows.Opened);
+        Assert.Equal("brain", opened.SurfaceId);
+        Assert.Equal("work/plan.md", opened.Query["chapter"]);
+        Assert.Empty(component.FindAll("[data-testid='brain-surface']"));
+        Assert.NotEmpty(component.FindAll("[data-testid='workspace']"));
+        Assert.Empty(component.FindAll("[data-testid='brain-header-item']"));
+    }
+
+    [Fact]
+    public async Task A_host_without_windows_answers_that_the_brain_was_not_shown()
+    {
+        var mainWindow = new MainWindowSurfaces();
+        using var harness = CreateHarness(configureServices: services => services.AddSingleton(mainWindow));
+        var component = Render(harness);
+        component.WaitForAssertion(() => Assert.True(mainWindow.Attached));
+
+        Assert.False(await mainWindow.ShowAsync(new SurfaceRequest("brain", new Dictionary<string, string>())));
+        Assert.Empty(component.FindAll("[data-testid='brain-surface']"));
+    }
+
+    /// <summary>
     /// The Devbook's ⧉ Open in new window button (local ADR 0098 §6) asks the host
     /// for one more window on every press, and hands that window the one thing of
     /// this window's the Devbook reads by: its scope. This window stays as it was.
@@ -876,14 +911,16 @@ public sealed class HomeWorkspaceSurfaceTests
     /// A name the current build does not recognise — an older or newer version's
     /// surface, or a hand-edited file — must never stop the app from opening.
     /// </summary>
-    [Fact]
-    public void An_unrecognised_remembered_surface_falls_back_to_the_workspace()
+    [Theory]
+    [InlineData("SomeFutureSurface")]
+    [InlineData("brain")]
+    public void A_remembered_surface_the_shell_cannot_show_falls_back_to_the_workspace(string remembered)
     {
         using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
         var path = temp.Combine("shell", "shell-navigation.json");
 
         var shellNavigation = new ShellNavigationStore(path);
-        shellNavigation.SetLastSurface("SomeFutureSurface");
+        shellNavigation.SetLastSurface(remembered);
 
         using var harness = CreateHarness(shellNavigation: shellNavigation);
         var component = Render(harness);

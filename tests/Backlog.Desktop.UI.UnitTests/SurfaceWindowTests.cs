@@ -128,6 +128,105 @@ public sealed class SurfaceWindowTests
         Assert.Equal(1, host.Windows.Activations);
     }
 
+    /// <summary>A surface registered as the Brain is draws its title and nothing else in the
+    /// header: no scope chips, the Brain's among them, and no Show in main window.</summary>
+    [Fact]
+    public async Task A_window_without_repository_controls_draws_its_title_alone()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=kept");
+
+        Assert.Equal("Solo", window.Find("[data-testid='surface-window-title']").TextContent.Trim());
+        Assert.Empty(window.FindAll("[data-testid='surface-window-scope-option']"));
+        Assert.Empty(window.FindAll("[data-testid='surface-window-brain-scope-option']"));
+        Assert.Empty(window.FindAll("[data-testid='surface-window-show-in-main']"));
+        Assert.Equal("note=kept", QueryOf(window, "solo"));
+        Assert.Equal("Solo", host.Windows.Titles[WindowKey]);
+    }
+
+    [Fact]
+    public async Task An_address_with_an_older_name_shows_the_surface_that_reads_it()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha", "?note=kept&scope=solo");
+
+        Assert.Equal("note=kept", QueryOf(window, "solo"));
+        Assert.Equal(("solo", "note=kept"), host.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task What_the_head_asks_of_an_open_window_shows_in_it()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=first");
+
+        await host.Windows.Attached[WindowKey](new SurfaceRequest("solo", new Dictionary<string, string> { ["note"] = "second" }));
+
+        window.WaitForAssertion(() => Assert.Equal("note=second", QueryOf(window, "solo")));
+
+        await host.Pane.Context.DisposeComponentsAsync();
+        Assert.Empty(host.Windows.Attached);
+    }
+
+    [Fact]
+    public async Task A_jump_to_a_surface_with_one_window_goes_to_that_window_and_leaves_this_one()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha", "?note=kept");
+
+        await window.InvokeAsync(() => host.Navigator.Show("solo", new Dictionary<string, string> { ["note"] = "asked" }));
+
+        window.WaitForAssertion(() => Assert.Equal(["solo"], host.Windows.Focused));
+        Assert.Equal("asked", Assert.Single(host.Windows.Opened).Query["note"]);
+        Assert.Equal("note=kept", QueryOf(window, "alpha"));
+    }
+
+    [Fact]
+    public async Task A_jump_to_a_surface_with_one_window_says_when_that_window_could_not_be_opened()
+    {
+        using var host = await CreateHostAsync(windowsOpen: false);
+        var toasts = new ToastChannel();
+        host.Pane.Context.Services.AddSingleton<IToastChannel>(toasts);
+        var window = host.Render("alpha", "?note=kept");
+
+        await window.InvokeAsync(() => host.Navigator.Show("solo"));
+
+        window.WaitForAssertion(() => Assert.Equal("The Solo window could not be opened.", Assert.Single(toasts.Visible).Message));
+        Assert.Equal("note=kept", QueryOf(window, "alpha"));
+    }
+
+    [Fact]
+    public async Task A_jump_to_the_single_surface_this_window_shows_stays_in_it()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=first");
+
+        await window.InvokeAsync(() => host.Navigator.Show("solo", new Dictionary<string, string> { ["note"] = "second" }));
+
+        window.WaitForAssertion(() => Assert.Equal("note=second", QueryOf(window, "solo")));
+        Assert.Empty(host.Windows.Opened);
+    }
+
+    /// <summary>The header follows the surface shown, and the head hears it is no longer the
+    /// surface with one window, so the next ask for that one opens a window.</summary>
+    [Fact]
+    public async Task A_jump_out_of_a_single_surface_turns_the_window_into_the_other_one()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=kept");
+
+        await window.InvokeAsync(() => host.Navigator.Show("beta", new Dictionary<string, string> { ["item"] = "7" }));
+
+        window.WaitForAssertion(() => Assert.Equal("item=7", QueryOf(window, "beta")));
+        Assert.Equal(("beta", "item=7"), host.Windows.LastShowing);
+        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-scope-option']"));
+        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-show-in-main']"));
+        Assert.Empty(host.Windows.Opened);
+    }
+
+    private static string? QueryOf(IRenderedComponent<SurfaceWindow> window, string surfaceId) =>
+        window.Find($"[data-testid='{surfaceId}-surface'] [data-testid='{surfaceId}-body']").GetAttribute("data-query");
+
     [Fact]
     public async Task Show_in_main_window_shows_the_surface_there_and_closes_this_window()
     {
@@ -523,13 +622,13 @@ public sealed class SurfaceWindowTests
     private static string[] RowTitles(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
 
-    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false)
+    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false, bool windowsOpen = true)
     {
         var pane = await TasksPaneHost.CreateAsync(
             roadmapTags: null,
             ["backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs"],
             taskWrites: taskWrites);
-        var windows = new RecordingShellWindows { CanRemember = canRemember, CanKeepOnTop = canKeepOnTop };
+        var windows = new RecordingShellWindows(Task.FromResult(windowsOpen)) { CanRemember = canRemember, CanKeepOnTop = canKeepOnTop };
         var main = new MainWindowSurfaces();
         var requests = new List<SurfaceRequest>();
         main.Attach(request =>
@@ -542,6 +641,14 @@ public sealed class SurfaceWindowTests
         services.AddSingleton(new ShellSurface("alpha", "Alpha", ShellSurfaceGroup.Takeover, 10, typeof(AlphaSurface), QueryKeys: ["note", "scope"]));
         services.AddSingleton(new ShellSurface("beta", "Beta", ShellSurfaceGroup.Takeover, 20, typeof(BetaSurface), QueryKeys: ["item"]));
         services.AddSingleton(new ShellSurface("rows", "Rows", ShellSurfaceGroup.Takeover, 30, typeof(RowsSurface)));
+        // Registered as the Brain is, and reading an older name as the Brain does.
+        services.AddSingleton(new ShellSurface("solo", "Solo", ShellSurfaceGroup.Takeover, 25, typeof(SoloSurface), QueryKeys: ["note"])
+        {
+            Window = new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false),
+            ReadsOlder = request => request.SurfaceId == "alpha" && request.Value("scope") == "solo"
+                ? new SurfaceRequest("solo", new Dictionary<string, string> { ["note"] = request.Value("note") ?? string.Empty })
+                : null,
+        });
         services.AddSingleton<ISurfaceCatalog, SurfaceCatalog>();
         services.AddScoped<ISurfaceNavigator, SurfaceNavigator>();
         services.AddSingleton<IShellWindows>(windows);
@@ -555,6 +662,8 @@ public sealed class SurfaceWindowTests
         public TasksPaneHost Pane { get; } = pane;
 
         public RecordingShellWindows Windows { get; } = windows;
+
+        public ISurfaceNavigator Navigator => Pane.Context.Services.GetRequiredService<ISurfaceNavigator>();
 
         public IReadOnlyList<SurfaceRequest> MainWindowRequests
         {
@@ -626,6 +735,13 @@ public sealed class SurfaceWindowTests
 
         protected override (string SurfaceId, Dictionary<string, string> Query) JumpTo =>
             ("beta", new Dictionary<string, string>(StringComparer.Ordinal) { ["item"] = "7" });
+    }
+
+    private sealed class SoloSurface : TestSurface
+    {
+        protected override string Id => "solo";
+
+        protected override (string SurfaceId, Dictionary<string, string> Query) JumpTo => ("beta", []);
     }
 
     private sealed class BetaSurface : TestSurface

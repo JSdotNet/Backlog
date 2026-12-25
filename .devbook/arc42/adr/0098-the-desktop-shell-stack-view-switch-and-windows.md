@@ -23,8 +23,10 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except two
 2026-12-25. A **local** decision; every bare ADR number below means the local one.
 
 - **The Devbook and the Brain in their own windows** (§2 to §7, §9, §10), in plan
-  `devbook-brain-windows`. Today the Devbook is a takeover of the main window, the Brain is a mode of
-  it, and `brain` is no surface id.
+  `devbook-brain-windows`. Built: the surface `brain`, its one window or browser tab, and `devbook`
+  with `scope=brain` read as it (§4). Today the Devbook is still a takeover of the main window that
+  also shows the Brain, the header has no **Brain** button, and a jump to a Brain note, or out of the
+  Brain window, does not yet go where §5 says.
 - **The Factory page's move into the Devbook.** Today `factory` is still a surface of its own, nothing
   reads it as an older name (§4, §7), and the `tab` key does not exist (§9, §10).
 
@@ -110,6 +112,8 @@ it registers a `SettingsSection`. `ISurfaceCatalog` holds them, views first and 
 | `FeatureKey` | The feature it is offered behind, or none. |
 | `QueryKeys` | The query keys it accepts (§9). |
 | `EscapeCloses` | Whether Escape closes it, false for a surface that keeps Escape for its own keys. |
+| `Window` | What its window is: whether there is only one (§6), and whether it draws the repository chips and **Show in main window**. |
+| `ReadsOlder` | How it reads an older name of itself (§4), or none. |
 
 `Home`, `SurfaceWindow`, the loopback pages, `open_window` and `backlog://` activation all read
 this one catalog, so a module's new screen needs no shell edit. The id `proposals` is reserved for
