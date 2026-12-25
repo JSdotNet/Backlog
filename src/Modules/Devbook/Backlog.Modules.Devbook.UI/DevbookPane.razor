@@ -107,10 +107,10 @@
                default branch hand the field the same Value, and the field keeps
                typed text until its Value changes. *@
             @* The field's keys are the field's. The Combobox keeps the Escape that
-               closes its list, and passes on the one that clears its text; the
+               closes its list, and passes on the one that abandons a search; the
                Devbook takes the screen and closes on Escape (local ADR 0098 §3,
-               amendment of 2026-10-15), so that second Escape would clear the field
-               and throw the reader out of the Devbook with the same press. The
+               amendment of 2026-10-15), so that second Escape would restore the
+               source and throw the reader out of the Devbook with the same press. The
                wrapper draws nothing (display: contents) and ends Blazor's walk
                only, so a document listener still hears the key. *@
             <span class="devbook-stack__source-keys" data-testid="devbook-source-keys" @onkeydown:stopPropagation="true">
@@ -1680,8 +1680,7 @@
 
         var alias = ActiveRepositoryAlias;
 
-        // An emptied field is no answer: Escape clears it, and leaving it then
-        // commits the blank. The default branch has its own entry for that.
+        // An emptied field is no answer. The default branch has its own entry for that.
         if (string.IsNullOrWhiteSpace(commit.Value))
         {
             commit.Refuse();

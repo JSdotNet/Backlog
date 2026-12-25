@@ -835,6 +835,23 @@ public sealed class Arc42SurfaceTests : IDisposable
         });
     }
 
+    /// <summary>The field was left once with a search still in it, so there is a last
+    /// committed text to go back to: Escape empties the field all the same.</summary>
+    [Fact]
+    public async Task Escape_empties_the_find_field()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render(ChapterPath);
+        Settle(component);
+
+        await component.InvokeAsync(() => component.Find("[data-testid='arc42-surface-find'] input").InputAsync(new ChangeEventArgs { Value = "nothing by this name" }));
+        await component.InvokeAsync(() => component.Find("[data-testid='arc42-surface-find'] input").ChangeAsync(new ChangeEventArgs { Value = "nothing by this name" }));
+        await component.InvokeAsync(() => component.Find("[data-testid='arc42-surface-find'] input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+
+        component.WaitForAssertion(() =>
+            Assert.Equal(string.Empty, component.Find("[data-testid='arc42-surface-find'] input").GetAttribute("value")));
+    }
+
     /// <summary>A views map that still names a chapter since renamed: its line is
     /// offered, and pressing it leaves the picture up rather than showing whichever
     /// chapter was selected under the other one's name.</summary>

@@ -59,6 +59,7 @@
                   Placeholder="A note, or its path from the Brain"
                   Options="Narrowed"
                   OpenOnInput="true"
+                  EscapeClears="true"
                   @bind-Value="_text"
                   Disabled="@(Unavailable is not null || _busy)"
                   OnCommit="CommitAsync"
