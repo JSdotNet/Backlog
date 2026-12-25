@@ -68,7 +68,8 @@ requirement group, each listed under its requirement's `tests:` in
 | `To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area` | A desktop Inbox capture routed To Brain is a note in `_inbox` with its title. |
 | `A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note` | A gold `repo:backlog/…` chip in the Brain's tab opens ADR 0092 of `backlog`'s devbook in a new Devbook tab, one more at each press; the Brain's tab stays on the note. |
 | `A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so` | A task a note names, followed while the main window's tab is on Settings, opens there; the Brain's tab stays on the note and says the task is in the main window. |
-| `In_a_browser` | The Brain has one tab: asked for again it keeps its note or shows the one asked for, and no third tab opens; a tab that shows another surface by then stays, and the Brain opens in a new one. |
+| `In_a_browser` | The Brain has one tab: the header's Brain button opens it, and asked for again it keeps its note or shows the one asked for, and no third tab opens; a tab that shows another surface by then stays, and the Brain opens in a new one. |
+| `A_Devbook_window_and_the_Brain_window_open_and_close` | The Tasks view keeps its open entry, scroll position, scope and filters, in the same list, while two Devbook windows and the Brain window opened from the header open and close. |
 | `The_scope_survives_a_restart_with_the_brain_as_its_anchor` | Brain then Ctrl-`backlog` reopens after `desktop-web-harness` restarts with both pressed and Brain the anchor. |
 
 `SettingsTests` — the Settings screen on the desktop harness, one test listed under the
@@ -135,7 +136,8 @@ the page through `Storybook`, need only `ui-storybook`, and write nothing:
 
 A window is a browser tab here, so a test reaches either one by its address (local ADR 0098 §9):
 `ShowDevbookAsync(alias)` opens `/window/devbook` and presses that repository's chip, and
-`ShowBrainAsync()` opens `/window/brain`. A link followed to either one opens a new tab:
+`ShowBrainAsync()` opens `/window/brain`. `OpenFromHeaderAsync(DevbookButton, "devbook")` presses
+the main window's button instead and answers the harness in the tab it opened. A link followed to either one opens a new tab:
 `FollowRepoLinkAsync()` answers the harness in it.
 
 ## Running

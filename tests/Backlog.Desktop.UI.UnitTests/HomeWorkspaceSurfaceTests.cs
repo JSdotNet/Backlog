@@ -70,7 +70,6 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             Assert.NotEmpty(component.FindAll("[data-testid='tools-surface']"));
             Assert.NotEmpty(component.FindAll("[data-testid='tools-panel']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
             Assert.Empty(component.FindAll("[data-testid='workspace']"));
             Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
@@ -93,7 +92,6 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
             Assert.NotEmpty(component.FindAll("[data-testid='dashboard-panel']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
             Assert.Empty(component.FindAll("[data-testid='workspace']"));
             Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
@@ -120,7 +118,6 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface'] [data-testid='sessions-panel']"));
             Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
             Assert.Empty(component.FindAll("[data-testid='workspace']"));
             Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
@@ -225,60 +222,11 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook's ⧉ Open in new window button (local ADR 0098 §6) asks the host
-    /// for one more window on every press, and hands that window the one thing of
-    /// this window's the Devbook reads by: its scope. This window stays as it was.
-    /// </summary>
-    [Fact]
-    public void The_devbooks_pop_out_hands_its_scope_over_and_every_press_opens_another_window()
-    {
-        var windows = new RecordingShellWindows();
-        using var harness = CreateHarness(configureServices: services => services.AddSingleton<IShellWindows>(windows));
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-pop-out']")));
-
-        var item = component.Find("[data-testid='devbook-header-item']");
-        Assert.Contains("header-surface-item", item.GetAttribute("class"), StringComparison.Ordinal);
-        Assert.NotNull(item.QuerySelector("[data-testid='devbook-pane-option']"));
-
-        var popOut = component.Find("[data-testid='devbook-pop-out']");
-        Assert.Equal("BUTTON", popOut.TagName);
-        Assert.Equal("Open Devbook in a new window", popOut.GetAttribute("aria-label"));
-
-        // Scoped to the one repository, so the Devbook here reads it — and so does
-        // the window the ⧉ opens.
-        var alias = Assert.Single(harness.Context.Services.GetRequiredService<GitHubSettingsStore>().Current.Repositories).Alias;
-        component.Find("[data-testid='repository-filter-option']").Click();
-        popOut = component.Find("[data-testid='devbook-pop-out']");
-        Assert.Equal(popOut.GetAttribute("aria-label"), popOut.GetAttribute("title"));
-        Assert.Equal("⧉", popOut.QuerySelector("[aria-hidden='true']")!.TextContent);
-
-        popOut.Click();
-        component.Find("[data-testid='devbook-pop-out']").Click();
-
-        Assert.Equal(2, windows.Opened.Count);
-        Assert.All(windows.Opened, opened =>
-        {
-            Assert.Equal("devbook", opened.SurfaceId);
-            // The scope this window hands its Devbook, and nothing else of this window's.
-            Assert.Equal([DevbookSurfaceQuery.Scope], opened.Query.Keys);
-            Assert.Equal(alias, opened.Query[DevbookSurfaceQuery.Scope]);
-        });
-        Assert.Empty(windows.Closed);
-        Assert.Empty(windows.Titles);
-
-        // This window is unchanged: the Devbook did not take its screen.
-        Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-        Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-    }
-
-    /// <summary>
-    /// Every header item the window draws for a catalog surface pops out, not the
-    /// Devbook alone (local ADR 0098 §6, "each shell header item"): the Inbox, the
+    /// Every header item the window draws for a catalog surface pops out
+    /// (local ADR 0098 §6, "each shell header item"): the Inbox, the
     /// views, the Sessions group and the other takeovers each stand in an item of
     /// their own beside a ⧉ named as the option is. A press opens a window on that
-    /// surface with no query — only the Devbook hands a scope over — and this window
+    /// surface with no query, and this window
     /// keeps its view, with nothing taking its screen.
     /// </summary>
     [Fact]
@@ -295,7 +243,6 @@ public sealed class HomeWorkspaceSurfaceTests
             ("board", "board-view-option", "Board"),
             ("calendar", "calendar-view-option", "Calendar"),
             ("roadmap", "roadmap-view-option", "Roadmap"),
-            ("devbook", "devbook-pane-option", "Devbook"),
             ("goals", "goals-view-option", "Goals"),
             ("sessions", "sessions-toggle-button", "Sessions"),
             ("pull-requests", "pull-requests-toggle-button", "Pull requests"),
@@ -303,7 +250,7 @@ public sealed class HomeWorkspaceSurfaceTests
             ("tools", "tools-toggle-button", "Tools"),
         ];
 
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-pop-out']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tasks-pop-out']")));
 
         foreach (var (surface, option, name) in items)
         {
@@ -320,8 +267,8 @@ public sealed class HomeWorkspaceSurfaceTests
 
         // Nothing the nav draws goes without one: every option stands in an item
         // that carries its ⧉, and there is one ⧉ per item. Dev PCs is a link to another
-        // app, not a surface of this one.
-        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'])");
+        // app, and Devbook and Brain are buttons that open a window themselves.
+        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'], [data-testid='devbook-window-button'], [data-testid='brain-window-button'])");
         Assert.Equal(items.Length, options.Count);
         Assert.All(options, option =>
             Assert.NotNull(option.Closest(".header-surface-item")?.QuerySelector(".header-surface-item__pop")));
@@ -353,7 +300,7 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness();
         var component = Render(harness);
 
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-pane-option']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-window-button']")));
         // The items are there all the same, so the header keeps one shape per host.
         Assert.NotEmpty(component.FindAll("[data-testid='tasks-header-item']"));
         Assert.Empty(component.FindAll(".header-surface-item__pop"));
@@ -450,7 +397,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// During a takeover the view switch and the Devbook toggle stay in the
+    /// During a takeover the view switch and the Devbook button stay in the
     /// header — the view options are the way back: no option reads pressed, since
     /// nothing of the workspace is on screen. The view underneath is untouched: the
     /// switch comes back with the same view pressed.
@@ -476,10 +423,6 @@ public sealed class HomeWorkspaceSurfaceTests
                 Assert.Equal("false", tasks.GetAttribute("aria-pressed"));
                 Assert.False(tasks.HasAttribute("disabled"));
                 Assert.Equal("false", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
-
-                var devbook = component.Find("[data-testid='devbook-pane-option']");
-                Assert.Equal("false", devbook.GetAttribute("aria-pressed"));
-                Assert.Equal("Open the Devbook", devbook.GetAttribute("title"));
             });
 
             component.Find("[data-testid='tasks-view-option']").Click();
@@ -489,143 +432,8 @@ public sealed class HomeWorkspaceSurfaceTests
                 Assert.Empty(component.FindAll($"[data-testid='{surface}-surface']"));
                 Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
                 Assert.Equal("true", component.Find("[data-testid='tasks-view-option']").GetAttribute("aria-pressed"));
-                Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
             });
         }
-    }
-
-    /// <summary>
-    /// The Devbook takes the whole screen in place of the main view (local ADR 0098 §3,
-    /// amendment of 2026-10-15): nothing of the workspace renders beside it, its
-    /// option reads pressed and no view does, and a second press returns to the view
-    /// that was showing, kept underneath — here the Board.
-    /// </summary>
-    [Fact]
-    public void The_devbook_takes_the_screen_over_the_view_and_a_second_press_returns_to_it()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='board-view-option']")));
-        component.Find("[data-testid='board-view-option']").Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal("Open the Devbook", component.Find("[data-testid='devbook-pane-option']").GetAttribute("title")));
-
-        component.Find("[data-testid='devbook-pane-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            var surface = component.Find("[data-testid='devbook-surface']");
-            Assert.Equal("MAIN", surface.TagName);
-            Assert.NotNull(surface.QuerySelector("[data-testid='devbook-stack']"));
-            Assert.Single(component.FindAll("main"));
-            Assert.Empty(component.FindAll("[data-testid='workspace']"));
-            Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-
-            var option = component.Find("[data-testid='devbook-pane-option']");
-            Assert.Equal("true", option.GetAttribute("aria-pressed"));
-            Assert.Equal("devbook-surface", option.GetAttribute("aria-controls"));
-            Assert.Equal("Back to Board", option.GetAttribute("title"));
-            Assert.Equal("false", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
-        });
-
-        component.Find("[data-testid='devbook-pane-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-stack']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='backlog-pane']"));
-            Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
-            Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>
-    /// Every other way back from the Devbook returns to the view underneath: a view
-    /// option, Escape on the surface, Escape heard at the document, and another
-    /// takeover's option — which gives that takeover the screen instead, and whose
-    /// own way back then shows the view.
-    /// </summary>
-    [Theory]
-    [InlineData("view-option")]
-    [InlineData("escape")]
-    [InlineData("escape-at-document")]
-    [InlineData("another-takeover")]
-    public async Task Each_way_back_from_the_devbook_returns_to_the_view_underneath(string wayBack)
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        OpenTheRoadmap(component);
-        component.Find("[data-testid='devbook-pane-option']").Click();
-        component.WaitForAssertion(() =>
-            Assert.True(component.Find("[data-testid='devbook-surface']").HasAttribute("data-escape-closes")));
-
-        switch (wayBack)
-        {
-            case "view-option":
-                component.Find("[data-testid='roadmap-view-option']").Click();
-                break;
-            case "escape":
-                await component.Find("[data-testid='devbook-surface']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
-                break;
-            case "escape-at-document":
-                await component.InvokeAsync(component.Instance.CloseSurfaceOnEscapeAsync);
-                break;
-            case "another-takeover":
-                component.Find("[data-testid='insights-toggle-button']").Click();
-                component.WaitForAssertion(() =>
-                {
-                    Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
-                    Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-                    Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-                });
-                component.Find("[data-testid='insights-toggle-button']").Click();
-                break;
-        }
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='roadmap-band']"));
-            Assert.Equal("true", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
-            Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>
-    /// The Devbook draws no close of its own (interaction-guidelines.md#shell-header,
-    /// "A surface draws no close of its own"): its option pressed again is the way
-    /// back to the view underneath, and that is remembered.
-    /// </summary>
-    [Fact]
-    public void The_devbook_draws_no_close_and_its_option_pressed_again_returns_to_the_view_underneath()
-    {
-        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
-        var path = temp.Combine("shell", "shell-navigation.json");
-
-        var shellNavigation = new ShellNavigationStore(path);
-        using var harness = CreateHarness(shellNavigation: shellNavigation);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='calendar-view-option']")));
-        component.Find("[data-testid='calendar-view-option']").Click();
-        OpenTheDevbook(component);
-
-        Assert.Empty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-close']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-surface'] [aria-label^='Close the']"));
-        component.Find("[data-testid='devbook-pane-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='calendar-view']"));
-            Assert.Equal("true", component.Find("[data-testid='calendar-view-option']").GetAttribute("aria-pressed"));
-            Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-            Assert.Null(shellNavigation.LastSurface);
-        });
     }
 
     /// <summary>
@@ -697,36 +505,8 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook's option during another takeover gives the Devbook the screen in
-    /// that takeover's place — takeovers are exclusive — rather than returning to the
-    /// workspace first.
-    /// </summary>
-    [Fact]
-    public void Pressing_the_devbook_during_another_takeover_gives_it_the_screen()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']")));
-        component.Find("[data-testid='tools-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface']")));
-
-        component.Find("[data-testid='devbook-pane-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='tools-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']"));
-            Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-            Assert.Equal("true", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-            Assert.Equal("false", component.Find("[data-testid='tools-toggle-button']").GetAttribute("aria-pressed"));
-            Assert.Equal("false", component.Find("[data-testid='tasks-view-option']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>
     /// The header's nav, left to right, as the design draws it: the Inbox toggle, the
-    /// fused view switch, the repository scope, the Devbook toggle, the Calendar tab;
+    /// fused view switch, the repository scope, the Devbook and Brain buttons, the Calendar tab;
     /// then the fused Sessions group —
     /// Sessions and Pull requests — and the loose Dashboard and Tools; last, the link to
     /// the Dev PCs app (local ADR 0103 §8). No Tasks pane
@@ -748,15 +528,12 @@ public sealed class HomeWorkspaceSurfaceTests
                 .Select(child => child.GetAttribute("data-testid")).ToList();
             // Each option stands in its header item, beside its ⧉ where the host
             // opens windows (local ADR 0098 §6).
-            // The repository scope follows the views it filters, the Devbook that reads
-            // it follows the scope, and the Calendar tab stands alone after the Devbook
-            // (interaction-guidelines.md#shell-header).
-            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope", "devbook-header-item", "calendar-header-item"], workspace);
+            // The repository scope follows the views it filters, then the two buttons that
+            // open windows, then the Calendar tab (interaction-guidelines.md#shell-header).
+            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope", "devbook-window-button", "brain-window-button", "calendar-header-item"], workspace);
             Assert.Empty(component.FindAll("[data-testid='changes-view-option']"));
             Assert.Equal("inbox-pane-option",
                 component.Find("[data-testid='inbox-header-item']").FirstElementChild?.GetAttribute("data-testid"));
-            Assert.Equal("devbook-pane-option",
-                component.Find("[data-testid='devbook-header-item']").FirstElementChild?.GetAttribute("data-testid"));
 
             Assert.Equal(
                 ["goals-view-option", "tasks-view-option", "board-view-option", "roadmap-view-option"],
@@ -773,7 +550,7 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.DoesNotContain("header-group--loose", component.Find("[data-testid='sessions-switcher']").ClassName);
             Assert.Contains("header-group--loose", component.Find("[data-testid='workspace-surface-switcher']").ClassName);
             Assert.Contains("header-group__option--loose", component.Find("[data-testid='inbox-pane-option']").ClassName);
-            Assert.Contains("header-group__option--loose", component.Find("[data-testid='devbook-pane-option']").ClassName);
+            Assert.Contains("header-group__option--loose", component.Find("[data-testid='devbook-window-button']").ClassName);
 
             Assert.Empty(component.FindAll("[data-testid='backlog-pane-option']"));
             Assert.Empty(component.FindAll("[data-testid='global-pane-multiselect']"));
@@ -902,44 +679,30 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='workspace']")));
     }
 
-    /// <summary>
-    /// The Devbook is remembered as the surface, like the other takeovers: a shell
-    /// built over the file again — a relaunch, or the Router rebuilding this
-    /// component after a trip to Settings — reopens on it over the view it was opened
-    /// from, and leaving it is remembered too. Nothing is written as a side pane.
-    /// </summary>
-    [Fact]
-    public void Opening_the_devbook_reopens_it_after_a_restart()
+    /// <summary>requirements.task.md#requirement-a-remembered-devbook-screen-opens-the-last-main-view,
+    /// both spellings an earlier build wrote.</summary>
+    [Theory]
+    [InlineData("Devbook")]
+    [InlineData("devbook")]
+    public void The_Devbook_was_on_screen_last(string stored)
     {
+        // Given: an earlier Backlog closed with the Devbook over the Board.
         using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
         var path = temp.Combine("shell", "shell-navigation.json");
+        WriteShellNavigation(path, $$"""{ "lastSurface": "{{stored}}", "lastView": "board" }""");
+        using var harness = CreateHarness(shellNavigation: new ShellNavigationStore(path));
 
-        var shellNavigation = new ShellNavigationStore(path);
-        using (var harness = CreateHarness(shellNavigation: shellNavigation))
+        // When: the app reopens.
+        var component = Render(harness);
+
+        // Then: the Board shows, and nothing is reported as failed.
+        component.WaitForAssertion(() =>
         {
-            var component = Render(harness);
-            OpenTheRoadmap(component);
-            OpenTheDevbook(component);
-            component.WaitForAssertion(() => Assert.Equal("devbook", shellNavigation.LastSurface));
-        }
-
-        var restarted = new ShellNavigationStore(path);
-        using var again = CreateHarness(shellNavigation: restarted);
-        var reopened = Render(again);
-
-        reopened.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(reopened.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']"));
-            Assert.Empty(reopened.FindAll("[data-testid='workspace']"));
-            Assert.Equal("true", reopened.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
+            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='task-board']"));
+            Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
         });
-
-        reopened.Find("[data-testid='devbook-pane-option']").Click();
-        reopened.WaitForAssertion(() =>
-        {
-            Assert.Null(restarted.LastSurface);
-            Assert.NotEmpty(reopened.FindAll("[data-testid='workspace'] [data-testid='roadmap-band']"));
-        });
+        Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
+        Assert.Empty(harness.Context.Services.GetRequiredService<ToastChannel>().Visible);
     }
 
     /// <summary>
@@ -1653,36 +1416,22 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook and the Inbox each take the whole screen over the roadmap, never
-    /// beside it, and each hands the screen to the other: the Inbox's option during
-    /// the Devbook gives the Inbox the screen, and its option pressed again returns
-    /// to the roadmap underneath, with nothing beside it.
+    /// The Inbox takes the whole screen over the roadmap, never beside it, and its option
+    /// pressed again returns to the roadmap underneath, with nothing beside it.
     /// </summary>
     [Fact]
-    public void The_devbook_and_the_inbox_each_take_the_screen_over_the_roadmap()
+    public void The_inbox_takes_the_screen_over_the_roadmap()
     {
         using var harness = CreateHarness();
         var component = Render(harness);
 
         OpenTheRoadmap(component);
-        component.Find("[data-testid='devbook-pane-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']"));
-            Assert.Empty(component.FindAll("[data-testid='workspace']"));
-            Assert.Empty(component.FindAll("[data-testid='roadmap-view']"));
-            Assert.Equal("false", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
-        });
-
         component.Find("[data-testid='inbox-pane-option']").Click();
         component.WaitForAssertion(() =>
         {
             Assert.NotEmpty(component.FindAll("[data-testid='inbox-surface'] [data-testid='inbox-pane']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
             Assert.Empty(component.FindAll("[data-testid='workspace']"));
             Assert.Equal("true", component.Find("[data-testid='inbox-pane-option']").GetAttribute("aria-pressed"));
-            Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
             Assert.Equal("false", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
         });
 
@@ -1691,7 +1440,6 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             Assert.Empty(component.FindAll("[data-testid='inbox-pane']"));
             Assert.NotEmpty(component.FindAll("[data-testid='workspace'] > [data-testid='roadmap-view']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-stack']"));
             Assert.Equal("true", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
         });
     }
@@ -2021,7 +1769,7 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope", "devbook-header-item", "calendar-header-item"], workspace);
+            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope", "devbook-window-button", "brain-window-button", "calendar-header-item"], workspace);
 
             var badge = component.Find("[data-testid='weekly-review-feature-status']");
             Assert.Equal("DEV", badge.TextContent.ToUpperInvariant());
@@ -2186,7 +1934,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>A permanent area is the ordinary case and the header stays quiet
     /// about it — otherwise the flag would be wallpaper rather than a warning.
-    /// Devbook, Roadmap and Dashboard carry no switch and so no mark; Tools is Dev
+    /// Roadmap and Dashboard carry no switch and so no mark; Tools is Dev
     /// and is the control group.</summary>
     [Fact]
     public void A_permanent_area_adds_no_flag_to_the_header()
@@ -2197,8 +1945,6 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() =>
         {
             // Present and unflagged.
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-pane-option']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-pane-option'] [data-testid$='-feature-status']"));
             Assert.NotEmpty(component.FindAll("[data-testid='roadmap-view-option']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-view-option'] [data-testid$='-feature-status']"));
             Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']"));
@@ -2208,59 +1954,6 @@ public sealed class HomeWorkspaceSurfaceTests
             // talking rather than the badge being broken everywhere.
             Assert.Single(component.FindAll("[data-testid='tools-feature-status']"));
         });
-    }
-
-    /// <summary>
-    /// The Devbook's toggle is a plain on-or-off: a press with Ctrl held does what a
-    /// plain press does, and the toggle is never disabled — the shell showing no
-    /// Devbook is its ordinary state.
-    /// </summary>
-    [Fact]
-    public void The_devbook_toggle_takes_no_modifier_and_is_never_disabled()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-pane-option']")));
-        Assert.False(component.Find("[data-testid='devbook-pane-option']").HasAttribute("disabled"));
-
-        component.Find("[data-testid='devbook-pane-option']").Click(new MouseEventArgs { CtrlKey = true });
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.Equal("true", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-            Assert.False(component.Find("[data-testid='devbook-pane-option']").HasAttribute("disabled"));
-        });
-
-        component.Find("[data-testid='devbook-pane-option']").Click(new MouseEventArgs { CtrlKey = true });
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
-            Assert.Equal("false", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>The tooltip says what the press will do: open the Devbook, or go back
-    /// to the view underneath, named.</summary>
-    [Fact]
-    public void The_devbook_tooltip_says_what_the_press_will_do()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        component.WaitForAssertion(() =>
-            Assert.Equal("Open the Devbook", component.Find("[data-testid='devbook-pane-option']").GetAttribute("title")));
-
-        OpenTheRoadmap(component);
-        component.WaitForAssertion(() =>
-            Assert.Equal("Open the Devbook", component.Find("[data-testid='devbook-pane-option']").GetAttribute("title")));
-
-        component.Find("[data-testid='devbook-pane-option']").Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal("Back to Roadmap", component.Find("[data-testid='devbook-pane-option']").GetAttribute("title")));
     }
 
     /// <summary>An option's own label, with any maturity flag inside it removed.
@@ -3002,50 +2695,6 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    /// <summary>The Devbook's Atlas button, with the flag on, opens the atlas over the
-    /// Devbook on the shell's repository scope — the one the Devbook reads; Escape and
-    /// its option pressed again return to the Devbook rather than the view under it —
-    /// where the person was.</summary>
-    [Theory]
-    [InlineData("escape")]
-    [InlineData("option")]
-    public async Task The_devbooks_atlas_button_opens_the_atlas_on_the_shells_scope_and_the_way_back_returns_to_the_devbook(string wayBack)
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), configureServices: AddLobes);
-        var component = Render(harness);
-
-        // Scoped to the repository, as the application hosts require before they
-        // offer its Devbook.
-        component.WaitForElement("[data-testid='repository-filter-option']").Click();
-        OpenTheDevbook(component);
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-atlas-toggle']")));
-        component.Find("[data-testid='devbook-atlas-toggle']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.Equal("repo:backlog", component.Find("[data-testid='atlas-surface'] [data-testid='lobes-atlas']").GetAttribute("data-scope"));
-            Assert.Equal("Back to Devbook", component.Find("[data-testid='atlas-toggle-button']").GetAttribute("title"));
-        });
-
-        switch (wayBack)
-        {
-            case "escape":
-                await component.Find("[data-testid='atlas-surface']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
-                break;
-            case "option":
-                component.Find("[data-testid='atlas-toggle-button']").Click();
-                break;
-        }
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='atlas-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']"));
-            Assert.Equal("true", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-        });
-    }
-
     /// <summary>
     /// A chapter that is a heading inside a file — Quality Goals in an arc42 file —
     /// followed out of the atlas opens a Devbook window on that heading, whether it is
@@ -3208,17 +2857,20 @@ public sealed class HomeWorkspaceSurfaceTests
     /// <summary>
     /// Back from Settings once the ghost's alias is registered: the shell is scoped to
     /// that repository, and the atlas follows it onto that devbook rather than a
-    /// ghost the graph no longer holds.
+    /// ghost the graph no longer holds. An atlas an earlier build opened over the Devbook goes
+    /// back to the view.
     /// </summary>
-    [Fact]
-    public void Back_from_registering_the_ghosts_alias_scopes_the_shell_to_it_and_the_atlas_follows()
+    [Theory]
+    [InlineData("Dashboard", "Back to Insights")]
+    [InlineData("Devbook", "Back to Tasks")]
+    public void Back_from_registering_the_ghosts_alias_scopes_the_shell_to_it_and_the_atlas_follows(string openedOver, string back)
     {
         using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
         var path = temp.Combine("shell", "shell-navigation.json");
 
         var shellNavigation = new ShellNavigationStore(path);
         shellNavigation.SetLastSurface("Atlas");
-        shellNavigation.SetAtlasPlace("Devbook", "ghost:backlog");
+        shellNavigation.SetAtlasPlace(openedOver, "ghost:backlog");
 
         using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), shellNavigation, configureServices: AddLobes);
         var component = Render(harness);
@@ -3228,7 +2880,7 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             Assert.Equal(["backlog"], state.SelectedRepositoryAliases);
             Assert.Equal("repo:backlog", component.Find("[data-testid='atlas-surface'] [data-testid='lobes-atlas']").GetAttribute("data-scope"));
-            Assert.Equal("Back to Devbook", component.Find("[data-testid='atlas-toggle-button']").GetAttribute("title"));
+            Assert.Equal(back, component.Find("[data-testid='atlas-toggle-button']").GetAttribute("title"));
         });
     }
 
@@ -3388,15 +3040,6 @@ public sealed class HomeWorkspaceSurfaceTests
     private static void AddLobes(IServiceCollection services) =>
         services.AddSingleton<IDevbookLobesSource>(new LobesAtlasTakeoverTests.FixedLobes(LobesAtlasTakeoverTests.Sample()));
 
-    /// <summary>Gives the Devbook the screen through its header option.</summary>
-    private static void OpenTheDevbook(IRenderedComponent<Home> component)
-    {
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-pane-option']")));
-        component.Find("[data-testid='devbook-pane-option']").Click();
-        component.WaitForAssertion(() =>
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']")));
-    }
-
     /// <summary>Writes a navigation file the way an earlier build left it, so the
     /// shell reads a shape this build would never write itself.</summary>
     private static void WriteShellNavigation(string path, string json)
@@ -3447,43 +3090,6 @@ public sealed class HomeWorkspaceSurfaceTests
 
             Assert.Contains("Read delivery run files", selected.TextContent);
         });
-    }
-
-    /// <summary>
-    /// The Devbook is a registered surface (local ADR 0098 §2): the shell draws it
-    /// through its catalog entry, and a task followed out of a Brain note reaches the
-    /// task list through the window's navigator (§3) rather than a callback the shell
-    /// handed the pane — leaving the Devbook for the list, that task selected.
-    /// </summary>
-    [Fact]
-    public void A_task_followed_out_of_the_devbook_goes_through_the_navigator_to_the_task_list()
-    {
-        using var harness = CreateHarness(seed: PlanEntryText);
-        var component = Render(harness);
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-        component.WaitForState(() => state.Rows.FirstOrDefault()?.Id is not null);
-        var row = state.Rows.First(candidate => candidate.PreviewTitle.Contains("Read delivery run files", StringComparison.Ordinal));
-        var requests = new List<SurfaceRequest>();
-        harness.Context.Services.GetRequiredService<ISurfaceNavigator>().ShowRequested += requests.Add;
-
-        OpenTheDevbook(component);
-
-        var pane = component.FindComponent<DevbookPane>().Instance;
-        var titleFor = Assert.IsType<Func<string, string?>>(pane.TaskTitleFor);
-        Assert.Equal(row.PreviewTitle, titleFor(row.Id!.Value.ToString()));
-        Assert.Null(titleFor(Guid.NewGuid().ToString()));
-
-        component.InvokeAsync(() => pane.OnOpenTask.InvokeAsync(row.Id!.Value.ToString()));
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-            var selected = Assert.Single(component.FindAll(".task-item--selected"));
-            Assert.Contains("Read delivery run files", selected.TextContent);
-        });
-        var request = Assert.Single(requests);
-        Assert.Equal("tasks", request.SurfaceId);
-        Assert.Equal(row.Id!.Value.ToString(), request.Value("entry"));
     }
 
     /// <summary>

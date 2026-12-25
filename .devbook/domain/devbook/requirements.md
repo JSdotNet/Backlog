@@ -65,6 +65,23 @@ related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook
 > What a Devbook window and a [review folder](domain.md#review-folder) promise. An archived
 > repository's review folders follow [its devbook's rules](../repositories/requirements.md#archiving-a-repository).
 
+### Requirement: The Devbook button opens a new window every time
+
+```meta
+type: requirement
+related: [.devbook/design/interaction-guidelines.md#shell-header]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_twice_with_a_repository_in_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close]
+```
+
+The system SHALL offer a **Devbook** button in the main window's header, whatever is in scope, that opens one more Devbook window with no repository chosen at every press and leaves the main window as it was.
+
+#### Scenario: Pressed twice with a repository in scope
+
+- **Given** the main window shows the Board, scoped to `backlog`
+- **When** the person presses **Devbook** twice
+- **Then** two Devbook windows open, neither with a repository chosen
+- **And** the main window still shows the Board, scoped to `backlog`
+
 ### Requirement: A Devbook window asks for a repository
 
 ```meta

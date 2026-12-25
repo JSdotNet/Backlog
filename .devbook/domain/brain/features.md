@@ -88,8 +88,6 @@ type: feature
 related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
-> **Not built yet:** the header's button.
-
 Read and write the Brain in one window of its own, beside the work. The header's **Brain** button opens it or brings it forward. It shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the templates, conventions and hidden folders.
 
 Every note is editable, its fields drawn as a Properties panel beside it. From a note, **Create task** picks work up and links it back ([Bi-directional linking](#bi-directional-linking)). **Open Brain in VS Code** opens the whole folder, and **Atlas** maps it ([Atlas edges](#atlas-edges)). [Brain mode of the Devbook pane](requirements.md#brain-mode-of-the-devbook-pane) holds the rules.

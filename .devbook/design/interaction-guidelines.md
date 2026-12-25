@@ -902,9 +902,8 @@ decides; any surface can also open in its own window, as local
 [ADR 0098](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
 The Devbook and the Brain open only in windows of their own (ADR 0098 §6).
 
-> **Not built yet:** the **Devbook** and **Brain** buttons. Both windows exist, opened by a link
-> or `open_window`, the Devbook's by its ⧉ too. In the header one toggle gives the Devbook the whole screen and reads **Brain** while it shows the Brain,
-> which the `Brain | <repo>` switch picks.
+> **Not built yet:** the Brain button's second tooltip, *Show the Brain window*
+> (`#workspace-panes`).
 
 | Region | Answers | Holds |
 |---|---|---|
@@ -957,6 +956,10 @@ control, and each MUST look and act as its kind:
   the scope: it shows its repository chips and asks the reader to pick one.
 - **Brain button:** it is there with no Brain folder set too, and wears the
   Brain's accent (`color-scheme.md#the-brains-accent`).
+- **An open entry stays open:** focus moving to another header control closes the
+  entry open in the Tasks view. Pressing **Devbook** or **Brain** MUST NOT, since
+  the reader goes on reading beside it. The entry then stays open until the reader
+  closes it or the focus leaves the Tasks view again.
 - **Sessions group:** it holds the Sessions context's session list and the pull
   requests those sessions shipped. Both act as takeovers.
 - **Remaining takeovers:** **Atlas** is under `atlas-lobes` ([Lobes

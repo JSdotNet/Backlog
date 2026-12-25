@@ -53,14 +53,6 @@ public sealed class ShellWindowJumps(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(asked);
 
-        // The Devbook on another scope and no chapter is its own Brain | repository switch.
-        if (asked.SurfaceId == DevbookSurfaceQuery.SurfaceId
-            && from == DevbookSurfaceQuery.SurfaceId
-            && string.IsNullOrEmpty(asked.Value(DevbookSurfaceQuery.Chapter)))
-        {
-            return ShellWindowJump.Here;
-        }
-
         var request = _catalog.Read(asked.SurfaceId, asked.Query);
         if (request.SurfaceId == DevbookSurfaceQuery.SurfaceId) return await OpenDevbookAsync(request);
         if (request.SurfaceId == from) return ShellWindowJump.Here;

@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class BrainSurfaceTests
 {
     [Fact]
-    public async Task The_brain_shows_whatever_repository_the_window_is_scoped_to_and_offers_no_switch()
+    public async Task The_brain_shows_whatever_repository_the_window_is_scoped_to()
     {
         await using var harness = CreateHarness();
         harness.Context.Services.AddSingleton<IDevbookWindowScope>(new RepositoryWindowScope(harness.RepositoryAlias));
@@ -23,8 +23,6 @@ public sealed class BrainSurfaceTests
             Assert.NotEmpty(surface.FindAll("[data-testid='devbook-brain-badge']"));
             Assert.Contains("First note.", NoteOf(surface), StringComparison.Ordinal);
         });
-        Assert.Empty(surface.FindAll("[data-testid='devbook-brain-switch-repository']"));
-        Assert.Empty(surface.FindAll("[data-testid='devbook-brain-switch-brain']"));
     }
 
     [Fact]

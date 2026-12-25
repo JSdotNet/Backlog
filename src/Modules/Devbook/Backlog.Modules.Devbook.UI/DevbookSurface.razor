@@ -7,14 +7,11 @@
 @*
     The Devbook as a shell surface (local ADR 0098 §2 and §5): the Devbook pane, wired
     here from the query it is shown with. Which
-    repository it reads, the partner of its Brain | repo switch and the chapter a
-    press asked for arrive as query keys (DevbookSurfaceQuery); every jump out of
-    it — another repository's chapter, the Brain, the switch, a task — goes through
+    repository it reads and the chapter a press asked for arrive as query keys (DevbookSurfaceQuery); every jump out of
+    it — another repository's chapter, the Brain, a task — goes through
     the window's ISurfaceNavigator, whose shell decides which window it lands in.
 *@
 <DevbookPane RepositoryAlias="@RepositoryAlias"
-             SwitchRepositoryAlias="@SwitchRepositoryAlias"
-             ShowsBrainChanged="ShowSide"
              OpenSearchResultElsewhere="OpenSearchResult"
              OpenReference="@_openRequest"
              OnOpenReferenceFollowed="Requests.Followed"
@@ -75,20 +72,6 @@
     {
         var alias = DevbookSurfaceQuery.AliasFor(scope);
         return BrainScope.Is(alias) ? alias : Scope.ConfiguredAlias(alias) ?? alias;
-    }
-
-    private string? SwitchRepositoryAlias => Value(DevbookSurfaceQuery.Switch);
-
-    /// <summary>A side of the Brain | repo switch picked: the Devbook on that side.</summary>
-    private void ShowSide(bool showsBrain)
-    {
-        var side = showsBrain ? DevbookSurfaceQuery.Brain : SwitchRepositoryAlias;
-        if (side is null) return;
-
-        Navigator.Show(SurfaceId, new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [DevbookSurfaceQuery.Scope] = side,
-        });
     }
 
     /// <summary>A search result in another devbook — a repository or the Brain.</summary>

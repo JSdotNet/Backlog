@@ -307,14 +307,32 @@ The system SHALL bring the open Brain window forward when the Brain is asked for
 - **When** the first tab asks for the Brain again
 - **Then** the browser shows the second tab and opens no third
 
+### Requirement: The Brain button opens the Brain window
+
+```meta
+type: requirement
+related: [.devbook/design/interaction-guidelines.md#shell-header]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser]
+```
+
+The system SHALL offer a **Brain** button in the main window's header, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
+
+#### Scenario: Pressed while the Brain window is open
+
+- **Given** the main window shows the Board
+- **And** the Brain window is open
+- **When** the person presses **Brain**
+- **Then** the Brain window comes forward and no second one opens
+- **And** the main window still shows the Board
+
 ### Requirement: The Brain window carries no repository controls
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_without_repository_controls_draws_its_title_alone, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceRegistrationTests.The_brain_has_one_window_without_repository_controls, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_brain_shows_whatever_repository_the_window_is_scoped_to_and_offers_no_switch]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_without_repository_controls_draws_its_title_alone, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceRegistrationTests.The_brain_has_one_window_without_repository_controls, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_brain_shows_whatever_repository_the_window_is_scoped_to]
 ```
 
-The system SHALL draw no repository chips, no Brain and repository switch and no **Show in main window** in the Brain window, and show the Brain there whatever repository is in scope.
+The system SHALL draw no repository chips and no **Show in main window** in the Brain window, and show the Brain there whatever repository is in scope.
 
 #### Scenario: A repository in scope
 
@@ -511,7 +529,7 @@ The system SHALL list the notes of a dated area (the `journal` folder, or an are
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Another_repository_picked_in_a_Devbook_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_switch_flips_the_pane_and_leaves_the_scope_and_the_rows_alone]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Another_repository_picked_in_a_Devbook_window]
 ```
 
 The system SHALL leave the main window's repository scope and task list unchanged when the reader switches a Devbook window to another repository.
@@ -772,7 +790,7 @@ Proved by: scenarios.md#a-repo-link-opens-the-repository-chapter
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note]
 ```
 
 The system SHALL keep the Brain window on its note when the reader follows a repo link, and bring that window forward when the reader presses the header's Brain button.

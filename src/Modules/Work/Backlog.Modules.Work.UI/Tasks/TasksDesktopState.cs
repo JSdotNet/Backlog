@@ -588,8 +588,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>The first repository in the scope, or empty when nothing is scoped —
     /// and empty too when the anchor is the Brain, whose reserved value
-    /// (<see cref="BrainScope.Value"/>) is the empty string. It is the one the Devbook
-    /// pane reads and the one a new entry is filed under, because every reader that
+    /// (<see cref="BrainScope.Value"/>) is the empty string. It is the one a
+    /// new entry is filed under, because every reader that
     /// can take one repository and not several takes this one; an anchor of Brain
     /// names no repository to read or to file under, which is what Brain means.
     /// <see cref="BrainIsAnchor"/> tells the two empties apart.</summary>

@@ -3,7 +3,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class GlobalPaneMarkupTests
 {
     [Fact]
-    public void Home_shell_exposes_the_view_switch_and_the_inbox_and_devbook_toggles()
+    public void Home_shell_exposes_the_view_switch_the_inbox_toggle_and_the_two_window_buttons()
     {
         var home = NormalizeLineEndings(File.ReadAllText(FindHomeRazor()));
 
@@ -15,12 +15,12 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("TestId=\"tasks-view-option\"", home, StringComparison.Ordinal);
         Assert.Contains("TestId=\"roadmap-view-option\"", home, StringComparison.Ordinal);
 
-        // The Inbox option and the Devbook toggle each open a surface; the task list
-        // is no longer a pane: the pane strip, its label and the Tasks option are
-        // gone.
+        // The Inbox option gives the Inbox the screen, the two buttons open windows, and
+        // the task list is no pane: no pane strip, label or Tasks option.
         Assert.Contains("TestId=\"inbox-pane-option\"", home, StringComparison.Ordinal);
-        // The Devbook's option is drawn from its catalog entry (local ADR 0098 §2),
-        // its test id its surface id's: devbook-pane-option.
+        Assert.Contains("TestId=\"devbook-window-button\"", home, StringComparison.Ordinal);
+        Assert.Contains("TestId=\"brain-window-button\"", home, StringComparison.Ordinal);
+        // A registered takeover's option is drawn from its catalog entry (local ADR 0098 §2).
         Assert.Contains("TestId=\"@($\"{surfaceId}-pane-option\")\"", home, StringComparison.Ordinal);
         Assert.DoesNotContain("backlog-pane-option", home, StringComparison.Ordinal);
         Assert.DoesNotContain("global-pane-multiselect", home, StringComparison.Ordinal);
@@ -41,7 +41,7 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("aria-controls=\"roadmap-view\"", home, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"calendar-view\"", home, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"inbox-surface\"", home, StringComparison.Ordinal);
-        // The Devbook's, from its surface id: devbook-surface.
+        // A registered takeover's, from its surface id.
         Assert.Contains("aria-controls=\"@($\"{surfaceId}-surface\")\"", home, StringComparison.Ordinal);
         Assert.Contains("id=\"@($\"{shown.Id}-surface\")\"", home, StringComparison.Ordinal);
         // The roadmap's view landmark is its surface's own (local ADR 0098 §2).
@@ -50,7 +50,7 @@ public sealed class GlobalPaneMarkupTests
 
     /// <summary>
     /// The nav, left to right, as the design draws it: the Inbox toggle, the view
-    /// switch, the Calendar tab, the Devbook toggle, the Sessions group, and the other takeovers.
+    /// switch, the Devbook and Brain buttons, the Calendar tab, the Sessions group, and the other takeovers.
     /// Every takeover is named here rather than counted, so adding one to the header
     /// without adding it to a group cannot pass. They are pressed states, not
     /// disclosures: the takeover on screen is one field with one state at a time.
@@ -70,15 +70,16 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"tasks-view-option\"",
             "TestId=\"board-view-option\"",
             "TestId=\"roadmap-view-option\"",
-            // The repository scope follows the views it filters, then the Devbook that
-            // reads it, then the Calendar tab (local ADR 0099 §6), then the other
+            // The repository scope follows the views it filters, then the two
+            // buttons that open windows, then the Calendar tab (local ADR 0099 §6), then the other
             // registered takeovers (interaction-guidelines.md#shell-header).
             "AriaLabel=\"Repository scope\"",
             "TestId=\"brain-scope-option\"",
             "TestId=\"repository-filter-option\"",
-            "@foreach (var surface in RegisteredTakeoversOffered.Where(IsDevbook))",
+            "TestId=\"devbook-window-button\"",
+            "TestId=\"brain-window-button\"",
             "TestId=\"calendar-view-option\"",
-            "@foreach (var surface in RegisteredTakeoversOffered.Where(surface => !IsDevbook(surface)))",
+            "@foreach (var surface in RegisteredTakeoversOffered)",
             "TestId=\"sessions-switcher\"",
             "TestId=\"sessions-toggle-button\"",
             "TestId=\"pull-requests-toggle-button\"",
@@ -137,7 +138,7 @@ public sealed class GlobalPaneMarkupTests
     /// The shape of a header group says how its options belong together: fused where
     /// they are siblings read as one control — the repository scope, the view switch,
     /// and the Sessions group — loose where they are related only by kind, the
-    /// Dashboard and Tools. The Inbox and Devbook toggles stand alone, each wearing
+    /// Dashboard and Tools. The Inbox toggle and the Devbook and Brain buttons stand alone, each wearing
     /// the loose option shape with no group around it. The markup carries the
     /// modifier and the stylesheet keys on it, so both halves are pinned here.
     /// </summary>
@@ -285,23 +286,21 @@ public sealed class GlobalPaneMarkupTests
     }
 
     /// <summary>
-    /// The Devbook toggle states its pressed state once, through ToggleButton's
-    /// Pressed, and presses through the surface switch every takeover uses, which
-    /// gives the Devbook the screen or returns to the view. Nothing disables it: the
-    /// shell showing no Devbook is its ordinary state.
+    /// A registered takeover's toggle states its pressed state once, through ToggleButton's
+    /// Pressed, and presses through the surface switch every takeover uses, which gives it
+    /// the screen or returns to the view. Nothing disables it.
     /// </summary>
     [Fact]
-    public void The_devbook_toggle_uses_selected_state_and_is_never_disabled()
+    public void A_registered_takeovers_toggle_uses_selected_state_and_is_never_disabled()
     {
         var home = NormalizeLineEndings(File.ReadAllText(FindHomeRazor()));
 
-        // Drawn from the Devbook's catalog entry (local ADR 0098 §2): pressed while
-        // it is the registered surface on screen, toggled through the surface switch.
+        // Drawn from its catalog entry (local ADR 0098 §2): pressed while it is the
+        // registered surface on screen, toggled through the surface switch.
         Assert.Contains("Pressed=\"@(RegisteredSurfaceOnScreen?.Id == surfaceId)\"", home, StringComparison.Ordinal);
         Assert.Contains("OnClick=\"() => ToggleRegisteredSurface(surfaceId)\"", home, StringComparison.Ordinal);
         Assert.Contains("Title=\"@SurfaceOptionTitle(surface)\"", home, StringComparison.Ordinal);
         Assert.Contains("private void ToggleRegisteredSurface(string surfaceId) => ToggleSurface(surfaceId);", home, StringComparison.Ordinal);
-        Assert.Contains("DevbookSurfaceId => DevbookPaneOptionVisible,", home, StringComparison.Ordinal);
 
         foreach (var view in new[] { "TasksViewId", "RoadmapViewId" })
         {
@@ -629,28 +628,26 @@ public sealed class GlobalPaneMarkupTests
     }
 
     /// <summary>
-    /// The Devbook takes the screen as a surface of its own (local ADR 0098 §3,
-    /// amendment of 2026-10-15) and, unlike the Inbox, closes on Escape: its surface
-    /// carries the document-level marker and the surface key handler. Its toggle is
-    /// the surface switch. No link opens it: those go to a window through ShellWindowJumps.
+    /// A registered takeover that closes on Escape carries the document-level marker and the
+    /// surface key handler (local ADR 0098 §3). A link goes through ShellWindowJumps first,
+    /// which opens the Devbook and the Brain in windows.
     /// </summary>
     [Fact]
-    public void Devbook_renders_as_its_own_surface_and_closes_on_escape()
+    public void A_registered_takeover_renders_as_its_own_surface_and_closes_on_escape()
     {
         var home = NormalizeLineEndings(File.ReadAllText(FindHomeRazor()));
 
         var surfaceStart = home.IndexOf("if (shown.EscapeCloses)", StringComparison.Ordinal);
-        var devbookPane = home.IndexOf("<DynamicComponent ", StringComparison.Ordinal);
-        Assert.True(surfaceStart >= 0 && devbookPane > surfaceStart);
+        var drawn = home.IndexOf("<DynamicComponent ", StringComparison.Ordinal);
+        Assert.True(surfaceStart >= 0 && drawn > surfaceStart);
 
-        var surface = home[surfaceStart..devbookPane];
+        var surface = home[surfaceStart..drawn];
         Assert.Contains("<main class=\"workspace-surface\"", surface, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"@($\"{shown.Id}-surface\")\"", surface, StringComparison.Ordinal);
         Assert.Contains("data-escape-closes\n", surface, StringComparison.Ordinal);
         Assert.Contains("@onkeydown=\"OnSurfaceKeyDown\"", surface, StringComparison.Ordinal);
         Assert.Contains("@ref=\"_surfaceElement\"", surface, StringComparison.Ordinal);
 
-        Assert.Contains("private bool DevbookVisible => TakeoverVisible(DevbookSurfaceId);", home, StringComparison.Ordinal);
         Assert.Contains("await _jumps.FollowAsync(request, from)", home, StringComparison.Ordinal);
     }
 

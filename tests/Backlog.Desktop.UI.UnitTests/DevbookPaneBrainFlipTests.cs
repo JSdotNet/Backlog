@@ -3,75 +3,11 @@ using Bunit;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The <c>Brain | repo</c> switch beside the pane's title (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): drawn
-/// while the Brain and a repository are both in the scope, a radio group of two
-/// toggle buttons, pressed on the side the pane shows. The pane only asks — the
-/// choice is the shell's, which is what keeps it off the scope and the task filter;
-/// <see cref="HomeRepositoryScopeTests"/> proves that half.
+/// The pane's own parameter contract: one pane handed the Brain, a repository and the Brain
+/// again keeps what each had open apart.
 /// </summary>
-public sealed class DevbookPaneBrainSwitchTests
+public sealed class DevbookPaneBrainFlipTests
 {
-    [Fact]
-    public async Task On_the_brain_side_the_switch_is_a_radio_group_with_the_brain_checked()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
-        harness.WriteNote("projects/plan.md", "# Plan\n");
-
-        var component = harness.RenderBrain(switchRepositoryAlias: harness.RepositoryAlias);
-        component.WaitForAssertion(() => Assert.NotEmpty(DevbookPaneBrainHarness.Tabs(component)));
-
-        var group = component.Find("[data-testid='devbook-brain-switch']");
-        Assert.Equal("radiogroup", group.GetAttribute("role"));
-        Assert.False(string.IsNullOrWhiteSpace(group.GetAttribute("aria-label")));
-
-        var brain = component.Find("[data-testid='devbook-brain-switch-brain']");
-        var repository = component.Find("[data-testid='devbook-brain-switch-repository']");
-        Assert.Equal("radio", brain.GetAttribute("role"));
-        Assert.Equal("true", brain.GetAttribute("aria-checked"));
-        Assert.Equal("false", repository.GetAttribute("aria-checked"));
-        Assert.Equal("Brain", brain.TextContent.Trim());
-        Assert.Equal(harness.RepositoryAlias, repository.TextContent.Trim());
-
-        // The Brain side wears the Brain's chrome.
-        Assert.NotEmpty(component.FindAll("[data-testid='devbook-brain-badge']"));
-    }
-
-    [Fact]
-    public async Task Pressing_the_repository_side_asks_the_shell_for_the_repository()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
-        harness.WriteNote("projects/plan.md", "# Plan\n");
-        var asked = new List<bool>();
-
-        var component = harness.RenderBrain(harness.RepositoryAlias, asked.Add);
-        component.WaitForAssertion(() => Assert.NotEmpty(DevbookPaneBrainHarness.Tabs(component)));
-
-        component.Find("[data-testid='devbook-brain-switch-repository']").Click();
-
-        component.WaitForAssertion(() => Assert.Equal([false], asked));
-    }
-
-    [Fact]
-    public async Task On_the_repository_side_the_switch_stays_and_the_brain_chrome_goes()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
-        var asked = new List<bool>();
-
-        var component = harness.Render(harness.RepositoryAlias, harness.RepositoryAlias, asked.Add);
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
-
-        Assert.Equal("Devbook", component.Find("[data-testid='devbook-pane-title']").TextContent.Trim());
-        Assert.Single(component.FindAll(".devbook-stack__strip--titled"));
-        Assert.Equal("false", component.Find("[data-testid='devbook-brain-switch-brain']").GetAttribute("aria-checked"));
-        Assert.Equal("true", component.Find("[data-testid='devbook-brain-switch-repository']").GetAttribute("aria-checked"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-brain-badge']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-brain-path']"));
-        Assert.NotEmpty(component.FindAll("[data-testid='devbook-source-select']"));
-
-        component.Find("[data-testid='devbook-brain-switch-brain']").Click();
-        component.WaitForAssertion(() => Assert.Equal([true], asked));
-    }
-
     /// <summary>Flipping the pane over and back keeps each side's own tab: the
     /// two sides' keys never meet, so neither selection leaks into the other.</summary>
     [Fact]
@@ -82,7 +18,7 @@ public sealed class DevbookPaneBrainSwitchTests
         harness.WriteNote("work/standup.md", "# Standup\n");
         harness.WriteNote("home/garden.md", "# Garden\n\nTomatoes.\n");
 
-        var component = harness.RenderBrain(harness.RepositoryAlias);
+        var component = harness.RenderBrain();
         // The first note on screen, not merely the tabs: the strip is drawn before
         // the menu load lands, and a press on a tab from that render is a press on
         // a handler the next render has already replaced.
@@ -117,7 +53,7 @@ public sealed class DevbookPaneBrainSwitchTests
         harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
         harness.WriteNote("work/standup.md", "# Standup\n\nToday.\n");
 
-        var component = harness.RenderBrain(harness.RepositoryAlias);
+        var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Today.", component.Markup, StringComparison.Ordinal));
 
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
@@ -147,7 +83,7 @@ public sealed class DevbookPaneBrainSwitchTests
         harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
         harness.WriteNote("work/standup.md", "# Standup\n\nToday.\n");
 
-        var component = harness.Render(harness.RepositoryAlias, harness.RepositoryAlias);
+        var component = harness.Render(harness.RepositoryAlias);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
 
         await component.InvokeAsync(() => component.Find($"[data-testid='{toggle}']").Click());
@@ -166,28 +102,5 @@ public sealed class DevbookPaneBrainSwitchTests
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
         Assert.Empty(component.FindAll(".devbook-stack__section--atlas"));
-    }
-
-    [Fact]
-    public async Task With_only_the_brain_there_is_no_switch()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
-        harness.WriteNote("projects/plan.md", "# Plan\n");
-
-        var component = harness.RenderBrain();
-        component.WaitForAssertion(() => Assert.NotEmpty(DevbookPaneBrainHarness.Tabs(component)));
-
-        Assert.Empty(component.FindAll("[data-testid='devbook-brain-switch']"));
-    }
-
-    [Fact]
-    public async Task With_only_a_repository_there_is_no_switch()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
-
-        var component = harness.Render(harness.RepositoryAlias);
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
-
-        Assert.Empty(component.FindAll("[data-testid='devbook-brain-switch']"));
     }
 }

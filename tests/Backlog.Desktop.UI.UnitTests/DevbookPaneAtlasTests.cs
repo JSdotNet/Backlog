@@ -38,8 +38,7 @@ public sealed class DevbookPaneAtlasTests : IDisposable
 
     /// <summary>No ✕ after the Atlas button: no surface draws a close of its own
     /// (interaction-guidelines.md#shell-header, "A surface draws no close of its own").
-    /// The Devbook option or Escape is the way back in the main window, the OS close
-    /// in a window of its own.</summary>
+    /// The way out is the close of its own window.</summary>
     [Fact]
     public async Task The_pane_draws_no_close_of_its_own_after_the_atlas_button()
     {
