@@ -143,7 +143,7 @@ Suits a chain.
 ## Gates
 
 A Personal Validation the sequencer skips is no gate: the entry runs its flow to the end, with or
-without a project manager. Everything below is about a gate that applies.
+without a project manager, unless its ready check parks it as blocked. Everything below is about a gate that applies.
 
 Where no project manager answers — always in Claude Desktop's `execute-plan`, and in herdr's with
 none checked in for the entry's repository — nobody answers a gate, so the entry *parks* at its
