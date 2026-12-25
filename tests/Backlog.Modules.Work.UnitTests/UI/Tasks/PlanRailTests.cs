@@ -290,7 +290,8 @@ public sealed class PlanRailTests
 
             Assert.Equal("1/4", Text(Plan("alpha").QuerySelector("[data-testid='plan-rail-progress']")!));
             Assert.Equal("width: 25%", Plan("alpha").QuerySelector(".plan-rail__bar-fill")!.GetAttribute("style"));
-            Assert.Equal("1 ready", State("alpha"));
+            Assert.Null(State("alpha"));
+            Assert.Equal("2 for you", Plan("alpha").QuerySelector("[data-testid='plan-rail-for-you']")!.TextContent);
             Assert.Equal("Queued 1st", State("beta"));
             Assert.Contains("plan-rail__state--queued", Plan("beta").QuerySelector("[data-testid='plan-rail-state']")!.ClassList);
             Assert.Equal("Blocked", State("delta"));
@@ -299,7 +300,7 @@ public sealed class PlanRailTests
             Assert.Equal("Running", State("epsilon"));
             Assert.Contains("plan-rail__state--running", Plan("epsilon").QuerySelector("[data-testid='plan-rail-state']")!.ClassList);
             Assert.Equal("Draft", State("gamma"));
-            Assert.Equal("alpha, 1 of 4 done, 1 ready", Plan("alpha").GetAttribute("aria-label"));
+            Assert.Equal("alpha, 1 of 4 done, 2 for you", Plan("alpha").GetAttribute("aria-label"));
         });
     }
 
@@ -308,7 +309,7 @@ public sealed class PlanRailTests
     {
         var host = await TasksPaneHost.CreateAsync(Backlog);
         using var _host = host;
-        await host.WriteEntryAsync("# Build it +quiet\n`task` `!in-progress`\n");
+        await host.WriteEntryAsync("# Build it +quiet\n`prompt` `!in-progress`\n");
         await host.State.SelectAsync(null);
 
         var pane = RenderPlans(host);
@@ -470,7 +471,7 @@ public sealed class PlanRailTests
         {
             Assert.Equal("1/5", Text(Plan("alpha").QuerySelector("[data-testid='plan-rail-progress']")!));
             Assert.Equal("width: 20%", Plan("alpha").QuerySelector(".plan-rail__bar-fill")!.GetAttribute("style"));
-            Assert.Equal("alpha, 1 of 5 done, 1 ready", Plan("alpha").GetAttribute("aria-label"));
+            Assert.Equal("alpha, 1 of 5 done, 2 for you", Plan("alpha").GetAttribute("aria-label"));
         }
 
         pane.WaitForAssertion(AlphaReadsWhole);
@@ -656,7 +657,7 @@ public sealed class PlanRailTests
             Assert.Equal("Blocked", delta.QuerySelector("[data-testid='plan-rail-state']")!.GetAttribute("title"));
             Assert.Equal("delta, 0 of 1 done, Blocked", delta.GetAttribute("aria-label"));
             // A state that is not Blocked carries no tooltip.
-            Assert.Null(pane.Find("[data-testid='plan-rail-plan'][data-plan='alpha'] [data-testid='plan-rail-state']").GetAttribute("title"));
+            Assert.Null(pane.Find("[data-testid='plan-rail-plan'][data-plan='gamma'] [data-testid='plan-rail-state']").GetAttribute("title"));
         });
     }
 

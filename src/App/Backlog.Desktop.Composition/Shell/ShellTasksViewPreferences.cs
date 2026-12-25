@@ -4,7 +4,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Desktop.Composition.Shell;
 
 /// <summary>
-/// The Board's columns, kept per device in the shell's own navigation file beside the
+/// The Board's columns and the plan rail's arrangement, kept per device in the shell's own navigation file beside the
 /// view it reopens on — the Tasks views' <see cref="ITasksViewPreferences"/>. The List
 /// layout keeps no grouping choice (local ADR 0097 §13).
 /// <para>
@@ -17,6 +17,15 @@ public sealed class ShellTasksViewPreferences(ShellNavigationStore store) : ITas
     public TaskBoardGrouping BoardGrouping => Remembered(store.BoardColumns, TaskBoardGrouping.Status);
 
     public void SetBoardGrouping(TaskBoardGrouping grouping) => store.SetBoardColumns(grouping.ToString());
+
+    public PlanArrangement PlanArrangement => new(store.PlanOrder, store.PlansForLater);
+
+    public void SetPlanArrangement(PlanArrangement arrangement)
+    {
+        ArgumentNullException.ThrowIfNull(arrangement);
+
+        store.SetPlanArrangement(arrangement.Order, arrangement.Later);
+    }
 
     /// <summary>
     /// A choice stored by its enum name, read back as that member, or
