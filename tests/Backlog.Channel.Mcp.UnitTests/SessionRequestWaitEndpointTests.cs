@@ -98,16 +98,96 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(204, (await AdvanceUntilAnsweredAsync(waiting, clock)).StatusCode);
     }
 
+    /// <summary>What was spent and what is paused costs a listing of every run and session, so a
+    /// held call asks for it only once a request waits.</summary>
+    [Fact]
+    public async Task A_held_call_with_nothing_requested_reads_the_limits_settings_alone()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var limits = new HeldLimits(AgentLimitSettings.None, []);
+
+        var waiting = SessionRequestWaitEndpoint.WaitAsync(new InMemorySessionRequestStore(), Features(on: true), clock, TestContext.Current.CancellationToken, ShortHold, limits: limits);
+
+        Assert.Equal(204, (await AdvanceUntilAnsweredAsync(waiting, clock)).StatusCode);
+        Assert.Equal(0, limits.FullReads);
+        Assert.True(limits.SettingsReads > 1, $"The settings were read {limits.SettingsReads} times.");
+    }
+
+    /// <summary>The settings read, but what was spent did not: a request that may be over budget
+    /// stays where it is, and a delivery, which only the kill switch holds, still goes out.</summary>
+    [Fact]
+    public async Task A_request_is_kept_back_and_a_delivery_is_not_while_only_the_full_reading_fails()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var queue = new InMemorySessionRequestStore();
+        queue.Add(Entry(Guid.NewGuid(), clock.GetUtcNow()));
+        var limits = new HeldLimits(AgentLimitSettings.None, []) { FullReadFails = true };
+
+        var held = await AdvanceUntilAnsweredAsync(
+            SessionRequestWaitEndpoint.WaitAsync(queue, Features(on: true), clock, TestContext.Current.CancellationToken, ShortHold, limits: limits), clock);
+
+        Assert.Equal(204, held.StatusCode);
+        Assert.NotNull(held.Failure);
+
+        var questions = new HeldWaitingQuestions();
+        questions.AddPendingDelivery("cli-1", "Which database?", "Postgres", clock.GetUtcNow());
+
+        var delivered = await AdvanceUntilAnsweredAsync(
+            SessionRequestWaitEndpoint.WaitAsync(
+                queue, Features(on: true), clock, TestContext.Current.CancellationToken, ShortHold,
+                questions: questions, sessions: new StubSessionSource(StubSessionSource.Claude("cli-1", "local_1")), limits: limits), clock);
+
+        Assert.Equal(200, delivered.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_queue_paused_while_the_limits_are_read_hands_out_nothing()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var queue = new InMemorySessionRequestStore();
+        queue.Add(Entry(Guid.NewGuid(), clock.GetUtcNow()));
+        var limits = new HeldLimits(AgentLimitSettings.None, []) { OnFullRead = () => _ = queue.SetPausedAsync(true) };
+
+        var waiting = SessionRequestWaitEndpoint.WaitAsync(queue, Features(on: true), clock, TestContext.Current.CancellationToken, ShortHold, limits: limits);
+
+        Assert.Equal(204, (await AdvanceUntilAnsweredAsync(waiting, clock)).StatusCode);
+    }
+
     private sealed class UnreadableLimits : IAgentLimitsReader
     {
         public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default) =>
             Task.FromException<AgentLimitsReading>(new InvalidOperationException("The database is locked."));
+
+        public Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromException<AgentLimitSettings>(new InvalidOperationException("The database is locked."));
     }
 
     private sealed class HeldLimits(AgentLimitSettings settings, IReadOnlyList<PausedRepository> paused) : IAgentLimitsReader
     {
-        public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new AgentLimitsReading(settings, null, new Dictionary<Guid, long>(), paused, DateOnly.FromDateTime(DateTime.UtcNow)));
+        public int FullReads { get; private set; }
+
+        public int SettingsReads { get; private set; }
+
+        public bool FullReadFails { get; init; }
+
+        public Action? OnFullRead { get; init; }
+
+        public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default)
+        {
+            FullReads++;
+            OnFullRead?.Invoke();
+
+            return FullReadFails
+                ? Task.FromException<AgentLimitsReading>(new InvalidOperationException("The database is locked."))
+                : Task.FromResult(new AgentLimitsReading(settings, null, new Dictionary<Guid, long>(), paused, DateOnly.FromDateTime(DateTime.UtcNow)));
+        }
+
+        public Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default)
+        {
+            SettingsReads++;
+
+            return Task.FromResult(settings);
+        }
     }
 
     [Fact]

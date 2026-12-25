@@ -76,7 +76,8 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     /// to have been doing. No <paramref name="desktopHome"/> is no desktop store: every
     /// session's <see cref="AgentSession.Archived"/> stays null, and no <paramref name="hc"/>
     /// is no herdr: no session is stamped <see cref="AgentSession.Herdr"/>. No
-    /// <paramref name="claudeFolders"/> is <paramref name="claudeHome"/> alone.</summary>
+    /// <paramref name="claudeFolders"/> is <paramref name="claudeHome"/> alone, and
+    /// <paramref name="processStart"/> is <see cref="HerdrSessionReader"/>'s.</summary>
     internal LocalAgentSessionSource(
         string claudeHome,
         string copilotHome,
@@ -88,13 +89,14 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
         Func<string, Stream>? openTranscript = null,
         string? desktopHome = null,
         IHcCommand? hc = null,
-        Func<IReadOnlyList<string>>? claudeFolders = null)
+        Func<IReadOnlyList<string>>? claudeFolders = null,
+        Func<int, long?>? processStart = null)
     {
         _claudeFolders = claudeFolders ?? (() => [claudeHome]);
         _claude = new ClaudeSessionReader(claudeHome, environmentId, environment, clock, facts, openTranscript);
         _copilot = new CopilotSessionReader(copilotHome, environmentId, environment, clock);
         _desktop = desktopHome is null ? null : new ClaudeDesktopSessionReader(desktopHome, clock);
-        _herdr = hc is null ? null : new HerdrSessionReader(hc, claudeHome);
+        _herdr = hc is null ? null : new HerdrSessionReader(hc, claudeHome, processStart);
         _repositories = repositories;
     }
 
