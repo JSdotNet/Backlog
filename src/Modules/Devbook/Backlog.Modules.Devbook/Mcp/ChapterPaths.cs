@@ -78,13 +78,13 @@ internal static class ChapterPaths
     }
 
     /// <summary>The folders a section really reads or keys under, as written: its
-    /// configured path when inside the repository, its devbook default, and its
-    /// legacy root folder. None of the alias spellings <see cref="Prefixes"/> adds.</summary>
+    /// configured path when inside the repository, and every folder it is kept in by
+    /// convention. None of the alias spellings <see cref="Prefixes"/> adds.</summary>
     private static IEnumerable<string> ReadFolders(DevbookFolderSetting folder)
     {
         var seen = new List<string>();
 
-        foreach (var candidate in new[] { folder.EffectivePath, folder.DefaultRelativePath, folder.LegacyRelativePath })
+        foreach (var candidate in folder.SpelledPaths)
         {
             var normalized = Normalize(candidate).TrimEnd('/');
             if (normalized.Length == 0 || Path.IsPathRooted(normalized)) continue;
@@ -167,7 +167,7 @@ internal static class ChapterPaths
     {
         var seen = new List<string>();
 
-        foreach (var candidate in new[] { folder.EffectivePath, folder.Key })
+        foreach (var candidate in folder.SpelledPaths.Append(folder.Key))
         {
             var normalized = Normalize(candidate).TrimEnd('/');
             if (normalized.Length == 0) continue;

@@ -90,8 +90,49 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
-> What a [review folder](domain.md#review-folder) promises. An archived
+> What the areas and a [review folder](domain.md#review-folder) promise. An archived
 > repository's review folders follow [its devbook's rules](../repositories/requirements.md#archiving-a-repository).
+
+### Requirement: The architecture area is read under either folder name
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#2-the-folders-follow-the-devbook-convention-and-names-give-the-order]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLayoutTests.With_both_folders_architecture_is_read, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_record_s_state_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_task_reference_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsTests.A_chapter_asked_for_by_the_other_name]
+```
+
+The system SHALL read the architecture area from `.devbook/architecture`, or without it `.devbook/arc42`, keep one key for both, and show the path the repository has.
+
+#### Scenario: With both folders architecture is read
+
+- **Given** a repository holding `.devbook/architecture` and `.devbook/arc42`
+- **When** the reader opens the architecture area
+- **Then** it lists the chapters of `.devbook/architecture` alone
+
+#### Scenario: A remark outlives the rename
+
+- **Given** a remark on `.devbook/arc42/adr/0001-decision.md`
+- **When** the repository renames the folder to `.devbook/architecture`
+- **Then** the remark shows on `.devbook/architecture/adr/0001-decision.md`
+
+#### Scenario: A record's state outlives the rename
+
+- **Given** the debt record `.devbook/arc42/tdr/0001-almanac.md` is `planned`
+- **When** the repository renames the folder to `.devbook/architecture`
+- **Then** the record still reads `planned`
+
+#### Scenario: A task reference outlives the rename
+
+- **Given** a task that references `.devbook/arc42/05-building-block-view.md#level-1`
+- **When** the repository renames the folder to `.devbook/architecture`
+- **Then** the reference opens that chapter
+- **And** it shows the path under `.devbook/architecture`
+
+#### Scenario: A chapter asked for by the other name
+
+- **Given** a repository whose folder is `.devbook/architecture`
+- **When** an agent reads `.devbook/arc42/05-building-block-view.md`
+- **Then** the answer is the chapter with its path under `.devbook/architecture`
 
 ### Requirement: A review folder is a path inside the repository
 

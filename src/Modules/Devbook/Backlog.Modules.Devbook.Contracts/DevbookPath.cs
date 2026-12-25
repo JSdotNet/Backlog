@@ -28,10 +28,12 @@ public static class DevbookPath
 
     /// <summary>
     /// Whether <paramref name="candidate"/>, a Devbook area document, is the chapter
-    /// <paramref name="selected"/> names, under <see cref="Normalize"/>.
+    /// <paramref name="selected"/> names, under <see cref="Normalize"/> and whichever
+    /// spelling of its folder each side has (<see cref="DevbookPaths.ConventionalPath"/>).
     /// </summary>
     public static bool Matches(string? candidate, string? selected) =>
-        SuffixMatches(Normalize(candidate), Normalize(selected));
+        SuffixMatches(Normalize(candidate), Normalize(selected))
+        || SuffixMatches(Normalize(DevbookPaths.ConventionalPath(candidate)), Normalize(DevbookPaths.ConventionalPath(selected)));
 
     /// <summary>
     /// Whether <paramref name="candidate"/>, an instruction source, is the document

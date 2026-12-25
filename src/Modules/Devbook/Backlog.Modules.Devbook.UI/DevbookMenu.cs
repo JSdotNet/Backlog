@@ -617,14 +617,13 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     }
 
     /// <summary>Whether the architecture folder beside a domain folder holds
-    /// <c>workspace.dsl</c>: <c>.devbook/arc42/</c> beside <c>.devbook/domain/</c>, or
-    /// the legacy <c>.arc42/</c> beside <c>.domain/</c>.</summary>
+    /// <c>workspace.dsl</c> (<see cref="DomainDevbookStore.ArchitectureFoldersBeside"/>).</summary>
     private static bool HasWorkspaceBeside(IDevbookFileTree tree, string domainRoot)
     {
-        var full = Path.GetFullPath(domainRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (Path.GetDirectoryName(full) is not { } parent) return false;
-        return tree.FileExists(Path.Combine(parent, "arc42", C4DevbookStore.WorkspaceFile))
-            || tree.FileExists(Path.Combine(parent, ".arc42", C4DevbookStore.WorkspaceFile));
+        return DomainDevbookStore.ArchitectureFoldersBeside(domainRoot)
+            .Where(folder => tree.DirectoryExists(folder.FullPath))
+            .Take(1)
+            .Any(folder => tree.FileExists(Path.Combine(folder.FullPath, C4DevbookStore.WorkspaceFile)));
     }
 
     internal static string AreaKey(string folderKey) => DevbookTabKeys.AreaKey(folderKey);

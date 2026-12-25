@@ -3,6 +3,7 @@ using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
+using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
@@ -3902,7 +3903,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Points the entry at one more page or chapter, after the ones it
-    /// already names. A reference it already holds changes nothing.</summary>
+    /// already names. A reference it already holds, in any spelling, changes nothing.</summary>
     public Task AddDevbookReferenceAsync(EntryRow row, string reference)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3912,7 +3913,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return WriteDevbookReferencesAsync(
             row,
-            current => current.Contains(normalized, StringComparer.Ordinal) ? null : [.. current, normalized]);
+            current => current.Any(held => string.Equals(DevbookPaths.ConventionalPath(held), DevbookPaths.ConventionalPath(normalized), StringComparison.Ordinal))
+                ? null
+                : [.. current, normalized]);
     }
 
     /// <summary>Drops one reference and keeps the rest in their order.</summary>
@@ -4044,9 +4047,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         var path = hash < 0 ? reference : reference[..hash];
         var anchor = hash < 0 ? string.Empty : reference[hash..];
 
+        var typed = DevbookPaths.ConventionalPath(DevbookRoot + path);
         var page = CachedDevbookTargets(DevbookRepositoryAliasFor(row) ?? string.Empty)
             .FirstOrDefault(target => target.Level == 0
-                && (string.Equals(target.Reference, DevbookRoot + path, StringComparison.OrdinalIgnoreCase)
+                && (string.Equals(DevbookPaths.ConventionalPath(target.Reference), typed, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(target.Reference, "." + path, StringComparison.OrdinalIgnoreCase)));
 
         return page is null ? reference : page.Reference + anchor;

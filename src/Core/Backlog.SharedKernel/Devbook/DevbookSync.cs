@@ -179,8 +179,8 @@ public static class DevbookSync
         var normalised = Normalise(repositoryPath);
         folder = DevbookFolders.FromPath(normalised);
 
-        // An address names its folder without the dot the repository layout gives it.
-        if (folder == DevbookFolder.Unknown) folder = DevbookFolders.FromPath("." + normalised);
+        // An address names its folder without what the repository layout puts before it.
+        if (folder == DevbookFolder.Unknown) folder = DevbookFolders.FromPath($"{DevbookPaths.DevbookRoot}/{normalised}");
         if (folder == DevbookFolder.Unknown) return false;
 
         address = Address(folder, normalised);
@@ -270,7 +270,9 @@ public static class DevbookSync
     {
         var normalised = (path ?? string.Empty).Replace('\\', '/').Split('#', 2)[0].TrimStart('/');
         var name = folder.ToString().ToLowerInvariant();
-        foreach (var prefix in (string[])[$".devbook/{name}/", $".{name}/", $"{name}/"])
+        foreach (var prefix in DevbookPaths.FolderSpellings(name)
+            .SelectMany(spelling => (string[])[$"{DevbookPaths.DevbookRoot}/{spelling}/", $"{spelling}/"])
+            .Append($".{name}/"))
         {
             if (normalised.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return normalised[prefix.Length..];
         }

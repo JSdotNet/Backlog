@@ -113,16 +113,22 @@ public static class ReadChapter
                     $"No chapter at '{normalized}' in '{scope.Id}'."));
             }
 
+            // The path the repository has, which is not the one asked for when the folder's
+            // other name was used. A review folder and Instructions have one spelling.
+            var actual = folder.LegacyRelativePath.Length == 0
+                ? normalized
+                : $"{DecisionNotes.RepositoryFolder(location.FullPath, location.RootPath)}/{relative}";
+
             var answer = await ChapterAnswers.BuildChapterAsync(
                 annotations,
-                scope.Id, scope.Alias, folder.Key, normalized, fullPath, ChapterAnswers.DemoFiles(folders, location), location.Branch, review, cancellationToken).ConfigureAwait(false);
+                scope.Id, scope.Alias, folder.Key, actual, fullPath, ChapterAnswers.DemoFiles(folders, location), location.Branch, review, cancellationToken).ConfigureAwait(false);
 
             return history is null
                 ? answer
                 : answer with
                 {
                     History = await ChapterAnswers.ReadHistoryAsync(
-                        folders.FileTree(location), location.FullPath, history, normalized[..^relative.Length] + history, cancellationToken).ConfigureAwait(false)
+                        folders.FileTree(location), location.FullPath, history, actual[..^relative.Length] + history, cancellationToken).ConfigureAwait(false)
                 };
         }
     }

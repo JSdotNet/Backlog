@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Quality;
 
@@ -90,12 +91,12 @@ public static class DevbookQualityLevels
     {
         ArgumentNullException.ThrowIfNull(folder);
 
-        return (folder.ToLowerInvariant(), kind) switch
+        return (DevbookPaths.AreaOf(folder.ToLowerInvariant()), kind) switch
         {
             ("domain", DevbookQualityKind.Requirement) => ["seam", "integration", "e2e"],
             ("domain", DevbookQualityKind.Invariant) => ["unit"],
             ("design", DevbookQualityKind.Requirement) => ["e2e"],
-            ("arc42", DevbookQualityKind.Quality) => QualityLevels,
+            (DevbookPaths.ArchitectureArea, DevbookQualityKind.Quality) => QualityLevels,
             _ => []
         };
     }

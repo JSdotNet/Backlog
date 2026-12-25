@@ -48,6 +48,7 @@ public sealed class LaneWalkerTests
     [InlineData("create", "feature", "plan")]
     [InlineData("defect", "bug", "implement")]
     [InlineData("arc42", "spec", "drafting")]
+    [InlineData("architecture", "spec", "drafting")]
     public void Scope_picks_the_lane_that_claims_the_kind_and_skips_a_step_whose_when_does_not_hold(string kind, string lane, string first)
     {
         var (run, _) = Scoped(SequencerFixtures.DefaultLanes, kind);

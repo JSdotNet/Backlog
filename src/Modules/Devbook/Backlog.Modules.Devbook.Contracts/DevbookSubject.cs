@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Contracts;
 
@@ -26,8 +27,8 @@ public enum DevbookSubjectKind
 /// <summary>
 /// One subject whose workflow state Backlog keeps outside git, named the way
 /// <c>devbook.decision@1</c> names it. A record path is the repository path spelled one
-/// way (forward slashes, no anchor, no leading <c>./</c> or <c>/</c>, trimmed), not
-/// <see cref="DevbookChapterKey.Canonical"/>'s key. The constructor refuses a name the
+/// way (forward slashes, no anchor, no leading <c>./</c> or <c>/</c>, trimmed, the architecture
+/// folder under its stored name), not <see cref="DevbookChapterKey.Canonical"/>'s key. The constructor refuses a name the
 /// contract could not ask for again — a blank key, a pull request on anything but a
 /// decision record or none on one, a proposal name failing <see cref="IsProposalName"/>.
 /// </summary>
@@ -69,13 +70,15 @@ public sealed record DevbookSubject
         }
 
         Kind = kind;
-        Key = spelled;
+        Key = kind == DevbookSubjectKind.Proposal ? spelled : DevbookPaths.RecordKeyPath(spelled);
         PullRequest = pullRequest;
     }
 
     public DevbookSubjectKind Kind { get; }
 
-    /// <summary>The change's folder name, or the record's repository path.</summary>
+    /// <summary>The change's folder name, or the record's path as
+    /// <see cref="DevbookPaths.RecordKeyPath"/> spells it: what the state is kept under, so a
+    /// record keeps its state when its folder is renamed, and not a path to show.</summary>
     public string Key { get; }
 
     /// <summary>The pull request a decision record is decided in; null for the

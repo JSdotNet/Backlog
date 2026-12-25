@@ -105,7 +105,7 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
 
     private static bool IsAreaRoot(string areaKey, string nodePath) =>
         IsLegacyAreaRoot(areaKey, nodePath)
-        || string.Equals(NormalizeSlashes(nodePath), DevbookLayoutFolder(areaKey), StringComparison.OrdinalIgnoreCase)
+        || DevbookLayoutFolders(areaKey).Any(folder => string.Equals(NormalizeSlashes(nodePath), folder, StringComparison.OrdinalIgnoreCase))
         || string.Equals(NormalizeSlashes(nodePath), AreaFolderName(areaKey), StringComparison.OrdinalIgnoreCase);
 
     private static bool IsLegacyAreaRoot(string areaKey, string nodePath) => areaKey.ToLowerInvariant() switch
@@ -128,10 +128,9 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
         }
 
         // The same folder in the devbook layout, spelled from the repository root.
-        var devbookPrefix = DevbookLayoutFolder(areaKey) + "/";
-        if (normalized.StartsWith(devbookPrefix, StringComparison.OrdinalIgnoreCase))
+        foreach (var devbookFolder in DevbookLayoutFolders(areaKey))
         {
-            return normalized[devbookPrefix.Length..];
+            if (DevbookChapterKey.StartsWithSegment(normalized, devbookFolder)) return normalized[(devbookFolder.Length + 1)..];
         }
 
         var folderPrefix = AreaFolderName(areaKey) + "/";
@@ -141,8 +140,8 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
     }
 
     /// <summary>The area's folder under <c>.devbook/</c>, e.g. <c>.devbook/arc42</c>.</summary>
-    private static string DevbookLayoutFolder(string areaKey) =>
-        $"{DevbookFolderSetting.DevbookRoot}/{FolderKey(areaKey).TrimStart('.')}";
+    private static IEnumerable<string> DevbookLayoutFolders(string areaKey) =>
+        DevbookPaths.FolderSpellings(FolderKey(areaKey).TrimStart('.')).Select(name => $"{DevbookFolderSetting.DevbookRoot}/{name}");
 
     private static string FolderKey(string areaKey) => DevbookAreaCatalog.FolderKey(areaKey);
 

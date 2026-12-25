@@ -626,7 +626,7 @@ internal static class TechnologyDevbookReader
     /// called.</summary>
     private static string FolderTitle(string? folder) => folder?.ToLowerInvariant() switch
     {
-        "arc42" => "Architecture",
+        DevbookPaths.ArchitectureArea or DevbookPaths.ArchitectureFolder => "Architecture",
         "domain" => "Domain",
         "design" => "Design",
         "backlog" => "Backlog",

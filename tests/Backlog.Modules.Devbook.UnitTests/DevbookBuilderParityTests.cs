@@ -341,6 +341,36 @@ public class DevbookBuilderParityTests : IDisposable
             && row.Contains("->c4-view:orders-code |", StringComparison.Ordinal));
     }
 
+    /// <summary>The same corpus under <c>.devbook/architecture/</c> builds the same model, filed
+    /// under the name the repository has; a leftover <c>.devbook/arc42/</c> beside it is left out.</summary>
+    // No parity run: the installed generator reads one name, and which one depends on its version.
+    [Fact]
+    public void The_app_indexes_the_architecture_folder_under_its_new_name_and_not_the_old_one_beside_it()
+    {
+        var fixture = _temp.Combine("renamed");
+        (string Path, string Text)[] corpus =
+        [
+            .. ImageCase.Select(item => (item.Path.Replace(".devbook/arc42/", ".devbook/architecture/", StringComparison.Ordinal), item.Text)),
+            (".devbook/arc42/01-left-behind.md", "# Left behind\n"),
+        ];
+        foreach (var (path, text) in corpus)
+        {
+            var file = Path.Combine(fixture, path.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
+        var database = _temp.Combine("renamed.db");
+        Assert.True(DevbookDatabaseBuilder.Build(fixture, database, TestContext.Current.CancellationToken));
+
+        using var app = Open(database);
+        var nodes = Rows(app, "node", "id");
+        Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4-view:orders-code |", StringComparison.Ordinal));
+        Assert.DoesNotContain(nodes, row => row.Contains(".devbook/arc42/", StringComparison.Ordinal));
+        Assert.Contains(Rows(app, "edge", "id"), row => row.StartsWith("id=TEXT:embeds:.devbook/architecture/building-blocks/orders.md", StringComparison.Ordinal)
+            && row.Contains("->c4-view:orders-code |", StringComparison.Ordinal));
+    }
+
     private static readonly (string Path, string Text)[] ImageCase =
     [
         (".devbook/arc42/workspace.dsl", """

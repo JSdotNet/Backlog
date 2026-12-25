@@ -50,10 +50,7 @@ public static class DevbookSubjects
     public static DevbookSubjectKind? Classify(string? chapterPath, IReadOnlyCollection<string>? reviewFolders = null)
     {
         var normalized = DevbookChapterKey.Normalize(chapterPath);
-        var devbook = DevbookFolderSetting.DevbookRoot + "/";
-        var within = normalized.StartsWith(devbook, StringComparison.OrdinalIgnoreCase)
-            ? "." + normalized[devbook.Length..]
-            : normalized;
+        var within = DevbookPaths.ConventionalPath(normalized);
 
         return RecordIn(within, ".arc42/adr/") ? DevbookSubjectKind.Decision
             : RecordIn(within, ".arc42/tdr/") ? DevbookSubjectKind.Debt

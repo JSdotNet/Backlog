@@ -16,7 +16,7 @@ internal static class Projections
     internal static KnowledgeContextPayload KnowledgeContext(DevbookFolderSetting folder, DevbookFolderLocation location, bool reviewFolder = false) => new(
         folder.Key,
         folder.DisplayName,
-        folder.EffectivePath,
+        location.Folder?.EffectivePath ?? folder.EffectivePath,
         location.Available,
         location.Message,
         location.ScopeLabel,

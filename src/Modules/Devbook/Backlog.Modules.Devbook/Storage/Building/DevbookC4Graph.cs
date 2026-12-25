@@ -16,8 +16,8 @@ namespace Backlog.Modules.Devbook.Storage.Building;
 /// </summary>
 internal static partial class DevbookC4Graph
 {
-    /// <summary>The one workspace, repository-relative.</summary>
-    public const string WorkspacePath = DevbookFolderSetting.DevbookRoot + "/arc42/workspace.dsl";
+    /// <summary>The one workspace, directly in the architecture folder.</summary>
+    private const string WorkspaceFile = "workspace.dsl";
 
     /// <summary>The fields whose entries name workspace elements, in the generator's
     /// order (metadata.mjs <c>C4_FIELDS</c>).</summary>
@@ -45,11 +45,13 @@ internal static partial class DevbookC4Graph
         var added = new List<DevbookGraphNode>();
         var edges = new List<DevbookGraphEdge>();
 
-        // The generator reads `.devbook/arc42/workspace.dsl` alone; a root layout
+        // The generator reads the workspace under `.devbook/` alone; a root layout
         // has no path it would look at.
-        var workspacePath = Path.Combine(repositoryRoot, WorkspacePath.Replace('/', Path.DirectorySeparatorChar));
-        var workspace = layout.IsDevbookLayout && layout.Profile.HasFolderConventions && File.Exists(workspacePath)
-            ? TryRead(repositoryRoot)
+        if (!layout.Profile.HasFolderConventions || layout.ArchitectureFolder is not { } folder) return (added, edges);
+
+        var workspacePath = $"{DevbookFolderSetting.DevbookRoot}/{folder}/{WorkspaceFile}";
+        var workspace = File.Exists(Path.Combine(repositoryRoot, workspacePath.Replace('/', Path.DirectorySeparatorChar)))
+            ? TryRead(repositoryRoot, workspacePath)
             : null;
         if (workspace is null) return (added, edges);
 
@@ -66,7 +68,7 @@ internal static partial class DevbookC4Graph
             added.Add(new DevbookGraphNode(id, "element")
             {
                 Label = element.Name,
-                Folder = "arc42",
+                Folder = folder,
                 Path = element.File,
                 Line = element.Line,
                 Kind = Camel(element.Kind.ToString())
@@ -102,7 +104,7 @@ internal static partial class DevbookC4Graph
             var node = new DevbookGraphNode(ViewNodeId(view.Key), "view")
             {
                 Label = view.Title ?? view.Key,
-                Folder = "arc42",
+                Folder = folder,
                 Path = view.File,
                 Line = view.Line,
                 Kind = Camel(view.Kind.ToString())
@@ -146,7 +148,7 @@ internal static partial class DevbookC4Graph
         // ── fields ──
         foreach (var node in nodes)
         {
-            if (node.Folder is not ("arc42" or "domain")) continue;
+            if (node.Folder != "domain" && !DevbookPaths.IsArchitecture(node.Folder)) continue;
 
             foreach (var field in Fields)
             {
@@ -166,11 +168,11 @@ internal static partial class DevbookC4Graph
 
     /// <summary>The workspace, or null when it cannot be read — which the
     /// generator reports, and draws nothing for.</summary>
-    private static C4Workspace? TryRead(string repositoryRoot)
+    private static C4Workspace? TryRead(string repositoryRoot, string workspacePath)
     {
         try
         {
-            return DevbookC4Workspace.Read(repositoryRoot, WorkspacePath);
+            return DevbookC4Workspace.Read(repositoryRoot, workspacePath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
