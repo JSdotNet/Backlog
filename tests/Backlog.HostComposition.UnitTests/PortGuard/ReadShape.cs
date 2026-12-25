@@ -79,6 +79,7 @@ internal static partial class ReadShape
         [typeof(IRoadmapProjectNoteArchive)] = [nameof(IRoadmapProjectNoteArchive.FinishedAsync), nameof(IRoadmapProjectNoteArchive.FinishedPlansAsync)],
         [typeof(IRoadmapTagSource)] = [nameof(IRoadmapTagSource.PlansOnMyDayAsync), nameof(IRoadmapTagSource.TagsInUseAsync)],
         [typeof(ISessionRepositoryResolver)] = [nameof(ISessionRepositoryResolver.RepositoryOf)],
+        [typeof(IShownRepositories)] = [nameof(IShownRepositories.AliasOf)],
         [typeof(ISpendBudgetSettings)] = [nameof(ISpendBudgetSettings.BudgetFor)],
         [typeof(ISurfaceCatalog)] = [nameof(ISurfaceCatalog.TryGet)],
         [typeof(ITaskLookup)] = [nameof(ITaskLookup.LinkedPullRequests), nameof(ITaskLookup.TaskForPullRequest), nameof(ITaskLookup.TaskForSession)],

@@ -333,11 +333,10 @@ All are always listed. The decision and sync-direction tools compose two context
 ## Interfaces
 
 - **The Devbook pane:** `DevbookPane`, which the shell shows in Devbook windows, one
-  repository at a time (not built: today it is a takeover of the main window). Its
+  repository at a time. Today the main window shows it as a takeover too. Its
   architecture section is always the C4 zoom surface.
 - **The pane mode:** `IDevbookPaneMode` in `Backlog.Modules.Devbook.UI`,
-  the extension point the Brain's screens conform to, shown in the Brain's own window
-  (not built). A mode replaces the whole devbook. The viewer they read a note with is the shared `DevbookMarkdownView` in
+  the extension point the Brain's screens conform to, shown in the Brain's own window. A mode replaces the whole devbook. The viewer they read a note with is the shared `DevbookMarkdownView` in
   `Backlog.UI.Components`.
 - **The supplied tab** (not built): a second extension point in
   `Backlog.Modules.Devbook.UI`, through which another context adds one tab after the

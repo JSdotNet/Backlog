@@ -66,7 +66,14 @@ public sealed record ShellSurface(
 /// <param name="RepositoryChips">Whether the window's header draws the repository scope
 /// chips, the Brain's among them.</param>
 /// <param name="ShowInMainWindow">Whether the window's header offers Show in main window.</param>
-public sealed record ShellSurfaceWindow(bool Single = false, bool RepositoryChips = true, bool ShowInMainWindow = true);
+/// <param name="OneRepository">Whether the window shows one repository of its own: the one its
+/// <c>scope</c> names, asked for while it names none, picked on chips that leave the Brain
+/// out. Such a window reads no task.</param>
+public sealed record ShellSurfaceWindow(
+    bool Single = false,
+    bool RepositoryChips = true,
+    bool ShowInMainWindow = true,
+    bool OneRepository = false);
 
 /// <summary>
 /// The two kinds of surface the shell header lists (local ADR 0098 §2), in the

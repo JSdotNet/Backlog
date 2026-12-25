@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Brain as a surface of its own (local ADR 0098 §2, §4 and §6): what its window offers,
-/// and the older way of naming it that reads as it.
+/// The Brain and the Devbook as surfaces of their own (local ADR 0098 §2, §4 and §6): what the
+/// window of each offers, and the older way of naming the Brain that reads as it.
 /// </summary>
 public sealed class BrainSurfaceRegistrationTests
 {
@@ -14,6 +14,14 @@ public sealed class BrainSurfaceRegistrationTests
         Assert.True(Catalog().TryGet("brain", out var brain));
 
         Assert.Equal(new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false), brain.Window);
+    }
+
+    [Fact]
+    public void A_devbook_window_shows_one_repository_and_goes_nowhere_else()
+    {
+        Assert.True(Catalog().TryGet("devbook", out var devbook));
+
+        Assert.Equal(new ShellSurfaceWindow(ShowInMainWindow: false, OneRepository: true), devbook.Window);
     }
 
     [Theory]

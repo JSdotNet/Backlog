@@ -71,6 +71,25 @@ There is no view switch, no takeover option and no close button: the OS one clos
         <p class="sb-state" data-testid="sb-window-state">@WindowState</p>
     </Story>
 
+    <Story Name="One-repository window header"
+           Description="A Devbook window shows one repository of its own, so its chips are the repositories alone, without the Brain, and it has no Show in main window. Until one is picked, an EmptyState in the window's body asks for it, or says why there is none to pick.
+
+The sample is live: pick a repository, and press it again — one stays pressed from then on. The line under it says what the window would show."
+           Code="@OneRepositoryHeaderCode">
+        <header class="sb-window-header" data-testid="sb-one-repository-header">
+            <h3 class="sb-window-header__title">Devbook</h3>
+            <ButtonGroup AriaLabel="Repository" TestId="sb-one-repository-scope">
+                @foreach (var repository in WindowRepositories)
+                {
+                    <ToggleButton Pressed="@(_pickedRepository == repository)" OnClick="() => _pickedRepository = repository">@repository</ToggleButton>
+                }
+            </ButtonGroup>
+        </header>
+        <p class="sb-state" data-testid="sb-one-repository-state">@(_pickedRepository is null
+            ? "The window asks for a repository."
+            : $"This window shows the Devbook of {_pickedRepository}.")</p>
+    </Story>
+
     <Story Name="Tab bar"
            Description="One link per destination, each a route of its own, so the Router and the back button already understand it. NavLink decides which tab is lit — the root route is given Match: true, or it would match every path as a prefix.
 
@@ -203,6 +222,8 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
     private const string BrainScope = "Brain";
 
     private static readonly string[] WindowRepositories = ["backlog", "web", "api"];
+
+    private string? _pickedRepository;
 
     private List<string> _windowScope = [];
     private bool _shownInMain;
@@ -343,6 +364,19 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
                 </AppButton>
             </div>
         </header>
+        """;
+
+    private const string OneRepositoryHeaderCode = """
+        <header class="app-header surface-window__header">
+            <h1 class="surface-window__title">@Title</h1>
+            <ButtonGroup CssClass="header-group app-header__repository-scope surface-window__scope" AriaLabel="Repository">
+                @foreach (var repository in repositories.Shown)
+                {
+                    <ToggleButton Pressed="repository.Alias == picked" OnClick="() => PickRepository(repository.Alias)">@repository.Alias</ToggleButton>
+                }
+            </ButtonGroup>
+        </header>
+        @* Until one is picked, the surface's place holds an EmptyState that asks for it. *@
         """;
 
     private const string NotPairedCode = """

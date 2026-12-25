@@ -32,6 +32,15 @@ internal sealed class TaskStoreCalls
     /// test that has to look at the pane while a batch is still being written.</summary>
     public TaskCompletionSource? HoldSaves { get; set; }
 
+    /// <summary>While set, every read of the list is answered only once it completes, with
+    /// what the store held when the read was made: for a test about a read still out.</summary>
+    public TaskCompletionSource? HoldLists { get; set; }
+
+    /// <summary>How many reads of the list have been made and held by <see cref="HoldLists"/>.</summary>
+    public int ListsHeld => Volatile.Read(ref _listsHeld);
+
+    private int _listsHeld;
+
     /// <summary>The same use cases, with every call through them counted.</summary>
     public TaskHandlersDouble Watch(TaskHandlersDouble inner) => new Counting(inner, this);
 
@@ -55,10 +64,16 @@ internal sealed class TaskStoreCalls
     {
         private TaskStoreCalls Calls { get; } = calls;
 
-        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default)
+        public override async Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default)
         {
             Calls.Record(nameof(ListAsync));
-            return inner.ListAsync(cancellationToken);
+            var hold = Calls.HoldLists;
+            var read = await inner.ListAsync(cancellationToken);
+            if (hold is null) return read;
+
+            Interlocked.Increment(ref Calls._listsHeld);
+            await hold.Task;
+            return read;
         }
 
         public override Task<TaskView?> GetAsync(Guid id, CancellationToken cancellationToken = default)

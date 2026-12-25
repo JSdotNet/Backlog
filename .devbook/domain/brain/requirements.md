@@ -511,7 +511,7 @@ The system SHALL list the notes of a dated area (the `journal` folder, or an are
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_switch_flips_the_pane_and_leaves_the_scope_and_the_rows_alone]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Another_repository_picked_in_a_Devbook_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_switch_flips_the_pane_and_leaves_the_scope_and_the_rows_alone]
 ```
 
 The system SHALL leave the main window's repository scope and task list unchanged when the reader switches a Devbook window to another repository.
@@ -845,10 +845,10 @@ The system SHALL read each value of a Brain note's `tasks` field from the Brain'
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellBrainTaskTitlesTests.A_note_read_in_a_Devbook_window]
 ```
 
-The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening a task this backlog holds in the main window and reading *not in this backlog* otherwise.
+The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening it in the main window, or reading *not in this backlog* when the window's list lacks it.
 
 #### Scenario: A known and an unknown task
 
@@ -856,6 +856,12 @@ The system SHALL show in a Brain note's Properties panel a `tasks` row with one 
 - **When** the pane shows the note
 - **Then** the first shows as a chip that opens it
 - **And** the second is a dashed chip reading not in this backlog
+
+#### Scenario: A note read in a Devbook window
+
+- **Given** a Devbook window, which [reads no tasks](../devbook/requirements.md#requirement-a-devbook-window-reads-no-tasks)
+- **When** it shows a Brain note naming a task
+- **Then** the task shows as a chip that reads its id and opens it
 
 ### Requirement: A task row counts the notes naming it, for the owner only
 

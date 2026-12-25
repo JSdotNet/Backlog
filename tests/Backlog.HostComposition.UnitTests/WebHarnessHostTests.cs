@@ -3,7 +3,10 @@ extern alias MobileHarness;
 
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Events.Storage;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.FileSystem;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -435,6 +438,8 @@ public class WebHarnessHostTests
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IPullRequestSource>());
         Assert.IsType<Backlog.Modules.Repositories.GitHub.GitHubRegisteredRepositories>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IRegisteredRepositories>());
+        Assert.IsType<Backlog.Modules.Repositories.GitHub.GitHubShownRepositories>(
+            harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IShownRepositories>());
         Assert.IsType<Backlog.Modules.Repositories.FileSystem.SettledPullRequestStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
@@ -757,7 +762,8 @@ public class WebHarnessHostTests
     /// The desktop harness opens a popped-out surface in a browser tab of its own
     /// (local ADR 0098 §10): it composes <see cref="Backlog.Desktop.UI.Shell.IShellWindows"/>
     /// per circuit, so <c>Home</c> draws the ⧉, and the address a ⧉ opens renders the
-    /// Devbook under the popped-out window's slim header rather than "not available".
+    /// Devbook under the popped-out window's slim header rather than "not available". Naming
+    /// no repository, it asks for one (§9).
     /// </summary>
     [Fact]
     public async Task The_desktop_harness_renders_the_devbook_at_its_popped_out_window_route()
@@ -780,7 +786,64 @@ public class WebHarnessHostTests
         Assert.Contains("data-testid=\"surface-window\"", page, StringComparison.Ordinal);
         Assert.Contains("data-surface-id=\"devbook\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"devbook-surface\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-testid=\"surface-window-ask\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-testid=\"surface-window-unavailable\"", page, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The watch that offers a finished plan's archive move reads every task, so it runs in the
+    /// main window only, though a harness tab's window has no key to tell it by.
+    /// </summary>
+    [Fact]
+    public async Task The_desktop_harness_watches_for_finished_plans_in_the_main_window_only()
+    {
+        using var harness = new ArchiveWatchHarness();
+        using var client = harness.CreateClient();
+
+        using var window = await client.GetAsync(
+            Backlog.Desktop.UI.Shell.SurfaceWindowRoute.PathFor("devbook"),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(System.Net.HttpStatusCode.OK, window.StatusCode);
+        Assert.Equal(0, harness.Archive.Looks);
+
+        using var main = await client.GetAsync("/", TestContext.Current.CancellationToken);
+        Assert.Equal(System.Net.HttpStatusCode.OK, main.StatusCode);
+        Assert.Equal(1, harness.Archive.Looks);
+    }
+
+    /// <summary>The desktop harness with the finished plans' reads counted.</summary>
+    private sealed class ArchiveWatchHarness : IsolatedHarnessFactory<DesktopHarness::Program>
+    {
+        public CountingArchive Archive { get; } = new();
+
+        protected override void ConfigureHarness(IWebHostBuilder builder) =>
+            builder.ConfigureTestServices(services => services.AddSingleton<IRoadmapProjectNoteArchive>(Archive));
+    }
+
+    private sealed class CountingArchive : IRoadmapProjectNoteArchive
+    {
+        private int _looks;
+
+        /// <summary>How often the watch read which plans are finished.</summary>
+        public int Looks => Volatile.Read(ref _looks);
+
+        public Task<RoadmapFinishedPlans> FinishedPlansAsync(CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _looks);
+            return Task.FromResult(RoadmapFinishedPlans.None);
+        }
+
+        public Task<IReadOnlyList<FinishedProjectNote>> FinishedAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<FinishedProjectNote>>([]);
+
+        public Task<Result<string>> ArchiveAsync(FinishedProjectNote note, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public bool WasOffered(Guid itemId) => false;
+
+        public void MarkOffered(Guid itemId)
+        {
+        }
     }
 
     /// <summary>The Brain's window route, and the address a Brain link carried before it had
