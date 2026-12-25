@@ -35,9 +35,9 @@ public sealed class ShellWindowReopenPlanTests
 
         var plan = ShellWindowReopenPlan.For(remembered, new Catalog("devbook", "roadmap"));
 
-        Assert.Equal(["second-pinned-first", "then-this"], plan.Open.Select(window => window.Key));
-        Assert.Equal("a.md", plan.Open[1].Query["chapter"]);
-        Assert.Equal(bounds, plan.Open[1].Bounds);
+        Assert.Equal(["second-pinned-first", "then-this"], plan.Open.Select(open => open.Window.Key));
+        Assert.Equal("a.md", plan.Open[1].Request.Value("chapter"));
+        Assert.Equal(bounds, plan.Open[1].Window.Bounds);
         Assert.Empty(plan.Drop);
     }
 
@@ -53,14 +53,57 @@ public sealed class ShellWindowReopenPlanTests
 
         var plan = ShellWindowReopenPlan.For(remembered, new Catalog("devbook"));
 
-        Assert.Equal(["kept"], plan.Open.Select(window => window.Key));
+        Assert.Equal(["kept"], plan.Open.Select(open => open.Window.Key));
         Assert.Equal(["flag-off", "module-gone"], plan.Drop);
+    }
+
+    [Fact]
+    public void A_window_remembered_as_the_devbook_on_the_brain_reopens_as_the_brain_at_its_own_bounds()
+    {
+        var bounds = new ShellWindowBounds(10, 20, 800, 600, Maximized: false);
+        RememberedShellWindow[] remembered =
+        [
+            new("brain", "devbook", new Dictionary<string, string> { ["scope"] = "brain", ["chapter"] = "work/plan.md" }, bounds),
+            new("repository", "devbook", new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog" }, null),
+        ];
+
+        var plan = ShellWindowReopenPlan.For(remembered, new Catalog("devbook") { WithBrain = true });
+
+        Assert.Equal(["brain", "devbook"], plan.Open.Select(open => open.Request.SurfaceId));
+        Assert.Equal(new Dictionary<string, string> { ["chapter"] = "work/plan.md" }, plan.Open[0].Request.Query);
+        Assert.Equal(("brain", bounds), (plan.Open[0].Window.Key, plan.Open[0].Window.Bounds));
+        Assert.Empty(plan.Drop);
+    }
+
+    [Fact]
+    public void Of_two_remembered_brain_windows_the_first_reopens_and_the_second_is_dropped()
+    {
+        RememberedShellWindow[] remembered =
+        [
+            new("first", "devbook", new Dictionary<string, string> { ["scope"] = "brain" }, null),
+            new("one-devbook", "devbook", new Dictionary<string, string>(), null),
+            new("second", "brain", new Dictionary<string, string>(), null),
+            new("another-devbook", "devbook", new Dictionary<string, string>(), null),
+        ];
+
+        var plan = ShellWindowReopenPlan.For(remembered, new Catalog("devbook") { WithBrain = true });
+
+        Assert.Equal(["first", "one-devbook", "another-devbook"], plan.Open.Select(open => open.Window.Key));
+        Assert.Equal(["second"], plan.Drop);
     }
 
     private sealed class Catalog(params string[] offered) : ISurfaceCatalog
     {
+        /// <summary>Whether the Brain's own registration is on offer beside them.</summary>
+        public bool WithBrain { get; init; }
+
+        private IEnumerable<ShellSurface> Brain => WithBrain
+            ? new Microsoft.Extensions.DependencyInjection.ServiceCollection().AddBrainSurface()
+                .Select(descriptor => descriptor.ImplementationInstance).OfType<ShellSurface>()
+            : [];
+
         public IReadOnlyList<ShellSurface> Surfaces =>
-            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.Takeover, index, typeof(Component)))];
+            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.Takeover, index, typeof(Component))), .. Brain];
 
         public bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface)
         {

@@ -903,12 +903,15 @@
         global::Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.SurfaceId,
         // The agent request window is opened on a request, never from the header (local ADR 0093 §12).
         global::Backlog.Desktop.UI.Mcp.AgentRequestSurface.SurfaceId,
+        // The Brain opens only in a window of its own (local ADR 0098 §3).
+        BrainSurfaceRegistration.SurfaceId,
     };
 
     /// <summary>
     /// Whether this window offers a takeover: the catalog offers it in the takeover
     /// group — registered, its flag on — and the shell has something for it to show:
-    /// the Devbook only while there is something to read, the notification centre only
+    /// the Devbook only while there is something to read, the Brain never, as it opens only
+    /// in a window of its own (local ADR 0098 §3), the notification centre only
     /// where the host composed the owner's centre, so a host without it offers no
     /// option rather than one that opens on nothing.
     /// </summary>
@@ -920,6 +923,7 @@
             DevbookSurfaceId => DevbookPaneOptionVisible,
             NotificationsSurfaceId => _notificationCentreComposed,
             AtlasSurfaceId => Devbook.LobesAtlasOffered,
+            BrainSurfaceRegistration.SurfaceId => false,
             _ => true,
         };
 
@@ -1854,6 +1858,9 @@
                 // the atlas over what is up, or its scope kept while it has the screen.
                 OpenAtlas(request.Value(global::Backlog.Desktop.UI.Devbook.Extensions.AtlasSurfaceRegistration.ScopeKey));
                 break;
+            case BrainSurfaceRegistration.SurfaceId when _shellWindows is not null && Catalog.TryGet(BrainSurfaceRegistration.SurfaceId, out var brain):
+                // An alert's link to the Brain: its own window, this one left as it is.
+                return await _shellWindows.FocusOrOpenAsync(brain.Id, RegisteredKeysOf(brain, request.Query));
             case SessionsSurfaceId when request.Value(SessionQueryKey) is { Length: > 0 } session:
                 // A task's session: the list on it, or said out loud when it is off.
                 await OpenSessionAsync(session);

@@ -1,3 +1,4 @@
+using Backlog.SharedKernel;
 using Microsoft.JSInterop;
 
 namespace Backlog.Desktop.UI.Shell;
@@ -11,7 +12,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// tab has no browser to speak to.
 /// </summary>
 /// <remarks>Decision: local ADR 0098 §10</remarks>
-public sealed class BrowserTabShellWindows(IJSRuntime js) : IShellWindows
+public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalog) : IShellWindows
 {
     private const string AppTitle = "Backlog";
 
@@ -20,12 +21,18 @@ public sealed class BrowserTabShellWindows(IJSRuntime js) : IShellWindows
 
     /// <inheritdoc />
     /// <remarks>False while prerendering, for a tab already gone, and for a pop-up the
-    /// browser blocked.</remarks>
+    /// browser blocked. A surface with a single window has one tab, found by its name. A
+    /// browser finds a name only among tabs opened from one another, so a tab opened by
+    /// typing the address is not found and a second one opens.</remarks>
     public async Task<bool> OpenAsync(string surfaceId, IReadOnlyDictionary<string, string>? query = null)
     {
+        var request = catalog.Read(surfaceId, query);
+        var path = SurfaceWindowRoute.PathFor(request.SurfaceId, request.Query);
         try
         {
-            return await js.InvokeAsync<bool>("backlogShellWindow.open", SurfaceWindowRoute.PathFor(surfaceId, query)).ConfigureAwait(false);
+            return catalog.TryGet(request.SurfaceId, out var surface) && surface.Window.Single
+                ? await js.InvokeAsync<bool>("backlogShellWindow.openNamed", path, $"backlog-{surface.Id}", request.Query.Count > 0).ConfigureAwait(false)
+                : await js.InvokeAsync<bool>("backlogShellWindow.open", path).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
         {

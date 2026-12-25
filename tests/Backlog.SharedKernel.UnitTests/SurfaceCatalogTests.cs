@@ -80,6 +80,53 @@ public class SurfaceCatalogTests
         Assert.DoesNotContain(catalog.Surfaces, surface => surface.Id == ShellSurface.ProposalsId);
     }
 
+    [Theory]
+    [InlineData("notes", "side=mine;page=a.md", "mine", "page=a.md")]
+    [InlineData("notes", "side=theirs;page=a.md", "notes", "page=a.md;side=theirs")]
+    [InlineData("notes", "", "notes", "")]
+    [InlineData("mine", "page=a.md", "mine", "page=a.md")]
+    [InlineData("nowhere", "page=a.md", "nowhere", "page=a.md")]
+    public void ARequest_IsReadByTheSurfaceThatReadsItsOlderName_AndIsOtherwiseAsGiven(
+        string surfaceId, string query, string readId, string readQuery)
+    {
+        ISurfaceCatalog catalog = new SurfaceCatalog([Surface("notes", ShellSurfaceGroup.Takeover, 10), Mine()], new Features());
+
+        var read = catalog.Read(surfaceId, Parse(query));
+
+        Assert.Equal(readId, read.SurfaceId);
+        Assert.Equal(readQuery, string.Join(';', read.Query.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}")));
+    }
+
+    [Fact]
+    public void AnOlderName_KeepsItsMeaning_WhileTheSurfaceThatReadsItIsNotOnOffer()
+    {
+        ISurfaceCatalog catalog = new SurfaceCatalog(
+            [Surface("notes", ShellSurfaceGroup.Takeover, 10), Mine("mine-flag")],
+            new Features("mine-flag"));
+
+        Assert.Equal("notes", catalog.Read("notes", Parse("side=mine")).SurfaceId);
+    }
+
+    [Fact]
+    public void ARequestWithoutAQuery_IsReadWithAnEmptyOne()
+    {
+        ISurfaceCatalog catalog = new SurfaceCatalog([Mine()], new Features());
+
+        Assert.Empty(catalog.Read("mine", null).Query);
+    }
+
+    /// <summary>A surface that reads <c>notes</c> with <c>side=mine</c> as itself.</summary>
+    private static ShellSurface Mine(string? featureKey = null) =>
+        Surface("mine", ShellSurfaceGroup.Takeover, 20, featureKey) with
+        {
+            ReadsOlder = request => request.SurfaceId == "notes" && request.Value("side") == "mine"
+                ? new SurfaceRequest("mine", request.Query.Where(pair => pair.Key != "side").ToDictionary())
+                : null,
+        };
+
+    private static Dictionary<string, string> Parse(string query) =>
+        query.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1]);
+
     [Fact]
     public void TheNavigator_RaisesTheRequestWithItsQuery_AndAnEmptyQueryWhenNoneIsGiven()
     {

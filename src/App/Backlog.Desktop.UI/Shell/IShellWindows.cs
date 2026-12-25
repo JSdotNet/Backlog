@@ -12,8 +12,9 @@ namespace Backlog.Desktop.UI.Shell;
 public interface IShellWindows
 {
     /// <summary>Opens another window on <paramref name="surfaceId"/>, with the query
-    /// keys that surface registered. Every call opens one more: a surface may be open
-    /// in any number of windows at once.</summary>
+    /// keys that surface registered. Every call opens one more, except for a surface with a
+    /// single window (<see cref="ShellSurfaceWindow.Single"/>): an open one is brought
+    /// forward, and shows <paramref name="query"/> when that holds anything.</summary>
     void Open(string surfaceId, IReadOnlyDictionary<string, string>? query = null);
 
     /// <summary>Opens another window on <paramref name="surfaceId"/>, as
@@ -27,7 +28,8 @@ public interface IShellWindows
     /// <summary>Brings forward the popped-out window that shows <paramref name="surfaceId"/>
     /// with exactly <paramref name="query"/>, or opens one when none does, and answers whether
     /// one is on screen: what the request window of local ADR 0093 §12 needs, where opening it
-    /// again focuses the open one. A host that cannot tell its windows apart opens another.</summary>
+    /// again focuses the open one. A surface with a single window is found by its id alone, as
+    /// <see cref="Open"/> finds it. A host that cannot tell its windows apart opens another.</summary>
     Task<bool> FocusOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) => OpenAsync(surfaceId, query);
 
     /// <summary>Closes the popped-out window <paramref name="windowKey"/> names. The
@@ -79,6 +81,14 @@ public interface IShellWindows
     void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query)
     {
     }
+
+    /// <summary>The page in the window <paramref name="windowKey"/> names offers to show what
+    /// its head is asked for while the window is open. The returned handle withdraws the
+    /// offer; null from a host that never asks a page.</summary>
+    /// <param name="windowKey">The window the page is in.</param>
+    /// <param name="show">Shows a request in the page. Invoked off the page's
+    /// synchronisation context, so it marshals onto its own.</param>
+    IDisposable? Attach(string windowKey, Func<SurfaceRequest, Task> show) => null;
 }
 
 /// <summary>

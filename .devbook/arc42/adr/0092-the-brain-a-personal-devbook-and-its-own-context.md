@@ -17,8 +17,9 @@ everything filed against no repository.
 ```
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except the Brain's own window
-(§8 to §10), decided on 2026-12-25 in plan `devbook-brain-windows`. Today the Brain still opens in the
-Devbook, and a repository chapter still lists the notes linking to it. The bounded context (§7, §8),
+(§8 to §10), decided on 2026-12-25 in plan `devbook-brain-windows`. The window is built; today the
+header and every link to a note still open the Brain in the Devbook, and a repository chapter still
+lists the notes linking to it. The bounded context (§7, §8),
 the link writer and archive move (§11, §12) and the note references (§13) were still proposed in the
 records they come from, and this record takes them over as built.
 

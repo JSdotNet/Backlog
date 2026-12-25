@@ -262,6 +262,123 @@ related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
 
 > What the Brain's own window shows (local ADR 0092 §1 and §8). "The pane" is the pane in that window.
 
+### Requirement: The Brain opens in a window of its own
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_renders_the_brain_at_its_own_and_its_older_address, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_brain_asked_of_this_window_opens_in_its_own_and_never_takes_the_screen]
+```
+
+The system SHALL show the Brain in a window titled *Brain* and never on the main window's screen when the Brain is asked for by its surface id `brain`.
+
+#### Scenario: A link to the Brain
+
+- **Given** the main window shows the Board
+- **When** the person opens `backlog://window/brain`
+- **Then** a window titled *Brain* shows the Brain
+- **And** the main window still shows the Board
+
+### Requirement: There is one Brain window
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.What_the_head_asks_of_an_open_window_shows_in_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_same_note_asked_again_shows_again_after_the_reader_moved_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.Another_render_or_a_request_for_no_note_keeps_the_note_the_reader_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_brain_opens_in_its_one_named_tab]
+```
+
+The system SHALL bring the open Brain window forward when the Brain is asked for again, on the note asked for when one is named and unchanged otherwise.
+
+#### Scenario: Asked for again without a note
+
+- **Given** the Brain window shows `projects/plan.md`
+- **When** the Brain is asked for without a note
+- **Then** that window comes forward, still on `projects/plan.md`
+- **And** no second Brain window opens
+
+#### Scenario: Asked for again on a note
+
+- **Given** the Brain window was opened on `projects/plan.md`
+- **And** the reader moved on to `areas/health.md`
+- **When** the Brain is asked for on `projects/plan.md`
+- **Then** that window comes forward on `projects/plan.md`
+
+#### Scenario: In a browser
+
+- **Given** Backlog runs in a browser tab, which opened the Brain in a second tab
+- **When** the first tab asks for the Brain again
+- **Then** the browser shows the second tab and opens no third
+
+### Requirement: The Brain window carries no repository controls
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_without_repository_controls_draws_its_title_alone, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceRegistrationTests.The_brain_has_one_window_without_repository_controls, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_brain_shows_whatever_repository_the_window_is_scoped_to_and_offers_no_switch]
+```
+
+The system SHALL draw no repository chips, no Brain and repository switch and no **Show in main window** in the Brain window, and show the Brain there whatever repository is in scope.
+
+#### Scenario: A repository in scope
+
+- **Given** the main window is scoped to `backlog`
+- **When** the Brain window opens
+- **Then** it shows the Brain, under a header with its title alone
+
+### Requirement: The Brain window opens on a named note
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.A_chapter_opens_the_note_at_that_path]
+```
+
+The system SHALL open the Brain window on the note the `chapter` key names by its path from the Brain's root.
+
+#### Scenario: A link naming a note
+
+- **Given** the Brain holds `projects/plan.md`
+- **When** the person opens `backlog://window/brain?chapter=projects/plan.md`
+- **Then** the Brain window shows `projects/plan.md`
+
+### Requirement: An older Brain link opens the Brain window
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BacklogLinkActivationTests.An_older_brain_link_opens_the_brain_on_its_note, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_the_devbook_on_the_brain_reopens_as_the_brain_at_its_own_bounds, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Of_two_remembered_brain_windows_the_first_reopens_and_the_second_is_dropped, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceRegistrationTests.The_devbook_on_the_brain_reads_as_the_brain_and_on_a_repository_stays_the_devbook, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_address_with_an_older_name_shows_the_surface_that_reads_it, integration:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.The_brain_opens_in_its_window_on_the_note_asked_for, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_renders_the_brain_at_its_own_and_its_older_address]
+```
+
+The system SHALL read the surface `devbook` with `scope=brain` as the Brain, on the note it names, in a link, a window's address, a remembered window and an `open_window` call.
+
+#### Scenario: A link written before the Brain had a window
+
+- **Given** the Brain holds `projects/plan.md`
+- **When** the person opens `backlog://window/devbook?scope=brain&chapter=projects/plan.md`
+- **Then** the Brain window shows `projects/plan.md`
+
+#### Scenario: Two remembered windows
+
+- **Given** two windows are remembered as the Devbook on the Brain
+- **When** Backlog starts
+- **Then** one Brain window opens, where the first stood
+- **And** the second is no longer remembered
+
+#### Scenario: A repository link
+
+- **When** the person opens `backlog://window/devbook?scope=JSdotNet/Backlog&chapter=.devbook/arc42/README.md`
+- **Then** a Devbook window opens on that repository
+
+### Requirement: The Brain window asks for a folder on first use
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.With_no_folder_set_the_brain_asks_for_one]
+```
+
+The system SHALL show the Brain's set-up screen in the Brain window while no Brain folder is set.
+
+#### Scenario: No folder set
+
+- **Given** no Brain folder is set
+- **When** the Brain window opens
+- **Then** it asks the person to set up the Brain's folder
+
 ### Requirement: The areas are the declared ones, then the discovered ones
 
 ```meta

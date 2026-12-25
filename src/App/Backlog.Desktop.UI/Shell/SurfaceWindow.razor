@@ -9,7 +9,7 @@
 @*
     A popped-out window (local ADR 0098 §6 and §9): one registered surface, under the
     slim header — the surface's title, the repository scope chips, and Show in main
-    window. No view switch.
+    window, the last two only where the surface's registration has them. No view switch.
 
     Keep on top and Remember this window are not drawn here: they sit in the head's
     native title bar, beside the system's minimise, maximise and close, which
@@ -36,7 +36,7 @@
     <header class="app-header surface-window__header" data-testid="surface-window-header">
         <h1 class="surface-window__title" tabindex="-1" data-testid="surface-window-title">@Title</h1>
 
-        @if (_state is { } state)
+        @if (_state is { } state && _surface?.Window.RepositoryChips != false)
         {
             @* The window's own repository scope. A plain press scopes one, and a press
                on the only one in scope clears it, as the main window's chips do
@@ -68,7 +68,7 @@
         }
 
         <div class="surface-window__actions">
-            @if (_surface is not null && CanShowInMainWindow)
+            @if (_surface is { Window.ShowInMainWindow: true } && CanShowInMainWindow)
             {
                 <AppButton CssClass="surface-window__main"
                            TestId="surface-window-show-in-main"
@@ -120,6 +120,9 @@
     private IShellWindows? _windows;
     private MainWindowSurfaces? _mainWindow;
     private string? _routedId;
+
+    /// <summary>This page's offer to show what the head is asked for while it is open.</summary>
+    private IDisposable? _attached;
 
     private string Title => _surface?.Title ?? "Not available";
 
@@ -175,9 +178,22 @@
         if (string.Equals(_routedId, SurfaceId, StringComparison.Ordinal)) return;
 
         _routedId = SurfaceId;
-        Switch(SurfaceId, SurfaceWindowRoute.QueryOf(Navigation.Uri));
+
+        // Only the address is read for an older name: a jump asks by the names of now.
+        var request = Catalog.Read(SurfaceId, SurfaceWindowRoute.QueryOf(Navigation.Uri));
+        Switch(request.SurfaceId, request.Query);
         RestoreScope();
+
+        // After the address, so a request that waited for this page shows over it.
+        if (WindowKey is { } key) _attached ??= _windows?.Attach(key, ShowAskedAsync);
     }
+
+    /// <summary>Shows what the head was asked for while this window was open.</summary>
+    private Task ShowAskedAsync(SurfaceRequest request) => InvokeAsync(() =>
+    {
+        Switch(request.SurfaceId, request.Query);
+        StateHasChanged();
+    });
 
     /// <summary>Tells the head what this window shows now, so a remembered window
     /// reopens on what it showed last rather than on what it opened on (§5).</summary>
@@ -288,14 +304,27 @@
 
     /// <summary>
     /// A jump inside this window (local ADR 0098 §5): it switches to the surface asked
-    /// for. A surface the catalog does not offer — its flag off, or none registered
+    /// for. One with a single window, unless this is it, opens or comes forward in that
+    /// window (§6). A surface the catalog does not offer — its flag off, or none registered
     /// under the id — goes to the main window instead, so a jump never leaves this
     /// window on "not available".
     /// </summary>
     private void HandleShowRequested(SurfaceRequest request) => _ = InvokeAsync(async () =>
     {
-        if (Catalog.TryGet(request.SurfaceId, out _))
+        if (Catalog.TryGet(request.SurfaceId, out var target))
         {
+            if (target.Window.Single && target.Id != _surface?.Id && _windows is not null)
+            {
+                if (!await _windows.FocusOrOpenAsync(target.Id, request.Query))
+                {
+                    Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
+                        $"The {target.Title} window could not be opened.",
+                        OpenFailedTestId));
+                }
+
+                return;
+            }
+
             Switch(request.SurfaceId, request.Query);
             StateHasChanged();
             return;
@@ -304,6 +333,10 @@
         if (_mainWindow is not null && await _mainWindow.ShowAsync(request))
             _windows?.ActivateMainWindow();
     });
+
+    /// <summary>The test id of the toast a jump to another window raises when that window
+    /// could not be opened.</summary>
+    private const string OpenFailedTestId = "surface-window-open-failed";
 
     /// <summary>Show in main window: the main window switches to this surface, with
     /// what this window shows of it, and this window closes.</summary>
@@ -386,6 +419,7 @@
 
     public void Dispose()
     {
+        _attached?.Dispose();
         Navigator.ShowRequested -= HandleShowRequested;
         if (_state is not null)
         {

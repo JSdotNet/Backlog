@@ -21,6 +21,21 @@ public interface ISurfaceCatalog
     /// pane it is reserved for registers.
     /// </summary>
     bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface);
+
+    /// <summary>
+    /// The request <paramref name="surfaceId"/> and <paramref name="query"/> make now: the
+    /// one a surface on offer reads an older name as (<see cref="ShellSurface.ReadsOlder"/>),
+    /// else the request as given. Whether its surface is on offer is
+    /// <see cref="TryGet"/>'s question.
+    /// </summary>
+    /// <remarks>Decision: local ADR 0098 §4</remarks>
+    SurfaceRequest Read(string surfaceId, IReadOnlyDictionary<string, string>? query)
+    {
+        ArgumentNullException.ThrowIfNull(surfaceId);
+
+        var request = new SurfaceRequest(surfaceId, query ?? new Dictionary<string, string>(StringComparer.Ordinal));
+        return Surfaces.Select(surface => surface.ReadsOlder?.Invoke(request)).FirstOrDefault(read => read is not null) ?? request;
+    }
 }
 
 /// <summary>

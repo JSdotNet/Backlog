@@ -35,6 +35,22 @@ public sealed class BacklogLinkActivationTests
     }
 
     [Fact]
+    public void An_older_brain_link_opens_the_brain_on_its_note()
+    {
+        ShellSurface[] surfaces = [.. new Microsoft.Extensions.DependencyInjection.ServiceCollection().AddBrainSurface()
+            .Select(descriptor => descriptor.ImplementationInstance).OfType<ShellSurface>()];
+        var activation = new BacklogLinkActivation(_windows, new Catalog(["devbook"], surfaces), _logger);
+        activation.Started();
+
+        activation.Activate("backlog://window/devbook?chapter=work%2Fplan.md&scope=brain");
+
+        var opened = Assert.Single(_windows.Opened);
+        Assert.Equal("brain", opened.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["chapter"] = "work/plan.md" }, opened.Query);
+        Assert.Empty(_logger.Warnings);
+    }
+
+    [Fact]
     public void A_link_brings_a_hidden_main_window_back_before_it_opens_its_window()
     {
         // A link redirected to an app whose main window is hidden to the tray
@@ -155,10 +171,10 @@ public sealed class BacklogLinkActivationTests
         Assert.Single(_logger.Warnings);
     }
 
-    private sealed class Catalog(string[] offered) : ISurfaceCatalog
+    private sealed class Catalog(string[] offered, ShellSurface[]? registered = null) : ISurfaceCatalog
     {
         public IReadOnlyList<ShellSurface> Surfaces =>
-            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.View, index, typeof(Component)))];
+            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.View, index, typeof(Component))), .. registered ?? []];
 
         public bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface)
         {

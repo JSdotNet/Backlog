@@ -1,0 +1,56 @@
+@inject ISurfaceCatalog Catalog
+
+@*
+    The Brain as a shell surface (local ADR 0098 §2): the Devbook's surface, taken from
+    the catalog as every module's is, fixed to the Brain. The window's own scope never
+    decides what it reads, and it is handed no `switch`, so the pane draws no way to a
+    repository.
+*@
+@if (Catalog.TryGet(DevbookSurfaceQuery.SurfaceId, out var devbook))
+{
+    <DynamicComponent Type="devbook.Component" Parameters="_parameters" />
+}
+
+@code {
+    /// <summary>The query the surface was shown with: <c>chapter</c>, a note of the Brain, or
+    /// nothing. A new instance is a new press.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string>? Query { get; set; }
+
+    /// <summary>The shell's close callback (<see cref="ShellSurface.CloseParameter"/>).</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private IReadOnlyDictionary<string, string>? _readQuery;
+    private IReadOnlyDictionary<string, string>? _devbookQuery;
+    private Dictionary<string, object?> _parameters = [];
+
+    protected override void OnParametersSet()
+    {
+        if (_devbookQuery is null || !ReferenceEquals(Query, _readQuery))
+        {
+            _readQuery = Query;
+            _devbookQuery = DevbookQueryFor(Query);
+        }
+
+        _parameters = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [ShellSurface.QueryParameter] = _devbookQuery,
+            [ShellSurface.CloseParameter] = OnClose,
+        };
+    }
+
+    private static Dictionary<string, string> DevbookQueryFor(IReadOnlyDictionary<string, string>? asked)
+    {
+        var query = new Dictionary<string, string>(StringComparer.Ordinal) { [DevbookSurfaceQuery.Scope] = DevbookSurfaceQuery.Brain };
+        if (asked is not null && asked.TryGetValue(DevbookSurfaceQuery.Chapter, out var chapter))
+        {
+            query[DevbookSurfaceQuery.Chapter] = chapter;
+            // A press of its own, so a note asked for again opens again after the reader
+            // moved on; keyed by the note alone, the Devbook would take it as followed.
+            query[DevbookSurfaceQuery.Request] = Guid.NewGuid().ToString("N");
+        }
+
+        return query;
+    }
+}

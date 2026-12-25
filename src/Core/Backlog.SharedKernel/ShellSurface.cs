@@ -43,12 +43,30 @@ public sealed record ShellSurface(
     /// catalog answers it as not available, the same as an unknown id.</summary>
     public const string ProposalsId = "proposals";
 
+    /// <summary>What the surface's own window offers.</summary>
+    public ShellSurfaceWindow Window { get; init; } = new();
+
+    /// <summary>Reads a request made under an older name as one for this surface, or
+    /// answers null for a request that is not one. Null when no older name is read as
+    /// this surface.</summary>
+    /// <remarks>Decision: local ADR 0098 §4</remarks>
+    public Func<SurfaceRequest, SurfaceRequest?>? ReadsOlder { get; init; }
+
     /// <summary>The name of the component parameter the query is handed in.</summary>
     public const string QueryParameter = "Query";
 
     /// <summary>The name of the component parameter the close callback is handed in.</summary>
     public const string CloseParameter = "OnClose";
 }
+
+/// <summary>How a surface behaves in a window of its own.</summary>
+/// <remarks>Decision: local ADR 0098 §6</remarks>
+/// <param name="Single">Whether at most one window shows the surface: opening it again
+/// brings that window forward.</param>
+/// <param name="RepositoryChips">Whether the window's header draws the repository scope
+/// chips, the Brain's among them.</param>
+/// <param name="ShowInMainWindow">Whether the window's header offers Show in main window.</param>
+public sealed record ShellSurfaceWindow(bool Single = false, bool RepositoryChips = true, bool ShowInMainWindow = true);
 
 /// <summary>
 /// The two kinds of surface the shell header lists (local ADR 0098 §2), in the

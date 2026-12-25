@@ -31,6 +31,7 @@ public sealed class TakeoverSurfaceRegistrationTests
     public static TheoryData<string, string, string?, string[]> Takeovers => new()
     {
         { "inbox", "Inbox", null, ["item"] },
+        { "brain", "Brain", null, ["chapter"] },
         { "factory", "Factory", FactoryFeatures.Factory, [] },
         { "events", "Events", EventsFeatures.Events, ["event"] },
         { "sessions", "Sessions", SessionFeatures.Sessions, ["session", "page", "schedule"] },
@@ -61,6 +62,7 @@ public sealed class TakeoverSurfaceRegistrationTests
         for (var pass = 0; pass < 2; pass++)
         {
             services.AddInboxSurface();
+            services.AddBrainSurface();
             services.AddFactorySurface();
             services.AddEventsSurface();
             services.AddSessionsSurface();
@@ -71,7 +73,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             services.AddAtlasSurface();
         }
 
-        Assert.Equal(9, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
+        Assert.Equal(10, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
     }
 
     [Fact]
@@ -84,7 +86,7 @@ public sealed class TakeoverSurfaceRegistrationTests
 
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
-        Assert.Equal(["inbox", "weekly-review", "devbook", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
+        Assert.Equal(["inbox", "weekly-review", "devbook", "brain", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
     }
 
     /// <summary>The session list names the pull requests list by an id of its own, since

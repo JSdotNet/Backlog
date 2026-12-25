@@ -782,4 +782,21 @@ public class WebHarnessHostTests
         Assert.Contains("data-testid=\"devbook-surface\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-testid=\"surface-window-unavailable\"", page, StringComparison.Ordinal);
     }
+
+    /// <summary>The Brain's window route, and the address a Brain link carried before it had
+    /// one (local ADR 0098 §4).</summary>
+    [Theory]
+    [InlineData("/window/brain")]
+    [InlineData("/window/devbook?scope=brain")]
+    public async Task The_desktop_harness_renders_the_brain_at_its_own_and_its_older_address(string address)
+    {
+        using var harness = new Harness<DesktopHarness::Program>();
+        using var client = harness.CreateClient();
+
+        var page = await client.GetStringAsync(address, TestContext.Current.CancellationToken);
+
+        Assert.Contains("data-surface-id=\"brain\"", page, StringComparison.Ordinal);
+        Assert.Contains("<title>Brain - Backlog</title>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-testid=\"surface-window-scope-option\"", page, StringComparison.Ordinal);
+    }
 }
