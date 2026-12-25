@@ -32,7 +32,8 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
 - **`execute-plan`** — runs a whole plan, after the pattern of Matt Pocock's
   `implement-spec`. It reads the plan from the `backlog` MCP server by its `+tag`
   (`get_plan_items`) or from a file `import-plan` wrote, builds the graph its `after:`
-  tokens draw, and changes nothing itself: each `prompt` entry whose prerequisites are done
+  tokens draw, and changes nothing itself but the integration branch's upkeep — merging the base,
+  its conflicts, the closing pull request's red checks: each `prompt` entry whose prerequisites are done
   goes to its own nested session, started with `start_session` in a worktree the host makes and
   briefed by `skills/execute-plan/assets/item-brief.md`, which switches it to the entry's
   branch and runs the entry through `run-plan-item` — so every
