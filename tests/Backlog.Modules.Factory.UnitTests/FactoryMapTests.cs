@@ -181,6 +181,33 @@ public sealed class FactoryMapTests
     }
 
     [Fact]
+    public void Verify_set_in_build_and_tests_session_is_saved_and_is_no_pair()
+    {
+        var configuration = Seed().SetWithPrevious("feature", "verify", FactoryMap.Continue);
+
+        AssertValid(configuration);
+        var feature = Read(configuration).Lane("feature")!;
+        Assert.Equal(FactoryMap.Continue, feature.Step("verify")!.WithPrevious);
+        Assert.False(feature.PairsAt(feature.Steps.ToList().FindIndex(step => step.Id == "build-test")));
+    }
+
+    [Fact]
+    public void A_scope_that_continues_reads_as_scope_and_survives_an_edit()
+    {
+        var continued = JsonNode.Parse(FactoryContractResources.DefaultLanes)!.AsObject();
+        continued["start"] = JsonNode.Parse("""["update-base", { "step": "scope", "withPrevious": "continue" }]""");
+
+        var map = Read(continued.ToJsonString());
+        Assert.Equal(["update-base", "scope"], map.Start);
+        Assert.True(map.ScopeContinues);
+        Assert.False(Seed().ScopeContinues);
+
+        var edited = map.SetStepValue("bug", "implement", "model", "opus");
+        AssertValid(edited);
+        Assert.True(JsonNode.DeepEquals(continued["start"], JsonNode.Parse(edited)!["start"]));
+    }
+
+    [Fact]
     public void A_pair_the_checker_refuses_stays_a_draft_with_its_refusal()
     {
         // Sliced reads slices, and only Implement builds them: Verify after Build & Test cannot.
@@ -259,6 +286,20 @@ public sealed class FactoryMapTests
 
         AssertValid(configuration);
         Assert.Equal(FactoryMap.DefaultBranch, Read(configuration).Lane("bug")!.Step("personal-validation")!.AppliesTarget);
+    }
+
+    [Fact]
+    public void Editing_Personal_Validations_condition_keeps_its_small_change_limits()
+    {
+        var root = JsonNode.Parse(Seed().SetAppliesWhen("bug", "personal-validation", FactoryMap.DefaultBranch, null))!;
+        root["lanes"]!["bug"]!["steps"]!["personal-validation"]!["appliesWhen"]!["unlessSmall"] =
+            JsonNode.Parse("""{ "files": 3, "lines": 40, "paths": ["docs/**"] }""");
+
+        var edited = Read(root.ToJsonString()).SetAppliesWhen("bug", "personal-validation", FactoryMap.DefaultBranch, null);
+        AssertValid(edited);
+        Assert.Contains("unlessSmall", edited, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("unlessSmall", Read(edited).SetAppliesWhen("bug", "personal-validation", null, null), StringComparison.Ordinal);
     }
 
     [Fact]

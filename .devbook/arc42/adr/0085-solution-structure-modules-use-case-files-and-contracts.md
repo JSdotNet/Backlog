@@ -1,10 +1,10 @@
 # ADR 0085: Solution structure: modules, use-case files and contracts
 
 ```meta
-date: 2026-12-24
-related: [".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence.md", ".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0010-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+date: 2026-12-25
+related: [".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence.md", ".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0010-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc, backlog.desktop.sync]
-c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
+c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.factory, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
 ```
 
 Backlog is a modular monolith with one module per bounded context. A module is its own
@@ -26,6 +26,7 @@ landed. This table names what the code does differently, or only in part, and wh
 
 | Section | Today | Settled by |
 | --- | --- | --- |
+| §3 | Not built: `Backlog.Modules.Devbook.UI` publishes no extension point for a tab, and `Backlog.Modules.Factory.UI` registers its page as a surface of its own | The code change that moves the page (ADR 0094 §23) |
 | §6 | Only Work's, the Inbox's, Repositories', Events', Notifications' and the Calendar's queries project through a read port (Repositories' through `IPullRequestReads`, the one cache, and `IRepositoryReads`, the registry's rows, since GitHub holds a pull request and the module has no aggregate to load; Events' through `IKnowledgeEventReads` and `IEventSeriesReads`; Notifications' through `INotificationReads`; the Calendar's through `ICalendarPlanReads`, `ICalendarTaskReads` and `ICalendarEventReads`, answered by its joins over the owners' published queries, since it owns no data); the Inbox's `InboxReads` maps the aggregates its repositories load rather than selecting columns, and `Suggest`, `SuggestMany`, `Related` and `ProposeBatch` keep the repository as written exceptions, as do Events' `GetKnowledgeEvent`, `ListPendingAddressLookups`, `GeocodeEventAddress` and `ListBrainNoteCandidates` and Notifications' `ListNeedsYou` and `ListChangeSets`; Sync's fifteen queries read the exchange's own stores, whose documents are the wire records, Sessions' eight project the records of the Contracts ports its pane reads too, since it holds no aggregate, the Brain's `ListBrainReviews` reads the review dates over the Brain's database, the Devbook's seven read the devbook folders, the chapter files and its own stores, since it builds no aggregate, Dev PCs' two read `IDevToolService`, the one port over this PC's catalog file and its CLIs, Insights' fourteen read the derivation that computes each figure, since it owns no data, and the Factory's seven read its configurations, autonomy record, pauses and sequencer, over a committed file and this device's JSON files, as written exceptions; no module's query handler loads its aggregate through the write repository any more | Kept: written exceptions (§13) |
 | §6 | Dev PCs' `IDevToolService`, Insights' seven derivations (`IProductivityInsights` to `IAttentionInsights`) and the Factory's `IFactoryConfigurations`, `IFactoryAutonomy`, `IAutonomyLevelChanges` and `IFactoryPauses` stay published ports the handlers send through | Kept, accepted on 2026-12-23 |
 | §6 | `DevPcsMcpTools`, the six tools of the Dev PCs app's own MCP server (ADR 0103 §6), is one class in `Backlog.Modules.DevPc`'s `Mcp/` rather than a `Tool` per use case | Kept: an exception §6 names, accepted on 2026-12-23 |
@@ -130,8 +131,14 @@ not to a context.
 - **The Devbook pane in the Brain.** `Backlog.Modules.Brain.UI` reaches it through
   `Backlog.Modules.Devbook.UI`, which publishes the pane mode, the atlas and Lobes, the scope,
   and the chapter content, editor and parser, and sends the pane's writes as Devbook's use
-  cases. It is the one screen-to-screen reference, a written exception, and Devbook.UI never
-  references the Brain.
+  cases. Devbook.UI never references the Brain.
+- **The Factory tab in the Devbook.** `Backlog.Modules.Factory.UI` supplies its page as a tab,
+  through an extension point `Backlog.Modules.Devbook.UI` publishes beside the pane mode. The mode
+  replaces the whole devbook, and a tab adds one to it. Devbook.UI never references the Factory
+  and names no supplier.
+
+These two and the devbook part of Repositories' card (§5) are the only references from one module's
+screens to another's, each a written exception.
 
 ### 4. Stored values and names
 
@@ -376,7 +383,8 @@ the entry text parser (ADR 0096) and the pull request verdict (ADR 0102) are. Sy
 ports are interfaces in Sync's contracts, because Sync and the owner both need them (§11).
 
 A module publishes no other contract project. Devbook's devbook database reader sits in its
-`.Contracts`, under `Database/`, and the pane's extension point, a screen surface, in its `.UI`.
+`.Contracts`, under `Database/`, and the pane's extension points, the mode and the tab (§3), in its
+`.UI`.
 
 ### 8. Storage and adapters sit in their module
 
@@ -716,6 +724,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3: the Factory supplies its page to the Devbook as a tab, through a second extension point in `Backlog.Modules.Devbook.UI`. Not built. §3 also counts the reference §5 already gives Repositories' card, where it called the Brain's the only one. | The Factory page moves into the Devbook (ADR 0094 §23), and Devbook stays free of its customers. |
 | 2026-12-24 | §12: To Brain writes its note before it routes the item, tried three times, and runs in no unit of work. A write that still fails leaves the item unrouted and says why. The harvest writes its Talk notes the same way. `WriteNote` no longer writes after another command's commit and is refused inside one. §13 names the port guard. | A person decided both. A note that failed after the commit left an item routed to a note that did not exist, and only the log said so. |
 | 2026-12-23 | A person accepted the seven choices of Proposed, and the section goes: the ports of Dev PCs, Insights and the Factory and Repositories' unregistered handlers (§6), the behaviours without a spec, five of which are to get one (§7), adapter folders named for a technology (§8), and which writes raise no event, which commands are not validatable and `Goal` as the only immutable aggregate (§12). Upstream's folders and names are declined. §3's Machine is accepted with ADR 0103. | The person, on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): each is built, and changing it would move code for no behaviour a person sees. |
 | 2026-12-23 | Status §5's row on technology that reached the shell through module UIs goes: `Backlog.Desktop.UI` no longer takes transitive references. §13 names the shell's tests. §5, §7 and §13 no longer describe a module with an `.Abstractions` or an `.Adapters` project of its own, which only Sync's client half still is. Inherited ADRs are cited by their new numbers. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: entry `desktop-ui-transitive-refs` cut the flow, and app-defaults renumbered its records. |

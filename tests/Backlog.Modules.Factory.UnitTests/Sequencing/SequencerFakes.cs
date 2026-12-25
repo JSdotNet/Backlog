@@ -83,6 +83,10 @@ internal sealed class FakeWorkspace : IRunWorkspace
 
     public string? StackConfig { get; set; }
 
+    public ChangeSize? Size { get; set; }
+
+    public Task<ChangeSize?> ReadChangeSizeAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default) => Task.FromResult(Size);
+
     public Task<RunBranches> ReadBranchesAsync(string worktree, CancellationToken cancellationToken = default) => Task.FromResult(Branches);
 
     /// <summary><see cref="Changed"/>, or null with no target branch to diff against, as git's reads.</summary>

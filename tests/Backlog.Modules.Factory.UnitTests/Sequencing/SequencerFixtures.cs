@@ -20,6 +20,10 @@ internal static class SequencerFixtures
     /// <summary>Every field the contract defines.</summary>
     public static string EveryField { get; } = Read("valid-every-field.json");
 
+    /// <summary>Scope continuing Update Base, Verify continuing Build &amp; Test, and Report Back
+    /// and Summary continuing Create Pull Request.</summary>
+    public static string Continue { get; } = Read("valid-continue.json");
+
     /// <summary><paramref name="configuration"/> committing <paramref name="autonomy"/>, the
     /// policy a run pinned on it follows.</summary>
     public static string WithAutonomy(string configuration, string autonomy)

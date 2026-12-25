@@ -94,18 +94,32 @@ public partial class TasksPane
             State.ScopedRows,
             _planSessions.Open,
             SessionQueueRows(),
-            ReadsAsNext,
+            PlanStateOf,
             PlanImpedimentOf);
 
     private string? PlanImpedimentOf(string plan, IReadOnlyList<EntryRow> open) =>
         _planImpediments?.TitleOf(plan, [.. open.Where(row => row.Id is not null).Select(row => row.Id!.Value)]);
 
-    /// <summary>Whether an entry reads under Next in its plan's sections — the one
-    /// reading the rail's <c>N ready</c>, the expanded plan and its folded note share.</summary>
-    private bool ReadsAsNext(EntryRow row) =>
-        PlanEntryState.PlanTagOf(row) is { } tag
-        && State.PlanEntryStateOf(row, PlanRunOf(tag)) is { } state
-        && PlanSections.SectionOf(row, state) is PlanSection.Next;
+    /// <summary>An entry's state in its plan's run, or null when it is in no plan — the one
+    /// reading the rail's counts and the expanded plan share.</summary>
+    private PlanEntryState? PlanStateOf(EntryRow row) =>
+        PlanEntryState.PlanTagOf(row) is { } tag ? State.PlanEntryStateOf(row, PlanRunOf(tag)) : null;
+
+    /// <summary>How the person arranged the rail's plans, as the host keeps it.</summary>
+    [Parameter]
+    public PlanArrangement PlanArrangement { get; set; } = PlanArrangement.None;
+
+    /// <summary>Raised when the person moves a plan, parks it for later or brings it back.</summary>
+    [Parameter]
+    public EventCallback<PlanArrangement> PlanArrangementChanged { get; set; }
+
+    private Task OnPlansArrangedAsync(PlanArrangement arrangement)
+    {
+        // Taken at once, so the rail holds the move before the host hands it back.
+        PlanArrangement = arrangement;
+
+        return PlanArrangementChanged.InvokeAsync(arrangement);
+    }
 
     /// <summary>How many open entries are plan work in a session, off the rows the
     /// repository scope leaves in view — the pool the bar's scope chips count.</summary>
@@ -120,7 +134,7 @@ public partial class TasksPane
 
     /// <summary>The coloured text's slug, by run state: the badge wears it as
     /// <c>plan-rail__state--&lt;slug&gt;</c>.</summary>
-    private static string RailStateSlug(PlanRunState state) => state switch
+    internal static string RailStateSlug(PlanRunState state) => state switch
     {
         PlanRunState.Running => "running",
         PlanRunState.Queued => "queued",
@@ -128,9 +142,15 @@ public partial class TasksPane
         _ => "quiet",
     };
 
-    /// <summary>A plan row's accessible name: its name, progress and state.</summary>
-    private static string RailPlanLabel(PlanRailPlan plan) =>
-        string.IsNullOrEmpty(plan.StateText)
-            ? $"{plan.Name}, {plan.Done} of {plan.Total} done"
-            : $"{plan.Name}, {plan.Done} of {plan.Total} done, {plan.StateTitle}";
+    /// <summary>A plan row's accessible name: its name, progress, state, and what waits on
+    /// the person or can be queued.</summary>
+    internal static string RailPlanLabel(PlanRailPlan plan) =>
+        string.Join(", ", new[]
+        {
+            plan.Name,
+            $"{plan.Done} of {plan.Total} done",
+            plan.RailStateText.Length > 0 ? plan.StateTitle : string.Empty,
+            plan.ForYouText,
+            plan.QueueableText,
+        }.Where(part => part.Length > 0));
 }

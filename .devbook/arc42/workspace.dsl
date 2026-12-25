@@ -141,7 +141,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.sync "Offers the Devices settings and draws the footer's sync status"
         backlog.desktop.shell -> backlog.desktop.components "Renders through"
         backlog.desktop.shell -> backlog.desktop.repositories "Offers the pull requests pane and the settings pages; reads pull-request status and verdict"
-        backlog.desktop.shell -> backlog.desktop.factory "Offers the Factory surface, behind the factory flag"
+        backlog.desktop.shell -> backlog.desktop.factory "Supplies the repository, the editor's name and the figures to the Factory page, behind the factory flag"
 
         backlog.desktop.work -> backlog.desktop.persistence "Reads and writes entries, planned work, goals and impediments"
         backlog.desktop.inbox -> backlog.desktop.persistence "Reads and writes items"
@@ -331,6 +331,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.factory -> backlog.desktop.sessions "Customer/Supplier: a run's record and Personal Validation answer; queues the resume and ship session requests (local ADR 0094 §2)"
         backlog.desktop.factory -> backlog.desktop.repositories "Customer/Supplier: registry lookup, open pull-request count, ship pull-request facts, merge-queue merges and reverts (local ADR 0102)"
         backlog.desktop.factory -> backlog.desktop.notifications "OHS + Published Language: INotifications, for gate, ship-stop and merge-queue notices"
+        backlog.desktop.factory -> backlog.desktop.devbook "Customer/Supplier: supplies the Factory page as a tab of the Devbook (local ADR 0085 §3); not built"
         backlog.desktop.sync -> backlog.desktop.factory "OHS + Published Language: autonomy record replica"
         backlog.desktop.events -> backlog.desktop.inbox "Triage only: a Talk note leaves the Inbox for the Brain on harvest and is archived; the Inbox knows no event"
     }

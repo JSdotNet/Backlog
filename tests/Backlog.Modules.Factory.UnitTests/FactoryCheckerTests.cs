@@ -102,6 +102,24 @@ public sealed class FactoryCheckerTests
             FactoryChecker.Check(configuration).Select(r => r.Code).Order(StringComparer.Ordinal));
     }
 
+    /// <summary>Checked here until devbook's next release brings its own vectors with the contract copy.</summary>
+    [Theory]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": { "files": 10, "lines": 100, "paths": ["docs/**"] } }""", null)]
+    [InlineData("""{ "unlessSmall": { "files": 3, "lines": 40, "paths": ["docs/**"] } }""", "personal-validation-condition")]
+    [InlineData("""{ "target": "default-branch", "paths": ["docs/**"] }""", "personal-validation-condition")]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": { "files": 3, "lines": 101, "paths": ["docs/**"] } }""", "shape")]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": { "files": 3, "lines": 40, "paths": ["**/*"] } }""", "shape")]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": true }""", "shape")]
+    public void Personal_validation_may_be_passed_by_a_small_change_within_the_contracts_limits(string condition, string? refusal)
+    {
+        var configuration = DefaultLanes();
+        configuration["lanes"]!["feature"]!["steps"]!["personal-validation"]!["appliesWhen"] = JsonNode.Parse(condition);
+
+        var refused = FactoryChecker.Check(configuration.ToJsonString()).Select(found => found.Code).Distinct();
+
+        Assert.Equal(refusal is null ? [] : [refusal], refused);
+    }
+
     /// <summary>Deep-merges <paramref name="patch"/> into <paramref name="target"/>: an object
     /// merges, anything else replaces.</summary>
     private static void Merge(JsonObject target, JsonObject patch)

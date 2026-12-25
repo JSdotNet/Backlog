@@ -83,7 +83,10 @@ when the tools are present but erroring.
 
 Never skip Personal Validation, and never mark a pull request ready or a flow complete without
 explicit user approval, or a project manager's delegated approval of work the person queued (local
-ADR 0094 §17). The draft the review handoff opens needs neither.
+ADR 0094 §17). The draft the review handoff opens needs neither. One approval covers marking the
+pull request ready and the merge that follows: never ask for either again. Personal Validation
+applies to work into `main`; a plan entry is validated in its plan's closing pull request, and only
+`execute-plan` takes that entry out of draft.
 
 ## Runtime configuration
 
@@ -107,9 +110,15 @@ host binds `localhost:0`. Never hard-code a port or reuse one from a previous se
 read the actual URLs from the Aspire dashboard or AppHost startup output.
 
 ```powershell
-dotnet build Backlog.slnx
-dotnet test Backlog.slnx
+dotnet build Backlog.WithoutAppHeads.slnf
+dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build
 ```
+
+Build after every edit, then test with `--no-build`: it runs whatever was built last. Name no
+configuration, so all local work stays in Debug, as `aspire start` does; a Release AppHost opens
+the real `Backlog` workspace instead of `Backlog.Debug`. CI builds Release. The filter leaves out
+the MAUI heads, which need the MAUI workloads (NETSDK1147 without them); CI's `app-heads` job
+builds them.
 
 `.claude/skills/run-backlog/SKILL.md` names the resources whose healthy state is `NotStarted`.
 

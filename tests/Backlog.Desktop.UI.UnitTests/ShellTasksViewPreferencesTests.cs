@@ -28,6 +28,26 @@ public sealed class ShellTasksViewPreferencesTests
         Assert.Equal(TaskBoardGrouping.Plan, new ShellTasksViewPreferences(new ShellNavigationStore(file.Path)).BoardGrouping);
     }
 
+    [Fact]
+    public void The_arranged_plans_are_read_back_at_the_next_start_and_none_arranged_writes_no_key()
+    {
+        using var file = new TempShellNavigationFile();
+        var preferences = new ShellTasksViewPreferences(new ShellNavigationStore(file.Path));
+
+        preferences.SetBoardGrouping(TaskBoardGrouping.Plan);
+        using (var written = JsonDocument.Parse(ShellNavigationStoreTests.Written(file.Path)))
+        {
+            Assert.False(written.RootElement.TryGetProperty("planOrder", out _));
+            Assert.False(written.RootElement.TryGetProperty("plansForLater", out _));
+        }
+
+        preferences.SetPlanArrangement(new PlanArrangement(["beta", "alpha"], ["gamma"]));
+
+        var restarted = new ShellTasksViewPreferences(new ShellNavigationStore(file.Path)).PlanArrangement;
+        Assert.Equal(["beta", "alpha"], restarted.Order);
+        Assert.Equal(["gamma"], restarted.Later);
+    }
+
     [Theory]
     [InlineData("Flat")]
     [InlineData("Plans")]

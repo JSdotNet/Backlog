@@ -76,6 +76,10 @@ public sealed class SequencerRun
     /// <see cref="Current"/> names the step of the pair the run entered it by.</summary>
     public SequencerPair? At { get; set; }
 
+    /// <summary>The last step that ended, an <c>inform</c> the run passed included, or null before
+    /// the first: a <c>continue</c> step runs in its session only when it is the step before.</summary>
+    public string? Ended { get; set; }
+
     /// <summary>Whether the run passed its last step.</summary>
     public bool Done { get; set; }
 
@@ -220,11 +224,32 @@ internal sealed class PinnedVersionConverter : JsonConverter<string>
 /// <param name="Reason">Why the run passed it, in a sentence.</param>
 public sealed record SkippedStep(string Step, JsonObject? When, string? Gate, JsonNode? Condition, string Reason)
 {
+    /// <summary>The measured size, where a small change passed Personal Validation; otherwise null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SmallChangeSize? Small { get; init; }
+
     /// <summary>The entry as <c>complete_step</c>'s <c>skipped</c> lists it.</summary>
-    public JsonObject ToAnswer() => When is not null
-        ? new JsonObject { ["step"] = Step, ["when"] = When.DeepClone() }
-        : new JsonObject { ["step"] = Step, ["gate"] = Gate, ["condition"] = Condition?.DeepClone() };
+    public JsonObject ToAnswer()
+    {
+        if (When is not null) return new JsonObject { ["step"] = Step, ["when"] = When.DeepClone() };
+
+        var answer = new JsonObject { ["step"] = Step, ["gate"] = Gate, ["condition"] = Condition?.DeepClone() };
+        if (Small is { } small)
+        {
+            var size = new JsonObject { ["files"] = small.Files, ["lines"] = small.Lines };
+            if (small.Head is { } head) size["head"] = head;
+            answer["small"] = size;
+        }
+
+        return answer;
+    }
 }
+
+/// <summary>How large a small change was.</summary>
+/// <param name="Files">The files it touched.</param>
+/// <param name="Lines">Lines added plus lines removed.</param>
+/// <param name="Head">The commit it was measured at, or null when not told.</param>
+public sealed record SmallChangeSize(int Files, int Lines, string? Head);
 
 /// <summary>A pair the run stands at: <paramref name="Step"/> set <c>together</c> or
 /// <c>sliced</c> with <paramref name="Previous"/>, the one phase step before it that leads

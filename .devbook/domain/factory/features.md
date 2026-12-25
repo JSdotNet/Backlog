@@ -22,6 +22,27 @@ factory contract, and the repository's autonomy level. Four figures show today's
 tokens, the runs under way, the blocked runs in a row and the open pull requests
 against their limits.
 
+### In the Devbook
+
+```meta
+type: sub-feature
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/design/interaction-guidelines.md#map-keys]
+```
+
+```mermaid
+flowchart LR
+    Open[The Devbook opens] --> Shows{What does it show?}
+    Shows -->|the Brain| None[No Factory tab]
+    Shows -->|a repository with tabs of its own| Last[Factory after the areas, review folders and Quality]
+    Shows -->|a repository with nothing to browse| Alone[Factory as the only tab]
+```
+
+> **Not built yet:** the page still opens from its own header option.
+
+The whole page is the last tab of the Devbook, on the repository shown there. It reads
+the clone or the default branch whatever the Devbook's source picker says, and says so.
+An older Factory link opens the tab, or just the Brain when the Devbook shows that.
+
 ### Show for target
 
 ```meta

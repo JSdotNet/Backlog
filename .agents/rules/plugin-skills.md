@@ -27,7 +27,8 @@ calls an `execute-plan` run makes.
   through `run-plan-item`. The one thing it does itself is the integration branch's upkeep: merging
   the base, its conflicts, and the closing pull request's red checks, a fix going through the gate in
   that session with the closing pull request standing in for its own. Every entry still passes the
-  gate and its own Personal Validation, moved onto a draft pull request: a run is always unattended.
+  gate. A run is always unattended: in branch mode the person validates the plan once, on its closing
+  draft, which lists what no person has accepted yet; in stacked mode, on each entry's draft.
 - **`execute-plan`** (`backlog-herdr`) — the same for herdr: each entry session is a child of the
   plan's herdr tab (`hc run --bg`) in its own worktree, briefed from the same shared assets;
   user-invoked, the integration branch's upkeep its own too. The one other file it writes is herdr's

@@ -29,6 +29,8 @@
            BoardGrouping="@BoardGrouping"
            BoardGroupingChanged="SetBoardGrouping"
            GroupsByPlan="true"
+           PlanArrangement="@PlanArrangement"
+           PlanArrangementChanged="SetPlanArrangement"
            LinkedWork="@_wiring?.LinkedWork" />
 
 @code {
@@ -75,6 +77,10 @@
     /// list to load before it is followed.</summary>
     private IReadOnlyDictionary<string, string>? _taken;
     private IReadOnlyDictionary<string, string>? _pending;
+
+    private PlanArrangement _planArrangement = PlanArrangement.None;
+
+    private PlanArrangement PlanArrangement => _preferences?.PlanArrangement ?? _planArrangement;
 
     private TaskBoardGrouping BoardGrouping => _preferences?.BoardGrouping ?? _boardGrouping;
 
@@ -201,6 +207,12 @@
     {
         _boardGrouping = grouping;
         _preferences?.SetBoardGrouping(grouping);
+    }
+
+    private void SetPlanArrangement(PlanArrangement arrangement)
+    {
+        _planArrangement = arrangement;
+        _preferences?.SetPlanArrangement(arrangement);
     }
 
     /// <summary>A task's session, in the session list.</summary>

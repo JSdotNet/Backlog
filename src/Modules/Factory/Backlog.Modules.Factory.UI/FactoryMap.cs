@@ -152,7 +152,8 @@ public sealed partial class FactoryMap
     public const string FlowSpec = "flow-spec";
 
     /// <summary>The <c>withPrevious</c> modes: one after the other (the default), both at once,
-    /// or the step reading each slice the previous one finishes.</summary>
+    /// the step reading each slice the previous one finishes, or one after the other in the
+    /// previous step's session.</summary>
     public const string InTurns = "in-turns";
 
     /// <inheritdoc cref="InTurns"/>
@@ -160,6 +161,9 @@ public sealed partial class FactoryMap
 
     /// <inheritdoc cref="InTurns"/>
     public const string Sliced = "sliced";
+
+    /// <inheritdoc cref="InTurns"/>
+    public const string Continue = "continue";
 
     /// <summary>The kinds each flow's Scope derives; every one belongs to exactly one lane.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> KindsOf { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
@@ -210,6 +214,11 @@ public sealed partial class FactoryMap
     /// <summary>The shared start every lane follows: update-base, then scope.</summary>
     public IReadOnlyList<string> Start { get; }
 
+    /// <summary>Whether Scope runs in Update Base's session.</summary>
+    public bool ScopeContinues => _root["start"] is JsonArray { Count: > 1 } start
+        && start[1] is JsonObject scope
+        && scope["withPrevious"] is JsonValue value && value.TryGetValue<string>(out var mode) && mode == Continue;
+
     /// <summary>The lanes, in the configuration's order.</summary>
     public IReadOnlyList<FactoryLane> Lanes { get; }
 
@@ -256,7 +265,7 @@ public sealed partial class FactoryMap
         if (root?["lanes"] is not JsonObject lanes) return null;
 
         var start = root["start"] is JsonArray startArray
-            ? startArray.Select(node => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty).ToList()
+            ? startArray.Select(node => (node is JsonObject entry ? entry["step"] : node) is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty).ToList()
             : [];
 
         var read = new List<FactoryLane>();
@@ -341,17 +350,20 @@ public sealed partial class FactoryMap
         if (!string.IsNullOrWhiteSpace(target)) condition["target"] = target.Trim();
         if (!pv && paths is { Count: > 0 }) condition["paths"] = new JsonArray([.. paths.Select(path => (JsonNode)path)]);
 
+        // The map shows no control for it, so an edit that keeps the default branch keeps it.
+        if (pv && (string?)condition["target"] == "default-branch" && holder["appliesWhen"]?["unlessSmall"] is { } small) condition["unlessSmall"] = small.DeepClone();
+
         if (condition.Count == 0) holder.Remove("appliesWhen");
         else holder["appliesWhen"] = condition;
     });
 
     /// <summary>Sets how a phase step runs beside the one before it: <c>in-turns</c>, the default,
-    /// which leaves the key out; <c>together</c>; or <c>sliced</c>. An arrangement the checker
+    /// which leaves the key out; <c>together</c>; <c>sliced</c>; or <c>continue</c>. An arrangement the checker
     /// refuses stays a draft with its refusal, as any other edit does.</summary>
     public string SetWithPrevious(string laneId, string stepId, string mode) => Edit(root =>
     {
         var step = StepNode(root, laneId, stepId);
-        if (mode is Together or Sliced) step["withPrevious"] = mode;
+        if (mode is Together or Sliced or Continue) step["withPrevious"] = mode;
         else step.Remove("withPrevious");
     });
 

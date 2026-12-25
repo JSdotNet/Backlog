@@ -43,7 +43,10 @@ Apply the gate literally:
 Whatever the engine: never skip Personal Validation, and never mark a pull request ready or
 call a run complete without the person's explicit approval, or a project manager's delegated
 approval of work the person queued (local ADR 0094 §17). The draft the review handoff opens needs
-neither.
+neither. One approval covers marking the pull request ready and the merge that follows: never ask
+for either again. Personal Validation applies to work into `main`, as `.devbook/factory.json` says;
+a plan entry is validated in its plan's closing pull request, and only `execute-plan` takes that
+entry out of draft.
 
 ## What the flows lean on
 
@@ -62,7 +65,8 @@ neither.
 - **Checked-in end-to-end tests** — `tests/Backlog.EndToEndTests` is the repeatable form of
   scenarios QA has already walked, such as `ConferenceDayTests`.
   - Run it in Verify when the change touches a flow it covers:
-    `$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests`. It starts
+    `$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests --no-build`,
+    after building that project. It starts
     and stops its own isolated AppHost, so stop this worktree's first (or set
     `BACKLOG_E2E_ATTACH=1` to use it). Its screenshots and error logs under
     `.qa-workspace/e2e/` are evidence.

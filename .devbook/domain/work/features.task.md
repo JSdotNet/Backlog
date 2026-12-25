@@ -483,10 +483,9 @@ type: sub-feature
 related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 ```
 
-Read the Tasks list by plan, beside a plan rail of **Now, across plans**, each plan
-with its progress and run state, and **Without plan**. The selected plan reads as
-Now, Next and Later, opens in waves by dependency, and is queued as a whole.
-Select picks rows and wave cards to act on together.
+Read the Tasks list by plan, beside a rail that says how far each plan is, what waits
+on you and what can be queued. Order the plans yourself, or put one off for later. Open
+a plan as Now, Next and Later or in waves, and queue it whole or act on picked rows.
 [Its requirements](requirements.task.md#plans-view) say the rest.
 
 ### Manual ordering

@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Backlog.ArchitectureTests;
@@ -53,10 +56,9 @@ public class ContinuousIntegrationWorkflowTests
     };
 
     /// <summary>
-    /// The jobs whose timeout differs from their workflow's row: the pull request
-    /// run's serial .NET build and test takes up to 28 minutes when green, so 30
-    /// cancelled passing runs in their post-steps; the evidence run builds and tests
-    /// the same suite and then maps and publishes it, and its Linux e2e job starts the
+    /// The jobs whose timeout differs from their workflow's row: the pull request run's
+    /// <c>dotnet</c> job only merges what the test shards reported; the evidence run
+    /// builds and tests the whole suite and then maps and publishes it, and its Linux e2e job starts the
     /// AppHost and walks the e2e suite and the journeys in about 32 minutes, so 90
     /// leaves room for a slow Docker pull (local ADR 0084). The plugins' Node checks
     /// finish in under a minute, so 10 stops a hung test long before the workflow
@@ -64,7 +66,7 @@ public class ContinuousIntegrationWorkflowTests
     /// </summary>
     private static readonly Dictionary<(string Workflow, string Job), int> ExpectedJobTimeoutMinutes = new()
     {
-        [(PullRequestWorkflow, "dotnet")] = 45,
+        [(PullRequestWorkflow, "dotnet")] = 10,
         [(PullRequestWorkflow, "herdr")] = 10,
         [(PullRequestWorkflow, "node-plugins")] = 10,
         [("evidence.yml", "nightly")] = 45,
@@ -255,6 +257,19 @@ public class ContinuousIntegrationWorkflowTests
             """elif [ -n "$files" ] && [ "$outside_plugin" -eq 0 ] && [ "$dotnet_plugin_files" -eq 0 ]; then""",
             workflow,
             StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A delivery update can change <c>.devbook/config.json</c> alone, and the .NET suite is
+    /// what holds the copied factory contract to the version it stamps, so it is code scope.
+    /// </summary>
+    [Fact]
+    public void The_stack_configuration_is_code_scope()
+    {
+        var workflow = Workflow(PullRequestWorkflow);
+
+        Assert.Contains("""stack_config=$(printf '%s\n' "$files" | grep -c '^\.devbook/config\.json$' || true)""", workflow, StringComparison.Ordinal);
+        Assert.Matches("""if \[ "\$stack_config" -gt 0 \]; then\s+echo "code=true" >> "\$GITHUB_OUTPUT"\s+echo "scope=code" """.TrimEnd(), workflow);
     }
 
     /// <summary>
@@ -823,6 +838,7 @@ public class ContinuousIntegrationWorkflowTests
     {
         const string Gate = "${{ !cancelled() && needs.changes.outputs.code != 'false' }}";
         const string DotnetGate = "${{ !cancelled() && (needs.changes.outputs.code != 'false' || needs.changes.outputs.scope == 'plugin') }}";
+        const string ShardedGate = "${{ always() && (needs.changes.outputs.code != 'false' || needs.changes.outputs.scope == 'plugin') }}";
         const string HerdrGate = "${{ !cancelled() && needs.changes.outputs.herdr != 'false' }}";
         const string NodePluginsGate = "${{ !cancelled() && needs.changes.outputs.node_plugins != 'false' }}";
         var jobs = Jobs(File.ReadAllLines(WorkflowPath(PullRequestWorkflow)));
@@ -833,9 +849,9 @@ public class ContinuousIntegrationWorkflowTests
         Assert.NotEmpty(builds);
         Assert.All(builds, job =>
         {
-            Assert.Equal("changes", JobKey(job, "needs"));
+            Assert.Equal(job.Name == "dotnet" ? "[changes, dotnet-tests]" : "changes", JobKey(job, "needs"));
             Assert.Equal(
-                job.Name switch { "dotnet" => DotnetGate, "herdr" => HerdrGate, "node-plugins" => NodePluginsGate, _ => Gate },
+                job.Name switch { "dotnet" => ShardedGate, "dotnet-tests" => DotnetGate, "herdr" => HerdrGate, "node-plugins" => NodePluginsGate, _ => Gate },
                 JobKey(job, "if"));
         });
 
@@ -847,6 +863,88 @@ public class ContinuousIntegrationWorkflowTests
         Assert.Contains("herdr=false", detection, StringComparison.Ordinal);
         Assert.Contains("node_plugins=false", detection, StringComparison.Ordinal);
         Assert.Contains("plugins/backlog-herdr/", detection, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// <c>Build and test .NET</c> is the check the ruleset requires, and a skipped one
+    /// counts as passed. So it runs even when a shard failed or the run was cancelled, and
+    /// asks for <c>success</c> rather than ruling out <c>failure</c>.
+    /// </summary>
+    [Fact]
+    public void The_required_dotnet_check_passes_only_when_every_shard_did()
+    {
+        var job = JobText(PullRequestWorkflow, "dotnet");
+
+        Assert.Contains("    name: Build and test .NET\n", job, StringComparison.Ordinal);
+        var require = Step(job, "Require every shard to pass");
+        Assert.Contains("RESULT: ${{ needs.dotnet-tests.result }}", require, StringComparison.Ordinal);
+        Assert.Contains("[ \"$RESULT\" = \"success\" ]", require, StringComparison.Ordinal);
+        Assert.DoesNotContain("continue-on-error", require, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The matrix and the script agree on how many shards there are, and the shards
+    /// together hold every test project of the solution filter exactly once.
+    /// </summary>
+    [Fact]
+    public void The_test_shards_hold_every_test_project_exactly_once()
+    {
+        var job = JobText(PullRequestWorkflow, "dotnet-tests");
+        var matrix = Regex.Match(job, @"'\[1\]' \|\| '\[([\d, ]+)\]'");
+        Assert.True(matrix.Success, "The dotnet-tests job has no shard matrix.");
+        var shards = matrix.Groups[1].Value.Split(", ").Select(int.Parse).ToArray();
+        Assert.Equal(Enumerable.Range(1, shards.Length), shards);
+        Assert.Contains(
+            $"New-TestShardFilter.ps1 -Shard ${{{{ matrix.shard }}}} -Shards {shards.Length} -OutputPath TestShard.slnf",
+            Step(job, "Pick this shard's test projects"),
+            StringComparison.Ordinal);
+        Assert.Contains("--solution TestShard.slnf", Step(job, "Run tests"), StringComparison.Ordinal);
+
+        using var temp = new TemporaryDirectory("test-shards");
+        var dealt = shards.SelectMany(shard => Shard(shard, shards.Length, temp.Combine($"{shard}.slnf"))).Order(StringComparer.Ordinal);
+        var tests = Projects(RepositoryRoot.File("Backlog.WithoutAppHeads.slnf"))
+            .Where(project => project.StartsWith("tests\\", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(tests, dealt);
+    }
+
+    private static string[] Shard(int shard, int shards, string output)
+    {
+        var start = new ProcessStartInfo(
+            "pwsh",
+            ["-NoProfile", "-NonInteractive", "-File", RepositoryRoot.File("build", "New-TestShardFilter.ps1"), "-Shard", $"{shard}", "-Shards", $"{shards}", "-OutputPath", output])
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
+
+        try
+        {
+            using var process = Process.Start(start)!;
+            var error = process.StandardError.ReadToEndAsync();
+            _ = process.StandardOutput.ReadToEndAsync();
+            if (!process.WaitForExit(TimeSpan.FromMinutes(1)))
+            {
+                process.Kill(entireProcessTree: true);
+                Assert.Fail("New-TestShardFilter.ps1 did not finish within a minute and was stopped.");
+            }
+
+            Assert.True(process.ExitCode == 0, error.GetAwaiter().GetResult());
+        }
+        catch (Win32Exception)
+        {
+            Assert.Skip("PowerShell 7 (pwsh) is not installed.");
+        }
+
+        return Projects(output);
+    }
+
+    private static string[] Projects(string filter)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(filter));
+        return [.. document.RootElement.GetProperty("solution").GetProperty("projects").EnumerateArray().Select(project => project.GetString()!)];
     }
 
     [Fact]
@@ -904,7 +1002,7 @@ public class ContinuousIntegrationWorkflowTests
     /// from the committed lock file fails the run instead of building.
     /// </summary>
     [Theory]
-    [InlineData(PullRequestWorkflow, "dotnet")]
+    [InlineData(PullRequestWorkflow, "dotnet-tests")]
     [InlineData(NightlyWorkflow, "dotnet")]
     public void The_solution_filter_restores_in_locked_mode(string workflow, string job)
     {
@@ -931,27 +1029,24 @@ public class ContinuousIntegrationWorkflowTests
     }
 
     /// <summary>
-    /// The pull request and nightly runs cache the NuGet packages folder keyed on
-    /// the lock files; the nightly run fills it on main, where pull request runs can
-    /// read it. The release and deploy runs stay uncached, so a signed artifact is
-    /// always built from packages fetched for it.
+    /// The app-heads and nightly jobs cache the NuGet packages folder keyed on the lock
+    /// files; the nightly run fills it on main, where pull request runs can read it. The
+    /// test shards do not: each would spend minutes saving its own copy on a miss. The
+    /// release and deploy runs stay uncached, so a signed artifact is always built from
+    /// packages fetched for it.
     /// </summary>
     [Fact]
-    public void The_test_runs_cache_nuget_packages_and_the_release_runs_do_not()
+    public void The_app_heads_and_nightly_jobs_cache_nuget_packages_and_the_shards_and_releases_do_not()
     {
-        foreach (var workflow in new[] { PullRequestWorkflow, NightlyWorkflow })
+        foreach (var job in new[] { JobText(PullRequestWorkflow, "app-heads"), JobText(NightlyWorkflow, "dotnet") })
         {
-            var steps = SetupDotnetSteps(Workflow(workflow));
-            Assert.NotEmpty(steps);
-            Assert.All(steps, step =>
-            {
-                Assert.Matches(new Regex(@"^\s+cache: true\s*$", RegexOptions.Multiline), step);
-                Assert.Matches(new Regex(@"^\s+cache-dependency-path: '\*\*/packages\.lock\.json'\s*$", RegexOptions.Multiline), step);
-            });
+            var step = Assert.Single(SetupDotnetSteps(job));
+            Assert.Matches(new Regex(@"^\s+cache: true\s*$", RegexOptions.Multiline), step);
+            Assert.Matches(new Regex(@"^\s+cache-dependency-path: '\*\*/packages\.lock\.json'\s*$", RegexOptions.Multiline), step);
         }
 
-        // dotnet and app-heads.
-        Assert.Equal(2, SetupDotnetSteps(Workflow(PullRequestWorkflow)).Count);
+        var shard = Assert.Single(SetupDotnetSteps(JobText(PullRequestWorkflow, "dotnet-tests")));
+        Assert.DoesNotMatch(new Regex(@"^\s+cache(-dependency-path)?:", RegexOptions.Multiline), shard);
 
         foreach (var workflow in new[] { ReleaseWorkflow, "deploy-sync.yml" })
         {

@@ -8,8 +8,8 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
 /// The sequencer held to devbook's walk vectors
-/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/walks/*.json</c>, delivery 1.46.0),
-/// copied byte for byte to <c>tests/Fixtures/factory-walks/</c>. Each vector is driven through
+/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/walks/*.json</c>), copied to
+/// <c>tests/Fixtures/factory-walks/</c> at the release <see cref="FactoryContractPinTests"/> pins. Each vector is driven through
 /// <see cref="FactorySequencing"/> as the runner drives it: <c>start_run</c>, then per step
 /// <c>complete_step</c> — a gate answered through <c>decide_gate</c> first — and
 /// <c>next_step</c>, which must repeat the answer and change nothing. Backlog adds envelope keys
@@ -86,6 +86,7 @@ public sealed class FactoryWalkVectorTests
             var repeated = (JsonObject)expect.DeepClone();
             repeated.Remove("skipped");
             AssertAgrees(repeated, again, $"{at}: next_step repeats the answer");
+            Assert.Equal(expect.ContainsKey("continues"), answer.ContainsKey("continues"));
         }
     }
 
@@ -100,6 +101,7 @@ public sealed class FactoryWalkVectorTests
         Assert.Contains(answers, a => a.ContainsKey("step"));
         Assert.Contains(answers, a => a.ContainsKey("together") && Text(a["mode"]) == "sliced");
         Assert.Contains(answers, a => a.ContainsKey("together") && Text(a["mode"]) == "together");
+        Assert.Contains(answers, a => a.ContainsKey("continues"));
         Assert.Contains(answers, a => a.ContainsKey("gate"));
         Assert.Contains(answers, a => a.ContainsKey("done"));
         Assert.Contains(answers, a => a["skipped"] is JsonArray s && s.Any(entry => entry!.AsObject().ContainsKey("gate")));
