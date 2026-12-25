@@ -59,7 +59,7 @@ public sealed record C4RecordCitation(string Path, string? Anchor, string Number
 /// <summary>
 /// Where an ADR or a TDR lands on the model, and where it sits among the other records:
 /// the right-hand panel of the ADR screen, read only from what the chapters say (local ADR 0090 §2).
-/// Supersession is read from <c>## History</c> rows naming another record, never from
+/// Supersession is read from <see cref="DevbookDocument.History"/> rows naming another record, never from
 /// prose. A TDR's chain is the ADRs its <c>related:</c> lists; those its <c>## Origin</c>
 /// names are its <see cref="Origin"/>, the rest <see cref="Related"/>.
 /// </summary>
@@ -323,7 +323,7 @@ public sealed partial record C4RecordPlacement(
                 foreach (var link in run.OfType<MdLink>())
                 {
                     var target = link.Url.Split('#', 2)[0];
-                    if (target.Length > 0) names.LinkedNames.Add(Path.GetFileName(target));
+                    if (target.Length > 0 && !IsHistoryLink(record, target)) names.LinkedNames.Add(Path.GetFileName(target));
                 }
 
                 foreach (Match cite in CitedRecord().Matches(string.Concat(run.Select(InlineText))))
@@ -336,6 +336,11 @@ public sealed partial record C4RecordPlacement(
 
         return names;
     }
+
+    /// <summary>Whether a link in <paramref name="record"/> goes to a history file, whose name
+    /// is its record's own.</summary>
+    private static bool IsHistoryLink(DevbookDocument record, string target) =>
+        DevbookReference.ParseDevbookPath(target, record.Path) is { } reference && DevbookDecisionHistory.IsHistoryPath(reference.Path);
 
     private static bool IsOriginHeading(string text) =>
         text.Trim().Equals("Origin", StringComparison.OrdinalIgnoreCase)

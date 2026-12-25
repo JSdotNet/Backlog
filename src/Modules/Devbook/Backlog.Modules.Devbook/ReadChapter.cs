@@ -87,11 +87,14 @@ public static class ReadChapter
                     + $"Call {ListContexts.Tool.Name} to see which folders are configured."));
             }
 
-            // Prepared and not resolved, and named down to the one file: for a branch
+            var history = ChapterPaths.HistoryOf(folder, relative);
+
+            // Prepared and not resolved, and named down to the chapter's files: for a branch
             // snapshot this is the moment that chapter is fetched, and asking for the
-            // whole area would download a folder to read a page of it.
+            // whole area would download a folder to read a page of it. A history file the
+            // branch does not have is not selected.
             var location = await folders
-                .PrepareContentAsync(folder.Key, scope.Alias, [relative], cancellationToken)
+                .PrepareContentAsync(folder.Key, scope.Alias, history is null ? [relative] : [relative, history], cancellationToken)
                 .ConfigureAwait(false);
 
             if (!location.Available || location.FullPath is null)
@@ -110,9 +113,17 @@ public static class ReadChapter
                     $"No chapter at '{normalized}' in '{scope.Id}'."));
             }
 
-            return await ChapterAnswers.BuildChapterAsync(
-                    annotations, 
+            var answer = await ChapterAnswers.BuildChapterAsync(
+                annotations,
                 scope.Id, scope.Alias, folder.Key, normalized, fullPath, ChapterAnswers.DemoFiles(folders, location), location.Branch, review, cancellationToken).ConfigureAwait(false);
+
+            return history is null
+                ? answer
+                : answer with
+                {
+                    History = await ChapterAnswers.ReadHistoryAsync(
+                        folders.FileTree(location), location.FullPath, history, normalized[..^relative.Length] + history, cancellationToken).ConfigureAwait(false)
+                };
         }
     }
 
@@ -137,6 +148,9 @@ public static class ReadChapter
             + "the block each one is anchored to, between `<!-- backlog:private-note ... -->` comment markers. Block "
             + "indices are the same in both modes. `demos` lists the page's click demos by path — the `*.demo.html` "
             + "beside it whose name pairs it with the page, and every address a `demo` field names — never their HTML. "
+            + "`history` is a decision record's history file — its path and its Date, Change and Why rows, newest first — "
+            + "and null when the record has none, its rows then being its own `## History` section; a `message` in it says "
+            + "why the file could not be read. "
             + "For " + PersonalScope.Value + ", one Brain note by its path from the Brain's root. Read-only. "
             + "Formerly read_knowledge_chapter.")]
         public Task<ChapterPayload> ReadChapterAsync(

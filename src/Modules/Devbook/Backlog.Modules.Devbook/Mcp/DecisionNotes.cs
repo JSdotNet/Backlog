@@ -324,8 +324,8 @@ internal sealed class DecisionNotes(IDevbookFolderSource folders, IRepositoryDir
 
         return kind == DevbookSubjectKind.Decision
             ? $"'{argument.Path}' is not a decision record: one is a Markdown file directly in the architecture "
-                + "folder's adr/, or in an adr/ folder inside a review folder, never under adr/guidelines/ and never "
-                + "its README or index."
+                + "folder's adr/, or in an adr/ folder inside a review folder, never under adr/guidelines/ "
+                + "or adr/history/ and never its README or index."
             : $"'{argument.Path}' is not a debt record: one is a Markdown file directly in the architecture "
                 + "folder's tdr/, or in a tdr/ folder inside a review folder, never its README or index.";
     }

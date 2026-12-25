@@ -159,6 +159,22 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='devbook-subject-state-select']"));
     }
 
+    /// <summary>requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state.</summary>
+    [Fact]
+    public void A_history_file()
+    {
+        // Given: Devbook status is on, and app-defaults lists the review folder defaults.
+        using var context = Panel(out _, alias: AppDefaults);
+
+        // When: the reader opens a decision record's history file.
+        var component = Render(context, "arc42/adr/history/0001-tokens.md", AppDefaults);
+
+        // Then
+        component.WaitForAssertion(() => Assert.Contains("The first tokens.", component.Markup, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[data-testid='devbook-subject-state']"));
+        Assert.Empty(component.FindAll("[data-testid='devbook-subject-state-select']"));
+    }
+
     [Fact]
     public void A_debt_record_in_a_review_folder_takes_its_state_keyed_by_its_repository_path()
     {
@@ -656,6 +672,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, "defaults", "adr"));
         Directory.CreateDirectory(Path.Combine(root, "defaults", ".hidden"));
         File.WriteAllText(Path.Combine(root, "defaults", "guide.md"), "# Guide\n\nHow the defaults are read.\n");
+        Write(root, "defaults/arc42/adr/history/0001-tokens.md", "# ADR 0001: Tokens History\n\nThe first tokens.\n");
         Write(root, "defaults/guides/setup.md", "# Setup\n\nHow the defaults are set up.\n\n## Steps\n\nOne by one.\n");
         Write(root, "defaults/links.md", """
             # Links

@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Devbook;
+
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>A chapter another chapter names, as a line on a page reads it: its
@@ -278,8 +280,8 @@ public static class DomainFeatures
     /// <paramref name="path"/>: each entry whose path has an <c>arc42/adr/</c>
     /// segment and whose file name starts with its four-digit number — under
     /// <c>.devbook/arc42/adr/</c> or a legacy <c>.arc42/adr/</c>. Each file once,
-    /// in the order written, its first anchor kept. The record's heading is not
-    /// read: the file name is what the convention fixes.
+    /// in the order written, its first anchor kept; a history file is no record.
+    /// The record's heading is not read: the file name is what the convention fixes.
     /// </summary>
     internal static IReadOnlyList<DomainDecision> DecisionsOf(IEnumerable<string> related, string path)
     {
@@ -291,6 +293,9 @@ public static class DomainFeatures
             var file = DomainUnits.PathOf(reference);
             var adr = file.IndexOf("arc42/adr/", StringComparison.OrdinalIgnoreCase);
             if (adr < 0 || (adr > 0 && file[adr - 1] is not ('/' or '.'))) continue;
+
+            var conventionalPath = "." + file[adr..];
+            if (DevbookDecisionHistory.IsHistoryPath(conventionalPath)) continue;
 
             var name = file[(file.LastIndexOf('/') + 1)..];
             if (name.Length < 5 || !name[..4].All(char.IsAsciiDigit) || name[4] != '-') continue;

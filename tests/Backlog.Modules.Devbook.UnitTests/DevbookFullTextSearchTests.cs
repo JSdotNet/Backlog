@@ -1,5 +1,6 @@
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.Contracts.Database;
+using Backlog.Modules.Devbook.Storage;
 
 namespace Backlog.Modules.Devbook.UnitTests;
 
@@ -273,6 +274,22 @@ public sealed class DevbookFullTextSearchTests
         DevbookRetrievalCorpus.Seed(temporary.DatabaseFile);
 
         Assert.Single(Search(temporary).Search("ladder", limit: 1).Hits);
+    }
+
+    /// <summary>Built by the app's own builder: a decision's history file is a file like any
+    /// other, so its words are found, and under its own address.</summary>
+    [Fact]
+    public void The_words_of_a_history_file_are_found_under_its_own_path()
+    {
+        using var temporary = new TemporaryDatabase();
+        var history = Path.Combine(temporary.Folder(".devbook"), "arc42", "adr", "history", "0001-store.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(history)!);
+        File.WriteAllText(history, "# ADR 0001: Store History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-01-01 | A hopscotch store. | It came first. |\n");
+        Assert.True(DevbookDatabaseBuilder.Build(temporary.RootDirectory, temporary.DatabaseFile, TestContext.Current.CancellationToken));
+
+        var hit = Assert.Single(Search(temporary).Search("hopscotch").Hits);
+
+        Assert.Equal(".devbook/arc42/adr/history/0001-store.md", hit.Chapter.Path);
     }
 
     private static IDevbookSearch Search(TemporaryDatabase temporary) =>

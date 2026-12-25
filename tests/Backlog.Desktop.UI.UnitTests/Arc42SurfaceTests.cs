@@ -186,6 +186,32 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Empty(Arc42Surface.Find(catalog, workspace, "m"));
     }
 
+    [Fact]
+    public async Task A_history_file_is_in_neither_the_decision_log_nor_find()
+    {
+        var (catalog, c4) = await LoadAsync(extra: new Dictionary<string, string>
+        {
+            ["adr/history/0005-replica.md"] = "# ADR 0005: An Azure-hosted replica carries sync History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-12-20 | A row. | Why. |\n"
+        });
+
+        Assert.Equal(["0003", "0005", "0006", "0004"], Arc42Surface.Decisions(catalog).Select(record => record.Number));
+        Assert.Single(Arc42Surface.Find(catalog, c4.Workspaces[0].Workspace, "ADR 0005"));
+    }
+
+    /// <summary>The link's file name is the record's own, so only its folder tells it is the
+    /// history that is linked.</summary>
+    [Fact]
+    public void An_origin_linking_a_history_file_does_not_name_its_record()
+    {
+        DevbookDocument Debt(string target) => DevbookMarkdownParser.Parse(
+            DebtPath,
+            $"# TDR 0001: Debt\n\n```meta\nrelated: [.arc42/adr/0003-store.md]\n```\n\nThe debt.\n\n## Origin\n\nSee [the record]({target}).\n");
+        var record = DevbookMarkdownParser.Parse(".arc42/adr/0003-store.md", "# ADR 0003: Store\n\nThe store.\n");
+
+        Assert.Single(C4RecordPlacement.OriginDecisions(Debt("../adr/0003-store.md"), [record]));
+        Assert.Empty(C4RecordPlacement.OriginDecisions(Debt("../adr/history/0003-store.md"), [record]));
+    }
+
     /// <summary>A folder Settings points somewhere other than <c>.arc42</c> keeps its
     /// documents spelled from the repository down; read in the conventional spelling,
     /// its records sit under their folds, its building block is a chapter, and no ADR

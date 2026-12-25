@@ -1,4 +1,6 @@
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using ModelContextProtocol;
@@ -113,6 +115,27 @@ public sealed class DevbookToolsTests : IDisposable
         Assert.False(answer.Contexts[1].Context.Available);
         Assert.Empty(answer.Contexts[1].Chapters);
         Assert.False(answer.Archived);
+    }
+
+    /// <summary>A record's history is read with the record, so its file is no chapter of the
+    /// list, wherever the folder is configured; the folder's README is one.</summary>
+    [Theory]
+    [InlineData(".arc42")]
+    [InlineData(".devbook/arc42")]
+    [InlineData("docs/arch")]
+    public async Task Knowledge_chapters_leave_out_the_history_files(string folder)
+    {
+        WriteAt(folder, "adr/0001-tokens.md", "# Tokens\n");
+        WriteAt(folder, "adr/history/0001-tokens.md", HistoryFile);
+        WriteAt(folder, "adr/history/guidelines/0001-naming.md", HistoryFile);
+        WriteAt(folder, "adr/history/README.md", "# Histories\n");
+        File.Delete(Path.Combine(_root.Path, ChapterPath));
+
+        var answer = await ArchitectureAt(folder).ListChaptersAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            [$"{folder}/adr/0001-tokens.md", $"{folder}/adr/history/README.md"],
+            Assert.Single(answer.Contexts).Chapters.Select(chapter => chapter.Path));
     }
 
     /// <summary>The Instructions folder is the whole clone, not a devbook folder: it is left out
@@ -465,20 +488,87 @@ public sealed class DevbookToolsTests : IDisposable
         Assert.True(Assert.Single(answer.Annotations).Resolved);
     }
 
-    /// <summary>A chapter read names the one file rather than the whole area: for
+    /// <summary>A chapter read names its files rather than the whole area: for
     /// a branch snapshot, asking for the area would download a folder to read a
-    /// page of it.</summary>
-    [Fact]
-    public async Task A_chapter_read_prepares_only_that_chapter()
+    /// page of it. A decision record's are the record and its history file.</summary>
+    [Theory]
+    [InlineData("adr/0012-mcp.md", "adr/0012-mcp.md,adr/history/0012-mcp.md")]
+    [InlineData("01-introduction.md", "01-introduction.md")]
+    [InlineData("adr/history/0012-mcp.md", "adr/history/0012-mcp.md")]
+    public async Task A_chapter_read_prepares_only_that_chapters_files(string chapter, string prepared)
     {
+        WriteAt(".arc42", "01-introduction.md", "# Introduction\n");
+        WriteAt(".arc42", "adr/history/0012-mcp.md", HistoryFile);
         var tools = Tools(out var folders, out _);
 
         await tools.ReadChapterAsync(
-            "JSdotNet/Backlog", ChapterPath, review: false, TestContext.Current.CancellationToken);
+            "JSdotNet/Backlog", $".arc42/{chapter}", review: false, TestContext.Current.CancellationToken);
 
-        var prepared = Assert.Single(folders.Prepared);
-        Assert.Equal(".arc42", prepared.Key);
-        Assert.Equal(FolderRelativePath, prepared.Path);
+        Assert.Equal(prepared.Split(',').Select(path => (".arc42", (string?)path)), folders.Prepared);
+    }
+
+    [Theory]
+    [InlineData(".arc42", "adr/0001-tokens.md", "adr/history/0001-tokens.md")]
+    [InlineData(".devbook/arc42", "adr/guidelines/0001-naming.md", "adr/history/guidelines/0001-naming.md")]
+    [InlineData("docs/arch", "adr/0001-tokens.md", "adr/history/0001-tokens.md")]
+    public async Task A_record_read_answers_the_rows_and_path_of_its_history_file(string folder, string record, string history)
+    {
+        const string text = "# Tokens\n\nThe choice.\n\n## History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-01-01 | The record's own row. | Why. |\n";
+        WriteAt(folder, record, text);
+        WriteAt(folder, history, HistoryFile);
+
+        var answer = await ArchitectureAt(folder).ReadChapterAsync(
+            "JSdotNet/Backlog", $"{folder}/{record}", review: false, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(answer.History);
+        Assert.Equal($"{folder}/{history}", answer.History.Path);
+        Assert.Equal(
+            [new("2026-12-20", "The second choice.", "It moved."), new ChapterHistoryRowPayload("2026-09-01", "The first choice.", "It came first.")],
+            answer.History.Rows);
+        Assert.Null(answer.History.Message);
+        Assert.Equal(text, answer.Markdown);
+    }
+
+    [Theory]
+    [InlineData("adr/0012-mcp.md")]
+    [InlineData("adr/history/0001-tokens.md")]
+    [InlineData("01-introduction.md")]
+    public async Task A_chapter_without_a_history_file_answers_no_history(string chapter)
+    {
+        WriteAt(".arc42", "01-introduction.md", "# Introduction\n");
+        WriteAt(".arc42", "adr/history/0001-tokens.md", HistoryFile);
+
+        var answer = await Tools(out _, out _).ReadChapterAsync(
+            "JSdotNet/Backlog", $".arc42/{chapter}", review: false, TestContext.Current.CancellationToken);
+
+        Assert.Null(answer.History);
+        Assert.NotEmpty(answer.Markdown);
+    }
+
+    /// <summary>On a branch the listing says whether a record has a history file, since the disk
+    /// holds only what was fetched: one listed and not fetched is said, not read as absent.</summary>
+    [Theory]
+    [InlineData(true, true, 2, false)]
+    [InlineData(true, false, 0, true)]
+    [InlineData(false, false, null, false)]
+    public async Task A_record_read_from_a_branch_takes_its_history_from_the_branch(bool listed, bool fetched, int? rows, bool explained)
+    {
+        if (fetched) WriteAt(".arc42", "adr/history/0012-mcp.md", HistoryFile);
+        List<DevbookSnapshotEntry> entries = [new(ChapterPath, "blob", false)];
+        if (listed) entries.Add(new DevbookSnapshotEntry(".arc42/adr/history/0012-mcp.md", "blob", false));
+        var folders = new FakeDevbookFolderSource(_root.Path, Arc42)
+        {
+            Source = DevbookSourceKind.Branch,
+            Branch = "feature/x",
+            Listing = new DevbookSnapshotFileTree(_root.Path, entries)
+        };
+        var tools = new DevbookToolsUnderTest(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
+
+        var answer = await tools.ReadChapterAsync("JSdotNet/Backlog", ChapterPath, review: false, TestContext.Current.CancellationToken);
+
+        Assert.Equal(rows, answer.History?.Rows.Count);
+        Assert.Equal(explained, answer.History?.Message is not null);
+        Assert.Equal([(".arc42", FolderRelativePath), (".arc42", "adr/history/0012-mcp.md")], folders.Prepared);
     }
 
     /// <summary>A path that climbs out of the folder is not a chapter. The
@@ -532,6 +622,25 @@ public sealed class DevbookToolsTests : IDisposable
         Assert.Empty(directory.Registered);
         Assert.Empty(folders.Prepared);
     }
+
+    private const string HistoryFile = """
+        # Tokens History
+
+        | Date | Change | Why |
+        | --- | --- | --- |
+        | 2026-12-20 | The second choice. | It moved. |
+        | 2026-09-01 | The first choice. | It came first. |
+        """;
+
+    private void WriteAt(string folder, string relative, string text)
+    {
+        var path = Path.Combine(_root.Path, folder, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    private DevbookToolsUnderTest ArchitectureAt(string folder) =>
+        new(new FakeDevbookFolderSource(_root.Path, Arc42 with { Path = folder }), new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
     private static DevbookFolderSetting Arc42 => new(".arc42", "Architecture", ".arc42");
 
