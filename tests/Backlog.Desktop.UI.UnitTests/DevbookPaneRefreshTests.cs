@@ -405,6 +405,7 @@ public sealed class DevbookPaneRefreshTests
             services.AddSingleton<DevbookSourceSelection>();
             services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
             services.AddSingleton<DevbookFolderOpenService>();
+            services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
             services.AddSingleton<DevbookChapterWriter>();
             services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
         }

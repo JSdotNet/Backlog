@@ -110,6 +110,7 @@ public sealed class DevbookPaneOpenErrorTests
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         // The pane renders a panel, and a panel renders the shared editing
         // surface, which writes. Composing the pane means composing the writer.
         context.Services.AddSingleton<DevbookChapterWriter>();

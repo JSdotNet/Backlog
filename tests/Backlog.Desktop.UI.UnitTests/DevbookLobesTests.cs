@@ -1,6 +1,7 @@
 using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -435,7 +436,7 @@ public sealed class DevbookLobesTests : IDisposable
             .AddSingleton<IDevbookDatabaseRefresher>(refresher)
             .BuildServiceProvider();
         var atlas = new BrainAtlas(new Registered(Array.Empty<string>())) { DatabaseFor = DatabaseFor };
-        var source = new BrainLobesSource(new DevbookAtlasService(new Registered(Array.Empty<string>())), atlas,new DevbookScope(null!, null!, null!), services);
+        var source = new BrainLobesSource(AtlasService(), atlas,new DevbookScope(null!, null!, null!), services);
 
         Assert.True(source.CanBuildBrainIndex);
         Assert.False(File.Exists(DatabaseFor(brain)));
@@ -454,14 +455,14 @@ public sealed class DevbookLobesTests : IDisposable
 
         using (var noRefresher = new ServiceCollection().AddSingleton<IBrainFolderSource>(new FixedBrain(WriteBrain())).BuildServiceProvider())
         {
-            var source = new BrainLobesSource(new DevbookAtlasService(new Registered(Array.Empty<string>())), atlas,new DevbookScope(null!, null!, null!), noRefresher);
+            var source = new BrainLobesSource(AtlasService(), atlas,new DevbookScope(null!, null!, null!), noRefresher);
             Assert.False(source.CanBuildBrainIndex);
             Assert.Equal(BrainLobesSource.BuildUnavailable, await source.BuildBrainIndexAsync(TestContext.Current.CancellationToken));
         }
 
         using var refresher = new DevbookDatabaseRefresher(() => _temp.Combine("devbook-cache"), watchFolder: (_, _) => null);
         using var noBrain = new ServiceCollection().AddSingleton<IBrainFolderSource>(new FixedBrain(null)).AddSingleton<IDevbookDatabaseRefresher>(refresher).BuildServiceProvider();
-        var unset = new BrainLobesSource(new DevbookAtlasService(new Registered(Array.Empty<string>())), atlas,new DevbookScope(null!, null!, null!), noBrain);
+        var unset = new BrainLobesSource(AtlasService(), atlas,new DevbookScope(null!, null!, null!), noBrain);
         Assert.False(unset.CanBuildBrainIndex);
         Assert.Equal(BrainAtlas.NoBrainFolder, await unset.BuildBrainIndexAsync(TestContext.Current.CancellationToken));
     }
@@ -567,6 +568,12 @@ public sealed class DevbookLobesTests : IDisposable
         var path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text);
+    }
+
+    private static DevbookAtlasService AtlasService()
+    {
+        var folders = new Registered(Array.Empty<string>());
+        return new DevbookAtlasService(folders, new DevbookGraphDocuments(folders));
     }
 
     public void Dispose()

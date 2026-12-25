@@ -13,7 +13,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// never from the Markdown, so an absent index says so (local ADR 0089 §8).
 /// </summary>
 // Not a settings store: it reads a repository's devbook files, so JsonFileStore<T> does not apply.
-public sealed class DevbookAtlasService(IDevbookFolderSource source)
+public sealed class DevbookAtlasService(IDevbookFolderSource source, IDevbookGraphDocuments graphs)
 {
     public event Action? Changed
     {
@@ -45,14 +45,16 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
     /// A registered repository with no index yet is still a scope, unavailable,
     /// holding only the chapters the links name.
     /// </summary>
+    /// <param name="repositories">Where the registered repositories' devbooks are.</param>
     /// <param name="alias">The repository alias as registered.</param>
-    public DevbookLobesDevbookSource ReadLobesDevbook(string alias)
+    public static DevbookLobesDevbookSource ReadLobesDevbook(IDevbookFolderSource repositories, string alias)
     {
+        ArgumentNullException.ThrowIfNull(repositories);
         ArgumentException.ThrowIfNullOrWhiteSpace(alias);
 
         try
         {
-            using var database = DevbookDatabaseSource.TryOpen(source, alias);
+            using var database = DevbookDatabaseSource.TryOpen(repositories, alias);
             if (database is null) return DevbookLobesDevbookSource.Missing(alias, DevbookRetrieval.UnavailableMessage($"The {alias} devbook's map"));
 
             var roots = database.Outline(DevbookDatabaseSchema.RepositoryScope)
@@ -123,14 +125,14 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
     {
         if (ReadFromDatabase(scope, repositoryAlias) is { } fromDatabase) return fromDatabase;
 
-        var graphPath = ResolveGraphPath(scope, repositoryAlias);
+        var graph = graphs.Read(scope.FolderKey, repositoryAlias);
 
-        if (graphPath is null)
+        if (!graph.ScopeAvailable)
         {
             return DevbookAtlasGraph.Unavailable(scope, $"{scope.Label} is not available for this repository.");
         }
 
-        if (!File.Exists(graphPath))
+        if (graph.Json is null)
         {
             // The same words search uses, from the same place, because this is the
             // same absence. It said "run the knowledge metadata tool" until ADR 0089 §1
@@ -140,7 +142,7 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
             return DevbookAtlasGraph.Unavailable(scope, DevbookRetrieval.UnavailableMessage("This atlas"));
         }
 
-        return DevbookAtlasReader.Read(scope, File.ReadAllText(graphPath));
+        return DevbookAtlasReader.Read(scope, graph.Json);
     }
 
     /// <summary>
@@ -187,67 +189,6 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
     /// </summary>
     private DevbookDatabase? OpenDatabase(string? repositoryAlias) =>
         DevbookDatabaseSource.TryOpen(source, repositoryAlias);
-
-    /// <summary>
-    /// Where the scope's graph file is.
-    ///
-    /// <para>A folder scope resolves through the port like any other knowledge
-    /// area. The whole-repository scope has no folder of its own, so it is found
-    /// beside the folders: the devbook folders sit at the repository root and
-    /// the root index sits with them. Resolving through a folder rather than
-    /// asking for a repository path keeps this on the port that already exists —
-    /// the one that knows a folder can be turned off, or moved.</para>
-    /// </summary>
-    private string? ResolveGraphPath(DevbookAtlasScope scope, string? repositoryAlias)
-    {
-        if (scope.FolderKey is { Length: > 0 } folderKey)
-        {
-            var location = source.Resolve(folderKey, repositoryAlias);
-            return location is { Available: true, FullPath: { Length: > 0 } path }
-                ? Path.Combine(path, "_meta", "graph.json")
-                : null;
-        }
-
-        // The whole-repository index sits beside the devbook folders, so it is
-        // found by going up from one of them. Which one matters: `instructions`
-        // resolves into `.github`, which is a directory deeper than the folders
-        // that live at the root, and going up from it lands somewhere with no
-        // index in it. Rather than encode which keys are root-level, every
-        // candidate is tried and the first that actually has the file wins.
-        string? fallback = null;
-
-        foreach (var setting in source.Folders(repositoryAlias))
-        {
-            if (!setting.Enabled) continue;
-
-            var location = source.Resolve(setting.Key, repositoryAlias);
-            if (location is not { Available: true, FullPath: { Length: > 0 } path }) continue;
-
-            var root = Path.GetDirectoryName(path);
-            if (string.IsNullOrEmpty(root)) continue;
-
-            var candidate = Path.Combine(root, "_meta", "graph.json");
-            if (File.Exists(candidate)) return candidate;
-
-            // A folder in the devbook layout sits one level deeper, under
-            // .devbook/, so the repository root is the level above that.
-            if (string.Equals(Path.GetFileName(root), DevbookFolderSetting.DevbookRoot, StringComparison.OrdinalIgnoreCase)
-                && Path.GetDirectoryName(root) is { Length: > 0 } repositoryRoot)
-            {
-                var beside = Path.Combine(repositoryRoot, "_meta", "graph.json");
-                if (File.Exists(beside)) return beside;
-            }
-
-            fallback ??= candidate;
-        }
-
-        // Nothing had one. Handing back a candidate rather than null is what makes
-        // the reader say the index has not been generated, which is the true
-        // reason, instead of saying the scope is unavailable, which is not.
-        if (fallback is not null) return fallback;
-
-        return null;
-    }
 }
 
 /// <summary>

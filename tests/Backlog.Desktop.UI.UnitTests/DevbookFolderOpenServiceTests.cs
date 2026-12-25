@@ -15,7 +15,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         var target = Path.Combine(repo, ".domain", "intake");
         Directory.CreateDirectory(target);
         var launcher = new RecordingFolderEditorLauncher();
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), launcher);
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), new DevbookFolderFinder(), launcher);
 
         await service.OpenAsync("domain", "intake", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -29,7 +29,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         var target = Path.Combine(repo, ".domain");
         Directory.CreateDirectory(target);
         var launcher = new RecordingFolderEditorLauncher();
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), launcher);
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), new DevbookFolderFinder(), launcher);
 
         await service.OpenAsync("domain", ".domain", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -43,7 +43,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         var target = Path.Combine(repo, ".agents", "guides");
         Directory.CreateDirectory(target);
         var launcher = new RecordingFolderEditorLauncher();
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), launcher);
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), new DevbookFolderFinder(), launcher);
 
         await service.OpenAsync("instructions", ".agent/guides", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -68,7 +68,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         var settings = NewSettingsStore(repo);
         Assert.IsType<Ok>(settings.AddReviewFolder("backlog", "defaults").Value);
         var launcher = new RecordingFolderEditorLauncher();
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(settings), launcher);
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(settings), new DevbookFolderFinder(), launcher);
 
         await service.OpenAsync(DevbookReviewFolders.Key("defaults"), nodePath, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -82,9 +82,25 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
     {
         var repo = TempDir();
         Directory.CreateDirectory(Path.Combine(repo, ".domain"));
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), new RecordingFolderEditorLauncher());
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), new DevbookFolderFinder(), new RecordingFolderEditorLauncher());
 
-        await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenAsync("domain", "../outside", cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenAsync("domain", "../outside", cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal("The selected devbook folder is outside the configured devbook root.", error.Message);
+    }
+
+    [Fact]
+    public async Task Says_where_a_missing_folder_was_expected()
+    {
+        var repo = TempDir();
+        Directory.CreateDirectory(Path.Combine(repo, ".domain"));
+        var launcher = new RecordingFolderEditorLauncher();
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(repo)), new DevbookFolderFinder(), launcher);
+
+        var error = await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenAsync("domain", "intake", cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal($"The devbook folder was not found at {Path.GetFullPath(Path.Combine(repo, ".domain", "intake"))}.", error.Message);
+        Assert.Null(launcher.OpenedFolder);
     }
 
     /// <summary>
@@ -104,6 +120,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         var failure = new FolderEditorLaunchException(launcherMessage);
         var service = new DevbookFolderOpenService(
             new DevbookFolderSource(NewSettingsStore(repo)),
+            new DevbookFolderFinder(),
             new ThrowingFolderEditorLauncher(failure));
 
         var error = await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenAsync("domain", ".domain", cancellationToken: TestContext.Current.CancellationToken));
@@ -117,7 +134,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
     {
         var brainFolder = TempDir();
         var launcher = new RecordingFolderEditorLauncher();
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), launcher);
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), new DevbookFolderFinder(), launcher);
 
         await service.OpenBrainAsync(new BrainFolderSource(() => brainFolder), TestContext.Current.CancellationToken);
 
@@ -128,7 +145,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
     public async Task Refuses_to_open_a_brain_with_no_folder_set()
     {
         var launcher = new RecordingFolderEditorLauncher();
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), launcher);
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), new DevbookFolderFinder(), launcher);
 
         await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenBrainAsync(new BrainFolderSource(() => null), TestContext.Current.CancellationToken));
         Assert.Null(launcher.OpenedFolder);
@@ -140,7 +157,7 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         const string launcherMessage = "Couldn't open VS Code. Install the 'code' command.";
         var brainFolder = TempDir();
         var failure = new FolderEditorLaunchException(launcherMessage);
-        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), new ThrowingFolderEditorLauncher(failure));
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), new DevbookFolderFinder(), new ThrowingFolderEditorLauncher(failure));
 
         var error = await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenBrainAsync(new BrainFolderSource(() => brainFolder), TestContext.Current.CancellationToken));
 

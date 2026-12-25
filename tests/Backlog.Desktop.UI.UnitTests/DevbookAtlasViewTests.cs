@@ -149,6 +149,7 @@ public sealed class DevbookAtlasViewTests : IDisposable
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings));
         context.Services.AddSingleton<DevbookAtlasService>();
+        context.Services.AddSingleton<IDevbookGraphDocuments, DevbookGraphDocuments>();
 
         return new Harness(context);
     }

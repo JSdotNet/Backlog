@@ -633,6 +633,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
 

@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.Copilot;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.Modules.Devbook.FileSystem.Documents;
 using Backlog.Modules.Devbook.FileSystem.Instructions;
@@ -43,6 +44,11 @@ public static class DevbookModuleRegistration
         services.AddSingleton<DesignDevbookProvider>();
         services.AddSingleton<AiDevbookProvider>();
         services.AddSingleton<TechnologyDevbookService>();
+        // The adapters behind the atlas's graph-file fallback and the open-folder button:
+        // disk only and the same in every host, so they are registered here rather than
+        // with the adapters a host builds from its settings.
+        services.AddSingleton<IDevbookGraphDocuments, DevbookGraphDocuments>();
+        services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         services.AddSingleton<DevbookAtlasService>();
         services.AddSingleton<InstructionSourceDiscovery>();
         services.AddSingleton<DevbookMenu>();
