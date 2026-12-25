@@ -188,7 +188,8 @@ second dispatch does no harm.
 - **The app queues a resume or a ship request only for a run a session request started.** It joins
   the queue like any other, so a paused queue holds it and the person orders and cancels it.
 - **A plan brief ends in its landing mode, `branch`.** Entries land on the plan's integration branch,
-  and `execute-plan` runs unattended: each entry parks at its gate as a draft pull request.
+  and `execute-plan` runs unattended: each entry ends as a draft pull request, which `execute-plan`
+  lands on that branch. The person validates the plan once, on its closing pull request (§26).
 - **A host's own `execute-plan` may replace the shared one,** with the tag and the landing kept, as
   herdr's does.
 
@@ -908,11 +909,16 @@ No other answer carries `delegated`. A decision whose judge is unknown is refuse
 and the repository's own auto-merge workflow may then merge it (§17).
 
 **A gate in `.devbook/config.json` is not one of these.** The engine holds it beside its phase, on a
-lane as in the built-in order, and Backlog never sees it. This repository's `create-pr` gate, with
-`unattended: proceed`, asks the person in an attended run and lets an unattended one go on. A session
-Backlog's dispatcher starts for an entry is unattended: its launcher sets `BACKLOG_UNATTENDED`, which
-`run-plan-item` reads. The gate stays out of the lanes: as a lane's `approval` gate it would hold every
-queued run for the person.
+lane as in the built-in order, and Backlog never sees it. A session Backlog's dispatcher starts for an
+entry is unattended: its launcher sets `BACKLOG_UNATTENDED`, which `run-plan-item` reads, so such a
+gate follows its `unattended` value. This repository declares none. Its `create-pr` gate asked the
+person again for what Personal Validation had just approved, so it is gone.
+
+**Personal Validation applies to work into `main` only.** Each lane limits it to the default branch. A
+plan entry's run skips it, runs its checks as before, and ends as a draft that `execute-plan` lands on
+the plan's branch. The closing pull request lists every entry merged without it and every criterion no
+requirement or invariant states, and only the person merges that one. A run whose target branch is
+unknown keeps the gate.
 
 ### 27. Backlog's merge queue merges, and no agent does
 
@@ -1160,6 +1166,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §1 and §26: this repository drops its `create-pr` gate and limits Personal Validation to the default branch. A plan is validated once, on its closing pull request, which lists what no person has accepted. | The person was asked twice for one pull request, and again for each plan entry. |
 | 2026-12-24 | §13: plan usage is the weekly percentage Claude reports for the account the dispatcher starts its sessions on, no longer Backlog's cost estimate. Without a current reading it holds nothing back. Backlog reads only a folder it knows as an account's. | The estimate mixed every account's cost and held the queue at 163% while Claude reported 14%. |
 | 2026-12-23 | A person accepted the start of a resume and a ship request (§1), the Resume and Ship kinds and a ship watch's limits (§2), the session-host port and a dispatcher started by hand (§4), that the dialog always opens (§8), how an answer is delivered (§9), and, with ADR 0103, that Backlog's own Settings installs the hooks (§10). The update fixer, everything about the project managers, and §15 to §29 stay proposed. No decision text changes. | The person, on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): nothing in §15 to §21 has run live from end to end, so those parts wait. |
 | 2026-12-23 | Carried from ADR 0080 as amended on `main` (`7dbd6eb59`, PR #2859, landed by `4d08d2a30`). Status: the Delivery tab's Plan view and Projects read only the plan file (§29), built in the `backlog-delivery` and `backlog-projects` herdr mods (`plan-file.js`), `herdr-ide` 0.63.0. §29 stays proposed: being built accepts nothing. No decision changes. | Neither calls a Backlog tool any more; the Queue still reads `get_plan_items`. |

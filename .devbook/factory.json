@@ -71,6 +71,9 @@
         },
         "personal-validation": {
           "gate": "personal-validation",
+          "appliesWhen": {
+            "target": "default-branch"
+          },
           "next": {
             "approve": "create-pr",
             "revise": "implement",
@@ -137,6 +140,9 @@
         },
         "personal-validation": {
           "gate": "personal-validation",
+          "appliesWhen": {
+            "target": "default-branch"
+          },
           "next": {
             "approve": "create-pr",
             "revise": "implement",
@@ -190,6 +196,9 @@
         },
         "personal-validation": {
           "gate": "personal-validation",
+          "appliesWhen": {
+            "target": "default-branch"
+          },
           "next": {
             "approve": "create-pr",
             "revise": "drafting",

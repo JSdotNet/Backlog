@@ -88,7 +88,16 @@ the dependents it unblocks would wait on the person.
   is ahead of `<base>`, even with entries still blocked or waiting — its body lists them. One
   already open (`gh pr list --head <integration> --base <base> --state open`) gets its body
   updated instead.
-  Opened through the repository's own pull-request rules, titled by `prTitle` with the plan's
+- **It carries what no person has accepted.** Its body has a **For you to accept** section, rebuilt
+  at every open and update from the entries' own pull requests,
+  `gh pr list --base <integration> --state merged --limit 200 --json number,url,body`:
+  - every `Carried for a person:` line but `none`, and every criterion under a `Held for a person:`
+    line, with a link to its pull request;
+  - every entry whose Personal Validation was skipped or is pending, by link;
+  - every entry whose body has neither a decision nor such a line, as *not stated*: never drop one.
+
+  Merging the closing pull request accepts them, and the section says so.
+- **How it opens.** Through the repository's own pull-request rules, titled by `prTitle` with the plan's
   ticket, as a draft. An entry
   is Done once merged into `<integration>`; the sign-off below is what waits on `<base>`.
 - **The sign-off carries it.** Merging the closing pull request is the plan's sign-off, so the
@@ -135,7 +144,9 @@ body is the review handoff — the draft stands in for every gate, as the delive
 `draft-pr-contract.md` has it. Personal Validation moves onto the drafts.
 
 - **Branch**: entries merge into `<integration>` per above; the closing draft is the person's one
-  gate.
+  gate. A repository whose `.devbook/factory.json` limits Personal Validation to the default branch
+  skips it for an entry, which then runs its flow to the end instead of parking. It lands the same
+  way, still a draft until **Merge an entry** takes it out, project manager or not.
 - **Stacked**: nothing merges; dependents stack on open drafts, so the chain runs end to end.
   The person validates and merges bottom-up; invoking this skill again restacks.
 - **A failure stops only its dependents.** An entry that returns `blocked`, or whose checks are

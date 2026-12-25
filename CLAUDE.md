@@ -83,7 +83,10 @@ when the tools are present but erroring.
 
 Never skip Personal Validation, and never mark a pull request ready or a flow complete without
 explicit user approval, or a project manager's delegated approval of work the person queued (local
-ADR 0094 §17). The draft the review handoff opens needs neither.
+ADR 0094 §17). The draft the review handoff opens needs neither. One approval covers marking the
+pull request ready and the merge that follows: never ask for either again. Personal Validation
+applies to work into `main`; a plan entry is validated in its plan's closing pull request, and only
+`execute-plan` takes that entry out of draft.
 
 ## Runtime configuration
 
