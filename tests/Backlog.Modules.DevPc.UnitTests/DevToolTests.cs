@@ -600,6 +600,26 @@ public class ClaudeToolOutputTests
     }
 
     [Theory]
+    [InlineData(""" "source": "github", "repo": "Owner/One" """, "Owner/One")]
+    [InlineData(""" "source": "git", "url": "https://github.com/Owner/One.git" """, "https://github.com/Owner/One.git")]
+    [InlineData(""" "source": "directory", "path": "C:/one" """, "")]
+    public void A_configured_marketplace_names_its_repository_or_else_its_url(string source, string registered) =>
+        Assert.Equal(registered, DevToolOutput.ParseClaudeMarketplaceList($$"""[ { "name": "market", {{source}} } ]""")["market"]);
+
+    [Theory]
+    [InlineData("https://github.com/Owner/Old.git", "https://github.com/Owner/New.git", true)]
+    [InlineData("Owner/One", "https://github.com/Owner/One.git", true)]
+    [InlineData(" https://github.com/owner/ONE.git ", "https://github.com/Owner/One.git", false)]
+    [InlineData("https://github.com/Owner/One.git", "https://github.com/Owner/One.git#release", false)]
+    [InlineData("https://github.com/Owner/One.git", "https://github.com/Owner/One", false)]
+    [InlineData("https://github.com/Owner/One/", "https://github.com/Owner/One.git", false)]
+    [InlineData("Owner/One", "https://github.com/Owner/One", true)]
+    [InlineData("", "https://github.com/Owner/One.git", false)]
+    [InlineData("https://github.com/Owner/One.git", null, false)]
+    public void A_marketplace_moved_when_its_registered_source_is_not_the_lists(string registered, string? listed, bool moved) =>
+        Assert.Equal(moved, DevToolOutput.IsMarketplaceMoved(registered, listed));
+
+    [Theory]
     [InlineData("")]
     [InlineData("not json")]
     public void A_body_that_is_not_a_marketplace_list_reads_as_none_configured(string body)

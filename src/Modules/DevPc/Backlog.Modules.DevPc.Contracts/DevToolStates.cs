@@ -31,7 +31,7 @@ public static class DevToolStates
         {
             { ConfiguredEnabled: false } => DevToolState.Off,
             { ConfirmedByHand: true } => tool.Acknowledged ? DevToolState.Confirmed : DevToolState.NotConfirmed,
-            { Kind: DevToolKind.Marketplace } => tool.Installed ? DevToolState.Current : DevToolState.Missing,
+            { Kind: DevToolKind.Marketplace } => !tool.Installed ? DevToolState.Missing : tool.MarketplaceMoved ? DevToolState.Update : DevToolState.Current,
             _ when tool.CanUpdate || tool.CanReRegister => DevToolState.Update,
             _ when tool.CanInstall => DevToolState.Missing,
             _ when ReportsDetection(tool) => tool.Installed ? DevToolState.Current : DevToolState.Missing,

@@ -591,6 +591,11 @@ public sealed record DevToolInfo(
     /// <summary>The Claude permission rules a plugin row brings, or <see langword="null"/>.</summary>
     public DevToolClaudePermissions? ClaudePermissions { get; init; }
 
+    /// <summary>Whether Claude has this marketplace from another source than the list's, or a move from one is
+    /// not finished; false for another kind.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-moved-marketplace-is-followed-with-its-plugins</remarks>
+    public bool MarketplaceMoved { get; init; }
+
     /// <summary>The names a marketplace was known by before; empty for every other row.</summary>
     public IReadOnlyList<string> PreviousNames { get; init; } = [];
 
@@ -666,7 +671,7 @@ public sealed record DevToolInfo(
     /// version behind is worth a button even when the Copilot copy is current.</summary>
     public bool CanUpdate => Installable && ConfiguredEnabled && (HostStates.Count > 0
         ? ActionableStates.Any(state => state.Installed && state.ReportsUpdate)
-        : Installed && UpdateAvailable);
+        : Installed && (MarketplaceMoved || UpdateAvailable));
 
     /// <summary>
     /// A registration that exists and points at the wrong thing, on any targeted host — the one

@@ -935,6 +935,33 @@ The marketplace step SHALL replace a marketplace registered under one of its ear
 - **When** the step runs again
 - **Then** the plugins are installed from the present name as they were, on or off
 
+### Requirement: A moved marketplace is followed with its plugins
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_moved_marketplace_is_added_again_and_its_plugins_come_back_as_they_were, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_marketplace_that_did_not_move_is_only_updated, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_moved_marketplace_that_was_not_added_is_added_with_its_plugins_the_next_time, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMovedMarketplaceTests.A_moved_marketplace_is_added_again_and_its_plugins_come_back_as_they_were, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMovedMarketplaceTests.A_marketplace_that_did_not_move_is_only_updated, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMovedMarketplaceTests.A_moved_marketplace_that_was_not_added_is_added_with_its_plugins_the_next_time]
+```
+
+The herdr step and a marketplace row's Update SHALL replace a marketplace registered from another source than the list's and install its plugins again, on or off as they were, over as many runs as that takes.
+
+#### Scenario: A moved marketplace is added again and its plugins come back as they were
+
+- **Given** a marketplace registered from another source than the list's, with a plugin that is off
+- **When** the step runs
+- **Then** the marketplace is registered from the list's source with its plugins as they were
+
+#### Scenario: A marketplace that did not move is only updated
+
+- **Given** a marketplace registered from the list's source
+- **When** the step runs
+- **Then** the marketplace is updated and its plugins stay installed
+
+#### Scenario: A moved marketplace that was not added is added with its plugins the next time
+
+- **Given** a run that removed the marketplace and could not add it
+- **When** the step runs again
+- **Then** the marketplace is added and its plugins are installed as they were
+
 ### Requirement: Only a project's second install is removed
 
 ```meta
