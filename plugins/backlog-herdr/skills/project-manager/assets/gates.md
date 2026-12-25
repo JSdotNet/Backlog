@@ -37,6 +37,7 @@ Backlog holds each for one tick only.
 - `decision: pending`: Backlog answered `sequencer.checks_pending` — the checks are still running or
   no pull request is open yet. Nothing is recorded, and the hold ends before your next tick. So decide
   every other gate first, then run the same `decide` with `--wait 540`, its shell call's timeout at ten
-  minutes, again after each `pending` until the gate's `heldUntil` has passed. After that it is the
-  person's, whom Backlog asks itself.
+  minutes, again after each `pending` until a minute before the gate's `heldUntil`. With several
+  pending, give each `--wait 60` in turn, the earliest `heldUntil` first. After the hold it is the
+  person's: Backlog asks them itself, so neither decide nor notify.
 - `decision: elsewhere`: the person or the session already decided it.

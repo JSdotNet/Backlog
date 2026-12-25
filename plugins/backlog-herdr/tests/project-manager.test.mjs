@@ -1152,10 +1152,11 @@ test("decide --wait asks again while checks run, and records nothing", () => {
   assert.equal(h.calls().some((c) => c.tool === "record_digest"), false);
 });
 
-test("decide --wait stops at the end of the hold", () => {
-  const h = pendingGate(new Date(Date.now() - 1000).toISOString());
+test("decide --wait makes no try that would fall after the hold", () => {
+  const h = pendingGate(new Date(Date.now() + 20_000).toISOString());
   assert.equal(h.pm("decide", REPO, "r", h.file("j.json", yes), "--wait", "300").out.decision, "pending");
   assert.equal(asks(h), 1);
+  assert.equal(h.calls().some((c) => c.tool === "record_digest"), false);
 });
 
 test("a head that moved between facts and decide sends the gate to the person", () => {

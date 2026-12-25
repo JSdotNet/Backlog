@@ -829,8 +829,8 @@ function facts(repository, runId, spec, rest = []) {
 // every reason, recorded here. It never revises or declines a gate.
 //
 // Backlog holds a gate for one tick, so the next tick is too late for checks still running now:
-// `--wait <seconds>` asks again until they end, that time is up, or the hold is over. Every try reads
-// the head commit afresh.
+// `--wait <seconds>` asks again until they end, that time is up, or the next try would fall after the
+// hold, when the gate is the person's and Backlog asks them. Every try reads the head commit afresh.
 async function decide(repository, runId, spec, rest = []) {
     const seconds = Number(optionOf(rest, "wait", 0));
     if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_WAIT_SECONDS) throw new Error(`--wait takes whole seconds, at most ${MAX_WAIT_SECONDS}.`);
@@ -839,9 +839,9 @@ async function decide(repository, runId, spec, rest = []) {
         const answer = await decideOnce(repository, runId, spec, rest);
         if (answer.decision !== "pending") return answer;
         const heldUntil = Date.parse(readState(repository).held.find((g) => String(g.runId) === String(runId))?.heldUntil ?? "");
-        const left = Math.min(until, Number.isNaN(heldUntil) ? until : heldUntil) - Date.now();
-        if (left <= 0) return answer;
-        await new Promise((done) => setTimeout(done, Math.min(left, CHECKS_EVERY_MS)));
+        const pause = Math.min(until - Date.now(), CHECKS_EVERY_MS);
+        if (pause <= 0 || Date.now() + pause >= heldUntil) return answer;
+        await new Promise((done) => setTimeout(done, pause));
     }
 }
 

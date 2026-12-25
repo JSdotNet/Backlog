@@ -627,7 +627,7 @@ approval reads those marks:
 
 **Running checks are not a reason for the person.** The run opens its draft as it reaches the gate, so
 the pull request's checks are usually still running when the project manager looks. It judges the
-change meanwhile, then asks Backlog again until the checks end or the hold does. A red check still
+change meanwhile, then asks Backlog again until the checks end or the hold is about to. A red check still
 goes to the person.
 
 The proof is a condition of the approval, not of Done: an entry still moves to Done when its pull
@@ -924,8 +924,8 @@ person again for what Personal Validation had just approved, so it is gone.
 default-branch condition: the most files, the most lines, and the paths such a change may touch,
 within the caps devbook's contract sets. Backlog measures the committed change with git and never
 reads a size a session reports. The gate stays for a change it cannot measure, at Manual, for a path
-the repository's record protects, and for any path that steers agents, checks or deploys. The run
-records the skip with its size, never as an approval. No lane of this repository sets it yet: the
+the repository's record protects, and for the paths devbook's engine never counts as small. The run
+records the skip with its size and commit, never as an approval. No lane of this repository sets it yet: the
 app and the delivery plugin on every machine must know the key first, or they refuse the file.
 
 **Personal Validation applies to work into `main` only.** Each lane limits it to the default branch. A

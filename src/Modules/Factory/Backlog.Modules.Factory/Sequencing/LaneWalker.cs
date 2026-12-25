@@ -406,12 +406,11 @@ public static class LaneWalker
                     continue;
                 }
 
-                if (kind == SequencerSteps.PersonalValidation && SmallChange.Passes(condition, facts.Size))
+                if (kind == SequencerSteps.PersonalValidation && facts.Size is { } size && SequencerRunRules.OnlyASmallChangePassesValidation.Check((condition, facts)))
                 {
-                    var size = facts.Size!;
                     var passed = new SkippedStep(stepId, null, kind, condition!.DeepClone(), $"A small change: {size.Paths.Count} files and {size.Lines} lines, all in paths a small change may touch.")
                     {
-                        Small = new SmallChangeSize(size.Paths.Count, size.Lines),
+                        Small = new SmallChangeSize(size.Paths.Count, size.Lines, size.Head),
                     };
                     run.Skipped.Add(passed);
                     skipped.Add(passed);

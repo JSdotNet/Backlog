@@ -17,6 +17,8 @@ public sealed class SmallChangeTests
         },
     };
 
+    private static GateFacts Facts(ChangeSize? size, string? target = "main", string? main = "main") => new(target, main, size?.Paths) { Size = size };
+
     [Theory]
     [InlineData(40, true, "docs/a.md", "README.md")]
     [InlineData(41, false, "docs/a.md")]
@@ -25,19 +27,32 @@ public sealed class SmallChangeTests
     [InlineData(0, false)]
     public void Only_a_change_within_every_limit_passes(int lines, bool passes, params string[] paths)
     {
-        Assert.Equal(passes, SmallChange.Passes(When(), new ChangeSize(paths, lines)));
+        Assert.Equal(passes, SmallChange.Passes(When(), Facts(new ChangeSize(paths, lines))));
     }
 
     [Fact]
     public void An_unknown_size_or_a_condition_without_limits_passes_nothing()
     {
-        Assert.False(SmallChange.Passes(When(), null));
-        Assert.False(SmallChange.Passes(new JsonObject { ["target"] = "default-branch" }, new ChangeSize(["docs/a.md"], 1)));
-        Assert.False(SmallChange.Passes(null, new ChangeSize(["docs/a.md"], 1)));
+        Assert.False(SmallChange.Passes(When(), Facts(null)));
+        Assert.False(SmallChange.Passes(new JsonObject { ["target"] = "default-branch" }, Facts(new ChangeSize(["docs/a.md"], 1))));
+        Assert.False(SmallChange.Passes(null, Facts(new ChangeSize(["docs/a.md"], 1))));
+    }
+
+    [Theory]
+    [InlineData("other", null)]
+    [InlineData(null, "main")]
+    [InlineData("other", "main")]
+    public void A_target_not_known_to_be_the_default_branch_passes_nothing(string? target, string? main)
+    {
+        Assert.False(SmallChange.Passes(When(), Facts(new ChangeSize(["docs/a.md"], 1), target, main)));
     }
 
     [Theory]
     [InlineData("AGENTS.md")]
+    [InlineData("src/app/.claude/settings.json")]
+    [InlineData("p/x.agent.md")]
+    [InlineData("p/hooks/hooks.json")]
+    [InlineData(".mcp.json")]
     [InlineData("docs/claude.md")]
     [InlineData("plugins/x/SKILL.md")]
     [InlineData("docs/CODEOWNERS")]
@@ -46,9 +61,9 @@ public sealed class SmallChangeTests
     [InlineData(".claude/settings.json")]
     [InlineData("infra/main.tf")]
     [InlineData("LICENSE")]
-    public void A_path_that_steers_agents_checks_or_deploys_is_never_small(string path)
+    public void A_path_on_the_never_list_is_never_small(string path)
     {
-        Assert.False(SmallChange.Passes(When(paths: path), new ChangeSize([path], 1)));
+        Assert.False(SmallChange.Passes(When(paths: path), Facts(new ChangeSize([path], 1))));
     }
 
     [Theory]
@@ -61,6 +76,6 @@ public sealed class SmallChangeTests
         var when = When(files, lines, path);
 
         Assert.False(SmallChange.IsWellFormed(when["unlessSmall"]));
-        Assert.False(SmallChange.Passes(when, new ChangeSize(["docs/a.md"], 1)));
+        Assert.False(SmallChange.Passes(when, Facts(new ChangeSize(["docs/a.md"], 1))));
     }
 }

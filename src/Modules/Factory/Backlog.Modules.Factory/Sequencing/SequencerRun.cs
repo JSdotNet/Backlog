@@ -230,7 +230,13 @@ public sealed record SkippedStep(string Step, JsonObject? When, string? Gate, Js
         if (When is not null) return new JsonObject { ["step"] = Step, ["when"] = When.DeepClone() };
 
         var answer = new JsonObject { ["step"] = Step, ["gate"] = Gate, ["condition"] = Condition?.DeepClone() };
-        if (Small is { } small) answer["small"] = new JsonObject { ["files"] = small.Files, ["lines"] = small.Lines };
+        if (Small is { } small)
+        {
+            var size = new JsonObject { ["files"] = small.Files, ["lines"] = small.Lines };
+            if (small.Head is { } head) size["head"] = head;
+            answer["small"] = size;
+        }
+
         return answer;
     }
 }
@@ -238,7 +244,8 @@ public sealed record SkippedStep(string Step, JsonObject? When, string? Gate, Js
 /// <summary>How large a small change was.</summary>
 /// <param name="Files">The files it touched.</param>
 /// <param name="Lines">Lines added plus lines removed.</param>
-public sealed record SmallChangeSize(int Files, int Lines);
+/// <param name="Head">The commit it was measured at, or null when not told.</param>
+public sealed record SmallChangeSize(int Files, int Lines, string? Head);
 
 /// <summary>A pair the run stands at: <paramref name="Step"/> set <c>together</c> or
 /// <c>sliced</c> with <paramref name="Previous"/>, the one phase step before it that leads

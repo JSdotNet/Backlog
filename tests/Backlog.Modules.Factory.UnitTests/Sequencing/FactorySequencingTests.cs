@@ -719,10 +719,10 @@ public sealed class FactorySequencingTests
     [Fact]
     public async Task A_small_change_into_the_default_branch_passes_personal_validation()
     {
-        Assert.Equal("create-pr", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12)));
+        Assert.Equal("create-pr", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12, "abc")));
 
         var passed = Assert.Single(_runs.Find("run-1")!.Skipped, step => step.Step == "personal-validation").ToAnswer();
-        Assert.Equal("""{"files":1,"lines":12}""", passed["small"]!.ToJsonString());
+        Assert.Equal("""{"files":1,"lines":12,"head":"abc"}""", passed["small"]!.ToJsonString());
         Assert.Equal("personal-validation", passed["gate"]!.GetValue<string>());
         Assert.Empty(_records.Recorded);
     }
@@ -730,6 +730,10 @@ public sealed class FactorySequencingTests
     [Fact]
     public async Task A_change_that_is_not_provably_small_holds_personal_validation() =>
         Assert.Equal("personal-validation", await StepAfterReadyAsync(size: null));
+
+    [Fact]
+    public async Task A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation() =>
+        Assert.Equal("personal-validation", await StepAfterReadyAsync(new ChangeSize(["src/App.cs"], 1)));
 
     [Fact]
     public async Task A_small_change_at_manual_holds_personal_validation() =>

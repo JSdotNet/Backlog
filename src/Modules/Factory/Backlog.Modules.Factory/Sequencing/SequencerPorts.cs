@@ -40,8 +40,9 @@ public interface IRunWorkspace
     Task<IReadOnlyList<string>?> ReadChangedPathsAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default);
 
     /// <summary>The size of the committed change against <paramref name="targetBranch"/>, or null
-    /// when it cannot be told: no target, uncommitted or untracked files, a binary file, or a
-    /// read that failed. A workspace that measures nothing answers null.</summary>
+    /// when it cannot be told: no target, uncommitted or untracked files, a read that failed, or an
+    /// entry whose lines say too little — a binary file, a submodule, a symbolic link, a changed
+    /// mode. A workspace that measures nothing answers null.</summary>
     Task<ChangeSize?> ReadChangeSizeAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default) =>
         Task.FromResult<ChangeSize?>(null);
 

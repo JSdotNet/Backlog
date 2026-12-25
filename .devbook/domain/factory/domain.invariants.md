@@ -240,14 +240,16 @@ Enforced at: `SequencerRunRules.ASpentBudgetTakesTheFirstOutcome` (`factory.sequ
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Only_a_change_within_every_limit_passes, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_path_that_steers_agents_checks_or_deploys_is_never_small, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Limits_outside_the_contract_pass_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_into_the_default_branch_passes_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_change_that_is_not_provably_small_holds_personal_validation]
+rule: factory.sequencer-run.only-a-small-change-passes-validation
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Only_a_change_within_every_limit_passes, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_path_on_the_never_list_is_never_small, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_target_not_known_to_be_the_default_branch_passes_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Limits_outside_the_contract_pass_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_into_the_default_branch_passes_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_change_that_is_not_provably_small_holds_personal_validation]
 ```
 
 Where a lane sets `unlessSmall`, a change passes only when git measured it, it is within the lane's
-files and lines, and every path is one the lane lists. A path that steers agents, checks or deploys,
-or that the repository protects, never passes, and neither does any change at Manual.
+files and lines, and every path is one the lane lists. A path on the walker's never-small list, or one
+the repository protects, never passes, and neither does any change at Manual or on a target not known
+to be the default branch.
 
-Enforced at: `SmallChange.Passes()`, in `LaneWalker.Complete()`, over the size `FactorySequencing.CompleteStepAsync()` reads
+Enforced at: `SequencerRunRules.OnlyASmallChangePassesValidation` (`factory.sequencer-run.only-a-small-change-passes-validation`), in `LaneWalker.Complete()`
 
 ### Invariant: An unknown target or change set holds a gate
 
