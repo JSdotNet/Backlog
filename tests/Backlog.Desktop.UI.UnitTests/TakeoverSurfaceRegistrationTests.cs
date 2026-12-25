@@ -31,7 +31,6 @@ public sealed class TakeoverSurfaceRegistrationTests
     public static TheoryData<string, string, string?, string[]> Takeovers => new()
     {
         { "inbox", "Inbox", null, ["item"] },
-        { "factory", "Factory", FactoryFeatures.Factory, [] },
         { "events", "Events", EventsFeatures.Events, ["event"] },
         { "sessions", "Sessions", SessionFeatures.Sessions, ["session", "page", "schedule"] },
         { "pull-requests", "Pull requests", RepositoriesFeatures.PullRequests, ["pullRequest"] },
@@ -61,7 +60,6 @@ public sealed class TakeoverSurfaceRegistrationTests
         for (var pass = 0; pass < 2; pass++)
         {
             services.AddInboxSurface();
-            services.AddFactorySurface();
             services.AddEventsSurface();
             services.AddSessionsSurface();
             services.AddPullRequestsSurface();
@@ -71,7 +69,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             services.AddAtlasSurface();
         }
 
-        Assert.Equal(9, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
+        Assert.Equal(8, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
     }
 
     [Fact]
@@ -84,7 +82,19 @@ public sealed class TakeoverSurfaceRegistrationTests
 
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
-        Assert.Equal(["inbox", "weekly-review", "devbook", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
+        Assert.Equal(["inbox", "weekly-review", "devbook", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
+    }
+
+    /// <summary>The Factory's page is a tab of the Devbook (local ADR 0094 §23), so the header
+    /// has no option for it, and a second registration supplies no second tab.</summary>
+    [Fact]
+    public void Factory_is_no_surface_of_its_own()
+    {
+        var services = new ServiceCollection().AddShellSurfaces().AddFactoryTab();
+
+        Assert.DoesNotContain(Registered(), surface => surface.Id == "factory");
+        var tab = Assert.Single(services.Select(descriptor => descriptor.ImplementationInstance).OfType<DevbookSuppliedTab>());
+        Assert.Equal(("factory", "Factory", FactoryFeatures.Factory), (tab.Id, tab.Title, tab.FeatureKey));
     }
 
     /// <summary>The session list names the pull requests list by an id of its own, since

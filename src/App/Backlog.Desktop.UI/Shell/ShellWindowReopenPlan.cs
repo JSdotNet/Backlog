@@ -10,7 +10,8 @@ namespace Backlog.Desktop.UI.Shell;
 /// <typeparam name="TWindow">The head's remembered window, read through the kernel's
 /// <see cref="IRememberedSurfaceWindow"/>, so the plan hands back the head's own record.</typeparam>
 /// <param name="Open">Every remembered window whose surface the catalog offers now, in
-/// the order they were remembered.</param>
+/// the order they were remembered, one under an older id included: it opens on what
+/// <see cref="ISurfaceCatalog.Resolve"/> answers for it.</param>
 /// <param name="Drop">The keys of the remembered windows whose surface the catalog no
 /// longer offers — its flag off, or its module gone — which are forgotten rather than
 /// tried again at every start.</param>
@@ -20,6 +21,8 @@ public sealed record ShellWindowReopenPlan<TWindow>(IReadOnlyList<TWindow> Open,
 /// <summary>Plans a <see cref="ShellWindowReopenPlan{TWindow}"/>.</summary>
 public static class ShellWindowReopenPlan
 {
+    private static readonly IReadOnlyDictionary<string, string> NoQuery = new Dictionary<string, string>(StringComparer.Ordinal);
+
     /// <summary>Plans the reopen of <paramref name="remembered"/> against what
     /// <paramref name="catalog"/> offers.</summary>
     public static ShellWindowReopenPlan<TWindow> For<TWindow>(IEnumerable<TWindow> remembered, ISurfaceCatalog catalog)
@@ -32,7 +35,8 @@ public static class ShellWindowReopenPlan
         var drop = new List<string>();
         foreach (var window in remembered)
         {
-            if (catalog.TryGet(window.SurfaceId, out _)) open.Add(window);
+            var now = catalog.Resolve(window.SurfaceId, NoQuery);
+            if (catalog.TryGet(now.SurfaceId, out _)) open.Add(window);
             else drop.Add(window.Key);
         }
 

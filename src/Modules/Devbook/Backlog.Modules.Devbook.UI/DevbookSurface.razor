@@ -18,6 +18,9 @@
              OpenSearchResultElsewhere="OpenSearchResult"
              OpenReference="@_openRequest"
              OnOpenReferenceFollowed="Requests.Followed"
+             OpenTab="@_tabRequest"
+             OnOpenTabFollowed="Requests.Followed"
+             OnSuppliedTabShown="Requests.ShowSuppliedTab"
              OnOpenRepositoryChapter="OpenRepositoryChapter"
              TaskTitleFor="@(_taskTitles is null ? null : _taskTitles.TitleFor)"
              TaskReferencesFor="@(_taskReferences is null ? null : _taskReferences.For)"
@@ -43,6 +46,7 @@
     private IDevbookTaskReferences? _taskReferences;
     private IDevbookWindowScope? _windowScope;
     private DevbookOpenRequest? _openRequest;
+    private DevbookTabRequest? _tabRequest;
 
     protected override void OnInitialized()
     {
@@ -53,11 +57,16 @@
 
     // A chapter asked with no press token — a popped-out window opened on
     // /window/devbook?chapter=…, or a jump inside one (local ADR 0098 §9) — is a
-    // press of its own, keyed by the chapter: followed once in this window.
-    protected override void OnParametersSet() =>
-        _openRequest = Requests.For(
-            Value(DevbookSurfaceQuery.Chapter),
-            Value(DevbookSurfaceQuery.Request) ?? Value(DevbookSurfaceQuery.Chapter));
+    // press of its own, keyed by the chapter: followed once in this window. A tab is
+    // asked the same way, and only where no chapter is.
+    protected override void OnParametersSet()
+    {
+        var chapter = Value(DevbookSurfaceQuery.Chapter);
+        var tab = string.IsNullOrEmpty(chapter) ? Value(DevbookSurfaceQuery.Tab) : null;
+        var request = Value(DevbookSurfaceQuery.Request);
+        _openRequest = Requests.For(chapter, request ?? chapter);
+        _tabRequest = Requests.ForTab(tab, request ?? tab);
+    }
 
     private string? Value(string key) => Query is not null && Query.TryGetValue(key, out var value) ? value : null;
 

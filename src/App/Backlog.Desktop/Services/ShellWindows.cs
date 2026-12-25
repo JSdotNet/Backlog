@@ -229,16 +229,17 @@ public sealed class ShellWindows(
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
         ArgumentNullException.ThrowIfNull(query);
 
+        var now = catalog.Resolve(surfaceId, query);
         Window? open;
         lock (_gate)
         {
             open = _showing
-                .Where(pair => string.Equals(pair.Value.SurfaceId, surfaceId, StringComparison.Ordinal) && SameQuery(pair.Value.Query, query))
+                .Where(pair => string.Equals(pair.Value.SurfaceId, now.SurfaceId, StringComparison.Ordinal) && SameQuery(pair.Value.Query, now.Query))
                 .Select(pair => _popped.GetValueOrDefault(pair.Key))
                 .FirstOrDefault(window => window is not null);
         }
 
-        if (open is null) return OpenAsync(surfaceId, query);
+        if (open is null) return OpenAsync(now.SurfaceId, now.Query);
 
         var shown = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         OnMainThread(() =>
@@ -291,9 +292,11 @@ public sealed class ShellWindows(
     }
 
     /// <summary>Opens a window under <paramref name="key"/>: a fresh one, or the
-    /// remembered window <paramref name="reopening"/> at its own bounds.</summary>
+    /// remembered window <paramref name="reopening"/> at its own bounds. An older id opens
+    /// what it stands for now, and the window is known by that.</summary>
     private Task<bool> Open(string surfaceId, IReadOnlyDictionary<string, string>? query, string key, RememberedShellWindow? reopening)
     {
+        (surfaceId, query) = catalog.Resolve(surfaceId, query ?? new Dictionary<string, string>(StringComparer.Ordinal));
         var title = catalog.TryGet(surfaceId, out var surface) ? surface.Title : AppTitle;
         var path = SurfaceWindowRoute.PathFor(surfaceId, query);
 

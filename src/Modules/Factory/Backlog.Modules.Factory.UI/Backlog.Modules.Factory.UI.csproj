@@ -1,14 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!--
-    The Factory module's UI (local ADR 0094 §23): the Factory tab the desktop shell opens as a
-    takeover (FactorySurface, registered by AddFactorySurface behind the `factory` flag), the
+    The Factory module's UI (local ADR 0094 §23): the Factory tab of the Devbook
+    (FactorySurface, supplied by AddFactoryTab behind the `factory` flag), the
     Factory map of the selected repository's lanes, its Grid, and the panel beside them.
     FactoryMap reads and edits the configuration's JSON; FactoryProblems words the contract's
     refusals. The layout ships in wwwroot/factory.css.
 
     It references the shared control library rather than growing its own controls, which is the
-    rule every module UI project follows, and the module's published surface only.
+    rule every module UI project follows, the module's published surface, and Devbook.UI for the
+    supplied-tab extension point it conforms to (local ADR 0085 §3). Nothing in Devbook references
+    the Factory.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Factory.UI</RootNamespace>
@@ -20,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.UI\Backlog.Modules.Devbook.UI.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Factory.Contracts\Backlog.Modules.Factory.Contracts.csproj" />
   </ItemGroup>
 

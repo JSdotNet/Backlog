@@ -109,6 +109,91 @@ public sealed class DevbookSurfaceQueryTests
         Assert.Empty(surface.FindAll("[data-testid='arc42-chapter-file']"));
     }
 
+    private const string FactoryPage = "[data-testid='factory-pane']";
+
+    [Fact]
+    public async Task A_tab_request_is_followed_once()
+    {
+        await using var harness = CreateHarness();
+        _ = harness.Context.Services.AddFactoryPage();
+        harness.Context.Services.SetFactory(true);
+        var surface = Render(harness, Tab("first"));
+        surface.WaitForElement(FactoryPage);
+
+        // Another tab picked by hand, and the same press handed on by a render of the shell,
+        // then by the Devbook mounted again.
+        await surface.ClickAsync("#tab-arc42");
+        surface.WaitForAssertion(() => Assert.Empty(surface.FindAll(FactoryPage)));
+        surface.Render(parameters => parameters.Add(shown => shown.Query, Tab("first")));
+        Assert.Equal("true", surface.Find("#tab-arc42").GetAttribute("aria-selected"));
+        var again = Render(harness, Tab("first"));
+        again.WaitForElement(".devbook-stack__nav-item");
+        Assert.Empty(again.FindAll(FactoryPage));
+
+        surface.Render(parameters => parameters.Add(shown => shown.Query, Tab("second")));
+        surface.WaitForElement(FactoryPage);
+
+        static Dictionary<string, string> Tab(string request) => new()
+        {
+            [DevbookSurfaceQuery.Tab] = "factory",
+            [DevbookSurfaceQuery.Scope] = "JSdotNet/Backlog",
+            [DevbookSurfaceQuery.Request] = request,
+        };
+    }
+
+    [Fact]
+    public async Task A_tab_asked_for_from_the_Brain_opens_and_leaves_the_Brains_own_tab()
+    {
+        const string home = "[data-testid='devbook-stack'] .devbook-stack__nav-item[aria-selected='true']";
+        await using var harness = CreateHarness();
+        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n- Home — `home`\n");
+        harness.WriteNote("work/plan.md", "# Plan\n");
+        harness.WriteNote("home/garden.md", "# Garden\n");
+        _ = harness.Context.Services.AddFactoryPage();
+        harness.Context.Services.SetFactory(true);
+        var surface = Render(harness, Scoped("JSdotNet/Backlog"));
+        surface.WaitForElement(".devbook-menu__item");
+        await surface.ClickAsync("#tab-arc42");
+        Show(Scoped(DevbookSurfaceQuery.Brain));
+        surface.WaitForAssertion(() => Assert.Contains("Home", BrainTabs()));
+        surface.WaitForElement(".devbook-menu__item");
+        await surface.InvokeAsync(() => surface.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Home").Click());
+        surface.WaitForAssertion(() => Assert.Equal("Home", surface.Find(home).TextContent.Trim()));
+
+        var asked = Scoped("JSdotNet/Backlog");
+        asked[DevbookSurfaceQuery.Tab] = "factory";
+        Show(asked);
+
+        surface.WaitForElement(FactoryPage);
+        surface.WaitForElement(".devbook-stack__nav-item[id='tab-factory'][aria-selected='true']");
+        Show(Scoped(DevbookSurfaceQuery.Brain));
+        surface.WaitForAssertion(() => Assert.Equal("Home", surface.Find(home).TextContent.Trim()));
+
+        void Show(Dictionary<string, string> query) => surface.Render(parameters => parameters.Add(shown => shown.Query, query));
+
+        IEnumerable<string> BrainTabs() => surface.FindAll(".devbook-stack__nav-item").Select(tab => tab.TextContent.Trim());
+
+        static Dictionary<string, string> Scoped(string scope) => new() { [DevbookSurfaceQuery.Scope] = scope };
+    }
+
+    [Fact]
+    public async Task A_chapter_asked_with_a_tab_wins()
+    {
+        await using var harness = CreateHarness();
+        _ = harness.Context.Services.AddFactoryPage();
+        harness.Context.Services.SetFactory(true);
+
+        var surface = Render(harness, new()
+        {
+            [DevbookSurfaceQuery.Chapter] = BuildingBlocks,
+            [DevbookSurfaceQuery.Tab] = "factory",
+            [DevbookSurfaceQuery.Scope] = "JSdotNet/Backlog",
+        });
+
+        WaitForRepositoryChapter(surface);
+        Assert.Empty(surface.FindAll(FactoryPage));
+    }
+
     private static DevbookPaneBrainHarness CreateHarness(string? brainFolder = "<harness>")
     {
         var harness = brainFolder is null
@@ -135,9 +220,4 @@ public sealed class DevbookSurfaceQueryTests
             Assert.Equal(BuildingBlocks, surface.Find("[data-testid='arc42-chapter-file'] .file-view__path").TextContent);
             Assert.Contains("The blocks of the system.", surface.Find("[data-testid='arc42-chapter-file'] .file-view__body").TextContent, StringComparison.Ordinal);
         });
-
-    private sealed class FixedWindowScope(string repositoryAlias) : IDevbookWindowScope
-    {
-        public string RepositoryAlias { get; } = repositoryAlias;
-    }
 }

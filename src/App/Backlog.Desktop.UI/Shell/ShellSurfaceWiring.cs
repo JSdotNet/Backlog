@@ -118,8 +118,6 @@ public static class ShellSurfaceWiring
             },
             windowStateLifetime));
 
-        // The Factory tab shows one repository: the window's anchor, the first chip taken,
-        // and none while only the Brain is selected (local ADR 0094 §23).
         services.Add(new ServiceDescriptor(
             typeof(FactorySurfaceWiring),
             sp =>
@@ -134,10 +132,7 @@ public static class ShellSurfaceWiring
                     sp.GetService<ISessionRepositoryResolver>(),
                     sp.GetService<IPullRequests>(),
                     sp.GetService<TimeProvider>());
-                return reads.Fill(new FactorySurfaceWiring
-                {
-                    RepositoryAlias = () => BrainScope.Repositories(state.SelectedRepositoryAliases) is [var anchor, ..] ? anchor : null,
-                });
+                return reads.Fill(new FactorySurfaceWiring());
             },
             windowStateLifetime));
 

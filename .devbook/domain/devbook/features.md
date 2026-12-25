@@ -54,13 +54,13 @@ list and keeps it underneath. One press moves between the devbook and work.
 
 A repository's [review folders](domain.md#review-folder) are browsed beside its
 areas, as [plain folders](#review-folders). They are not areas, nor is another
-context's tab, which comes last (not built yet).
+context's tab, which comes last.
 
 ### Area selection and scope
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so]
+related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab]
 ```
 
 Switch between areas and between repositories, so what the pane shows belongs to
@@ -68,8 +68,7 @@ a known repository or to the Brain.
 [The pane follows the scope's anchor](../brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain),
 so widening the backlog's scope leaves the chapter being read in place. Each area
 is opt-in and can point at a non-standard folder.
-[A supplied tab](../factory/features.md#in-the-devbook) (not built yet) shows for
-repositories only.
+[A supplied tab](../factory/features.md#in-the-devbook) shows for repositories only.
 
 ### Review folders
 

@@ -44,7 +44,7 @@
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.UI\Backlog.Modules.Brain.UI.csproj" />
     <!-- The Events pane (local ADR 0101): AddEventsSurface registers its takeover. -->
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.UI\Backlog.Modules.Events.UI.csproj" />
-    <!-- The Factory tab (local ADR 0094 §23): AddFactorySurface registers its takeover. -->
+    <!-- The Factory tab (local ADR 0094 §23): AddFactoryTab supplies it to the Devbook. -->
     <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
     <!-- The Calendar view (local ADR 0099): AddCalendarSurface registers it, and it draws
          its own grid (local ADR 0099). -->

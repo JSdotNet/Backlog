@@ -460,7 +460,7 @@ public static partial class DesktopCompositionRegistration
         // through a navigator of its own (§3). The five views — Tasks and Board from
         // Tasks, the Calendar from its own module, which draws its own grid from the
         // layers it reads (local ADR 0099), the Roadmap, Goals — and the takeovers: the
-        // Inbox, the Devbook, the Factory, Events, Sessions, Insights, the notification centre,
+        // Inbox, the Devbook, Events, Sessions, Insights, the notification centre,
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();
@@ -474,11 +474,12 @@ public static partial class DesktopCompositionRegistration
         // project draws, since no module owns the journal.
         global::Backlog.Desktop.UI.Changes.ChangesSurfaceRegistration.AddChangesSurface(services);
         services.AddDevbookSurface();
+        // Factory's page, the Devbook's last tab (local ADR 0094 §23).
+        services.AddFactoryTab();
         // A page's click demo in a window of its own, opened from the demo's New window.
         services.AddDevbookDemoSurface();
         services.AddInboxSurface();
         services.AddEventsSurface();
-        services.AddFactorySurface();
         services.AddWeeklyReviewSurface();
         services.AddSessionsSurface();
         services.AddPullRequestsSurface();

@@ -11,6 +11,10 @@ internal sealed class FakeSurfaceWindows(bool nativeWindows = true, int? listene
     /// <summary>The feature a test switches off to take <c>roadmap</c> out of the catalog.</summary>
     public const string RoadmapFeature = "roadmap";
 
+    /// <summary>The feature a test switches off to take the older id <c>factory</c> out of
+    /// the catalog.</summary>
+    public const string FactoryFeature = "factory";
+
     public List<(string SurfaceId, IReadOnlyDictionary<string, string> Query)> Opened { get; } = [];
 
     public List<(string SurfaceId, IReadOnlyDictionary<string, string> Query)> Linked { get; } = [];
@@ -37,7 +41,8 @@ internal sealed class FakeSurfaceWindows(bool nativeWindows = true, int? listene
 
     /// <summary>
     /// A catalog of the surfaces the desktop registers, with the keys each takes: Tasks,
-    /// Board, the Roadmap behind <see cref="RoadmapFeature"/>, and the Devbook.
+    /// Board, the Roadmap behind <see cref="RoadmapFeature"/>, and the Devbook,
+    /// which the older id <c>factory</c> opens on its tab.
     /// </summary>
     public static SurfaceCatalog Catalog(FakeAppFeatureSettings? features = null) =>
         new(
@@ -45,9 +50,10 @@ internal sealed class FakeSurfaceWindows(bool nativeWindows = true, int? listene
                 new ShellSurface("tasks", "Tasks", ShellSurfaceGroup.View, 0, typeof(object), QueryKeys: ["plan", "linked", "entry"]),
                 new ShellSurface("board", "Board", ShellSurfaceGroup.View, 3, typeof(object), QueryKeys: ["plan", "linked"]),
                 new ShellSurface("roadmap", "Roadmap", ShellSurfaceGroup.View, 1, typeof(object), RoadmapFeature, ["plan"]),
-                new ShellSurface("devbook", "Devbook", ShellSurfaceGroup.Takeover, 0, typeof(object), QueryKeys: ["chapter", "scope", "switch", "request"]),
+                new ShellSurface("devbook", "Devbook", ShellSurfaceGroup.Takeover, 0, typeof(object), QueryKeys: ["chapter", "tab", "scope", "switch", "request"]),
             ],
-            features ?? Everything());
+            features ?? Everything(),
+            [new OlderSurfaceId("factory", "devbook", new Dictionary<string, string> { ["tab"] = "factory" }, FactoryFeature)]);
 
-    private static FakeAppFeatureSettings Everything() => new(RoadmapFeature);
+    private static FakeAppFeatureSettings Everything() => new(RoadmapFeature, FactoryFeature);
 }

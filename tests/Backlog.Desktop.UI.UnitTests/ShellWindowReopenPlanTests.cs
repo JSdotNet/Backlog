@@ -57,6 +57,36 @@ public sealed class ShellWindowReopenPlanTests
         Assert.Equal(["flag-off", "module-gone"], plan.Drop);
     }
 
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public void A_window_remembered_as_factory_reopens_on_the_tab()
+    {
+        var bounds = new ShellWindowBounds(10, 20, 800, 600, Maximized: false);
+        RememberedShellWindow[] remembered = [new("w1", "factory", new Dictionary<string, string> { ["scope"] = "docs" }, bounds)];
+
+        var catalog = FactoryCatalog.With(factoryOn: true);
+
+        var plan = ShellWindowReopenPlan.For(remembered, catalog);
+
+        var window = Assert.Single(plan.Open);
+        Assert.Equal(("w1", bounds), (window.Key, window.Bounds));
+        var opens = catalog.Resolve(window.SurfaceId, window.Query);
+        Assert.Equal("devbook", opens.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["scope"] = "docs", ["tab"] = "factory" }, opens.Query);
+        Assert.Empty(plan.Drop);
+    }
+
+    [Fact]
+    public void A_window_remembered_as_factory_is_dropped_while_its_flag_is_off()
+    {
+        RememberedShellWindow[] remembered = [new("w1", "factory", new Dictionary<string, string>(), null)];
+
+        var plan = ShellWindowReopenPlan.For(remembered, FactoryCatalog.With(factoryOn: false));
+
+        Assert.Empty(plan.Open);
+        Assert.Equal(["w1"], plan.Drop);
+    }
+
     private sealed class Catalog(params string[] offered) : ISurfaceCatalog
     {
         public IReadOnlyList<ShellSurface> Surfaces =>

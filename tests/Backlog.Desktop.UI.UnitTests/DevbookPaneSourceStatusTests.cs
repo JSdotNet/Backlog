@@ -67,6 +67,30 @@ public sealed class DevbookPaneSourceStatusTests
         Assert.Empty(component.FindAll("[data-testid='devbook-source-status']"));
     }
 
+    /// <summary>The Factory's page reads the clone, else the default branch, whatever the
+    /// picker says (.devbook/domain/factory/features.md#in-the-devbook).</summary>
+    [Fact]
+    public async Task The_source_picker_leaves_the_factory_page_alone()
+    {
+        await using var harness = CreateHarness();
+        var configurations = harness.Context.Services.AddFactoryPage();
+        harness.Context.Services.SetFactory(true);
+        var component = harness.Render().OpenSection("factory");
+        var source = component.WaitForElement("[data-testid='factory-source']").TextContent;
+        var reads = configurations.Reads;
+
+        CommitSource(component, DevbookSourceSelection.DefaultBranchLabel);
+
+        component.WaitForAssertion(() => Assert.StartsWith(
+            "Reading the default branch as a read-only snapshot.",
+            SourceInput(component).GetAttribute("title"),
+            StringComparison.Ordinal));
+        Assert.Equal("true", component.Find("#tab-factory").GetAttribute("aria-selected"));
+        Assert.Equal(".devbook/factory.json at 0123456 in the clone", source);
+        Assert.Equal(source, component.Find("[data-testid='factory-source']").TextContent);
+        Assert.Equal(reads, configurations.Reads);
+    }
+
     // --- Searching and typing a branch ----------------------------------------
 
     /// <summary>A name the repository does not have is refused where it was
