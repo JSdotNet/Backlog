@@ -1,10 +1,10 @@
 # ADR 0098: The desktop shell: stack, view switch and windows
 
 ```meta
-date: 2026-12-23
-related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/04-solution-strategy.md", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md#deviations-and-gaps"]
+date: 2026-12-25
+related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/04-solution-strategy.md", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md#deviations-and-gaps"]
 c4: [backlog.desktop, backlog.desktop.shell]
-c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights]
+c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory]
 ```
 
 The desktop channel is a .NET MAUI Blazor Hybrid app: Razor components in WebView2 inside the
@@ -18,7 +18,9 @@ of its own, as a page on the app's loopback listener, through the `open_window` 
 ```meta
 ```
 
-Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built. A **local** decision; every
+Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except the Factory page's move
+into the Devbook, decided on 2026-12-25. Today `factory` is still a surface of its own, nothing reads
+it as an older name (§4, §7), and the `tab` key does not exist (§9, §10). A **local** decision; every
 bare ADR number below means the local one.
 
 ## Context
@@ -144,9 +146,17 @@ beside each view's own choices such as `boardColumns` and `calendarPlansShown`.
 | `lastSurface: Roadmap` | The Roadmap view, over the workspace |
 | A `ShellView` member name, `InProgress` included | That view's id; `InProgress` reads as `goals` |
 | A `WorkspaceSurface` member name | That takeover's id; `Workspace` reads as no takeover |
+| `lastSurface: factory`, while the `factory` flag is on | The Devbook on its Factory tab |
 | An id no surface offers | The workspace, on the stored view or Tasks |
 
 The retired names are kept as a read-only map, never written again.
+
+**`factory` is an older name wherever an id is read.** The Factory page is a tab of the Devbook
+(ADR 0094 §23), so `factory` reads as `devbook` with `tab=factory`: in `lastSurface`,
+`/window/factory`, `backlog://window/factory`, `open_window` and a remembered window (§7).
+
+- **When the Devbook would show the Brain,** it opens there, without the tab.
+- **While the `factory` flag is off,** `factory` is an id no surface offers.
 
 ### 5. A jump goes through the navigator of its window
 
@@ -190,12 +200,14 @@ others. A Debug build validates scopes, so a captive dependency fails at start.
 Nothing reopens by default. **Remember this window** marks one popped-out window to reopen at the
 next start, after the main window, on what it last showed and at its own last bounds. Quitting
 keeps it remembered; closing the window, **Show in main window** or a second press of the toggle
-forgets it. A remembered surface the catalog no longer offers is dropped, and a missing or corrupt
-store opens nothing extra. A window not remembered opens where its surface's last window stood,
-kept on top if that one was.
+forgets it. A remembered surface the catalog no longer offers is dropped, unless its id is an older
+name (§4), and a missing or corrupt store opens nothing extra. A window not remembered opens where
+its surface's last window stood, kept on top if that one was.
 
 `shell-windows.json` holds the per-surface bounds under `surfaces`, the kept-on-top surfaces under
-`onTop`, and the remembered windows under `remembered`.
+`onTop`, and the remembered windows under `remembered`. A window remembered as `factory` reopens on
+the Devbook's Factory tab at its own bounds. The `factory` entries under `surfaces` and `onTop` are
+dropped.
 
 ### 8. Closing the main window hides it in the notification area
 
@@ -227,6 +239,7 @@ registered. Among them:
 | `plan=<tag>` | Tasks, Board, Roadmap | On that plan. |
 | `entry=<id>` | Tasks | That entry in its editor, widening the window's scope to its repository. |
 | `chapter=<path>`, optional `scope=<owner/name>` or `scope=brain` | Devbook | That chapter, or that Brain note (ADR 0092 §9); without `scope`, in the window's repository scope. |
+| `tab=<id>`, optional `scope=<owner/name>` | Devbook | The tab another context supplies under that id, such as `factory`, in that repository; without `scope`, in the window's repository scope. An id no context supplies there opens the Devbook as it would open without the key. |
 | `repo=<owner/name>` or `repo=brain`, `page=<path>`, `demo=<path>`, optional `place=<address>` | Devbook demo (`devbook-demo`) | The demo `demo` names, only when it is one the Domain page `page` offers in that repository, at `place` when the demo names it, else at its first place. The repository key is `repo`, not `scope`: the window's scope chips rewrite a surface's `scope`, and a demo belongs to its page, not to the window's scope. |
 
 ### 10. The surfaces are served as web pages, opened by `open_window` and `backlog://`
@@ -240,11 +253,12 @@ registered. Among them:
   token valid for 10 minutes; the first load exchanges it for an HttpOnly, `Secure`,
   SameSite=Strict cookie, which expires after 8 idle hours. A refused load answers 401 with a page
   asking for the window to be opened again.
-- **`open_window(surface, target, plan?, entry?, chapter?, scope?)`** refuses a surface or a key
-  the catalog does not offer. `target: "desktop"` opens a native window and says whether one
-  opened; `target: "web"` returns a tokenized link and opens nothing. Both answers carry the
-  matching `backlog://window/{surfaceId}?…` link. The tool needs the `ui:open` scope, and every
-  minted link is logged without its token (ADR 0093 §11).
+- **`open_window(surface, target, plan?, entry?, chapter?, tab?, scope?)`** refuses a surface or a
+  key the catalog does not offer, a `scope` given without `chapter` or `tab`, and `chapter` given
+  with `tab`. `target: "desktop"` opens a native window and says whether one opened;
+  `target: "web"` returns a tokenized link and opens nothing. Both answers carry the matching
+  `backlog://window/{surfaceId}?…` link. The tool needs the `ui:open` scope, and every minted link is
+  logged without its token (ADR 0093 §11).
 - **The installed app registers the `backlog` protocol.** A `backlog://window/…` link opens a
   native window in the running app. It carries no token, so a brief or a digest read days later
   still opens it.
@@ -311,6 +325,8 @@ registered. Among them:
   ADR 0093 §1's `Origin` check.
 - **The retired enum names stay in a read map,** so an older file still reads.
 - **A chapter cannot be read beside the task list in one window;** a second window does that.
+- **A restart no longer returns to the Factory,** except from an older `lastSurface: factory`. The
+  Devbook does not remember its tab.
 
 ## History
 
@@ -319,6 +335,7 @@ registered. Among them:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §4, §7: the id `factory` reads as the Devbook's Factory tab, and its per-surface bounds and kept-on-top entry are dropped. §9, §10: the Devbook takes a `tab` key, `open_window` a `tab` parameter, and `scope` goes with `chapter` or `tab`. Not built. | The Factory page moves into the Devbook (ADR 0094 §23), and older links, files and windows must still open it. |
 | 2026-12-23 | Carried from ADR 0043 as amended on `main` (`3571e4e7c`, PR #2843, for the code of PR #2842, landed by `25b511199`). §2: a surface opened only from content, the click demo's window and the agent request window, is not offered in the header. §6: a surface may title its window, the demo's file name. §9: the `devbook-demo` surface's `repo`, `page`, `demo` and `place` keys. | The repository owner wants a demo beside its chapter in a window of its own, told apart by its file name; the record lagged the code. |
 | 2026-12-20 | One record for the desktop shell, merging ADRs 0001, 0022 and 0043. Dropped: the side panes and their `lastEnabledPanes` migrations, removed since; the Roadmap's feature switch, which no longer gates it; Playwright attaching to the head over CDP, since the tests drive the web harness. Kept: routing an Inbox item reloads the task list in place (§3), and a startup task Windows disabled locks the switch (§8). | Plan `backlog-solution-refactor`. |
 | 2026-12-03 | The header grouping, the pop-out trigger and the slim header moved to the shell header's design chapter. | A record keeps the architecture; the shell's layout is the design chapter's. |

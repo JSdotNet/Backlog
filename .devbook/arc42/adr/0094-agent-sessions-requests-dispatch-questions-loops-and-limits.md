@@ -1,8 +1,8 @@
 # ADR 0094: Agent sessions: requests, dispatch, questions, loops and limits
 
 ```meta
-date: 2026-12-24
-related: [".devbook/arc42/adr/0104-the-herdr-ide-moves-to-its-own-repository.md", ".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/interaction-guidelines.md#factory-map", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
+date: 2026-12-25
+related: [".devbook/arc42/adr/0104-the-herdr-ide-moves-to-its-own-repository.md", ".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/interaction-guidelines.md#factory-map", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
 c4: [backlog.desktop.sessions, backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
 ```
@@ -35,6 +35,7 @@ reading each slice while Implement builds the next.
 | --- | --- |
 | No stand-in reviewer on another provider is registered, so at Factory and Dark a Personal Validation waits for the person | §26 |
 | The map draws no work in the lanes | §23 |
+| The Factory page is still a takeover with a header option of its own, not a tab of the Devbook | §23 |
 | Gate approval needs the `factory` flag on in the app; it is off by default, and without it Backlog holds no gate | §17, §22 |
 | A delegated approval needs delivery 1.47.0 on the machine that runs the session; with an older plugin the run parks below Factory | §26 |
 | Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
@@ -64,7 +65,8 @@ adds a History row, and changes its section.
 
 A person did decide some points inside these parts on 2026-12-20, such as the update fixer's cap
 (§6), auto-merge of a pull request a project manager approved (§17), and that Backlog keeps the
-queue (§18). That accepts no section.
+queue (§18). On 2026-12-25 a person decided that the Factory page is a tab of the Devbook (§23).
+That accepts no section.
 
 ## Context
 
@@ -815,9 +817,14 @@ the `backlog` server and the telemetry settings (ADR 0093 §8), so its spend cou
 
 **[Proposed](#proposed).** No person has accepted this section.
 
-The `factory` surface (ADR 0098 §2) is a takeover behind the flag `factory`, off by default. It shows
-the selected repository's lanes as a map or a grid, an edit's pending pull request, the editor for
-lanes, steps, gates and autonomy, and four figures against their limits: tokens today, runs under way,
+The whole page is the last tab of the Devbook, behind the flag `factory`, off by default. It has no
+header option of its own. The Factory supplies the tab
+([ADR 0085 §3](0085-solution-structure-modules-use-case-files-and-contracts.md#3-who-owns-a-shared-thing)), and
+[In the Devbook](../../domain/factory/features.md#in-the-devbook) says when it shows. An older
+`factory` link still reads (ADR 0098 §4).
+
+The tab shows its repository's lanes as a map or a grid, an edit's pending pull request, the editor
+for lanes, steps, gates and autonomy, and four figures against their limits: tokens today, runs under way,
 blocked runs in a row and open pull requests.
 
 Its settings panel collapses to a rail, remembered per device, and beside it the Map or Grid view and
@@ -1123,6 +1130,8 @@ Orchestration:
 
 The factory:
 
+- **The page as a takeover of its own.** The file it edits is part of the repository's devbook, so a
+  person looks for it there.
 - **The configuration in `.devbook/config.json`, or in Backlog's own store.** The first mixes lanes into
   every flow's settings, and the second is shared by no team.
 - **A committed level, or one raised by a tool, an import or a sync pull.** Whoever can write there would
@@ -1181,6 +1190,7 @@ The factory:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-25 | §17: accepted that the project manager approves Personal Validation for queued work, and checks still running no longer send a gate to the person. §26: accepted the delegated answer, and a lane may let a small change pass Personal Validation into `main`. | The person asked for fewer stops. The project manager had judged 14 gates and passed on every one, 6 of them with checks still running. |
+| 2026-12-25 | §23: the whole Factory page becomes the last tab of the Devbook, with no header option of its own. Status names it as not built. A person decided where the page sits, not the rest of the section, so §23 stays proposed. | The page edits `.devbook/factory.json`, which is part of the repository's devbook. |
 | 2026-12-25 | §1 and §26: this repository drops its `create-pr` gate and limits Personal Validation to the default branch. A plan is validated once, on its closing pull request, which lists what no person has accepted. | The person was asked twice for one pull request, and again for each plan entry. |
 | 2026-12-24 | The herdr IDE has left this repository, as the Context said it would. What §4, §21 and §29 say of the `herdr-ide` plugin, its launcher and its plan-file reader now describes JSdotNet/herdr-ide. No decision changes. | A change to the IDE waited on checks that say nothing about it ([ADR 0104](0104-the-herdr-ide-moves-to-its-own-repository.md)). |
 | 2026-12-24 | §13: plan usage is the weekly percentage Claude reports for the account the dispatcher starts its sessions on, no longer Backlog's cost estimate. Without a current reading it holds nothing back. Backlog reads only a folder it knows as an account's. | The estimate mixed every account's cost and held the queue at 163% while Claude reported 14%. |

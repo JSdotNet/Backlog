@@ -297,12 +297,16 @@ references one. See [`src/Harness/README.md`](src/Harness/README.md).
 ## Build and test
 
 ```powershell
-dotnet build Backlog.slnx
-dotnet test Backlog.slnx
+dotnet build Backlog.WithoutAppHeads.slnf
+dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build
 ```
 
-Build the solution rather than a project: only the solution build builds the mobile head,
-so a green test run can sit on a red build. Read the error and warning counts, not only the
+Build after every edit: `--no-build` tests whatever was built last. Name no configuration, so the
+tests and `aspire start` share one Debug build.
+
+The filter leaves out the MAUI heads, so a green run says nothing about them. With the MAUI
+workloads installed, `dotnet build Backlog.slnx` builds them too; without them it stops at
+NETSDK1147. CI's `app-heads` job builds them on a pull request that touches them. Read the error and warning counts, not only the
 exit code.
 
 Do not trust `dotnet test`'s exit code either. In this repository it can report
