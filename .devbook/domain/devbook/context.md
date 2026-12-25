@@ -32,12 +32,12 @@ Outside it:
 - the Brain's notes, areas, conventions, capture and links, which the
   [Brain](../brain/context.md) owns and reads through this context's machinery;
 - the [Lobes atlas](../brain/features.md#lobes-atlas), which the Brain owns and
-  the pane's **Atlas** button opens while its `atlas-lobes` flag is on: it reads
+  the shell header offers while its `atlas-lobes` flag is on: it reads
   every registered repository's devbook database through this context's reader;
 - the content and rules of a tab another context supplies, such as the
   [Factory tab](../factory/features.md#in-the-devbook) (not built), which that context owns;
-- the header scope that picks between the Brain and the repositories, which the
-  desktop shell owns and this context only follows;
+- the windows the Devbook opens in and their repository chips, which the desktop
+  shell owns (local ADR 0098 §6) and this context only follows;
 - the work items a chapter links to, which [Work](../work/domain.task.md#task) answers;
 - gathering chapters under planned work, which
   [Work](../work/domain.plan.md#roadmap-item) answers.
@@ -269,8 +269,8 @@ it. The chapter stays so the references to the switch keep resolving.
 
 The plan has built every page: the Context map, a context's page with its
 neighbours and its **Overview**, Domain, Features, Requirements, Model, Flow, and
-any other file as written. The pages carry the Brain notes and tasks that link to
-each, and a **Demo** option in the view switch for each click demo.
+any other file as written. The pages list no Brain notes and no tasks that link to a
+chapter (local ADR 0090 §4; not built: today they list both). They carry a **Demo** option in the view switch for each click demo.
 
 Model opens on **Diagram**, headed by the root's name. It draws each `classDiagram`
 of the model file as the aggregate's consistency boundary. The root card sits in the
@@ -332,11 +332,12 @@ All are always listed. The decision and sync-direction tools compose two context
 
 ## Interfaces
 
-- **The Devbook pane:** `DevbookPane`, which the shell offers. Its architecture
-  section is always the C4 zoom surface.
+- **The Devbook pane:** `DevbookPane`, which the shell shows in Devbook windows, one
+  repository at a time (not built: today it is a takeover of the main window). Its
+  architecture section is always the C4 zoom surface.
 - **The pane mode:** `IDevbookPaneMode` in `Backlog.Modules.Devbook.UI`,
-  the extension point the Brain's screens conform to. A mode replaces the whole
-  devbook. The viewer they read a note with is the shared `DevbookMarkdownView` in
+  the extension point the Brain's screens conform to, shown in the Brain's own window
+  (not built). A mode replaces the whole devbook. The viewer they read a note with is the shared `DevbookMarkdownView` in
   `Backlog.UI.Components`.
 - **The supplied tab** (not built): a second extension point in
   `Backlog.Modules.Devbook.UI`, through which another context adds one tab after the

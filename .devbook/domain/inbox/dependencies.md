@@ -21,7 +21,7 @@ related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-an
 Both routes are in-process ports the Inbox declares, not async events; their names and payloads are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 
 - **Tasks:** Tasks publishes its use cases' commands and queries in `Backlog.Modules.Work.Contracts`, and the Inbox's adapter injects their handlers. Several assigned repositories make sibling Tasks that name each other and share a `#from-inbox-` tag. A batch goes through Tasks' plan import. The Inbox reads the tags in use from Work.
-- **Brain:** The note is written by Devbook's writer, the one the Devbook pane's Capture uses. The Knowledge Note keeps the item's title and body.
+- **Brain:** The note is written by Devbook's writer, the one the Brain's Capture uses. The Knowledge Note keeps the item's title and body.
 - **Sync:** The desktop sync client hands every `capture`-kind replica document, made on the phone, to the `IInboxIntake` port before the task merge. It drains the `IInboxCaptureOutbox` port into the ordinary tasks push as tombstones, which is how the phone learns a capture was dealt with.
 
 ## Inbound dependents (known)

@@ -444,8 +444,8 @@ related: [.devbook/arc42/05-building-block-view.md]
   (local ADR 0092 §8). It conforms to the devbook convention and reads, indexes and
   renders its notes through Devbook's machinery. A need of its own enters through
   a hook Devbook offers, and Devbook knows no PARA, area or capture. Its repo links
-  run one way, into a repository chapter, and its backlinks are read from the
-  owner's Brain, never written into the repository. Its [Lobes atlas](../domain/brain/features.md#lobes-atlas) reads the
+  run one way, into a repository chapter, are read from the owner's Brain, and
+  are never written into the repository. Its [Lobes atlas](../domain/brain/features.md#lobes-atlas) reads the
   devbook of every registered repository through Devbook's reader: a read, never a write.
 - A plan in `Work` **totals** what it does not **own**. Story-point `effort` is
   registered on tasks and on devbook chapters. A

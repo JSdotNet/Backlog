@@ -2510,16 +2510,17 @@ The system SHALL count a scenario part once when a task references it both direc
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_the_file_still_has]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneChapterNavigationTests.A_request_with_an_anchor_carries_it_to_the_panel_until_the_reader_picks_a_chapter]
 ```
 
-The system SHALL open a pressed scenario part's file in the Devbook pane at that part, and open the file marking nothing when the part is gone.
+The system SHALL open a pressed scenario part's file in a new Devbook window at that part, and open the file marking nothing when the part is gone.
 
 #### Scenario: A part the file still has
 
 - **Given** an open task listing a part
 - **When** the person presses the part
-- **Then** the Devbook pane shows its scenarios file with the part marked and in view
+- **Then** a new Devbook window shows its scenarios file with the part marked and in view
+- **And** the task stays open in the main window
 
 ### Requirement: A Brain reference names a note
 

@@ -140,7 +140,7 @@ The system SHALL offer no *No repo* chip on the Tasks filter bar.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Without_a_folder_the_chip_asks_to_be_set_up_and_still_scopes, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Without_a_folder_the_pane_on_the_brain_asks_for_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainFolderStateTests.With_no_folder_set_the_pane_asks_for_one_and_links_to_settings, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Without_a_folder_the_chip_asks_to_be_set_up_and_still_scopes, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainFolderStateTests.With_no_folder_set_the_pane_asks_for_one_and_links_to_settings, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
 ```
 
 The system SHALL label the Brain chip **Set up your Brain** while no Brain folder is set, and still scope the tasks with it.
@@ -260,28 +260,7 @@ type: requirements
 related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
 ```
 
-> The Devbook pane while it shows the Brain (local ADR 0092 §1 and §9).
-
-### Requirement: The pane follows the anchor and defaults to the Brain
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Without_a_remembered_scope_the_devbook_option_offers_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Nothing_pressed_shows_the_brain_with_its_badge_path_and_declared_areas, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_pane_follows_the_anchor_and_the_switch_opens_on_its_side, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.A_repository_anchor_shows_that_repository_unchanged, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_pane_shows_the_declared_areas_and_the_journal_newest_first]
-```
-
-The system SHALL show the Brain in the Devbook pane when nothing is pressed or the scope's anchor is Brain, and the anchor repository's devbook otherwise.
-
-#### Scenario: Nothing pressed
-
-- **Given** no chip is pressed and a Brain folder is set
-- **When** the reader opens the Devbook pane
-- **Then** the pane shows the Brain with its Brain badge
-
-#### Scenario: A repository anchor
-
-- **Given** `backlog` is pressed
-- **When** the reader opens the Devbook pane
-- **Then** the pane shows the devbook of `backlog`
+> What the Brain's own window shows (local ADR 0092 §1 and §8). "The pane" is the pane in that window.
 
 ### Requirement: The areas are the declared ones, then the discovered ones
 
@@ -415,16 +394,18 @@ The system SHALL list the notes of a dated area (the `journal` folder, or an are
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_switch_flips_the_pane_and_leaves_the_scope_and_the_rows_alone, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSwitchTests.Pressing_the_repository_side_asks_the_shell_for_the_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSwitchTests.On_the_repository_side_the_switch_stays_and_the_brain_chrome_goes]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_switch_flips_the_pane_and_leaves_the_scope_and_the_rows_alone]
 ```
 
-The system SHALL flip the pane between the Brain and the repository with the `Brain | <repo>` switch without changing which tasks are listed.
+The system SHALL leave the main window's repository scope and task list unchanged when the reader switches a Devbook window to another repository.
 
-#### Scenario: Brain and a repository pressed
+#### Scenario: Another repository picked in a Devbook window
 
-- **Given** Brain and `backlog` are pressed and the pane shows the Brain
-- **When** the reader picks `backlog` on the pane's switch
-- **Then** the pane shows the devbook of `backlog` and the task list is unchanged
+- **Given** Brain is pressed in the main window
+- **And** a Devbook window shows `factory`
+- **When** the reader picks `backlog` on the Devbook window's chips
+- **Then** the Devbook window shows the devbook of `backlog`
+- **And** the main window still lists the tasks of no repository
 
 ### Requirement: The Brain carries no repository chrome
 
@@ -456,34 +437,6 @@ The system SHALL open the Brain's root folder in VS Code from the tree heading's
 - **Given** the pane shows the Brain with the `work` tab open
 - **When** the reader presses *Open Brain in VS Code*
 - **Then** VS Code opens the Brain's root folder, not `work`
-
-### Requirement: The header toggle names what the pane shows
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.With_nothing_pressed_the_devbook_option_names_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.With_the_brain_as_the_anchor_the_devbook_option_names_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.With_a_repository_as_the_anchor_the_devbook_option_names_the_devbook, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.In_a_mixed_scope_the_devbook_option_follows_the_switch]
-```
-
-The system SHALL label the header's Devbook toggle *Brain* while the pane shows the Brain, or would on opening, and *Devbook* otherwise.
-
-#### Scenario: Nothing pressed, pane closed
-
-- **Given** no chip is pressed and the Devbook pane is closed
-- **When** the reader looks at the header
-- **Then** the toggle reads *Brain* and its tooltip reads *Open the Brain*
-
-#### Scenario: A repository anchor
-
-- **Given** `backlog` is pressed
-- **When** the reader looks at the header
-- **Then** the toggle reads *Devbook*
-
-#### Scenario: The switch flips the toggle
-
-- **Given** Brain and `backlog` are pressed and the pane shows the Brain
-- **When** the reader picks `backlog` on the pane's switch
-- **Then** the toggle reads *Devbook*
-- **And** picking Brain again makes it read *Brain*
 
 ### Requirement: A Brain note is always editable
 
@@ -614,7 +567,7 @@ type: requirements
 related: [.devbook/domain/brain/features.md#life-lens, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
-> The All / Work / Personal lens over the Brain mode of the Devbook pane,
+> The All / Work / Personal lens over the Brain window,
 > and the life a lens folder gives its notes.
 
 ### Requirement: The lens names its three choices in words
@@ -683,17 +636,18 @@ type: requirements
 related: [.devbook/domain/brain/features.md#repo-links-and-backlinks]
 ```
 
-> A Brain note's links into repository devbooks and the
-> backlinks a repository chapter shows its owner (local ADR 0092 §10).
+> A Brain note's links into repository devbooks (local ADR 0092 §10). The heading below that
+> names the Brain chip keeps its words until the code comment linking to it changes: the
+> header's Brain button does what it describes.
 
 ### Requirement: A repo link opens the repository chapter
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
 ```
 
-The system SHALL open the named repository's devbook at the named chapter when the reader follows a `repo:<alias>/<devbook path>#slug` link whose alias is configured.
+The system SHALL open the named chapter in a new Devbook window when the reader follows a `repo:<alias>/<devbook path>#slug` link whose alias is configured.
 
 #### Scenario: A configured alias
 
@@ -703,26 +657,14 @@ Proved by: scenarios.md#a-repo-link-opens-the-repository-chapter
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Leaving_the_brain_scope_after_a_repo_link_brings_the_brain_back, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Pressing_the_brain_chip_after_a_repo_link_from_an_empty_scope_brings_the_brain_back, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repo_link_left_behind_by_the_scope_does_not_come_back_with_the_brain, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
+tests: [e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
 ```
 
-The system SHALL show the Brain in the Devbook pane again when the reader presses its chip after a repo link, and forget that link once the scope leaves the one it was followed under.
+The system SHALL keep the Brain window on its note when the reader follows a repo link, and bring that window forward when the reader presses the header's Brain button.
 
 #### Scenario: Back from the repository chapter
 
 Proved by: scenarios.md#the-brain-chip-brings-the-brain-back
-
-#### Scenario: Nothing was pressed
-
-- **Given** no chip is pressed and the reader followed a note's repo link into `backlog`
-- **When** the reader presses the Brain chip
-- **Then** the pane shows the Brain
-
-#### Scenario: The scope moved on
-
-- **Given** the reader pressed another repository after following a repo link under Brain
-- **When** the reader presses the Brain chip again
-- **Then** the pane shows the Brain, not the repository the link opened
 
 ### Requirement: An unknown alias is not an error
 
@@ -745,33 +687,17 @@ The system SHALL render a repo link whose alias is not configured on this machin
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repository_chapter_lists_every_brain_note_linking_to_it_once, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.Reading_backlinks_writes_nothing_into_the_brain, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_repository_chapter_shows_the_brain_notes_linking_to_it_to_its_owner, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_chapter_nothing_links_to_draws_no_box_and_the_brain_draws_none_either]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.Reading_backlinks_writes_nothing_into_the_brain, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.The_reader_asks_the_brain_s_own_database]
 ```
 
-The system SHALL list under a repository chapter the owner's Brain notes that link to it, marked *Only you see this*, and write nothing into the repository.
+The system SHALL read which Brain notes link to a repository chapter from the owner's own Brain database only, list them nowhere in the Devbook, and write nothing into the repository.
 
 #### Scenario: A linked chapter
 
 - **Given** two Brain notes link to a chapter of `backlog`
-- **When** the reader opens that chapter
-- **Then** a From your Brain box lists both notes with Only you see this
+- **When** the reader opens that chapter in a Devbook window
+- **Then** the window lists neither note
 - **And** the repository's working tree is unchanged
-
-### Requirement: A backlink opens the note in the Brain
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_from_your_brain_item_is_a_link_that_opens_the_note_on_the_brain_side, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_host_that_cannot_switch_the_pane_lists_the_notes_as_text]
-```
-
-The system SHALL open a note listed in a From your Brain box on the Brain side of the pane when the reader follows it, and leave the header's scope and the task filter unchanged.
-
-#### Scenario: Scope: backlog
-
-- **Given** the scope is `backlog` alone and a chapter's From your Brain box lists `projects/plan.md`
-- **When** the reader follows that note
-- **Then** the pane shows the note on the Brain
-- **And** the scope is still `backlog`
 
 ## Bi-directional linking
 
@@ -805,7 +731,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press]
 ```
 
-The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening a task this backlog holds and reading *not in this backlog* otherwise.
+The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening a task this backlog holds in the main window and reading *not in this backlog* otherwise.
 
 #### Scenario: A known and an unknown task
 
@@ -821,7 +747,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_task_lists_the_notes_naming_it_in_title_order_each_once, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.A_row_named_by_brain_notes_carries_a_teal_badge_counting_them, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.With_no_brain_wired_no_row_carries_a_badge, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.Pressing_a_one_note_badge_opens_that_note, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_no_note_draws_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_several_notes_lists_them_and_opens_the_one_pressed]
 ```
 
-The system SHALL draw on a task row a teal ◆ n note badge counting the notes in the owner's own Brain that name the task, opening the note on the Devbook pane's Brain side.
+The system SHALL draw on a task row a teal ◆ n note badge counting the notes in the owner's own Brain that name the task, opening the note in the Brain window.
 
 #### Scenario: Two notes name a task
 
@@ -922,7 +848,7 @@ related: [.devbook/domain/brain/features.md#atlas-edges]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.One_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Two_spellings_of_one_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Following_the_chapter]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.One_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Two_spellings_of_one_chapter]
 ```
 
 The system SHALL draw each resolved repo link in the Brain's atlas as an edge to a node for the repository chapter, labelled with the repository alias.
@@ -943,7 +869,8 @@ The system SHALL draw each resolved repo link in the Brain's atlas as an edge to
 
 - **Given** the Brain's atlas with a resolved repository node selected
 - **When** the reader presses its chip
-- **Then** the pane shows that repository's devbook at the chapter and the atlas closes
+- **Then** a new Devbook window shows that repository's devbook at the chapter
+- **And** the atlas stays open
 
 ### Requirement: An unresolved repo link is drawn dashed
 
@@ -1303,7 +1230,8 @@ The system SHALL show a scope card naming the scope, its counts, when its index 
 
 - **Given** the atlas in a registered devbook's scope
 - **When** the reader presses Open devbook on its card
-- **Then** the pane shows that repository's devbook and the atlas closes
+- **Then** a new Devbook window shows that repository's devbook
+- **And** the atlas stays open
 
 #### Scenario: A ghost devbook
 
@@ -1405,10 +1333,10 @@ The system SHALL make every control of the atlas a real button at least 44 px sq
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_brain_note_offers_to_open_in_the_pane, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_resolved_chapter_opens_its_devbook_and_a_dashed_one_says_why_it_cannot, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_devbook_chapter_no_note_links_to_still_opens_in_its_devbook, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_chapter_followed_out_of_the_atlas_opens_the_devbook_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_heading_chapter_followed_out_of_the_atlas_opens_the_devbook_at_that_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneChapterNavigationTests.A_request_with_an_anchor_into_an_arc42_chapter_brings_the_heading_into_view, unit:dotnet:Backlog.UI.Components.UnitTests.BacklogRevealHeadingScriptTests]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_brain_note_offers_to_open_in_the_pane, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_resolved_chapter_opens_its_devbook_and_a_dashed_one_says_why_it_cannot, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_devbook_chapter_no_note_links_to_still_opens_in_its_devbook, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneChapterNavigationTests.A_request_with_an_anchor_into_an_arc42_chapter_brings_the_heading_into_view, unit:dotnet:Backlog.UI.Components.UnitTests.BacklogRevealHeadingScriptTests]
 ```
 
-The system SHALL open a mark's details when the reader selects it, and give the Devbook the screen at the named chapter or heading when the reader follows a note, gold chip or chapter out of them.
+The system SHALL open a mark's details when the reader selects it, and open from them a note in the Brain window and a chapter or gold chip in a new Devbook window, at its heading.
 
 #### Scenario: Selecting a mark
 
@@ -1427,37 +1355,37 @@ The system SHALL open a mark's details when the reader selects it, and give the 
 
 - **Given** the atlas shows *Quality Goals*, a heading in `.devbook/arc42/01-introduction-and-goals.md`
 - **When** the reader selects its mark and opens it
-- **Then** the atlas closes
-- **And** the Devbook opens that file scrolled to *Quality Goals*
+- **Then** a new Devbook window opens that file scrolled to *Quality Goals*
+- **And** the atlas stays open
 
-### Requirement: The pane's Atlas button follows the flag
+### Requirement: The Brain's Atlas button follows the flag
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.With_the_lobes_flag_on_the_atlas_button_opens_the_lobes_atlas_at_the_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.With_the_lobes_flag_off_the_atlas_button_opens_todays_atlas, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_opens_the_lobes_atlas_at_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_devbooks_atlas_button_opens_the_atlas_on_the_shells_scope_and_the_way_back_returns_to_the_devbook]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_opens_the_lobes_atlas_at_the_brain]
 ```
 
-The system SHALL open the Lobes atlas on the header's repository scope from the Devbook pane's Atlas button while `atlas-lobes` is on, and today's atlas otherwise, leaving the Technology section to its own views.
+The system SHALL open from the Brain window's Atlas button the one Atlas window on the Brain, or bring it forward, with the Lobes atlas while `atlas-lobes` is on and today's atlas otherwise.
 
-#### Scenario: On a repository
+#### Scenario: Flag on
 
-- **Given** `atlas-lobes` is on and the header's scope is `backlog` alone
-- **And** the pane shows `backlog`
-- **When** the reader presses Atlas
-- **Then** the Lobes atlas opens in the `backlog` scope
+- **Given** `atlas-lobes` is on and no Atlas window is open
+- **When** the reader presses Atlas in the Brain window
+- **Then** the Lobes atlas opens on the Brain in a window of its own
+- **And** the Brain window stays on its note
+
+#### Scenario: Atlas already open
+
+- **Given** the Atlas window is open behind the Brain window
+- **When** the reader presses Atlas in the Brain window
+- **Then** that Atlas window comes forward
+- **And** no second one opens
 
 #### Scenario: Flag off
 
-- **Given** `atlas-lobes` is off and the pane shows the Brain
-- **When** the reader presses Atlas
-- **Then** today's atlas of the Brain opens
-
-#### Scenario: The Technology section
-
-- **Given** `atlas-lobes` is on
-- **When** the reader opens the Technology section
-- **Then** it shows its own views
-- **And** no atlas draws the stack
+- **Given** `atlas-lobes` is off
+- **When** the reader presses Atlas in the Brain window
+- **Then** today's atlas of the Brain opens in a window of its own
 
 ### Requirement: A drag turns the brains like a globe in the hand
 

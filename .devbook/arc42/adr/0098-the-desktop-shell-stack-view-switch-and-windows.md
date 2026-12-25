@@ -11,17 +11,22 @@ The desktop channel is a .NET MAUI Blazor Hybrid app: Razor components in WebVie
 WinUI 3 head. Its shell shows one **main view** or one **takeover** per window, and each module
 brings its screens as **surfaces** registered in one catalog. Any surface can open in OS windows
 of its own, as a page on the app's loopback listener, through the `open_window` tool or from a
-`backlog://` link. Closing the main window hides the app in the notification area.
+`backlog://` link. The Devbook and the Brain open only that way, so the main view stays in place.
+Closing the main window hides the app in the notification area.
 
 ## Status
 
 ```meta
 ```
 
-Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except the Factory page's move
-into the Devbook, decided on 2026-12-25. Today `factory` is still a surface of its own, nothing reads
-it as an older name (§4, §7), and the `tab` key does not exist (§9, §10). A **local** decision; every
-bare ADR number below means the local one.
+Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except two decisions of
+2026-12-25. A **local** decision; every bare ADR number below means the local one.
+
+- **The Devbook and the Brain in their own windows** (§2 to §7, §9, §10), in plan
+  `devbook-brain-windows`. Today the Devbook is a takeover of the main window, the Brain is a mode of
+  it, and `brain` is no surface id.
+- **The Factory page's move into the Devbook.** Today `factory` is still a surface of its own, nothing
+  reads it as an older name (§4, §7), and the `tab` key does not exist (§9, §10).
 
 ## Context
 
@@ -114,6 +119,9 @@ A surface opened only from content, such as a click demo's window or the agent r
 registers like any other but is never offered in the header: the shell's `PlacedTakeovers` list
 leaves it out of the header's groups, and it opens on the thing it shows.
 
+The Devbook, `devbook`, and the Brain, `brain`, are two surfaces. The header offers each through a
+button that opens a window and never a takeover (§6).
+
 ### 3. One main view, always; a takeover hides it
 
 ```meta
@@ -124,12 +132,15 @@ Changes. A view is never closed, only replaced by another view; pressing the pre
 nothing, and neither Escape nor a resize closes it. Tasks is what the shell opens on when nothing
 was remembered, and a view the catalog stops offering falls back to Tasks.
 
-A **takeover** surface — the Inbox, the Devbook, Sessions, Pull requests and the rest — hides the
+A **takeover** surface — the Inbox, Sessions, Pull requests and the rest — hides the
 workspace and keeps the main view underneath, so closing it shows that view as it was. One takeover
 at a time. Escape closes a takeover unless it registered `EscapeCloses: false`, as the Inbox does,
 whose Escape leaves triage. Routing an Inbox item reloads the task list's data and changes neither
 the view nor the takeover. The header's groups, order and ways back are the
 [shell header](../../design/interaction-guidelines.md#shell-header)'s. The shell has no side panes.
+
+The Devbook and the Brain are neither view nor takeover of the main window. Both open only in windows
+of their own, in the same install and process.
 
 ### 4. The shell's choices are stored as surface ids, and older names still read
 
@@ -146,17 +157,21 @@ beside each view's own choices such as `boardColumns` and `calendarPlansShown`.
 | `lastSurface: Roadmap` | The Roadmap view, over the workspace |
 | A `ShellView` member name, `InProgress` included | That view's id; `InProgress` reads as `goals` |
 | A `WorkspaceSurface` member name | That takeover's id; `Workspace` reads as no takeover |
-| `lastSurface: factory`, while the `factory` flag is on | The Devbook on its Factory tab |
+| `lastSurface: devbook` or `lastSurface: factory` | No takeover: the last main view |
 | An id no surface offers | The workspace, on the stored view or Tasks |
 
 The retired names are kept as a read-only map, never written again.
 
 **`factory` is an older name wherever an id is read.** The Factory page is a tab of the Devbook
-(ADR 0094 §23), so `factory` reads as `devbook` with `tab=factory`: in `lastSurface`,
-`/window/factory`, `backlog://window/factory`, `open_window` and a remembered window (§7).
+(ADR 0094 §23), so `factory` reads as `devbook` with `tab=factory`: in `/window/factory`,
+`backlog://window/factory`, `open_window` and a remembered window (§7). It opens a new Devbook window
+on that tab.
 
-- **When the Devbook would show the Brain,** it opens there, without the tab.
+- **When the link names no repository,** the window asks for one, then shows the tab.
 - **While the `factory` flag is off,** `factory` is an id no surface offers.
+
+**The Brain was a mode of the Devbook,** so `devbook` with `scope=brain` reads as `brain` in the same
+places.
 
 ### 5. A jump goes through the navigator of its window
 
@@ -165,7 +180,17 @@ The retired names are kept as a read-only map, never written again.
 
 A surface jumps to another, as "Open task" or "Open in Devbook" do, through the
 `ISurfaceNavigator` scoped to its window: `Show(surfaceId, query)`. The jump stays in the window it
-was clicked in, and that window's title follows.
+was clicked in, and that window's title follows, with these exceptions:
+
+| The jump goes to | It opens |
+| --- | --- |
+| A repository chapter, from any surface outside the Devbook | A new Devbook window |
+| A Brain note, from any surface outside the Brain | The one Brain window |
+| A task, from the Brain | The main window |
+| The Atlas, from the Brain | The one Atlas window |
+
+So a task, a roadmap plan, the Inbox, an event, the weekly review and the Atlas each keep their own
+window when they open a chapter or a note.
 
 ### 6. Any surface pops out, as often as asked
 
@@ -176,6 +201,12 @@ Any registered surface opens in another OS window from the main window, each pre
 so one surface can be open in the main window and in several of its own. The trigger and the
 popped-out window's slim header are the
 [shell header](../../design/interaction-guidelines.md#shell-header)'s.
+
+- **The Devbook** opens another window at each press too, but only ever in windows. A window opened
+  without a repository asks for one, and shows one repository at a time.
+- **The Brain has one window.** Every way in opens it, or brings it forward when it is open.
+- **The Atlas opened from the Brain has one window,** opened or brought forward the same way.
+- **Show in main window** is not offered in a Devbook or a Brain window.
 
 The desktop head draws two icon-only toggles as native controls in the trailing content of MAUI's
 `Window.TitleBar`, left of the caption buttons, which the system still draws: **Keep on top**, and
@@ -195,7 +226,8 @@ and in a tab no head names, the surface title stays.
 
 `WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, one per circuit in the
 harness. Data and change signals stay singletons, so a task saved in one window reloads in the
-others. A Debug build validates scopes, so a captive dependency fails at start.
+others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
+UI thread. Plan `devbook-brain-windows` measures what that costs in its last step.
 
 Nothing reopens by default. **Remember this window** marks one popped-out window to reopen at the
 next start, after the main window, on what it last showed and at its own last bounds. Quitting
@@ -205,9 +237,9 @@ name (§4), and a missing or corrupt store opens nothing extra. A window not rem
 its surface's last window stood, kept on top if that one was.
 
 `shell-windows.json` holds the per-surface bounds under `surfaces`, the kept-on-top surfaces under
-`onTop`, and the remembered windows under `remembered`. A window remembered as `factory` reopens on
-the Devbook's Factory tab at its own bounds. The `factory` entries under `surfaces` and `onTop` are
-dropped.
+`onTop`, and the remembered windows under `remembered`. A window remembered as `factory` reopens as a
+Devbook window on the Factory tab, at its own bounds. One remembered as the Devbook on the Brain
+reopens as the Brain window. The `factory` entries under `surfaces` and `onTop` are dropped.
 
 ### 8. Closing the main window hides it in the notification area
 
@@ -238,9 +270,12 @@ registered. Among them:
 | --- | --- | --- |
 | `plan=<tag>` | Tasks, Board, Roadmap | On that plan. |
 | `entry=<id>` | Tasks | That entry in its editor, widening the window's scope to its repository. |
-| `chapter=<path>`, optional `scope=<owner/name>` or `scope=brain` | Devbook | That chapter, or that Brain note (ADR 0092 §9); without `scope`, in the window's repository scope. |
-| `tab=<id>`, optional `scope=<owner/name>` | Devbook | The tab another context supplies under that id, such as `factory`, in that repository; without `scope`, in the window's repository scope. An id no context supplies there opens the Devbook as it would open without the key. |
+| `chapter=<path>`, optional `scope=<owner/name>` | Devbook | That chapter in that repository. |
+| `tab=<id>`, optional `scope=<owner/name>` | Devbook | The tab another context supplies under that id, such as `factory`, in that repository. An id no context supplies there opens the Devbook as it would open without the key. |
+| `chapter=<path>` | Brain (`brain`) | That Brain note (ADR 0092 §9), in the one Brain window. |
 | `repo=<owner/name>` or `repo=brain`, `page=<path>`, `demo=<path>`, optional `place=<address>` | Devbook demo (`devbook-demo`) | The demo `demo` names, only when it is one the Domain page `page` offers in that repository, at `place` when the demo names it, else at its first place. The repository key is `repo`, not `scope`: the window's scope chips rewrite a surface's `scope`, and a demo belongs to its page, not to the window's scope. |
+
+A Devbook window opened without `scope` asks for a repository, then shows the chapter or tab in it.
 
 ### 10. The surfaces are served as web pages, opened by `open_window` and `backlog://`
 
@@ -255,7 +290,8 @@ registered. Among them:
   asking for the window to be opened again.
 - **`open_window(surface, target, plan?, entry?, chapter?, tab?, scope?)`** refuses a surface or a
   key the catalog does not offer, a `scope` given without `chapter` or `tab`, and `chapter` given
-  with `tab`. `target: "desktop"` opens a native window and says whether one opened;
+  with `tab`. For `brain`, `chapter` goes without `scope`. `target: "desktop"` opens a native window,
+  or brings the open Brain window forward, and says whether one opened;
   `target: "web"` returns a tokenized link and opens nothing. Both answers carry the matching
   `backlog://window/{surfaceId}?…` link. The tool needs the `ui:open` scope, and every minted link is
   logged without its token (ADR 0093 §11).
@@ -275,8 +311,11 @@ registered. Among them:
 - **A view is a reading, not a place.** Exactly one is on screen, so the shell can never render
   empty, and a new reading costs one registered surface.
 - **A takeover is somewhere a person goes and comes back from,** with the view waiting underneath.
-  Triage and a chapter read full width.
+  Triage reads full width.
 - **A second window gives two screens at once** without side-by-side panes inside a window.
+- **A chapter is read beside the work it describes,** so the Devbook and the Brain leave the main view
+  alone. A person compares chapters and repositories, so each Devbook press is another window. The
+  Brain is one person's one set of notes, so it has one window.
 - **One catalog keeps every way in agreeing:** the header, a window, a page, the tool and a link.
 - **A stored name is never rejected:** a person reopens on the screen they left.
 - **A `backlog://` link stays valid** because the protocol opens only the installed app; a web
@@ -298,7 +337,9 @@ registered. Among them:
 | Side-by-side panes inside one window | Each reading had a slice of the screen; the owner removed them. |
 | Keep the surface enums and list each surface in the shell | Every window, page, tool and link would repeat the list. |
 | Reject or reset an older `shell-navigation.json` | The person loses the screen they left. |
-| One window per surface, focused on a second press | A person may want one surface twice, on two plans or two chapters. |
+| One window per surface, focused on a second press | A person may want one surface twice, on two plans or two chapters. Only the Brain and its Atlas have one window. |
+| The Devbook as a takeover that can also pop out | Every chapter opened from a task replaced the view the person was working in. |
+| One Devbook window that switches between the Brain and repositories | Following a link out of a note replaced the note. |
 | Restore the whole window layout at start | A layout across changed monitors is more often wrong than right. |
 | A remembered window that stays remembered once closed | It would come back unasked. |
 | Tokens in `backlog://` links | A 10-minute token is dead in a digest read the next morning. |
@@ -324,9 +365,11 @@ registered. Among them:
 - **The loopback listener serves interactive pages,** guarded by a token and a cookie besides
   ADR 0093 §1's `Origin` check.
 - **The retired enum names stay in a read map,** so an older file still reads.
-- **A chapter cannot be read beside the task list in one window;** a second window does that.
-- **A restart no longer returns to the Factory,** except from an older `lastSurface: factory`. The
-  Devbook does not remember its tab.
+- **A chapter cannot be read beside the task list in one window;** the Devbook's own window does that.
+- **A restart returns to the Devbook, the Brain or the Factory tab only through a remembered window.**
+  An unremembered Devbook window does not come back.
+- **More windows are open at once, on one UI thread,** so heavy work in one window can hold up the
+  others.
 
 ## History
 
@@ -335,6 +378,7 @@ registered. Among them:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §2, §3, §6: the Devbook and the Brain open only in windows of their own: a new Devbook window at each press, one Brain window, one Atlas window from the Brain. §4: a stored `devbook` or `factory` last screen opens the last main view, and `factory` elsewhere opens a new Devbook window on that tab. §5: jumps to a chapter, a note, and out of the Brain cross windows. §7, §9, §10: the `brain` surface and its keys; a Devbook window without a repository asks for one. Not built. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
 | 2026-12-25 | §4, §7: the id `factory` reads as the Devbook's Factory tab, and its per-surface bounds and kept-on-top entry are dropped. §9, §10: the Devbook takes a `tab` key, `open_window` a `tab` parameter, and `scope` goes with `chapter` or `tab`. Not built. | The Factory page moves into the Devbook (ADR 0094 §23), and older links, files and windows must still open it. |
 | 2026-12-23 | Carried from ADR 0043 as amended on `main` (`3571e4e7c`, PR #2843, for the code of PR #2842, landed by `25b511199`). §2: a surface opened only from content, the click demo's window and the agent request window, is not offered in the header. §6: a surface may title its window, the demo's file name. §9: the `devbook-demo` surface's `repo`, `page`, `demo` and `place` keys. | The repository owner wants a demo beside its chapter in a window of its own, told apart by its file name; the record lagged the code. |
 | 2026-12-20 | One record for the desktop shell, merging ADRs 0001, 0022 and 0043. Dropped: the side panes and their `lastEnabledPanes` migrations, removed since; the Roadmap's feature switch, which no longer gates it; Playwright attaching to the head over CDP, since the tests drive the web harness. Kept: routing an Inbox item reloads the task list in place (§3), and a startup task Windows disabled locks the switch (§8). | Plan `backlog-solution-refactor`. |
