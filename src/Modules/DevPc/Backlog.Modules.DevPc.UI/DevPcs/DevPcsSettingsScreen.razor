@@ -7,10 +7,10 @@
     Dev PCs' Settings (the design's Settings artboard), two pages beside a menu. Tool list is the
     tools pane with the list alone: .devbook/domain/dev-pc-management/features.md#tool-list-page
     General holds where the list comes from, and what is
-    different on this PC — its herdr account folders, which never go into the list (local ADR
-    0103 §4, §5) — the limit below which a drive counts as low (§7), and Dev PCs' own MCP server
-    with its registration in Claude (§6). App updates and the Backlog link are later entries of
-    the plan and are not drawn until they are built.
+    different on this PC — the entries it switched itself, and its herdr account folders, which never
+    go into the list (local ADR 0103 §4, §5) — the limit below which a drive counts as low (§7),
+    Dev PCs' own MCP server with its registration in Claude (§6), whether the app is up to date,
+    and the way to Backlog (§8).
 *@
 <main class="devpcs-page devpcs-page--wide" data-testid="devpcs-settings">
     <div class="devpcs-page__head">
@@ -53,7 +53,8 @@
             </section>
 
             <section aria-labelledby="devpcs-settings-pc">
-                <h2 id="devpcs-settings-pc" class="devpcs-card__title">Different on this PC</h2>
+                <h2 id="devpcs-settings-pc" class="devpcs-card__title" tabindex="-1" @ref="_pcHeading">Different on this PC</h2>
+                <ListChoicesFields @ref="_choices" Saved="OnSectionSaved" FocusLost="FocusPcHeadingAsync" />
                 <div class="devpcs-row">
                     <div class="devpcs-row__text">
                         <div>herdr account folders</div>
@@ -85,14 +86,18 @@
                     </div>
                     @if (_importOpen)
                     {
-                        <ImportChoicesFields Imported="OnImported" SetAside="SetImportAside" />
+                        <ImportChoicesFields Imported="OnImportedAsync" SetAside="SetImportAside" />
                     }
                 }
             </section>
 
-            <DiskLimitFields Saved="OnDiskSaved" />
+            <DiskLimitFields Saved="OnSectionSaved" />
 
             <McpServerFields />
+
+            <AppUpdateFields />
+
+            <BacklogFields />
             }
         </div>
     </div>
@@ -122,6 +127,8 @@
     private string? _herdrText;
     private IReadOnlyList<string> _herdr = [];
     private string? _saved;
+    private ListChoicesFields? _choices;
+    private ElementReference _pcHeading;
 
     private DevToolConfigurationPaths Paths => Folders.PathsFor(ToolList.Current?.CatalogPath ?? Folders.ListCopyPath);
 
@@ -167,7 +174,16 @@
 
     private async Task LoadHerdrAsync()
     {
-        _herdr = await DevToolConfiguration.ReadHerdrAccountsAsync(Paths);
+        try
+        {
+            _herdr = await DevToolConfiguration.ReadHerdrAccountsAsync(Paths);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            // ListChoicesFields reads the same file and says why it could not.
+            _herdr = [];
+        }
+
         _herdrText = string.Join(Environment.NewLine, _herdr);
     }
 
@@ -180,7 +196,7 @@
         {
             await DevToolConfiguration.WriteHerdrAccountsAsync(Paths, folders);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
         {
             _saved = $"The folders could not be saved: {ex.Message}";
             return;
@@ -192,12 +208,16 @@
         _saved = "All changes saved";
     }
 
-    private void OnDiskSaved(string message) => _saved = message;
+    private async Task FocusPcHeadingAsync() => await _pcHeading.FocusAsync();
 
-    private void OnImported(string message)
+    private void OnSectionSaved(string message) => _saved = message;
+
+    private async Task OnImportedAsync(string message)
     {
         _saved = message;
         SetImportAside();
+
+        if (_choices is not null) await _choices.ReloadAsync();
     }
 
     private void SetImportAside()

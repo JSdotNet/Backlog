@@ -141,6 +141,17 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
     public Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default) =>
         PluginAsync(key, () => ForwardAsync(service => service.DisableAsync(key, ct), ct), ct);
 
+    /// <summary>Forwarded for a plugin row too: this changes this PC's choices, not what is installed.</summary>
+    public async Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default)
+    {
+        var result = await ForwardAsync(service => service.FollowListAsync(key, ct), ct).ConfigureAwait(false);
+
+        // The row may be the AI tools step itself, and Settings lists nothing after this.
+        _pluginsByScript = null;
+
+        return result;
+    }
+
     public Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default) =>
         ForwardAsync(service => service.AcknowledgeAsync(key, acknowledged, ct), ct);
 

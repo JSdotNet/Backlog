@@ -1151,6 +1151,136 @@ The Overview SHALL show the last run's whole output in a dialog of its own, with
 - **When** the person presses Show output
 - **Then** a dialog shows the output and the Overview stays open
 
+## Settings
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#settings]
+```
+
+> The requirements of the sections on Dev PCs' Settings page about this PC's own choices, app
+> updates and Backlog.
+
+### Requirement: Settings lists what this PC switched itself
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.An_entry_off_here_and_on_in_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_choice_equal_to_the_list_is_listed_too, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_choice_for_an_entry_that_left_the_list_is_not_listed]
+```
+
+Dev PCs SHALL list in its Settings every entry of the list this PC switched on or off itself, with what the list says and what this PC says.
+
+#### Scenario: An entry off here and on in the list
+
+- **Given** an entry the list has on and this PC switched off
+- **When** Settings opens
+- **Then** the entry shows with "On in the list, off here" and Follow the list
+
+#### Scenario: A choice equal to the list is listed too
+
+- **Given** an entry this PC switched off and on again, which the list has on
+- **When** Settings opens
+- **Then** the entry shows as on by this PC's own choice, with Follow the list
+
+#### Scenario: A choice for an entry that left the list is not listed
+
+- **Given** this PC's choice for an entry the list no longer has
+- **When** Settings opens
+- **Then** no row shows for it
+
+### Requirement: Follow the list takes this PC's choice out
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Following_the_list_removes_the_override, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_later_change_to_the_list_reaches_this_PC, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Done_here_stays_when_the_list_is_followed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Following_the_list_installs_nothing]
+```
+
+Follow the list SHALL remove this PC's on-or-off choice for that one entry and nothing else, so the entry is on or off as the list says from then on.
+
+#### Scenario: Following the list removes the override
+
+- **Given** an entry this PC switched off, among this PC's choices
+- **When** the person presses Follow the list on it
+- **Then** its row goes and this PC's choices hold no on-or-off choice for it
+
+#### Scenario: A later change to the list reaches this PC
+
+- **Given** an entry that follows the list again
+- **When** the list switches it off
+- **Then** it is off on this PC
+
+#### Scenario: Done here stays when the list is followed
+
+- **Given** an entry this PC switched off and marked Done here
+- **When** the person presses Follow the list on it
+- **Then** it is still marked Done here
+
+#### Scenario: Following the list installs nothing
+
+- **Given** an entry this PC switched off that is not installed
+- **When** the person presses Follow the list on it
+- **Then** no install, update or removal runs
+
+### Requirement: Settings says whether Dev PCs is up to date
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Dev_PCs_is_up_to_date, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Check_now_finds_a_new_version, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.The_check_fails, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_copy_that_is_not_updated_this_way]
+```
+
+Dev PCs SHALL say in its Settings whether it is up to date, checking when the page opens and on Check now, without installing anything.
+
+#### Scenario: Dev PCs is up to date
+
+- **Given** no newer version at the update source
+- **When** Settings opens
+- **Then** it says Dev PCs is up to date
+
+#### Scenario: Check now finds a new version
+
+- **Given** a version newer than this one, published after Settings opened
+- **When** the person presses Check now
+- **Then** it says a new version is available
+
+#### Scenario: The check fails
+
+- **Given** the update source cannot be reached
+- **When** the person presses Check now
+- **Then** it says Dev PCs could not check for a new version
+
+#### Scenario: A copy that is not updated this way
+
+- **Given** a copy of Dev PCs that was not installed from its installer file
+- **When** Settings opens
+- **Then** it says so and shows no Check now
+
+### Requirement: Settings opens Backlog when it is installed
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Open_Backlog_opens_it, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Backlog_is_not_installed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Backlog_does_not_open]
+```
+
+Dev PCs SHALL say in its Settings whether Backlog is installed on this PC and that Backlog registers its own MCP server, and offer Open Backlog only when it is installed.
+
+#### Scenario: Open Backlog opens it
+
+- **Given** a PC with Backlog installed
+- **When** the person presses Open Backlog
+- **Then** Backlog is opened
+
+#### Scenario: Backlog is not installed
+
+- **Given** a PC without Backlog
+- **When** Settings opens
+- **Then** it says Backlog is not installed and shows no Open Backlog
+
+#### Scenario: Backlog does not open
+
+- **Given** a PC with Backlog installed, where Windows refuses to open it
+- **When** the person presses Open Backlog
+- **Then** Settings says Backlog could not be opened
+
 ## Overview list
 
 ```meta

@@ -7,7 +7,8 @@ namespace Backlog.Desktop.UI.Shell;
 /// <summary>
 /// What activating a <c>backlog://window/{surfaceId}?…</c> link does in the desktop app: one
 /// more window on the surface it names, through <see cref="IShellWindows"/>, with its query,
-/// the main window shown first. A link that arrives before <see cref="Started"/> waits; one
+/// the main window shown first. <see cref="SurfaceLink.Open"/> shows the main window and
+/// opens no other. A link that arrives before <see cref="Started"/> waits; one
 /// naming a surface <see cref="ISurfaceCatalog"/> does not offer, or no window link, opens
 /// nothing and logs a warning. A singleton, for the windows outlive every window's scope.
 /// </summary>
@@ -53,6 +54,12 @@ public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfac
 
     private void Open(string? text)
     {
+        if (SurfaceLink.IsOpen(text))
+        {
+            windows.ActivateMainWindow();
+            return;
+        }
+
         if (SurfaceLink.Parse(text) is not { } link)
         {
             LogNotAWindowLink(logger, text);

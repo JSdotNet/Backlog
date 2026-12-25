@@ -34,15 +34,15 @@ Outside it:
   worked where" is a different question in a different language from "how is this PC
   configured", so nothing here holds session state.
 - Backlog's own `backlog` MCP registration and its question hooks: Backlog writes them from its
-  own Settings (local ADR 0094 §10, amended). Backlog opens Dev PCs through a `devpcs://` link
-  and shares nothing else with it.
+  own Settings (local ADR 0094 §10, amended). Backlog opens Dev PCs through a `devpcs://` link,
+  and Dev PCs opens Backlog through `backlog://open`; the two share nothing else.
 
 It has no journey: the backlog works without it, and an end-to-end run cannot install on a real
 machine, so its requirements are proved below the end-to-end level.
 
 ## Use cases
 
-Each read and write the tools pane sends is a use case (local ADR 0085 §6): its request — `ListDevTools`, `ReadDevToolLastRun`, `UpdateDevTool`, `UpdateAllDevTools`, `EnableDevTool`, `DisableDevTool`, `AcknowledgeDevTool`, `AddDevTool`, `RemoveDevTool`, `ImportDevTools`, `CreateDevToolCatalog`, `CreateDevToolCatalogFromMachine`, `RemoveCachedDevToolVersion`, `RemoveStaleDevToolCache`, `SaveDevToolLastRun` — in `Backlog.Modules.DevPc.Contracts`, and its `<UseCase>Handler` at the module's root. A write changes this PC's CLIs and files, which no transaction holds, so it runs in no unit of work and answers what the tools port answered. The pane keeps `IDevToolService` only to redraw on its `Changed` event.
+Each read and write the tools pane and the Settings page send is a use case (local ADR 0085 §6): its request — `ListDevTools`, `ReadDevToolLastRun`, `UpdateDevTool`, `UpdateAllDevTools`, `EnableDevTool`, `DisableDevTool`, `FollowDevToolList`, `AcknowledgeDevTool`, `AddDevTool`, `RemoveDevTool`, `ImportDevTools`, `CreateDevToolCatalog`, `CreateDevToolCatalogFromMachine`, `RemoveCachedDevToolVersion`, `RemoveStaleDevToolCache`, `SaveDevToolLastRun` — in `Backlog.Modules.DevPc.Contracts`, and its `<UseCase>Handler` at the module's root. A write changes this PC's CLIs and files, which no transaction holds, so it runs in no unit of work and answers what the tools port answered. The pane keeps `IDevToolService` only to redraw on its `Changed` event.
 
 ## Over MCP
 

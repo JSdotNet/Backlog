@@ -253,6 +253,15 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     public Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default) =>
         SetEnabledAsync(key, enabled: false, ct);
 
+    public Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default) =>
+        EditCatalogAsync(
+            async paths =>
+            {
+                await DevToolConfiguration.FollowListAsync(paths, key, ct).ConfigureAwait(false);
+                _enabled.Remove(key);
+            },
+            _ => $"{DevToolConfiguration.ParseKey(key).IdValue} follows the list again.");
+
     /// <summary>Done for real, like the enable override beside it: it is a small
     /// write to the per-PC file and nothing else, and the harness is the only
     /// place a browser can tick one of these boxes and see the row come back
