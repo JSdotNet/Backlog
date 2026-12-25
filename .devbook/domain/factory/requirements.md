@@ -289,16 +289,23 @@ The system SHALL mark Skipped every gate whose condition does not match the targ
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapPanelsTests.The_four_figures_read_against_their_limits_and_an_unread_one_is_unknown]
+tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapPanelsTests.The_four_figures_read_against_their_limits_and_an_unread_one_is_unknown, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellFactoryReadsTests.A_run_nobody_closed_is_no_agent_working]
+related: [.devbook/domain/sessions/domain.md#capacity-reading, .devbook/domain/sessions/domain.md#run-attachment]
 ```
 
-The system SHALL show today's tokens, the runs under way, the blocked runs in a row and the open pull requests against their limits, and a figure it cannot read as unknown.
+The system SHALL show today's tokens, the sessions working on a run under way, the blocked runs in a row and the open pull requests against their limits, and a figure it cannot read as unknown.
 
 #### Scenario: The four figures read against their limits and an unread one is unknown
 
 - **Given** a repository whose open pull requests cannot be counted
 - **When** the map shows its figures
 - **Then** that figure reads unknown beside the three it read
+
+#### Scenario: A run nobody closed is no agent working
+
+- **Given** a working session's run and three runs left in progress by sessions no longer working
+- **When** the map shows its figures
+- **Then** one agent is working
 
 ### Requirement: The settings panel stays as the person left it
 
