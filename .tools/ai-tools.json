@@ -1474,7 +1474,7 @@
         ],
         "expect": "True"
       },
-      "note": "install-herdr.ps1 installs herdr's mods from this checkout, since the app reads the scripts from a copy of the list. The repository is public, so cloning needs no sign-in; an existing checkout is left as it is.",
+      "note": "The repository is public, so cloning needs no sign-in; an existing checkout is left as it is.",
       "enabled": true
     },
     {
@@ -1483,7 +1483,6 @@
       "provider": "command",
       "group": "AI tools",
       "needs": [
-        "backlog-checkout",
         "Git.Git",
         "worktree-folders"
       ],
@@ -1508,6 +1507,7 @@
           "ls"
         ]
       },
+      "note": "Installs herdr's mods from a checkout of JSdotNet/herdr-ide on the Dev Drive, and clones that public repository when it is not there; an existing checkout is left as it is.",
       "enabled": true
     },
     {

@@ -71,10 +71,10 @@ public sealed class RepositoryToolListTests
             $"A check runs the script {script}, which is not in .tools/scripts."));
     }
 
-    /// <summary>herdr installs its mods from a Backlog checkout, which a step of its own makes; npm's
-    /// cache is set once Node.js is there.</summary>
+    /// <summary>herdr's script clones the repository its mods come from; npm's cache is set once
+    /// Node.js is there.</summary>
     [Theory]
-    [InlineData("herdr", "backlog-checkout")]
+    [InlineData("herdr", "Git.Git")]
     [InlineData("package-caches-on-dev-drive", "OpenJS.NodeJS.LTS")]
     public void A_script_step_needs_the_row_its_script_relies_on(string id, string need)
     {
