@@ -2555,11 +2555,7 @@ public static partial class DevToolConfiguration
                 continue;
             }
 
-            var catalogObject = idNames
-                .Select(name => GetString(pcObject, name) is { Length: > 0 } idValue ? FindObject(catalogArray, name, idValue) : null)
-                .FirstOrDefault(match => match is not null);
-
-            if (catalogObject is null)
+            if (ListEntryFor(catalogArray, pcObject, idNames) is not { } catalogObject)
             {
                 continue;
             }
@@ -2570,6 +2566,13 @@ public static partial class DevToolConfiguration
             }
         }
     }
+
+    /// <summary>The list entry a per-PC entry applies to: the one matching the first of
+    /// <paramref name="idNames"/> that finds any; <see langword="null"/> when none does.</summary>
+    private static JsonObject? ListEntryFor(JsonArray catalogArray, JsonObject pcObject, IReadOnlyList<string> idNames) =>
+        idNames
+            .Select(name => GetString(pcObject, name) is { Length: > 0 } idValue ? FindObject(catalogArray, name, idValue) : null)
+            .FirstOrDefault(match => match is not null);
 
     /// <summary>
     /// The array at a dotted path, making every object along the way.
@@ -2998,6 +3001,13 @@ public interface IDevToolService
     /// </summary>
     Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default);
 
+    /// <summary>
+    /// Takes this PC's own on-or-off choice for a row out of its choices file, so the row follows the
+    /// list again. It changes that file and nothing else: it installs, updates and removes nothing.
+    /// </summary>
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-follow-the-list-takes-this-pcs-choice-out</remarks>
+    Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default);
+
     /// <summary>Writes the empty catalog a machine with none starts from. The
     /// one act that is available when <see cref="DevToolCatalog.CatalogExists"/>
     /// is false.</summary>
@@ -3093,6 +3103,9 @@ public sealed class UnsupportedDevToolService : IDevToolService
         Task.FromResult(DevToolActionResult.Failed(Message));
 
     public Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default) =>
+        Task.FromResult(DevToolActionResult.Failed(Message));
+
+    public Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default) =>
         Task.FromResult(DevToolActionResult.Failed(Message));
 
     public Task<DevToolActionResult> CreateCatalogAsync(CancellationToken ct = default) =>

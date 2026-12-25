@@ -1,7 +1,7 @@
 # ADR 0098: The desktop shell: stack, view switch and windows
 
 ```meta
-date: 2026-12-23
+date: 2026-12-25
 related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/04-solution-strategy.md", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md#deviations-and-gaps"]
 c4: [backlog.desktop, backlog.desktop.shell]
 c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights]
@@ -247,7 +247,8 @@ registered. Among them:
   minted link is logged without its token (ADR 0093 §11).
 - **The installed app registers the `backlog` protocol.** A `backlog://window/…` link opens a
   native window in the running app. It carries no token, so a brief or a digest read days later
-  still opens it.
+  still opens it. `backlog://open` shows the main window and opens no other; Dev PCs uses it
+  (ADR 0103 §8).
 - **No feature flag** gates pop-out, the routes or the tool; a surface's own flag hides it
   everywhere the catalog is read.
 
@@ -319,6 +320,7 @@ registered. Among them:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §10: the protocol also takes `backlog://open`, which shows the main window. | Dev PCs opens Backlog from its Settings (ADR 0103 §8), and no link did that without an extra window. |
 | 2026-12-23 | Carried from ADR 0043 as amended on `main` (`3571e4e7c`, PR #2843, for the code of PR #2842, landed by `25b511199`). §2: a surface opened only from content, the click demo's window and the agent request window, is not offered in the header. §6: a surface may title its window, the demo's file name. §9: the `devbook-demo` surface's `repo`, `page`, `demo` and `place` keys. | The repository owner wants a demo beside its chapter in a window of its own, told apart by its file name; the record lagged the code. |
 | 2026-12-20 | One record for the desktop shell, merging ADRs 0001, 0022 and 0043. Dropped: the side panes and their `lastEnabledPanes` migrations, removed since; the Roadmap's feature switch, which no longer gates it; Playwright attaching to the head over CDP, since the tests drive the web harness. Kept: routing an Inbox item reloads the task list in place (§3), and a startup task Windows disabled locks the switch (§8). | Plan `backlog-solution-refactor`. |
 | 2026-12-03 | The header grouping, the pop-out trigger and the slim header moved to the shell header's design chapter. | A record keeps the architecture; the shell's layout is the design chapter's. |

@@ -1,7 +1,7 @@
 # ADR 0103: Dev PCs is a second app in this repository
 
 ```meta
-date: 2026-12-24
+date: 2026-12-25
 related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/domain/dev-pc-management/requirements.md#requirement-backlogs-header-links-to-dev-pcs", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
 c4-touches: [backlog.devPcs.devPc, backlog.desktop.shell]
 ```
@@ -9,8 +9,8 @@ c4-touches: [backlog.devPcs.devPc, backlog.desktop.shell]
 Dev PC Management leaves the Backlog desktop app and becomes **Dev PCs**, a second .NET MAUI
 Blazor app in this repository with its own package, settings, MCP server and installer. It sets
 up a whole PC from one tool list kept in this repository under `.tools/`, and keeps it up to
-date. Backlog keeps the machine list and its own MCP registration, and opens Dev PCs through a
-`devpcs://` link and nothing else.
+date. Backlog keeps the machine list and its own MCP registration, and each app opens the
+other through a link and nothing else.
 
 ## Status
 
@@ -139,8 +139,10 @@ of it.
 ```
 
 Dev PCs releases together with Backlog in `release-all.yml`, with its own MSIX identity and its
-own `DevPCs.appinstaller`, until it moves to its own repository. Backlog opens it through a
-`devpcs://` link. There is no other connection between the two.
+own `DevPCs.appinstaller`, until it moves to its own repository. Each app opens the
+other through one link that carries nothing more: Backlog opens `devpcs://open`, and Dev PCs opens
+`backlog://open` (ADR 0098 §10). Dev PCs reads whether Backlog is installed from Windows, which
+knows the app registered for that link. There is no other connection between the two.
 
 ### 9. What stays in Backlog
 
@@ -239,6 +241,7 @@ This record amends:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §8: Dev PCs opens Backlog through `backlog://open`, beside the `devpcs://` link the other way. | The agreed Settings screen has Open Backlog (plan `+dev-pcs-app`). Backlog's package name would tie Dev PCs to it, and a `backlog://window/…` link opens an extra window. |
 | 2026-12-24 | §9: Backlog's tools pane and its System tools switch are removed; the header link to Dev PCs stays. The consequence that the domain chapters describe more than is built goes. | The person skipped the PC trial §9 asked for and chose to go on with the removal (plan `+dev-pcs-app`), so the trial is not shown. The setup run, scripts, MCP server and disk space are built. |
 | 2026-12-24 | §9: Backlog's tools pane is off by default for one release before it leaves; the System tools switch turns it back on, and the header link to Dev PCs stays. | The person started this step without the PC trial (plan `+dev-pcs-app`), so §9's condition for the pane to leave is not yet shown. |
 | 2026-12-23 | Accepted as it stands, with its amendments of ADR 0085 §3, ADR 0093 §3 and ADR 0094 §10. | The person agreed every point in the specification, and confirmed the record on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806). |

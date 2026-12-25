@@ -1432,6 +1432,11 @@ public sealed partial class DevToolService : IDevToolService
     public Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default) =>
         _catalogOnly?.DisableAsync(key, ct) ?? ApplyAsync(key, false, ct);
 
+    public Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default) =>
+        _catalogOnly?.FollowListAsync(key, ct) ?? EditCatalogAsync(
+            paths => DevToolConfiguration.FollowListAsync(paths, key, ct),
+            _ => $"{DevToolConfiguration.ParseKey(key).IdValue} follows the list again.");
+
     /// <summary>
     /// Ticks — or unticks — the box on a row nothing can check, per machine in the per-PC file.
     /// </summary>

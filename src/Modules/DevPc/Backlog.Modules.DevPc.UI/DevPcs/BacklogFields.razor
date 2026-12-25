@@ -1,0 +1,57 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IServiceProvider Services
+
+@*
+    Backlog, the other app: whether it is on this PC, and the way to it
+    (.devbook/domain/dev-pc-management/features.md#settings). A host that cannot tell draws nothing.
+*@
+@if (_installed is { } installed)
+{
+    <section aria-labelledby="devpcs-settings-backlog" data-testid="devpcs-settings-backlog">
+        <h2 id="devpcs-settings-backlog" class="devpcs-card__title">Backlog</h2>
+        <div class="devpcs-row">
+            <div class="devpcs-row__text">
+                <div>@(installed ? "Backlog is installed on this PC" : "Backlog is not installed on this PC")</div>
+                <p class="devpcs-quiet">Backlog registers its own MCP server with Claude, in its settings</p>
+            </div>
+            @if (installed)
+            {
+                <AppButton Variant="ButtonVariant.Secondary" Busy="_opening" OnClick="OpenAsync" TestId="devpcs-settings-backlog-open">Open Backlog</AppButton>
+            }
+        </div>
+        <Alert BaseClass="devpcs-source__status"
+               CssClass="devpcs-source__status--problem"
+               Message="@_problem"
+               TestId="devpcs-settings-backlog-problem" />
+    </section>
+}
+
+@code {
+    // Null until the launcher answered, and for good on a host that has none.
+    private bool? _installed;
+    private bool _opening;
+    private string? _problem;
+
+    private IBacklogLauncher? Launcher => Services.GetService(typeof(IBacklogLauncher)) as IBacklogLauncher;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Launcher is { } launcher) _installed = await launcher.IsInstalledAsync();
+    }
+
+    private async Task OpenAsync()
+    {
+        if (Launcher is not { } launcher) return;
+
+        _problem = null;
+        _opening = true;
+        try
+        {
+            if (!await launcher.OpenAsync()) _problem = "Backlog could not be opened.";
+        }
+        finally
+        {
+            _opening = false;
+        }
+    }
+}

@@ -5,6 +5,7 @@ using Backlog.Modules.DevPc.Cli.Setup;
 using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.DevPc.Extensions;
 using Backlog.Modules.DevPc.Mcp;
+using Backlog.Modules.DevPc.UI.DevPcs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,8 @@ public static class MauiProgram
 
         builder.Services.AddDevPcs(DevPcsFolders.ForCurrentUser(debug: IsDebug));
         builder.Services.AddSingleton<IDevPcsFolderPicker, WindowsFolderPicker>();
+        builder.Services.AddSingleton<IDevPcsAppUpdate, WindowsAppUpdate>();
+        builder.Services.AddSingleton<IBacklogLauncher, WindowsBacklogLauncher>();
 
         // Dev PCs' own MCP server (local ADR 0103 §6): the listener, and Settings' registration
         // of it in the user's Claude settings.
