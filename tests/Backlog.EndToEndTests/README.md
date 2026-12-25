@@ -152,7 +152,8 @@ Or skip the download and use an installed browser with `BACKLOG_E2E_BROWSER_CHAN
 
 ```powershell
 $env:BACKLOG_E2E = '1'
-dotnet test --project tests\Backlog.EndToEndTests
+dotnet build tests\Backlog.EndToEndTests
+dotnet test --project tests\Backlog.EndToEndTests --no-build
 ```
 
 | Variable | Effect |
@@ -167,7 +168,8 @@ A run takes a few minutes to start the AppHost and about two once it is healthy;
 alone about one and a half:
 
 ```powershell
-dotnet test --project tests\Backlog.EndToEndTests -- --filter-class Backlog.EndToEndTests.BrainTests
+dotnet build tests\Backlog.EndToEndTests
+dotnet test --project tests\Backlog.EndToEndTests --no-build -- --filter-class Backlog.EndToEndTests.BrainTests
 ```
 
 ## Evidence

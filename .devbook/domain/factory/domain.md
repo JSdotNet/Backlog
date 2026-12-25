@@ -450,7 +450,8 @@ vectors.
 It takes each edge. After Scope it enters the lane that claims the kind. A hand-back
 to an earlier step spends that step's budget, and once the budget is spent it takes
 the block's first outcome instead. It passes over every step whose `when` skips the
-kind and every gate whose condition does not match, and records why.
+kind and every gate whose condition does not match, and records why. A change small enough
+for the lane passes Personal Validation the same way, with its measured size.
 
 One difference is Backlog's own: an `inform` gate whose condition holds is sent as the
 run passes it, so the run never stands at it.

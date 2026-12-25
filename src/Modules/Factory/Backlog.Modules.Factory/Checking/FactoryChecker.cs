@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Contracts;
+using Backlog.Modules.Factory.Sequencing;
 
 namespace Backlog.Modules.Factory.Checking;
 
@@ -298,13 +299,17 @@ public static class FactoryChecker
     {
         if (condition is not JsonObject when) return;
 
-        if (when.Any(pair => pair.Key is not ("target" or "paths")))
+        if (when.Any(pair => pair.Key is not ("target" or "paths") && !(onValidation && pair.Key == SmallChange.Key)))
         {
             refuse(FactoryRefusalCodes.UnknownCondition, where);
         }
-        else if (onValidation && !(when.Count == 1 && Text(when["target"]) == "default-branch"))
+        else if (onValidation && (when.ContainsKey("paths") || Text(when["target"]) != "default-branch"))
         {
             refuse(FactoryRefusalCodes.PersonalValidationCondition, where);
+        }
+        else if (when.ContainsKey(SmallChange.Key) && !SmallChange.IsWellFormed(when[SmallChange.Key]))
+        {
+            refuse(FactoryRefusalCodes.Shape, where);
         }
     }
 

@@ -289,6 +289,20 @@ public sealed class FactoryMapTests
     }
 
     [Fact]
+    public void Editing_Personal_Validations_condition_keeps_its_small_change_limits()
+    {
+        var root = JsonNode.Parse(Seed().SetAppliesWhen("bug", "personal-validation", FactoryMap.DefaultBranch, null))!;
+        root["lanes"]!["bug"]!["steps"]!["personal-validation"]!["appliesWhen"]!["unlessSmall"] =
+            JsonNode.Parse("""{ "files": 3, "lines": 40, "paths": ["docs/**"] }""");
+
+        var edited = Read(root.ToJsonString()).SetAppliesWhen("bug", "personal-validation", FactoryMap.DefaultBranch, null);
+        AssertValid(edited);
+        Assert.Contains("unlessSmall", edited, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("unlessSmall", Read(edited).SetAppliesWhen("bug", "personal-validation", null, null), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_kind_moved_to_another_lane_leaves_the_lane_that_held_it()
     {
         var configuration = Seed().MoveKind("refactor", "bug");

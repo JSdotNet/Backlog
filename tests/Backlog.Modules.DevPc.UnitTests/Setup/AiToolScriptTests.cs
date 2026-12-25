@@ -26,11 +26,13 @@ public sealed class AiToolScriptTests : IDisposable
         }
         """;
 
-    private readonly TemporaryDirectory _temp = new("devpcs-ai-scripts");
+    private readonly TemporaryDirectory _temp;
 
     public AiToolScriptTests()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "The setup scripts are Windows-only.");
+        // Before the folder, which a skipped constructor would leave behind.
+        ScriptProcess.RequireScripts();
+        _temp = new("devpcs-ai-scripts");
 
         Directory.CreateDirectory(Own);
         Directory.CreateDirectory(Herdr);
@@ -407,21 +409,7 @@ public sealed class AiToolScriptTests : IDisposable
         start.Environment["FAKE_CLAUDE_LOG"] = Log;
         start.Environment["FAKE_CLAUDE_FAILS"] = fails ?? string.Empty;
 
-        return Finish(start);
-    }
-
-    private static (int Exit, string Output) Finish(ProcessStartInfo start)
-    {
-        start.RedirectStandardOutput = true;
-        start.RedirectStandardError = true;
-        start.CreateNoWindow = true;
-
-        using var process = Process.Start(start)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-
-        return (process.ExitCode, output + error.GetAwaiter().GetResult());
+        return ScriptProcess.Finish(start);
     }
 
     private static void Succeeds((int Exit, string Output) result) =>
@@ -431,7 +419,7 @@ public sealed class AiToolScriptTests : IDisposable
     {
         var start = new ProcessStartInfo("git");
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
-        Succeeds(Finish(start));
+        Succeeds(ScriptProcess.Finish(start));
     }
 
     /// <summary>A harmless program that runs for a minute, under a name and in a folder of the test's own.</summary>
@@ -447,7 +435,7 @@ public sealed class AiToolScriptTests : IDisposable
     {
         try
         {
-            Succeeds(Finish(new ProcessStartInfo("pwsh", "-NoProfile -Command exit")));
+            Succeeds(ScriptProcess.Finish(new ProcessStartInfo("pwsh", "-NoProfile -Command exit")));
         }
         catch (System.ComponentModel.Win32Exception)
         {

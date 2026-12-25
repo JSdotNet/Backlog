@@ -6364,8 +6364,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>The Plans rail's plans, as chips counted over the whole plan
     /// (<see cref="WholePlanChip"/>): every plan with a live entry in
-    /// <see cref="ScopedRows"/>, whatever slice narrows the list. Ordered as the bar's plan
-    /// chips: by name, the held or pressed plan first, the held plan kept while nothing open carries it.</summary>
+    /// <see cref="ScopedRows"/>, whatever slice narrows the list. By name — a
+    /// pressed plan keeps its place — with the held plan kept while nothing open carries it.</summary>
     /// <remarks>Not off <see cref="TagFilters"/>, built after the slices: My Day would empty
     /// the rail and leave nothing to press (local ADR 0097 §13).</remarks>
     public IReadOnlyList<TagFilterOption> RailPlanChips()
@@ -6374,25 +6374,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             .Where(row => !IsFinished(row))
             .SelectMany(row => row.PreviewTags)
             .Where(tag => TagText.Kind(tag) is TagKind.Plan)
+            .Concat(_shownPlan is { } held ? [held] : [])
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(tag => tag, StringComparer.Ordinal)
-            .ToList();
-
-        if ((_shownPlan ?? SelectedPlan) is { } first)
-        {
-            var at = tags.FindIndex(tag => string.Equals(tag, first, StringComparison.OrdinalIgnoreCase));
-
-            if (at >= 0)
-            {
-                var lead = tags[at];
-                tags.RemoveAt(at);
-                tags.Insert(0, lead);
-            }
-            else if (_shownPlan is { } held)
-            {
-                tags.Insert(0, held);
-            }
-        }
+            .OrderBy(tag => tag, StringComparer.Ordinal);
 
         return [.. tags.Select(tag => WholePlanChip(new TagFilterOption(TagText.Display(tag), tag, 0, 0)))];
     }

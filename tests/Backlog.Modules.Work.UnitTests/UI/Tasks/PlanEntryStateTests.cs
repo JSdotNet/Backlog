@@ -252,7 +252,7 @@ public sealed class PlanEntryStateTests
                 host.State.ScopedRows,
                 new Dictionary<string, EntrySessionRequest>(),
                 [],
-                row => host.State.PlanEntryStateOf(row) is { } state && PlanSections.SectionOf(row, state) is PlanSection.Next),
+                row => host.State.PlanEntryStateOf(row)),
             plan => plan.Name == Plan);
 
         Assert.Equal((1, 2), (plan.Done, plan.Total));

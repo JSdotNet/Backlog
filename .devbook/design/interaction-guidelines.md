@@ -950,7 +950,9 @@ control, and each MUST look and act as its kind:
   (`color-scheme.md#the-brains-accent`), while the Devbook reads or would open
   on the Brain. That is nothing pressed, the Brain as anchor, or the Brain side
   of its `Brain | <repo>` switch. Otherwise it reads **Devbook**. The word changes, the
-  control does not.
+  control does not. With the `factory` flag on, a repository with no devbook folders is
+  offered it too, for its [Factory tab](../domain/factory/features.md#in-the-devbook);
+  not built.
 - **Sessions group:** it holds the Sessions context's session list and the pull
   requests those sessions shipped. Both act as takeovers.
 - **Remaining takeovers:** **Atlas** is under `atlas-lobes` ([Lobes
@@ -1726,10 +1728,12 @@ problems, the button and the label go with it. Cancelling keeps all three.
     [Collapsible Side Panel](#collapsible-side-panel). The next Escape clears the
     selection without opening the panel again.
   - An Escape the map takes goes no further. With the panel closed and the route
-    selected the map takes none, so the shell closes the tab
-    ([Every way back works](#shell-header)).
+    selected the map takes none, so the shell closes the Devbook, not only its
+    Factory tab ([Every way back works](#shell-header)). Not built: the Factory is
+    still a takeover of its own, and that Escape closes it.
   - While Discard draft asks its question, the dialog owns Escape and the map
-    takes no key. A field in the panel keeps its own keys, Escape included.
+    takes no key. A field in the panel keeps its own keys, Escape included, and
+    so does the Devbook's source field.
 - **Delete:** acts only on a selected gate that can be removed. A phase, Personal
   Validation, or a gate that is not selected ignores it. Like the button, it asks
   no confirmation. The focus moves to the card before the removed gate, or after

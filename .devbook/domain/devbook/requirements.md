@@ -251,7 +251,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Nothing_switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Only_a_review_folder]
 ```
 
-The system SHALL say there is nothing to browse for a repository with no area switched on and no review folder listed, and show each listed review folder's tab even when no area is on.
+The system SHALL say there is nothing to browse for a repository with no area switched on, no review folder listed and no tab another context supplies, and show each listed review folder's tab even when no area is on.
 
 #### Scenario: Nothing switched on
 

@@ -350,6 +350,9 @@ public sealed partial class FactoryMap
         if (!string.IsNullOrWhiteSpace(target)) condition["target"] = target.Trim();
         if (!pv && paths is { Count: > 0 }) condition["paths"] = new JsonArray([.. paths.Select(path => (JsonNode)path)]);
 
+        // The map shows no control for it, so an edit that keeps the default branch keeps it.
+        if (pv && (string?)condition["target"] == "default-branch" && holder["appliesWhen"]?["unlessSmall"] is { } small) condition["unlessSmall"] = small.DeepClone();
+
         if (condition.Count == 0) holder.Remove("appliesWhen");
         else holder["appliesWhen"] = condition;
     });

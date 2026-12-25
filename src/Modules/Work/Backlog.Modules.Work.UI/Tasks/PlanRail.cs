@@ -52,6 +52,10 @@ public enum PlanRunState
 /// <param name="Impediment">For <see cref="PlanRunState.Blocked"/>, the title of the open
 /// impediment holding back the plan or one of its open entries (local ADR 0097 §5); null
 /// when none is linked.</param>
+/// <param name="ForYouCount">How many of its open entries the person can act on now and the
+/// run never will (<see cref="PlanRail.IsYoursNow"/>).</param>
+/// <param name="QueueableCount">How many of its open entries are ready for the run while the
+/// plan is not queued: what queueing the plan would start.</param>
 public sealed record PlanRailPlan(
     string Tag,
     string Name,
@@ -60,7 +64,9 @@ public sealed record PlanRailPlan(
     PlanRunState State,
     int QueuePlace,
     int ReadyCount,
-    string? Impediment = null)
+    string? Impediment = null,
+    int ForYouCount = 0,
+    int QueueableCount = 0)
 {
     /// <summary>The run state as the row's coloured text — <c>Running</c>,
     /// <c>Queued 2nd</c>, <c>Blocked</c>, <c>3 ready</c>, <c>Draft</c> — or empty.</summary>
@@ -80,6 +86,16 @@ public sealed record PlanRailPlan(
         ? $"{StateText} · {impediment}"
         : StateText;
 
+    /// <summary>The rail row's own words for the person's entries — <c>2 for you</c> — or empty.</summary>
+    public string ForYouText => ForYouCount > 0 ? $"{ForYouCount} for you" : string.Empty;
+
+    /// <summary>The rail row's own words for what can be queued — <c>3 to queue</c> — or empty.</summary>
+    public string QueueableText => QueueableCount > 0 ? $"{QueueableCount} to queue" : string.Empty;
+
+    /// <summary>The run state as the rail row words it: <see cref="StateText"/>, but empty for
+    /// a Ready plan, whose ready entries <see cref="ForYouText"/> and <see cref="QueueableText"/> split.</summary>
+    public string RailStateText => State is PlanRunState.Ready ? string.Empty : StateText;
+
     /// <summary>How far along the plan is, 0 to 100, for its progress line.</summary>
     public int ProgressPercent => Total <= 0 ? 0 : (int)Math.Round(Done * 100.0 / Total, MidpointRounding.AwayFromZero);
 }
@@ -98,8 +114,7 @@ public static class PlanRail
     /// <param name="scopedRows">The rows the repository scope leaves in view.</param>
     /// <param name="planRequests">The plans' open session requests, by bare tag.</param>
     /// <param name="queue">The session queue's rows in queue order.</param>
-    /// <param name="readsAsNext">Whether an open entry reads under Next in its plan's
-    /// sections (<see cref="PlanSections.SectionOf"/>).</param>
+    /// <param name="stateOf">An open entry's state in its plan, or null when it has none.</param>
     /// <param name="impedimentOf">The title of the open impediment holding back a plan, by
     /// its bare tag and open entries, or null; asked only for a Blocked plan. Null (the
 /// default): no plan names one.</param>
@@ -108,14 +123,14 @@ public static class PlanRail
         IReadOnlyList<EntryRow> scopedRows,
         IReadOnlyDictionary<string, EntrySessionRequest> planRequests,
         IReadOnlyList<SessionQueueRow> queue,
-        Func<EntryRow, bool> readsAsNext,
+        Func<EntryRow, PlanEntryState?> stateOf,
         Func<string, IReadOnlyList<EntryRow>, string?>? impedimentOf = null)
     {
         ArgumentNullException.ThrowIfNull(tagFilters);
         ArgumentNullException.ThrowIfNull(scopedRows);
         ArgumentNullException.ThrowIfNull(planRequests);
         ArgumentNullException.ThrowIfNull(queue);
-        ArgumentNullException.ThrowIfNull(readsAsNext);
+        ArgumentNullException.ThrowIfNull(stateOf);
 
         var waiting = queue.Where(row => row.CanMove).ToList();
         var plans = new List<PlanRailPlan>();
@@ -128,9 +143,14 @@ public static class PlanRail
             var open = scopedRows
                 .Where(row => !row.IsPreviewFinished && row.PreviewTags.Contains(option.Value, StringComparer.OrdinalIgnoreCase))
                 .ToList();
+            var states = open
+                .Select(row => (Row: row, State: stateOf(row)))
+                .Where(pair => pair.State is not null)
+                .Select(pair => (pair.Row, State: pair.State!))
+                .ToList();
             // An entry held for you reads under Next but is marked blocked, so it is not
             // counted ready: alone it leaves the plan Blocked.
-            var ready = open.Count(row => readsAsNext(row) && !row.IsPreviewBlocked);
+            var ready = states.Count(pair => PlanSections.SectionOf(pair.Row, pair.State) is PlanSection.Next && !pair.Row.IsPreviewBlocked);
             var place = waiting.FindIndex(row => string.Equals(row.PlanTag, bare, StringComparison.OrdinalIgnoreCase)) + 1;
             planRequests.TryGetValue(bare, out var request);
 
@@ -144,11 +164,23 @@ public static class PlanRail
                 state,
                 state is PlanRunState.Queued ? place : 0,
                 ready,
-                state is PlanRunState.Blocked ? impedimentOf?.Invoke(bare, open) : null));
+                state is PlanRunState.Blocked ? impedimentOf?.Invoke(bare, open) : null,
+                states.Count(pair => IsYoursNow(pair.Row, pair.State)),
+                states.Count(pair => pair.State.State is PlanEntryQueueState.Ready)));
         }
 
         return plans;
     }
+
+    /// <summary>Whether a plan entry waits on the person now: held for them, or a <c>test</c>
+    /// or <c>task</c> that is ready or begun, waits on no open entry and is not marked blocked.</summary>
+    internal static bool IsYoursNow(EntryRow row, PlanEntryState state) => state.State switch
+    {
+        PlanEntryQueueState.HeldForYou => true,
+        PlanEntryQueueState.LeftForYou =>
+            !state.WaitsOnOpen && !row.IsPreviewBlocked && row.PreviewStatus is (EntryStatus.Ready or EntryStatus.InProgress),
+        _ => false,
+    };
 
     /// <summary>A plan's run state: its request first — Running once a dispatcher holds
     /// it, Queued while it waits — then its open entries: Blocked when one is marked

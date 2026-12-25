@@ -544,7 +544,8 @@ export const GATE_STAGES = ["Review", "Build & Test", "Verify"];
 //   files     the change's paths, or null when they could not be read
 //   flow      the run's flow (its skillId): a spec lane's change has no code behind it, so no evidence
 //             to show; one touching the devbook with its flow unknown cannot be told from it
-//   pr        the open pull request, when one exists: its checks must be green
+//   pr        the open pull request, when one exists: its checks must be green. Still running is no
+//             failure: Backlog refuses that approval as checks_pending, and `decide --wait` asks again
 //   stages    otherwise the run's stages: Review, Build & Test and Verify must be done (or skipped)
 //   limits    the check-in's limits with the herdr IDE's quotas: neither day's budget reached,
 //             neither per-item cap, and no Stop all
@@ -564,7 +565,7 @@ export function gateChecksOf({ files = null, protectedPaths = [], flow = null, p
   }
   if (pr) {
     const checks = checksStateOf(pr.statusCheckRollup);
-    if (checks !== "green") failures.push(`its pull request's checks are ${checks}, not green`);
+    if (checks !== "green" && checks !== "pending") failures.push(`its pull request's checks are ${checks}, not green`);
   } else if (Array.isArray(stages)) {
     for (const name of GATE_STAGES) {
       const stage = stages.find((s) => same(s?.name, name));

@@ -9,9 +9,14 @@ namespace Backlog.Modules.DevPc.UnitTests.Setup;
 /// </summary>
 public sealed class HerdrScriptTests : IDisposable
 {
-    private readonly TemporaryDirectory _temp = new("devpcs-herdr-scripts");
+    private readonly TemporaryDirectory _temp;
 
-    public HerdrScriptTests() => Assert.SkipUnless(OperatingSystem.IsWindows(), "The setup scripts are Windows-only.");
+    public HerdrScriptTests()
+    {
+        // Before the folder, which a skipped constructor would leave behind.
+        ScriptProcess.RequireScripts();
+        _temp = new("devpcs-herdr-scripts");
+    }
 
     public void Dispose() => _temp.Dispose();
 
@@ -97,7 +102,7 @@ public sealed class HerdrScriptTests : IDisposable
         start.Environment["HERDR_APP_HOME"] = AppHome;
 
         // Windows PowerShell wraps an error at the console's width, between two words.
-        var (exit, output) = Finish(start);
+        var (exit, output) = ScriptProcess.Finish(start);
         return (exit, string.Join(' ', output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
     }
 
@@ -106,20 +111,7 @@ public sealed class HerdrScriptTests : IDisposable
         var start = new ProcessStartInfo("git");
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
 
-        var result = Finish(start);
+        var result = ScriptProcess.Finish(start);
         Assert.True(result.Exit == 0, result.Output);
-    }
-
-    private static (int Exit, string Output) Finish(ProcessStartInfo start)
-    {
-        start.RedirectStandardOutput = true;
-        start.RedirectStandardError = true;
-        start.CreateNoWindow = true;
-
-        using var process = Process.Start(start)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return (process.ExitCode, output + error.Result);
     }
 }

@@ -423,7 +423,7 @@ public sealed class FactorySequencing(
             }
 
             var changed = await workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken).ConfigureAwait(false);
-            var facts = new GateFacts(run.TargetBranch, run.DefaultBranch, changed);
+            var facts = new GateFacts(run.TargetBranch, run.DefaultBranch, changed) { Size = await SmallSizeAsync(run, cancellationToken).ConfigureAwait(false) };
 
             var informedBefore = run.Informed.Count;
             var skipped = LaneWalker.Complete(run, configuration, step, outcome, kind, facts, _clock.GetUtcNow());
@@ -1555,6 +1555,19 @@ public sealed class FactorySequencing(
     {
         var pinned = AutonomyLevels.Parse(run.Level) ?? AutonomyLevels.DefaultCeiling;
         return AutonomyLevels.InFlight(pinned, autonomy.Get(run.RepositoryAlias).Level);
+    }
+
+    /// <summary>The change's size where the run may pass Personal Validation as a small change,
+    /// or null, which holds the gate: at Manual, where the configuration sets no
+    /// <c>unlessSmall</c>, and for a change touching a path the repository's record protects.</summary>
+    private async Task<ChangeSize?> SmallSizeAsync(SequencerRun run, CancellationToken cancellationToken)
+    {
+        if (!run.Configuration.Contains($"\"{SmallChange.Key}\"", StringComparison.Ordinal) || EffectiveLevel(run) < AutonomyLevel.Assisted) return null;
+
+        var size = await workspace.ReadChangeSizeAsync(run.Worktree, run.TargetBranch, cancellationToken).ConfigureAwait(false);
+        var guarded = autonomy.Get(run.RepositoryAlias).ProtectedPaths;
+
+        return size is null || size.Paths.Any(path => guarded.Any(glob => GateConditions.Matches(glob, path))) ? null : size;
     }
 
     private async Task<GateDecision?> StandInAnswerAsync(SequencerRun run, CancellationToken cancellationToken)
