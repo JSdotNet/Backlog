@@ -44,7 +44,7 @@ public sealed class MyDayPreferencesDocumentEndpointTests : IDisposable
         Assert.Equal(Morning, arrived.Change.UpdatedAt);
     }
 
-    /// <summary>The inbox listing the phone and the IDE read filters on <c>capture</c>, so
+    /// <summary>The inbox listing the phone reads filters on <c>capture</c>, so
     /// the preferences are never offered as one.</summary>
     [Fact]
     public async Task The_inbox_lists_no_my_day_preferences()

@@ -16,7 +16,6 @@ flowchart TD
     AiDev --> Shared
     Testing["testing.md"] --> Shared
     Testing --> Desktop["desktop.md"]
-    Ide["ide.md"] --> Shared
     Cloud["cloud.md"] --> Shared
     Mobile["mobile.md"] --> Cloud
     Mobile <--> Shared
@@ -29,8 +28,6 @@ repository are in daily use and `adopted`.
 
 These are still `candidate`:
 
-- the Visual Studio channel (`Visual Studio Extensibility` and `WPF`) and the
-  VS Code webview UI;
 - `Azure Web PubSub` and `Azure Notification Hubs`, the realtime nudge to the
   desktops and the phone;
 - `Firebase Cloud Messaging`, the push transport behind the hub;
@@ -50,7 +47,6 @@ Three things sit at `trial`:
 |---|---|---|
 | Shared | [`shared.md`](shared.md) | Formats, languages, runtimes, and the frameworks and packages used by more than one channel |
 | Desktop | [`desktop.md`](desktop.md) | The canonical local-first Windows client |
-| IDE | [`ide.md`](ide.md) | VS Code and Visual Studio extensions |
 | Mobile | [`mobile.md`](mobile.md) | The Android capture-and-review client |
 | Cloud | [`cloud.md`](cloud.md) | The thin Azure sync service and the managed AI service the product calls |
 | Testing | [`testing.md`](testing.md) | Test frameworks, runners, and end-to-end validation |
@@ -165,13 +161,6 @@ flowchart LR
             FirebaseMessaging["Xamarin.Firebase.Messaging"]:::candidate
             AndroidTools["Android SDK Build Tools"]:::adopted
             APK["APK Packaging"]:::adopted
-        end
-
-        subgraph IDE["IDE - editor extensions"]
-            VSCodeApi["VS Code Extension API"]:::adopted
-            Webview["VS Code Webview UI"]:::candidate
-            VSSDK["Visual Studio Extensibility"]:::candidate
-            WPF["WPF"]:::candidate
         end
 
         subgraph Cloud["Cloud - Azure services"]
@@ -294,13 +283,6 @@ flowchart LR
     AndroidTools --> JavaJdk
     APK --> Android
     APK --> AndroidTools
-
-    VSCodeApi --> TypeScript
-    VSCodeApi --> NodeJS
-    Webview --> VSCodeApi
-    VSSDK --> CSharp
-    WPF --> VSSDK
-    WPF --> DotNet
 
     MinimalApis --> AspNetCore
     MinimalApis --> CSharp
@@ -454,5 +436,3 @@ Full authoring rules: `.agents/rules/devbook-tech.md`.
   to let transitive pinning
   ([Central Package Management](tooling.md#central-package-management)) lift it
   to 18.1.2.
-- The Visual Studio channel has no project yet, so `Visual Studio Extensibility`
-  and `WPF` remain named intentions.

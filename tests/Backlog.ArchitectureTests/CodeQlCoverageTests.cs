@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// CodeQL used to scan the <c>actions</c> language alone, so the C# solution and
-/// the TypeScript VS Code extension were never analysed (issue #749). These rules
+/// the repository's JavaScript were never analysed (issue #749). These rules
 /// keep all three languages in the matrix, keep the C# scan free of a build — a
 /// MAUI workload install on the scan runner is what <c>build-mode: none</c>
 /// avoids.

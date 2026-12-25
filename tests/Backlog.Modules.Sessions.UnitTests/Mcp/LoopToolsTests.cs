@@ -179,7 +179,7 @@ public class LoopToolsTests
         // them Waiting, under a Manager whose limit of three they would fill if they counted
         var sessions = DispatchedSessions(AgentSessionState.Waiting);
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
-        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, null, _clock));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, _clock));
 
         // When a Manager checks its capacity
         var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 3, cancellationToken: Ct);
@@ -197,7 +197,7 @@ public class LoopToolsTests
         // Given a Manager with a limit of three sessions
         // And three dispatched sessions all Waiting, on a machine whose load the app measures
         var sessions = DispatchedSessions(AgentSessionState.Waiting);
-        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, new HeldLoad(new MachineLoad(42.5, 7.25)), _clock));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, new HeldLoad(new MachineLoad(42.5, 7.25)), _clock));
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
 
         // When it checks in with a request waiting
@@ -522,15 +522,15 @@ public class LoopToolsTests
         Assert.Empty(await _register.ListAsync(Ct));
     }
 
-    /// <summary>A capacity reader at the boundary — the machine's load and the week's
-    /// telemetry — answering fixed figures and remembering what it was asked with.</summary>
+    /// <summary>A capacity reader at the boundary — the machine's load and the plan usage
+    /// Claude reports — answering fixed figures and remembering what it was asked with.</summary>
     private sealed class MeasuredCapacity(int? working, double? usage, double? cpu, double? free) : ICapacityReader
     {
         public CapacityLimits? AskedWith { get; private set; }
 
         public string? AskedFor { get; private set; }
 
-        public Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, CancellationToken cancellationToken = default)
+        public Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, PlanUsageAccount? account = null, CancellationToken cancellationToken = default)
         {
             AskedWith = limits;
             AskedFor = dispatcher;
@@ -548,7 +548,7 @@ public class LoopToolsTests
     /// <summary>A capacity reader whose store fails, breaking its own never-throws contract.</summary>
     private sealed class UnmeasurableCapacity : ICapacityReader
     {
-        public Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, CancellationToken cancellationToken = default) =>
+        public Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, PlanUsageAccount? account = null, CancellationToken cancellationToken = default) =>
             throw new IOException("database is locked");
     }
 

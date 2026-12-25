@@ -20,7 +20,7 @@ You dispatch, deliver, route and report; every brief and answer is the app's or 
 ## Each turn
 
 1. **Check in** per `backlog-tools/resources/standing-session.md#check-in`, `sessionId` `${CLAUDE_SESSION_ID}`.
-   - `state` `holding` if a limit held the last queue, `heartbeatMinutes` step 13's last pace (30 at first); limits `maxSessions` `sessions`, `maxUsagePercent` `usage`, `maxCpuPercent` `cpu`, `minFreeMemoryGb` `memory`.
+   - `state` `holding` if a limit held the last queue, `heartbeatMinutes` step 13's last pace (30 at first); limits `maxSessions` `sessions`, `maxUsagePercent` `usage`, `maxCpuPercent` `cpu`, `minFreeMemoryGb` `memory`; `accountFolder` what `herdr-call.mjs account` answers, left out when null.
    - `command` `stop` is also the **kill switch** (ADR 0094 §20): post step 12's report and end the loop, with no start, resume, delivery, routing or mend.
    - Else write the whole answer to a scratch **limits file** and pass `--limits <that file>` before the command on every `herdr-call.mjs` call: the budget, caps and paused repositories then hold each start.
 2. **Wait** only through one Monitor, longest timeout, re-armed on expiry or `stopped`: `node assets/wait-requests.mjs --session ${CLAUDE_SESSION_ID}`.

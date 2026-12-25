@@ -12,14 +12,14 @@ public partial class AgentContextPointerTests
 {
     /// <summary>
     /// <c>CLAUDE.md</c> describes each skill of the repository's own plugins — backlog-tools,
-    /// backlog-desktop, backlog-herdr and herdr-ide — and its relationship to the gate. A skill added to
+    /// backlog-desktop and backlog-herdr — and its relationship to the gate. A skill added to
     /// the plugin and left out of that paragraph leaves a flow guessing whether it routes through the gate.
     /// </summary>
     [Fact]
     public void Claude_md_names_every_backlog_tools_skill()
     {
         var claude = Read("CLAUDE.md");
-        var skills = new[] { "backlog-tools", "backlog-desktop", "backlog-herdr", "herdr-ide" }
+        var skills = new[] { "backlog-tools", "backlog-desktop", "backlog-herdr" }
             .Select(plugin => new DirectoryInfo(Path.Combine(Repository.Root.FullName, "plugins", plugin, "skills")))
             .Where(folder => folder.Exists)
             .SelectMany(folder => folder.EnumerateDirectories())

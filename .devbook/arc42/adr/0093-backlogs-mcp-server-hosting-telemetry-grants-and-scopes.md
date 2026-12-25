@@ -37,11 +37,8 @@ built: the server serves no prompt and no resource.
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what
 [Proposed](#proposed) names.
 
-Two exceptions stand:
-
-- **The VS Code extension has no device key yet** (§16).
-- **The `delivery-surface-backlog` plugin is not ours.** Its client still reads the retired
-  shared token, finds none, and calls with no token (§13).
+One exception stands: **the `delivery-surface-backlog` plugin is not ours.** Its client still reads
+the retired shared token, finds none, and calls with no token (§13).
 
 A **local** decision. Every bare ADR number below means the local one.
 
@@ -460,9 +457,6 @@ and exchanges it for a 30-minute token, so a copied app folder cannot sync.
 - **An answer counts only from a device paired now.** The notification exchange rejects any other
   reply before it accepts it, and the question stays open (ADR 0039 §2).
 
-**The VS Code extension still uses a stored credential,** in VS Code's SecretStorage. The person
-deferred its key, so until then a copied secret store syncs as that device.
-
 ### 17. Windows Hello confirms what is hard to undo
 
 ```meta
@@ -603,6 +597,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | §16 loses its exception: the VS Code extension, which kept a stored credential, is gone. | The person dropped the IDE channel. |
 | 2026-12-24 | §11: git places a worktree with no run recorded and no session naming a repository, for `list_runs` and `get_run`. | [PR #2918](https://github.com/JSdotNet/Backlog/pull/2918): a herdr worktree lies outside the registered clone, so a project manager was refused its own quiet worktrees. |
 | 2026-12-23 | A person accepted that the local listener keeps grants rather than becoming an OAuth 2.1 server (§10), and, with ADR 0103, that Backlog writes its own registration (§3). Proposed keeps the request log and the server's skill. | The person, on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): there is no identity provider to exchange a token with, and the pipe already proves which user calls. |
 | 2026-12-23 | Status no longer takes over as built that the local listener keeps grants over OAuth. Proposed names it, and §10 marks it. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: ADR 0069 was still proposed when this record merged it. Being built is not being accepted. |

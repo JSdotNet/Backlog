@@ -24,7 +24,7 @@ The system is split into independent functional domains, each designed, built an
 
 | Domain | Purpose |
 |---|---|
-| **Capture** | All input sources: mobile, automations (YouTube, website, email), web clipper, IDE, manual |
+| **Capture** | All input sources: mobile, automations (YouTube, website, email), web clipper, manual |
 | **Inbox** | Triage, classification, and routing of captured items (independent of capture sources) |
 | **Work** | Refine, prioritize, and route tasks with sub-items across repositories, and plan what happens when, in what order and at what pace |
 | **Devbook** | Read, build, render, and search the devbook each repository carries beside its code |
@@ -51,7 +51,7 @@ Capture delivers normalized `InboxItem`s to the Inbox incoming queue; Inbox does
 |---|---|---|
 | 1 | **Local-first availability** | Capture, triage, backlog, knowledge, and monitoring all work offline with no cloud dependency. |
 | 2 | **Privacy of credentials** | External-service credentials (YouTube, email, website) never leave the user's machine; the cloud stores no such secrets. |
-| 3 | **Frictionless capture** | Input from any channel (phone, IDE, automations, manual) reaches the inbox with minimal steps and offline buffering. |
+| 3 | **Frictionless capture** | Input from any channel (phone, automations, manual) reaches the inbox with minimal steps and offline buffering. |
 | 4 | **Sync reliability** | Multi-device sync is eventually consistent, conflict-aware, and self-healing (retry with backoff, TTL cleanup). |
 | 5 | **Low operational cost** | The optional cloud layer runs on minimal, single-region infrastructure. |
 

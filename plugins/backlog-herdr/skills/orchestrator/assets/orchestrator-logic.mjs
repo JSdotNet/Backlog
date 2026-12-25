@@ -363,6 +363,11 @@ export function roomLeft({ sessions = DEFAULTS.sessions, capacity = null, workin
     return Math.max(0, sessions - busy);
 }
 
+// The Claude folder a start's launch profile runs under (ADR 0094 §13, §21), the check-in's
+// `accountFolder`: the account's own, else `homeClaude`, which is Default. With no account configured
+// null: Backlog then reads the account of the session checking in.
+export const accountFolderOf = ({ configDir = null, accounts = 0 }, homeClaude) => configDir ?? (accounts > 0 ? homeClaude : null);
+
 // The fixers a mend starts in one tick: two at most, never past the room left; a given max only
 // lowers that.
 export function mendMax(room, max) {

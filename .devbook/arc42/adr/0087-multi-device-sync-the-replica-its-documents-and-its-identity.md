@@ -1,10 +1,10 @@
 # ADR 0087: Multi-device sync: the replica, its documents and its identity
 
 ```meta
-date: 2026-12-23
+date: 2026-12-24
 related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0003-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 c4: [backlog.cloud, backlog.cloudDb, backlog.attachments]
-c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop, backlog.desktop.sessions, backlog.desktop.inbox, backlog.desktop.devbook, github]
+c4-touches: [backlog.taskStore, backlog.mobile, backlog.desktop, backlog.desktop.sessions, backlog.desktop.inbox, backlog.desktop.devbook, github]
 ```
 
 Azure hosts a replica of what a person's devices share, and a change feed over it. Each
@@ -27,7 +27,6 @@ default), except:
 | --- | --- |
 | §10 | The sparse rank key, and the end of renumbering after a delete |
 | §12 | The per-address rate limits and their architecture test |
-| §13 | The generated client for the VS Code extension |
 
 Four parts were still proposed in the records they come from, and this record takes them over
 as they stood: the hand-written Bicep (§4), keeping GitHub identity without an OIDC provider
@@ -51,7 +50,7 @@ step with the database, which rolls back committed transactions.
 canonical, every core workflow runs offline, and the cloud is a thin sync layer that holds no
 canonical domain data. Moving the task store to Azure would break all three.
 
-**The phone and the IDE share no folder with a desktop.** The phone pushes a capture over HTTP,
+**The phone shares no folder with a desktop.** It pushes a capture over HTTP,
 so whatever carries the state has to be reachable that way.
 
 ## Decision
@@ -262,8 +261,8 @@ says it is one. `sourceInboxId` cannot, because a task routed from the Inbox car
   accepted. The phone's acknowledgement route writes the same tombstone.
 - **Until then the phone may reword it.** `PUT /api/sync/inbox/{id}` changes a waiting capture's
   title and body only.
-- **The wire is small.** The phone and the VS Code extension speak the inbox routes, and neither
-  sees the task shape behind them.
+- **The wire is small.** The phone speaks the inbox routes and never sees the task shape behind
+  them.
 
 ### 8. A remark on a devbook chapter is the person's data
 
@@ -416,9 +415,8 @@ the app. A renamed route already breaks the build on both sides,
 and the behaviour around each call (assertions, the coded 503, the outbox, streaming) would be
 hand-written either way.
 
-**A client in another language or repository is generated from the OpenAPI document.** The VS
-Code extension calls the service through hand-written TypeScript
-(`src/App/Backlog.Ide.VsCode/src/sync-client.ts`), so it does not follow this rule yet.
+**A client in another language or repository is generated from the OpenAPI document.** There is
+none today.
 
 ### 14. The service's version alone decides whether an app may sync
 
@@ -531,6 +529,7 @@ the Storage screen says so. The check covers the whole root, not one file in it.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | The VS Code extension is gone, and with it the one client in another language (§13). The rule for such a client stands. | The person dropped the IDE channel. |
 | 2026-12-23 | §13: hand-written clients over the contract assembly are no longer a difference from the inherited **Clients** rule. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: app-defaults changed the rule in its ADR 0009, 0007 until then. |
 | 2026-12-23 | §4 and the version check name the service's host `Backlog.Sync.Api`, under `src/App`. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: the host moved there with its adapters (ADR 0085 §11). |
 | 2026-12-20 | One record for multi-device sync, merging ADRs 0005, 0009, 0011, 0014, 0063, 0065 and 0066. | Plan `backlog-solution-refactor`. |

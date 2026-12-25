@@ -69,11 +69,3 @@ updates:
       # it moves with that package, by hand, never on its own.
       - dependency-name: Microsoft.Azure.Cosmos
 
-  - package-ecosystem: npm
-    directory: /src/App/Backlog.Ide.VsCode
-    schedule:
-      interval: weekly
-    labels:
-      - enhancement
-    open-pull-requests-limit: 5
-

@@ -402,7 +402,7 @@ The sync service SHALL refuse a capture dated more than 15 minutes ahead of its 
 
 #### Scenario: A capture without a time
 
-- **Given** an editor extension that sends no capture time
+- **Given** a client that sends no capture time
 - **When** its capture arrives
 - **Then** the capture carries the time it arrived
 

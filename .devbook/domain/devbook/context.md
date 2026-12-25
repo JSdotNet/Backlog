@@ -146,8 +146,8 @@ flowchart TB
 - **Browsing always works.** Every failed step ends in the markdown.
 - **Search is the one exception.** Without an index it is unavailable and says so,
   because scanning the corpus per query is a hang, not a fallback.
-- **One artifact, every channel.** Desktop, mobile and the IDE extensions read the
-  same schema rather than each carrying its own markdown parser.
+- **One artifact, every channel.** Desktop and mobile read the same schema rather than each
+  carrying its own markdown parser.
 
 **Reading the chapters**
 

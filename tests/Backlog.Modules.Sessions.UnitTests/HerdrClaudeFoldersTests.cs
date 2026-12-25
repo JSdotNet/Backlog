@@ -13,7 +13,8 @@ namespace Backlog.Modules.Sessions.UnitTests;
 /// <summary>
 /// The Claude folders herdr's accounts add beside <c>~/.claude</c>, read from
 /// <c>&lt;herdr app home&gt;/backlog/agent-settings.json</c> by the rules
-/// <c>plugins/herdr-ide/mods/backlog-agents/agent-settings.js</c> keeps an account by.
+/// <c>plugins/herdr-ide/mods/backlog-agents/agent-settings.js</c> in JSdotNet/herdr-ide
+/// keeps an account by.
 /// </summary>
 public sealed class HerdrClaudeFoldersTests : IDisposable
 {

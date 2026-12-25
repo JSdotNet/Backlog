@@ -18,7 +18,7 @@ related: [.devbook/domain/capture/features.md#normalized-delivery, .devbook/arc4
 
 ```mermaid
 sequenceDiagram
-    participant P as Phone / IDE
+    participant P as Phone
     participant S as Sync Service (replica)
     participant M as Desktop sync client
     participant I as Inbox intake

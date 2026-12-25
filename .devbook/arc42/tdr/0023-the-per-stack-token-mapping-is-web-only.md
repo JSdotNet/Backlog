@@ -15,7 +15,7 @@ the repository owner decides which one is taken.
 ## The debt
 
 **Not yet materialized:** The per-stack mapping (`design/color-scheme.md#per-stack-token-mapping`) is web-only in practice.
-There is no mobile MAUI `ResourceDictionary` and no IDE webview yet, so the CSS
+There is no mobile MAUI `ResourceDictionary` yet, so the CSS
 custom properties are currently the whole story.
 
 Carried over from:
@@ -24,7 +24,7 @@ Carried over from:
 
 ## Impact
 
-None while every channel renders the web components; a native MAUI view or an IDE webview would have no tokens to read.
+None while every channel renders the web components; a native MAUI view would have no tokens to read.
 
 ## Remediation options
 

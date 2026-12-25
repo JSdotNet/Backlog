@@ -71,6 +71,20 @@ public sealed class SqliteLoopRegisterTests : IDisposable
         Assert.Equal(checkIn, (await Register().GetAsync("manager-session", Ct))!.CheckIn);
     }
 
+    [Fact]
+    public async Task A_dispatchers_account_folder_comes_back_whole_until_a_check_in_names_none()
+    {
+        var checkIn = CheckIn("manager-session", Noon) with { AccountFolder = "D:/claude/work" };
+
+        await Register().CheckInAsync(checkIn, Ct);
+
+        Assert.Equal(checkIn, (await Register().GetAsync("manager-session", Ct))!.CheckIn);
+
+        await Register().CheckInAsync(CheckIn("manager-session", Noon.AddMinutes(1)), Ct);
+
+        Assert.Null((await Register().GetAsync("manager-session", Ct))!.CheckIn.AccountFolder);
+    }
+
     /// <summary>A project manager's check-in comes back with the repository it named (local ADR
     /// 0094 §16), and a later check-in of another loop kind names none.</summary>
     [Fact]

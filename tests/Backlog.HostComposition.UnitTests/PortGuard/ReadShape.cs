@@ -35,7 +35,7 @@ internal static partial class ReadShape
     /// reading that it saves nothing.</summary>
     private static readonly IReadOnlyDictionary<Type, string[]> Members = new Dictionary<Type, string[]>
     {
-        [typeof(IAgentSessionRecordStore)] = [nameof(IAgentSessionRecordStore.All)],
+        [typeof(IAgentSessionRecordStore)] = [nameof(IAgentSessionRecordStore.All), nameof(IAgentSessionRecordStore.AmendedSince)],
         [typeof(IBacklogTagSource)] = [nameof(IBacklogTagSource.TagsInUseAsync)],
         [typeof(IBrainBacklinks)] = [nameof(IBrainBacklinks.ChapterLinksAsync), nameof(IBrainBacklinks.LinksToAsync)],
         [typeof(IBrainFolderSource)] = [nameof(IBrainFolderSource.Areas), nameof(IBrainFolderSource.BrainFolderPresent)],

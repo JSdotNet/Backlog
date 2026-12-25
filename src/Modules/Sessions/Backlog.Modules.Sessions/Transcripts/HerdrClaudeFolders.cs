@@ -16,8 +16,8 @@ namespace Backlog.Modules.Sessions.Transcripts;
 /// The Claude Code folders a session on this machine may be filed under: <c>~/.claude</c>, then
 /// the <c>configDir</c> of each Claude account in herdr's <c>agent-settings.json</c>; no such
 /// file, or one that cannot be read, answers <c>~/.claude</c> alone. An account is kept by the
-/// rules of <c>plugins/herdr-ide/mods/backlog-agents/agent-settings.js</c>: a kebab-case id
-/// other than <c>default</c>, a name, a <c>claude</c> provider and an absolute folder other than
+/// rules of <c>plugins/herdr-ide/mods/backlog-agents/agent-settings.js</c> in JSdotNet/herdr-ide:
+/// a kebab-case id other than <c>default</c>, a name, a <c>claude</c> provider and an absolute folder other than
 /// <c>~/.claude</c>. Read on every call, as an account may be added while the app runs.
 /// </summary>
 /// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
@@ -132,7 +132,8 @@ internal sealed partial class HerdrClaudeFolders
         return DriveOnly().IsMatch(s) ? s + "/" : s;
     }
 
-    private static bool Same(string a, string b) =>
+    /// <summary>Whether two paths name one folder, whatever their slashes and case.</summary>
+    internal static bool Same(string a, string b) =>
         string.Equals(Slashed(a), Slashed(b), StringComparison.OrdinalIgnoreCase);
 
     private static string? Text(JsonElement element, string name) =>

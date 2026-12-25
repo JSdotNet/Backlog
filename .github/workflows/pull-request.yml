@@ -31,7 +31,7 @@ concurrency:
 # devbook-meta and devbook-metadata workflows check those, and the .NET tests that
 # read .devbook/ catch up on the next pull request that touches code. One that
 # changes only the repository's own plugins -- plugins/, .claude-plugin/, CLAUDE.md,
-# with or without .devbook/ -- builds neither the heads nor the extension, and
+# with or without .devbook/ -- does not build the heads, and
 # the .NET job runs just the architecture test class that reads those files
 # (AgentContextPointerTests). The exception is a plugin file another test project
 # links, the get_run answer GetRunFixtureTests holds to the app: it counts as code,
@@ -40,13 +40,11 @@ concurrency:
 # required checks: a skipped job reports success to the ruleset, and so to
 # auto-merge, while a workflow that never starts leaves them Expected forever.
 #
-# The herdr job checks plugins/herdr-ide and plugins/backlog-herdr, plain JavaScript
-# with no build: it parses every script as a module, holds mods.lock.json to the
-# mods/ folders, and runs every *.test.mjs. It runs when a pull request touches
-# either plugin or a file its tests read -- plugins/backlog-tools' shared assets,
-# the four Backlog sources the contract tests hold the plugins to (the herdr mods
-# grant's tool list, the run-stages text and the stand-in's devbook paths), this
-# workflow -- by the same job-level `if`.
+# The herdr job checks plugins/backlog-herdr, plain JavaScript with no build: it
+# parses every script as a module and runs every *.test.mjs. It runs when a pull
+# request touches the plugin or a file its tests read -- plugins/backlog-tools'
+# shared assets, the C# source of the stand-in whose devbook paths a test holds it
+# to -- or this workflow, by the same job-level `if`.
 #
 # The node-plugins job runs every *.test.mjs of plugins/backlog-tools and
 # plugins/backlog-desktop. Those tests also read the other plugins' skills and the C#
@@ -88,7 +86,7 @@ jobs:
             exit 0
           fi
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Channel\.Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/backlog-herdr/|plugins/backlog-tools/|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$herdr_files" -gt 0 ]; then
             echo "herdr=true" >> "$GITHUB_OUTPUT"
           else
@@ -544,38 +542,7 @@ jobs:
           -p:AppxPackageSigningEnabled=false
           -p:GenerateAppxPackageOnBuild=false
 
-  vscode-extension:
-    name: Compile VS Code extension
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.x'
-          cache: npm
-          cache-dependency-path: src/App/Backlog.Ide.VsCode/package-lock.json
-
-      - name: Restore dependencies
-        working-directory: src/App/Backlog.Ide.VsCode
-        run: npm ci
-
-      - name: Compile
-        working-directory: src/App/Backlog.Ide.VsCode
-        run: npm run compile
-
-      - name: Test
-        working-directory: src/App/Backlog.Ide.VsCode
-        run: npm test
-
-  # Like the build jobs, it runs unless detection answered 'false'. ubuntu-latest
-  # has pwsh, so start-claude.test.mjs runs the launcher; a test that holds only on
-  # Windows skips with its reason.
+  # Like the build jobs, it runs unless detection answered 'false'.
   herdr:
     name: Check the herdr plugin
     needs: changes
@@ -594,8 +561,8 @@ jobs:
         with:
           node-version: '24.x'
 
-      # herdr loads a mod's .js files as ES modules, and with no package.json here a
-      # plain `node --check` would parse them as scripts when it can, passing what a
+      # Every script here is an ES module, and with no package.json a plain
+      # `node --check` would parse a .js file as a script when it can, passing what a
       # module refuses (a `with` statement, say). Each file goes in as module input.
       - name: Parse every script as a module
         run: |
@@ -605,16 +572,11 @@ jobs:
               echo "::error file=plugins/${file}::does not parse as an ES module"
               status=1
             fi
-          done < <(find herdr-ide backlog-herdr -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          done < <(find backlog-herdr -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
           exit "$status"
 
-      # The next step runs these two again; named on their own, a lock mismatch
-      # reads as one in the checks list.
-      - name: Check mods.lock.json against the mods
-        run: node --test --test-name-pattern='the real mods.lock.json' herdr-ide/tests/install-mods.test.mjs
-
       - name: Run the tests
-        run: node --test 'herdr-ide/**/*.test.mjs' 'backlog-herdr/**/*.test.mjs'
+        run: node --test 'backlog-herdr/**/*.test.mjs'
 
   # Like the herdr job, it runs unless detection answered 'false', and a test that
   # holds only on Windows skips with its reason. plugins/backlog-desktop's *.test.ts

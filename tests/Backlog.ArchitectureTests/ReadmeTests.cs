@@ -11,8 +11,7 @@ public class ReadmeTests
 
     /// <summary>
     /// Every project under <c>src/</c> and <c>tests/</c> has a row in the solution
-    /// structure table. Extra rows are allowed: <c>src/App/Backlog.Ide.VsCode</c> is a
-    /// TypeScript project with no <c>.csproj</c>.
+    /// structure table. Extra rows are allowed.
     /// </summary>
     [Fact]
     public void The_project_table_lists_every_project_under_src_and_tests()

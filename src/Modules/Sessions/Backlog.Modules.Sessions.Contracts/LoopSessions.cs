@@ -125,6 +125,10 @@ public sealed record LoopCheckIn(
     /// ADR 0094 §16); null for the dispatcher and the Brain tender, which serve every one.</summary>
     public string? Repository { get; init; }
 
+    /// <summary>The Claude folder of the account a dispatcher says it starts its sessions on
+    /// (local ADR 0094 §13); null when it named none, and for the other kinds.</summary>
+    public string? AccountFolder { get; init; }
+
     /// <summary>When the full check-in that said all of this arrived, once a dispatch wait has
     /// moved <see cref="At"/> past it; null while <see cref="At"/> is that time. What the
     /// check-in said about holding stands only until its heartbeat from here (local ADR 0094 §12).</summary>
