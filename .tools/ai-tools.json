@@ -414,23 +414,6 @@
       "name": "playwright-cli",
       "npmPackage": "@playwright/cli",
       "enabled": true
-    },
-    {
-      "name": "aspire",
-      "command": "%USERPROFILE%\\.aspire\\bin\\aspire.exe",
-      "updateArgs": [
-        "update",
-        "--self",
-        "--yes",
-        "--non-interactive"
-      ],
-      "installScript": "https://aspire.dev/install.ps1",
-      "enabled": true
-    },
-    {
-      "name": "aspire-dotnet-tool",
-      "dotnetTool": "Aspire.Cli",
-      "enabled": false
     }
   ],
   "mcpServers": [

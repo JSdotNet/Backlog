@@ -31,6 +31,16 @@ public sealed class RepositoryToolListTests
         Assert.Null(DevToolConfiguration.ListRefusal(root, "read"));
     }
 
+    /// <summary>A PC set up through winget would otherwise keep showing a second row as missing.</summary>
+    [Fact]
+    public void The_aspire_cli_is_listed_once_and_winget_installs_it()
+    {
+        var root = ReadList();
+
+        Assert.DoesNotContain(DevToolConfiguration.ReadCliTools(root), tool => $"{tool.Name} {tool.Source} {tool.Command}".Contains("aspire", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(DevToolProvider.Winget, Assert.Single(DevToolConfiguration.ReadApplications(root), row => row.Name == "Aspire CLI").Provider);
+    }
+
     [Fact]
     public void Every_script_a_row_names_is_in_the_scripts_folder()
     {

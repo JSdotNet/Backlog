@@ -148,6 +148,12 @@ public sealed record DevToolCliTool(string Name, bool Enabled)
     /// <summary>The script that installs it, as the list spells it, or <see langword="null"/>.</summary>
     public string? InstallScript { get; init; }
 
+    /// <summary>Whether the entry says how to install it.</summary>
+    public bool Installable => NpmPackage is not null || DotNetTool is not null || this is { Command: not null, InstallScript: not null };
+
+    /// <summary>Whether its own command updates it, to a version nothing here looks up.</summary>
+    public bool UpdatesItself => this is { NpmPackage: null, DotNetTool: null, Command: not null, UpdateArgs.Count: > 0 };
+
     /// <summary>Where it comes from: the npm package, the .NET tool, the install script, then the command.</summary>
     public string Source => NpmPackage ?? DotNetTool ?? InstallScript ?? Command ?? string.Empty;
 }

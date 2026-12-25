@@ -113,6 +113,24 @@ public sealed class DevPcsOverviewTests
     }
 
     [Theory]
+    [InlineData(null, DevToolOutput.Unknown, false, "Install")]
+    [InlineData("1.0.0", "1.1.0", false, "Update")]
+    [InlineData("1.0.0", DevToolOutput.Unknown, true, "Update")]
+    [InlineData("1.0.0", DevToolOutput.Unknown, false, null)]
+    [InlineData("1.0.0", "1.0.0", false, null)]
+    public void A_command_line_tool_offers_what_can_be_done_with_it(string? installed, string newest, bool updatesItself, string? label)
+    {
+        var service = FakeDevToolService.With(new DevToolInfo("cli:tool", DevToolKind.CliTool, "tool", "tool", ConfiguredEnabled: true,
+            Installed: installed is not null, installed ?? DevToolOutput.NotInstalled, newest, "Read") { Hosts = DevToolHosts.None, UpdatesItself = updatesItself });
+        using var context = OverviewContext(service);
+        var overview = context.Render<DevPcsOverviewScreen>();
+
+        overview.Find("[data-testid='devpcs-overview-scope-all']").Click();
+
+        Assert.Equal(label, overview.FindAll("[data-testid='devpcs-need-cli:tool-act']").SingleOrDefault()?.TextContent.Trim());
+    }
+
+    [Theory]
     [InlineData(DevToolKind.CliTool, "How to")]
     [InlineData(DevToolKind.McpServer, "Add")]
     [InlineData(DevToolKind.Application, "How to")]

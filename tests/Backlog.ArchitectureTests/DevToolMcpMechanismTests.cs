@@ -43,6 +43,10 @@ public class DevToolMcpMechanismTests
     /// one that cannot happen with a blank id.</summary>
     private const string MechanismCheck = "DevToolMcpMechanism.DotNetTool";
 
+    /// <summary>The same proof in a member that takes the package id itself, which a command-line
+    /// tool row shares with an MCP server: it refuses a blank one before the launch.</summary>
+    private const string BlankIdRefusal = "ArgumentException.ThrowIfNullOrWhiteSpace(packageId)";
+
     [Fact]
     public void The_desktop_head_reads_its_mcp_rows_through_the_shared_reader()
     {
@@ -58,7 +62,7 @@ public class DevToolMcpMechanismTests
     }
 
     [Fact]
-    public void Every_dotnet_tool_launch_sits_behind_a_mechanism_check()
+    public void Every_dotnet_tool_launch_sits_behind_a_mechanism_check_or_a_blank_id_refusal()
     {
         var members = Members().ToList();
         var launching = members
@@ -70,7 +74,8 @@ public class DevToolMcpMechanismTests
         Assert.NotEmpty(launching);
 
         var offenders = launching
-            .Where(member => !member.Body.Contains(MechanismCheck, StringComparison.Ordinal))
+            .Where(member => !member.Body.Contains(MechanismCheck, StringComparison.Ordinal)
+                && !member.Body.Contains(BlankIdRefusal, StringComparison.Ordinal))
             .Select(member => member.Declaration)
             .ToList();
 
@@ -78,7 +83,7 @@ public class DevToolMcpMechanismTests
             offenders.Count == 0,
             "These members run `dotnet tool` against one package without naming the mechanism that says the "
             + $"entry has one, so a command-registered MCP server reaches them with a blank package id. Take a "
-            + $"DevToolMcpServer and check `{MechanismCheck}` before the launch:\n"
+            + $"DevToolMcpServer and check `{MechanismCheck}` before the launch, or refuse a blank id with `{BlankIdRefusal}`:\n"
             + string.Join('\n', offenders));
     }
 

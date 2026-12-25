@@ -88,6 +88,21 @@ public sealed class HarnessDevToolServiceTests : IDisposable
         Assert.DoesNotContain(DisabledStatus, row.Status, StringComparison.Ordinal);
     }
 
+    /// <summary>The Overview's buttons on a command line can only be looked at through the harness.</summary>
+    [Theory]
+    [InlineData(""", "enabled": true """, DevToolState.Missing, false)]
+    [InlineData(""", "installedVersion": "1.0.0", "availableVersion": "1.1.0", "enabled": true """, DevToolState.Update, true)]
+    [InlineData(""", "installedVersion": "1.0.0", "availableVersion": "unknown", "enabled": true """, DevToolState.Unknown, true)]
+    [InlineData(""", "enabled": false """, DevToolState.Off, false)]
+    public async Task A_command_line_tool_is_missing_unless_its_entry_carries_versions(string fields, DevToolState state, bool updatesItself)
+    {
+        var tools = CreateService($$"""{ "cliTools": [ { "name": "cli", "command": "some-cli", "updateArgs": [ "update" ], "installScript": "https://example.org/install.ps1" {{fields}} } ] }""");
+
+        var row = await FindAsync(tools, "cli:cli");
+
+        Assert.Equal((state, updatesItself), (DevToolStates.Of(row), row.UpdatesItself));
+    }
+
     /// <summary>What switching a row off is actually for. Git.Git is the sample
     /// row that is behind, so it is the one where an override that never arrived
     /// leaves the pane still offering to update something this machine has said

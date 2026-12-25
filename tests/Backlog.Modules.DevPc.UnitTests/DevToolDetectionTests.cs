@@ -164,7 +164,6 @@ public sealed class DevToolDetectionTests : IDisposable
 
         Assert.Equal(installed, row.Installed);
         Assert.Equal(version, row.InstalledVersion);
-        Assert.False(row.CanInstall);
     }
 
     [Theory]
