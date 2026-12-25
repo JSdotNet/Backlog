@@ -58,6 +58,9 @@ follows.
 - A `budget` bounds how often a hand-back returns to the step.
 - `withPrevious` set to `together` or `sliced` pairs a phase step with the one before
   it, so the two run as one pair.
+- `withPrevious` set to `continue` runs a phase step after the one before it, in that
+  step's session and on its agent, model and effort. Scope may continue Update Base.
+  Reached any other way, the step takes its turn in a session of its own.
 - A `when` skips the step for kinds it does not name.
 - A phase step may name its agent, skill, model, effort, MCP servers, and the skills
   run before and after it.

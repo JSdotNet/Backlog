@@ -39,6 +39,7 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | `unknown-condition` | holds an `appliesWhen` key other than `target` and `paths`, or `unlessSmall` off Personal Validation |
 | `personal-validation-condition` | limits Personal Validation other than to the default branch, alone or with `unlessSmall` |
 | `pair-broken` | pairs a step where the contract does not allow it |
+| `continue-diverges` | gives a `continue` step another agent, model or effort than the step before it |
 | `sliced-without-slices` | slices a step that does not follow Implement |
 | `hand-back-unbudgeted` | hands a paired step back with no budget on its target |
 | `unbounded-cycle` | has a cycle with no budget on any of its steps |

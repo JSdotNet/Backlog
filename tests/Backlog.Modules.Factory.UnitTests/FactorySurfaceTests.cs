@@ -207,6 +207,19 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
+    public void Verify_in_build_and_tests_session_is_saved_and_said_on_its_card()
+    {
+        var cut = RenderTab();
+
+        Pick(cut, "feature-verify");
+        cut.WaitForElement("[data-testid='factory-pair-continue']").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("continue", Saved.Lane("feature")!.Step("verify")!.WithPrevious));
+        Assert.Contains("same session", cut.Find("[data-testid='factory-step-feature-verify']").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-testid='factory-pair-feature']"));
+    }
+
+    [Fact]
     public void A_typed_agent_is_saved_when_the_field_is_left()
     {
         var cut = RenderTab();

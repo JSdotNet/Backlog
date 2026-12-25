@@ -76,6 +76,10 @@ public sealed class SequencerRun
     /// <see cref="Current"/> names the step of the pair the run entered it by.</summary>
     public SequencerPair? At { get; set; }
 
+    /// <summary>The last step that ended, an <c>inform</c> the run passed included, or null before
+    /// the first: a <c>continue</c> step runs in its session only when it is the step before.</summary>
+    public string? Ended { get; set; }
+
     /// <summary>Whether the run passed its last step.</summary>
     public bool Done { get; set; }
 
