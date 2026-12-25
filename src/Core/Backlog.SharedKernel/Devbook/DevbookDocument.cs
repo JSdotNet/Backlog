@@ -81,11 +81,7 @@ public sealed record DevbookDocument(
 
     private static bool IsRecordIn(string path, string folder)
     {
-        var normalized = path.Replace('\\', '/');
-        var devbook = DevbookPaths.DevbookRoot + "/";
-        var within = normalized.StartsWith(devbook, StringComparison.OrdinalIgnoreCase)
-            ? "." + normalized[devbook.Length..]
-            : normalized;
+        var within = DevbookPaths.ConventionalPath(path);
         return within.StartsWith(folder, StringComparison.OrdinalIgnoreCase)
             && !within.EndsWith("/README.md", StringComparison.OrdinalIgnoreCase);
     }

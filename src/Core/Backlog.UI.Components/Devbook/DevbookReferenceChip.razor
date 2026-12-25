@@ -81,6 +81,12 @@
     [Parameter, EditorRequired]
     public string Reference { get; set; } = string.Empty;
 
+    /// <summary>Where the page is, when that is not how <see cref="Reference"/> was stored —
+    /// its folder was renamed since. What the tooltip and the accessible names say; null
+    /// says the reference itself.</summary>
+    [Parameter]
+    public string? Address { get; set; }
+
     /// <summary>What the reference reads as — the heading's text, or the page's
     /// title. Null falls back to <see cref="DevbookReference.Label"/>.</summary>
     [Parameter]
@@ -130,7 +136,9 @@
 
     private string ProblemText => string.IsNullOrWhiteSpace(Problem) ? "This reference names nothing in the Devbook." : Problem;
 
-    private string Tooltip => Broken ? $"{Reference} — {ProblemText}" : Reference;
+    private string Tooltip => Broken ? $"{Shown} — {ProblemText}" : Shown;
+
+    private string Shown => string.IsNullOrWhiteSpace(Address) ? Reference : Address;
 
     /// <summary>Where the reference points, anchor included, without the
     /// <c>.devbook/</c> every one of them shares — the part that tells two equal
@@ -139,7 +147,7 @@
     {
         get
         {
-            var raw = Parsed?.Raw ?? Reference;
+            var raw = DevbookReference.Parse(Shown)?.Raw ?? Shown;
             return raw.StartsWith(DevbookPrefix, StringComparison.Ordinal) ? raw[DevbookPrefix.Length..] : raw;
         }
     }

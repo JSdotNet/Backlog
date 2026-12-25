@@ -383,13 +383,6 @@ public sealed record Arc42DevbookCatalog(string RootDirectory, bool Exists, IRea
     }
 
     /// <summary>A path folded to the legacy spelling, <c>.arc42/…</c>, whichever
-    /// layout wrote it.</summary>
-    private static string Within(string path)
-    {
-        var normalized = path.Replace('\\', '/');
-        var devbook = DevbookFolderSetting.DevbookRoot + "/";
-        return normalized.StartsWith(devbook, StringComparison.OrdinalIgnoreCase)
-            ? "." + normalized[devbook.Length..]
-            : normalized;
-    }
+    /// layout and folder name wrote it.</summary>
+    private static string Within(string path) => DevbookPaths.ConventionalPath(path);
 }

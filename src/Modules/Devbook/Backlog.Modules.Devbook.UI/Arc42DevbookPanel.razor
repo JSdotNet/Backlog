@@ -34,12 +34,12 @@
     else if (_catalog is null || !_catalog.Exists)
     {
         <EmptyState BaseClass="devbook-empty"
-                    Title="No arc42 folder here yet"
+                    Title="No architecture folder here yet"
                     TitleCssClass="devbook-empty__title"
                     DescriptionCssClass="@(null)"
                     role="status">
             <DescriptionContent>
-                Point storage at a repository root that contains <code>.arc42</code> to browse architecture chapters beside the backlog.
+                Point storage at a repository root that contains <code>.devbook/@DevbookPaths.ArchitectureFolder</code> or <code>.devbook/@DevbookPaths.ArchitectureArea</code> to browse architecture chapters beside the backlog.
             </DescriptionContent>
         </EmptyState>
     }
@@ -51,7 +51,7 @@
                     DescriptionCssClass="@(null)"
                     role="status">
             <DescriptionContent>
-                The <code>.arc42</code> folder exists, but it does not contain readable Markdown chapters.
+                The architecture folder exists, but it does not contain readable Markdown chapters.
             </DescriptionContent>
         </EmptyState>
     }
@@ -1627,7 +1627,7 @@
                 };
 
             case DevbookSubjectKind.Decision:
-                var key = DevbookChapterKey.Normalize(path);
+                var key = DevbookPaths.RecordKeyPath(DevbookChapterKey.Normalize(path));
                 var latest = _subjects.List(RepositoryAlias)
                     .Where(state => state.Subject.Kind == DevbookSubjectKind.Decision
                         && string.Equals(state.Subject.Key, key, StringComparison.Ordinal))

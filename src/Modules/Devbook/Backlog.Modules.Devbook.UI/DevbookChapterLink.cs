@@ -146,8 +146,9 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
     {
         if (!path.EndsWith(".dsl", StringComparison.OrdinalIgnoreCase)) return false;
 
-        return path.EndsWith($"arc42/{DevbookC4Paths.WorkspaceFile}", StringComparison.OrdinalIgnoreCase)
-            || path.Contains($"arc42/{DevbookC4Paths.IncludeDirectory}/", StringComparison.OrdinalIgnoreCase)
+        return DevbookPaths.FolderSpellings(DevbookPaths.ArchitectureArea).Any(folder =>
+                path.EndsWith($"{folder}/{DevbookC4Paths.WorkspaceFile}", StringComparison.OrdinalIgnoreCase)
+                || path.Contains($"{folder}/{DevbookC4Paths.IncludeDirectory}/", StringComparison.OrdinalIgnoreCase))
             || path.Contains($"/{DevbookC4Paths.ReferenceDirectory}/", StringComparison.OrdinalIgnoreCase);
     }
 }

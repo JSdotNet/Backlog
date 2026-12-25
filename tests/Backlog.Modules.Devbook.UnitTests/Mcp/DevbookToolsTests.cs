@@ -122,6 +122,7 @@ public sealed class DevbookToolsTests : IDisposable
     [Theory]
     [InlineData(".arc42")]
     [InlineData(".devbook/arc42")]
+    [InlineData(".devbook/architecture")]
     [InlineData("docs/arch")]
     public async Task Knowledge_chapters_leave_out_the_history_files(string folder)
     {
@@ -136,6 +137,27 @@ public sealed class DevbookToolsTests : IDisposable
         Assert.Equal(
             [$"{folder}/adr/0001-tokens.md", $"{folder}/adr/history/README.md"],
             Assert.Single(answer.Contexts).Chapters.Select(chapter => chapter.Path));
+    }
+
+    /// <summary>A chapter is read by either folder name, whichever the repository has; the
+    /// answer carries the path on disk, and the notes stored under the other name.</summary>
+    [Theory]
+    [InlineData(".devbook/arc42", ".devbook/architecture")]
+    [InlineData(".devbook/architecture", ".devbook/arc42")]
+    public async Task A_chapter_asked_for_by_the_other_name(string held, string asked)
+    {
+        WriteAt(held, "05-building-block-view.md", "# Building block view\n\nThe whole.\n");
+        var tools = new DevbookToolsUnderTest(
+            new FakeDevbookFolderSource(_root.Path, Arc42 with { Path = null, DefaultRelativePath = ".devbook/arc42", LegacyRelativePath = ".arc42", ResolvedPath = held }),
+            new FakeDevbookAnnotationStore(Notes.Note(Backlog.Alias, ".arc42/05-building-block-view.md", blockIndex: 1)),
+            new FakeRepositoryDirectory([Backlog]));
+
+        var answer = await tools.ReadChapterAsync(
+            "JSdotNet/Backlog", $"{asked}/05-building-block-view.md", review: true, TestContext.Current.CancellationToken);
+
+        Assert.Equal($"{held}/05-building-block-view.md", answer.ChapterPath);
+        Assert.Contains("The whole.", answer.Markdown, StringComparison.Ordinal);
+        Assert.Single(answer.Blocks.SelectMany(block => block.Notes));
     }
 
     /// <summary>The Instructions folder is the whole clone, not a devbook folder: it is left out

@@ -54,7 +54,7 @@
         },
         {
           "if": { "properties": { "flow": { "const": "flow-spec" } } },
-          "then": { "properties": { "kinds": { "items": { "enum": ["arc42", "domain", "tech", "design", "ai"] } } } }
+          "then": { "properties": { "kinds": { "items": { "enum": ["arc42", "architecture", "domain", "tech", "design", "ai"] } } } }
         }
       ]
     },

@@ -286,6 +286,28 @@ public sealed class FactoryMapTests
         Assert.Contains("refactor", map.Lane("bug")!.Kinds);
     }
 
+    [Theory]
+    [InlineData("arc42")]
+    [InlineData("architecture")]
+    public void The_architecture_kind_moves_whichever_name_the_lane_claims_it_by(string kind)
+    {
+        const string id = "second";
+        var root = JsonNode.Parse(Seed().ToJson())!;
+        root["lanes"]![id] = root["lanes"]!["spec"]!.DeepClone();
+        root["lanes"]![id]!["kinds"] = new JsonArray();
+
+        var configuration = Read(root.ToJsonString()).MoveKind(kind, id);
+
+        AssertValid(configuration);
+        var map = Read(configuration);
+
+        Assert.False(map.Lane("spec")!.Takes("arc42"));
+        Assert.False(map.Lane("spec")!.Takes("architecture"));
+        Assert.True(map.Lane(id)!.Takes("arc42"));
+        Assert.True(map.Lane(id)!.Takes("architecture"));
+        Assert.Single(map.KindsFor("flow-spec"), offered => offered is "arc42" or "architecture");
+    }
+
     [Fact]
     public void A_new_lane_copies_the_Bug_lane_and_says_it_takes_no_kind_yet()
     {

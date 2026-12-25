@@ -2,15 +2,21 @@ namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
 /// Pairs a decision record with its history file: the record's own path below
-/// <c>arc42/adr/</c>, under <c>arc42/adr/history/</c>. Path logic in either devbook layout,
+/// <c>arc42/adr/</c>, under <c>arc42/adr/history/</c>. Path logic in every spelling of the folder,
 /// each answer in the spelling it was given; a folder configured elsewhere is not recognised,
 /// so its caller asks with the conventional spelling.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-decision-record-opens-as-its-parts</remarks>
 public static class DevbookDecisionHistory
 {
-    private const string Records = "arc42/adr/";
+    private const string Records = "/adr/";
     private const string History = "history";
+
+    private static readonly string[] RecordFolders =
+    [
+        "." + DevbookPaths.ArchitectureArea + Records,
+        .. DevbookPaths.FolderSpellings(DevbookPaths.ArchitectureArea).Select(name => $"{DevbookPaths.DevbookRoot}/{name}{Records}"),
+    ];
 
     /// <summary>Whether the path is a decision's history file: Markdown at any depth under
     /// <c>arc42/adr/history/</c>, the folder's own <c>README.md</c> aside.</summary>
@@ -57,7 +63,7 @@ public static class DevbookDecisionHistory
     {
         var normalized = path.Replace('\\', '/');
 
-        foreach (var folder in (ReadOnlySpan<string>)["." + Records, DevbookPaths.DevbookRoot + "/" + Records])
+        foreach (var folder in RecordFolders)
         {
             if (normalized.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) return folder.Length;
         }

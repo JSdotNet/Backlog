@@ -4962,6 +4962,7 @@
                                 <DevbookReferenceChip role="listitem"
                                                       @key="reference.Reference"
                                                       Reference="@reference.Reference"
+                                                      Address="@DevbookAddress(reference)"
                                                       Title="@ChipTitle(reference)"
                                                       Status="@reference.Status"
                                                       Broken="@reference.IsBroken"
@@ -5145,7 +5146,12 @@
             if (target.Level == 0) page = target.Title;
 
             var hint = target.Level == 0 ? FileNameOf(target.Reference) : page;
-            options.Add(new SelectorOption(target.Reference, target.Title, hint, target.Folder));
+
+            // Offered as the task already holds it, so a page whose folder was renamed since
+            // reads as chosen and is not added a second time under its new path.
+            var held = row.DevbookReferences.FirstOrDefault(reference => string.Equals(
+                DevbookPaths.ConventionalPath(reference), DevbookPaths.ConventionalPath(target.Reference), StringComparison.OrdinalIgnoreCase));
+            options.Add(new SelectorOption(held ?? target.Reference, target.Title, hint, target.Folder));
         }
 
         return options;
@@ -5164,6 +5170,10 @@
     /// reference's own short label, with the whole of it in the tooltip.</summary>
     private static string? ChipTitle(ResolvedDevbookReference reference) =>
         string.Equals(reference.Title, reference.Reference, StringComparison.Ordinal) ? null : reference.Title;
+
+    /// <summary>Where the page is in the repository, anchor included.</summary>
+    private static string DevbookAddress(ResolvedDevbookReference reference) =>
+        reference.Anchor is { } anchor ? $"{reference.Path}#{anchor}" : reference.Path;
 
     /// <summary>Why a broken reference is broken, in the words the chip's mark is
     /// named with. Null for the states that are not broken.</summary>

@@ -96,6 +96,10 @@ as the legacy layout. Why this repository follows the convention is
   a person's settings store it.
 - **A root-level key is an identifier, not a path.** `.arc42` is how a section and a stored
   remark are keyed, whichever layout the files are in.
+- **The architecture folder has two names.** devbook renamed `.devbook/arc42` to
+  `.devbook/architecture`, and repositories migrate at different times. Both are the area keyed
+  `.arc42`, and `architecture` is read when a repository holds both
+  ([the requirement](../../domain/devbook/requirements.md#requirement-the-architecture-area-is-read-under-either-folder-name)).
 
 ### 3. A devbook is read from a clone or from a branch snapshot
 
@@ -421,6 +425,7 @@ default branch once and writes what it finds into the subject and remark stores.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §2 reads `.devbook/architecture` and `.devbook/arc42` as one area. | devbook renamed the folder, and each repository migrates in its own time. |
 | 2026-12-25 | §5 names `adr/history/` among the files that are no record. | devbook moved the history table to a file of its own. |
 | 2026-12-20 | §4 names the MCP tools by their new names, `devbook_read_chapter` and `devbook_list_contexts` (ADR 0085 §4). | The tools were renamed for the devbook. |
 | 2026-12-20 | One record for devbook knowledge, merging ADRs 0004, 0008, 0015, 0016, 0044 and 0077. | Plan `backlog-solution-refactor`. |

@@ -356,7 +356,7 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
     /// lanes when the repository commits none, or null when nothing answered.</summary>
     private static string? Drawn(FactoryFileRead file) => file.Source switch
     {
-        FactoryConfigurationSource.None => FactoryContractResources.DefaultLanes,
+        FactoryConfigurationSource.None => FactoryContractResources.BuiltInLanes,
         FactoryConfigurationSource.Unreadable => null,
         _ => file.Text,
     };

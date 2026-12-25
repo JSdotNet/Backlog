@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Sequencing;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Factory.Checking;
 
@@ -83,9 +84,11 @@ public static class FactoryChecker
         {
             var lane = laneNode!.AsObject();
             var flow = Text(lane["flow"]);
-            foreach (var kind in lane["kinds"]!.AsArray())
+
+            // A lane naming the architecture kind by both its spellings claims it once.
+            foreach (var kind in lane["kinds"]!.AsArray().Select(kind => DevbookPaths.AreaOf(Text(kind) ?? string.Empty)).Distinct(StringComparer.Ordinal))
             {
-                var key = $"{flow}/{Text(kind)}";
+                var key = $"{flow}/{kind}";
                 claims[key] = claims.GetValueOrDefault(key) + 1;
             }
         }

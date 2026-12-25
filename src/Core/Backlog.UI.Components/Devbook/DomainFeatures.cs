@@ -278,8 +278,7 @@ public static class DomainFeatures
     /// <summary>
     /// The decision records among <paramref name="related"/>, written in
     /// <paramref name="path"/>: each entry whose path has an <c>arc42/adr/</c>
-    /// segment and whose file name starts with its four-digit number — under
-    /// <c>.devbook/arc42/adr/</c> or a legacy <c>.arc42/adr/</c>. Each file once,
+    /// or <c>architecture/adr/</c> segment and whose file name starts with its four-digit number. Each file once,
     /// in the order written, its first anchor kept; a history file is no record.
     /// The record's heading is not read: the file name is what the convention fixes.
     /// </summary>
@@ -291,11 +290,7 @@ public static class DomainFeatures
         {
             var reference = Spelled(entry, path);
             var file = DomainUnits.PathOf(reference);
-            var adr = file.IndexOf("arc42/adr/", StringComparison.OrdinalIgnoreCase);
-            if (adr < 0 || (adr > 0 && file[adr - 1] is not ('/' or '.'))) continue;
-
-            var conventionalPath = "." + file[adr..];
-            if (DevbookDecisionHistory.IsHistoryPath(conventionalPath)) continue;
+            if (ConventionalRecordPath(file) is not { } conventionalPath || DevbookDecisionHistory.IsHistoryPath(conventionalPath)) continue;
 
             var name = file[(file.LastIndexOf('/') + 1)..];
             if (name.Length < 5 || !name[..4].All(char.IsAsciiDigit) || name[4] != '-') continue;
@@ -310,6 +305,19 @@ public static class DomainFeatures
                 reference));
         }
         return result;
+    }
+
+    /// <summary>The part of a file's path from the architecture folder on, in the
+    /// conventional spelling; null when it has no such folder with an <c>adr/</c> in it.</summary>
+    private static string? ConventionalRecordPath(string file)
+    {
+        foreach (var name in DevbookPaths.FolderSpellings(DevbookPaths.ArchitectureArea))
+        {
+            var adr = file.IndexOf($"{name}/adr/", StringComparison.OrdinalIgnoreCase);
+            if (adr == 0 || (adr > 0 && file[adr - 1] is '/' or '.')) return $".{DevbookPaths.ArchitectureArea}{file[(adr + name.Length)..]}";
+        }
+
+        return null;
     }
 
     /// <summary>A <c>related</c> entry as a repository path: as written when it

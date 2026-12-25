@@ -20,9 +20,9 @@ internal sealed record DevbookBuildLayout(
     /// <summary>The repository-wide scope.</summary>
     public const string RepositoryScope = ".";
 
-    private static readonly string[] DevbookFolderNames = ["arc42", "domain", "tech", "design", "ai"];
+    private static readonly string[] DevbookFolderNames = [.. DevbookPaths.FolderNames.SelectMany(DevbookPaths.FolderSpellings)];
 
-    private static readonly string[] RootFolderNames = [".arc42", ".domain", ".backlog", ".tech", ".design", ".ai"];
+    private static readonly string[] RootFolderNames = [$".{DevbookPaths.ArchitectureArea}", ".domain", ".backlog", ".tech", ".design", ".ai"];
 
     /// <summary>The profile the folder is read under; a repository's unless a
     /// profile's own discovery made this layout.</summary>
@@ -30,16 +30,19 @@ internal sealed record DevbookBuildLayout(
 
     /// <summary>
     /// The layout of <paramref name="repositoryRoot"/> and the folders it actually
-    /// has, in the generator's fixed order. No folders at all is an ordinary
-    /// answer: there is nothing to build.
+    /// has, in the generator's fixed order, one per area: a repository holding both
+    /// architecture folders is read from the first of <see cref="DevbookPaths.FolderSpellings"/>.
+    /// No folders at all is an ordinary answer: there is nothing to build.
     /// </summary>
     public static DevbookBuildLayout Discover(string repositoryRoot)
     {
         if (DevbookLayout.UsesDevbookLayout(repositoryRoot))
         {
-            var folders = DevbookFolderNames
-                .Select(name => $"{DevbookFolderSetting.DevbookRoot}/{name}")
-                .Where(folder => Directory.Exists(Path.Combine(repositoryRoot, folder)))
+            var folders = DevbookPaths.FolderNames
+                .Select(area => DevbookPaths.FolderSpellings(area)
+                    .Select(name => $"{DevbookFolderSetting.DevbookRoot}/{name}")
+                    .FirstOrDefault(folder => Directory.Exists(Path.Combine(repositoryRoot, folder))))
+                .OfType<string>()
                 .ToArray();
 
             return new DevbookBuildLayout(true, folders);
@@ -67,6 +70,11 @@ internal sealed record DevbookBuildLayout(
             ? new DevbookBuildLayout(false, folders) { Profile = profile }
             : Discover(root) with { Profile = profile };
     }
+
+    /// <summary>The name of the architecture folder this layout indexes under <c>.devbook/</c>,
+    /// or <see langword="null"/> when it has none there.</summary>
+    public string? ArchitectureFolder =>
+        IsDevbookLayout ? Folders.Select(folder => folder[(folder.LastIndexOf('/') + 1)..]).FirstOrDefault(DevbookPaths.IsArchitecture) : null;
 
     /// <summary>The scopes: the repository, then each folder.</summary>
     public IReadOnlyList<string> Scopes => Folders.Count == 0 ? [] : [RepositoryScope, .. Folders];

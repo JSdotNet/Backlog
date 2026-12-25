@@ -298,7 +298,7 @@ public static class LaneWalker
         var claimed = lanes
             .Where(lane => (run.Flow is null || FactoryChecker.Text(lane.Value?["flow"]) == run.Flow)
                 && lane.Value?["kinds"] is JsonArray kinds
-                && kinds.Any(claim => FactoryChecker.Text(claim) == kind))
+                && kinds.Any(claim => FactoryBlocks.SameKind(FactoryChecker.Text(claim), kind)))
             .Select(lane => lane.Key)
             .FirstOrDefault()
             ?? throw new SequencerRefusal(
@@ -459,7 +459,7 @@ public static class LaneWalker
         : SequencerSteps.Approve;
 
     private static bool SkipsKind(JsonObject step, string? kind) =>
-        step["when"]?["kinds"] is JsonArray kinds && !kinds.Any(claim => FactoryChecker.Text(claim) == kind);
+        step["when"]?["kinds"] is JsonArray kinds && !kinds.Any(claim => FactoryBlocks.SameKind(FactoryChecker.Text(claim), kind));
 
     /// <summary>The edge <paramref name="outcome"/> takes: the one target of a string
     /// <c>next</c>, the outcome's key of an object, or null at the end.</summary>

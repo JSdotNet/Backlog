@@ -1816,10 +1816,10 @@
                        @onfocusout="FlushAsync" TestId="factory-field-lane-name" />
             <p class="factory-panel__what">Runs @lane.Flow</p>
             <span class="factory-panel__label">Takes these kinds</span>
-            @foreach (var kind in FactoryMap.KindsOf.TryGetValue(lane.Flow, out var kinds) ? kinds : [])
+            @foreach (var kind in map.KindsFor(lane.Flow))
             {
-                var held = lane.Kinds.Contains(kind);
-                var owner = map.Lanes.FirstOrDefault(other => other.Flow == lane.Flow && other.Kinds.Contains(kind));
+                var held = lane.Takes(kind);
+                var owner = map.Lanes.FirstOrDefault(other => other.Flow == lane.Flow && other.Takes(kind));
                 var k = kind;
                 <Checkbox Checked="@held" Disabled="@held"
                           CheckedChanged="@(on => on ? MoveKindAsync(k, lane.Id) : Task.CompletedTask)"
@@ -1836,15 +1836,15 @@
         <div class="factory-panel__section" data-testid="factory-route-panel">
             <h2 class="factory-panel__title">Which lane?</h2>
             <p class="factory-panel__what">Scope derives the flow and the kind. Each kind takes one lane of its flow.</p>
-            @foreach (var (flow, kinds) in FactoryMap.KindsOf)
+            @foreach (var flow in FactoryMap.KindsOf.Keys)
             {
                 var lanes = map.Lanes.Where(lane => lane.Flow == flow).ToList();
                 var options = lanes.Select(lane => new SelectorOption(lane.Id, lane.Name)).ToList();
                 <span class="factory-panel__label">@flow</span>
-                @foreach (var kind in kinds)
+                @foreach (var kind in map.KindsFor(flow))
                 {
                     var k = kind;
-                    var current = lanes.FirstOrDefault(lane => lane.Kinds.Contains(kind))?.Id;
+                    var current = lanes.FirstOrDefault(lane => lane.Takes(kind))?.Id;
                     <SelectField Form="true" Label="@kind" CurrentValue="@current" Options="@options"
                                  IncludeEmptyOption="@(current is null)" EmptyLabel="no lane"
                                  OnChanged="@(value => MoveKindAsync(k, value))" TestId="@($"factory-route-{kind}")" />
