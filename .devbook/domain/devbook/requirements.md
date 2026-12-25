@@ -16,66 +16,44 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#unified-search]
 ```
 
-### Requirement: Results are grouped by source, Brain first
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.Everywhere]
-```
-
-The system SHALL group search results by the devbook they came from and put the Brain's group first.
-
-#### Scenario: Everywhere
-
-- **Given** a word that occurs in a Brain note and in a chapter of `backlog`
-- **When** the reader searches for it with Everywhere
-- **Then** the Brain group comes first and the `backlog` group after it
-
-### Requirement: A scope chip narrows to one source
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.Brain_only]
-```
-
-The system SHALL search only the Brain under the Brain chip and only one repository's devbook under that repository's chip.
-
-#### Scenario: Brain only
-
-- **Given** a word that occurs in a Brain note and in a chapter of `backlog`
-- **When** the reader searches for it with the Brain chip
-- **Then** only the Brain note is listed
-
 ### Requirement: A source with no database is named
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_repository_with_no_index]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.With_no_database_search_says_so_and_names_the_command]
 ```
 
-The system SHALL name a source whose database has not been built as not searchable, beside the groups of the sources that answered, rather than leave it out.
+The system SHALL say that the repository a Devbook window shows is not searchable yet, with the reason, while its database has not been built, rather than show an empty list.
 
 #### Scenario: A repository with no index
 
-- **Given** a configured repository whose devbook database has not been built
-- **When** the reader searches with Everywhere
-- **Then** that repository is listed as not searchable yet, with the reason, after the groups that answered
+- **Given** a Devbook window on a repository whose devbook database has not been built
+- **When** the reader opens the search
+- **Then** it says that repository is not searchable yet, with the reason
+- **And** it shows no result list
 
-### Requirement: A result opens in its own devbook
+### Requirement: A search stays in the repository on screen
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_chapter_found_on_the_Brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_result_shows_the_chapter_address_it_came_from, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.Opening_a_result_closes_the_search]
 ```
 
-The system SHALL open a result in the devbook it came from, moving the pane to that devbook when it shows another, and SHALL leave the header's scope and the task filter unchanged.
+The system SHALL search only the devbook of the repository the Devbook window shows, name each result by its chapter address, and open a result in that same window.
 
-#### Scenario: A repository chapter found on the Brain
+#### Scenario: A word the Brain holds too
 
-- **Given** the pane shows the Brain and a search lists a chapter of `backlog`
+- **Given** a word that occurs in a Brain note and in a chapter of `backlog`
+- **And** a Devbook window on `backlog`
+- **When** the reader searches for it there
+- **Then** only the chapter of `backlog` is listed, by its address
+
+#### Scenario: Opening a result
+
+- **Given** a search in a Devbook window that lists a chapter
 - **When** the reader opens that result
-- **Then** the pane shows the `backlog` devbook on that chapter
-- **And** the header's scope is unchanged
+- **Then** the search closes
+- **And** the same window shows the chapter
 
 ## Repository devbook areas
 
@@ -3817,54 +3795,6 @@ The system SHALL offer from the Domain page's chapter bar a Glossary listing the
 - **When** they press it on the event *OrderPlaced*
 - **Then** `model.md` opens on Events at *OrderPlaced*'s contract
 - **And** a term's row has no such link
-
-### Requirement: A unit, feature or term shows the Brain notes linking to it
-
-```meta
-type: requirement
-related: [.devbook/domain/brain/requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_unit_lists_the_notes_linking_to_it_or_to_a_chapter_inside_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_glossary_term_carries_its_notes_badge_and_box_and_a_term_with_none_carries_neither, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_model_part_counts_the_notes_linking_to_its_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.Links_to_a_whole_file_name_no_chapter_and_a_note_is_listed_once_per_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_feature_card_counts_the_notes_its_detail_lists, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFeatureBoardTests.A_card_counts_the_brain_notes_linking_to_it_or_a_sub_feature, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repository_s_links_read_per_heading_once_per_note_and_heading]
-```
-
-The system SHALL show under each unit, feature and glossary term the owner's Brain notes linking to it or a chapter inside it, with a teal note count on cards, parts and terms, and neither without notes.
-
-#### Scenario: Notes on an aggregate and its entity
-
-- **Given** note *Plan* links to *Task* and *Steps idea* to its entity *Sub Item*
-- **When** the reader opens the Domain page on *Task*
-- **Then** the box under *Task* lists *Plan* and *Steps idea*
-- **And** on Model *SubItem*'s part reads ◆ 1 note
-
-#### Scenario: Notes on a feature and its sub-feature
-
-- **Given** a Brain note linking to *Checkout* and one linking to its sub-feature *Invoice*
-- **When** the reader opens Features
-- **Then** Checkout's card reads ◆ 2 notes
-- **And** its detail's box lists both
-
-#### Scenario: A term no note links to
-
-- **Given** a Brain note linking to the term *Inbox* and none to the term *Today*
-- **When** the reader opens the Glossary
-- **Then** *Inbox* carries ◆ 1 note and its box
-- **And** *Today* carries neither
-
-### Requirement: A feature or requirement shows the tasks naming it
-
-```meta
-type: requirement
-related: [.devbook/domain/brain/features.md#bi-directional-linking]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_feature_shows_the_tasks_naming_it_gold_or_dashed_and_the_notes_linking_to_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.A_requirement_shows_the_tasks_naming_it_and_nothing_on_the_view_is_teal_but_the_Brains, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewBrainTaskLinksTests.Links_to_a_whole_file_name_no_chapter_and_a_note_is_listed_once_per_chapter]
-```
-
-The system SHALL show on a feature's detail and on each requirement the tasks whose Devbook references name it, gold and opening the task when this backlog holds it, else dashed reading *not in this backlog*.
-
-#### Scenario: Two tasks on Capture
-
-- **Given** a held task and an unknown task id both name *Capture* in their Devbook references
-- **When** the reader picks *Capture*
-- **Then** the held task shows as a gold chip reading its title
-- **And** the other is a dashed chip reading *not in this backlog*
 
 ### Requirement: A card carries the remarks of its chapter
 

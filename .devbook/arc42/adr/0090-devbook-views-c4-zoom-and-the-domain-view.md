@@ -1,7 +1,7 @@
 # ADR 0090: Devbook views: C4 zoom and the domain view
 
 ```meta
-date: 2026-12-20
+date: 2026-12-25
 related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/design/color-scheme.md#domain-view-element-tones", ".devbook/design/component-libraries.md#c4-workspaces", ".devbook/domain/devbook/context.md", ".devbook/domain/devbook/context.md#new-domain-view", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/domain/devbook/features.md#rendered-devbook-documents", ".devbook/domain/devbook/requirements.md#c4-zoom-navigation", ".devbook/domain/devbook/requirements.md#domain-view-by-unit", ".devbook/tech/desktop.md"]
 c4: [backlog.desktop.devbook]
 ```
@@ -20,6 +20,9 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built. Both views
 in the records they come from, and this record takes them over as built. They are always on: the
 switches `c4-diagrams`, `c4-zoom` and `devbook-domain-view` are retired. A **local** decision; every
 bare ADR number below means the local one.
+
+One part is not built: the Domain view that lists no tasks and no Brain notes (§4), decided on
+2026-12-25 in plan `devbook-brain-windows`. Today it still lists both.
 
 ## Context
 
@@ -122,6 +125,9 @@ reading order (ADR 0089 §2), and the file name says what each one is:
   found inside a file.
 - **Types stay on the Model page.** A functional page shows no field type, invocation detail or event
   payload.
+- **It shows the repository's devbook and nothing else.** No page lists the tasks naming a feature or
+  a requirement, nor the Brain notes linking to a chapter. A task and a note link to the chapter from
+  their own side (ADR 0092 §10 and §13).
 
 Which row, tab or button a file becomes is the feature's:
 [Domain view by unit](../../domain/devbook/features.md#domain-view-by-unit).
@@ -151,6 +157,7 @@ Which row, tab or button a file becomes is the feature's:
 | Links read from the devbook database | It keeps neither `severity` nor `code`. |
 | Compile the source for the Code level | It needs a restorable checkout and the right SDK. |
 | Author the Code level in the DSL | It is stale after the next refactor. |
+| Tasks and Brain notes beside the chapter they name | The Devbook has a window of its own, and one person's work is no part of a shared devbook. |
 | A metadata field naming each unit's parent and tab | Every devbook would have to be edited first, to repeat what the file name says. |
 
 ## Consequences
@@ -174,6 +181,7 @@ Which row, tab or button a file becomes is the feature's:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §4: the Domain view no longer lists the tasks naming a feature or requirement, nor the Brain notes linking to a chapter. Not built. | The Devbook opens in its own window and links to nothing outside it (plan `devbook-brain-windows`). |
 | 2026-12-20 | One record for the devbook views, merging ADRs 0046 and 0047. | Plan `backlog-solution-refactor`. |
 | 2026-11-18 | The surface replaces the C4 tab, always on. | The owner compared the two and chose the surface. |
 | 2026-11-12 | `_c4/references.json` leaves this repository. | The chapters' embeds carry every entry it held. |

@@ -940,7 +940,7 @@ The system SHALL show in queue health "n notes to file in the Brain" while the B
 - **Given** a Brain whose inbox area holds three notes
 - **When** the pane opens
 - **Then** queue health reads "3 notes to file in the Brain"
-- **And** pressing it opens the Devbook on the Brain at its inbox area
+- **And** pressing it opens the Brain window at its inbox area
 
 #### Scenario: No Brain
 

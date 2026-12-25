@@ -41,7 +41,7 @@ related: [".devbook/domain/brain/features.md#brain-folder-setup", ".devbook/arc4
 tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderWatchTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSourceTests, unit:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_composes_the_brain_beside_the_repository_devbook]
 ```
 
-The folder that holds the person's Brain, chosen on the Brain card in Settings › Storage. It ships with no value, because no path suits every person. Until one is chosen, the Brain has no notes, the Brain chip still scopes tasks, and the Devbook pane on the Brain asks for a folder.
+The folder that holds the person's Brain, chosen on the Brain card in Settings › Storage. It ships with no value, because no path suits every person. Until one is chosen, the Brain has no notes, the Brain chip still scopes tasks, and the Brain window asks for a folder.
 
 | What the person enters | What happens |
 | --- | --- |
@@ -73,7 +73,7 @@ default: off
 related: [".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/brain/requirements.md#lobes-atlas"]
 ```
 
-With the `atlas-lobes` flag on, the Devbook pane's **Atlas** button opens the [Lobes atlas](features.md#lobes-atlas) on the header's repository scope, whose anchor the pane reads. The shell header offers the atlas. Off, the button opens today's atlas and the header offers none. The Technology section keeps its own views either way.
+With the `atlas-lobes` flag on, the Brain window's **Atlas** button opens the [Lobes atlas](features.md#lobes-atlas) on the Brain, in one window of its own (not built: it still opens from the Devbook pane, over it). The shell header offers the atlas on its repository scope. Off, the button opens today's atlas and the header offers none. The Devbook's Technology section keeps its own views either way.
 
 It ships off, marked in development, while the Lobes atlas is finished. How a switch is listed and kept is [Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement).
 
