@@ -1,5 +1,6 @@
 @attribute [Route(SurfaceWindowRoute.Template)]
 @implements IDisposable
+@using Backlog.Modules.Repositories.Contracts.Services
 @using Backlog.Modules.Work.UI.Tasks
 @inject ISurfaceCatalog Catalog
 @inject ISurfaceNavigator Navigator
@@ -10,6 +11,8 @@
     A popped-out window (local ADR 0098 §6 and §9): one registered surface, under the
     slim header — the surface's title, the repository scope chips, and Show in main
     window, the last two only where the surface's registration has them. No view switch.
+    A surface registered for one repository gets the chips of the registry instead, and is
+    asked for one in the body until it has it.
 
     Keep on top and Remember this window are not drawn here: they sit in the head's
     native title bar, beside the system's minimise, maximise and close, which
@@ -36,7 +39,28 @@
     <header class="app-header surface-window__header" data-testid="surface-window-header">
         <h1 class="surface-window__title" tabindex="-1" data-testid="surface-window-title">@Title</h1>
 
-        @if (_state is { } state && _surface?.Window.RepositoryChips != false)
+        @if (OneRepository)
+        {
+            @if (_repositories?.Shown is { Count: > 0 } offered)
+            {
+                var picked = PickedAlias;
+                <ButtonGroup CssClass="header-group app-header__repository-scope surface-window__scope" AriaLabel="Repository">
+                    @foreach (var repository in offered)
+                    {
+                        <ToggleButton @key="repository.FullName"
+                                      BaseClass="chip chip--scope"
+                                      PressedCssClass="chip--active"
+                                      Pressed="string.Equals(repository.Alias, picked, StringComparison.Ordinal)"
+                                      TestId="surface-window-scope-option"
+                                      Title="@repository.FullName"
+                                      OnClick="() => PickRepository(repository.Alias)">
+                            @repository.Alias
+                        </ToggleButton>
+                    }
+                </ButtonGroup>
+            }
+        }
+        else if (_state is { } state && _surface?.Window.RepositoryChips != false)
         {
             @* The window's own repository scope. A plain press scopes one, and a press
                on the only one in scope clears it, as the main window's chips do
@@ -88,7 +112,14 @@
               id="@($"{shown.Id}-surface")"
               data-testid="@($"{shown.Id}-surface")"
               aria-label="@shown.Title">
-            <DynamicComponent @key="shown.Id" Type="shown.Component" Parameters="Parameters(shown)" />
+            @if (AsksForRepository)
+            {
+                <EmptyState Description="@AskFor(shown)" TestId="surface-window-ask" />
+            }
+            else
+            {
+                <DynamicComponent @key="shown.Id" Type="shown.Component" Parameters="Parameters(shown)" />
+            }
         </main>
     }
     else
@@ -119,7 +150,15 @@
     private TasksDesktopState? _state;
     private IShellWindows? _windows;
     private MainWindowSurfaces? _mainWindow;
+    private IShownRepositories? _repositories;
     private string? _routedId;
+
+    /// <summary>The load of the list this window started last; it never fails.</summary>
+    private Task _load = Task.CompletedTask;
+
+    /// <summary>How often this window was asked to show something, closing included, so an ask
+    /// that waited for the list gives way to a later one.</summary>
+    private int _asks;
 
     /// <summary>This page's offer to show what the head is asked for while it is open.</summary>
     private IDisposable? _attached;
@@ -128,6 +167,17 @@
 
     private bool CanShowInMainWindow => _mainWindow is not null;
 
+    /// <summary>Whether the surface shown takes one repository of its own
+    /// (<see cref="ShellSurfaceWindow.OneRepository"/>). Its <c>scope</c> says which.</summary>
+    private bool OneRepository => _surface?.Window.OneRepository == true;
+
+    private bool AsksForRepository => OneRepository && !_query.ContainsKey(ScopeKey);
+
+    /// <summary>The alias of the repository shown; null for none, for the Brain and for a name
+    /// no repository answers to.</summary>
+    private string? PickedAlias =>
+        _query.TryGetValue(ScopeKey, out var scope) && scope != BrainScopeValue ? _repositories?.AliasOf(scope) : null;
+
     private static readonly RenderFragment AppWindowGlyph = @<AppWindowIcon />;
 
     protected override void OnInitialized()
@@ -135,6 +185,8 @@
         _state = Services.GetService<TasksDesktopState>();
         _windows = Services.GetService<IShellWindows>();
         _mainWindow = Services.GetService<MainWindowSurfaces>();
+        _repositories = Services.GetService<IShownRepositories>();
+        if (_repositories is not null) _repositories.Changed += HandleRepositoriesChanged;
         Navigator.ShowRequested += HandleShowRequested;
         if (_state is not null)
         {
@@ -145,10 +197,6 @@
         // This window's own Inbox state, which its Inbox surface loads when shown.
         _inbox = Services.GetService<Backlog.Modules.Inbox.UI.InboxDesktopState>();
         if (_inbox is not null) _inbox.WrittenElsewhere += HandleInboxWrittenElsewhere;
-
-        // This window's own task list, which no shell here loads: the views read it,
-        // and so do the Goals view's candidates and the scope chips' repositories.
-        if (_state is { HasLoaded: false, IsLoading: false } state) _ = LoadAsync(state);
     }
 
     /// <summary>Loads the window's task list. A failure is said in a toast rather
@@ -159,7 +207,7 @@
         {
             await state.InitializeAsync();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
                 "The task list could not be read in this window.",
@@ -170,7 +218,7 @@
     /// <summary>The test id of the toast a failed load of the window's list raises.</summary>
     private const string LoadFailedTestId = "surface-window-load-failed";
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         // Read once per route: a jump inside the window switches the surface in
         // place and leaves the address as it was, so a later parameter pass of the
@@ -181,19 +229,75 @@
 
         // Only the address is read for an older name: a jump asks by the names of now.
         var request = Catalog.Read(SurfaceId, SurfaceWindowRoute.QueryOf(Navigation.Uri));
-        Switch(request.SurfaceId, request.Query);
-        RestoreScope();
+        if (!await ShowAsync(request, opens: true)) return;
 
         // After the address, so a request that waited for this page shows over it.
         if (WindowKey is { } key) _attached ??= _windows?.Attach(key, ShowAskedAsync);
+
+        // This window's own task list, which no shell here loads: the views read it,
+        // and so do the Goals view's candidates and the scope chips' repositories.
+        if (_state is { FollowsTaskList: true, HasLoaded: false, IsLoading: false } state) _load = LoadAsync(state);
     }
 
     /// <summary>Shows what the head was asked for while this window was open.</summary>
-    private Task ShowAskedAsync(SurfaceRequest request) => InvokeAsync(() =>
+    private Task ShowAskedAsync(SurfaceRequest request) => InvokeAsync(async () =>
     {
-        Switch(request.SurfaceId, request.Query);
-        StateHasChanged();
+        if (await ShowAsync(request)) StateHasChanged();
     });
+
+    /// <summary>Shows <paramref name="request"/>, after catching up on the task list when the
+    /// window did not follow it.</summary>
+    /// <param name="opens">Whether the window opens on it, so its scope is the remembered one
+    /// where the request names none.</param>
+    /// <returns>False when a later ask, or the window closing, overtook this one.</returns>
+    private async Task<bool> ShowAsync(SurfaceRequest request, bool opens = false)
+    {
+        var ask = ++_asks;
+
+        if (_state is { } state && OneRepository
+            && !(Catalog.TryGet(request.SurfaceId, out var next) && next.Window.OneRepository))
+        {
+            await CatchUpAsync(state, ask);
+            if (ask != _asks) return false;
+        }
+
+        var unpicked = AsksForRepository;
+        Switch(request.SurfaceId, request.Query);
+
+        if (OneRepository) ScopeToPicked();
+        else if (opens || unpicked) RestoreScope();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Follows the task list again. A list read before is read once more before this ends,
+    /// because a surface would look for a task in the old one; a first load is only started,
+    /// because a surface waits for that itself.
+    /// </summary>
+    private async Task CatchUpAsync(TasksDesktopState state, int ask)
+    {
+        state.FollowsTaskList = true;
+        await _load;
+        if (ask != _asks) return;
+
+        if (!state.HasLoaded)
+        {
+            _load = LoadAsync(state);
+            return;
+        }
+
+        try
+        {
+            await state.ReloadFromStoreAsync();
+        }
+        catch (Exception exception)
+        {
+            Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
+                $"The task list in this window could not be refreshed: {exception.Message}",
+                ReloadFailedTestId));
+        }
+    }
 
     /// <summary>Tells the head what this window shows now, so a remembered window
     /// reopens on what it showed last rather than on what it opened on (§5).</summary>
@@ -213,6 +317,7 @@
         {
             _surface = null;
             _query = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (_state is not null) _state.FollowsTaskList = true;
             WriteTitle();
             return;
         }
@@ -222,6 +327,10 @@
         _query = query
             .Where(pair => keys.Contains(pair.Key, StringComparer.Ordinal))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        if (_state is not null) _state.FollowsTaskList = !OneRepository;
+
+        // An empty scope is read as the Brain further down.
+        if (OneRepository && _query.TryGetValue(ScopeKey, out var scope) && string.IsNullOrWhiteSpace(scope)) _query.Remove(ScopeKey);
         WriteTitle();
         ReportShowing();
     }
@@ -241,10 +350,9 @@
     {
         if (_state is null) return;
 
-        if (_query.TryGetValue(ScopeKey, out var scope))
+        if (_query.ContainsKey(ScopeKey))
         {
-            if (string.Equals(scope, BrainScopeValue, StringComparison.Ordinal)) _state.SetBrainFilter();
-            else _state.SetRepositoryFilter(scope);
+            ScopeToPicked();
             return;
         }
 
@@ -254,6 +362,43 @@
         // A surface that reads a scope reads the window's, when it was opened on none.
         FollowScope(keepChapter: true);
     }
+
+    /// <summary>Shows <paramref name="alias"/> in a window of one repository. The rest of the
+    /// address stays for the first pick, which it was waiting for, and goes with a later one.</summary>
+    private void PickRepository(string alias)
+    {
+        if (string.Equals(alias, PickedAlias, StringComparison.Ordinal)) return;
+
+        // A jump still waiting for the list gives way, and it had turned following on.
+        _asks++;
+        if (_state is not null) _state.FollowsTaskList = false;
+
+        _query = AsksForRepository
+            ? new Dictionary<string, string>(_query, StringComparer.Ordinal)
+            : new Dictionary<string, string>(StringComparer.Ordinal);
+        _query[ScopeKey] = alias;
+        ScopeToPicked();
+        ReportShowing();
+    }
+
+    /// <summary>Scopes the window's own state to what its address names, the Brain included:
+    /// the chips, and a surface a jump shows next, read their scope there.</summary>
+    private void ScopeToPicked()
+    {
+        if (_state is null || !_query.TryGetValue(ScopeKey, out var scope)) return;
+
+        if (scope == BrainScopeValue) _state.SetBrainFilter();
+        else _state.SetRepositoryFilter(scope);
+    }
+
+    /// <summary>What a window with no repository yet says: to pick one, or why there is none.</summary>
+    private string AskFor(ShellSurface surface) => _repositories switch
+    {
+        null or { IsReadable: false } => "The repository list could not be read.",
+        { IsConfigured: false } => "No repository is configured yet.",
+        { Shown.Count: 0 } => "Every repository is archived.",
+        _ => $"Pick a repository to open its {surface.Title}.",
+    };
 
     private void ScopeRepository(string alias)
     {
@@ -325,8 +470,7 @@
                 return;
             }
 
-            Switch(request.SurfaceId, request.Query);
-            StateHasChanged();
+            if (await ShowAsync(request)) StateHasChanged();
             return;
         }
 
@@ -355,7 +499,17 @@
         if (WindowKey is { } key) _windows?.Close(key);
     }
 
-    private void HandleStateChanged() => _ = InvokeAsync(StateHasChanged);
+    /// <summary>Draws the window again for its list, unless it shows one repository: nothing
+    /// there reads the list, and it is read again before the window leaves.</summary>
+    private void HandleStateChanged() => _ = InvokeAsync(() =>
+    {
+        if (!OneRepository) StateHasChanged();
+    });
+
+    private void HandleRepositoriesChanged() => _ = InvokeAsync(() =>
+    {
+        if (OneRepository) StateHasChanged();
+    });
 
     /// <summary>
     /// A task was written outside this window — the main window's list, another
@@ -419,12 +573,17 @@
 
     public void Dispose()
     {
+        _asks++;
         _attached?.Dispose();
+        if (_repositories is not null) _repositories.Changed -= HandleRepositoriesChanged;
         Navigator.ShowRequested -= HandleShowRequested;
         if (_state is not null)
         {
             _state.Changed -= HandleStateChanged;
             _state.WrittenElsewhere -= HandleTasksWrittenElsewhere;
+
+            // The state outlives this page in a tab that goes on to the main window.
+            _state.FollowsTaskList = true;
         }
 
         if (_inbox is not null) _inbox.WrittenElsewhere -= HandleInboxWrittenElsewhere;

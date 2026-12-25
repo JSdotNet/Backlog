@@ -90,6 +90,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.NotNull(provider.GetRequiredService<TaskSyncSession>());
         Assert.NotNull(provider.GetRequiredService<TaskSyncWorker>());
         Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Services.LinkedTaskSyncWorker>());
+        Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IShownRepositories>());
         Assert.Contains(
             provider.GetServices<Backlog.Modules.Work.Contracts.Tasks.Connectors.ITaskConnector>(),
             connector => connector is Backlog.Modules.Work.GitHub.GitHubConnector);

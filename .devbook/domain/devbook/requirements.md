@@ -62,8 +62,95 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
-> What a [review folder](domain.md#review-folder) promises. An archived
+> What a Devbook window and a [review folder](domain.md#review-folder) promise. An archived
 > repository's review folders follow [its devbook's rules](../repositories/requirements.md#archiving-a-repository).
+
+### Requirement: A Devbook window asks for a repository
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_opened_on_no_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_chapter_named_without_its_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.No_repository_to_pick]
+```
+
+The system SHALL ask for a repository in a Devbook window that was opened without one, show no devbook until the reader picks one, and then open the chapter the window was opened for.
+
+#### Scenario: A window opened on no repository
+
+- **Given** the main window is scoped to `docs`
+- **When** the reader opens a Devbook window that names no repository
+- **Then** the window asks for a repository
+- **And** it shows no devbook and no pressed chip
+
+#### Scenario: A chapter named without its repository
+
+- **Given** a Devbook window opened on a chapter, with no repository named
+- **When** the reader picks `docs`
+- **Then** the window shows that chapter in the devbook of `docs`
+
+#### Scenario: No repository to pick
+
+- **Given** no repository is configured
+- **When** the reader opens a Devbook window
+- **Then** the window says that none is configured
+
+### Requirement: A Devbook window shows one repository
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#requirement-pickers-and-the-scope-hide-an-archived-repository, .devbook/design/interaction-guidelines.md#shell-header]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_named_by_the_address, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Another_repository_pressed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_pressed_repository_pressed_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_chips_are_the_shown_repositories_in_their_order_without_the_Brain]
+```
+
+The system SHALL show the devbook of exactly one repository in a Devbook window once one is named or picked, and let go of the open chapter when the reader picks another.
+
+#### Scenario: A repository named by the address
+
+- **Given** a link to a chapter in `JSdotNet/Docs`
+- **When** the reader opens it in a Devbook window
+- **Then** the window shows that chapter
+- **And** only the chip of `docs` is pressed
+
+#### Scenario: Another repository pressed
+
+- **Given** a Devbook window on a chapter of `docs`
+- **When** the reader presses the chip of `backlog`
+- **Then** the window shows the devbook of `backlog`
+- **And** the chapter of `docs` is no longer asked for
+
+#### Scenario: The pressed repository pressed again
+
+- **Given** a Devbook window on a chapter of `docs`
+- **When** the reader presses the chip of `docs`
+- **Then** nothing changes
+
+#### Scenario: The chips are the shown repositories in their order without the Brain
+
+- **Given** the repositories `web`, `backlog` and `docs`, with `backlog` archived and hidden
+- **When** the reader opens a Devbook window
+- **Then** its chips are `web` and `docs`
+
+### Requirement: A Devbook window reads no tasks
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_task_written_while_the_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_that_showed_the_work_before]
+```
+
+The system SHALL neither read the task list for a Devbook window nor show a task beside a chapter in it.
+
+#### Scenario: A task written while the window is open
+
+- **Given** an open Devbook window
+- **When** a task is written in another window
+- **Then** the Devbook window reads no task
+
+#### Scenario: A window that showed the work before
+
+- **Given** a window that lists a task naming a feature of `docs`
+- **When** that window turns to the feature in the Devbook
+- **Then** the feature shows no task
 
 ### Requirement: A review folder is a path inside the repository
 

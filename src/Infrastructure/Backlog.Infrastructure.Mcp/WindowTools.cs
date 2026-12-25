@@ -63,7 +63,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         string? entry = null,
         [Description("Optional. With devbook, a chapter's path, repository-relative; with brain, a note's path in the Brain.")]
         string? chapter = null,
-        [Description("Optional, with devbook and chapter. The repository, owner/name, that chapter is read in. Left out, the window's own repository scope.")]
+        [Description("Optional, with devbook and chapter. The repository, owner/name, that chapter is read in. Left out, the window asks for one.")]
         string? scope = null,
         [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
         string? sessionId = null,

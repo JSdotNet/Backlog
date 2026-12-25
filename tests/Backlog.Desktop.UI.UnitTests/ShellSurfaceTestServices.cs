@@ -2,11 +2,14 @@ using Backlog.Desktop.Composition.Shell;
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.FileSystem;
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Devbook.Contracts;
@@ -20,6 +23,7 @@ using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Goals.WeeklyReview;
 using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.Modules.Work.UI.Tasks;
+using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -28,8 +32,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// What <c>AddDesktopComposition</c> registers for the shell's surfaces (local ADR
 /// 0098 §2 and §5), for the tests that render <c>Home</c> with a container of their own:
 /// the five views' surfaces and the Devbook's, what the views read beside the list,
-/// the catalog, the window's navigator, the task titles a Brain note draws, and the
-/// window scope a Devbook opened with no scope reads.
+/// the catalog, the window's navigator, the task titles a Brain note draws, the window
+/// scope a Devbook opened with no scope reads, and the repositories a window offers.
 /// </summary>
 internal static class ShellSurfaceTestServices
 {
@@ -62,6 +66,9 @@ internal static class ShellSurfaceTestServices
         services.AddScoped<IGoalsViewSource>(sp => sp.GetRequiredService<ShellGoalsViewSource>());
         services.AddScoped<IWeeklyReviewSource>(sp => new ShellWeeklyReviewSource(sp));
         services.AddSingleton<ISurfaceCatalog, SurfaceCatalog>();
+        services.AddSingleton<IShownRepositories>(sp => new GitHubShownRepositories(
+            sp.GetRequiredService<GitHubSettingsStore>(),
+            sp.GetService<IShowArchivedRepositories>()));
         services.AddScoped<ISurfaceNavigator, SurfaceNavigator>();
         services.AddScoped<IDevbookTaskTitles>(sp => new ShellBrainTaskTitles(sp.GetRequiredService<TasksDesktopState>()));
         services.AddScoped<IDevbookTaskReferences>(sp => new ShellDevbookTaskReferences(sp.GetRequiredService<TasksDesktopState>()));

@@ -1,0 +1,677 @@
+using System.Text.Json.Nodes;
+using Backlog.Desktop.UI.Shell;
+using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Repositories.GitHub;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.Tasks.Services;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.Desktop.UI.UnitTests;
+
+/// <summary>
+/// A window on the Devbook as it is registered: the repository it asks for and shows, and
+/// that it reads no task (local ADR 0098 §6 and §9). The real pane is drawn; the surface it
+/// turns into and out of is this test's own and draws the window's task list.
+/// </summary>
+public sealed class DevbookWindowTests
+{
+    private const string WindowKey = "window-1";
+    private const string BuildingBlocks = ".devbook/arc42/05-building-block-view.md";
+    private const string Capture = ".devbook/domain/tasks/features.md#capture";
+
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    [Fact]
+    public async Task A_window_opened_on_no_repository()
+    {
+        await using var host = new Host();
+        host.Navigation.SetRepositoryScope(["docs"]);
+
+        var window = host.Render("devbook");
+
+        Assert.Equal("Pick a repository to open its Devbook.", Ask(window));
+        Assert.Empty(window.FindComponents<DevbookPane>());
+        Assert.Empty(Pressed(window));
+        Assert.Equal(("devbook", ""), host.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task A_chapter_named_without_its_repository()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        Assert.NotNull(Ask(window));
+
+        await PressAsync(window, "docs");
+
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+        Assert.Equal(("devbook", $"chapter={BuildingBlocks};scope=docs"), host.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task No_repository_to_pick()
+    {
+        await using var host = new Host(repositories: []);
+
+        var window = host.Render("devbook");
+
+        Assert.Equal("No repository is configured yet.", Ask(window));
+        Assert.Empty(Chips(window));
+    }
+
+    [Fact]
+    public async Task Every_repository_archived_and_hidden_is_said_as_that()
+    {
+        await using var host = new Host();
+        foreach (var alias in new[] { "web", "backlog" }) Archive(host, alias);
+
+        // The app keeps the last one active; a registry edited or merged elsewhere need not.
+        var registry = JsonNode.Parse(await File.ReadAllTextAsync(host.Settings.RegistryPath, TestContext.Current.CancellationToken))!;
+        foreach (var repository in registry["repositories"]!.AsArray()) repository!["archived"] = true;
+        await File.WriteAllTextAsync(host.Settings.RegistryPath, registry.ToJsonString(), TestContext.Current.CancellationToken);
+        host.Settings.Reload();
+        Assert.All(host.Settings.Current.Repositories, repository => Assert.True(repository.Archived));
+
+        var window = host.Render("devbook");
+
+        Assert.Equal("Every repository is archived.", Ask(window));
+    }
+
+    [Fact]
+    public async Task A_registry_that_cannot_be_read_is_not_said_as_none_configured()
+    {
+        await using var host = new Host(unreadableRegistry: true);
+
+        var window = host.Render("devbook");
+
+        Assert.Equal("The repository list could not be read.", Ask(window));
+    }
+
+    [Fact]
+    public async Task The_chips_are_the_shown_repositories_in_their_order_without_the_Brain()
+    {
+        await using var host = new Host();
+        Archive(host, "backlog");
+
+        var window = host.Render("devbook");
+
+        Assert.Equal(["web", "docs"], Chips(window));
+        Assert.Empty(window.FindAll("[data-testid='surface-window-brain-scope-option']"));
+        Assert.Empty(window.FindAll("[data-testid='surface-window-show-in-main']"));
+    }
+
+    [Theory]
+    [InlineData("docs")]
+    [InlineData("JSdotNet/Docs")]
+    public async Task A_repository_named_by_the_address(string scope)
+    {
+        await using var host = new Host();
+
+        var window = host.Render("devbook", $"?scope={Uri.EscapeDataString(scope)}&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+        Assert.Equal(["docs"], Pressed(window));
+    }
+
+    [Fact]
+    public async Task Another_repository_pressed()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+
+        await PressAsync(window, "backlog");
+
+        Assert.Equal(["backlog"], Pressed(window));
+        Assert.Equal("backlog", ShownRepository(window));
+        Assert.Equal(("devbook", "scope=backlog"), host.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task The_pressed_repository_pressed_again()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        var before = host.Windows.LastShowing;
+
+        await PressAsync(window, "docs");
+
+        Assert.Equal(["docs"], Pressed(window));
+        Assert.Equal("docs", ShownRepository(window));
+        Assert.Equal(before, host.Windows.LastShowing);
+    }
+
+    [Theory]
+    [InlineData("nowhere", "nowhere")]
+    [InlineData("backlog", "backlog")]
+    public async Task A_repository_with_no_chip_named_by_the_address_is_shown_and_nothing_is_pressed(string scope, string shown)
+    {
+        await using var host = new Host();
+        Archive(host, "backlog");
+
+        var window = host.Render("devbook", $"?scope={scope}");
+
+        Assert.Equal(shown, ShownRepository(window));
+        Assert.Empty(Pressed(window));
+    }
+
+    [Fact]
+    public async Task An_empty_scope_asks_as_none_does()
+    {
+        await using var host = new Host();
+
+        var window = host.Render("devbook", "?scope=");
+
+        Assert.NotNull(Ask(window));
+        Assert.Empty(window.FindComponents<DevbookPane>());
+    }
+
+    [Fact]
+    public async Task A_jump_to_another_repository_inside_the_window_presses_its_chip()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=docs");
+
+        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "backlog"))));
+
+        window.WaitForAssertion(() => Assert.Equal(["backlog"], Pressed(window)), Patience);
+        Assert.Equal("backlog", ShownRepository(window));
+    }
+
+    [Fact]
+    public async Task A_jump_to_the_Brain_inside_the_window_presses_no_chip()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=docs");
+
+        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "brain"))));
+
+        window.WaitForAssertion(() => Assert.Equal(string.Empty, ShownRepository(window)), Patience);
+        Assert.Empty(Pressed(window));
+    }
+
+    [Fact]
+    public async Task A_repository_added_archived_or_removed_changes_the_chips_of_an_open_window()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook");
+
+        Assert.IsType<Ok>(host.Settings.AddRepository(Assert.Single(GitHubSettings.ParseText("api = JSdotNet/Api").Item1)).Value);
+        window.WaitForAssertion(() => Assert.Equal(["web", "backlog", "docs", "api"], Chips(window)), Patience);
+
+        Archive(host, "web");
+        window.WaitForAssertion(() => Assert.Equal(["backlog", "docs", "api"], Chips(window)), Patience);
+
+        Assert.IsType<Ok>(host.Settings.RemoveRepository("docs").Value);
+        window.WaitForAssertion(() => Assert.Equal(["backlog", "api"], Chips(window)), Patience);
+    }
+
+    [Fact]
+    public async Task A_relabelled_repository_stays_the_one_the_window_shows()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=docs");
+
+        Assert.IsType<Ok>(host.Settings.SetRepositories(host.Settings.Current.Repositories
+            .Select(repository => repository.Alias == "docs" ? repository with { Alias = "handbook" } : repository)).Value);
+
+        window.WaitForAssertion(() => Assert.Equal(["handbook"], Pressed(window)), Patience);
+        Assert.Equal("handbook", ShownRepository(window));
+    }
+
+    [Fact]
+    public async Task Another_repository_picked_in_a_Devbook_window()
+    {
+        await using var host = new Host();
+        await host.WriteElsewhereAsync("# Filed under none\n`task` `!ready`\n");
+        await host.WriteElsewhereAsync("# Filed under backlog\n`task` `!ready` `repo:backlog`\n");
+        using var mainWindow = host.Context.Services.CreateScope();
+        var main = mainWindow.ServiceProvider.GetRequiredService<TasksDesktopState>();
+        await main.InitializeAsync();
+        main.SetBrainFilter();
+        var window = host.Render("devbook", "?scope=docs");
+
+        await PressAsync(window, "backlog");
+
+        Assert.Equal("backlog", ShownRepository(window));
+        Assert.True(main.BrainIsAnchor);
+        Assert.Equal("Filed under none", Assert.Single(main.FilteredRows).PreviewTitle);
+    }
+
+    /// <summary>Under the shell's layout, as every head renders it: a native or served window
+    /// has a key, a harness tab has none.</summary>
+    [Theory]
+    [InlineData("", WindowKey)]
+    [InlineData("?scope=docs", WindowKey)]
+    [InlineData("?scope=docs", null)]
+    public async Task A_task_written_while_the_window_is_open(string address, string? windowKey)
+    {
+        await using var host = new Host();
+        var layout = host.RenderInLayout($"window/devbook{address}", windowKey, Window("devbook"));
+        Assert.Single(layout.FindAll("[data-testid='devbook-surface']"));
+
+        await host.WriteElsewhereAsync("# Written in another window\n`task` `!ready`\n");
+
+        // Behind whatever the write queued on the window's dispatcher.
+        await layout.InvokeAsync(() => { });
+        Assert.Equal(0, host.StoreCalls.Count);
+    }
+
+    /// <summary>The control of the test above: the same layout does watch the plans' tasks in
+    /// the main window.</summary>
+    [Fact]
+    public async Task The_main_window_reads_the_tasks_as_it_opens_and_after_a_write()
+    {
+        await using var host = new Host();
+        host.RenderInLayout("", windowKey: null, _ => { });
+        await Polling.WaitUntilAsync(() => Task.FromResult(host.StoreCalls.Count > 0));
+        var opened = host.StoreCalls.Count;
+
+        await host.WriteElsewhereAsync("# Written in another window\n`task` `!ready`\n");
+
+        await Polling.WaitUntilAsync(() => Task.FromResult(host.StoreCalls.Count > opened));
+    }
+
+    /// <summary>The control of the test above: the same window over the work does read.</summary>
+    [Fact]
+    public async Task A_window_on_the_work_reads_the_list_as_it_opens_and_after_a_write()
+    {
+        await using var host = new Host();
+        var window = host.Render("rows");
+        Assert.NotEqual(0, host.StoreCalls.Count);
+
+        await host.WriteElsewhereAsync("# Written in another window\n`task` `!ready`\n");
+
+        window.WaitForAssertion(() => Assert.Equal(["Written in another window"], Rows(window)), Patience);
+    }
+
+    [Fact]
+    public async Task A_window_that_showed_the_work_before()
+    {
+        await using var host = new Host();
+        await host.WriteElsewhereAsync("# Points at the feature\n`task` `!ready` `repo:docs`\n", Capture);
+        var window = host.Render("rows");
+        window.WaitForAssertion(() => Assert.Equal(["Points at the feature"], Rows(window)), Patience);
+        var references = new ShellDevbookTaskReferences(host.Context.Services.GetRequiredService<TasksDesktopState>());
+        Assert.Equal([Capture], Assert.Single(references.For("docs")).References);
+
+        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "docs"), ("chapter", Capture))));
+
+        // What the Domain view draws on a feature or a requirement is what it is handed here.
+        window.WaitForAssertion(() => Assert.Single(window.FindComponents<DomainView>()), Patience);
+        Assert.Empty(window.FindComponent<DomainView>().Instance.TaskReferencesFor!("docs"));
+    }
+
+    /// <summary>The list's state is the tab's in the web harness, where the main window can come
+    /// after this one.</summary>
+    [Fact]
+    public async Task A_closed_window_leaves_the_list_followed()
+    {
+        await using var host = new Host();
+        host.Render("devbook");
+        var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
+        Assert.False(state.FollowsTaskList);
+
+        await host.Context.DisposeComponentsAsync();
+
+        Assert.True(state.FollowsTaskList);
+    }
+
+    [Fact]
+    public async Task A_window_turned_into_the_work_loads_the_list_it_never_read()
+    {
+        await using var host = new Host();
+        await host.WriteElsewhereAsync("# Waiting in the store\n`task` `!ready`\n");
+        var window = host.Render("devbook");
+
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+
+        window.WaitForAssertion(() => Assert.Equal(["Waiting in the store"], Rows(window)), Patience);
+    }
+
+    [Fact]
+    public async Task A_window_turned_back_into_the_work_shows_it_once_the_list_is_current()
+    {
+        await using var host = new Host();
+        var window = host.Render("rows");
+        await TurnIntoDevbookAsync(host, window);
+        await host.WriteElsewhereAsync("# Written meanwhile\n`task` `!ready`\n");
+        var held = Hold(host);
+
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+        await Polling.WaitUntilAsync(() => Task.FromResult(host.StoreCalls.ListsHeld == 1));
+        Assert.NotEmpty(window.FindAll("[data-testid='devbook-surface']"));
+
+        held.SetResult();
+        window.WaitForAssertion(() => Assert.Equal(["Written meanwhile"], Rows(window)), Patience);
+    }
+
+    [Fact]
+    public async Task A_window_asked_back_to_the_Devbook_while_the_list_is_read_stays_on_the_Devbook()
+    {
+        await using var host = new Host();
+        var window = host.Render("rows");
+        await TurnIntoDevbookAsync(host, window);
+        var held = Hold(host);
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+        await Polling.WaitUntilAsync(() => Task.FromResult(host.StoreCalls.ListsHeld == 1));
+
+        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "backlog"))));
+        held.SetResult();
+
+        var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
+        window.WaitForAssertion(() => Assert.Equal("backlog", ShownRepository(window)), Patience);
+        await window.InvokeAsync(() => { });
+        Assert.Empty(window.FindAll("[data-testid='rows-surface']"));
+        Assert.False(state.FollowsTaskList);
+    }
+
+    [Fact]
+    public async Task A_repository_pressed_while_the_list_is_read_stays_shown()
+    {
+        await using var host = new Host();
+        var window = host.Render("rows");
+        await TurnIntoDevbookAsync(host, window);
+        var held = Hold(host);
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+        await Polling.WaitUntilAsync(() => Task.FromResult(host.StoreCalls.ListsHeld == 1));
+        var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
+
+        await PressAsync(window, "backlog");
+        var landed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        state.Changed += () => landed.TrySetResult();
+        held.SetResult();
+        await landed.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        await window.InvokeAsync(() => { });
+
+        Assert.Equal("backlog", ShownRepository(window));
+        Assert.Equal(("devbook", "scope=backlog"), host.Windows.LastShowing);
+        Assert.False(state.FollowsTaskList);
+    }
+
+    [Fact]
+    public async Task A_window_closed_while_the_list_is_read_reports_nothing_more()
+    {
+        await using var host = new Host();
+        var window = host.Render("rows");
+        await TurnIntoDevbookAsync(host, window);
+        var held = Hold(host);
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+        await Polling.WaitUntilAsync(() => Task.FromResult(host.StoreCalls.ListsHeld == 1));
+        var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
+        var landed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        state.Changed += () => landed.TrySetResult();
+
+        await host.Context.DisposeComponentsAsync();
+        held.SetResult();
+        await landed.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        await host.Context.Renderer.Dispatcher.InvokeAsync(() => { });
+
+        Assert.Equal(("devbook", "scope=docs"), host.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task A_list_that_cannot_be_read_again_is_said_and_the_window_still_turns()
+    {
+        await using var host = new Host();
+        var window = host.Render("rows");
+        await TurnIntoDevbookAsync(host, window);
+        FailLists(host);
+
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+
+        window.WaitForAssertion(() => Assert.NotEmpty(window.FindAll("[data-testid='rows-surface']")), Patience);
+        Assert.Equal("The task list in this window could not be refreshed: The store is gone.", Assert.Single(host.Toasts.Visible).Message);
+    }
+
+    [Fact]
+    public async Task A_first_load_that_fails_on_leaving_the_Devbook_is_said()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook");
+        FailLists(host);
+
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+
+        window.WaitForAssertion(
+            () => Assert.Equal("The task list could not be read in this window.", Assert.Single(host.Toasts.Visible).Message),
+            Patience);
+    }
+
+    [Fact]
+    public async Task A_window_that_never_picked_a_repository_turns_to_another_surface_on_the_remembered_scope()
+    {
+        await using var host = new Host();
+        host.Navigation.SetRepositoryScope(["docs"]);
+        var window = host.Render("devbook");
+
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+
+        window.WaitForAssertion(() => Assert.Equal(("rows", "scope=docs"), host.Windows.LastShowing), Patience);
+        Assert.Equal(["docs"], Pressed(window));
+    }
+
+    private static async Task TurnIntoDevbookAsync(Host host, IRenderedComponent<SurfaceWindow> window)
+    {
+        var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
+        window.WaitForAssertion(() => Assert.True(state.HasLoaded), Patience);
+        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "docs"))));
+        window.WaitForAssertion(() => Assert.Equal("docs", ShownRepository(window)), Patience);
+    }
+
+    private static RenderFragment Window(string surfaceId) => builder =>
+    {
+        builder.OpenComponent<SurfaceWindow>(0);
+        builder.AddComponentParameter(1, nameof(SurfaceWindow.SurfaceId), surfaceId);
+        builder.CloseComponent();
+    };
+
+    private static TaskCompletionSource Hold(Host host) =>
+        host.StoreCalls.HoldLists = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private static void FailLists(Host host) =>
+        host.StoreCalls.Before = call =>
+        {
+            if (call == nameof(TaskHandlersDouble.ListAsync)) throw new IOException("The store is gone.");
+        };
+
+    private static void Archive(Host host, string alias) =>
+        Assert.IsType<Ok>(host.Settings.SetRepositoryArchived(alias, archived: true).Value);
+
+    private static Dictionary<string, string> Query(params (string Key, string Value)[] keys) =>
+        keys.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+    private static string? Ask(IRenderedComponent<SurfaceWindow> window) =>
+        window.FindAll("[data-testid='devbook-surface'] [data-testid='surface-window-ask']").SingleOrDefault()?.TextContent.Trim();
+
+    private static string? ShownRepository(IRenderedComponent<SurfaceWindow> window) =>
+        window.FindComponents<DevbookPane>().SingleOrDefault()?.Instance.RepositoryAlias;
+
+    private static string ChapterText(IRenderedComponent<SurfaceWindow> window) =>
+        window.Find("[data-testid='arc42-chapter-file'] .file-view__body").TextContent;
+
+    private static string[] Rows(IRenderedComponent<SurfaceWindow> window) =>
+        [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
+
+    /// <summary>Found and pressed in one turn of the renderer, because the pane is still
+    /// landing its reads.</summary>
+    private static Task PressAsync(IRenderedComponent<SurfaceWindow> window, string alias) =>
+        window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+            .Single(chip => chip.TextContent.Trim() == alias)
+            .ClickAsync(new MouseEventArgs()));
+
+    private static string[] Chips(IRenderedComponent<SurfaceWindow> window) =>
+        [.. window.FindAll("[data-testid='surface-window-scope-option']").Select(chip => chip.TextContent.Trim())];
+
+    private static string[] Pressed(IRenderedComponent<SurfaceWindow> window) =>
+        [.. window.FindAll("[data-testid='surface-window-scope-option'][aria-pressed='true']").Select(chip => chip.TextContent.Trim())];
+
+    /// <summary>The shell's window over the real Devbook surface, a real registry and a real
+    /// task store whose every read by a window is counted.</summary>
+    private sealed class Host : IAsyncDisposable
+    {
+        private readonly DevbookPaneBrainHarness _harness = DevbookPaneBrainHarness.Create();
+        private readonly TaskChangeNotice _written = new();
+        private readonly WorkspaceSettingsStore _workspace;
+
+        public Host(string[]? repositories = null, bool unreadableRegistry = false)
+        {
+            _workspace = Registered<WorkspaceSettingsStore>();
+            Settings = unreadableRegistry ? UnreadableRegistry() : Registered<GitHubSettingsStore>();
+            if (!unreadableRegistry) Register(repositories ?? ["web = JSdotNet/Web", "backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs"]);
+
+            var services = Context.Services;
+            if (unreadableRegistry) services.AddSingleton(Settings);
+            services.AddShellSurfaces();
+            services.AddSingleton(new ShellSurface("rows", "Rows", ShellSurfaceGroup.Takeover, 90, typeof(RowsSurface), QueryKeys: ["scope"]));
+            services.AddSingleton<IShellWindows>(Windows);
+            services.AddSingleton(new MainWindowSurfaces());
+            services.AddSingleton<IShellNavigation>(Navigation = new ShellNavigationStore(Path.Combine(_harness.Root, "shell", "shell-navigation.json")));
+            services.AddScoped(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
+            TasksTestHost.AddToastChannel(services);
+            var gitHub = new GitHubIntegration(Settings, new StubGitHubClient(), new StubProbe());
+            services.AddScoped(_ => TasksTestHost.StateFor(_workspace, gitHub, storeCalls: StoreCalls, taskWrites: _written));
+            AddLayout(services, gitHub);
+        }
+
+        public BunitContext Context => _harness.Context;
+
+        public GitHubSettingsStore Settings { get; }
+
+        public ShellNavigationStore Navigation { get; }
+
+        public RecordingShellWindows Windows { get; } = new();
+
+        /// <summary>The calls the windows' lists make; a write made elsewhere is not among them.</summary>
+        public TaskStoreCalls StoreCalls { get; } = new();
+
+        public ToastChannel Toasts => Context.Services.GetRequiredService<ToastChannel>();
+
+        public ISurfaceNavigator Navigator => Context.Services.GetRequiredService<ISurfaceNavigator>();
+
+        public IRenderedComponent<SurfaceWindow> Render(string surfaceId, string query = "")
+        {
+            Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"window/{surfaceId}{query}");
+            return Context.Render<SurfaceWindow>(parameters => parameters
+                .Add(window => window.SurfaceId, surfaceId)
+                .AddCascadingValue(SurfaceWindowRoute.WindowKeyCascade, WindowKey));
+        }
+
+        /// <summary>The shell's layout around <paramref name="page"/>, at <paramref name="address"/>.</summary>
+        public IRenderedComponent<MainLayout> RenderInLayout(string address, string? windowKey, RenderFragment page)
+        {
+            Context.Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+            return Context.Render<MainLayout>(parameters =>
+            {
+                parameters.Add(layout => layout.Body, page);
+                if (windowKey is not null) parameters.AddCascadingValue(SurfaceWindowRoute.WindowKeyCascade, windowKey);
+            });
+        }
+
+        /// <summary>Writes a task off the renderer's thread, as another window or the MCP server
+        /// does, pointing at <paramref name="reference"/> when one is given.</summary>
+        public Task WriteElsewhereAsync(string text, string? reference = null) => Task.Run(async () =>
+        {
+            using var elsewhere = TasksTestHost.StateFor(_workspace, new GitHubIntegration(Settings, new StubGitHubClient(), new StubProbe()), taskWrites: _written);
+            await elsewhere.InitializeAsync();
+            elsewhere.NewRow();
+            var row = elsewhere.Rows[^1];
+            elsewhere.OnRawTextInput(row, text);
+            await elsewhere.EndEditAsync(row);
+            if (reference is not null) await elsewhere.SetDevbookReferencesAsync(row, [reference]);
+        }, TestContext.Current.CancellationToken);
+
+        public async ValueTask DisposeAsync()
+        {
+            await Context.DisposeAsync();
+            TestDatabases.Release(_harness.Root);
+            await _harness.DisposeAsync();
+        }
+
+        /// <summary>What the layout draws beside the page, and the finished plans its watch
+        /// reads, over the counted use cases.</summary>
+        private void AddLayout(IServiceCollection services, GitHubIntegration gitHub)
+        {
+            services.AddSingleton<IAppUpdateService>(new UnsupportedAppUpdateService(currentVersion: "1.2.3"));
+            services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
+            services.AddSingleton<FeedbackReportChannel>();
+
+            var planning = TasksTestHost.PlanningFor(_workspace);
+            var workChanges = TasksTestHost.WorkChanges();
+            _written.Changed += workChanges.Raise;
+            services.AddSingleton<IRoadmapWorkChanges>(workChanges);
+            services.AddSingleton(planning.Services.GetRequiredService<IPlanChangeNotice>());
+            services.AddScoped<IRoadmapProjectNoteArchive>(_ => planning.Create<RoadmapProjectNoteArchive>(
+                new RoadmapItemRollupService(StoreCalls.Watch(TasksTestHost.EntriesFor(_workspace)), () => _workspace.RootDirectory),
+                Navigation));
+        }
+
+        private T Registered<T>() =>
+            Context.Services.Select(descriptor => descriptor.ImplementationInstance).OfType<T>().Single();
+
+        private void Register(string[] repositories)
+        {
+            var (parsed, errors) = GitHubSettings.ParseText(string.Join('\n', repositories));
+            Assert.Empty(errors);
+            Assert.IsType<Ok>(Settings.SetRepositories(parsed.Select(repository => repository with
+            {
+                CloneDirectory = WriteClone(repository.Alias),
+                DevbookFolders = DevbookFolderSetting.Defaults(),
+            })).Value);
+        }
+
+        private GitHubSettingsStore UnreadableRegistry()
+        {
+            var folder = Path.Combine(_harness.Root, "unreadable");
+            Write(folder, $"{GitHubSettingsStore.RegistryFolderName}/{GitHubSettingsStore.RegistryFileName}", "{ not json");
+            return new GitHubSettingsStore(Path.Combine(folder, "github.json"));
+        }
+
+        private string WriteClone(string alias)
+        {
+            var clone = Path.Combine(_harness.Root, "clones", alias);
+            Write(clone, ".devbook/arc42/01-introduction-and-goals.md", "# Introduction\n");
+            Write(clone, BuildingBlocks, $"# Building block view\n\nThe blocks of {alias}.\n");
+            Write(clone, ".devbook/domain/tasks/domain.md", "# Tasks\n\n```meta\ntype: domain\n```\n\n## Task\n\n```meta\ntype: aggregate\n```\n\nAn item.\n");
+            Write(clone, ".devbook/domain/tasks/features.md", "# Features\n\n```meta\ntype: features\n```\n\n## Capture\n\n```meta\ntype: feature\n```\n\nWrite a task down.\n");
+            return clone;
+        }
+
+        private static void Write(string root, string relativePath, string content)
+        {
+            var path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, content);
+        }
+    }
+
+    /// <summary>A surface that draws the titles of the window's list, as Tasks does.</summary>
+    private sealed class RowsSurface : ComponentBase
+    {
+        [Inject]
+        private TasksDesktopState State { get; set; } = default!;
+
+        [Parameter]
+        public IReadOnlyDictionary<string, string>? Query { get; set; }
+
+        [Parameter]
+        public EventCallback OnClose { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            foreach (var row in State.Rows)
+            {
+                builder.OpenElement(0, "p");
+                builder.AddAttribute(1, "data-testid", "rows-row");
+                builder.AddContent(2, row.PreviewTitle);
+                builder.CloseElement();
+            }
+        }
+    }
+}

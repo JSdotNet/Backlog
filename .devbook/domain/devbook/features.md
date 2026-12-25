@@ -63,7 +63,7 @@ Switch between areas and between repositories, so what a window shows belongs to
 one known repository. A new window asks for one, unless a
 link names it. The backlog's scope leaves it alone. Each area is opt-in and can point
 at a non-standard folder. [A supplied tab](../factory/features.md#in-the-devbook)
-comes last. Windows and that tab are not built yet.
+comes last (not built yet).
 
 ### Review folders
 
