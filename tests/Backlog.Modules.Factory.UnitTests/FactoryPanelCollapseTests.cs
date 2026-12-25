@@ -39,7 +39,7 @@ public sealed class FactoryPanelCollapseTests : IDisposable
         _context.Services.AddSingleton<IFactoryConfigurations>(new FactoryConfigurations(new InMemoryFactoryLocalStore(), new FakeConfigurationFiles(), time));
         _context.Services.AddSingleton<IFactoryAutonomy>(autonomy);
         _context.Services.AddSingleton<IAutonomyLevelChanges>(autonomy);
-        _context.Services.AddSingleton(new FactorySurfaceWiring { RepositoryAlias = () => Repository, Author = () => "Tester" });
+        _context.Services.AddSingleton(new FactorySurfaceWiring { Author = () => "Tester" });
     }
 
     public void Dispose() => _context.Dispose();
@@ -47,7 +47,7 @@ public sealed class FactoryPanelCollapseTests : IDisposable
     private IRenderedComponent<FactorySurface> RenderTab(bool withPreferences = true)
     {
         if (withPreferences) _context.Services.AddSingleton<IFactoryViewPreferences>(_preferences);
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
         return cut;
     }

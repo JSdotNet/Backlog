@@ -73,8 +73,6 @@ the sequencer tools join the MCP endpoint. Off, the tab is left out and the tool
 the endpoint. A run then finds no sequencer in Backlog, and walks its committed
 configuration or the delivery engine's built-in order.
 
-> **Not built yet:** the shell still offers the page as a takeover with its own header option.
-
 It is off by default and marked `DEV` in `AppFeatures.cs`, the settings screen's mark
 for a feature still under construction
 ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
@@ -96,7 +94,7 @@ id on `next_step` and `complete_step`.
 ## Interfaces
 
 - **Factory page.** `FactorySurface.razor`, the tab Factory supplies to the
-  [Devbook](../devbook/context.md#interfaces) (not built: it is still a takeover): the map
+  [Devbook](../devbook/context.md#interfaces), on the repository its pane shows: the map
   or grid, the settings panel, the autonomy control, the ship band and the four figures. It
   sends the use cases its Contracts publish, from `ReadFactoryConfiguration` to
   `ResumeFactory`, and holds none of the ports.
@@ -117,7 +115,7 @@ id on `next_step` and `complete_step`.
 | [Repositories](../repositories/context.md) | Customer/Supplier | `IFactoryProposals`, `IOpenPullRequestCount`, `IShipPullRequests`, `IMergeQueueActs` |
 | [Sessions](../sessions/context.md) | Customer/Supplier | `IRunRecords`, `IRunResumer`, `IShipSessionQueue`, `IProjectManagerGates`, `IAgentSpendLimits` |
 | [Work](../work/context.md) | Customer/Supplier | `IEntryStatusMover`, `IGateFacts` |
-| [Devbook](../devbook/context.md) | Customer/Supplier | The tab extension point of `Backlog.Modules.Devbook.UI`, referenced from `Backlog.Modules.Factory.UI`; not built |
+| [Devbook](../devbook/context.md) | Customer/Supplier | The tab extension point of `Backlog.Modules.Devbook.UI`, referenced from `Backlog.Modules.Factory.UI` |
 | [Notifications](../notifications/context.md) | OHS + Published Language | `IGateNotices`, `IShipNotices`, `IMergeQueueNotices` over `NotificationPublishing`, Notifications' publish, close and answer use cases |
 | [Sync](../sync/context.md) | OHS + Published Language | `IFactoryConfigurationReplication`, kind `autonomy` |
 | GitHub | ACL | `IFactoryConfigurationFiles`, `IAutonomyRepositoryFactsSource` |
@@ -131,5 +129,5 @@ context's screens, and Devbook never refers back.
 
 | Consumer | DDD pattern | What it relies on |
 | --- | --- | --- |
-| Desktop shell | OHS + Published Language | Whether the `factory` flag is on, and the page it hands the repository and today's figures |
+| Desktop shell | OHS + Published Language | Whether the `factory` flag is on, and the page it hands the editor's name and today's figures |
 | [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language | The six sequencer use cases under `factory:sequence` |

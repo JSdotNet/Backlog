@@ -951,8 +951,7 @@ control, and each MUST look and act as its kind:
   on the Brain. That is nothing pressed, the Brain as anchor, or the Brain side
   of its `Brain | <repo>` switch. Otherwise it reads **Devbook**. The word changes, the
   control does not. With the `factory` flag on, a repository with no devbook folders is
-  offered it too, for its [Factory tab](../domain/factory/features.md#in-the-devbook);
-  not built.
+  offered it too, for its [Factory tab](../domain/factory/features.md#in-the-devbook).
 - **Sessions group:** it holds the Sessions context's session list and the pull
   requests those sessions shipped. Both act as takeovers.
 - **Remaining takeovers:** **Atlas** is under `atlas-lobes` ([Lobes
@@ -1696,11 +1695,15 @@ Confirming cancels an edit still being typed or waiting, throws the draft away,
 and draws what the pending pull request proposes or the repository commits. The
 problems, the button and the label go with it. Cancelling keeps all three.
 
+With no draft kept, the button reads **Discard edit** while an edit could not be saved, and asks
+"Discard the edit?". A save that is only slow does not offer it.
+
 **Why:** the draft is on this device alone, so nothing restores it once discarded.
 
 ### Map Keys
 
 ```meta
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Escape_serves_the_map_and_then_closes_the_devbook, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapKeyboardTests.Escape_in_a_panel_field_reaches_neither_the_shell_nor_the_map, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapKeyboardTests.Escape_on_an_open_suggestion_list_closes_the_list_alone]
 ```
 
 | Arrow on a step card | Horizontal | Vertical | Moves the focus to |
@@ -1729,8 +1732,7 @@ problems, the button and the label go with it. Cancelling keeps all three.
     selection without opening the panel again.
   - An Escape the map takes goes no further. With the panel closed and the route
     selected the map takes none, so the shell closes the Devbook, not only its
-    Factory tab ([Every way back works](#shell-header)). Not built: the Factory is
-    still a takeover of its own, and that Escape closes it.
+    Factory tab ([Every way back works](#shell-header)).
   - While Discard draft asks its question, the dialog owns Escape and the map
     takes no key. A field in the panel keeps its own keys, Escape included, and
     so does the Devbook's source field.

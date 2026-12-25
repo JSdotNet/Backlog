@@ -66,7 +66,7 @@ public partial class ShellSurfaceRegistrationTests
     [InlineData("AddGoalsSurface(")]
     [InlineData("AddInboxSurface(")]
     [InlineData("AddWeeklyReviewSurface(")]
-    [InlineData("AddFactorySurface(")]
+    [InlineData("AddFactoryTab(")]
     [InlineData("AddEventsSurface(")]
     [InlineData("AddSessionsSurface(")]
     [InlineData("AddPullRequestsSurface(")]
@@ -76,6 +76,33 @@ public partial class ShellSurfaceRegistrationTests
     [InlineData("AddAtlasSurface(")]
     public void The_desktop_composition_registers_each_module_surface(string registration) =>
         Assert.Contains(registration, Repository.DesktopCompositionSource(), StringComparison.Ordinal);
+
+    /// <summary>
+    /// The Factory's page is a tab it supplies to the Devbook (local ADR 0094 §23): the shell
+    /// and the Devbook draw it from the registration, so neither names its component, its
+    /// registration or its id.
+    /// </summary>
+    [Fact]
+    public void No_shell_or_devbook_source_names_the_factory_page()
+    {
+        var files = new[] { Path.Combine("src", "App", "Backlog.Desktop.UI"), Path.Combine("src", "Modules", "Devbook") }
+            .SelectMany(folder => Repository.SourceFilesUnder(new DirectoryInfo(Path.Combine(Repository.Root.FullName, folder)), ".razor", ".cs"))
+            .ToList();
+        Assert.NotEmpty(files);
+        Assert.Contains("AddFactoryTab(", Repository.DesktopCompositionSource(), StringComparison.Ordinal);
+
+        var offenders = files
+            .Where(file => FactoryPage().IsMatch(File.ReadAllText(file.FullName)))
+            .Select(Repository.RelativePath)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "These files name the Factory's page. Reach it through DevbookScope.SuppliedTabs instead: " + string.Join(", ", offenders));
+    }
+
+    [GeneratedRegex(@"\bFactorySurface\b|\bFactoryTabRegistration\b|\bAddFactoryTab\b|""factory""")]
+    private static partial Regex FactoryPage();
 
     /// <summary>The component of every <c>ShellSurface</c> a module constructs.</summary>
     private static IEnumerable<(string Name, string RegisteredIn)> RegisteredSurfaceComponents()

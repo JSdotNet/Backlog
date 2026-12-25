@@ -15,7 +15,209 @@ type: requirements
 related: [.devbook/domain/factory/features.md#factory-map]
 ```
 
-> What the person sees when the Factory tab opens on a repository.
+> What the person sees when the Factory tab opens on a repository, and what opens it.
+
+### Requirement: The Factory is the Devbook's last tab
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.Factory_is_the_last_tab_while_its_flag_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.Switching_the_flag_off_removes_the_tab]
+```
+
+The system SHALL show Factory as the Devbook's last tab while the `factory` flag is on.
+
+#### Scenario: Factory is the last tab while its flag is on
+
+- **Given** a repository with every area and Quality offered
+- **When** the Devbook opens on it
+- **Then** Factory comes after Quality
+
+#### Scenario: Switching the flag off removes the tab
+
+- **Given** the Factory tab is open
+- **When** the person switches the flag off
+- **Then** the tab goes at once
+- **And** the Devbook's first tab is selected
+
+### Requirement: The Factory page has no header option of its own
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.TakeoverSurfaceRegistrationTests.Factory_is_no_surface_of_its_own]
+```
+
+The system SHALL offer no header option for the Factory page.
+
+#### Scenario: Factory is no surface of its own
+
+- **Given** the app has registered the surfaces its header offers
+- **When** the header lists them
+- **Then** Factory is not among them
+
+### Requirement: The page follows the Devbook's repository
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.The_page_follows_the_panes_repository]
+```
+
+The system SHALL show the configuration of the repository the Devbook shows, also where a link's scope differs from the window's.
+
+#### Scenario: The page follows the panes repository
+
+- **Given** a window scoped to one repository
+- **When** the Devbook opens on another repository's scope
+- **Then** the Factory tab shows that other repository
+
+### Requirement: The source picker does not move the page
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSourceStatusTests.The_source_picker_leaves_the_factory_page_alone, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceTests.The_page_says_the_source_picker_does_not_apply]
+```
+
+The system SHALL read the configuration from the clone, else the default branch, whatever the Devbook's source picker says, and say so on the page.
+
+#### Scenario: The source picker leaves the factory page alone
+
+- **Given** the Factory tab reads the clone
+- **When** the reader picks the default branch as the Devbook's source
+- **Then** the page still shows the clone's configuration
+
+#### Scenario: The page says the source picker does not apply
+
+- **Given** a repository that commits a factory configuration
+- **When** the person opens its Factory tab
+- **Then** a line beside the source says the picker does not change it
+
+### Requirement: An older Factory link opens the tab
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_opens_the_tab, seam:dotnet:Backlog.Desktop.UI.UnitTests.BacklogLinkActivationTests.An_older_factory_link_opens_the_devbook_tab, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.The_older_factory_id_answers_the_devbook_link]
+```
+
+The system SHALL open the Devbook on a repository's Factory tab for an address, a link or an `open_window` call that names the older id `factory`, while the `factory` flag is on.
+
+#### Scenario: The older factory address opens the tab
+
+- **Given** the `factory` flag is on
+- **When** a window opens on `/window/factory` with a repository as scope
+- **Then** it shows the Devbook on that repository's Factory tab
+
+#### Scenario: An older factory link opens the devbook tab
+
+- **Given** the `factory` flag is on
+- **When** the person follows `backlog://window/factory`
+- **Then** the Devbook opens on its Factory tab
+
+#### Scenario: The older factory id answers the devbook link
+
+- **Given** the `factory` flag is on
+- **When** an agent calls `open_window` for `factory`
+- **Then** the answered link names the Devbook with `tab=factory`
+
+### Requirement: An older Factory link on the Brain opens the Brain
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_older_factory_link_on_the_Brain_opens_the_Brain]
+```
+
+The system SHALL open the Brain, without a Factory tab, for an older Factory link where the Devbook would show the Brain.
+
+#### Scenario: An older factory link on the Brain opens the Brain
+
+- **Given** the `factory` flag is on
+- **When** an older Factory link opens with the Brain as scope
+- **Then** the Brain shows without a Factory tab
+
+### Requirement: What was left on the Factory page reopens on the tab
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.An_older_last_surface_opens_the_factory_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.A_prerender_leaves_the_older_last_surface_for_the_page_that_follows, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.A_prerender_leaves_the_atlas_its_older_way_back, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_atlas_opened_over_the_older_surface_goes_back_to_the_factory_tab, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_reopens_on_the_tab]
+```
+
+The system SHALL reopen the Devbook on its Factory tab where the shell or a remembered window was left on the older Factory page for a repository, while the `factory` flag is on.
+
+#### Scenario: An older last surface opens the factory tab
+
+- **Given** the shell was last left on the older Factory page
+- **When** the app starts
+- **Then** the Devbook opens on its Factory tab
+
+#### Scenario: The atlas opened over the older surface goes back to the factory tab
+
+- **Given** the Atlas was opened over the older Factory page
+- **When** the person presses Escape in the Atlas
+- **Then** the Devbook opens on its Factory tab
+
+#### Scenario: A window remembered as factory reopens on the tab
+
+- **Given** a remembered window that showed the older Factory page
+- **When** the app starts
+- **Then** the window reopens on the Factory tab at its own bounds
+
+### Requirement: With the flag off an older Factory link opens nothing
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_is_not_available_while_its_flag_is_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.An_older_last_surface_opens_the_workspace_while_its_flag_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_is_dropped_while_its_flag_is_off]
+```
+
+The system SHALL treat `factory` as an id no surface offers while the `factory` flag is off.
+
+#### Scenario: The older factory address is not available while its flag is off
+
+- **Given** the `factory` flag is off
+- **When** a window opens on `/window/factory`
+- **Then** it says the surface is not available
+
+#### Scenario: An older last surface opens the workspace while its flag is off
+
+- **Given** the shell was last left on the older Factory page
+- **When** the app starts with the flag off
+- **Then** the workspace shows
+
+#### Scenario: A window remembered as factory is dropped while its flag is off
+
+- **Given** a remembered window that showed the older Factory page
+- **When** the app starts with the flag off
+- **Then** the window does not reopen
+
+### Requirement: The older Factory id is not stored again
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Opening_the_tab_stores_devbook, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.Older_factory_entries_are_dropped_and_the_window_is_kept, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.A_factory_window_is_given_no_bounds_and_no_pin_again]
+```
+
+The system SHALL store no window bounds or kept-on-top mark under the older id `factory`, and no last surface under it while the `factory` flag is on.
+
+#### Scenario: Opening the tab stores devbook
+
+- **Given** the `factory` flag is on
+- **When** a jump by the older id opens the tab
+- **Then** the shell stores the Devbook as its last surface
+
+#### Scenario: Older factory entries are dropped and the window is kept
+
+- **Given** stored bounds, a kept-on-top mark and a remembered window, all under `factory`
+- **When** the window state is read
+- **Then** only the remembered window is kept, with its own bounds
+
+#### Scenario: A factory window is given no bounds and no pin again
+
+- **Given** window state without a `factory` entry
+- **When** bounds and a kept-on-top mark are set for `factory`
+- **Then** neither is written
 
 ### Requirement: The map names where the configuration was read
 
@@ -121,7 +323,7 @@ related: [.devbook/domain/factory/features.md#editing-the-configuration, .devboo
 ```
 
 > What happens to an edit: proposed, committed onto the pending pull request, or kept
-> as a draft.
+> as a draft. An edit no save has written yet is no draft: it stays with its window.
 
 ### Requirement: A passing edit is proposed as a pull request
 
@@ -204,6 +406,93 @@ The system SHALL clear the draft, and propose nothing, when an edit equals what 
 - **When** the person saves the committed configuration laid out differently
 - **Then** the draft is cleared with no pull request opened
 
+### Requirement: A save outlives the page
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.The_page_opened_during_a_save_shows_the_edit_being_saved, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.The_page_opened_during_a_save_shows_its_pull_request_once_it_is_open, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.An_edit_made_on_return_keeps_the_edit_still_being_saved, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.An_edit_still_being_typed_when_the_page_was_left_is_shown_on_return]
+```
+
+The system SHALL finish saving an edit after the person leaves the Factory tab, and show that edit when they return to it in the same window.
+
+#### Scenario: The page opened during a save shows the edit being saved
+
+- **Given** the person left the tab during a save
+- **When** they return before it ends
+- **Then** the map shows the edit as being saved
+
+#### Scenario: The page opened during a save shows its pull request once it is open
+
+- **Given** the person returned to the tab during a save
+- **When** the save ends
+- **Then** the tab names the edit's pull request
+
+#### Scenario: An edit made on return keeps the edit still being saved
+
+- **Given** the person returned to the tab during a save
+- **When** they edit another step
+- **Then** both edits are proposed
+
+#### Scenario: An edit still being typed when the page was left is shown on return
+
+- **Given** an edit typed in a field that still has the focus
+- **When** the person leaves the tab and returns
+- **Then** the map shows the edit
+
+### Requirement: An edit that could not be saved is kept with its reason
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.A_save_that_fails_once_the_page_is_back_keeps_the_edit_and_says_so, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.A_save_that_failed_while_the_page_was_away_keeps_the_edit_and_says_so, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.An_edit_too_large_to_save_is_kept_on_return_and_said, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.The_next_edit_after_a_failed_save_writes_the_failed_one_too]
+```
+
+The system SHALL keep an edit whose save failed on the map of its window, with the reason, until a later save writes it or the person discards it.
+
+#### Scenario: A save that fails once the page is back keeps the edit and says so
+
+- **Given** the person returned to the tab during a save
+- **When** the save fails
+- **Then** the edit stays on the map with the reason
+
+#### Scenario: A save that failed while the page was away keeps the edit and says so
+
+- **Given** a save that failed after the person left the tab
+- **When** they return
+- **Then** the edit is on the map with the reason
+
+#### Scenario: An edit too large to save is kept on return and said
+
+- **Given** an edit larger than a draft may hold, waiting to be saved
+- **When** the person returns to the tab
+- **Then** the edit is on the map with that reason
+
+#### Scenario: The next edit after a failed save writes the failed one too
+
+- **Given** an edit whose save failed
+- **When** the person makes another edit
+- **Then** both edits are proposed
+
+### Requirement: A slow save says so
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.A_left_save_that_takes_long_is_said_until_it_ends, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.A_slow_save_on_the_open_page_says_so_until_it_ends]
+```
+
+The system SHALL say that a save takes longer than it should once it has run for five seconds, until the newest edit is saved or fails to save.
+
+#### Scenario: A left save that takes long is said until it ends
+
+- **Given** the person returned to the tab during a save
+- **When** the save has run for five seconds
+- **Then** the tab says it takes long until the edit is saved
+
+#### Scenario: A slow save on the open page says so until it ends
+
+- **Given** the person stayed on the tab during a save
+- **When** the save has run for five seconds
+- **Then** the tab says it takes long until the edit is saved
+
 ### Requirement: Discarding the draft keeps the pending pull request
 
 ```meta
@@ -224,6 +513,37 @@ The system SHALL remove the draft on the person's confirmed discard, and leave t
 - **Given** a draft with its problems listed above the map
 - **When** the person confirms Discard draft
 - **Then** the draft with its problems and the control is gone
+
+### Requirement: An edit that could not be saved can be discarded
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.An_edit_that_failed_to_save_can_be_discarded_without_a_draft]
+```
+
+The system SHALL let the person discard, once confirmed, an edit that could not be saved, whether or not a draft is kept.
+
+#### Scenario: An edit that failed to save can be discarded without a draft
+
+- **Given** an edit whose save failed, with no draft kept
+- **When** the person confirms Discard edit
+- **Then** the map draws what the repository commits
+
+### Requirement: Discarding the draft drops a waiting edit
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactorySurfaceReturnTests.A_discarded_edit_that_was_waiting_is_not_shown_on_return]
+```
+
+The system SHALL drop, together with a discarded draft, an edit that still waits behind a running save.
+
+#### Scenario: A discarded edit that was waiting is not shown on return
+
+- **Given** a repository with a draft
+- **And** an edit waiting behind a running save
+- **When** the person confirms Discard draft and returns to the tab
+- **Then** the map shows only the edit being saved
 
 ### Requirement: The stored configuration is exported once
 

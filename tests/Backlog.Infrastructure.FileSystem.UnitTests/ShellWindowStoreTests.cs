@@ -412,4 +412,47 @@ public sealed class ShellWindowStoreTests : IDisposable
 
         Assert.Equal(["tasks"], json["onTop"]!.AsArray().Select(node => node!.GetValue<string>()));
     }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public void Older_factory_entries_are_dropped_and_the_window_is_kept()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(FilePath, """
+            {
+              "surfaces": {
+                "factory": { "x": 1, "y": 2, "width": 300, "height": 400, "maximized": false },
+                "devbook": { "x": 5, "y": 6, "width": 700, "height": 800, "maximized": false }
+              },
+              "onTop": [ "factory", "tasks" ],
+              "remembered": [
+                { "key": "w1", "surfaceId": "factory", "query": { "scope": "docs" }, "bounds": { "x": 9, "y": 8, "width": 640, "height": 480, "maximized": true } }
+              ]
+            }
+            """);
+
+        var store = new ShellWindowStore(FilePath);
+
+        Assert.Null(store.Get("factory"));
+        Assert.False(store.IsOnTop("factory"));
+        Assert.Equal(new ShellWindowBounds(5, 6, 700, 800, false), store.Get("devbook"));
+        Assert.True(store.IsOnTop("tasks"));
+        var window = Assert.Single(store.Remembered);
+        Assert.Equal(("w1", "factory"), (window.Key, window.SurfaceId));
+        Assert.Equal("docs", window.Query["scope"]);
+        Assert.Equal(new ShellWindowBounds(9, 8, 640, 480, true), window.Bounds);
+    }
+
+    [Fact]
+    public void A_factory_window_is_given_no_bounds_and_no_pin_again()
+    {
+        var store = new ShellWindowStore(FilePath);
+
+        store.Set("factory", new ShellWindowBounds(1, 2, 300, 400, false));
+        store.SetOnTop("factory", true);
+        store.Set("tasks", new ShellWindowBounds(1, 2, 300, 400, false));
+        store.Flush();
+
+        Assert.DoesNotContain("factory", File.ReadAllText(FilePath), StringComparison.Ordinal);
+    }
 }

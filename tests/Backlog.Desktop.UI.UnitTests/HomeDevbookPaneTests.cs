@@ -5,7 +5,9 @@ using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Bunit;
 using Backlog.Infrastructure.GitHub;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
@@ -133,6 +135,217 @@ public sealed class HomeDevbookPaneTests
         Assert.Throws<Bunit.Extensions.WaitForHelpers.WaitForFailedException>(() => component.WaitForAssertion(
             () => Assert.EndsWith("tasks/domain.md", DomainPath(component) ?? string.Empty, StringComparison.Ordinal),
             TimeSpan.FromSeconds(2)));
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#shell-header</summary>
+    [Fact]
+    public async Task The_header_offers_the_devbook_for_a_supplied_tab_alone()
+    {
+        await using var harness = CreateHarness();
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _ = harness.Context.Services.AddFactoryPage();
+        harness.Context.Services.LeaveNoDevbookFolder();
+
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='repository-filter-option']");
+        await component.ClickAsync("[data-testid='repository-filter-option']");
+        component.WaitForAssertion(() => Assert.Equal("true", component.Find("[data-testid='repository-filter-option']").GetAttribute("aria-pressed")));
+        Assert.Empty(component.FindAll("[data-testid='devbook-pane-option']"));
+
+        harness.Context.Services.SetFactory(true);
+
+        component.WaitForElement("[data-testid='devbook-pane-option']");
+        await component.ClickAsync("[data-testid='devbook-pane-option']");
+        component.WaitForElement("[data-testid='factory-pane']");
+        Assert.Empty(component.FindAll("[data-testid='factory-pane-option']"));
+    }
+
+    /// <summary>The panel, then the selection, then the Devbook
+    /// (.devbook/design/interaction-guidelines.md#map-keys).</summary>
+    [Fact]
+    public async Task Escape_serves_the_map_and_then_closes_the_devbook()
+    {
+        const string card = "[data-testid='factory-pick-feature-implement']";
+        await using var harness = CreateHarness();
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _ = harness.Context.Services.AddFactoryPage();
+        harness.Context.Services.SetFactory(true);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='repository-filter-option']");
+        await component.ClickAsync("[data-testid='repository-filter-option']");
+        component.WaitForElement("[data-testid='devbook-pane-option']");
+        await component.ClickAsync("[data-testid='devbook-pane-option']");
+        component.WaitForElement("#tab-factory");
+        await component.ClickAsync("#tab-factory");
+        component.WaitForElement(card);
+
+        await component.KeyDownAsync(card, "Escape");
+        component.WaitForElement("[data-testid='factory-panel-expand']");
+        Assert.Equal("true", component.Find(card).GetAttribute("aria-pressed"));
+
+        await component.KeyDownAsync(card, "Escape");
+        component.WaitForAssertion(() => Assert.Equal("false", component.Find(card).GetAttribute("aria-pressed")));
+        Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
+
+        await component.KeyDownAsync(card, "Escape");
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-stack']")));
+    }
+
+    private const string FactoryPage = "[data-testid='factory-pane']";
+    private const string DevbookStack = "[data-testid='devbook-stack']";
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task An_older_last_surface_opens_the_factory_tab()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: true);
+        Navigation(harness).SetLastSurface("factory");
+
+        var component = harness.Context.Render<Home>();
+
+        component.WaitForElement(FactoryPage);
+        Assert.NotEmpty(component.FindAll(DevbookStack));
+        component.WaitForAssertion(() => Assert.Equal("devbook", Navigation(harness).LastSurface));
+    }
+
+    /// <summary>The web harness renders the page twice over one store: a prerender, which never
+    /// reaches its after-render, then the page the reader uses.</summary>
+    [Fact]
+    public async Task A_prerender_leaves_the_older_last_surface_for_the_page_that_follows()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: true);
+        Navigation(harness).SetLastSurface("factory");
+
+        await PrerenderAsync(harness);
+        Assert.Equal("factory", Navigation(harness).LastSurface);
+        var component = harness.Context.Render<Home>();
+
+        component.WaitForElement(FactoryPage);
+        component.WaitForAssertion(() => Assert.Equal("devbook", Navigation(harness).LastSurface));
+        Assert.NotEmpty(component.FindAll(FactoryPage));
+    }
+
+    [Fact]
+    public async Task A_prerender_leaves_the_atlas_its_older_way_back()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: true);
+        _ = ((AppFeatureSettingsStore)harness.Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, true);
+        Navigation(harness).SetLastSurface("atlas");
+        Navigation(harness).SetAtlasPlace("factory", null);
+
+        await PrerenderAsync(harness);
+        Assert.Equal("factory", Navigation(harness).AtlasReturnSurface);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='atlas-surface']");
+        component.WaitForAssertion(() => Assert.Equal("devbook", Navigation(harness).AtlasReturnSurface));
+        await component.KeyDownAsync("[data-testid='atlas-surface']", "Escape");
+
+        component.WaitForElement(FactoryPage);
+    }
+
+    /// <summary>The page as a server prerenders it: in a scope of its own, to its end, with no
+    /// after-render.</summary>
+    private static async Task PrerenderAsync(Harness harness)
+    {
+        await using var scope = harness.Context.Services.CreateAsyncScope();
+        await using var renderer = new HtmlRenderer(scope.ServiceProvider, NullLoggerFactory.Instance);
+        var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<Home>()).ToHtmlString());
+        Assert.Contains("-surface\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_older_last_surface_opens_the_workspace_while_its_flag_is_off()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: false);
+        Navigation(harness).SetLastSurface("factory");
+
+        var component = harness.Context.Render<Home>();
+
+        component.WaitForElement("[data-testid='devbook-pane-option']");
+        Assert.Empty(component.FindAll(DevbookStack));
+    }
+
+    [Fact]
+    public async Task The_atlas_opened_over_the_older_surface_goes_back_to_the_factory_tab()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: true);
+        _ = ((AppFeatureSettingsStore)harness.Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, true);
+        Navigation(harness).SetLastSurface("atlas");
+        Navigation(harness).SetAtlasPlace("factory", null);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='atlas-surface']");
+
+        await component.KeyDownAsync("[data-testid='atlas-surface']", "Escape");
+
+        component.WaitForElement(FactoryPage);
+        Assert.Equal("devbook", Navigation(harness).LastSurface);
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task Opening_the_tab_stores_devbook()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: true);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='devbook-pane-option']");
+
+        Navigator(harness).Show("factory");
+
+        component.WaitForElement(FactoryPage);
+        Assert.Equal("devbook", Navigation(harness).LastSurface);
+        Assert.DoesNotContain("factory", File.ReadAllText(NavigationFile(harness)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_older_factory_id_opens_nothing_while_its_flag_is_off()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: false);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='devbook-pane-option']");
+
+        await component.InvokeAsync(() => Navigator(harness).Show("factory"));
+
+        Assert.Empty(component.FindAll(DevbookStack));
+        Assert.Null(Navigation(harness).LastSurface);
+    }
+
+    [Fact]
+    public async Task The_newest_of_a_tab_and_a_chapter_asked_for_is_the_one_that_opens()
+    {
+        await using var harness = CreateFactoryHarness(factoryOn: true);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='devbook-pane-option']");
+        var alias = Assert.Single(harness.Context.Services.GetRequiredService<TasksDesktopState>().Repositories).Alias;
+
+        Show(new() { [DevbookSurfaceQuery.Tab] = "factory" });
+        component.WaitForElement(FactoryPage);
+        Show(new() { [DevbookSurfaceQuery.Chapter] = ".devbook/domain/tasks/domain.md" });
+        component.WaitForAssertion(() => Assert.EndsWith("tasks/domain.md", DomainPath(component), StringComparison.Ordinal));
+        Show(new() { [DevbookSurfaceQuery.Tab] = "factory" });
+        component.WaitForElement(FactoryPage);
+
+        void Show(Dictionary<string, string> query)
+        {
+            query[DevbookSurfaceQuery.Scope] = alias;
+            Navigator(harness).Show(DevbookSurfaceQuery.SurfaceId, query);
+        }
+    }
+
+    private static ISurfaceNavigator Navigator(Harness harness) => harness.Context.Services.GetRequiredService<ISurfaceNavigator>();
+
+    private static ShellNavigationStore Navigation(Harness harness) => harness.Context.Services.GetRequiredService<ShellNavigationStore>();
+
+    private static string NavigationFile(Harness harness) => Path.Combine(harness.Temp.Path, "shell", "shell-navigation.json");
+
+    /// <summary>The shell with its one repository scoped, and the Factory's page supplied.</summary>
+    private static Harness CreateFactoryHarness(bool factoryOn)
+    {
+        var harness = CreateHarness();
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _ = harness.Context.Services.AddFactoryPage();
+        harness.Context.Services.SetFactory(factoryOn);
+        Navigation(harness).SetRepositoryScope([Assert.Single(harness.Context.Services.GetRequiredService<GitHubSettingsStore>().Current.Repositories).Alias]);
+        return harness;
     }
 
     /// <summary>The Domain chapter the Devbook pane has open; null while no Domain

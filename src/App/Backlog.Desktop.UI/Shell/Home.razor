@@ -691,7 +691,7 @@
         // from when the roadmap was a takeover as the Roadmap view over the
         // workspace. An id the catalog does not offer as a takeover — first launch
         // included — leaves the workspace on screen (TakeoverOnScreen).
-        _takeover = ShellNavigation.LastSurface;
+        _takeover = RestoredTakeover(ShellNavigation.LastSurface);
 
         // A reopened atlas — Settings and back, Register repository's trip among
         // them — keeps the takeover it was opened over and the scope it was opened
@@ -820,6 +820,7 @@
     {
         if (firstRender)
         {
+            StoreOlderSurfacesAsTheyOpen();
             _selfReference = DotNetObjectReference.Create(this);
 
             try
@@ -1308,8 +1309,34 @@
     /// itself — is the workspace.</summary>
     private void RestoreAtlasPlace()
     {
-        _takeoverBeforeAtlas = ShellNavigation.AtlasReturnSurface is { } before && before != AtlasSurfaceId ? before : null;
+        _takeoverBeforeAtlas = RestoredTakeover(ShellNavigation.AtlasReturnSurface) is { } before && before != AtlasSurfaceId ? before : null;
         _takeoverQuery = AtlasQuery(ShellNavigation.AtlasScope);
+    }
+
+    /// <summary>The takeover a stored <paramref name="surfaceId"/> opens now. One on a tab
+    /// of the Devbook asks for that tab as well.</summary>
+    private string? RestoredTakeover(string? surfaceId)
+    {
+        if (surfaceId is null) return null;
+
+        var now = Catalog.Resolve(surfaceId, NoQuery);
+        if (now.SurfaceId == DevbookSurfaceId && now.Query.TryGetValue(DevbookSurfaceQuery.Tab, out var tab))
+            _devbookOpenRequest = DevbookOpening.Tab(tab);
+
+        return now.SurfaceId;
+    }
+
+    /// <summary>Stores an older id the shell was restored from as the surface it opens now, so
+    /// the next start is not brought back to its tab. Not while initializing: a host that
+    /// prerenders builds this page twice, and the second one, the reader's, must still find
+    /// the older id.</summary>
+    private void StoreOlderSurfacesAsTheyOpen()
+    {
+        if (Renamed(ShellNavigation.LastSurface) is { } surface) ShellNavigation.SetLastSurface(surface);
+        if (Renamed(ShellNavigation.AtlasReturnSurface) is { } before) ShellNavigation.SetAtlasPlace(before, ShellNavigation.AtlasScope);
+
+        string? Renamed(string? stored) =>
+            stored is not null && Catalog.Resolve(stored, NoQuery).SurfaceId is var now && now != stored ? now : null;
     }
 
     /// <summary>What the reader is looking at, written for the next fresh shell
@@ -1452,17 +1479,19 @@
         }
     }
 
-    /// <summary>The last reference pressed for the Devbook, handed to the surface as
-    /// its <c>chapter</c> and <c>request</c> query keys. The token makes the same
-    /// reference pressed twice two requests; the surface remembers, per window,
-    /// which token it already followed, so a Devbook hidden and shown again does not
-    /// pull the reader back to the task's chapter.</summary>
-    private DevbookChapterRequest? _devbookOpenRequest;
+    /// <summary>The last reference pressed for the Devbook, or the last tab asked for,
+    /// handed to the surface as its <c>chapter</c> or <c>tab</c> and its <c>request</c>
+    /// query keys. The token makes the same one pressed twice two requests; the surface
+    /// remembers, per window, which token it already followed, so a Devbook hidden and
+    /// shown again does not pull the reader back to it.</summary>
+    private DevbookOpening? _devbookOpenRequest;
 
-    private sealed record DevbookChapterRequest(string Reference, string Token);
+    private sealed record DevbookOpening(string Key, string Value, string Token)
+    {
+        public static DevbookOpening Chapter(string reference) => new(DevbookSurfaceQuery.Chapter, reference, Guid.NewGuid().ToString("N"));
 
-    private static DevbookChapterRequest DevbookChapter(string reference) =>
-        new(reference, Guid.NewGuid().ToString("N"));
+        public static DevbookOpening Tab(string id) => new(DevbookSurfaceQuery.Tab, id, Guid.NewGuid().ToString("N"));
+    }
 
     /// <summary>The repository the Devbook pane reads: the one an entry's reference
     /// asked for while the scope it was asked under still stands, else the scope's
@@ -1545,22 +1574,33 @@
             $"The Devbook of {ConfiguredAlias(alias)} is not available here, so this reference cannot be opened.");
     }
 
+    /// <summary><see cref="OpenDevbookAtAsync"/>, at the chapter <paramref name="reference"/>
+    /// names when one is given.</summary>
+    private Task OpenDevbookOnAsync(string alias, string? reference, string unavailable) =>
+        OpenDevbookAtAsync(alias, reference is null ? null : DevbookOpening.Chapter(reference), unavailable);
+
     /// <summary>
     /// The one road every opening of the Devbook from outside its own menu takes: the
     /// Devbook on screen reading <paramref name="alias"/> (the Brain for
-    /// <see cref="BrainScope.Value"/>), at <paramref name="reference"/> when one is given.
+    /// <see cref="BrainScope.Value"/>), on the chapter or tab of
+    /// <paramref name="opening"/> when one is given.
     /// <para>
     /// It changes what the pane reads, never the scope or the task filter, and the pane's
     /// <c>Brain | repo</c> switch gives way to it. Nothing of that alias to show is said out
     /// loud with <paramref name="unavailable"/>.
     /// </para>
     /// </summary>
-    private Task OpenDevbookOnAsync(string alias, string? reference, string unavailable)
+    private Task OpenDevbookAtAsync(string alias, DevbookOpening? opening, string unavailable)
     {
         var brain = BrainScope.Is(alias);
         if (!brain) alias = ConfiguredAlias(alias);
 
-        if (brain ? _brainFolders is null : Devbook.VisibleAreas(alias).Count == 0)
+        // A reference is a chapter, so it needs a folder to be in; a repository opened
+        // without one has something to show where another context supplies a tab for it.
+        var nothingToShow = brain
+            ? _brainFolders is null
+            : Devbook.VisibleAreas(alias).Count == 0 && (opening?.Key == DevbookSurfaceQuery.Chapter || Devbook.SuppliedTabs(alias).Count == 0);
+        if (nothingToShow)
         {
             Toasts.Publish(ToastMessage.Warning(unavailable, DevbookUnavailableTestId));
             return Task.CompletedTask;
@@ -1570,7 +1610,7 @@
         _devbookRepositoryRequest = string.Equals(alias, State.AnchorRepositoryAlias, StringComparison.Ordinal)
             ? null
             : new DevbookRepositoryRequest(DevbookRequestAnchor, alias);
-        if (reference is not null) _devbookOpenRequest = DevbookChapter(reference);
+        if (opening is not null) _devbookOpenRequest = opening;
 
         // The option may only now be on offer: with nothing scoped there was no
         // repository to read until the request named one.
@@ -1591,6 +1631,7 @@
     /// <see cref="OpenRepositoryChapterAsync"/>, one in the Brain to
     /// <see cref="OpenBrainNoteAsync"/>; with no chapter, a <c>scope</c> the switch offers
     /// picks its side, and any other is read as a reference's repository, scope left alone.
+    /// A <c>tab</c> with no chapter is opened there.
     /// </summary>
     /// <remarks>Decision: local ADR 0098 §5</remarks>
     private Task ShowDevbookAsync(SurfaceRequest request)
@@ -1599,6 +1640,7 @@
 
         if (request.Value(DevbookSurfaceQuery.Chapter) is not { Length: > 0 } chapter)
         {
+            var opening = request.Value(DevbookSurfaceQuery.Tab) is { Length: > 0 } tab ? DevbookOpening.Tab(tab) : null;
             if (scope is not null
                 && DevbookSwitchRepositoryAlias is { } partner
                 && (BrainScope.Is(scope) || string.Equals(scope, partner, StringComparison.Ordinal)))
@@ -1611,14 +1653,16 @@
                 // atlas's scope card, reading a repository this window's switch does
                 // not offer — is read as asked, the way a reference's repository is,
                 // and the header scope stays; one with nothing to show is said out loud.
-                return OpenDevbookOnAsync(
+                return OpenDevbookAtAsync(
                     scope,
-                    null,
+                    opening,
                     BrainScope.Is(scope)
                         ? "The Devbook is not available here, so the Brain cannot be opened in it."
                         : $"The Devbook of {ConfiguredAlias(scope)} is not available here.");
             }
 
+            // Never kept for a Devbook the shell does not offer: it would open there later, unasked.
+            if (opening is not null && DevbookPaneOptionVisible) _devbookOpenRequest = opening;
             ShowDevbook();
             return Task.CompletedTask;
         }
@@ -1671,11 +1715,14 @@
     private bool InboxVisible => TakeoverVisible(InboxSurfaceId);
 
     /// <summary>Whether there is any knowledge to offer: the Devbook's surface in the
-    /// catalog — registered, its flag on — and something for it to read. The shell
+    /// catalog — registered, its flag on — and something for it to show: the Brain, a
+    /// folder, or a tab another context supplies. The shell
     /// asks Devbook rather than working it out from folder settings itself.</summary>
     private bool DevbookPaneOptionVisible =>
         Catalog.TryGet(DevbookSurfaceId, out _)
-        && (DevbookBrainOffered || Devbook.VisibleAreas(DevbookRepositoryAlias).Count > 0);
+        && (DevbookBrainOffered
+            || Devbook.VisibleAreas(DevbookRepositoryAlias).Count > 0
+            || Devbook.SuppliedTabs(DevbookRepositoryAlias).Count > 0);
 
     /// <summary>The Devbook's id in the surface catalog.</summary>
     private const string DevbookSurfaceId = DevbookSurfaceQuery.SurfaceId;
@@ -1807,7 +1854,7 @@
     /// the Devbook reads one repository's folders, and the first one taken is the one
     /// the reader was already reading, unless an entry's reference asked for another
     /// (see <see cref="DevbookRepositoryAlias"/>) — the partner of its switch, and the
-    /// last chapter pressed for it.
+    /// last chapter or tab asked for it.
     /// </summary>
     private IReadOnlyDictionary<string, string> SurfaceQuery(ShellSurface surface)
     {
@@ -1819,7 +1866,7 @@
         if (DevbookSwitchRepositoryAlias is { } partner) query[DevbookSurfaceQuery.Switch] = partner;
         if (_devbookOpenRequest is { } request)
         {
-            query[DevbookSurfaceQuery.Chapter] = request.Reference;
+            query[request.Key] = request.Value;
             query[DevbookSurfaceQuery.Request] = request.Token;
         }
 
@@ -1844,6 +1891,9 @@
     /// false for a surface this shell cannot show.</summary>
     private async Task<bool> ShowRequestedSurfaceAsync(SurfaceRequest request)
     {
+        var now = Catalog.Resolve(request.SurfaceId, request.Query);
+        request = new SurfaceRequest(now.SurfaceId, now.Query);
+
         switch (request.SurfaceId)
         {
             case DevbookSurfaceId:
@@ -2207,7 +2257,12 @@
     /// </summary>
     private void SynchronizeDevbookAvailability()
     {
-        if (_takeover == DevbookSurfaceId && !DevbookPaneOptionVisible) CloseSurface();
+        if (_takeover == DevbookSurfaceId && !DevbookPaneOptionVisible)
+        {
+            // A tab restored for a Devbook there is nothing to show in is not kept for later.
+            _devbookOpenRequest = null;
+            CloseSurface();
+        }
 
         // The atlas likewise, once its flag or Devbook's goes off: back to the
         // workspace, remembered so, rather than coming back unasked with the flag.

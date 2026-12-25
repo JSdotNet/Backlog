@@ -1,4 +1,6 @@
+using Backlog.Desktop.Composition;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.DeliveryRuns;
 using Backlog.Modules.Sessions.Extensions;
 using Backlog.Modules.Sessions.FileSystem;
@@ -518,6 +520,251 @@ public sealed class SurfaceWindowTests
         var window = host.Render("alpha");
 
         Assert.Equal("Show in main window", window.Find("[data-testid='surface-window-show-in-main']").GetAttribute("aria-label"));
+    }
+
+    private const string FactoryTab = "#tab-factory";
+    private const string FactoryRepository = "[data-testid='factory-repository']";
+    private const string OtherRepository = "JSdotNet/lets-bbq";
+
+    /// <summary>local ADR 0098 §9</summary>
+    [Fact]
+    public async Task A_tab_opens_in_the_scope_given()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+
+        var window = devbook.Render("devbook", $"?tab=factory&scope={Uri.EscapeDataString(OtherRepository)}");
+
+        AssertFactoryOf(window, devbook.OtherAlias);
+    }
+
+    [Theory]
+    [InlineData("nowhere", true)]
+    [InlineData("factory", false)]
+    public async Task A_tab_nothing_supplies_is_ignored(string tab, bool factoryOn)
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn);
+        var alone = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        var opened = SelectedTab(alone);
+
+        var window = devbook.Render("devbook", $"?tab={tab}&scope=JSdotNet%2FBacklog");
+
+        Assert.Equal(opened, SelectedTab(window));
+        Assert.Empty(window.FindAll(FactoryRepository));
+    }
+
+    /// <summary>local ADR 0098 §4</summary>
+    [Fact]
+    public async Task The_older_factory_address_opens_the_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+
+        var window = devbook.Render("factory", "?scope=JSdotNet%2FBacklog");
+
+        AssertFactoryOf(window, devbook.Alias);
+        Assert.Equal("Devbook", window.Find("[data-testid='surface-window-title']").TextContent);
+        Assert.Equal(("devbook", "scope=JSdotNet/Backlog;tab=factory"), devbook.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task The_older_factory_address_is_not_available_while_its_flag_is_off()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: false);
+
+        var window = devbook.Render("factory");
+
+        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-unavailable']"));
+        Assert.Null(devbook.Windows.LastShowing);
+    }
+
+    /// <summary>local ADR 0098 §4</summary>
+    [Fact]
+    public async Task An_older_factory_link_on_the_Brain_opens_the_Brain()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+
+        var window = devbook.Render("factory", "?scope=brain");
+
+        window.WaitForElement("[data-testid='devbook-brain-badge']");
+        Assert.Empty(window.FindAll(FactoryTab));
+        Assert.Empty(window.FindAll(FactoryRepository));
+    }
+
+    [Fact]
+    public async Task A_jump_by_the_older_factory_id_opens_the_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        _ = SelectedTab(window);
+
+        devbook.Context.Services.GetRequiredService<ISurfaceNavigator>()
+            .Show("factory", new Dictionary<string, string> { ["scope"] = OtherRepository });
+
+        AssertFactoryOf(window, devbook.OtherAlias);
+    }
+
+    [Fact]
+    public async Task A_jump_by_the_older_factory_id_goes_to_the_main_window_while_its_flag_is_off()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: false);
+        var window = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        var opened = SelectedTab(window);
+
+        devbook.Context.Services.GetRequiredService<ISurfaceNavigator>().Show("factory");
+
+        window.WaitForAssertion(() => Assert.Equal("factory", Assert.Single(devbook.MainWindowRequests).SurfaceId));
+        Assert.Equal(opened, SelectedTab(window));
+    }
+
+    [Fact]
+    public async Task A_scope_press_keeps_the_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?tab=factory&scope=JSdotNet%2FBacklog");
+        AssertFactoryOf(window, devbook.Alias);
+
+        await window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+            .Single(chip => chip.TextContent.Trim() == devbook.OtherAlias).Click());
+
+        AssertFactoryOf(window, devbook.OtherAlias);
+        Assert.Equal(("devbook", $"scope={devbook.OtherAlias};tab=factory"), devbook.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task A_scope_press_in_a_window_opened_on_a_chapter_and_a_tab_opens_no_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        // The other repository has folders too, so it has another tab to stay on.
+        var settings = devbook.Context.Services.GetRequiredService<GitHubSettingsStore>();
+        var backlog = settings.Current.Repositories[0];
+        var other = settings.Current.Repositories[1] with { CloneDirectory = backlog.CloneDirectory, DevbookFolders = backlog.DevbookFolders };
+        Assert.IsType<Ok>(settings.SetRepositories([backlog, other]).Value);
+        var window = devbook.Render("devbook", "?chapter=.arc42%2F01-introduction-and-goals.md&tab=factory&scope=JSdotNet%2FBacklog");
+        window.WaitForAssertion(() => Assert.Equal("true", window.Find("#tab-arc42").GetAttribute("aria-selected")));
+
+        await window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+            .Single(chip => chip.TextContent.Trim() == devbook.OtherAlias).Click());
+
+        window.WaitForAssertion(() => Assert.Equal("true", window.Find("#tab-arc42").GetAttribute("aria-selected")));
+        Assert.Empty(window.FindAll(FactoryRepository));
+        Assert.Equal(("devbook", $"scope={devbook.OtherAlias}"), devbook.Windows.LastShowing);
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task A_tab_the_reader_left_is_not_what_the_window_shows()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("factory", "?scope=JSdotNet%2FBacklog");
+        AssertFactoryOf(window, devbook.Alias);
+
+        await window.ClickAsync("#tab-arc42");
+
+        window.WaitForAssertion(() => Assert.Equal(("devbook", "scope=JSdotNet/Backlog"), devbook.Windows.LastShowing));
+        await window.ClickAsync("[data-testid='surface-window-show-in-main']");
+        window.WaitForAssertion(() => Assert.Equal(["scope"], Assert.Single(devbook.MainWindowRequests).Query.Keys));
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task A_tab_the_reader_picked_is_what_the_window_shows()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        _ = SelectedTab(window);
+
+        await window.ClickAsync(FactoryTab);
+
+        window.WaitForAssertion(() => Assert.Equal(("devbook", "scope=JSdotNet/Backlog;tab=factory"), devbook.Windows.LastShowing));
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task A_window_opened_on_a_chapter_keeps_it_when_the_reader_picks_a_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?chapter=.arc42%2F01-introduction-and-goals.md&scope=JSdotNet%2FBacklog");
+        window.WaitForAssertion(() => Assert.Equal("true", window.Find("#tab-arc42").GetAttribute("aria-selected")));
+
+        await window.ClickAsync(FactoryTab);
+
+        AssertFactoryOf(window, devbook.Alias);
+        Assert.Equal(("devbook", "chapter=.arc42/01-introduction-and-goals.md;scope=JSdotNet/Backlog"), devbook.Windows.LastShowing);
+    }
+
+    private static void AssertFactoryOf(IRenderedComponent<SurfaceWindow> window, string alias)
+    {
+        window.WaitForAssertion(() => Assert.Equal(alias, window.Find(FactoryRepository).TextContent));
+        Assert.Equal("true", window.Find(FactoryTab).GetAttribute("aria-selected"));
+    }
+
+    /// <summary>The tab the Devbook has open, once its menu is there.</summary>
+    private static string SelectedTab(IRenderedComponent<SurfaceWindow> window)
+    {
+        window.WaitForElement(".devbook-menu__item");
+        return window.Find(".devbook-stack__nav-item[aria-selected='true']").Id ?? string.Empty;
+    }
+
+    /// <summary>Windows on the real Devbook, with the Factory's page supplied, over two
+    /// repositories and a Brain.</summary>
+    private static DevbookWindow CreateDevbookWindow(bool factoryOn)
+    {
+        var harness = DevbookPaneBrainHarness.Create();
+        var services = harness.Context.Services;
+        services.AddShellStorePorts();
+        services.AddShellSurfaces();
+        _ = services.AddFactoryPage();
+        TasksTestHost.AddToastChannel(services);
+        services.AddSingleton(new ShellNavigationStore(Path.Combine(harness.Root, "shell", "shell-navigation.json")));
+        services.AddScoped(sp => TasksTestHost.StateFor(
+            sp.GetRequiredService<WorkspaceSettingsStore>(),
+            new GitHubIntegration(sp.GetRequiredService<GitHubSettingsStore>(), new StubGitHubClient(), new StubProbe()),
+            toasts: sp.GetRequiredService<IToastChannel>()));
+        var windows = new RecordingShellWindows();
+        var main = new MainWindowSurfaces();
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<SurfaceRequest>();
+        main.Attach(request =>
+        {
+            requests.Enqueue(request);
+            return Task.FromResult(true);
+        });
+        services.AddSingleton<IShellWindows>(windows);
+        services.AddSingleton(main);
+        services.SetFactory(factoryOn);
+
+        var settings = services.GetRequiredService<GitHubSettingsStore>();
+        var (parsed, errors) = GitHubSettings.ParseText(OtherRepository);
+        Assert.Empty(errors);
+        var other = Assert.Single(parsed);
+        Assert.IsType<Ok>(settings.SetRepositories([.. settings.Current.Repositories, other]).Value);
+
+        return new DevbookWindow(harness, windows, requests, other.Alias);
+    }
+
+    private sealed class DevbookWindow(
+        DevbookPaneBrainHarness harness,
+        RecordingShellWindows windows,
+        System.Collections.Concurrent.ConcurrentQueue<SurfaceRequest> requests,
+        string otherAlias) : IAsyncDisposable
+    {
+        public BunitContext Context => harness.Context;
+
+        public RecordingShellWindows Windows { get; } = windows;
+
+        public IReadOnlyList<SurfaceRequest> MainWindowRequests => [.. requests];
+
+        public string Alias => harness.RepositoryAlias;
+
+        public string OtherAlias { get; } = otherAlias;
+
+        public IRenderedComponent<SurfaceWindow> Render(string surfaceId, string query = "")
+        {
+            Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"window/{surfaceId}{query}");
+            return Context.Render<SurfaceWindow>(parameters => parameters
+                .Add(window => window.SurfaceId, surfaceId)
+                .AddCascadingValue(SurfaceWindowRoute.WindowKeyCascade, WindowKey));
+        }
+
+        public ValueTask DisposeAsync() => harness.DisposeAsync();
     }
 
     private static string[] RowTitles(IRenderedComponent<SurfaceWindow> window) =>

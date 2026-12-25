@@ -811,6 +811,25 @@
     scrollbar-gutter: auto;
 }
 
+/* A tab another context supplies fills the section and brings its own padding and
+   scrollbar, so the section adds neither. `hidden` is skipped because a display
+   rule would override it. */
+.devbook-stack__section--supplied {
+    padding: 0;
+    overflow: hidden;
+    scrollbar-gutter: auto;
+}
+
+.devbook-stack__section--supplied:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+}
+
+.devbook-stack__section--supplied > * {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 /* The toggle and the "Whole devbook" button sit at the end of the section
    strip and are deliberately quiet: text and a hairline, no fill. The map is
    offered, not advertised. The search toggle wears the same pill for the reason

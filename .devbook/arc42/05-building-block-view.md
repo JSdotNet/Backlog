@@ -161,7 +161,7 @@ graph TB
     subgraph "Module UIs"
       WorkUI["Backlog.Modules.Work.UI\n(Tasks pane, Roadmap view,\nGoals view, weekly review)"]
       InboxUI["Backlog.Modules.Inbox.UI"]
-      DevbookUI["Backlog.Modules.Devbook.UI\n(panes; publishes the pane mode, atlas,\nLobes, scope, chapter content, editor, parser;\na tab extension point, not built)"]
+      DevbookUI["Backlog.Modules.Devbook.UI\n(panes; publishes the pane mode, atlas,\nLobes, scope, chapter content, editor, parser;\na tab extension point)"]
       BrainUI["Backlog.Modules.Brain.UI"]
       InsightsUI["Backlog.Modules.Insights.UI"]
       CaptureUI["Backlog.Modules.Capture.UI"]
@@ -237,7 +237,7 @@ graph TB
   WorkUI --> Copilot & GitHubInfra
   DevbookUI --> DevbookInfra & Copilot & GitHubInfra
   BrainUI -->|IDevbookPaneMode| DevbookUI
-  FactoryUI -.->|"supplies the Factory tab, not built"| DevbookUI
+  FactoryUI -->|"supplies the Factory tab"| DevbookUI
   BrainUI & BrainInfra -->|reads the Brain database| DevbookDb
   DevbookInfra -->|builds| DevbookDb
   FactoryInfra -->|implements store port| Factory

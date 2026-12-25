@@ -80,6 +80,70 @@ public class SurfaceCatalogTests
         Assert.DoesNotContain(catalog.Surfaces, surface => surface.Id == ShellSurface.ProposalsId);
     }
 
+    private static readonly OlderSurfaceId Moved = new(
+        "factory", "devbook", new Dictionary<string, string> { ["tab"] = "factory" }, "factory-flag");
+
+    private static SurfaceCatalog WithAnOlderId(Features features) =>
+        new([Surface("devbook", ShellSurfaceGroup.Takeover, 10)], features, [Moved]);
+
+    [Fact]
+    public void An_older_id_resolves_to_its_surface_and_query()
+    {
+        var resolved = WithAnOlderId(new Features())
+            .Resolve("factory", new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog", ["tab"] = "other" });
+
+        Assert.Equal("devbook", resolved.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog", ["tab"] = "factory" }, resolved.Query);
+    }
+
+    [Fact]
+    public void An_older_id_whose_feature_is_off_is_not_offered()
+    {
+        var catalog = WithAnOlderId(new Features("factory-flag"));
+        var query = new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog" };
+
+        var resolved = catalog.Resolve("factory", query);
+
+        Assert.Equal("factory", resolved.SurfaceId);
+        Assert.Equal(query, resolved.Query);
+        Assert.False(catalog.TryGet(resolved.SurfaceId, out _));
+    }
+
+    [Theory]
+    [InlineData("devbook")]
+    [InlineData("nowhere")]
+    [InlineData("Factory")]
+    [InlineData("")]
+    public void Any_other_id_resolves_to_itself(string surfaceId)
+    {
+        var query = new Dictionary<string, string> { ["chapter"] = "a.md" };
+
+        var resolved = WithAnOlderId(new Features()).Resolve(surfaceId, query);
+
+        Assert.Equal(surfaceId, resolved.SurfaceId);
+        Assert.Equal(query, resolved.Query);
+    }
+
+    [Fact]
+    public void An_older_id_a_surface_already_has_is_refused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new SurfaceCatalog(
+            [Surface("devbook", ShellSurfaceGroup.Takeover, 10), Surface("factory", ShellSurfaceGroup.Takeover, 20)],
+            new Features(),
+            [Moved]));
+
+        Assert.Contains("'factory'", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_older_id_registered_twice_is_refused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new SurfaceCatalog(
+            [Surface("devbook", ShellSurfaceGroup.Takeover, 10)], new Features(), [Moved, Moved]));
+
+        Assert.Contains("'factory'", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheNavigator_RaisesTheRequestWithItsQuery_AndAnEmptyQueryWhenNoneIsGiven()
     {
