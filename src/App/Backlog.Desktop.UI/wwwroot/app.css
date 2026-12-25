@@ -3841,17 +3841,16 @@ h1, h2, h3 {
 
 /* --- Settings -------------------------------------------------------------- */
 
-/* The settings screen's own container. It was 720px wide and named `--narrow`
-   for it, which on a 1600px window spent more than half the screen on margin
-   and pushed tabs that had room to spare into a scrollbar. The cap is now the
-   design system's default container - 1280px, `.devbook/design/typography-and-layout.md`
-   - and the blocks inside a page spread into columns rather than stacking into
-   one long ribbon, so a tab whose content fits shows no scrollbar at all.
-   `auto` still gives one to the tabs that genuinely overflow, and the stable
-   gutter keeps the columns from shifting sideways as you move between a tab
-   that scrolls and one that does not. */
+/* The settings screen's own container. The cap is the design system's wide
+   container - 1536px, `.devbook/design/typography-and-layout.md` - because the
+   menu takes its share first, and the repositories table needs the rest to show
+   every column. The blocks inside a page spread into columns rather than
+   stacking into one long ribbon, so a tab whose content fits shows no scrollbar
+   at all. `auto` still gives one to the tabs that genuinely overflow, and the
+   stable gutter keeps the columns from shifting sideways as you move between a
+   tab that scrolls and one that does not. */
 .shell--settings {
-    max-width: 1280px;
+    max-width: 1536px;
     overflow-y: auto;
     scrollbar-gutter: stable;
 }
@@ -3901,7 +3900,7 @@ h1, h2, h3 {
    landed in and hands their space to the ones that did, which is what makes two
    blocks split the row evenly - but a tab that renders a single block, as the AI
    tab does whenever one of its two features is off, would then get one card
-   stretched across the full 1280px with a text field the width of the window for
+   stretched across the full page with a text field the width of the window for
    a value like `2024-10-21`. Capped, that lone card falls back to the design
    system's narrow container (640px) and reads as it did before. Two or more
    blocks are already narrower than the cap, so it only ever binds on the one. */
