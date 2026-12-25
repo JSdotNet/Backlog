@@ -360,13 +360,13 @@ python "$watch\skills\watch\scripts\setup.py" --backend none
 
 ### Install the plugins and MCP servers
 
-In the Dev PCs app, open the tools and install or update each marketplace, plugin and MCP server
-the list has for Claude and Copilot. A setup run does not install these, and the app does not
-install the command-line tools under `cliTools` yet. The steps below do what those rows do not.
+In the Dev PCs app, open the Overview and install or update each marketplace, plugin and MCP server
+the list has for Claude and Copilot, and each command-line tool under `cliTools`. Switching a
+command-line tool off removes its npm package or .NET tool; one with a command of its own you
+remove by hand. A setup run does not install any of these. The steps below do what those rows do not.
 
-`.\scripts\install-or-update-my-ai-tools.ps1` still does all of it at once, the command-line
-tools included. It is no longer a step, and stays only until the steps have been compared with it
-on a real PC.
+`.\scripts\install-or-update-my-ai-tools.ps1` still does all of it at once. It is no longer a step,
+and stays only until the steps have been compared with it on a real PC.
 
 ### Close the programs that lock plugin files
 

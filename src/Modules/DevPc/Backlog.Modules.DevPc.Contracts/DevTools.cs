@@ -38,7 +38,8 @@ public enum DevToolKind
     Application,
 
     /// <summary>A command-line tool from the list's <c>cliTools</c> array, installed through npm,
-    /// as a .NET tool or by its own script. Listed and switched on or off; not installed here yet.</summary>
+    /// as a .NET tool or by its own script.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-is-installed-the-way-its-row-names</remarks>
     CliTool
 }
 
@@ -618,6 +619,10 @@ public sealed record DevToolInfo(
     /// <summary>Whether there is a mechanism behind this row at all: false for a checklist row and for
     /// a package that cannot install unattended, which are reported but offer no Install. Defaults to true.</summary>
     public bool Installable { get; init; } = true;
+
+    /// <summary>Whether an update can be run although the newest version is not known. Never part of
+    /// <see cref="CanUpdate"/>, so Update all leaves the row.</summary>
+    public bool UpdatesItself { get; init; }
 
     /// <summary>The setup script that installs, updates and switches this row instead of the app, which
     /// then leaves the row as it is; <see langword="null"/> when the app manages it.</summary>

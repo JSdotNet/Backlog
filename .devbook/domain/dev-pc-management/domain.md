@@ -156,13 +156,13 @@ install), `to_version` (the version the run was taking it to), `outcome`
 
 ```meta
 type: value-object
-aliases: [DevToolApplication, DevToolMcpServer, catalog entry]
+aliases: [DevToolApplication, DevToolMcpServer, DevToolCliTool, catalog entry]
 related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/dev-pc-management/features.md#overview-tab, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
 ```
 
 One tool the repository's catalog declares. It holds:
 
-- its kind (plugin, marketplace, MCP server, application);
+- its kind (plugin, marketplace, MCP server, application, command-line tool);
 - the id it is addressed by;
 - how it is installed;
 - the hosts it is for;
@@ -176,6 +176,7 @@ One tool the repository's catalog declares. It holds:
 | Marketplace | A Claude plugin source, added before any plugin from it |
 | MCP server | A .NET tool or a command, plus its registration |
 | Application | A winget package, a VS Code extension, a command or a manual check |
+| Command-line tool | An npm package, a .NET tool or a command with an install script |
 
 A repository's own technologies and their ratings are its devbook `tech/` folder, not entries.
 

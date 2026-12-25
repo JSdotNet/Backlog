@@ -203,7 +203,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             tools.Add(Sampled(CatalogApplication(application), DevToolConfiguration.EntryOf(config.Root, application.Key)));
         }
 
-        tools.AddRange(DevToolConfiguration.ReadCliTools(config.Root).Select(DevToolService.DescribeCliTool));
+        tools.AddRange(DevToolConfiguration.ReadCliTools(config.Root)
+            .Select(tool => CatalogCliTool(tool, DevToolConfiguration.EntryOf(config.Root, tool.Key))));
 
         for (var index = 0; index < tools.Count; index++)
         {
@@ -572,6 +573,19 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         entry is null || GetString(entry, "installedVersion") is not { Length: > 0 } installed
             ? row
             : row with { Installed = true, InstalledVersion = installed, AvailableVersion = VersionOr(entry, "availableVersion", installed) };
+
+    /// <summary>A command-line tool entry as a row: missing unless the entry carries sample versions.</summary>
+    private static DevToolInfo CatalogCliTool(DevToolCliTool tool, JsonNode? entry)
+    {
+        if (!tool.Enabled)
+        {
+            return DevToolService.DescribeCliTool(tool);
+        }
+
+        var row = Sampled(DevToolService.FoundCliTool(tool, version: null), entry);
+
+        return row.Installed ? DevToolService.FoundCliTool(tool, row.InstalledVersion, row.AvailableVersion) : row;
+    }
 
     /// <summary>
     /// A real catalog entry as a row, without running anything for it.

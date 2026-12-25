@@ -53,7 +53,7 @@ public sealed class ToolsPaneListFormatTests
         using var context = Context(FakeDevToolService.With(
             Tool("plugin:one", "one"),
             new DevToolInfo("cli:gh", DevToolKind.CliTool, "gh", "gh", ConfiguredEnabled: true, Installed: true,
-                DevToolOutput.Unknown, DevToolOutput.Unknown, "Not checked: this app does not install command-line tools yet")));
+                DevToolOutput.Unknown, DevToolOutput.Unknown, "Not checked on this PC")));
         var pane = context.Render<ToolsPane>();
 
         pane.Find("[data-testid='tools-tab-cli-tools']").Click();

@@ -1194,7 +1194,7 @@ The Overview SHALL narrow to one type of entry the person picks: plugins, progra
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_row_the_app_cannot_install_leads_to_the_setup_run_or_the_guide
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_row_the_app_cannot_install_leads_to_the_setup_run_or_the_guide, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_command_line_tool_offers_what_can_be_done_with_it]
 ```
 
 The Overview SHALL give every row that needs the person where it stands and the button that helps, leading to Set up this PC or the setup guide where the Overview cannot do it.
@@ -1204,6 +1204,12 @@ The Overview SHALL give every row that needs the person where it stands and the 
 - **Given** a program installed by hand and a step the setup run does
 - **When** the person presses each row's button
 - **Then** the first opens the guide at its heading and the second opens Set up this PC
+
+#### Scenario: A command line tool offers what can be done with it
+
+- **Given** a missing command-line tool, one that is behind and one that updates itself to a version nothing looks up
+- **When** the person reads the Overview
+- **Then** the first offers Install and the other two offer Update
 
 ### Requirement: A step nothing can check does not need the person
 
@@ -1382,6 +1388,99 @@ A check SHALL look a command-line tool up in npm, in the .NET tools or by its co
 - **Given** a command-line tool from npm on a PC where npm does not answer
 - **When** the list is checked
 - **Then** its state is unknown
+
+### Requirement: A command-line tool is installed the way its row names
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.A_missing_command_line_tool_is_installed_the_way_its_row_names, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.An_installed_command_line_tool_is_updated_the_way_its_row_names, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.Switching_a_command_line_tool_off_removes_its_package, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.Switching_a_command_off_leaves_it_and_says_to_remove_it_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.An_install_script_that_is_not_on_https_is_not_run]
+```
+
+Dev PCs SHALL install, update and switch off a command-line tool through the npm package, .NET tool or command its row names, and run an install script only from an https address.
+
+#### Scenario: A missing command line tool is installed the way its row names
+
+- **Given** a missing command-line tool whose row names an npm package
+- **When** the person installs it
+- **Then** npm installs that package at its newest version
+
+#### Scenario: An installed command line tool is updated the way its row names
+
+- **Given** an installed command-line tool whose row names a command and its update arguments
+- **When** the person updates it
+- **Then** the command runs with those arguments
+
+#### Scenario: Switching a command line tool off removes its package
+
+- **Given** an installed command-line tool whose row names a .NET tool
+- **When** the person switches it off
+- **Then** the .NET tool is uninstalled
+
+#### Scenario: Switching a command off leaves it and says to remove it by hand
+
+- **Given** an installed command-line tool whose row names a command
+- **When** the person switches it off
+- **Then** it stays and the message says to remove it by hand
+
+#### Scenario: An install script that is not on https is not run
+
+- **Given** a missing command-line tool whose install script is on an http address
+- **When** the person installs it
+- **Then** nothing is downloaded and the install fails
+
+### Requirement: A command-line tool is compared with the newest version its source publishes
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.An_installed_package_that_is_behind_has_an_update, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.A_package_whose_newest_version_is_not_answered_is_unknown, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.Update_all_takes_a_command_line_tool_that_is_behind_and_leaves_a_missing_one]
+```
+
+A check SHALL compare an installed npm package or .NET tool with the newest version its source publishes, so that Update all takes the ones that are behind.
+
+#### Scenario: An installed package that is behind has an update
+
+- **Given** an npm package installed at 2.4.2 while npm publishes 2.5.0
+- **When** the list is checked
+- **Then** its row has an update to 2.5.0
+
+#### Scenario: A package whose newest version is not answered is unknown
+
+- **Given** an installed npm package whose newest version npm does not answer
+- **When** the list is checked
+- **Then** its state is unknown
+
+#### Scenario: Update all takes a command line tool that is behind and leaves a missing one
+
+- **Given** one npm package that is behind and one that is missing
+- **When** the person presses Update all
+- **Then** only the one that is behind is updated
+
+### Requirement: A command-line tool counts as installed only when it is there
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.A_failed_install_names_its_reason, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.An_install_script_that_leaves_no_command_is_a_failure, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCliToolTests.A_command_not_on_path_after_its_install_script_asks_for_a_restart_of_the_app]
+```
+
+Dev PCs SHALL report a command-line tool install that failed with its reason, and treat an install script that leaves no command at its path as failed.
+
+#### Scenario: A failed install names its reason
+
+- **Given** an npm install that is refused for want of rights
+- **When** the person installs the tool
+- **Then** the message gives npm's reason and the command to run in an elevated shell
+
+#### Scenario: An install script that leaves no command is a failure
+
+- **Given** an install script that ends well without placing the command
+- **When** the person installs the tool
+- **Then** the install fails and names the path where the command is absent
+
+#### Scenario: A command not on path after its install script asks for a restart of the app
+
+- **Given** an install script for a command the row names without a path
+- **When** the script ends well and the command is still not found
+- **Then** the message asks to restart Dev PCs
 
 ### Requirement: A running Update all shows its progress
 

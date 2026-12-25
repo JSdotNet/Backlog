@@ -62,6 +62,7 @@ internal static class OverviewRows
         DevToolState.NotConfirmed or DevToolState.Missing when !tool.CanInstall && tool.Setup?.Script is not null => (OverviewAct.OpenSetup, "Set up"),
         DevToolState.NotConfirmed => (OverviewAct.Confirm, "Done here"),
         DevToolState.Update => (OverviewAct.Apply, "Update"),
+        DevToolState.Unknown when tool.UpdatesItself => (OverviewAct.Apply, "Update"),
         DevToolState.Missing when tool.CanInstall || tool.Kind is DevToolKind.Marketplace => (OverviewAct.Apply, "Install"),
         DevToolState.Missing when tool.Kind is DevToolKind.McpServer => (OverviewAct.Apply, "Add"),
         DevToolState.Missing => (OverviewAct.OpenGuide, "How to"),
