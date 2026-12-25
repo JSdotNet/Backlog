@@ -132,6 +132,13 @@ internal sealed partial class DesktopHarness
         await OpenSettingsAsync("devices");
         var sync = Page.GetByTestId("devices-sync-now");
         var message = Page.GetByTestId("devices-message");
+        // The worker's own run disables the button, and on a large workspace it
+        // outlasts Playwright's 30 s click timeout. A run under way does not count as
+        // this one: it may have read before the change the caller wants sent.
+        await Interactive.EventuallyAsync(
+            async () => await sync.CountAsync() > 0 && await sync.GetAttributeAsync("aria-busy") != "true",
+            TimeSpan.FromMinutes(5),
+            "the task sync already under way to finish");
         var started = DateTime.UtcNow;
 
         await Page.EvaluateAsync(
