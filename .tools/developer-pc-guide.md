@@ -344,7 +344,7 @@ winget install Python.Python.3.14
 winget install yt-dlp.yt-dlp
 ```
 
-Once the plugin itself is installed ([below](#install-the-plugins-and-mcp-servers)), open a new
+A setup run installs the plugin itself ([below](#install-the-plugins-and-mcp-servers)). Then open a new
 terminal and set it to work on this PC only, from a video's own captions:
 
 ```powershell
@@ -360,10 +360,17 @@ python "$watch\skills\watch\scripts\setup.py" --backend none
 
 ### Install the plugins and MCP servers
 
-In the Dev PCs app, open the Overview and install or update each marketplace, plugin and MCP server
-the list has for Claude and Copilot, and each command-line tool under `cliTools`. Switching a
-command-line tool off removes its npm package or .NET tool; one with a command of its own you
-remove by hand. A setup run does not install any of these. The steps below do what those rows do not.
+A setup run in the Dev PCs app does this, once Claude Code, Git and Node.js are there. It takes one
+step per plugin repository, which adds its marketplace and then its plugins, one step for the MCP
+servers and one for the command-line tools under `cliTools`. A plugin that is off on this PC is taken
+off again. The Copilot CLI is not in the list: install it by hand first when a plugin is on for
+Copilot.
+
+Afterwards the Overview updates them, one row or one repository at a time. Switching a command-line
+tool off there removes its npm package or .NET tool; one with a command of its own you remove by
+hand. The steps below do what those rows do not.
+
+When it fails, see [A plugin, MCP server or command-line tool is not installed](#a-plugin-mcp-server-or-command-line-tool-is-not-installed) or [git is not installed or not on PATH](#git-is-not-installed-or-not-on-path).
 
 `.\scripts\install-or-update-my-ai-tools.ps1` still does all of it at once. It is no longer a step,
 and stays only until the steps have been compared with it on a real PC.
@@ -555,10 +562,24 @@ remove the ones you choose, with `-WhatIf` first; each is checked again before i
 - Add Git for Windows' `usr\bin` folder, usually `C:\Program Files\Git\usr\bin`, to your user
   `Path`, open a new PowerShell window and run the script again.
 
+### A plugin, MCP server or command-line tool is not installed
+
+- The message names each one that failed and why. The others in the step were installed.
+- `The Claude CLI was not found`: install Claude Code, or run its step first when you left it out.
+- `Neither the copilot nor the gh CLI was found`: install the Copilot CLI by hand, as under
+  `Install GitHub Copilot`.
+- npm is not recognized: install Node.js, or run its step first when you left it out.
+- A marketplace that cannot be added or refreshed: check your network and that you can open its
+  repository on GitHub.
+- Then try the step again. What is installed already stays.
+
 ### Claude's rules wait for a plugin
 
-- The output names the plugin that is not installed. A setup run does not install Claude's own
-  plugins: install that one in the Dev PCs app's tools, then try the step again.
+- The output names the plugin that is not installed, and the folder it is missing from.
+- In Claude's own folder: its step was left out of the run, or the plugin was taken off since. Install
+  it on the Dev PCs app's Overview.
+- In a herdr account's folder: run the step `Plugins in herdr's accounts`.
+- Then try the step again.
 
 ### Coreutils commands behave differently in PowerShell
 

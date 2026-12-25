@@ -2109,8 +2109,18 @@ public sealed class ToolsPaneTests
         public Task<DevToolActionResult> UpdateAsync(string key, CancellationToken ct = default)
         {
             Updated.Add(key);
-            return Answer();
+            OnUpdate?.Invoke(key);
+
+            return Refusals.TryGetValue(key, out var reason)
+                ? Task.FromResult(DevToolActionResult.Failed(reason, Commands))
+                : Answer();
         }
+
+        /// <summary>The rows whose update fails, each with what the port says about it.</summary>
+        public Dictionary<string, string> Refusals { get; } = [];
+
+        /// <summary>Called with the key as an update starts.</summary>
+        public Action<string>? OnUpdate { get; init; }
 
         /// <summary>What a real port raises when this machine's MCP server moved
         /// under the pane — the port, the listener, the feature switch.</summary>
@@ -2231,6 +2241,6 @@ public sealed class ToolsPaneTests
         }
 
         private Task<DevToolActionResult> Answer() => Task.FromResult(
-            Succeeds ? DevToolActionResult.Ok("Done.") : DevToolActionResult.Failed(RefusalMessage));
+            Succeeds ? DevToolActionResult.Ok("Done.", Commands) : DevToolActionResult.Failed(RefusalMessage, Commands));
     }
 }
