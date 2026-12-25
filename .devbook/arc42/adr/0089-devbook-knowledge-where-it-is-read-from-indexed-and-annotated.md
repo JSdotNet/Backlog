@@ -1,7 +1,7 @@
 # ADR 0089: Devbook knowledge: where it is read from, indexed and annotated
 
 ```meta
-date: 2026-12-20
+date: 2026-12-25
 related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/02-constraints.md#devbook-folders", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/domain/devbook/context.md", ".devbook/domain/devbook/context.md#devbook-status", ".devbook/domain/devbook/domain.md#remark", ".devbook/domain/devbook/domain.md#review-folder", ".devbook/domain/devbook/domain.md#subject-kind", ".devbook/domain/devbook/domain.invariants.md#invariant-leaving-a-decision-step-withdraws-the-decisions-above-it", ".devbook/domain/devbook/features.md#a-devbook-that-stays-current", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/devbook/features.md#rendered-devbook-documents", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/devbook/features.md#review-folders", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository", ".devbook/domain/devbook/requirements.md#requirement-decision-state-is-shown-beside-the-status", ".devbook/domain/repositories/features.md#repository-devbook-folder-settings", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook", ".devbook/domain/sync/context.md", ".devbook/tech/shared.md#sqlite", ".devbook/tech/tooling.md#devbook-database-writer", ".devbook/tech/tooling.md#devbook-meta-generator"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.desktop.repositories, backlog.desktop.shell, backlog.desktop.mcp, backlog.desktop.sync, backlog.mobile, github]
@@ -165,7 +165,7 @@ flowchart TD
 
 A file that a section and a review folder both show has one set of remarks and one state, from
 either tab. `DevbookSubjects.Classify` alone decides what is a record. An index file is none, and
-neither is anything in `adr/guidelines/`.
+neither is anything in `adr/guidelines/` or `adr/history/`.
 
 ### 6. One database per repository path, in the app's storage
 
@@ -421,6 +421,7 @@ default branch once and writes what it finds into the subject and remark stores.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §5 names `adr/history/` among the files that are no record. | devbook moved the history table to a file of its own. |
 | 2026-12-20 | §4 names the MCP tools by their new names, `devbook_read_chapter` and `devbook_list_contexts` (ADR 0085 §4). | The tools were renamed for the devbook. |
 | 2026-12-20 | One record for devbook knowledge, merging ADRs 0004, 0008, 0015, 0016, 0044 and 0077. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The semantic search tier is dropped. | Backlog calls no hosted model (ADR 0095 §1). |

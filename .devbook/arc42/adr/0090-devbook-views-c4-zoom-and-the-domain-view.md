@@ -1,7 +1,7 @@
 # ADR 0090: Devbook views: C4 zoom and the domain view
 
 ```meta
-date: 2026-12-20
+date: 2026-12-25
 related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/design/color-scheme.md#domain-view-element-tones", ".devbook/design/component-libraries.md#c4-workspaces", ".devbook/domain/devbook/context.md", ".devbook/domain/devbook/context.md#new-domain-view", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/domain/devbook/features.md#rendered-devbook-documents", ".devbook/domain/devbook/requirements.md#c4-zoom-navigation", ".devbook/domain/devbook/requirements.md#domain-view-by-unit", ".devbook/tech/desktop.md"]
 c4: [backlog.desktop.devbook]
 ```
@@ -73,7 +73,7 @@ surface. What its parts show is the feature's:
 | --- | --- |
 | The elements a chapter or a record is about | `c4` and `c4-touches` in its block |
 | A debt record's severity | `severity` in its block |
-| Which decision record another supersedes | The `## History` row that opens by naming it |
+| Which decision record another supersedes | The history row that opens by naming it, in the record's file under `adr/history/`, else its own `## History` |
 | The code folders a component is built from | `code` in its building block |
 | Which chapter documents a view | The chapter's `![…](c4:<view key>)` embed |
 
@@ -174,6 +174,7 @@ Which row, tab or button a file becomes is the feature's:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §2 reads supersession from `adr/history/` before the record's own `## History`. | devbook moved the history table to a file of its own. |
 | 2026-12-20 | One record for the devbook views, merging ADRs 0046 and 0047. | Plan `backlog-solution-refactor`. |
 | 2026-11-18 | The surface replaces the C4 tab, always on. | The owner compared the two and chose the surface. |
 | 2026-11-12 | `_c4/references.json` leaves this repository. | The chapters' embeds carry every entry it held. |

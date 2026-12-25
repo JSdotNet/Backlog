@@ -324,7 +324,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 Each tool is the nested `Tool` of a use-case file at the module's root (local ADR 0085 §6), listed in one of three groups of `DevbookMcpTools`:
 
-- `Devbook`: `devbook_list_contexts`, `devbook_list_chapters`, `devbook_read_chapter`, `list_annotations` and `resolve_annotation` (`ListContexts`, `ListChapters`, `ReadChapter`, `ListAnnotations`, `ResolveAnnotation`). The [Brain](../brain/context.md#over-mcp) is a scope on them, `#brain`, not a second group. The first three also answer to the names they had before, `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter`, which `tools/list` leaves out (local ADR 0085 §4).
+- `Devbook`: `devbook_list_contexts`, `devbook_list_chapters`, `devbook_read_chapter`, `list_annotations` and `resolve_annotation` (`ListContexts`, `ListChapters`, `ReadChapter`, `ListAnnotations`, `ResolveAnnotation`). The [Brain](../brain/context.md#over-mcp) is a scope on them, `#brain`, not a second group. The first three also answer to the names they had before, `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter`, which `tools/list` leaves out (local ADR 0085 §4). `devbook_list_chapters` leaves out a decision's history file, and `devbook_read_chapter` answers its path and rows with the record.
 - `Decisions`: `devbook_get_state`, `devbook_set_state`, `devbook_list_notes`, `devbook_post_note`, `devbook_resolve_note` and `devbook_remove_resolved_notes` (`GetDecisionState`, `SetDecisionState`, `ListNotes`, `PostNote`, `ResolveNote`, `RemoveResolvedNotes`): a subject's workflow state and its review notes (local ADR 0089 §13).
 - `SyncDirections`: `list_sync_directions` (`ListSyncDirections`).
 

@@ -12,15 +12,27 @@ public sealed record DevbookDocument(
 {
     public string? Status => Metadata.Status;
 
-    /// <summary>The rows of the <c>## History</c> table — headed
+    /// <summary>The rows of a record's history table — headed
     /// <c>| Date | Change | Why |</c>, as <c>devbook-arc42.md</c> fixes it — newest
-    /// first. Empty for a record with no such table, or another header: the check
-    /// reports those as a warning, and there is no column to read a date from.</summary>
+    /// first: its history file's where it has one (<see cref="HistoryPath"/>), else its own
+    /// <c>## History</c>. Empty with no such table, or another header: there is no column
+    /// to read a date from.</summary>
     public IReadOnlyList<DevbookHistoryRow> History { get; init; } = [];
 
     /// <summary>The <see cref="DevbookBlock.BlockIndex"/> of the table <see cref="History"/>
-    /// was read from; null when there is none, or its place in the file is unknown.</summary>
+    /// was read from; null when there is none, its place in the file is unknown, or the rows
+    /// are another file's.</summary>
     public int? HistoryBlockIndex { get; init; }
+
+    /// <summary>The history file <see cref="History"/> was read from, spelled as
+    /// <see cref="Path"/> is and what a link in a row resolves against; null when the rows are
+    /// the record's own.</summary>
+    public string? HistoryPath { get; init; }
+
+    /// <summary>The record with a history file's rows in place of its own, a file with none
+    /// included.</summary>
+    public DevbookDocument WithHistoryFrom(string historyPath, IReadOnlyList<DevbookHistoryRow> rows) =>
+        this with { History = rows, HistoryBlockIndex = null, HistoryPath = historyPath };
 
     /// <summary>A decision record's parts — its choice, Why, Rejected, Consequences and
     /// an open proposal — read once with the rest of the file; null for every path that
@@ -62,8 +74,10 @@ public sealed record DevbookDocument(
 
     /// <summary>Whether the path is a decision record, <c>arc42/adr/…</c> at any depth —
     /// a local record, a guideline or a review folder's — in either devbook layout; the
-    /// index beside the records is not one.</summary>
-    public static bool IsArchitectureDecisionPath(string path) => IsRecordIn(path, ".arc42/adr/");
+    /// index beside the records is not one, nor is a history file
+    /// (<see cref="DevbookDecisionHistory"/>).</summary>
+    public static bool IsArchitectureDecisionPath(string path) =>
+        IsRecordIn(path, ".arc42/adr/") && !DevbookDecisionHistory.IsHistoryPath(path);
 
     private static bool IsRecordIn(string path, string folder)
     {
@@ -149,7 +163,7 @@ public enum DevbookDebtLifecycle
     Resolved
 }
 
-/// <summary>One row of a decision record's <c>## History</c> table, cells as
+/// <summary>One row of a decision record's history table, cells as
 /// written. The rows run newest first, so the top row is the standing choice and every
 /// row below it a choice it superseded.</summary>
 public sealed record DevbookHistoryRow(string Date, string Change, string Why);

@@ -70,8 +70,11 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
     /// <summary>
     /// The same reading of a reference something has already parsed: the folder must
     /// name a section and the target be a markdown chapter or a C4 model file;
-    /// anything else, another <c>.dsl</c> included, resolves to nothing.
+    /// anything else, another <c>.dsl</c> included, resolves to nothing. A decision's history
+    /// file is a link to its record, which shows it, with no anchor: the heading is not the
+    /// record's.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-result-opens-in-its-own-devbook</remarks>
     public static DevbookChapterLink? From(DevbookReference reference)
     {
         ArgumentNullException.ThrowIfNull(reference);
@@ -83,7 +86,9 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
         if (!IsChapterFile(path) && !IsC4Workspace(path)) return null;
         if (DevbookAreaCatalog.AreaKeyForPath(path) is not { } areaKey) return null;
 
-        return new DevbookChapterLink(areaKey, path, reference.Slug);
+        return DevbookDecisionHistory.RecordPathOf(path) is { } record
+            ? new DevbookChapterLink(areaKey, record, null)
+            : new DevbookChapterLink(areaKey, path, reference.Slug);
     }
 
     /// <summary>

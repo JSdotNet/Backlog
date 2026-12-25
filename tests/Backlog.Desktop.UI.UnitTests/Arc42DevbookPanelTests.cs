@@ -1018,6 +1018,101 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal("Identified", debt.QuerySelector("[data-testid='decision-record-debt-rung']")!.TextContent);
     }
 
+    private const string HistoryRows = "[data-testid='decision-record-history-row']";
+
+    private const string RecordWithItsOwnHistory =
+        "# ADR 0001: Test decision\n\nOriginal prose.\n\n## History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-01-01 | The record's own row. | It was here. |\n";
+
+    private static void WriteHistory(Harness harness, string folder, params string[] rows)
+    {
+        var path = Path.Combine(harness.Root, folder.Replace('/', Path.DirectorySeparatorChar), "adr", "history", "0001-decision.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "# ADR 0001: Test decision History\n\n| Date | Change | Why |\n| --- | --- | --- |\n" + string.Concat(rows.Select(row => row + "\n")));
+    }
+
+    /// <summary>requirements.md#requirement-a-decision-record-opens-as-its-parts, for a folder
+    /// in each layout and one Settings points elsewhere.</summary>
+    [Theory]
+    [InlineData(".arc42")]
+    [InlineData(".devbook/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_record_with_a_history_file(string folder)
+    {
+        // Given: a decision record with its own History section and a history file.
+        await using var harness = CreateHarness(withArc42Folder: true, configuredPath: folder, withIndex: false, decision: RecordWithItsOwnHistory);
+        WriteHistory(harness, folder, "| 2026-12-20 | The file's newest row. | A. |", "| 2026-09-01 | The file's first row. | B. |");
+
+        // When
+        var component = harness.Render($"{folder}/adr/0001-decision.md");
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record']")));
+
+        // Then: the file's rows, newest first, and not the section's.
+        Assert.Equal(
+            ["The file's newest row.", "The file's first row."],
+            component.FindAll($"{HistoryRows} .arc42-decision__change").Select(row => row.TextContent.Trim()));
+    }
+
+    /// <summary>requirements.md#requirement-a-decision-record-opens-as-its-parts.</summary>
+    [Fact]
+    public async Task A_record_without_a_history_file()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, decision: RecordWithItsOwnHistory);
+
+        var component = harness.Render(DecisionPath);
+
+        component.WaitForAssertion(() => Assert.Equal(
+            "The record's own row.",
+            Assert.Single(component.FindAll($"{HistoryRows} .arc42-decision__change")).TextContent.Trim()));
+    }
+
+    /// <summary>requirements.md#requirement-a-decision-record-opens-as-its-parts. The file sits a
+    /// folder deeper than its record, so the same target is spelled one <c>../</c> longer.</summary>
+    [Theory]
+    [InlineData(".arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_link_in_a_history_file_s_row(string folder)
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, configuredPath: folder, withIndex: false);
+        WriteHistory(harness, folder, "| 2026-12-20 | See [the introduction](../../01-introduction.md). | A. |");
+        var asked = new List<DevbookChapterLink>();
+        var component = harness.Render($"{folder}/adr/0001-decision.md", asked);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll($"{HistoryRows} .devbook-ref--action")));
+
+        await component.Find($"{HistoryRows} .devbook-ref--action").ClickAsync(new());
+
+        Assert.Equal(".arc42/01-introduction.md", Assert.Single(asked).Path);
+        component.WaitForAssertion(() => Assert.Contains("Goals.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal));
+    }
+
+    /// <summary>requirements.md#requirement-a-remark-starts-from-any-passage-a-records-parts-draw:
+    /// a remark is anchored to a block of the open file, and these rows are in another.</summary>
+    [Fact]
+    public async Task A_row_from_a_history_file()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: RecordWithItsOwnHistory);
+        WriteHistory(harness, ".arc42", "| 2026-12-20 | The file's row. | A. |");
+
+        var component = await OpenRecordAsync(harness);
+
+        Assert.Single(component.FindAll(HistoryRows));
+        Assert.NotEmpty(component.FindAll(RemarkButtons));
+        Assert.DoesNotContain("Comment on History", component.FindAll(RemarkButtons).Select(button => button.GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public async Task A_changed_history_file_redraws_the_open_record()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true);
+        WriteHistory(harness, ".arc42", "| 2026-09-01 | One. | A. |");
+        var component = await OpenRecordAsync(harness);
+        Assert.Single(component.FindAll(HistoryRows));
+
+        WriteHistory(harness, ".arc42", "| 2026-12-20 | Two. | B. |", "| 2026-09-01 | One. | A. |");
+        harness.Folders.NotifyContentChanged();
+
+        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll(HistoryRows).Count));
+    }
+
     [Fact]
     public async Task The_raw_toggle_shows_the_markdown_and_holds_across_records()
     {
@@ -1449,6 +1544,29 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal("false", builtOnBy[1].GetAttribute("data-proposed"));
 
         Assert.Equal(["0001"], Numbers(component, "debt"));
+
+        var older = harness.Render(".arc42/adr/0004-older.md");
+        older.WaitForAssertion(() => Assert.Equal(["0005"], Numbers(older, "superseded-by")));
+    }
+
+    [Fact]
+    public async Task A_decision_chain_reads_supersession_from_the_history_file()
+    {
+        await using var harness = CreateModelHarness();
+        var record = Path.Combine(harness.Folder, "adr", "0005-replica.md");
+        var text = await File.ReadAllTextAsync(record, TestContext.Current.CancellationToken);
+        var section = text.IndexOf("## History", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(record, text[..section], TestContext.Current.CancellationToken);
+        var history = Path.Combine(harness.Folder, "adr", "history", "0005-replica.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(history)!);
+        await File.WriteAllTextAsync(
+            history,
+            "# ADR 0005: An Azure-hosted replica carries sync History\n\n```meta\nrelated: [\".arc42/adr/0005-replica.md\"]\n```\n\n" + text[(section + "## History".Length)..].TrimStart(),
+            TestContext.Current.CancellationToken);
+
+        var newer = harness.Render(ModelDecisionPath);
+        newer.WaitForAssertion(() => Assert.Equal(["0004"], Numbers(newer, "supersedes")));
+        Assert.Equal(["0006", "0007", "0004"], Numbers(newer, "built-on-by"));
 
         var older = harness.Render(".arc42/adr/0004-older.md");
         older.WaitForAssertion(() => Assert.Equal(["0005"], Numbers(older, "superseded-by")));

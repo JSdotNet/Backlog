@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -225,6 +226,37 @@ internal static class ChapterAnswers
             besidePage,
             demoPath => demoFiles is not { } files ? null : DemoFile(files.Root, demoPath) is { } file && files.Files.FileExists(file));
     }
+
+    /// <summary>
+    /// A record's history file as the answer carries it, or null when there is none. The
+    /// folder's listing says whether there is: a snapshot's disk holds only what was fetched,
+    /// so a file listed and unreadable is answered with the reason.
+    /// </summary>
+    /// <param name="relativePath">From <see cref="ChapterPaths.HistoryOf"/>.</param>
+    /// <param name="spelledPath">The path the answer names it by.</param>
+    internal static async Task<ChapterHistoryPayload?> ReadHistoryAsync(
+        IDevbookFileTree files,
+        string folderPath,
+        string relativePath,
+        string spelledPath,
+        CancellationToken cancellationToken)
+    {
+        if (ChapterPaths.ResolveWithin(folderPath, relativePath) is not { } fullPath || !files.FileExists(fullPath)) return null;
+
+        try
+        {
+            var markdown = await File.ReadAllTextAsync(fullPath, cancellationToken).ConfigureAwait(false);
+
+            return new ChapterHistoryPayload(
+                spelledPath,
+                [.. DevbookHistoryRows.OfFile(markdown).Select(row => new ChapterHistoryRowPayload(row.Date, row.Change, row.Why))]);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new ChapterHistoryPayload(spelledPath, [], $"'{spelledPath}' could not be read: {ex.Message}");
+        }
+    }
+
     /// <summary>
     /// The scope a call names, as the id its answer carries and the alias the
     /// note store keys by: <see cref="PersonalScope.Value"/> and
