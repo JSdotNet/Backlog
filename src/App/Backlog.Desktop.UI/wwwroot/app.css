@@ -1,4 +1,4 @@
-﻿/*
+/*
   The design tokens live in the component library, in
   _content/Backlog.UI.Components/components.css, which every host links before
   this file. They used to be repeated here as well, identical value for
@@ -2006,6 +2006,94 @@ h1, h2, h3 {
 .plan-rail__state--queued { color: var(--color-text-secondary); }
 .plan-rail__state--blocked { color: var(--color-error-text); }
 .plan-rail__state--quiet { color: var(--color-text-disabled); }
+
+/* What waits on the person, and what queueing the plan would start. */
+.plan-rail__state--for-you { color: var(--color-text-primary); font-weight: 600; }
+.plan-rail__state--to-queue { color: var(--color-band-2); }
+
+/* The arrangeable plans: the grip sits in the row's start padding, as large as the
+   guideline's lone grip, and the menu button over its end, shown while the row is
+   pointed at or holds the focus. */
+.plan-rail__plans {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.plan-rail__heading--later {
+    padding-top: var(--spacing-sm);
+}
+
+.plan-rail__row {
+    position: relative;
+}
+
+.plan-rail__row .plan-rail__item {
+    min-height: 2.75rem;
+    padding-inline-start: 1.5rem;
+}
+
+.plan-rail__row--later .plan-rail__name {
+    color: var(--color-text-secondary);
+}
+
+.plan-rail__row--dragging {
+    opacity: 0.6;
+    outline: var(--border-width-2) dashed var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.plan-rail__grip {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    min-height: 2.75rem;
+    color: var(--color-text-disabled);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.plan-rail__grip:hover {
+    color: var(--color-text-secondary);
+}
+
+.plan-rail__menu {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+}
+
+.plan-rail__row--dragging .plan-rail__grip {
+    cursor: grabbing;
+}
+
+@media (hover: hover) {
+    .plan-rail__menu {
+        opacity: 0;
+    }
+
+    .plan-rail__row:hover > .plan-rail__menu,
+    .plan-rail__row:focus-within > .plan-rail__menu {
+        opacity: 1;
+    }
+}
+
+/* Room for the menu button, so it never covers the run state. */
+.plan-rail__row:hover .plan-rail__item,
+.plan-rail__row:focus-within .plan-rail__item {
+    padding-inline-end: 2rem;
+}
+
+@media (hover: none) {
+    .plan-rail__row .plan-rail__item {
+        padding-inline-end: 2rem;
+    }
+}
 
 /* The 2px progress line: done over total. */
 .plan-rail__bar {

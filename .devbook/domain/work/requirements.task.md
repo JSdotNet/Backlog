@@ -1289,6 +1289,72 @@ The plan rail SHALL list, in order, Now, across plans, each plan with a progress
 - **And** Without plan reads "172"
 - **And** no My Day item shows
 
+### Requirement: A plan says what waits on the person and what can be queued
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/requirements.md#requirement-the-first-plan-entry-state-that-holds-wins]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.A_manual_task_and_a_ready_prompt, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Work_the_person_cannot_do_yet, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.A_plan_says_what_waits_on_the_person_and_what_can_be_queued]
+```
+
+The plan rail SHALL show on each plan how many of its open entries the person can act on now, and how many are ready for a session while the plan is not queued, each left out at zero.
+
+#### Scenario: A manual task and a ready prompt
+
+- **Given** `+finance-setup` is not queued
+- **And** it holds one ready task and two ready prompts that wait on nothing
+- **When** the person opens Tasks
+- **Then** `finance-setup` reads "1 for you" and "2 to queue"
+
+#### Scenario: Work the person cannot do yet
+
+- **Given** the only open entry of `+finance-setup` is a draft task
+- **When** the person opens Tasks
+- **Then** `finance-setup` reads neither "for you" nor "to queue"
+
+### Requirement: The person orders the plans on the rail
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Moving_a_plan_from_the_keyboard, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Dragging_a_plan_shows_where_it_lands_and_keeps_it_only_on_a_drop, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Selecting_a_plan, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.The_arranged_plans_are_read_back_at_the_next_start_and_none_arranged_writes_no_key]
+```
+
+The plan rail SHALL list its plans in the order the person gave them on this device, by pointer, keyboard or menu, with a plan never placed after the placed ones by name.
+
+#### Scenario: Moving a plan from the keyboard
+
+- **Given** the rail lists `alpha`, `beta` and `gamma`
+- **When** the person presses Alt+Up on `gamma`
+- **Then** the rail lists `alpha`, `gamma` and `beta`
+
+#### Scenario: Selecting a plan
+
+- **Given** the rail lists `alpha`, `beta` and `gamma`
+- **When** the person selects `gamma`
+- **Then** `gamma` is still listed last
+
+### Requirement: A plan for later is listed at the bottom
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Marking_a_plan_for_later, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Bringing_a_plan_back, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Dragging_a_plan_shows_where_it_lands_and_keeps_it_only_on_a_drop]
+```
+
+The plan rail SHALL list the plans the person marked for later under a Later heading, below every other plan and above Without plan, until the person brings them back.
+
+#### Scenario: Marking a plan for later
+
+- **Given** the rail lists `alpha`, `beta` and `gamma`
+- **When** the person chooses Do later on `alpha`
+- **Then** the rail lists `alpha` under Later, below `beta` and `gamma`
+
+#### Scenario: Bringing a plan back
+
+- **Given** `alpha` stood first when it was marked for later
+- **When** the person chooses Bring back from later on it
+- **Then** `alpha` stands first again
+
 ### Requirement: Pressing the selected rail item again shows every entry
 
 ```meta
