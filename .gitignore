@@ -115,3 +115,6 @@ plugins/*/.claude-plugin/types/
 # Journey runs are published to the evidence ref, never committed (.agents/skills/publish-evidence.md).
 .devbook/domain/**/scenarios/*/
 .devbook/domain/**/scenarios.*/*/
+
+# One shard's share of the test projects, written by build/New-TestShardFilter.ps1.
+/TestShard*.slnf
