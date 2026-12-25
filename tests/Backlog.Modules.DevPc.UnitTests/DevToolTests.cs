@@ -235,6 +235,19 @@ public sealed class DevToolTests : IDisposable
         Assert.Equal(before, await File.ReadAllBytesAsync(paths.CatalogPath, TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A folder with the list's name is not a list, and no list can be moved over it.</summary>
+    [Fact]
+    public async Task Creating_a_catalog_that_cannot_be_put_in_place_leaves_nothing_behind()
+    {
+        var paths = DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc);
+        Directory.CreateDirectory(paths.CatalogPath);
+
+        var refused = await Record.ExceptionAsync(() => DevToolConfiguration.CreateCatalogAsync(paths, TestContext.Current.CancellationToken));
+
+        Assert.True(refused is IOException or UnauthorizedAccessException, refused?.ToString());
+        Assert.Equal([paths.CatalogPath], Directory.GetFileSystemEntries(Path.GetDirectoryName(paths.CatalogPath)!));
+    }
+
     [Fact]
     public async Task Adding_a_tool_lands_in_the_catalog_and_never_in_the_pc_config()
     {

@@ -325,6 +325,26 @@ public sealed class DevPcsMcpToolsTests : IDisposable
         Assert.Equal(List, File.ReadAllText(ListPath));
     }
 
+    [Fact]
+    public async Task A_checkout_without_a_list_has_nothing_to_edit()
+    {
+        const string message = "There is no tool list in the checkout yet. You can create one there.";
+        using var service = new DevPcsToolService(
+            new DevPcsSettingsStore(Folders.SettingsPath),
+            new FixedReader(new ToolListReading(ListPath, ToolListOrigin.None, CanEdit: true, ReadAt: null, Entries: 0, message)),
+            path => DevToolService.CatalogOnly(path, TestMachine.DevPc, Folders.PcConfigPath));
+        var tools = new DevPcsMcpTools(service, service, Folders);
+
+        var listed = await tools.ListAsync(cancellationToken: Ct);
+        var status = await tools.StatusAsync(Ct);
+        var add = await Assert.ThrowsAsync<McpException>(() => tools.AddAsync("application", Entry("""{ "id": "Vendor.New" }"""), "stamp", Ct));
+
+        Assert.Equal(("none", false, string.Empty, message), (listed.Origin, listed.CanEdit, listed.Stamp, listed.Message));
+        Assert.Equal(("none", false, string.Empty), (status.List.Origin, status.List.CanEdit, status.List.Stamp));
+        Assert.Equal(message, add.Message);
+        Assert.False(File.Exists(ListPath));
+    }
+
     private async Task<(DevPcsMcpTools Tools, DevPcsToolService Service)> ToolsAsync(ToolListOrigin origin, bool canEdit, string list = List)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(ListPath)!);

@@ -406,7 +406,7 @@ public sealed class ToolsPaneTests
     }
 
     [Fact]
-    public void An_edit_the_port_refuses_leaves_the_reason_on_screen_and_does_not_re_read()
+    public void A_create_the_port_refuses_lists_again_and_leaves_the_reason_on_screen()
     {
         var service = FakeDevToolService.WithoutCatalog() with { Succeeds = false };
         using var context = Context(service);
@@ -419,9 +419,9 @@ public sealed class ToolsPaneTests
         Assert.Equal(1, service.SeededCreates);
         Assert.Equal(0, service.Creates);
 
-        // A refresh here would replace the refusal with the ordinary "showing
-        // tools from ..." line, which is the one moment it is worth less.
-        Assert.Equal(readsBefore, service.Reads);
+        // Listed again, since a list may have appeared, but the refusal stays
+        // over the listing's own line.
+        Assert.Equal(readsBefore + 1, service.Reads);
         Assert.Contains(FakeDevToolService.RefusalMessage, pane.Markup, StringComparison.Ordinal);
     }
 

@@ -102,7 +102,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         var paths = Paths;
         if (!DevToolConfiguration.CatalogExists(paths))
         {
-            _loadedStamp = null;
+            // No file has a stamp too, so a write made for "no list" stops when one appeared since.
+            _loadedStamp = string.Empty;
 
             // The path travels with the "not found" answer: it is what the pane
             // names in its empty state, and what the create button is offering to
@@ -314,7 +315,11 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// have.</summary>
     public Task<DevToolActionResult> CreateCatalogFromMachineAsync(CancellationToken ct = default) =>
         EditCatalogAsync(
-            paths => DevToolConfiguration.CreateCatalogAsync(paths, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.CreateCatalogAsync(paths, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             paths => $"Created an empty tool catalog at {paths.CatalogPath}: this host cannot see what is installed, so nothing was seeded.");
 
     public Task<DevToolActionResult> AddAsync(DevToolDraft draft, CancellationToken ct = default) =>

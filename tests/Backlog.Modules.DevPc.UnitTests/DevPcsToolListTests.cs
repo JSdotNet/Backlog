@@ -1,6 +1,7 @@
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Backlog.Modules.DevPc.FileSystem;
+using Backlog.Modules.DevPc.UnitTests.DevPcs;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -174,6 +175,106 @@ public sealed class DevPcsToolListTests
         Assert.Empty(pane.FindAll("[data-testid='tools-applications'] [data-tool-key='app:dev-drive']"));
         Assert.Single(pane.FindAll("[data-testid='tools-pc-settings'] [data-tool-key='app:dev-drive']"));
         Assert.Empty(pane.FindAll("[data-testid='tools-pc-settings'] [data-tool-key='app:herdr']"));
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-a-checkout-without-a-list-can-be-given-one</remarks>
+    [Fact]
+    public void A_checkout_without_a_list()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        checkout.InstallProjectPlugin();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+
+        pane.WaitForElement("[data-testid='tools-create-catalog']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(pane.FindAll("[data-testid='tools-add-open']"));
+            Assert.Contains("1 Claude plugin installed only for a project", pane.Find(".tools-panel__message").TextContent, StringComparison.Ordinal);
+        });
+        Assert.True(File.Exists(checkout.ListPath));
+    }
+
+    [Fact]
+    public void A_checkout_without_a_list_starts_with_tools_added_one_at_a_time()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+
+        pane.WaitForElement("[data-testid='tools-start-one-at-a-time']").Click();
+
+        pane.WaitForElement("[data-testid='tools-add-dialog']");
+        Assert.True(checkout.Tools.Current is { Origin: ToolListOrigin.Checkout, CanEdit: true });
+    }
+
+    [Fact]
+    public void A_checkout_without_a_list_takes_an_imported_one()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+
+        pane.WaitForElement("[data-testid='tools-import-open']").Click();
+        pane.WaitForElement("[data-testid='tools-import-json'] textarea").Input("""{ "format": 2, "plugins": [ { "name": "qa", "enabled": true } ] }""");
+        pane.Find("[data-testid='tools-import-submit']").Click();
+
+        pane.WaitForElement("[data-tool-key='plugin:qa'] [data-testid='tools-row-remove']");
+    }
+
+    [Fact]
+    public void A_create_refused_for_a_list_that_appeared_shows_that_list()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        pane.WaitForElement("[data-testid='tools-create-catalog']");
+        checkout.WriteList("""{ "format": 2, "plugins": [ { "name": "qa", "enabled": true } ] }""");
+
+        pane.Find("[data-testid='tools-create-catalog']").Click();
+
+        pane.WaitForElement("[data-tool-key='plugin:qa']");
+        Assert.Empty(pane.FindAll("[data-testid='tools-create-catalog']"));
+        Assert.Contains("already exists", pane.Find(".tools-panel__message").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>The dialog covers the pane's message, and its button would replace the list the second time.</summary>
+    [Fact]
+    public void An_import_refused_for_a_list_that_appeared_says_so_in_the_dialog()
+    {
+        const string appeared = """{ "format": 2, "plugins": [ { "name": "qa", "enabled": true } ] }""";
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        pane.WaitForElement("[data-testid='tools-import-open']").Click();
+        checkout.WriteList(appeared);
+
+        pane.WaitForElement("[data-testid='tools-import-json'] textarea").Input("""{ "format": 2, "plugins": [] }""");
+        pane.Find("[data-testid='tools-import-submit']").Click();
+
+        pane.WaitForElement("[data-tool-key='plugin:qa']");
+        Assert.Contains("changed since it was loaded", pane.Find("[data-testid='tools-import-dialog']").TextContent, StringComparison.Ordinal);
+        Assert.Equal(appeared, File.ReadAllText(checkout.ListPath));
+    }
+
+    [Fact]
+    public void A_checkout_folder_that_does_not_exist()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        Directory.Delete(checkout.Folder);
+        using var context = Context(checkout.Tools);
+
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+
+        pane.WaitForElement("[data-testid='tools-start-read-only']");
+        Assert.Empty(pane.FindAll("[data-testid='tools-create-catalog']"));
     }
 
     [Fact]

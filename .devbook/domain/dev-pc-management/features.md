@@ -122,10 +122,11 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#catalog-authoring]
 ```
 
-Author the catalog from the machine rather than by editing a file. A person
-can create it where none exists, empty or
-[from this machine](domain.md#team-tools-baseline), add or remove an entry with the download page
-somebody installing it by hand gets it from, or
+Author the catalog without editing a file. A person can create one, empty or
+[from this machine](domain.md#team-tools-baseline), on
+[the start screen](requirements.md#requirement-the-start-screen-creates-a-list) or on the Tool list page of
+[a checkout without one](requirements.md#requirement-a-checkout-without-a-list-can-be-given-one).
+They can also add an entry with its download page, remove one, or
 [import a whole catalog](requirements.md#requirement-an-import-replaces-the-whole-catalog-or-nothing)
 from a file or pasted text.
 

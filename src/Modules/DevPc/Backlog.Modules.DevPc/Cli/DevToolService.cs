@@ -231,7 +231,8 @@ public sealed partial class DevToolService : IDevToolService
         var configPaths = ConfigurationPaths;
         if (!DevToolConfiguration.CatalogExists(configPaths))
         {
-            _loadedStamp = null;
+            // No file has a stamp too, so a write made for "no list" stops when one appeared since.
+            _loadedStamp = string.Empty;
 
             // The path travels with the "not found" answer: it is what the pane
             // names in its empty state, and what the create button is offering to
