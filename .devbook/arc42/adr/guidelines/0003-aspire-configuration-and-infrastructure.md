@@ -78,5 +78,4 @@ modelled in the AppHost ([0012](0012-observability.md)).
 
 - The AppHost configures each resource itself. It does not reference `JSdotNet.Aspire.Hosting`.
 - No resource declares its MCP server with `WithMcpServer`.
-- `aspire-map.json` has no entry for the `factoryConfigurations` container, `devpcs` or
-  `devpcs-web-harness`.
+- `aspire-map.json` has no entry for the `factoryConfigurations` container.

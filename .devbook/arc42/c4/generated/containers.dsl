@@ -5,7 +5,8 @@
     attachments = container "Attachments" "Capture attachments, owner-scoped, beside the replica." "Azure Blob Storage"
     cloud = container "Cloud Service" "Thin optional sync layer: device sync, attachments and push." "ASP.NET Core"
     cloudDb = container "Cloud Database" "Sync state, the replica containers and the device registry." "Cosmos DB"
-    desktop = container "Desktop App" "Windows client, and the only channel that runs the capture sources and manages every domain." ".NET MAUI Blazor Hybrid"
+    desktop = container "Desktop App" "Windows client, and the only channel that runs the capture sources and manages every domain but Dev PC Management." ".NET MAUI Blazor Hybrid"
+    devPcs = container "Dev PCs" "The second Windows app: sets up the PC it runs on from one tool list, keeps it up to date, and runs without Backlog." ".NET MAUI Blazor Hybrid"
     mobile = container "Mobile App" "Capture-first client with offline storage." ".NET MAUI Blazor Hybrid"
 }
 
