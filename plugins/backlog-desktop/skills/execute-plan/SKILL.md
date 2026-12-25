@@ -32,7 +32,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
 3. **Dispatch.** Per ready entry: re-read its status and skip it when no longer ready; `transition` it to In progress and start its session per `assets/item-brief.md` (the session links itself).
    - The host starts a session only on a turn the person typed or one chained to it by sessions finishing; a refused start goes to a sub-agent per **Fallback** there.
    - An entry ready but for its repository goes per **Handoff** in `assets/handoff.md`.
-4. **Gate.** None reaches this session: an entry session parks at its first gate and ends with `pr <url>`, a draft whose body is the review handoff. Message one only per **Talking to an entry session** in `assets/item-brief.md`.
+4. **Gate.** None reaches this session: an entry session parks at the first gate that applies, or runs through when Personal Validation is skipped (`landing-modes.md` **Gates**), and ends with `pr <url>`, a draft whose body is the review handoff. Message one only per **Talking to an entry session** in `assets/item-brief.md`.
 5. **Land** per `assets/landing-modes.md`. Branch: merge each settled entry into `<integration>`, then `transition` it to Done. Stacked: a dependent may start on its parent's open pull request; a merge into `<base>` goes per **Resume** in `assets/plan-checks.md`.
    - Re-read the graph (`get_plan_items`, a new entry's text by `read_item`) so a follow-up filed meanwhile is dispatched; go to 3. A failure blocks the entry and its dependents only. A landed entry's session and worktree are the host's and stay.
 6. **Wait.** While entries run, end the turn: entry sessions wake this session through `wake_when_done` once none is still working, a sub-agent by finishing.

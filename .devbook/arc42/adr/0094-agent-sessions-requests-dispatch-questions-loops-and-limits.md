@@ -187,7 +187,8 @@ second dispatch does no harm.
 - **The app queues a resume or a ship request only for a run a session request started.** It joins
   the queue like any other, so a paused queue holds it and the person orders and cancels it.
 - **A plan brief ends in its landing mode, `branch`.** Entries land on the plan's integration branch,
-  and `execute-plan` runs unattended: each entry parks at its gate as a draft pull request.
+  and `execute-plan` runs unattended: each entry ends as a draft pull request, which `execute-plan`
+  lands on that branch. The person validates the plan once, on its closing pull request (§26).
 - **A host's own `execute-plan` may replace the shared one,** with the tag and the landing kept, as
   herdr's does.
 
@@ -907,11 +908,16 @@ No other answer carries `delegated`. A decision whose judge is unknown is refuse
 and the repository's own auto-merge workflow may then merge it (§17).
 
 **A gate in `.devbook/config.json` is not one of these.** The engine holds it beside its phase, on a
-lane as in the built-in order, and Backlog never sees it. This repository's `create-pr` gate, with
-`unattended: proceed`, asks the person in an attended run and lets an unattended one go on. A session
-Backlog's dispatcher starts for an entry is unattended: its launcher sets `BACKLOG_UNATTENDED`, which
-`run-plan-item` reads. The gate stays out of the lanes: as a lane's `approval` gate it would hold every
-queued run for the person.
+lane as in the built-in order, and Backlog never sees it. A session Backlog's dispatcher starts for an
+entry is unattended: its launcher sets `BACKLOG_UNATTENDED`, which `run-plan-item` reads, so such a
+gate follows its `unattended` value. This repository declares none. Its `create-pr` gate asked the
+person again for what Personal Validation had just approved, so it is gone.
+
+**Personal Validation applies to work into `main` only.** Each lane limits it to the default branch. A
+plan entry's run skips it, runs its checks as before, and ends as a draft that `execute-plan` lands on
+the plan's branch. The closing pull request lists every entry merged without it and every criterion no
+requirement or invariant states, and only the person merges that one. A run whose target branch is
+unknown keeps the gate.
 
 ### 27. Backlog's merge queue merges, and no agent does
 
@@ -1159,6 +1165,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §1 and §26: this repository drops its `create-pr` gate and limits Personal Validation to the default branch. A plan is validated once, on its closing pull request, which lists what no person has accepted. | The person was asked twice for one pull request, and again for each plan entry. |
 | 2026-12-24 | The herdr IDE has left this repository, as the Context said it would. What §4, §21 and §29 say of the `herdr-ide` plugin, its launcher and its plan-file reader now describes JSdotNet/herdr-ide. No decision changes. | A change to the IDE waited on checks that say nothing about it ([ADR 0104](0104-the-herdr-ide-moves-to-its-own-repository.md)). |
 | 2026-12-24 | §13: plan usage is the weekly percentage Claude reports for the account the dispatcher starts its sessions on, no longer Backlog's cost estimate. Without a current reading it holds nothing back. Backlog reads only a folder it knows as an account's. | The estimate mixed every account's cost and held the queue at 163% while Claude reported 14%. |
 | 2026-12-24 | Carried from ADRs 0080 §3 and 0081 §5 as amended on `plan/proof-of-intent` (PR #2912). Status: the 2026-12-21 amendment of §17 and §26 is built. The gate judge reads the specs the run's trace marks as touched, sends a failed one, a run without a trace and an unchaptered criterion to the person, and names each spec with its result and evidence in the approval's note, in PR #2898. The path check that lets a requirement or invariant chapter pass was built in PR #2779. Both sections stay proposed: being built accepts nothing. No decision changes. | Plan `proof-of-intent`'s items `standin-specs` and `judge-proof` landed on the plan's branch, and the Status still named the judge's reading as not built. Plan item `adr-proof-built`. |
