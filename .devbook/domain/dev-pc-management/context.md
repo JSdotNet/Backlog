@@ -42,7 +42,7 @@ machine, so its requirements are proved below the end-to-end level.
 
 ## Use cases
 
-Each read and write the tools pane and the Settings page send is a use case (local ADR 0085 §6): its request — `ListDevTools`, `ReadDevToolLastRun`, `UpdateDevTool`, `UpdateAllDevTools`, `EnableDevTool`, `DisableDevTool`, `FollowDevToolList`, `AcknowledgeDevTool`, `AddDevTool`, `RemoveDevTool`, `ImportDevTools`, `CreateDevToolCatalog`, `CreateDevToolCatalogFromMachine`, `RemoveCachedDevToolVersion`, `RemoveStaleDevToolCache`, `SaveDevToolLastRun` — in `Backlog.Modules.DevPc.Contracts`, and its `<UseCase>Handler` at the module's root. A write changes this PC's CLIs and files, which no transaction holds, so it runs in no unit of work and answers what the tools port answered. The pane keeps `IDevToolService` only to redraw on its `Changed` event.
+Each read and write of a tool or the catalog that the tools pane, the Settings page and the start screen send is a use case (local ADR 0085 §6): its request — `ListDevTools`, `ReadDevToolLastRun`, `UpdateDevTool`, `UpdateAllDevTools`, `EnableDevTool`, `DisableDevTool`, `FollowDevToolList`, `AcknowledgeDevTool`, `AddDevTool`, `RemoveDevTool`, `ImportDevTools`, `CreateDevToolCatalog`, `CreateDevToolCatalogFromMachine`, `RemoveCachedDevToolVersion`, `RemoveStaleDevToolCache`, `SaveDevToolLastRun` — in `Backlog.Modules.DevPc.Contracts`, and its `<UseCase>Handler` at the module's root. A write changes this PC's CLIs and files, which no transaction holds, so it runs in no unit of work and answers what the tools port answered. The pane keeps `IDevToolService` only to redraw on its `Changed` event. Where the list comes from is saved, and the list read again, through ports of their own.
 
 ## Over MCP
 

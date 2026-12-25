@@ -61,7 +61,7 @@ public sealed class DevPcsMcpTools(IDevToolService tools, IDevPcsToolList list, 
 
         return new DevPcsEntriesPayload(
             OriginName(reading.Origin),
-            catalog.CanEditCatalog,
+            reading.Found && catalog.CanEditCatalog,
             stamp,
             reading.Message,
             entries);
@@ -82,7 +82,7 @@ public sealed class DevPcsMcpTools(IDevToolService tools, IDevPcsToolList list, 
             DevPcsComposition.ThisPc.Name,
             new DevPcsListPayload(
                 OriginName(reading.Origin),
-                reading.CanEdit,
+                reading.Found && reading.CanEdit,
                 reading.ReadAt,
                 catalog.Tools.Count,
                 reading.Message,

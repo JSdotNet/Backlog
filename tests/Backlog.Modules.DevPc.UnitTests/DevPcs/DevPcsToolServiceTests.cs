@@ -116,6 +116,88 @@ public sealed class DevPcsToolServiceTests : IDisposable
         Assert.Empty(await DevToolConfiguration.ReadEnabledOverridesAsync(Folders.PathsFor(ListPath), Ct));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_list_created_in_a_checkout_without_one_opens_for_editing(bool fromThisPc)
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        var service = checkout.Tools;
+        var before = await service.ListAsync(Ct);
+
+        var created = fromThisPc ? await service.CreateCatalogFromMachineAsync(Ct) : await service.CreateCatalogAsync(Ct);
+
+        Assert.False(before.CatalogExists);
+        Assert.True(before.CanEditCatalog);
+        Assert.Equal($"There is no tool list in {checkout.Folder} yet. You can create one there.", before.Message);
+        Assert.True(created.Succeeded, created.Message);
+        Assert.Equal((ToolListOrigin.Checkout, true, checkout.ListPath), (service.Current!.Origin, service.Current.CanEdit, service.Current.CatalogPath));
+        Assert.True((await service.ListAsync(Ct)).CatalogExists);
+        Assert.True((await service.AddAsync(new DevToolDraft(DevToolKind.Application, "Vendor.Other"), Ct)).Succeeded);
+    }
+
+    [Fact]
+    public async Task A_list_imported_into_a_checkout_without_one_opens_for_editing()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        var service = checkout.Tools;
+
+        var imported = await service.ImportAsync("""{ "format": 2, "applications": [ { "id": "Vendor.Tool", "provider": "winget" } ] }""", Ct);
+
+        Assert.True(imported.Succeeded, imported.Message);
+        Assert.Equal((ToolListOrigin.Checkout, 1), (service.Current!.Origin, service.Current.Entries));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_catalog_appears_meanwhile(bool fromThisPc)
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        var service = checkout.Tools;
+        await service.ReloadAsync(Ct);
+        checkout.WriteList(List);
+
+        var created = fromThisPc ? await service.CreateCatalogFromMachineAsync(Ct) : await service.CreateCatalogAsync(Ct);
+
+        Assert.False(created.Succeeded);
+        Assert.Contains("already exists", created.Message, StringComparison.Ordinal);
+        Assert.Equal(List, File.ReadAllText(checkout.ListPath));
+        Assert.Equal(ToolListOrigin.Checkout, service.Current!.Origin);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_list_in_a_folder_that_cannot_be_written_fails_with_the_reason(bool fromThisPc)
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        var service = checkout.Tools;
+        checkout.BlockWriting();
+
+        var created = fromThisPc ? await service.CreateCatalogFromMachineAsync(Ct) : await service.CreateCatalogAsync(Ct);
+
+        Assert.False(created.Succeeded);
+        Assert.Contains(".tools", created.Message, StringComparison.Ordinal);
+        Assert.False(service.Current!.Found);
+        Assert.False(File.Exists(checkout.ListPath));
+    }
+
+    [Fact]
+    public async Task Without_a_list_or_a_checkout_an_edit_says_why_there_is_no_list()
+    {
+        var reading = new ToolListReading(null, ToolListOrigin.None, false, null, 0, "GitHub could not be reached. No copy of the list was kept on this PC yet.");
+        using var service = new DevPcsToolService(new DevPcsSettingsStore(Folders.SettingsPath), new FixedReader(reading), _ => throw new InvalidOperationException("No list to open."));
+
+        var created = await service.CreateCatalogAsync(Ct);
+
+        Assert.Equal(new DevToolActionResult(false, reading.Message), created);
+    }
+
     private string ListPath => _temp.Combine("list", "ai-tools.json");
 
     private DevPcsToolService Service(ToolListOrigin origin, bool canEdit)

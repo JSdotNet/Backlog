@@ -443,6 +443,11 @@ body {
     padding: var(--spacing-sm) 0;
 }
 
+/* The indent lines the folder up under its radio button; a panel has none. */
+.devpcs-import .devpcs-source__checkout {
+    padding-left: 0;
+}
+
 /* The overview's list per kind. */
 .devpcs-list {
     display: flex;

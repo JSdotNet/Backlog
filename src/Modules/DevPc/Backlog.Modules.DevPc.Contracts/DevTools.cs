@@ -1868,7 +1868,7 @@ public static partial class DevToolConfiguration
             root["plugins"] ??= new JsonArray();
             root[McpServersArrayName] ??= new JsonArray();
 
-            await WriteCatalogAsync(paths.CatalogPath, root, ct).ConfigureAwait(false);
+            await WriteCatalogAsync(paths.CatalogPath, root, ct, replace: false).ConfigureAwait(false);
         }
         finally
         {
@@ -2246,12 +2246,13 @@ public static partial class DevToolConfiguration
         {
             EnsureUnchanged(paths.CatalogPath, expectedStamp);
 
-            if (File.Exists(paths.CatalogPath))
+            var replace = File.Exists(paths.CatalogPath);
+            if (replace)
             {
                 File.Copy(paths.CatalogPath, paths.CatalogPath + ".bak", overwrite: true);
             }
 
-            await WriteCatalogAsync(paths.CatalogPath, root, ct).ConfigureAwait(false);
+            await WriteCatalogAsync(paths.CatalogPath, root, ct, replace).ConfigureAwait(false);
         }
         finally
         {
@@ -2950,11 +2951,13 @@ public static partial class DevToolConfiguration
 
     /// <summary>
     /// Writes the whole catalog through a temp file and moves it into place, so a failure part-way
-    /// leaves the catalog as it was rather than truncated.
+    /// leaves the catalog as it was rather than truncated, and no temp file behind.
     /// </summary>
+    /// <param name="replace">False for a new catalog: one that another process wrote meanwhile stays, and
+    /// the write fails.</param>
     /// <exception cref="InvalidOperationException">The list would hold a secret or a script outside its
     /// folder; nothing is written.</exception>
-    private static async Task WriteCatalogAsync(string catalogPath, JsonNode root, CancellationToken ct)
+    private static async Task WriteCatalogAsync(string catalogPath, JsonNode root, CancellationToken ct, bool replace = true)
     {
         if (ListRefusal(root, "written") is { } refusal)
         {
@@ -2965,12 +2968,32 @@ public static partial class DevToolConfiguration
 
         var tempPath = catalogPath + ".tmp";
 
-        await using (var stream = File.Create(tempPath))
+        try
         {
-            await JsonSerializer.SerializeAsync(stream, root, JsonOptions, ct).ConfigureAwait(false);
-        }
+            await using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer.SerializeAsync(stream, root, JsonOptions, ct).ConfigureAwait(false);
+            }
 
-        File.Move(tempPath, catalogPath, overwrite: true);
+            File.Move(tempPath, catalogPath, overwrite: replace);
+        }
+        catch
+        {
+            TryDeleteFile(tempPath);
+            throw;
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The failure that left the file is the one to say; the next write replaces the file.
+        }
     }
 }
 

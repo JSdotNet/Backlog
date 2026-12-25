@@ -66,7 +66,8 @@ public interface IDevPcsSettingsStore
 /// <summary>Where the list the app opened with came from.</summary>
 public enum ToolListOrigin
 {
-    /// <summary>No list could be read and no copy was kept: the app has nothing to show.</summary>
+    /// <summary>There is no list to show: none could be read and no copy was kept, or the checkout
+    /// holds none yet and one can be created there (<see cref="ToolListReading.CanEdit"/>).</summary>
     None,
 
     /// <summary>Read from GitHub just now.</summary>
@@ -83,19 +84,23 @@ public enum ToolListOrigin
 /// One read of the tool list: which file the tools service is to read, whether it may be edited,
 /// and the sentence the screens say about it.
 /// </summary>
-/// <param name="CatalogPath">The list file the tools service reads; null when there is none.</param>
+/// <param name="CatalogPath">The list file the tools service reads. For a checkout without a list, the
+/// file a new list is written to, which does not exist yet; null when there is neither.</param>
 /// <param name="Origin">Where this list came from.</param>
-/// <param name="CanEdit">True only for a list read from a checkout (local ADR 0103 §4).</param>
+/// <param name="CanEdit">True only for a list read from a checkout, or a checkout a list can be created
+/// in (local ADR 0103 §4).</param>
 /// <param name="ReadAt">When the list shown was read from its source; null when there is none.</param>
 /// <param name="Entries">How many entries the list holds; 0 when there is none.</param>
 /// <param name="Message">What the screens say about this read, in one sentence.</param>
+/// <param name="Problem">Why the source could not be read, without what is shown instead; null when it was read.</param>
 public sealed record ToolListReading(
     string? CatalogPath,
     ToolListOrigin Origin,
     bool CanEdit,
     DateTimeOffset? ReadAt,
     int Entries,
-    string Message)
+    string Message,
+    string? Problem = null)
 {
     /// <summary>Whether there is a list to show at all.</summary>
     public bool Found => CatalogPath is not null && Origin is not ToolListOrigin.None;
@@ -106,7 +111,9 @@ public sealed record ToolListReading(
 /// <remarks>Decision: local ADR 0103 §4.</remarks>
 public interface IToolListReader
 {
-    /// <summary>Reads the list from <paramref name="settings"/>' source, falling back to the kept copy.</summary>
+    /// <summary>Reads the list from <paramref name="settings"/>' source, falling back to the kept copy when
+    /// the source cannot be read. A checkout folder that holds no list was read, so it answers
+    /// <see cref="ToolListOrigin.None"/> with <see cref="ToolListReading.CanEdit"/> and not the copy.</summary>
     Task<ToolListReading> ReadAsync(DevPcsSettings settings, CancellationToken ct = default);
 }
 

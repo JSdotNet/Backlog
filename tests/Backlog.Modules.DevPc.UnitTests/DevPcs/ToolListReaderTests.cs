@@ -165,7 +165,48 @@ public sealed class ToolListReaderTests : IDisposable
 
         Assert.Equal(ToolListOrigin.OfflineCopy, reading.Origin);
         Assert.False(reading.CanEdit);
-        Assert.StartsWith($"There is no .tools\\ai-tools.json in {checkout}.", reading.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"There is no folder {checkout}.", reading.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-a-checkout-without-a-list-can-be-given-one</remarks>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_checkout_without_a_list(bool withToolsFolder)
+    {
+        await Reader(new FakeGitHub { ["ai-tools.json"] = List }).ReadAsync(new DevPcsSettings(), Ct);
+        var checkout = _temp.Combine("empty checkout");
+        Directory.CreateDirectory(withToolsFolder ? Path.Combine(checkout, ".tools") : checkout);
+
+        var reading = await Reader(new FakeGitHub()).ReadAsync(new DevPcsSettings { Source = ToolListSource.Checkout, CheckoutPath = checkout }, Ct);
+
+        Assert.Equal(
+            new ToolListReading(
+                Path.Combine(checkout, ".tools", "ai-tools.json"),
+                ToolListOrigin.None,
+                CanEdit: true,
+                ReadAt: null,
+                Entries: 0,
+                $"There is no tool list in {checkout} yet. You can create one there."),
+            reading);
+        Assert.False(reading.Found);
+        Assert.Equal(List, File.ReadAllText(Folders.ListCopyPath));
+    }
+
+    [Theory]
+    [InlineData("gone", false)]
+    [InlineData("gone", true)]
+    [InlineData(".", false)]
+    public async Task A_checkout_folder_that_does_not_exist(string folder, bool withCopy)
+    {
+        if (withCopy) await Reader(new FakeGitHub { ["ai-tools.json"] = List }).ReadAsync(new DevPcsSettings(), Ct);
+        var path = folder == "." ? folder : _temp.Combine(folder);
+
+        var reading = await Reader(new FakeGitHub()).ReadAsync(new DevPcsSettings { Source = ToolListSource.Checkout, CheckoutPath = path }, Ct);
+
+        Assert.Equal(withCopy ? ToolListOrigin.OfflineCopy : ToolListOrigin.None, reading.Origin);
+        Assert.False(reading.CanEdit);
+        Assert.StartsWith(folder == "." ? ". is not the full path of a folder." : $"There is no folder {path}.", reading.Message, StringComparison.Ordinal);
     }
 
     [Fact]

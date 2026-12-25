@@ -59,7 +59,8 @@ public sealed class ToolListReader : IToolListReader
     }
 
     /// <summary>The list in <c>.tools</c> of the checkout at <paramref name="checkout"/>, read where it
-    /// is so the tools service edits that file, and copied for a later start without it.</summary>
+    /// is so the tools service edits that file, and copied for a later start without it. A checkout
+    /// folder without a list is a reading too: where one can be created.</summary>
     private async Task<(ToolListReading? Reading, string? Problem)> ReadCheckoutAsync(string? checkout, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(checkout))
@@ -67,12 +68,23 @@ public sealed class ToolListReader : IToolListReader
             return (null, "No checkout is named in the settings.");
         }
 
-        var toolsFolder = Path.Combine(checkout.Trim(), DevToolConfigurationPaths.ToolFolderName);
+        var folder = checkout.Trim();
+        var toolsFolder = Path.Combine(folder, DevToolConfigurationPaths.ToolFolderName);
         var listPath = Path.Combine(toolsFolder, DevToolConfigurationPaths.CatalogFileName);
 
         if (!File.Exists(listPath))
         {
-            return (null, $"There is no {DevToolConfigurationPaths.ToolFolderName}\\{DevToolConfigurationPaths.CatalogFileName} in {checkout.Trim()}.");
+            // A relative path names a folder beside the app, where no list may be created.
+            if (!Path.IsPathFullyQualified(folder)) return (null, $"{folder} is not the full path of a folder.");
+            if (!Directory.Exists(folder)) return (null, $"There is no folder {folder}.");
+
+            return (new ToolListReading(
+                listPath,
+                ToolListOrigin.None,
+                CanEdit: true,
+                ReadAt: null,
+                Entries: 0,
+                $"There is no tool list in {folder} yet. You can create one there."), null);
         }
 
         try
@@ -119,7 +131,7 @@ public sealed class ToolListReader : IToolListReader
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return (null, $"The list in {checkout.Trim()} could not be read: {ex.Message}");
+            return (null, $"The list in {folder} could not be read: {ex.Message}");
         }
     }
 
@@ -192,7 +204,7 @@ public sealed class ToolListReader : IToolListReader
     {
         if (!File.Exists(_folders.ListCopyPath))
         {
-            return new ToolListReading(null, ToolListOrigin.None, CanEdit: false, null, 0, $"{problem} No copy of the list was kept on this PC yet.");
+            return new ToolListReading(null, ToolListOrigin.None, CanEdit: false, null, 0, $"{problem} No copy of the list was kept on this PC yet.", problem);
         }
 
         DateTimeOffset? readAt = null;
@@ -224,7 +236,8 @@ public sealed class ToolListReader : IToolListReader
             CanEdit: false,
             readAt,
             entries,
-            $"{problem} Showing the copy{when}, {Entries(entries)}.");
+            $"{problem} Showing the copy{when}, {Entries(entries)}.",
+            problem);
     }
 
     /// <summary>Replaces the kept copy with <paramref name="files"/> whole: written beside it, then

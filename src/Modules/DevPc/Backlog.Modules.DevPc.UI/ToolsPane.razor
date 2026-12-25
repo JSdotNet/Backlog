@@ -2912,6 +2912,11 @@
             _importOpen = false;
             _importJson = string.Empty;
         }
+        else
+        {
+            // The dialog covers the pane's own message.
+            _importError = _toolMessage;
+        }
     }
 
     /// <summary>Arms the confirm dialog. Nothing is removed here — the first click
@@ -2956,6 +2961,13 @@
 
             if (!result.Succeeded)
             {
+                // Refused where the pane shows no list: one may have appeared, which it then has to show.
+                if (!_catalogExists)
+                {
+                    await RefreshToolsAsync();
+                    _toolMessage = result.Message;
+                }
+
                 return false;
             }
 

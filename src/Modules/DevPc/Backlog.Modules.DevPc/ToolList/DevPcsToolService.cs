@@ -108,6 +108,7 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
         if (inner is null) return new DevToolCatalog([], reading.Message, CatalogExists: false, CatalogPath: string.Empty, CanEditCatalog: false);
 
         var catalog = await inner.ListAsync(ct).ConfigureAwait(false);
+        if (!reading.Found && !catalog.CatalogExists) catalog = catalog with { Message = reading.Message };
 
         return LeavePluginsToScript(catalog with { CanEditCatalog = catalog.CanEditCatalog && reading.CanEdit });
     }
@@ -210,13 +211,26 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
         return inner is null ? DevToolActionResult.Failed(reading.Message) : await act(inner).ConfigureAwait(false);
     }
 
+    /// <summary>Forwards an edit of the list when it may be edited. Where there was no list, it is read again
+    /// after the edit, so a list just made, here or meanwhile by another, opens as the checkout's own.</summary>
     private async Task<DevToolActionResult> EditAsync(Func<IDevToolService, Task<DevToolActionResult>> act, CancellationToken ct)
     {
         var (_, reading) = await OpenAsync(ct).ConfigureAwait(false);
 
-        if (reading.CanEdit) return await ForwardAsync(act, ct).ConfigureAwait(false);
+        if (!reading.CanEdit)
+        {
+            return DevToolActionResult.Failed(reading.Origin switch
+            {
+                ToolListOrigin.GitHub => ReadOnlyMessage,
+                ToolListOrigin.None => reading.Message,
+                _ => CopyMessage
+            });
+        }
 
-        return DevToolActionResult.Failed(reading.Origin is ToolListOrigin.GitHub ? ReadOnlyMessage : CopyMessage);
+        var result = await ForwardAsync(act, ct).ConfigureAwait(false);
+        if (!reading.Found) await ReloadAsync(ct).ConfigureAwait(false);
+
+        return result;
     }
 
     /// <summary>

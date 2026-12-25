@@ -143,6 +143,57 @@ public sealed class DevToolListFormatTests : IDisposable
         Assert.True((await service.AddAsync(new DevToolDraft(DevToolKind.Plugin, "delta", "Owner/Delta"), Ct)).Succeeded);
     }
 
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-a-write-stops-when-the-list-changed-since-it-was-read</remarks>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_import_stops_when_a_list_appeared_since_none_was_found(bool catalogOnly)
+    {
+        var (service, path) = WithoutList(catalogOnly);
+        await service.ListAsync(Ct);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        const string appeared = """{ "plugins": [ { "name": "gamma", "source": "Owner/Gamma", "enabled": true } ] }""";
+        File.WriteAllText(path, appeared);
+
+        var result = await service.ImportAsync("""{ "plugins": [] }""", Ct);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("changed since", result.Message, StringComparison.Ordinal);
+        Assert.Equal(appeared, File.ReadAllText(path));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task A_list_made_where_none_was_found_takes_the_next_edit(bool catalogOnly, bool fromThisPc)
+    {
+        var (service, _) = WithoutList(catalogOnly);
+        await service.ListAsync(Ct);
+
+        var created = fromThisPc ? await service.CreateCatalogFromMachineAsync(Ct) : await service.CreateCatalogAsync(Ct);
+        var added = await service.AddAsync(new DevToolDraft(DevToolKind.Plugin, "delta", "Owner/Delta"), Ct);
+        var removed = await service.RemoveAsync("plugin:delta", Ct);
+
+        Assert.All([created, added, removed], result => Assert.True(result.Succeeded, result.Message));
+    }
+
+    private (DevToolService Service, string Path) WithoutList(bool catalogOnly)
+    {
+        var path = DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc).CatalogPath;
+        var home = _temp.Combine("home");
+
+        return (catalogOnly
+            ? DevToolService.CatalogOnly(path, TestMachine.DevPc)
+            : new DevToolService(path, new NoProcessRunner(), DevToolService.DefaultConcurrency, claudeDesktopConfigPaths: [])
+            {
+                Pc = TestMachine.DevPc,
+                ClaudeFolder = Path.Combine(home, ".claude"),
+                HostManifestPaths = DevToolHostManifestPaths.ForUser(home, Path.Combine(home, "roaming"), Path.Combine(home, "local"))
+            }, path);
+    }
+
     [Fact]
     public async Task A_list_holding_a_secret_is_not_read()
     {

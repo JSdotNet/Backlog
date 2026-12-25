@@ -733,14 +733,89 @@ The system tools pane SHALL clear every override this machine recorded against a
 - **When** the reader removes the plugin from the catalog
 - **Then** this machine's choices hold no override for that plugin
 
+### Requirement: A checkout without a list can be given one
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcs.ToolListReaderTests.A_checkout_without_a_list, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcs.ToolListReaderTests.A_checkout_folder_that_does_not_exist, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_checkout_without_a_list, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_checkout_folder_that_does_not_exist]
+```
+
+When the checkout named in its settings exists but holds no tool list, Dev PCs SHALL say so and offer to create one there, from this PC or empty, on the Tool list page.
+
+#### Scenario: A checkout without a list
+
+- **Given** a checkout folder that exists and holds no tool list
+- **When** the person opens the Tool list page
+- **Then** the page offers to create a list in that checkout
+
+#### Scenario: A checkout folder that does not exist
+
+- **Given** settings that name a checkout folder that is gone
+- **When** the person opens the Tool list page
+- **Then** the page offers no list to create
+
+### Requirement: The start screen creates a list
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.A_list_from_this_PC, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.An_empty_list, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.A_folder_that_has_a_list, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.A_folder_that_cannot_be_written]
+```
+
+The start screen SHALL create a list, from this PC or empty, in a checkout folder the person names, and then use that list.
+
+#### Scenario: A list from this PC
+
+- **Given** a folder without a list and an MCP server registered with Claude
+- **When** the person creates a list there from this PC
+- **Then** Dev PCs uses the new list with that server in it
+
+#### Scenario: An empty list
+
+- **Given** a folder without a list
+- **When** the person creates an empty list there
+- **Then** Dev PCs uses the new list with no entries
+
+#### Scenario: A folder that has a list
+
+- **Given** a folder that already has a list
+- **When** the person creates a list there
+- **Then** Dev PCs uses the existing list as it was
+
+#### Scenario: A folder that cannot be written
+
+- **Given** a folder without a list that cannot be written
+- **When** the person creates a list there
+- **Then** the start screen says why no list was created
+
+### Requirement: A failed create keeps the chosen source
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.A_mistyped_folder, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.A_folder_that_takes_no_list]
+```
+
+When a create leaves no list in the folder the person names, the start screen SHALL keep the source chosen before it.
+
+#### Scenario: A mistyped folder
+
+- **Given** a start screen that read the list from GitHub
+- **When** the person creates a list in a folder that does not exist
+- **Then** the list is still read from GitHub
+
+#### Scenario: A folder that takes no list
+
+- **Given** a start screen that read the list from GitHub
+- **When** the person creates a list in a folder that cannot be written
+- **Then** the list is still read from GitHub
+
 ### Requirement: Creating a catalog leaves an existing one alone
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Creating_a_catalog_over_one_that_exists_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.Creating_from_this_machine_over_an_existing_catalog_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.The_seeded_write_refuses_an_existing_catalog_too]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Creating_a_catalog_over_one_that_exists_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.Creating_from_this_machine_over_an_existing_catalog_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.The_seeded_write_refuses_an_existing_catalog_too, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcs.DevPcsToolServiceTests.A_catalog_appears_meanwhile]
 ```
 
-The system tools pane SHALL create a catalog only where none exists, writing over no existing catalog.
+Dev PCs SHALL create a catalog only where none exists, writing over no existing catalog.
 
 #### Scenario: A catalog appears meanwhile
 
@@ -752,10 +827,10 @@ The system tools pane SHALL create a catalog only where none exists, writing ove
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.A_server_with_a_token
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.A_server_with_a_token, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.A_server_with_a_token]
 ```
 
-The system tools pane SHALL leave every header and environment value out of a catalog created from this machine.
+Dev PCs SHALL leave every header and environment value out of a catalog created from this machine.
 
 #### Scenario: A server with a token
 
@@ -767,22 +842,22 @@ The system tools pane SHALL leave every header and environment value out of a ca
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.What_was_left_out, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.Backlogs_own_server_is_left_out_and_said_to_be_registered_from_settings]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.What_was_left_out, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsStartScreenTests.What_was_left_out, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.Backlogs_own_server_is_left_out_and_said_to_be_registered_from_settings]
 ```
 
-After creating a catalog from this machine, the system tools pane SHALL say what it left out.
+After creating a catalog from this machine, Dev PCs SHALL say what it left out.
 
 #### Scenario: What was left out
 
 - **Given** a plugin installed for one project only
 - **When** the reader creates the catalog from this machine
-- **Then** the pane says the project plugin was left out
+- **Then** Dev PCs says the project plugin was left out
 
 #### Scenario: Backlog's own server
 
 - **Given** the `backlog` MCP server registered with Claude
 - **When** the reader creates the catalog from this machine
-- **Then** the pane says Backlog registers that server from its Settings
+- **Then** Dev PCs says Backlog registers that server from its Settings
 
 ## Tool list format
 
@@ -857,7 +932,7 @@ The system tools pane SHALL read a row's `script` as a path inside the `scripts`
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_write_stops_when_the_list_changed_since_it_was_loaded
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_write_stops_when_the_list_changed_since_it_was_loaded, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.An_import_stops_when_a_list_appeared_since_none_was_found]
 ```
 
 The system tools pane SHALL read the tool list again before writing it and stop, with a message, when it changed since the pane loaded it.
