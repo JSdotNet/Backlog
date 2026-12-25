@@ -100,16 +100,7 @@
     "autonomy.ceiling": "factory",
     "evidence.featureBranch": true
   },
-  "gates": [
-    {
-      "at": "create-pr",
-      "when": "before",
-      "purpose": "approval",
-      "prompt": "Push the branch and open its pull request, or mark the draft one ready for review, now?",
-      "show": "summary",
-      "unattended": "proceed"
-    }
-  ],
+  "gates": [],
   "components": {
     "delivery": {
       "pluginVersion": "1.50.0"

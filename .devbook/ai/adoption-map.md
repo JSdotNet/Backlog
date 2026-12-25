@@ -229,7 +229,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 | Environment | [.NET Aspire](../tech/shared.md#net-aspire)'s app model: a running system, logs, and traces for an agent to observe |
 | Filesystem | The worktree. `.agents/rules/context-loading.md` limits which devbook folders a given workflow may read. |
 | Sandbox | The git worktree, plus `aspire start --isolated` for ports and user-secrets state |
-| Permission mode, permission request | Harness-level and unpinned. The repository-level equivalent is Personal Validation, which no run may skip. |
+| Permission mode, permission request | Harness-level and unpinned. The repository-level equivalent is Personal Validation, which nothing may reach `main` without. |
 
 - **MCP:** The servers are Backlog's own, Microsoft Learn, JSdotNet App Defaults, and the [delivery surfaces](02-code.md#run-tracking-on-delivery-surfaces). Aspire and [Playwright](../tech/testing.md#playwright) are driven through their CLIs instead. Repository guidance is not one of them. It is checked in under
   `.devbook/arc42/adr/guidelines/` and `.devbook/design/`; JSdotNet App Defaults serves only the org defaults a checked-in record cites, and that record wins.

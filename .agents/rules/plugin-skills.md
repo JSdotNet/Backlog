@@ -24,8 +24,9 @@ calls an `execute-plan` run makes.
 - **`execute-plan`** (`backlog-desktop`) — user-invoked and changes nothing itself: it hands each
   prompt entry of a plan to a nested session, with its own worktree and pull request — or, where
   the host refuses to start one, a background sub-agent that parks at the gate — that runs it
-  through `run-plan-item`. Every entry still passes the gate and its own Personal Validation, moved
-  onto a draft pull request: a run is always unattended.
+  through `run-plan-item`. Every entry still passes the gate. A run is always unattended: in branch
+  mode the person validates the plan once, on its closing draft, which lists what no person has
+  accepted yet; in stacked mode, on each entry's draft.
 - **`execute-plan`** (`backlog-herdr`) — the same for herdr: each entry session is a child of the
   plan's herdr tab (`hc run --bg`) in its own worktree, briefed from the same shared assets;
   user-invoked. The one file it writes is herdr's plan file under the herdr app home (local ADR

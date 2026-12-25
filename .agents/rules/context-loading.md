@@ -43,7 +43,10 @@ Apply the gate literally:
 Whatever the engine: never skip Personal Validation, and never mark a pull request ready or
 call a run complete without the person's explicit approval, or a project manager's delegated
 approval of work the person queued (local ADR 0094 §17). The draft the review handoff opens needs
-neither.
+neither. One approval covers marking the pull request ready and the merge that follows: never ask
+for either again. Personal Validation applies to work into `main`, as `.devbook/factory.json` says;
+a plan entry is validated in its plan's closing pull request, and only `execute-plan` takes that
+entry out of draft.
 
 ## What the flows lean on
 
