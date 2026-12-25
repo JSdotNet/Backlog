@@ -27,7 +27,7 @@ public sealed class BrainTests
 
     /// <summary>
     /// First use: with no folder set the chip reads <i>Set up your Brain</i>, still
-    /// scopes, and the pane asks for a folder. A folder typed into the Brain card
+    /// scopes, and the Brain window asks for a folder. A folder typed into the Brain card
     /// is kept in the app's settings and stays empty; Create conventions then
     /// scaffolds it, and the chip reads <i>Brain</i>.
     /// </summary>
@@ -45,7 +45,7 @@ public sealed class BrainTests
         await desktop.ClearScopeAsync();
         await Expect(desktop.BrainChip).ToHaveTextAsync("Set up your Brain");
         await desktop.PressScopeChipAsync(desktop.BrainChip);
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowBrainAsync();
         await Expect(desktop.Page.GetByTestId("devbook-brain-first-use")).ToBeVisibleAsync();
         await Expect(desktop.Page.GetByTestId("devbook-brain-set-up")).ToHaveAttributeAsync("href", "settings/storage#brain-folder");
         await scenario.Evidence.ScreenshotAsync(desktop.Page, "first-use-pane-asks-for-a-folder");
@@ -127,10 +127,10 @@ public sealed class BrainTests
     }
 
     /// <summary>
-    /// The pane on the Brain: with nothing pressed it shows the Brain with its badge
-    /// and path, the tabs are the areas <c>CONVENTIONS.md</c> declares in their
-    /// order, the journal lists and opens its newest entry first, and a repository
-    /// anchor puts the pane on that repository's devbook.
+    /// The pane in the Brain window shows the Brain with its badge and path, the tabs
+    /// are the areas <c>CONVENTIONS.md</c> declares in their order, and the journal
+    /// lists and opens its newest entry first; in a Devbook window, a repository picked
+    /// puts the pane on that repository's devbook.
     /// </summary>
     [Fact(Timeout = 10 * 60 * 1000)]
     public async Task The_pane_shows_the_declared_areas_and_the_journal_newest_first()
@@ -157,13 +157,11 @@ public sealed class BrainTests
         }
 
         await scenario.UseFolderAsync();
-        await desktop.ShowAllTasksAsync();
-        await desktop.ClearScopeAsync();
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowBrainAsync();
 
         await Expect(desktop.BrainBadge).ToHaveTextAsync("Brain");
         await Expect(desktop.Page.GetByTestId("devbook-brain-path")).ToHaveTextAsync(scenario.Folder);
-        Assert.Equal(["Inbox", "Work", "Home life", "Journal"], await desktop.BrainAreasAsync());
+        await Expect(desktop.BrainAreaTabs).ToHaveTextAsync(["Inbox", "Work", "Home life", "Journal"]);
         await scenario.Evidence.ScreenshotAsync(desktop.Page, "declared-areas");
 
         await desktop.OpenAreaAsync("Journal");
@@ -175,10 +173,10 @@ public sealed class BrainTests
         await Expect(desktop.BrainNote("2026-10-13")).ToBeVisibleAsync();
         await scenario.Evidence.ScreenshotAsync(desktop.Page, "journal-newest-first");
 
-        await desktop.PressScopeChipAsync(desktop.RepositoryChip("backlog"));
+        await desktop.ShowDevbookAsync("backlog");
         await Expect(desktop.BrainBadge).ToHaveCountAsync(0);
         await Expect(desktop.DevbookPane.GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = "Architecture", Exact = true })).ToBeVisibleAsync();
-        await scenario.Evidence.ScreenshotAsync(desktop.Page, "backlog-anchor-shows-its-devbook");
+        await scenario.Evidence.ScreenshotAsync(desktop.Page, "backlog-picked-shows-its-devbook");
     }
 
     /// <summary>
@@ -195,9 +193,7 @@ public sealed class BrainTests
         await scenario.UseFolderAsync();
         await desktop.CreateConventionsAsync();
 
-        await desktop.ShowAllTasksAsync();
-        await desktop.ClearScopeAsync();
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowBrainAsync();
         await Expect(desktop.BrainBadge).ToBeVisibleAsync();
 
         // A week-old note heads the clarify queue, so the queue shows the capture
@@ -264,7 +260,7 @@ public sealed class BrainTests
         await desktop.ShowAllTasksAsync();
         await desktop.ClearScopeAsync();
         await desktop.PressScopeChipAsync(desktop.BrainChip);
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowDevbookInMainWindowAsync();
         await desktop.OpenAreaAsync("Work");
         await Expect(desktop.BrainNote("Plan")).ToBeVisibleAsync();
         await Expect(desktop.Page.GetByTestId("brain-repo-link")).ToHaveAttributeAsync("data-resolved", "true");
@@ -281,6 +277,61 @@ public sealed class BrainTests
         await Expect(desktop.DevbookPane).Not.ToContainTextAsync(ScopeAdrSentence);
         await scenario.Evidence.ScreenshotAsync(desktop.Page, "brain-back");
     }
+
+    /// <summary>
+    /// The Brain's one tab: asked for again it comes back as the reader left it, or on
+    /// the note asked for, and no further tab opens. A tab that shows another surface by
+    /// then stays as it is, and the Brain opens in a new one. The asking is the script
+    /// <c>BrowserTabShellWindows</c> calls, so no header button is needed
+    /// to reach it. That the browser brings the tab forward is not proved here.
+    /// </summary>
+    [Fact(Timeout = 10 * 60 * 1000)]
+    public async Task In_a_browser()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scenario = await BrainScenario.OpenAsync("one-tab", cancellationToken);
+        var desktop = scenario.Desktop;
+        scenario.Write("CONVENTIONS.md", "# Conventions\n\n## Areas\n\n| Area | Folder | Holds |\n|---|---|---|\n| Work | `work` | The work. |\n| Home | `home` | The rest. |\n");
+        scenario.Write("work/plan.md", "# Plan\n\nThe plan.\n");
+        scenario.Write("work/retro.md", "# Retro\n\nThe retro.\n");
+        scenario.Write("home/garden.md", "# Garden\n\nThe garden.\n");
+        await scenario.UseFolderAsync();
+        var tabs = desktop.Page.Context.Pages;
+        Assert.Single(tabs);
+
+        await AskForBrainAsync(desktop, "/window/brain", onNote: false);
+        await Interactive.EventuallyAsync(() => Task.FromResult(desktop.Page.Context.Pages.Count == 2), TimeSpan.FromSeconds(15), "the Brain's tab to open");
+        var tab = desktop.Page.Context.Pages[1];
+        var brain = desktop.InTab(tab);
+        await Expect(brain.BrainBadge).ToHaveTextAsync("Brain");
+        await brain.OpenAreaAsync("Home");
+        await Expect(brain.BrainNote("Garden")).ToBeVisibleAsync();
+        await tab.EvaluateAsync("() => { window.__sameLoad = true; }");
+
+        await AskForBrainAsync(desktop, "/window/brain", onNote: false);
+        await Task.Delay(1_000, cancellationToken); // a third tab, or a reload, would have begun by now
+        Assert.Equal(2, desktop.Page.Context.Pages.Count);
+        Assert.True(await tab.EvaluateAsync<bool>("() => window.__sameLoad === true"), "The Brain's tab was loaded again.");
+        await Expect(brain.BrainNote("Garden")).ToBeVisibleAsync();
+        await scenario.Evidence.ScreenshotAsync(tab, "asked-again-keeps-the-note");
+
+        await AskForBrainAsync(desktop, "/window/brain?chapter=work/retro.md", onNote: true);
+        // Not the note an area opens on by itself, so only the address can have picked it.
+        await Expect(brain.BrainNote("Retro")).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        Assert.Equal(2, desktop.Page.Context.Pages.Count);
+        await scenario.Evidence.ScreenshotAsync(tab, "asked-again-on-a-note");
+
+        await brain.ShowDevbookAsync("backlog");
+        await AskForBrainAsync(desktop, "/window/brain", onNote: false);
+        await Interactive.EventuallyAsync(() => Task.FromResult(desktop.Page.Context.Pages.Count == 3), TimeSpan.FromSeconds(15), "the Brain to open in a new tab");
+        await Expect(desktop.InTab(desktop.Page.Context.Pages[2]).BrainBadge).ToHaveTextAsync("Brain");
+        await Expect(brain.BrainBadge).ToHaveCountAsync(0);
+        await Expect(brain.DevbookPane).ToBeVisibleAsync();
+    }
+
+    private static async Task AskForBrainAsync(DesktopHarness from, string path, bool onNote) =>
+        Assert.True(await from.Page.EvaluateAsync<bool>(
+            "([path, onNote]) => window.backlogShellWindow.openNamed(path, 'backlog-brain', onNote)", new object[] { path, onNote }));
 
     /// <summary>
     /// The scope comes back after the harness restarts: Brain pressed first and

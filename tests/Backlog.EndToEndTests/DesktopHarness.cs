@@ -183,6 +183,17 @@ internal sealed partial class DesktopHarness
             $"showing {pane}");
     }
 
+    /// <summary>Turns this tab into a window of its own on one surface, by the window's
+    /// address, <c>window/&lt;surface&gt;</c>, and waits for the surface to be drawn.</summary>
+    private async Task OpenWindowAsync(string surface)
+    {
+        await Page.GotoAsync(new Uri(_baseUrl, $"window/{surface}").ToString());
+        await Page.Locator($"[data-testid='surface-window'][data-surface-id='{surface}']").WaitForAsync();
+    }
+
+    /// <summary>The desktop in another tab of this browser, such as one this page opened.</summary>
+    public DesktopHarness InTab(IPage tab) => new(tab, _baseUrl);
+
     /// <summary>Shows the Inbox, which takes the whole screen as a surface of its
     /// own rather than opening beside the Tasks view.</summary>
     public Task ShowInboxAsync() => ShowPaneAsync("inbox-pane-option", "inbox-surface");

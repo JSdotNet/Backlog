@@ -180,15 +180,14 @@ public sealed partial class RetireARepositoryAndBringItBackJourney
                         && await desktop.Page.GetByTestId("github-repo-card").CountAsync() > 0,
             $"opening {Alias}'s card");
 
-    /// <summary>Presses the repository's chip alone and opens its Architecture
-    /// chapter in the Devbook.</summary>
+    /// <summary>Presses the repository's chip alone in the main window, then opens its
+    /// Architecture chapter in a Devbook window.</summary>
     private static async Task OpenChapterAsync(DesktopHarness desktop, ILocator chip)
     {
-        await desktop.CloseDevbookAsync();
         await desktop.ShowAllTasksAsync();
         await desktop.ClearScopeAsync();
         await desktop.PressScopeChipAsync(chip);
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowDevbookAsync(Alias);
         await desktop.OpenArchitectureChapterAsync(IntroductionAndGoals());
     }
 

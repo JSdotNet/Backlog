@@ -61,12 +61,13 @@ requirement group, each listed under its requirement's `tests:` in
 
 | Test | Proves |
 | --- | --- |
-| `First_use_asks_for_a_folder_and_create_conventions_scaffolds_it` | With no folder the chip reads *Set up your Brain*, still scopes, and the pane asks for a folder; a typed folder stays empty; Create conventions writes `README.md` (`index: root`), `CONVENTIONS.md` and the seven PARA folders. |
+| `First_use_asks_for_a_folder_and_create_conventions_scaffolds_it` | With no folder the chip reads *Set up your Brain*, still scopes, and the Brain window asks for a folder; a typed folder stays empty; Create conventions writes `README.md` (`index: root`), `CONVENTIONS.md` and the seven PARA folders. |
 | `The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository` | The chip leads the scope behind its divider; Brain alone and `backlog` alone list disjoint rows; Ctrl beside `backlog` keeps both with `backlog` the anchor; a plain press leaves Brain alone. |
-| `The_pane_shows_the_declared_areas_and_the_journal_newest_first` | Nothing pressed shows the Brain with its badge and path; the tabs are the declared areas in order; the journal lists and opens its newest entry first; a `backlog` anchor shows `backlog`'s devbook. |
+| `The_pane_shows_the_declared_areas_and_the_journal_newest_first` | The Brain window shows the Brain with its badge and path; the tabs are the declared areas in order; the journal lists and opens its newest entry first; `backlog` picked in a Devbook window shows its devbook. |
 | `Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text` | Capture writes the note into `_inbox` with one `meta` block, opens it, and a typed fence stays text. |
 | `To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area` | A desktop Inbox capture routed To Brain is a note in `_inbox` with its title. |
 | `A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back` | A gold `repo:backlog/…` chip opens ADR 0092 in `backlog`'s devbook with the scope still Brain; the Brain chip brings the Brain back. |
+| `In_a_browser` | The Brain has one tab: asked for again it keeps its note or shows the one asked for, and no third tab opens; a tab that shows another surface by then stays, and the Brain opens in a new one. |
 | `The_scope_survives_a_restart_with_the_brain_as_its_anchor` | Brain then Ctrl-`backlog` reopens after `desktop-web-harness` restarts with both pressed and Brain the anchor. |
 
 `SettingsTests` — the Settings screen on the desktop harness, one test listed under the
@@ -94,7 +95,7 @@ second failed on step 1 — and removes it again:
 `.devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence`, marked
 `[Journey(address, signature)]` with a `Shot("<label>")` per `shot:` label, so devbook's
 `check.mjs` covers it. One test walks the four parts on the desktop harness at 1440 × 900,
-scoped to `backlog`: the scenarios page shows the run published on `evidence/main`, a shot
+in a Devbook window on `backlog`: the scenarios page shows the run published on `evidence/main`, a shot
 names that evidence commit, a requirement carries a *passed* proof mark from the trace
 table there, and a finished delivery run whose worktree was deleted draws its Verify
 screenshots *From evidence @… on evidence/main*. It reads this journey's own previous run,
@@ -128,6 +129,15 @@ the page through `Storybook`, need only `ui-storybook`, and write nothing:
 | `Effort_recorded` | Implement's row holds one effort chip reading `high` in the `high` treatment. |
 | `Modes_compared_without_colour` | With the page in greyscale, inline has no outline, delegate a solid one, fork a dashed one, and gate is the one filled box: four distinct shapes. |
 | `Mode_named_for_assistive_technology` | The delegate chip is an image named "delegate: Handed to a sub-agent". |
+
+## The Devbook and the Brain
+
+A window is a browser tab here, so a test reaches either one by its address (local ADR 0098 §9):
+`ShowDevbookAsync(alias)` opens `/window/devbook` and presses that repository's chip, and
+`ShowBrainAsync()` opens `/window/brain`. Only a walk that follows a link out of the main window
+opens the Devbook from its header, with `ShowDevbookInMainWindowAsync()`: today
+`A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back` and the last
+two parts of the Brain's journey.
 
 ## Running
 
