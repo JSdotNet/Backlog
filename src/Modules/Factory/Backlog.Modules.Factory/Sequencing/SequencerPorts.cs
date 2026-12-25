@@ -39,6 +39,12 @@ public interface IRunWorkspace
     /// they cannot be read.</summary>
     Task<IReadOnlyList<string>?> ReadChangedPathsAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default);
 
+    /// <summary>The size of the committed change against <paramref name="targetBranch"/>, or null
+    /// when it cannot be told: no target, uncommitted or untracked files, a binary file, or a
+    /// read that failed. A workspace that measures nothing answers null.</summary>
+    Task<ChangeSize?> ReadChangeSizeAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default) =>
+        Task.FromResult<ChangeSize?>(null);
+
     /// <summary>The worktree's <c>.devbook/config.json</c> text, or null when it has none.</summary>
     Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default);
 

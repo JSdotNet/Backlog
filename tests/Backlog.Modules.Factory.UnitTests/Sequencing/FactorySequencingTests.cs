@@ -688,6 +688,57 @@ public sealed class FactorySequencingTests
         Assert.Null(answer["together"]![0]!["stageIndex"]);
     }
 
+    // ------------------------------------------------------------------ small changes
+
+    /// <summary>The default lanes, their Personal Validation passed by a change of at most two
+    /// files and forty lines in the docs.</summary>
+    private static string WithSmallChanges()
+    {
+        var parsed = JsonNode.Parse(SequencerFixtures.DefaultLanes)!.AsObject();
+        foreach (var (_, lane) in parsed["lanes"]!.AsObject())
+        {
+            lane!["steps"]!["personal-validation"]!["appliesWhen"] = JsonNode.Parse(
+                """{ "target": "default-branch", "unlessSmall": { "files": 2, "lines": 40, "paths": ["docs/**"] } }""");
+        }
+
+        return parsed.ToJsonString();
+    }
+
+    private async Task<string> StepAfterReadyAsync(ChangeSize? size, AutonomyLevel level = AutonomyLevel.Assisted, params string[] guarded)
+    {
+        _autonomy.Record = AutonomyRecord.Default(Alias) with { Level = level, ProtectedPaths = guarded };
+        _configurations.Hold(Alias, WithSmallChanges(), commit: "c3");
+        _workspace.Branches = new RunBranches("main", "main");
+        _workspace.Size = size;
+
+        await WalkToValidationAsync();
+
+        return _runs.Find("run-1")!.Current;
+    }
+
+    [Fact]
+    public async Task A_small_change_into_the_default_branch_passes_personal_validation()
+    {
+        Assert.Equal("create-pr", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12)));
+
+        var passed = Assert.Single(_runs.Find("run-1")!.Skipped, step => step.Step == "personal-validation").ToAnswer();
+        Assert.Equal("""{"files":1,"lines":12}""", passed["small"]!.ToJsonString());
+        Assert.Equal("personal-validation", passed["gate"]!.GetValue<string>());
+        Assert.Empty(_records.Recorded);
+    }
+
+    [Fact]
+    public async Task A_change_that_is_not_provably_small_holds_personal_validation() =>
+        Assert.Equal("personal-validation", await StepAfterReadyAsync(size: null));
+
+    [Fact]
+    public async Task A_small_change_at_manual_holds_personal_validation() =>
+        Assert.Equal("personal-validation", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12), AutonomyLevel.Manual));
+
+    [Fact]
+    public async Task A_small_change_to_a_path_the_repository_protects_holds_personal_validation() =>
+        Assert.Equal("personal-validation", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12), AutonomyLevel.Assisted, "docs/**"));
+
     [Fact]
     public async Task Wait_gate_answers_pending_while_nobody_has_answered()
     {

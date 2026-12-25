@@ -52,7 +52,7 @@ public static class FactoryProblems
             "personal-validation-bypassed" => $"{at} reaches the pull request without Personal Validation.",
             "shared-start" => "The shared start must be Update base, then Scope, and no lane may hold either.",
             "unknown-condition" => $"{at} applies under a condition other than the target and the paths.",
-            "personal-validation-condition" => $"{at}: Personal Validation can only be limited to the default branch.",
+            "personal-validation-condition" => $"{at}: Personal Validation can only be limited to the default branch, and passed there by a small change.",
             "pair-broken" => $"{at} runs beside a step it cannot pair with: it must follow exactly one step, a phase that is not itself paired.",
             "sliced-without-slices" => $"{at} reads slices from a step that does not build in slices: only Implement does.",
             "hand-back-unbudgeted" => $"{at} hands back to an earlier step without a limit of rounds.",

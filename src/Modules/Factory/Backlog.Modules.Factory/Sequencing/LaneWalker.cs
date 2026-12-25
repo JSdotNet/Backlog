@@ -10,7 +10,12 @@ namespace Backlog.Modules.Factory.Sequencing;
 /// <param name="TargetBranch">The run's pinned target branch, or null when unknown.</param>
 /// <param name="DefaultBranch">The repository's default branch, or null when unknown.</param>
 /// <param name="ChangedPaths">The paths the change touched, or null when unknown.</param>
-public sealed record GateFacts(string? TargetBranch, string? DefaultBranch, IReadOnlyCollection<string>? ChangedPaths);
+public sealed record GateFacts(string? TargetBranch, string? DefaultBranch, IReadOnlyCollection<string>? ChangedPaths)
+{
+    /// <summary>The change's size, read only where Personal Validation may be passed by a small
+    /// one; null when it was not read or is unknown, which holds the gate.</summary>
+    public ChangeSize? Size { get; init; }
+}
 
 /// <summary>A step a caller asked for that the run cannot take: the code names the rule.</summary>
 public sealed class SequencerRefusal(string code, string message) : InvalidOperationException(message)
@@ -395,6 +400,19 @@ public static class LaneWalker
                 if (!applies)
                 {
                     var passed = new SkippedStep(stepId, null, gate["kind"]?.GetValue<string>(), condition?.DeepClone(), reason!);
+                    run.Skipped.Add(passed);
+                    skipped.Add(passed);
+                    stepId = Edge(step, stepId, PassingOutcome(kind));
+                    continue;
+                }
+
+                if (kind == SequencerSteps.PersonalValidation && SmallChange.Passes(condition, facts.Size))
+                {
+                    var size = facts.Size!;
+                    var passed = new SkippedStep(stepId, null, kind, condition!.DeepClone(), $"A small change: {size.Paths.Count} files and {size.Lines} lines, all in paths a small change may touch.")
+                    {
+                        Small = new SmallChangeSize(size.Paths.Count, size.Lines),
+                    };
                     run.Skipped.Add(passed);
                     skipped.Add(passed);
                     stepId = Edge(step, stepId, PassingOutcome(kind));

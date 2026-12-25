@@ -253,6 +253,37 @@ public sealed class SequencerAdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task The_change_size_counts_both_names_of_a_rename_and_every_line()
+    {
+        var workspace = new GitRunWorkspace(Git(new()
+        {
+            ["status --porcelain=v1 -z --untracked-files=all"] = new(0, string.Empty),
+            ["diff --numstat -z --no-renames --no-textconv origin/main...HEAD"] = new(0, "0\t2\ta.md\02\t0\tdocs/b c.md\0"),
+        }));
+
+        var size = await workspace.ReadChangeSizeAsync(_temp.Path, "main", Cancellation);
+
+        Assert.Equal(["a.md", "docs/b c.md"], size!.Paths);
+        Assert.Equal(4, size.Lines);
+    }
+
+    [Theory]
+    [InlineData(" M a.md\0", "1\t1\tb.md\0", "main")]
+    [InlineData("", "-\t-\tb.png\0", "main")]
+    [InlineData("", null, "main")]
+    [InlineData("", "1\t1\tb.md\0", null)]
+    public async Task A_change_that_cannot_be_measured_has_no_size(string status, string? numstat, string? target)
+    {
+        var workspace = new GitRunWorkspace(Git(new()
+        {
+            ["status --porcelain=v1 -z --untracked-files=all"] = new(0, status),
+            ["diff --numstat -z --no-renames --no-textconv origin/main...HEAD"] = new(numstat is null ? 128 : 0, numstat ?? string.Empty),
+        }));
+
+        Assert.Null(await workspace.ReadChangeSizeAsync(_temp.Path, target, Cancellation));
+    }
+
+    [Fact]
     public async Task A_file_at_a_commit_is_gits_show_and_null_when_absent_or_unreadable()
     {
         const string Sha = "0123456789abcdef0123456789abcdef01234567";

@@ -90,6 +90,33 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
     }
 
     /// <inheritdoc />
+    public async Task<ChangeSize?> ReadChangeSizeAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default)
+    {
+        if (targetBranch is null || !Directory.Exists(worktree)) return null;
+
+        var working = await _git(["-C", worktree, "status", "--porcelain=v1", "-z", "--untracked-files=all"], cancellationToken).ConfigureAwait(false);
+        if (working.ExitCode != 0 || working.Output.Length > 0) return null;
+
+        var diff = await _git(["-C", worktree, "diff", "--numstat", "-z", "--no-renames", "--no-textconv", $"origin/{targetBranch}...HEAD"], cancellationToken).ConfigureAwait(false);
+        if (diff.ExitCode != 0) return null;
+
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        var lines = 0;
+
+        // numstat -z: "added\tremoved\tpath\0", with "-" for both counts of a binary file.
+        foreach (var row in Fields(diff.Output))
+        {
+            var parts = row.Split('\t', 3);
+            if (parts.Length != 3 || !int.TryParse(parts[0], out var added) || !int.TryParse(parts[1], out var removed)) return null;
+
+            Add(paths, parts[2]);
+            lines += added + removed;
+        }
+
+        return new ChangeSize(paths, lines);
+    }
+
+    /// <inheritdoc />
     public async Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default)
     {
         try
