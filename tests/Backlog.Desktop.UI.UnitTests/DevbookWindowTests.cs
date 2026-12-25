@@ -197,6 +197,68 @@ public sealed class DevbookWindowTests
     }
 
     [Fact]
+    public async Task A_chapter_of_any_repository_followed_in_the_window_opens_one_more_and_leaves_this_one()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=docs");
+        window.WaitForAssertion(() => Assert.Equal("docs", ShownRepository(window)), Patience);
+
+        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "backlog"), ("chapter", BuildingBlocks))));
+        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "docs"), ("chapter", BuildingBlocks))));
+
+        window.WaitForAssertion(() => Assert.Equal(["backlog", "docs"], host.Windows.Opened.Select(opened => opened.Query["scope"])), Patience);
+        Assert.Equal("docs", ShownRepository(window));
+    }
+
+    /// <summary>A chapter, a task and the Atlas, each pressed in the Brain window: every one
+    /// goes to its own window, and the Brain stays on its note.</summary>
+    [Fact]
+    public async Task The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it()
+    {
+        await using var host = new Host();
+        host.WriteNote("work/plan.md", $"# Plan\n\nSee [the blocks](repo:backlog/{BuildingBlocks}).\n");
+        var window = host.Render("brain", "?chapter=work/plan.md");
+        window.WaitForElement("[data-testid='brain-repo-link'] button", Patience);
+
+        await window.ClickAsync("[data-testid='brain-repo-link'] button");
+        window.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(host.Windows.Opened).SurfaceId), Patience);
+        Assert.Equal(("backlog", BuildingBlocks), (host.Windows.Opened[0].Query["scope"], host.Windows.Opened[0].Query["chapter"]));
+
+        var task = Guid.NewGuid().ToString();
+        await window.InvokeAsync(() => window.FindComponent<DevbookPane>().Instance.OnOpenTask.InvokeAsync(task));
+        window.WaitForAssertion(() => Assert.Equal(1, host.Windows.Activations), Patience);
+        var shown = Assert.Single(host.MainWindowRequests);
+        Assert.Equal(("tasks", task), (shown.SurfaceId, shown.Value("entry")));
+
+        host.TurnOnLobesAtlas();
+        await window.InvokeAsync(() => window.FindComponent<DevbookPane>().Instance.OnOpenLobesAtlas.InvokeAsync("brain"));
+        window.WaitForAssertion(() => Assert.Equal(["atlas"], host.Windows.FocusedAny), Patience);
+
+        Assert.NotEmpty(window.FindAll("[data-testid='brain-surface'] [data-testid='brain-repo-link']"));
+        Assert.Equal(("brain", "chapter=work/plan.md"), host.Windows.LastShowing);
+    }
+
+    /// <summary>The main window's layout, on a page that has no shell, brings the shell's page
+    /// back for a request; a popped-out window's layout never offers to.</summary>
+    [Theory]
+    [InlineData("settings/storage", "")]
+    [InlineData("window/devbook", "window/devbook")]
+    public async Task A_main_window_on_settings_goes_back_to_the_shell_when_a_surface_is_asked_of_it(string address, string after)
+    {
+        await using var host = new Host();
+        host.MainShell.Dispose();
+        host.RenderInLayout(address, windowKey: null, _ => { });
+        var main = host.Context.Services.GetRequiredService<MainWindowSurfaces>();
+
+        var showing = main.ShowAsync(new SurfaceRequest("tasks", Query(("entry", "42"))));
+        using var shell = main.Attach(_ => Task.FromResult(true));
+
+        Assert.Equal(after.Length == 0, await showing);
+        var navigation = host.Context.Services.GetRequiredService<NavigationManager>();
+        Assert.Equal(after, navigation.ToBaseRelativePath(navigation.Uri));
+    }
+
+    [Fact]
     public async Task A_repository_added_archived_or_removed_changes_the_chips_of_an_open_window()
     {
         await using var host = new Host();
@@ -301,7 +363,7 @@ public sealed class DevbookWindowTests
         var references = new ShellDevbookTaskReferences(host.Context.Services.GetRequiredService<TasksDesktopState>());
         Assert.Equal([Capture], Assert.Single(references.For("docs")).References);
 
-        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "docs"), ("chapter", Capture))));
+        await AskAsync(host, Query(("scope", "docs"), ("chapter", Capture)));
 
         // What the Domain view draws on a feature or a requirement is what it is handed here.
         window.WaitForAssertion(() => Assert.Single(window.FindComponents<DomainView>()), Patience);
@@ -362,7 +424,7 @@ public sealed class DevbookWindowTests
         await window.InvokeAsync(() => host.Navigator.Show("rows"));
         await Polling.WaitUntilAsync(() => Task.FromResult(host.StoreCalls.ListsHeld == 1));
 
-        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "backlog"))));
+        await AskAsync(host, Query(("scope", "backlog")));
         held.SetResult();
 
         var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
@@ -461,9 +523,14 @@ public sealed class DevbookWindowTests
     {
         var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
         window.WaitForAssertion(() => Assert.True(state.HasLoaded), Patience);
-        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "docs"))));
+        await AskAsync(host, Query(("scope", "docs")));
         window.WaitForAssertion(() => Assert.Equal("docs", ShownRepository(window)), Patience);
     }
+
+    /// <summary>Asks the window itself for the Devbook, as its head does: a jump would open
+    /// another window.</summary>
+    private static Task AskAsync(Host host, Dictionary<string, string> query) =>
+        host.Windows.Attached[WindowKey](new SurfaceRequest("devbook", query));
 
     private static RenderFragment Window(string surfaceId) => builder =>
     {
@@ -531,7 +598,13 @@ public sealed class DevbookWindowTests
             services.AddShellSurfaces();
             services.AddSingleton(new ShellSurface("rows", "Rows", ShellSurfaceGroup.Takeover, 90, typeof(RowsSurface), QueryKeys: ["scope"]));
             services.AddSingleton<IShellWindows>(Windows);
-            services.AddSingleton(new MainWindowSurfaces());
+            var main = new MainWindowSurfaces();
+            MainShell = main.Attach(request =>
+            {
+                MainWindowRequests.Add(request);
+                return Task.FromResult(true);
+            });
+            services.AddSingleton(main);
             services.AddSingleton<IShellNavigation>(Navigation = new ShellNavigationStore(Path.Combine(_harness.Root, "shell", "shell-navigation.json")));
             services.AddScoped(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
             TasksTestHost.AddToastChannel(services);
@@ -547,6 +620,17 @@ public sealed class DevbookWindowTests
         public ShellNavigationStore Navigation { get; }
 
         public RecordingShellWindows Windows { get; } = new();
+
+        /// <summary>The main window's shell; disposed once that window is on Settings.</summary>
+        public IDisposable MainShell { get; }
+
+        /// <summary>What the main window was asked to show.</summary>
+        public List<SurfaceRequest> MainWindowRequests { get; } = [];
+
+        public void WriteNote(string path, string content) => _harness.WriteNote(path, content);
+
+        public void TurnOnLobesAtlas() =>
+            ((AppFeatureSettingsStore)Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, true);
 
         /// <summary>The calls the windows' lists make; a write made elsewhere is not among them.</summary>
         public TaskStoreCalls StoreCalls { get; } = new();

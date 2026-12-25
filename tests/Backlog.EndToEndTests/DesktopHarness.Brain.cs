@@ -209,11 +209,16 @@ internal sealed partial class DesktopHarness
         await Interactive.ClickAsync(Page.GetByTestId("devbook-brain-capture-save"), InboxQueueNote(title));
     }
 
-    /// <summary>Follows the open note's gold <c>repo:</c> chip.</summary>
-    public Task FollowRepoLinkAsync() =>
-        Interactive.ClickAsync(
-            Page.GetByTestId("brain-repo-link").Locator("button").First,
-            Page.Locator("#repository-devbook-pane .devbook-document").First);
+    /// <summary>Follows the open note's gold <c>repo:</c> chip, and answers the Devbook in the
+    /// tab that opened.</summary>
+    public async Task<DesktopHarness> FollowRepoLinkAsync()
+    {
+        var chip = Page.GetByTestId("brain-repo-link").Locator("button").First;
+        var opened = InTab(await Page.Context.RunAndWaitForPageAsync(() => chip.ClickAsync()));
+        await opened.Page.Locator("[data-testid='surface-window'][data-surface-id='devbook']").WaitForAsync();
+        await opened.DevbookPane.WaitForAsync();
+        return opened;
+    }
 
     // ---- Inbox ----
 

@@ -13,6 +13,7 @@ using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.UI.Tasks;
 using Bunit;
 using System.Runtime.CompilerServices;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -813,16 +814,13 @@ public sealed class HomeRepositoryScopeTests
         component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-surface']")));
     }
 
-    // --- Links that opened the side pane open the Devbook surface ---------------------
-    //
-    // Local ADR 0098 §3, amendment of 2026-10-15: the task row's Brain badge and an
-    // entry's Devbook reference give the Devbook the screen, over the list they were
-    // pressed from, which the Devbook option then returns to.
+    // --- Links to the Devbook and the Brain open their windows (local ADR 0098 §5) -----
 
     [Fact]
-    public async Task A_task_rows_brain_badge_gives_the_devbook_the_screen_on_the_brain()
+    public async Task A_task_rows_brain_badge_opens_the_note_in_the_brain_window()
     {
-        using var harness = CreateHarness(brain: new FakeBrainSettings(null), composeBrain: true);
+        var windows = new RecordingShellWindows();
+        using var harness = CreateHarness(brain: new FakeBrainSettings(null), composeBrain: true, windows: windows);
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 
@@ -833,43 +831,29 @@ public sealed class HomeRepositoryScopeTests
         await component.InvokeAsync(() =>
             tasks.Instance.OnOpenBrainNote.InvokeAsync(new Backlog.UI.Components.Brain.BrainNoteLink("work/plan.md", "Plan")));
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']"));
-            Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-            Assert.Equal(BrainScope.Value, component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-            Assert.Equal("true", component.Find("[data-testid='devbook-pane-option']").GetAttribute("aria-pressed"));
-        });
+        component.WaitForAssertion(() => Assert.Equal(["brain"], windows.Focused));
+        Assert.Equal([new("chapter", "work/plan.md")], Assert.Single(windows.Opened).Query);
+        Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
         Assert.Equal(["backlog"], state.SelectedRepositoryAliases);
-
-        component.Find("[data-testid='devbook-pane-option']").Click();
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
-        });
     }
 
     [Fact]
-    public async Task An_entrys_devbook_reference_gives_the_devbook_the_screen_on_that_repository()
+    public async Task An_entrys_reference_to_a_repository_not_registered_here_says_so_and_opens_no_window()
     {
-        using var harness = CreateHarness();
+        var windows = new RecordingShellWindows();
+        using var harness = CreateHarness(windows: windows);
         var component = Render(harness);
-
-        Chips(component)[1].Click();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<TasksPane>()));
-        var tasks = component.FindComponent<TasksPane>();
 
-        await component.InvokeAsync(() =>
-            tasks.Instance.OnOpenDevbookReference.InvokeAsync(
-                new DevbookReferenceRequest("backlog", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md")));
+        await component.InvokeAsync(() => component.FindComponent<TasksPane>().Instance.OnOpenDevbookReference.InvokeAsync(
+            new DevbookReferenceRequest("elsewhere", ".devbook/arc42/05-building-block-view.md")));
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']"));
-            Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-        });
+        var toasts = harness.Context.Services.GetRequiredService<ToastChannel>();
+        component.WaitForAssertion(() => Assert.Equal(
+            "The Devbook of elsewhere is not available here, so this reference cannot be opened.",
+            Assert.Single(toasts.Visible).Message));
+        Assert.Empty(windows.Opened);
+        Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
     }
 
     /// <summary>requirements.md#requirement-a-reference-to-a-part-opens-the-journey-there:
@@ -880,6 +864,7 @@ public sealed class HomeRepositoryScopeTests
     {
         // Given: a task's acceptance checklist names a journey's third part.
         const string Page = ".devbook/domain/work/scenarios.md";
+        var windows = new RecordingShellWindows();
         using var clone = new TemporaryDirectory("backlog-checklist-part-clone");
         var work = Path.Combine(clone.Path, ".devbook", "domain", "work");
         Directory.CreateDirectory(work);
@@ -897,7 +882,8 @@ public sealed class HomeRepositoryScopeTests
             Part("the-card-is-moved", "The card is moved"));
         using var harness = CreateHarness(
             configureRepositories: settings => Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone.Path).Value),
-            devbookReferences: devbook);
+            devbookReferences: devbook,
+            windows: windows);
         harness.Context.Services.AddSingleton(sp => new DevbookScenarioStore(sp.GetRequiredService<IDevbookFolderSource>()));
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
@@ -918,14 +904,15 @@ public sealed class HomeRepositoryScopeTests
         await component.ClickAsync("[data-testid='entry-acceptance-part'] button.scenario-checklist__part", index: 2);
 
         // Then: the journey opens with its third part marked and in view.
-        component.WaitForAssertion(() =>
+        var opened = OpenedWindow(harness, component, windows);
+        opened.WaitForAssertion(() =>
         {
-            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-            var marked = Assert.Single(component.FindAll("[data-testid='devbook-scenario-part'][aria-current='true']"));
+            Assert.Equal("backlog", opened.FindComponent<DevbookPane>().Instance.RepositoryAlias);
+            var marked = Assert.Single(opened.FindAll("[data-testid='devbook-scenario-part'][aria-current='true']"));
             Assert.Equal("the-card-is-moved", marked.GetAttribute("data-anchor"));
             Assert.Contains("devbook-scenario-part--focused", marked.ClassList);
         }, TimeSpan.FromSeconds(10));
-        component.WaitForAssertion(() => Assert.Equal(
+        opened.WaitForAssertion(() => Assert.Equal(
             "[data-testid='devbook-scenario-part'][aria-current='true']",
             Assert.Single(harness.Context.JSInterop.Invocations["backlogRevealRow"]).Arguments[0]));
     }
@@ -938,6 +925,7 @@ public sealed class HomeRepositoryScopeTests
     {
         // Given: an open task listing a part, which its scenarios file still has.
         const string Page = ".devbook/domain/work/scenarios.md";
+        var windows = new RecordingShellWindows();
         const string Part = Page + "#a-card-is-opened";
         using var clone = new TemporaryDirectory("backlog-listed-part-clone");
         var work = Path.Combine(clone.Path, ".devbook", "domain", "work");
@@ -954,7 +942,8 @@ public sealed class HomeRepositoryScopeTests
                 Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartState.NeverRun, null));
         using var harness = CreateHarness(
             configureRepositories: settings => Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone.Path).Value),
-            devbookReferences: devbook);
+            devbookReferences: devbook,
+            windows: windows);
         harness.Context.Services.AddSingleton(sp => new DevbookScenarioStore(sp.GetRequiredService<IDevbookFolderSource>()));
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
@@ -974,17 +963,30 @@ public sealed class HomeRepositoryScopeTests
         // When: the person presses the part.
         await component.ClickAsync("[data-testid='entry-acceptance-part'] button.scenario-checklist__part");
 
-        // Then: the Devbook pane shows its scenarios file with the part marked and in view.
-        component.WaitForAssertion(() =>
+        // Then: a new Devbook window shows its scenarios file with the part marked and in view,
+        // and the task stays open.
+        Assert.NotEmpty(component.FindAll("[data-testid='entry-acceptance-part']"));
+        var opened = OpenedWindow(harness, component, windows);
+        opened.WaitForAssertion(() =>
         {
-            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-            var marked = Assert.Single(component.FindAll("[data-testid='devbook-scenario-part'][aria-current='true']"));
+            Assert.Equal("backlog", opened.FindComponent<DevbookPane>().Instance.RepositoryAlias);
+            var marked = Assert.Single(opened.FindAll("[data-testid='devbook-scenario-part'][aria-current='true']"));
             Assert.Equal("a-card-is-opened", marked.GetAttribute("data-anchor"));
             Assert.Contains("devbook-scenario-part--focused", marked.ClassList);
         }, TimeSpan.FromSeconds(10));
-        component.WaitForAssertion(() => Assert.Equal(
+        opened.WaitForAssertion(() => Assert.Equal(
             "[data-testid='devbook-scenario-part'][aria-current='true']",
             Assert.Single(harness.Context.JSInterop.Invocations["backlogRevealRow"]).Arguments[0]));
+    }
+
+    /// <summary>The one window <paramref name="component"/> asked for, drawn as its head draws
+    /// it, on the address it was asked with.</summary>
+    private static IRenderedComponent<SurfaceWindow> OpenedWindow(Harness harness, IRenderedComponent<Home> component, RecordingShellWindows windows)
+    {
+        component.WaitForAssertion(() => Assert.Single(windows.Opened));
+        var (surfaceId, query) = windows.Opened[0];
+        harness.Context.Services.GetRequiredService<NavigationManager>().NavigateTo(SurfaceWindowRoute.PathFor(surfaceId, query));
+        return harness.Context.Render<SurfaceWindow>(parameters => parameters.Add(window => window.SurfaceId, surfaceId));
     }
 
     /// <summary>
@@ -1091,147 +1093,43 @@ public sealed class HomeRepositoryScopeTests
         Assert.Equal(scope, state.SelectedRepositoryAliases);
     }
 
-    /// <summary>A gold <c>repo:</c> chip in a Brain note opens that repository's
-    /// devbook in the pane at the chapter, and leaves the header scope on the Brain
-    /// (requirement <em>A repo link opens the repository chapter</em>).</summary>
-    [Fact]
-    public void Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope()
+    /// <summary>A gold <c>repo:</c> chip in a Brain note opens the chapter in a Devbook window,
+    /// its repository named as configured however the note spells it; this window's pane stays
+    /// on the note, and its scope as it was, with the Brain pressed alone or on the switch.</summary>
+    [Theory]
+    [InlineData("backlog", false)]
+    [InlineData("Backlog", true)]
+    public void Following_a_repo_link_opens_the_chapter_in_a_window_and_the_pane_stays_on_the_note(string spelled, bool fromTheSwitch)
     {
         const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-repo-link-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
         File.WriteAllText(Path.Combine(brainFolder, BrainConventions.FileName), "## Areas\n\n- Work — `work`\n");
-        File.WriteAllText(Path.Combine(brainFolder, "work", "plan.md"), $"# Plan\n\nSee [the scope decision](repo:backlog/{Adr}).\n");
+        File.WriteAllText(Path.Combine(brainFolder, "work", "plan.md"), $"# Plan\n\nSee [the scope decision](repo:{spelled}/{Adr}).\n");
 
-        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true);
+        var windows = new RecordingShellWindows();
+        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true, windows: windows);
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 
-        BrainChip(component).Click();
+        if (fromTheSwitch) Chips(component)[0].Click();
+        BrainChip(component).Click(new MouseEventArgs { CtrlKey = fromTheSwitch });
         component.WaitForElement("[data-testid='devbook-pane-option']").Click();
+        if (fromTheSwitch) component.WaitForElement("[data-testid='devbook-brain-switch-brain']").Click();
+        var scope = state.SelectedRepositoryAliases.ToList();
         component.WaitForElement("[data-testid='brain-repo-link'] button").Click();
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-            Assert.Contains("Links run from the Brain into a repository, never back", component.Markup, StringComparison.Ordinal);
-        });
-        Assert.Equal([BrainScope.Value], state.SelectedRepositoryAliases);
-    }
-
-    /// <summary>With the anchor repository and the Brain both pressed and the switch
-    /// on the Brain, a chip naming the anchor repository — spelled in another case —
-    /// still puts the pane on that repository's chapter: the reader's choice
-    /// outranks the switch's.</summary>
-    [Fact]
-    public void Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain()
-    {
-        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
-        using var temp = new TemporaryDirectory("backlog-repo-link-brain");
-        var brainFolder = temp.Path;
-        Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
-        File.WriteAllText(Path.Combine(brainFolder, BrainConventions.FileName), "## Areas\n\n- Work — `work`\n");
-        File.WriteAllText(Path.Combine(brainFolder, "work", "plan.md"), $"# Plan\n\nSee [the scope decision](repo:Backlog/{Adr}).\n");
-
-        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true);
-        var component = Render(harness);
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-
-        Chips(component)[0].Click();
-        BrainChip(component).Click(new MouseEventArgs { CtrlKey = true });
-        component.WaitForElement("[data-testid='devbook-pane-option']").Click();
-        component.WaitForElement("[data-testid='devbook-brain-switch-brain']").Click();
-        component.WaitForElement("[data-testid='brain-repo-link'] button").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-            Assert.Contains("Links run from the Brain into a repository, never back", component.Markup, StringComparison.Ordinal);
-        });
-        Assert.Equal(["backlog", BrainScope.Value], state.SelectedRepositoryAliases);
-    }
-
-    /// <summary>A followed <c>repo:</c> link holds the pane on the repository only
-    /// while the scope it was followed under stands: pressing the Brain chip again,
-    /// which empties the scope, brings the Brain back. The empty scope and the Brain
-    /// anchor are both the empty anchor, and the link once outlived the press.</summary>
-    [Fact]
-    public void Leaving_the_brain_scope_after_a_repo_link_brings_the_brain_back() =>
-        WithRepoLinkBrain(component =>
-        {
-            BrainChip(component).Click();
-            FollowRepoLink(component);
-
-            BrainChip(component).Click();
-
-            component.WaitForAssertion(() =>
-                Assert.Equal(BrainScope.Value, component.FindComponent<DevbookPane>().Instance.RepositoryAlias));
-        });
-
-    /// <summary>With nothing pressed the pane reads the Brain; a <c>repo:</c> link
-    /// followed from there moves it to the repository, and pressing the Brain chip —
-    /// the scope's own way back to the Brain — returns it.</summary>
-    [Fact]
-    public void Pressing_the_brain_chip_after_a_repo_link_from_an_empty_scope_brings_the_brain_back() =>
-        WithRepoLinkBrain(component =>
-        {
-            FollowRepoLink(component);
-
-            BrainChip(component).Click();
-
-            component.WaitForAssertion(() =>
-                Assert.Equal(BrainScope.Value, component.FindComponent<DevbookPane>().Instance.RepositoryAlias));
-        });
-
-    /// <summary>A followed link the scope has moved away from is forgotten, not
-    /// parked: coming back to the Brain after a repository was pressed shows the
-    /// Brain, never the repository the link once opened.</summary>
-    [Fact]
-    public void A_repo_link_left_behind_by_the_scope_does_not_come_back_with_the_brain() =>
-        WithRepoLinkBrain(component =>
-        {
-            BrainChip(component).Click();
-            FollowRepoLink(component);
-
-            Chips(component)[1].Click();
-            component.WaitForAssertion(() =>
-                Assert.Equal("docs", component.FindComponent<DevbookPane>().Instance.RepositoryAlias));
-
-            BrainChip(component).Click();
-
-            component.WaitForAssertion(() =>
-                Assert.Equal(BrainScope.Value, component.FindComponent<DevbookPane>().Instance.RepositoryAlias));
-        });
-
-    /// <summary>A shell with a Brain whose one note links into <c>backlog</c>'s
-    /// devbook, handed to <paramref name="act"/> and cleaned up after.</summary>
-    private void WithRepoLinkBrain(Action<IRenderedComponent<Home>> act)
-    {
-        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
-        using var temp = new TemporaryDirectory("backlog-repo-link-brain");
-        var brainFolder = temp.Path;
-        Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
-        File.WriteAllText(Path.Combine(brainFolder, BrainConventions.FileName), "## Areas\n\n- Work — `work`\n");
-        File.WriteAllText(Path.Combine(brainFolder, "work", "plan.md"), $"# Plan\n\nSee [the scope decision](repo:backlog/{Adr}).\n");
-
-        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true);
-        act(Render(harness));
-    }
-
-    /// <summary>Opens the Devbook pane on the Brain and follows the note's gold chip
-    /// to <c>backlog</c>.</summary>
-    private static void FollowRepoLink(IRenderedComponent<Home> component)
-    {
-        component.WaitForElement("[data-testid='devbook-pane-option']").Click();
-        component.WaitForElement("[data-testid='brain-repo-link'] button").Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias));
+        component.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(windows.Opened).SurfaceId));
+        Assert.Equal(("backlog", Adr), (windows.Opened[0].Query["scope"], windows.Opened[0].Query["chapter"]));
+        Assert.Equal(BrainScope.Value, component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
+        Assert.NotEmpty(component.FindAll("[data-testid='brain-repo-link']"));
+        Assert.Equal(scope, state.SelectedRepositoryAliases);
     }
 
     /// <summary>A search result from a repository, opened while the pane shows the
-    /// Brain, takes the road a <c>repo:</c> link takes: that repository's devbook at
-    /// the chapter, the header scope left on the Brain (requirement <em>A result
+    /// Brain, takes the road a <c>repo:</c> link takes: a Devbook window on that repository
+    /// at the chapter, the header scope left on the Brain (requirement <em>A result
     /// opens in its own devbook</em>). The repository's words come from a
     /// scripted search port, so the result row is the pane's own and the reader
     /// presses its button.</summary>
@@ -1246,7 +1144,8 @@ public sealed class HomeRepositoryScopeTests
         File.WriteAllText(Path.Combine(brainFolder, BrainConventions.FileName), "## Areas\n\n- Work — `work`\n");
         File.WriteAllText(Path.Combine(brainFolder, "work", "plan.md"), "# Plan\n\nToday.\n");
 
-        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true);
+        var windows = new RecordingShellWindows();
+        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true, windows: windows);
         harness.Context.Services.AddSingleton<IDevbookSearch>(new OneChapterSearch("backlog", Adr));
         _ = ((AppFeatureSettingsStore)harness.Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.Search, true);
         var component = Render(harness);
@@ -1263,19 +1162,17 @@ public sealed class HomeRepositoryScopeTests
         await component.Find("[data-source='backlog'] .devbook-search__open").ClickAsync(new MouseEventArgs());
 
         // Then
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-            Assert.Contains("Links run from the Brain into a repository, never back", component.Markup, StringComparison.Ordinal);
-        });
+        component.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(windows.Opened).SurfaceId));
+        Assert.Equal(("backlog", Adr), (windows.Opened[0].Query["scope"], windows.Opened[0].Query["chapter"]));
+        Assert.Equal(BrainScope.Value, component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
         Assert.Equal([BrainScope.Value], state.SelectedRepositoryAliases);
     }
 
     /// <summary>A Brain search result, opened while the pane shows the anchor
-    /// repository, puts the pane on the Brain at that note and leaves the scope
-    /// alone — the Brain need not be in it.</summary>
+    /// repository, opens the Brain window at that note and leaves the pane and the
+    /// scope alone — the Brain need not be in it.</summary>
     [Fact]
-    public async Task A_brain_search_result_opened_on_a_repository_opens_the_note_and_keeps_the_scope()
+    public async Task A_brain_search_result_opened_on_a_repository_opens_the_brain_window_and_keeps_the_scope()
     {
         using var temp = new TemporaryDirectory("backlog-search-result-brain");
         var brainFolder = temp.Path;
@@ -1283,7 +1180,8 @@ public sealed class HomeRepositoryScopeTests
         File.WriteAllText(Path.Combine(brainFolder, BrainConventions.FileName), "## Areas\n\n- Work — `work`\n");
         File.WriteAllText(Path.Combine(brainFolder, "work", "plan.md"), "# Plan\n\nThe note the search found.\n");
 
-        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true);
+        var windows = new RecordingShellWindows();
+        using var harness = CreateHarness(brain: new FakeBrainSettings(brainFolder), composeBrain: true, windows: windows);
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 
@@ -1296,11 +1194,9 @@ public sealed class HomeRepositoryScopeTests
         await component.InvokeAsync(() => pane.Instance.OpenSearchResultElsewhere.InvokeAsync(
             new DevbookSearchOpen(DevbookSearchSource.Brain, "work/plan.md")));
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal(BrainScope.Value, component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
-            Assert.Contains("The note the search found.", component.Markup, StringComparison.Ordinal);
-        });
+        component.WaitForAssertion(() => Assert.Equal(["brain"], windows.Focused));
+        Assert.Equal("work/plan.md", windows.Opened[0].Query["chapter"]);
+        Assert.Equal("backlog", component.FindComponent<DevbookPane>().Instance.RepositoryAlias);
         Assert.Equal(scope, state.SelectedRepositoryAliases);
     }
 
@@ -2069,7 +1965,8 @@ public sealed class HomeRepositoryScopeTests
         string? repositoriesText = null,
         IBrainSettings? brain = null,
         bool composeBrain = false,
-        Backlog.Modules.Work.Contracts.Tasks.Services.IDevbookReferenceResolver? devbookReferences = null)
+        Backlog.Modules.Work.Contracts.Tasks.Services.IDevbookReferenceResolver? devbookReferences = null,
+        IShellWindows? windows = null)
     {
         var temp = new TemporaryDirectory("backlog-repository-scope-tests");
         var root = temp.Path;
@@ -2108,6 +2005,7 @@ public sealed class HomeRepositoryScopeTests
         var context = new BunitContext();
         context.Services.AddShellStorePorts();
         if (brain is not null) context.Services.AddSingleton(brain);
+        if (windows is not null) context.Services.AddSingleton(windows);
 
         // The Brain the Devbook pane reads, over the setting above, the way the
         // application hosts compose it. Off by default, so every test written

@@ -25,9 +25,9 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except two
 - **The Devbook and the Brain in their own windows** (§2 to §7, §9, §10), in plan
   `devbook-brain-windows`. Built: the surface `brain`, its one window or browser tab, `devbook`
   with `scope=brain` read as it (§4), and the Devbook window that asks for a repository and shows one
-  at a time (§6, §9). Today the Devbook is still a takeover of the main window that
-  also shows the Brain, the header has no **Brain** button, and a jump to a Brain note, or out of the
-  Brain window, does not yet go where §5 says.
+  at a time (§6, §9), and the jumps of §5. Today the header still gives the Devbook the main
+  window's screen, the Brain shown there too, and has no **Brain** button; and with `atlas-lobes` off
+  the Brain's **Atlas** button opens inside the Brain window (§6).
 - **The Factory page's move into the Devbook.** Today `factory` is still a surface of its own, nothing
   reads it as an older name (§4, §7), and the `tab` key does not exist (§9, §10).
 

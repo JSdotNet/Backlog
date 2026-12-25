@@ -173,10 +173,10 @@ public sealed class HomeWorkspaceSurfaceTests
         OpenTheRoadmap(component);
         Assert.True(mainWindow.Attached);
 
-        Assert.True(await mainWindow.ShowAsync(new SurfaceRequest("devbook", new Dictionary<string, string>())));
+        Assert.True(await mainWindow.ShowAsync(new SurfaceRequest("inbox", new Dictionary<string, string>())));
         component.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='inbox-surface']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
         });
 
@@ -184,35 +184,6 @@ public sealed class HomeWorkspaceSurfaceTests
 
         await harness.Context.DisposeComponentsAsync();
         Assert.False(mainWindow.Attached);
-    }
-
-    /// <summary>
-    /// Show in main window from a popped-out Devbook reading a repository this
-    /// window's scope does not hold — here nothing is scoped, so there is no switch
-    /// and no anchor — reads that repository here, not this window's own anchor, and
-    /// leaves the header's scope alone (step 15's QA, D2).
-    /// </summary>
-    [Fact]
-    public async Task Show_in_main_window_from_a_devbook_window_reads_that_windows_repository_here()
-    {
-        var mainWindow = new MainWindowSurfaces();
-        using var harness = CreateHarness(configureServices: services => services.AddSingleton(mainWindow));
-        var component = Render(harness);
-        var alias = Assert.Single(harness.Context.Services.GetRequiredService<GitHubSettingsStore>().Current.Repositories).Alias;
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-        component.WaitForAssertion(() => Assert.True(mainWindow.Attached));
-        Assert.Empty(state.SelectedRepositoryAliases);
-
-        Assert.True(await mainWindow.ShowAsync(new SurfaceRequest(
-            "devbook",
-            new Dictionary<string, string> { [DevbookSurfaceQuery.Scope] = alias })));
-
-        component.WaitForAssertion(() =>
-        {
-            var devbook = component.FindComponent<DevbookSurface>();
-            Assert.Equal(alias, devbook.Instance.Query![DevbookSurfaceQuery.Scope]);
-        });
-        Assert.Empty(state.SelectedRepositoryAliases);
     }
 
     /// <summary>
@@ -224,7 +195,10 @@ public sealed class HomeWorkspaceSurfaceTests
     {
         var mainWindow = new MainWindowSurfaces();
         var windows = new RecordingShellWindows();
-        using var harness = CreateHarness(configureServices: services => services.AddSingleton(mainWindow).AddSingleton<IShellWindows>(windows));
+        using var harness = CreateHarness(configureServices: services => services
+            .AddSingleton(mainWindow)
+            .AddSingleton<IShellWindows>(windows)
+            .AddSingleton<IBrainFolderSource>(new BrainFolderSource(() => null)));
         var component = Render(harness);
         component.WaitForAssertion(() => Assert.True(mainWindow.Attached));
 
@@ -3072,40 +3046,16 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    /// <summary>A resolved chapter followed out of the atlas opens that repository's
-    /// devbook in the atlas's place, which closes the atlas.</summary>
-    [Fact]
-    public void A_chapter_followed_out_of_the_atlas_opens_the_devbook_in_its_place()
-    {
-        using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), configureServices: AddLobes);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='atlas-toggle-button']")));
-        component.Find("[data-testid='atlas-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='graph-atlas-index-option']")));
-
-        component.Find("[data-testid='graph-atlas-index-option'][data-node-id='repo:backlog|.devbook/arc42/adr/0001-use-sqlite.md']").Click();
-        component.WaitForAssertion(() => component.Find("[data-testid='lobes-atlas-repo-link'] button").Click());
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='atlas-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface'] [data-testid='devbook-stack']"));
-        });
-    }
-
     /// <summary>
     /// A chapter that is a heading inside a file — Quality Goals in an arc42 file —
-    /// followed out of the atlas opens the file in the Devbook and asks for that
-    /// heading to be brought into view, whether it is the devbook's own chapter or
-    /// one a Brain note links to through its gold chip: both take the shell's one
-    /// road into the pane, and the anchor rides it to the end. Before, the file
-    /// opened at its top.
+    /// followed out of the atlas opens a Devbook window on that heading, whether it is
+    /// the devbook's own chapter or one a Brain note links to through its gold chip, and
+    /// the atlas keeps the screen.
     /// </summary>
     [Theory]
     [InlineData("lobes-atlas-open-chapter", false)]
     [InlineData("lobes-atlas-repo-link", true)]
-    public void A_heading_chapter_followed_out_of_the_atlas_opens_the_devbook_at_that_heading(string control, bool linkedFromTheBrain)
+    public void A_heading_chapter_followed_out_of_the_atlas_opens_a_devbook_window_at_that_heading(string control, bool linkedFromTheBrain)
     {
         const string chapter = ".devbook/arc42/01-introduction-and-goals.md#quality-goals";
         var heading = new DevbookLobesNode(
@@ -3114,9 +3064,12 @@ public sealed class HomeWorkspaceSurfaceTests
         var sample = LobesAtlasTakeoverTests.Sample();
         var graph = sample with { Nodes = [.. sample.Nodes, heading] };
 
+        var windows = new RecordingShellWindows();
         using var harness = CreateHarness(
             features => features.SetEnabled(DevbookFeatures.LobesAtlas, true),
-            configureServices: services => services.AddSingleton<IDevbookLobesSource>(new LobesAtlasTakeoverTests.FixedLobes(graph)));
+            configureServices: services => services
+                .AddSingleton<IDevbookLobesSource>(new LobesAtlasTakeoverTests.FixedLobes(graph))
+                .AddSingleton<IShellWindows>(windows));
         var component = Render(harness);
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='atlas-toggle-button']")));
@@ -3126,13 +3079,9 @@ public sealed class HomeWorkspaceSurfaceTests
         component.Find($"[data-testid='graph-atlas-index-option'][data-node-id='repo:backlog|{chapter}']").Click();
         component.WaitForAssertion(() => component.Find(linkedFromTheBrain ? $"[data-testid='{control}'] button" : $"[data-testid='{control}']").Click());
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='atlas-surface']"));
-            Assert.Equal(".devbook/arc42/01-introduction-and-goals.md", component.Find("[data-testid='arc42-chapter-file'] .file-view__path").TextContent);
-            var reveal = Assert.Single(harness.Context.JSInterop.Invocations, invocation => invocation.Identifier == DevbookPane.RevealHeadingFunction);
-            Assert.Equal("quality-goals", reveal.Arguments[1]);
-        });
+        component.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(windows.Opened).SurfaceId));
+        Assert.Equal(("backlog", chapter), (windows.Opened[0].Query["scope"], windows.Opened[0].Query["chapter"]));
+        Assert.NotEmpty(component.FindAll("[data-testid='atlas-surface']"));
     }
 
     /// <summary>Switching the flag off while the atlas has the screen puts the
@@ -3332,14 +3281,18 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The atlas's scope card takes the one road every Devbook opening takes: a
-    /// devbook on this machine opens in the atlas's place, and a Devbook that
-    /// cannot read the Brain says so and leaves the atlas where it was.
+    /// The atlas's scope card opens a devbook on this machine in a window, and a Devbook
+    /// that cannot read the Brain says so and opens none. The atlas stays either way.
     /// </summary>
     [Fact]
     public void The_atlas_scope_card_opens_the_devbook_or_says_why_it_cannot()
     {
-        using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), configureServices: AddLobes);
+        var windows = new RecordingShellWindows();
+        using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), configureServices: services =>
+        {
+            AddLobes(services);
+            services.AddSingleton<IShellWindows>(windows);
+        });
         var component = Render(harness);
         var toasts = harness.Context.Services.GetRequiredService<ToastChannel>();
 
@@ -3357,17 +3310,16 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Equal("tasks-devbook-unavailable", Assert.Single(toasts.Visible).TestId);
             Assert.NotEmpty(component.FindAll("[data-testid='atlas-surface']"));
         });
+        Assert.Empty(windows.Opened);
 
         component.Find("[data-testid='repository-filter-option']").Click();
         component.WaitForAssertion(() =>
             Assert.Equal("Open devbook", component.Find("[data-testid='lobes-atlas-card-action']").TextContent.Trim()));
         component.Find("[data-testid='lobes-atlas-card-action']").Click();
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='atlas-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-surface']"));
-        });
+        component.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(windows.Opened).SurfaceId));
+        Assert.Equal([new("scope", "backlog")], windows.Opened[0].Query);
+        Assert.NotEmpty(component.FindAll("[data-testid='atlas-surface']"));
     }
 
     /// <summary>

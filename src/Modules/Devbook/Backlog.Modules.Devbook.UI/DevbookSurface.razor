@@ -10,7 +10,7 @@
     repository it reads, the partner of its Brain | repo switch and the chapter a
     press asked for arrive as query keys (DevbookSurfaceQuery); every jump out of
     it — another repository's chapter, the Brain, the switch, a task — goes through
-    the window's ISurfaceNavigator, so it lands in the window it was pressed in.
+    the window's ISurfaceNavigator, whose shell decides which window it lands in.
 *@
 <DevbookPane RepositoryAlias="@RepositoryAlias"
              SwitchRepositoryAlias="@SwitchRepositoryAlias"
@@ -104,9 +104,9 @@
             [DevbookSurfaceQuery.Chapter] = reference,
         });
 
-    /// <summary>The pane's Atlas button, while the Lobes atlas is offered: the atlas
-    /// over the Devbook, which its way back returns to. It names no scope: the atlas
-    /// draws the window's repository scope, whose anchor the pane reads.</summary>
+    /// <summary>The pane's Atlas button, while the Lobes atlas is offered. It names no
+    /// scope: the atlas draws the window's repository scope, whose anchor the pane
+    /// reads.</summary>
     private void OpenAtlas() => Navigator.Show(Extensions.AtlasSurfaceRegistration.SurfaceId);
 
     /// <summary>A task followed out of a Brain note: the Tasks surface, at that entry.</summary>

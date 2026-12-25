@@ -26,7 +26,8 @@
 
     The surface comes from the catalog and renders through DynamicComponent, handed
     only the query keys it registered. A jump inside it goes through this window's
-    ISurfaceNavigator and switches what this window shows, its title with it. An id
+    ISurfaceNavigator and switches what this window shows, its title with it, unless
+    ShellWindowJumps opens it in another window. An id
     the catalog does not know — the reserved `proposals` among them, until its pane
     registers — opens nothing and says so.
 *@
@@ -133,8 +134,8 @@
 @code {
     /// <summary>The query key a surface reads its repository scope from (local ADR
     /// 0098 §9), and the value that names the Brain in it.</summary>
-    private const string ScopeKey = "scope";
-    private const string BrainScopeValue = "brain";
+    private const string ScopeKey = SurfaceWindowRoute.ScopeKey;
+    private const string BrainScopeValue = SurfaceWindowRoute.BrainScopeValue;
 
     /// <summary>The surface id in the route.</summary>
     [Parameter]
@@ -149,6 +150,7 @@
     private Dictionary<string, string> _query = new(StringComparer.Ordinal);
     private TasksDesktopState? _state;
     private IShellWindows? _windows;
+    private ShellWindowJumps _jumps = default!;
     private MainWindowSurfaces? _mainWindow;
     private IShownRepositories? _repositories;
     private string? _routedId;
@@ -184,6 +186,7 @@
     {
         _state = Services.GetService<TasksDesktopState>();
         _windows = Services.GetService<IShellWindows>();
+        _jumps = new ShellWindowJumps(Services);
         _mainWindow = Services.GetService<MainWindowSurfaces>();
         _repositories = Services.GetService<IShownRepositories>();
         if (_repositories is not null) _repositories.Changed += HandleRepositoriesChanged;
@@ -265,7 +268,7 @@
         Switch(request.SurfaceId, request.Query);
 
         if (OneRepository) ScopeToPicked();
-        else if (opens || unpicked) RestoreScope();
+        else if (opens || unpicked) RestoreScope(opens ? request.Value(ScopeKey) : null);
 
         return true;
     }
@@ -342,17 +345,19 @@
     }
 
     /// <summary>
-    /// The window's scope at open: the one the query names, when the surface reads a
-    /// scope and was opened on one; else the scope the main window last remembered.
-    /// The window never writes it back, so its chips leave the main window's alone.
+    /// The window's scope at open: the one its address names, else the scope the main
+    /// window last remembered. The window never writes it back, so its chips leave the
+    /// main window's alone.
     /// </summary>
-    private void RestoreScope()
+    /// <param name="opensOn">The address's scope, which a surface that reads none is opened
+    /// on as well; null for none.</param>
+    private void RestoreScope(string? opensOn)
     {
         if (_state is null) return;
 
-        if (_query.ContainsKey(ScopeKey))
+        if (_query.ContainsKey(ScopeKey) || !string.IsNullOrWhiteSpace(opensOn))
         {
-            ScopeToPicked();
+            ScopeTo(_query.GetValueOrDefault(ScopeKey) ?? opensOn!);
             return;
         }
 
@@ -385,10 +390,13 @@
     /// the chips, and a surface a jump shows next, read their scope there.</summary>
     private void ScopeToPicked()
     {
-        if (_state is null || !_query.TryGetValue(ScopeKey, out var scope)) return;
+        if (_query.TryGetValue(ScopeKey, out var scope)) ScopeTo(scope);
+    }
 
-        if (scope == BrainScopeValue) _state.SetBrainFilter();
-        else _state.SetRepositoryFilter(scope);
+    private void ScopeTo(string scope)
+    {
+        if (scope == BrainScopeValue) _state?.SetBrainFilter();
+        else _state?.SetRepositoryFilter(scope);
     }
 
     /// <summary>What a window with no repository yet says: to pick one, or why there is none.</summary>
@@ -448,39 +456,19 @@
     };
 
     /// <summary>
-    /// A jump inside this window (local ADR 0098 §5): it switches to the surface asked
-    /// for. One with a single window, unless this is it, opens or comes forward in that
-    /// window (§6). A surface the catalog does not offer — its flag off, or none registered
-    /// under the id — goes to the main window instead, so a jump never leaves this
-    /// window on "not available".
+    /// A jump inside this window: <see cref="ShellWindowJumps"/> opens the ones that leave
+    /// it, and any other switches this window to the surface asked for. A surface the catalog
+    /// does not offer — its flag off, or none registered under the id — goes to the main
+    /// window instead, so a jump never leaves this window on "not available".
     /// </summary>
+    /// <remarks>Decision: local ADR 0098 §5</remarks>
     private void HandleShowRequested(SurfaceRequest request) => _ = InvokeAsync(async () =>
     {
-        if (Catalog.TryGet(request.SurfaceId, out var target))
-        {
-            if (target.Window.Single && target.Id != _surface?.Id && _windows is not null)
-            {
-                if (!await _windows.FocusOrOpenAsync(target.Id, request.Query))
-                {
-                    Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
-                        $"The {target.Title} window could not be opened.",
-                        OpenFailedTestId));
-                }
+        if (await _jumps.FollowAsync(request, _surface?.Id) != ShellWindowJump.Here) return;
 
-                return;
-            }
-
-            if (await ShowAsync(request)) StateHasChanged();
-            return;
-        }
-
-        if (_mainWindow is not null && await _mainWindow.ShowAsync(request))
-            _windows?.ActivateMainWindow();
+        if (!Catalog.TryGet(request.SurfaceId, out _)) await _jumps.ShowInMainWindowAsync(request);
+        else if (await ShowAsync(request)) StateHasChanged();
     });
-
-    /// <summary>The test id of the toast a jump to another window raises when that window
-    /// could not be opened.</summary>
-    private const string OpenFailedTestId = "surface-window-open-failed";
 
     /// <summary>Show in main window: the main window switches to this surface, with
     /// what this window shows of it, and this window closes.</summary>
@@ -488,10 +476,7 @@
     {
         if (_surface is null || _mainWindow is null) return;
 
-        if (!await _mainWindow.ShowAsync(new SurfaceRequest(_surface.Id, _query))) return;
-
-        _windows?.ActivateMainWindow();
-        CloseWindow();
+        if (await _jumps.ShowInMainWindowAsync(new SurfaceRequest(_surface.Id, _query)) == ShellWindowJump.Elsewhere) CloseWindow();
     }
 
     private void CloseWindow()

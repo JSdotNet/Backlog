@@ -282,7 +282,7 @@ The system SHALL show the Brain in a window titled *Brain* and never on the main
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.What_the_head_asks_of_an_open_window_shows_in_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_same_note_asked_again_shows_again_after_the_reader_moved_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.Another_render_or_a_request_for_no_note_keeps_the_note_the_reader_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_brain_opens_in_its_one_named_tab, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.What_the_head_asks_of_an_open_window_shows_in_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_same_note_asked_again_shows_again_after_the_reader_moved_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.Another_render_or_a_request_for_no_note_keeps_the_note_the_reader_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_brain_opens_in_its_one_named_tab, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_brain_note_opens_in_the_one_brain_window]
 ```
 
 The system SHALL bring the open Brain window forward when the Brain is asked for again, on the note asked for when one is named and unchanged otherwise.
@@ -753,15 +753,13 @@ type: requirements
 related: [.devbook/domain/brain/features.md#repo-links-and-backlinks]
 ```
 
-> A Brain note's links into repository devbooks (local ADR 0092 §10). The heading below that
-> names the Brain chip keeps its words until the code comment linking to it changes: the
-> header's Brain button does what it describes.
+> A Brain note's links into repository devbooks (local ADR 0092 §10).
 
 ### Requirement: A repo link opens the repository chapter
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_repository_chapter_opens_one_more_devbook_window_every_time, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_chapter_found_on_the_Brain, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note]
 ```
 
 The system SHALL open the named chapter in a new Devbook window when the reader follows a `repo:<alias>/<devbook path>#slug` link whose alias is configured.
@@ -770,18 +768,18 @@ The system SHALL open the named chapter in a new Devbook window when the reader 
 
 Proved by: scenarios.md#a-repo-link-opens-the-repository-chapter
 
-### Requirement: The Brain chip brings the Brain back after a repo link
+### Requirement: The Brain window stays on its note after a repo link
 
 ```meta
 type: requirement
-tests: [e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note]
 ```
 
 The system SHALL keep the Brain window on its note when the reader follows a repo link, and bring that window forward when the reader presses the header's Brain button.
 
 #### Scenario: Back from the repository chapter
 
-Proved by: scenarios.md#the-brain-chip-brings-the-brain-back
+Proved by: scenarios.md#the-brain-window-stays-on-its-note
 
 ### Requirement: An unknown alias is not an error
 
@@ -845,7 +843,7 @@ The system SHALL read each value of a Brain note's `tasks` field from the Brain'
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellBrainTaskTitlesTests.A_note_read_in_a_Devbook_window]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellBrainTaskTitlesTests.A_note_read_in_a_Devbook_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_brings_it_forward, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_main_window_that_has_drawn_nothing_yet_is_shown_first_and_then_shows_the_task, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_main_window_on_settings_goes_back_to_the_shell_and_shows_the_task, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.In_a_browser_tab_the_main_window_shows_the_task_and_the_brain_tab_says_so, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so]
 ```
 
 The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening it in the main window, or reading *not in this backlog* when the window's list lacks it.
@@ -856,6 +854,21 @@ The system SHALL show in a Brain note's Properties panel a `tasks` row with one 
 - **When** the pane shows the note
 - **Then** the first shows as a chip that opens it
 - **And** the second is a dashed chip reading not in this backlog
+
+#### Scenario: A task followed from the Brain window
+
+- **Given** the Brain window shows a note naming a task
+- **And** the main window is hidden in the notification area
+- **When** the person presses the task's chip
+- **Then** the main window comes forward with that task open
+- **And** the Brain window stays on its note
+
+#### Scenario: A task followed in a browser
+
+- **Given** the Brain and the main window each open in a browser tab
+- **When** the person presses a task's chip in the Brain's tab
+- **Then** the main window's tab opens that task
+- **And** the Brain's tab says so
 
 #### Scenario: A note read in a Devbook window
 
@@ -1344,7 +1357,7 @@ The system SHALL list the scopes in the left panel in All and the six regions in
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.The_scope_card_says_when_the_scope_was_last_indexed_and_offers_its_action, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.The_card_raises_the_hosts_callback_and_the_atlas_draws_no_close_of_its_own, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.The_stylesheet_scrolls_only_the_panels_rows_so_the_scope_card_stays_in_view, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.Step_into_the_brain_asks_the_shell_for_the_brain, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_ghost_row_steps_into_the_ghost_and_back_ghosts_off_or_a_shell_change_leaves_it]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.The_scope_card_says_when_the_scope_was_last_indexed_and_offers_its_action, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.The_card_raises_the_hosts_callback_and_the_atlas_draws_no_close_of_its_own, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.The_stylesheet_scrolls_only_the_panels_rows_so_the_scope_card_stays_in_view, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.Step_into_the_brain_asks_the_shell_for_the_brain, seam:dotnet:Backlog.Desktop.UI.UnitTests.LobesAtlasTakeoverTests.A_ghost_row_steps_into_the_ghost_and_back_ghosts_off_or_a_shell_change_leaves_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_atlas_scope_card_opens_the_devbook_or_says_why_it_cannot]
 ```
 
 The system SHALL show a scope card naming the scope, its counts, when its index was built and its one action: Open in the pane, Open devbook, Register repository or Step into the Brain.
@@ -1485,7 +1498,7 @@ The system SHALL open a mark's details when the reader selects it, and open from
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_opens_the_lobes_atlas_at_the_brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_opens_the_lobes_atlas_at_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_brains_atlas_opens_in_one_window_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it]
 ```
 
 The system SHALL open from the Brain window's Atlas button the one Atlas window on the Brain, or bring it forward, with the Lobes atlas while `atlas-lobes` is on and today's atlas otherwise.
@@ -1505,6 +1518,8 @@ The system SHALL open from the Brain window's Atlas button the one Atlas window 
 - **And** no second one opens
 
 #### Scenario: Flag off
+
+> **Not built yet:** today's atlas still opens over the note, in the Brain window.
 
 - **Given** `atlas-lobes` is off
 - **When** the reader presses Atlas in the Brain window

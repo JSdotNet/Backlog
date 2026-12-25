@@ -50,14 +50,14 @@ the person keeps outside a repository has a home.
 
 - **Given** a Brain note linking `repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`
 - **When** the person follows the link's chip
-- **Then** the Devbook pane shows that chapter of `backlog`
+- **Then** a new Devbook window shows that chapter of `backlog`
 
 ![The repository chapter the note's link opened](shot:repo-link-opened)
 
-### The Brain chip brings the Brain back
+### The Brain window stays on its note
 
 - **Given** the person followed the note's link into `backlog`
-- **When** they press the Brain chip
-- **Then** the Devbook pane shows the Brain again
+- **When** they go back to the Brain window
+- **Then** it still shows the note they left
 
-![The Brain back in the Devbook pane](shot:brain-back)
+![The Brain window on the note the link was followed from](shot:brain-stayed)
