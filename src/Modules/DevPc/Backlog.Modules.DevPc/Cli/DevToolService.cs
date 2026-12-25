@@ -257,10 +257,10 @@ public sealed partial class DevToolService : IDevToolService
         // winget and the Claude CLI running behind a caller that already has its
         // error, with nothing left to stop them.
         var marketplaceEntries = DevToolConfiguration.MarketplaceEntries(root).ToArray();
-        var marketplaceNames = marketplaceEntries
-            .Select(marketplace => GetString(marketplace, "name"))
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        var listedMarketplaces = marketplaceEntries
+            .Select(marketplace => (Name: GetString(marketplace, "name"), Source: GetString(marketplace, "source")))
+            .Where(marketplace => !string.IsNullOrWhiteSpace(marketplace.Name))
+            .DistinctBy(marketplace => marketplace.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var defaultMarketplace = DevToolConfiguration.DefaultMarketplaceName(root);
         var plugins = GetArray(root, "plugins")
@@ -325,7 +325,7 @@ public sealed partial class DevToolService : IDevToolService
         var claudeCli = ResolveClaudeCliAsync(claudeCliLog, ct);
         var refreshed = new RefreshState();
         var claudeLog = log.Child();
-        var claude = ReadClaudeListingAsync(marketplaceNames, claudeCli, refreshed, claudeLog, ct);
+        var claude = ReadClaudeListingAsync(listedMarketplaces, claudeCli, refreshed, claudeLog, ct);
 
         var desktopLog = log.Child();
         var claudeDesktop = OrNothingAsync(
@@ -394,12 +394,15 @@ public sealed partial class DevToolService : IDevToolService
                 continue;
             }
 
-            var known = claudeListing.Marketplaces.Contains(name);
+            var source = GetString(marketplace, "source");
+            var known = claudeListing.Marketplaces.TryGetValue(name, out var registered);
+            var moved = DevToolOutput.IsMarketplaceMoved(registered, source);
+            var unfinished = File.Exists(UnfinishedMovePath(name));
             tools.Add(new DevToolInfo(
                 MarketplaceKey(name),
                 DevToolKind.Marketplace,
                 name,
-                GetString(marketplace, "source"),
+                source,
                 ConfiguredEnabled: true,
                 Installed: known,
                 known ? "configured" : DevToolOutput.NotInstalled,
@@ -407,8 +410,13 @@ public sealed partial class DevToolService : IDevToolService
                 // not, and printing a number here would invite a comparison that
                 // means nothing.
                 DevToolOutput.NoVersion,
-                claudeListing.Cli is null ? ClaudeCliMissing : known ? "Configured marketplace" : "Not added to Claude yet")
+                claudeListing.Cli is null ? ClaudeCliMissing
+                    : !known ? "Not added to Claude yet"
+                    : moved ? $"Moved marketplace · Registered from {registered}, the list has {source}"
+                    : unfinished ? "Moved marketplace · Not all its plugins are back yet"
+                    : "Configured marketplace")
             {
+                MarketplaceMoved = moved || unfinished,
                 Hosts = DevToolHosts.Claude
             });
         }
@@ -641,7 +649,7 @@ public sealed partial class DevToolService : IDevToolService
     /// status line says about any of it.</summary>
     private sealed record ClaudeListing(
         string? Cli,
-        IReadOnlySet<string> Marketplaces,
+        IReadOnlyDictionary<string, string> Marketplaces,
         IReadOnlyDictionary<string, DevToolOutput.ClaudePluginState> Plugins,
         IReadOnlyDictionary<string, int> InstallPaths,
         bool InstallsKnown,
@@ -653,7 +661,7 @@ public sealed partial class DevToolService : IDevToolService
 
     /// <inheritdoc cref="ClaudeListing" />
     private static async Task<ClaudeListing> ReadClaudeListingAsync(
-        IReadOnlyList<string> marketplaceNames,
+        IReadOnlyList<(string Name, string Source)> listed,
         Task<string?> claudeCli,
         RefreshState refreshed,
         CommandLog log,
@@ -664,7 +672,7 @@ public sealed partial class DevToolService : IDevToolService
         {
             return new ClaudeListing(
                 null,
-                new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
                 new Dictionary<string, DevToolOutput.ClaudePluginState>(StringComparer.OrdinalIgnoreCase),
                 new Dictionary<string, int>(),
                 InstallsKnown: false,
@@ -684,8 +692,15 @@ public sealed partial class DevToolService : IDevToolService
         // One after another, unlike nearly everything else in a listing. Each
         // pull rewrites Claude's own record of its marketplaces, and nothing says
         // the CLI is safe against two of itself writing that file at once.
-        foreach (var name in marketplaceNames.Where(marketplaces.Contains))
+        //
+        // A marketplace that moved is not pulled: that copy is the old source's.
+        foreach (var (name, source) in listed)
         {
+            if (!marketplaces.TryGetValue(name, out var registered) || DevToolOutput.IsMarketplaceMoved(registered, source))
+            {
+                continue;
+            }
+
             var pull = await RunAsync(DevToolCommands.ClaudeMarketplaceUpdate(cli, name), log, ct).ConfigureAwait(false);
             if (pull.ExitCode == 0)
             {
@@ -1037,6 +1052,9 @@ public sealed partial class DevToolService : IDevToolService
         Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } configured
             ? configured
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+
+    /// <summary>The Claude folder a moved marketplace's plugins are written down in.</summary>
+    internal string ClaudeFolder { get; init; } = ClaudeConfigDirectory;
 
     private static string ClaudeCacheRoot => DevToolCache.CacheRoot(ClaudeConfigDirectory);
 
@@ -2023,6 +2041,7 @@ public sealed partial class DevToolService : IDevToolService
     /// one you already know by that name". Which of the two applies is decided by
     /// asking Claude what it already has rather than by what the catalog hopes.</para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-moved-marketplace-is-followed-with-its-plugins</remarks>
     private async Task<DevToolActionResult> ApplyMarketplaceAsync(JsonNode marketplace, CommandLog log, CancellationToken ct)
     {
         var name = GetRequiredString(marketplace, "name");
@@ -2033,19 +2052,156 @@ public sealed partial class DevToolService : IDevToolService
         }
 
         var known = await GetClaudeMarketplacesAsync(cli, log, ct).ConfigureAwait(false);
-        if (known.Contains(name))
+        var source = GetString(marketplace, "source");
+        var isKnown = known.TryGetValue(name, out var registered);
+        var moved = DevToolOutput.IsMarketplaceMoved(registered, source);
+        if (moved && await RemoveMovedMarketplaceAsync(cli, name, source, log, ct).ConfigureAwait(false) is { } refused)
         {
-            var update = await RunAsync(cli, ["plugin", "marketplace", "update", name], log, ct).ConfigureAwait(false);
-            return update.ExitCode == 0
-                ? DevToolActionResult.Ok($"The {name} marketplace was refreshed.")
-                : DevToolActionResult.Failed(log.Failure(name, update));
+            return refused;
         }
 
-        var source = GetRequiredString(marketplace, "source");
-        var add = await RunAsync(cli, ["plugin", "marketplace", "add", source], log, ct).ConfigureAwait(false);
-        return add.ExitCode == 0
-            ? DevToolActionResult.Ok($"The {name} marketplace was added.")
-            : DevToolActionResult.Failed(log.Failure(name, add));
+        if (isKnown && !moved)
+        {
+            var update = await RunAsync(cli, ["plugin", "marketplace", "update", name], log, ct).ConfigureAwait(false);
+            if (update.ExitCode != 0)
+            {
+                return DevToolActionResult.Failed(log.Failure(name, update));
+            }
+        }
+        else
+        {
+            var add = await RunAsync(cli, ["plugin", "marketplace", "add", GetRequiredString(marketplace, "source")], log, ct).ConfigureAwait(false);
+            if (add.ExitCode != 0)
+            {
+                return DevToolActionResult.Failed(log.Failure(name, add));
+            }
+        }
+
+        if (File.Exists(UnfinishedMovePath(name)))
+        {
+            return await RestoreMovedPluginsAsync(cli, name, log, ct).ConfigureAwait(false);
+        }
+
+        return DevToolActionResult.Ok(isKnown ? $"The {name} marketplace was refreshed." : $"The {name} marketplace was added.");
+    }
+
+    /// <summary>One plugin a moved marketplace had, in the file format <c>update-herdrplugins.ps1</c> writes too.</summary>
+    private sealed record MovedPlugin(string Id, bool? Enabled);
+
+    /// <summary>The plugins still to bring back after a move. Claude forgets them once the marketplace is
+    /// removed, so the file stays until all are back.</summary>
+    private string UnfinishedMovePath(string marketplace) => Path.Combine(ClaudeFolder, "plugins", $"moved-{marketplace}.json");
+
+    /// <summary>Takes a moved marketplace out of Claude, its plugins written down first; what stopped it, with
+    /// the marketplace still in place, or <see langword="null"/>.</summary>
+    private async Task<DevToolActionResult?> RemoveMovedMarketplaceAsync(string cli, string name, string source, CommandLog log, CancellationToken ct)
+    {
+        // Removing a marketplace uninstalls its plugins, so the new source has to be within reach first.
+        var reach = await RunAsync(DevToolCommands.GitRemoteHead(source), log, ct).ConfigureAwait(false);
+        if (reach.ExitCode != 0)
+        {
+            return DevToolActionResult.Failed($"The {name} marketplace was left as it is. {log.Failure(source, reach)}");
+        }
+
+        var installs = await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false);
+        if (!installs.Known)
+        {
+            return DevToolActionResult.Failed($"The {name} marketplace was left as it is, because Claude's plugin listing could not be read; see the command log.");
+        }
+
+        // What an earlier run wrote down goes first: a plugin it brought back may still have to be switched off.
+        var plugins = (await ReadMovedPluginsAsync(name, ct).ConfigureAwait(false))
+            .Concat(installs.UserPlugins
+                .Where(plugin => ClaudeMarketplaceOf(plugin.Key).Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Select(plugin => new MovedPlugin(plugin.Key, plugin.Value)))
+            .DistinctBy(plugin => plugin.Id, StringComparer.OrdinalIgnoreCase);
+        var path = UnfinishedMovePath(name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // Written beside its place and moved there, so a write that is stopped never leaves half a file.
+        await File.WriteAllTextAsync($"{path}.new", JsonSerializer.Serialize(plugins, JsonSerializerOptions.Web), ct).ConfigureAwait(false);
+        File.Move($"{path}.new", path, overwrite: true);
+
+        var remove = await RunAsync(cli, ["plugin", "marketplace", "remove", name], log, ct).ConfigureAwait(false);
+        if (remove.ExitCode != 0)
+        {
+            return DevToolActionResult.Failed(log.Failure(name, remove));
+        }
+
+        RemoveOldCopies(name);
+        return null;
+    }
+
+    /// <summary>Claude would install a copy it still has of the same version, which is the old source's. Copies
+    /// a program uses stay whole.</summary>
+    private void RemoveOldCopies(string marketplace)
+    {
+        var copies = Path.Combine(DevToolCache.CacheRoot(ClaudeFolder), marketplace);
+        if (!Directory.Exists(copies))
+        {
+            return;
+        }
+
+        try
+        {
+            var aside = $"{copies}.stale-{Guid.NewGuid().ToString("N")[..8]}";
+            Directory.Move(copies, aside);
+            Directory.Delete(aside, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (_logger is not null) OldCopiesNotRemoved(_logger, ex, marketplace);
+        }
+    }
+
+    /// <summary>Installs what a move took away and switches off again what was off.</summary>
+    private async Task<DevToolActionResult> RestoreMovedPluginsAsync(string cli, string name, CommandLog log, CancellationToken ct)
+    {
+        var installs = await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false);
+        if (!installs.Known)
+        {
+            return DevToolActionResult.Failed($"The plugins of {name} are not back yet, because Claude's plugin listing could not be read; see the command log.");
+        }
+
+        var failures = new List<string>();
+        foreach (var plugin in await ReadMovedPluginsAsync(name, ct).ConfigureAwait(false))
+        {
+            var installed = installs.UserPlugins.TryGetValue(plugin.Id, out var isOn);
+            if (!installed)
+            {
+                var install = await RunAsync(cli, ["plugin", "install", plugin.Id, "--scope", "user"], log, ct).ConfigureAwait(false);
+                if (install.ExitCode != 0)
+                {
+                    failures.Add(log.Failure(plugin.Id, install));
+                    continue;
+                }
+            }
+
+            // Claude refuses to switch off a plugin that is off, which an earlier run may have left it.
+            if (plugin.Enabled is false && (!installed || isOn))
+            {
+                var disable = await RunAsync(cli, ["plugin", "disable", plugin.Id], log, ct).ConfigureAwait(false);
+                if (disable.ExitCode != 0)
+                {
+                    failures.Add(log.Failure(plugin.Id, disable));
+                }
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            return DevToolActionResult.Failed($"The {name} marketplace moved, but not all its plugins are back. {string.Join(" ", failures)} Update it again, or delete {UnfinishedMovePath(name)} to leave those plugins out.");
+        }
+
+        File.Delete(UnfinishedMovePath(name));
+        return DevToolActionResult.Ok($"The {name} marketplace was added from its new source, with its plugins.");
+    }
+
+    private async Task<IReadOnlyList<MovedPlugin>> ReadMovedPluginsAsync(string marketplace, CancellationToken ct)
+    {
+        var path = UnfinishedMovePath(marketplace);
+        return File.Exists(path)
+            ? JsonSerializer.Deserialize<MovedPlugin[]>(await File.ReadAllTextAsync(path, ct).ConfigureAwait(false), JsonSerializerOptions.Web) ?? []
+            : [];
     }
 
     /// <summary>
@@ -3522,7 +3678,8 @@ public sealed partial class DevToolService : IDevToolService
         {
             return new ClaudeInstallListing(DevToolOutput.ParseClaudePluginList(result.Output), installPaths, Known: true)
             {
-                Folders = DevToolOutput.ParseClaudePluginFolders(result.Output)
+                Folders = DevToolOutput.ParseClaudePluginFolders(result.Output),
+                UserPlugins = DevToolOutput.ParseClaudeUserPlugins(result.Output)
             };
         }
 
@@ -3549,19 +3706,22 @@ public sealed partial class DevToolService : IDevToolService
     {
         /// <inheritdoc cref="ClaudeListing.PluginFolders" />
         public IReadOnlyList<(string Id, string Folder)> Folders { get; init; } = [];
+
+        /// <summary>The plugins installed for every project, by id, and whether each is on.</summary>
+        public IReadOnlyDictionary<string, bool> UserPlugins { get; init; } = new Dictionary<string, bool>();
     }
 
     private const string ClaudeListingUnreadable =
         "Claude's plugin listing could not be read, so nothing can be told stale from in use. Nothing was removed; see the command log.";
 
     /// <inheritdoc cref="GetInstalledClaudePluginsAsync" />
-    private static async Task<IReadOnlySet<string>> GetClaudeMarketplacesAsync(string cli, CommandLog log, CancellationToken ct)
+    private static async Task<IReadOnlyDictionary<string, string>> GetClaudeMarketplacesAsync(string cli, CommandLog log, CancellationToken ct)
     {
         var result = await RunAsync(DevToolCommands.ClaudeMarketplaceList(cli), log, ct).ConfigureAwait(false);
 
         return result.ExitCode == 0
             ? DevToolOutput.ParseClaudeMarketplaceList(result.Output)
-            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -4276,6 +4436,9 @@ public sealed partial class DevToolService : IDevToolService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Tool catalog edit failed.")]
     private static partial void ToolCatalogEditFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The old copies of the {Marketplace} marketplace's plugins could not be removed.")]
+    private static partial void OldCopiesNotRemoved(ILogger logger, Exception exception, string marketplace);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Claude marketplace action failed for {Key}.")]
     private static partial void MarketplaceActionFailed(ILogger logger, Exception exception, string key);

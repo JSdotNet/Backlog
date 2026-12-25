@@ -38,13 +38,16 @@ public sealed class AiToolScriptTests : IDisposable
         File.WriteAllText(ListPath, List.Replace("SOURCE", Source.Replace(@"\", @"\\", StringComparison.Ordinal), StringComparison.Ordinal));
         WriteThisPc();
 
-        // Logs the config folder, the current folder and the arguments; answers the two lists from files.
+        // Logs the config folder, the current folder and the arguments; answers the two lists from files, which
+        // a remove or an add replaces with those a test put in "after remove" or "after add".
         File.WriteAllText(Claude, """
             @echo off
             >>"%FAKE_CLAUDE_LOG%" echo %CLAUDE_CONFIG_DIR%;%CD%;%*
             if "%~1 %~2 %~3"=="plugin marketplace list" type "%CLAUDE_CONFIG_DIR%\marketplaces.json" 2>nul
             if "%~1 %~2"=="plugin list" type "%CLAUDE_CONFIG_DIR%\plugins.json" 2>nul
             if "%~1 %~2"=="%FAKE_CLAUDE_FAILS%" exit /b 1
+            if "%~1 %~2 %~3"=="%FAKE_CLAUDE_FAILS%" exit /b 1
+            if "%~1 %~2"=="plugin marketplace" copy /y "%CLAUDE_CONFIG_DIR%\after %~3\*" "%CLAUDE_CONFIG_DIR%" >nul 2>nul
             exit /b 0
             """.ReplaceLineEndings("\r\n"));
     }
@@ -201,6 +204,153 @@ public sealed class AiToolScriptTests : IDisposable
 
         Succeeds(Run("update-herdrplugins.ps1", check: true));
         Assert.Empty(Calls());
+    }
+
+    // ---- A moved marketplace ---------------------------------------------------------------------
+
+    private const string OldSource = "https://old.invalid/market.git";
+
+    [Fact]
+    public void A_moved_marketplace_is_added_again_and_its_plugins_come_back_as_they_were()
+    {
+        MovedInHerdr();
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Assert.Equal(1, check.Exit);
+        Assert.Contains($"marketplace new-market in {Herdr} is registered from {OldSource}, the list has {Source}", check.Output, StringComparison.Ordinal);
+        Assert.Empty(Changes(Herdr));
+        Assert.False(File.Exists(Unfinished));
+
+        Succeeds(Run("update-herdrplugins.ps1"));
+
+        Assert.Equal(
+            [
+                "plugin marketplace remove new-market",
+                $"plugin marketplace add {Source}",
+                "plugin install mine@new-market --scope user",
+                "plugin install quiet@new-market --scope user",
+                "plugin disable quiet@new-market",
+                "plugin marketplace update other-market",
+                "plugin install alpha@new-market --scope user",
+                "plugin update beta@other-market",
+            ],
+            Changes(Herdr));
+        Assert.Empty(Directory.GetDirectories(Path.Combine(Herdr, "plugins", "cache")));
+
+        FollowedInHerdr(quietEnabled: false);
+        Succeeds(Run("update-herdrplugins.ps1", check: true));
+    }
+
+    [Fact]
+    public void A_copy_a_program_uses_does_not_stop_a_move()
+    {
+        MovedInHerdr();
+        using var inUse = File.Open(OldCopy, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var result = Run("update-herdrplugins.ps1");
+
+        Succeeds(result);
+        Assert.Contains("WARNING", result.Output, StringComparison.Ordinal);
+        Assert.True(File.Exists(OldCopy));
+        Assert.Contains("plugin install mine@new-market --scope user", Changes(Herdr));
+    }
+
+    [Fact]
+    public void A_moved_marketplace_that_was_not_removed_is_followed_the_next_time()
+    {
+        MovedInHerdr();
+        Assert.Equal(1, Run("update-herdrplugins.ps1", fails: "plugin marketplace remove").Exit);
+        Assert.True(File.Exists(OldCopy));
+        File.Delete(Log);
+
+        Succeeds(Run("update-herdrplugins.ps1"));
+
+        Assert.Contains("plugin disable quiet@new-market", Changes(Herdr));
+        Assert.Empty(Directory.GetFiles(Path.Combine(Herdr, "plugins")));
+    }
+
+    [Theory]
+    [InlineData("https://EXAMPLE.invalid/new.git ", "https://example.invalid/new.git")]
+    [InlineData("https://example.invalid/new.git", "https://example.invalid/new")]
+    [InlineData("https://example.invalid/new/", "https://example.invalid/new.git")]
+    [InlineData(null, "https://example.invalid/new.git")]
+    public void A_marketplace_that_did_not_move_is_only_updated(string? registered, string listed)
+    {
+        File.WriteAllText(ListPath, List.Replace("SOURCE", listed, StringComparison.Ordinal));
+        Marketplaces(Herdr, ("new-market", registered), ("other-market", "https://example.invalid/other.git"));
+        Plugins(Herdr, ("alpha@new-market", "user", true, null), ("beta@other-market", "user", true, null));
+
+        Succeeds(Run("update-herdrplugins.ps1", check: true));
+        Succeeds(Run("update-herdrplugins.ps1"));
+
+        Assert.Equal(
+            ["plugin marketplace update new-market", "plugin marketplace update other-market", "plugin update alpha@new-market", "plugin update beta@other-market"],
+            Changes(Herdr));
+    }
+
+    [Fact]
+    public void A_moved_marketplace_that_was_not_added_is_added_with_its_plugins_the_next_time()
+    {
+        MovedInHerdr();
+
+        var failed = Run("update-herdrplugins.ps1", fails: "plugin marketplace add");
+
+        Assert.Equal(1, failed.Exit);
+        Assert.Contains("new-market", failed.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(Changes(Herdr), change => change.StartsWith("plugin install", StringComparison.Ordinal));
+        File.Delete(Log);
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+        Assert.Equal(1, check.Exit);
+        Assert.Contains("marketplace new-market", check.Output, StringComparison.Ordinal);
+
+        Succeeds(Run("update-herdrplugins.ps1"));
+        Assert.Equal(
+            [
+                $"plugin marketplace add {Source}",
+                "plugin install mine@new-market --scope user",
+                "plugin install quiet@new-market --scope user",
+                "plugin disable quiet@new-market",
+                "plugin marketplace update other-market",
+                "plugin install alpha@new-market --scope user",
+                "plugin update beta@other-market",
+            ],
+            Changes(Herdr));
+
+        FollowedInHerdr(quietEnabled: false);
+        Succeeds(Run("update-herdrplugins.ps1", check: true));
+    }
+
+    [Fact]
+    public void A_plugin_that_came_back_on_is_still_switched_off_the_next_time()
+    {
+        MovedInHerdr();
+        var failed = Run("update-herdrplugins.ps1", fails: "plugin disable");
+        Assert.Equal(1, failed.Exit);
+        Assert.Contains(Unwrapped($"run this step again, or delete {Unfinished} to leave those plugins out"), Unwrapped(failed.Output), StringComparison.Ordinal);
+        FollowedInHerdr(quietEnabled: true);
+        File.Delete(Log);
+
+        Assert.Equal(1, Run("update-herdrplugins.ps1", check: true).Exit);
+        Succeeds(Run("update-herdrplugins.ps1"));
+
+        Assert.Equal(["plugin disable quiet@new-market"], Changes(Herdr).Where(change => change.Contains("quiet", StringComparison.Ordinal)));
+        Assert.False(File.Exists(Unfinished));
+    }
+
+    [Fact]
+    public void A_moved_marketplace_whose_new_source_is_out_of_reach_is_left_as_it_is()
+    {
+        MovedInHerdr();
+        Directory.Delete(Path.Combine(Source, ".git"), recursive: true);
+
+        var result = Run("update-herdrplugins.ps1");
+
+        Assert.Equal(1, result.Exit);
+        Assert.Contains("new-market", result.Output, StringComparison.Ordinal);
+        Assert.Equal(["plugin marketplace update other-market", "plugin update beta@other-market"], Changes(Herdr));
+        Assert.False(File.Exists(Unfinished));
     }
 
     // ---- A renamed marketplace -------------------------------------------------------------------
@@ -369,6 +519,55 @@ public sealed class AiToolScriptTests : IDisposable
         File.WriteAllText(
             Path.Combine(folder, "plugins.json"),
             JsonSerializer.Serialize(plugins.Select(plugin => new { id = plugin.Id, scope = plugin.Scope, enabled = plugin.Enabled, installPath = plugin.Copy })));
+
+    private static void Marketplaces(string folder, params (string Name, string? Url)[] marketplaces) =>
+        File.WriteAllText(
+            Path.Combine(folder, "marketplaces.json"),
+            JsonSerializer.Serialize(marketplaces.Select(marketplace => new { name = marketplace.Name, source = "git", url = marketplace.Url })));
+
+    /// <summary>Text without the line breaks PowerShell puts in an error it prints.</summary>
+    private static string Unwrapped(string text) => string.Concat(text.Where(letter => !char.IsWhiteSpace(letter)));
+
+    /// <summary>A file of a plugin's copy from the old source.</summary>
+    private string OldCopy => Path.Combine(Herdr, "plugins", "cache", "new-market", "mine", "1.0.0", "plugin.json");
+
+    private string Unfinished => Path.Combine(Herdr, "plugins", "moved-new-market.json");
+
+    /// <summary>herdr's account with <c>new-market</c> registered from another source, one plugin of it the list
+    /// has on and two it does not name. As the real one does, <c>claude</c> forgets them all on remove.</summary>
+    private void MovedInHerdr()
+    {
+        Git("init", "--quiet", Source);
+        Marketplaces(Herdr, ("new-market", OldSource), ("other-market", "https://example.invalid/other.git"));
+        Plugins(
+            Herdr,
+            ("alpha@new-market", "user", true, null),
+            ("mine@new-market", "user", true, null),
+            ("quiet@new-market", "user", false, null),
+            ("elsewhere@new-market", "project", true, null),
+            ("beta@other-market", "user", true, null));
+
+        Directory.CreateDirectory(Path.GetDirectoryName(OldCopy)!);
+        File.WriteAllText(OldCopy, "{}");
+
+        var after = Path.Combine(Herdr, "after remove");
+        Directory.CreateDirectory(after);
+        Marketplaces(after, ("other-market", "https://example.invalid/other.git"));
+        Plugins(after, ("beta@other-market", "user", true, null));
+    }
+
+    /// <summary>What Claude lists once <see cref="MovedInHerdr"/> is followed, which the stand-in does not
+    /// work out from the installs.</summary>
+    private void FollowedInHerdr(bool quietEnabled)
+    {
+        Marketplaces(Herdr, ("new-market", Source), ("other-market", "https://example.invalid/other.git"));
+        Plugins(
+            Herdr,
+            ("alpha@new-market", "user", true, null),
+            ("mine@new-market", "user", true, null),
+            ("quiet@new-market", "user", quietEnabled, null),
+            ("beta@other-market", "user", true, null));
+    }
 
     private static IEnumerable<string?> Strings(JsonNode? array) => array!.AsArray().Select(node => (string?)node);
 

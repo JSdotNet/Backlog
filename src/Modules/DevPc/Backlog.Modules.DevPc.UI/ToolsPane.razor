@@ -1642,9 +1642,10 @@
                         @if (tool.Kind is DevToolKind.Marketplace)
                         {
                             @* A marketplace has no version to be behind, so it
-                               never earns an Update through CanUpdate the way a
-                               tool does. What it has is two states — Claude
-                               knows it or does not — and one verb for each. *@
+                               can always be updated, which refreshes it or
+                               follows it to another source. What it has is two
+                               states — Claude knows it or does not — and one
+                               verb for each. *@
                             <AppButton Variant="ButtonVariant.Secondary"
                                        Disabled="@(_toolsLoading || ToolActionBusy)"
                                        OnClick="() => ApplyToolActionAsync(tool, DevToolAction.Update)">

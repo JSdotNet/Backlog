@@ -294,9 +294,9 @@ related: [.devbook/domain/dev-pc-management/requirements.md#claude-steps]
 ```
 
 Do for Claude and the herdr accounts what a plugin row does not, each a script step: close the
-programs that lock plugin files, follow a renamed marketplace, install herdr's plugins, add the
-list's allow and deny rules, and remove a plugin a project installs a second time. Claude's own
-and Copilot's plugins are installed from their rows.
+programs that lock plugin files, follow a renamed or moved marketplace, install herdr's plugins,
+add the list's allow and deny rules, and remove a plugin a project installs a second time.
+Claude's own and Copilot's plugins are installed from their rows.
 
 ### Setup guide in the app
 

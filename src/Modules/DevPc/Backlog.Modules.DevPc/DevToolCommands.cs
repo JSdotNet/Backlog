@@ -117,6 +117,10 @@ public static class DevToolCommands
     public static DevToolCommandSpec ClaudeMarketplaceUpdate(string cli, string name) =>
         new(cli, ["plugin", "marketplace", "update", name]);
 
+    /// <summary>Whether a marketplace's source is within reach, which fetches nothing.</summary>
+    public static DevToolCommandSpec GitRemoteHead(string source) =>
+        new("git", ["ls-remote", DevToolOutput.MarketplaceRemote(source), "HEAD"]);
+
     /// <summary>What Claude has installed, at any scope, read after every
     /// marketplace behind it has been pulled.</summary>
     public static DevToolCommandSpec ClaudePluginList(string cli) =>

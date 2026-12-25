@@ -138,6 +138,21 @@ public sealed class DevPcsOverviewTests
     }
 
     [Fact]
+    public void A_moved_marketplace_names_both_sources_and_its_group_says_it_is_followed()
+    {
+        var row = Marketplace("market-one", "https://new.invalid/one.git") with
+        {
+            InstalledVersion = "configured",
+            AvailableVersion = DevToolOutput.NoVersion,
+            MarketplaceMoved = true,
+            Status = "Moved marketplace · Registered from https://old.invalid/one.git, the list has https://new.invalid/one.git"
+        };
+
+        Assert.Equal("Registered from https://old.invalid/one.git, the list has https://new.invalid/one.git.", OverviewRows.LineOf(row));
+        Assert.Equal("0 on, 0 off. Update follows the moved marketplace.", OverviewRows.GroupLineOf(new DevToolPluginGroup("Owner/One", [row], [])));
+    }
+
+    [Fact]
     public void A_step_without_a_check_does_not_need_the_person()
     {
         using var context = OverviewContext(FakeDevToolService.With(
