@@ -883,6 +883,160 @@ The system tools pane SHALL read herdr's account folders from this machine's own
 - **When** the reader checks the tools
 - **Then** a herdr row says this PC has no account folders set
 
+## Setup run
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#setup-run, .devbook/domain/dev-pc-management/features.md#ai-tools-steps]
+```
+
+> The requirements of the steps that install the list's AI tools, and of what a failed step does to
+> the others.
+
+### Requirement: A setup run installs the AI tools
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.An_outstanding_tool_is_installed_and_one_that_is_off_here_is_not]
+```
+
+A setup run SHALL add every marketplace of the list that is missing or moved, and install each plugin, MCP server and command-line tool that is on for this PC and missing or behind.
+
+#### Scenario: An outstanding tool is installed and one that is off here is not
+
+- **Given** a list with tools that are missing, some of them off on this PC
+- **When** the person checks the PC
+- **Then** the steps hold only the missing tools that are on
+
+### Requirement: A tool whose program is still to come is a step
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.On_a_new_pc_every_tool_that_is_on_is_a_step_after_its_program]
+```
+
+While a program that a tool needs is still to be installed, the Review SHALL offer every such tool that is on, after that program, whatever the check read for it.
+
+#### Scenario: On a new pc every tool that is on is a step after its program
+
+- **Given** a PC without Claude Code, Git and Node.js, where no tool can be looked up
+- **When** the person checks the PC
+- **Then** the Review holds every tool that is on, each step after the programs it needs
+
+### Requirement: The Review shows the AI tools as a few steps
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.Each_plugin_repository_is_one_step_with_its_marketplace_first, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.A_step_with_nothing_to_do_is_not_offered, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_says_what_an_ai_tools_step_installs_and_what_it_takes_off]
+```
+
+The Review SHALL show one step per plugin repository, one for the MCP servers and one for the command-line tools, each saying what it installs and takes off, and none with nothing to do.
+
+#### Scenario: Each plugin repository is one step with its marketplace first
+
+- **Given** plugins of two repositories, two MCP servers and a command-line tool to install
+- **When** the person checks the PC
+- **Then** the Review shows four steps, each marketplace before its plugins
+
+#### Scenario: A step with nothing to do is not offered
+
+- **Given** a PC where every tool is as the list has it
+- **When** the person checks the PC
+- **Then** the Review offers no step for them and counts them as done
+
+#### Scenario: The review says what an ai tools step installs and what it takes off
+
+- **Given** a repository with two plugins to install and one that is off but still there
+- **When** the Review opens
+- **Then** its step counts what it installs and names what it takes off
+
+### Requirement: Claude's rules come after the plugins that bring them
+
+```meta
+type: requirement
+related: [.devbook/domain/dev-pc-management/features.md#claude-steps]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.The_rules_step_runs_after_the_step_that_holds_its_plugin, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.A_plugin_that_is_installed_or_off_here_holds_back_no_rules]
+```
+
+The step that adds Claude's rules SHALL run after the step that installs the plugin they come from, and SHALL not wait for a plugin that is installed or off here.
+
+#### Scenario: The rules step runs after the step that holds its plugin
+
+- **Given** a plugin with rules that is not installed yet
+- **When** the person checks the PC
+- **Then** the step that installs the plugin comes first and the rules step waits for it
+
+#### Scenario: A plugin that is installed or off here holds back no rules
+
+- **Given** a plugin with rules that is installed already
+- **When** the person checks the PC
+- **Then** the rules step waits for no plugin
+
+### Requirement: A failed step holds back only the steps that need it
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_failed_step_holds_back_only_the_steps_that_need_it_however_far_down, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.A_failed_plugin_step_holds_back_only_claudes_rules_until_it_is_tried_again, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.One_failed_tool_is_named_with_its_reason_and_does_not_stop_the_others]
+```
+
+A step SHALL name each tool that failed with its reason, still do its other tools, and hold back only the steps that need it until it is tried again.
+
+#### Scenario: A failed step holds back only the steps that need it however far down
+
+- **Given** a program that fails to install, with two steps after it that need it
+- **When** the run goes on
+- **Then** those two are held back and every other step runs
+
+#### Scenario: A failed plugin step holds back only claudes rules until it is tried again
+
+- **Given** a plugin that fails to install and brings Claude's rules
+- **When** the person tries its step again and it succeeds
+- **Then** the rules step, held back until then, runs too
+
+#### Scenario: One failed tool is named with its reason and does not stop the others
+
+- **Given** three MCP servers, two of which cannot be registered
+- **When** their step runs
+- **Then** the third is registered while the failed step names the other two with their reasons
+
+### Requirement: A step finds the programs the run installed
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.A_program_an_earlier_step_installed_is_found_without_restarting_the_app, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.A_program_that_is_still_missing_fails_the_step]
+```
+
+A step SHALL find a program that an earlier step of the run installed without a restart of the app, and SHALL fail with the reason when a program it needs is missing.
+
+#### Scenario: A program an earlier step installed is found without restarting the app
+
+- **Given** a program installed after the app started
+- **When** a step that needs it runs
+- **Then** the step looks in the folders Windows names now and in those only the app has
+
+#### Scenario: A program that is still missing fails the step
+
+- **Given** a PC without Claude Code, which the person left out of the run
+- **When** the MCP servers' step runs
+- **Then** it fails and says that the Claude CLI was not found
+
+### Requirement: An AI tools step shows its part of the guide
+
+```meta
+type: requirement
+related: [.devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_failed_ai_tools_step_shows_its_part_of_the_guide]
+```
+
+A failed step of the AI tools SHALL show the part of the setup guide that says what to try.
+
+#### Scenario: A failed ai tools step shows its part of the guide
+
+- **Given** a guide with a part on plugins that are not installed
+- **When** a plugin step fails
+- **Then** the step shows that part
+
 ## Claude steps
 
 ```meta

@@ -10,33 +10,63 @@
         "source": "https://github.com/JSdotNet/ai-plugins.git",
         "previousNames": [
           "jsdotnet-copilot"
-        ]
+        ],
+        "needs": [
+          "Anthropic.ClaudeCode",
+          "Git.Git"
+        ],
+        "guideHeading": "Install the plugins and MCP servers"
       },
       {
         "name": "jsdotnet-devbook",
         "source": "https://github.com/JSdotNet/devbook.git",
         "previousNames": [
           "jsdotnet"
-        ]
+        ],
+        "needs": [
+          "Anthropic.ClaudeCode",
+          "Git.Git"
+        ],
+        "guideHeading": "Install the plugins and MCP servers"
       },
       {
         "name": "jsdotnet-herdr",
-        "source": "https://github.com/JSdotNet/herdr-ide.git"
+        "source": "https://github.com/JSdotNet/herdr-ide.git",
+        "needs": [
+          "Anthropic.ClaudeCode",
+          "Git.Git"
+        ],
+        "guideHeading": "Install the plugins and MCP servers"
       },
       {
         "name": "jsdotnet-backlog",
         "source": "https://github.com/JSdotNet/Backlog.git",
         "previousNames": [
           "backlog-tools"
-        ]
+        ],
+        "needs": [
+          "Anthropic.ClaudeCode",
+          "Git.Git"
+        ],
+        "guideHeading": "Install the plugins and MCP servers"
       },
       {
         "name": "jsdotnet-app-defaults",
-        "source": "https://github.com/JSdotNet/app-defaults.git"
+        "source": "https://github.com/JSdotNet/app-defaults.git",
+        "needs": [
+          "Anthropic.ClaudeCode",
+          "Git.Git"
+        ],
+        "guideHeading": "Install the plugins and MCP servers"
       },
       {
         "name": "claude-video",
-        "source": "https://github.com/bradautomates/claude-video.git"
+        "source": "https://github.com/bradautomates/claude-video.git",
+        "needs": [
+          "Anthropic.ClaudeCode",
+          "Git.Git"
+        ],
+        "guideHeading": "Install the plugins and MCP servers"
       }
     ]
   },
@@ -408,12 +438,20 @@
     {
       "name": "openspec",
       "npmPackage": "@fission-ai/openspec",
-      "enabled": true
+      "enabled": true,
+      "needs": [
+        "OpenJS.NodeJS.LTS"
+      ],
+      "guideHeading": "Install the plugins and MCP servers"
     },
     {
       "name": "playwright-cli",
       "npmPackage": "@playwright/cli",
-      "enabled": true
+      "enabled": true,
+      "needs": [
+        "OpenJS.NodeJS.LTS"
+      ],
+      "guideHeading": "Install the plugins and MCP servers"
     }
   ],
   "mcpServers": [
@@ -436,7 +474,11 @@
           "--yes"
         ]
       },
-      "enabled": true
+      "enabled": true,
+      "needs": [
+        "Anthropic.ClaudeCode"
+      ],
+      "guideHeading": "Install the plugins and MCP servers"
     },
     {
       "name": "jsdotnet-project-guidelines",
@@ -445,7 +487,12 @@
         "name": "jsdotnet-coding-guidelines",
         "command": "jsdotnet-guidelines-mcpserver"
       },
-      "enabled": false
+      "enabled": false,
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Microsoft.DotNet.SDK.10"
+      ],
+      "guideHeading": "Install the plugins and MCP servers"
     },
     {
       "name": "jsdotnet-project-design",
@@ -454,7 +501,12 @@
         "name": "jsdotnet-design-ux-guidelines",
         "command": "jsdotnet-design-mcpserver"
       },
-      "enabled": false
+      "enabled": false,
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Microsoft.DotNet.SDK.10"
+      ],
+      "guideHeading": "Install the plugins and MCP servers"
     },
     {
       "name": "jsdotnet-publish-results",
@@ -463,7 +515,12 @@
         "name": "jsdotnet-publish-results",
         "command": "jsdotnet-publish-mcpserver"
       },
-      "enabled": false
+      "enabled": false,
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Microsoft.DotNet.SDK.10"
+      ],
+      "guideHeading": "Install the plugins and MCP servers"
     },
     {
       "name": "aspire",
@@ -472,7 +529,11 @@
         "agent",
         "mcp"
       ],
-      "enabled": true
+      "enabled": true,
+      "needs": [
+        "Anthropic.ClaudeCode"
+      ],
+      "guideHeading": "Install the plugins and MCP servers"
     }
   ],
   "applications": [
@@ -1378,7 +1439,8 @@
       "needs": [
         "Anthropic.ClaudeCode",
         "Microsoft.PowerShell",
-        "herdr-plugins"
+        "herdr-plugins",
+        "backlog-tools"
       ],
       "script": "merge-claudepermissions.ps1",
       "check": {
@@ -1394,7 +1456,7 @@
         ]
       },
       "guideHeading": "Merge Claude's allow and deny rules",
-      "note": "Adds the claudePermissions of each installed plugin and never takes a rule out. It fails while a plugin that is on is not installed yet: a setup run does not install Claude's own plugins, so install that one from its row and try again.",
+      "note": "Adds the claudePermissions of each installed plugin and never takes a rule out. It runs after the step that installs those plugins, and fails while one that is on is not installed: try that plugin's step again, or install it from its row, then try this one again.",
       "enabled": true
     },
     {

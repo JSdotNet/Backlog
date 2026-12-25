@@ -328,11 +328,21 @@
     private static IReadOnlyList<SetupStepRecord> Group(SetupReview review, SetupStepGroup group) =>
         [.. review.Steps.Where(step => step.Group == group)];
 
-    /// <summary>"After" the steps it needs, and the restart it asks for.</summary>
+    /// <summary>What a step of several rows acts on, "After" the steps it needs, and the restart it asks for.</summary>
     private static string PickNote(SetupReview review, SetupStepRecord step)
     {
         var names = step.Needs.Select(need => NameOf(review, need)).ToList();
         var parts = new List<string>();
+        if (step.Rows.Any(row => row.Installs))
+        {
+            parts.Add($"Installs or updates {Installed(step)}");
+        }
+
+        parts.AddRange(step.Rows
+            .Where(row => row.TakenOff is not DevToolHosts.None)
+            .GroupBy(row => row.TakenOff)
+            .Select(off => $"Takes {Join([.. off.Select(row => row.Name)])} off {OverviewRows.HostNames(off.Key)}"));
+
         if (names.Count > 0)
         {
             parts.Add($"After {Join(names)}");
@@ -354,6 +364,27 @@
         }
 
         return string.Join(". ", parts);
+    }
+
+    /// <summary>What a step installs or updates: how many marketplaces and plugins of a repository, or the names of
+    /// the servers or command-line tools.</summary>
+    private static string Installed(SetupStepRecord step)
+    {
+        var rows = step.Rows.Where(row => row.Installs).ToList();
+        var marketplaces = rows.Count(row => DevToolConfiguration.KindOf(row.Key) is DevToolKind.Marketplace);
+        var plugins = rows.Count(row => DevToolConfiguration.KindOf(row.Key) is DevToolKind.Plugin);
+        var counts = new List<string>();
+        if (marketplaces > 0)
+        {
+            counts.Add(marketplaces == 1 ? "1 marketplace" : $"{marketplaces} marketplaces");
+        }
+
+        if (plugins > 0)
+        {
+            counts.Add(plugins == 1 ? "1 plugin" : $"{plugins} plugins");
+        }
+
+        return Join(counts.Count > 0 ? counts : [.. rows.Select(row => row.Name)]);
     }
 
     /// <summary>The steps by hand some step of the run waits for: the ones to do before starting.</summary>

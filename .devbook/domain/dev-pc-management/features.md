@@ -252,7 +252,7 @@ finishes.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#setup-run, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 ```mermaid
@@ -285,6 +285,18 @@ it changes. A script asks nothing, can run again, and ends done, failed or resta
 A check says whether a step is done; without one, the person ticks it. Plugin rows stay
 read-only while the AI tools script is a step.
 
+### AI tools steps
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/domain/dev-pc-management/requirements.md#setup-run]
+```
+
+Install the list's marketplaces, plugins, MCP servers and command-line tools in the same run, once
+the programs they need are there. The Review shows them as a few steps: one per plugin repository,
+one for the servers, one for the command-line tools. Each says what it installs and takes off.
+
 ### Claude steps
 
 ```meta
@@ -295,8 +307,8 @@ related: [.devbook/domain/dev-pc-management/requirements.md#claude-steps]
 
 Do for Claude and the herdr accounts what a plugin row does not, each a script step: close the
 programs that lock plugin files, follow a renamed or moved marketplace, install herdr's plugins,
-add the list's allow and deny rules, and remove a plugin a project installs a second time.
-Claude's own and Copilot's plugins are installed from their rows.
+add the list's allow and deny rules, and remove a plugin a project installs a second time. The
+rules wait for the [step that brings their plugin](#ai-tools-steps).
 
 ### Setup guide in the app
 

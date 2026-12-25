@@ -61,8 +61,8 @@ public sealed record SetupStepOutcome(SetupStepResult Result, string Message, st
 }
 
 /// <summary>One step of a setup run, kept in the saved run so a restart resumes it.</summary>
-/// <param name="Key">The list row's key, <c>app:&lt;id&gt;</c>.</param>
-/// <param name="Name">The row's name.</param>
+/// <param name="Key">The list row's key, <c>app:&lt;id&gt;</c>; for a step of several <see cref="Rows"/>, a key of the step's own.</param>
+/// <param name="Name">The row's name, or the step's own.</param>
 /// <param name="Group">Installs or Administrator; by-hand rows are on <see cref="SetupRunState.ByHand"/>.</param>
 /// <param name="Needs">The keys of the run's steps and by-hand rows this one waits for.</param>
 /// <param name="Script">The row's script, relative to the list's scripts folder; null for none.</param>
@@ -109,8 +109,25 @@ public sealed record SetupStepRecord(
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app</remarks>
     public string? GuideHeading { get; init; }
 
+    /// <summary>The list rows a step of several rows acts on, in the order it does; empty for a step that is
+    /// one row itself.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-the-review-shows-the-ai-tools-as-a-few-steps</remarks>
+    public IReadOnlyList<SetupStepRow> Rows { get; init; } = [];
+
     /// <summary>Whether it runs in an elevated process of its own.</summary>
     public bool NeedsAdmin => Group is SetupStepGroup.Administrator;
+}
+
+/// <summary>One list row a step of several rows acts on.</summary>
+/// <param name="Key">The row's key.</param>
+/// <param name="Name">The row's name.</param>
+public sealed record SetupStepRow(string Key, string Name)
+{
+    /// <summary>Whether the step installs or updates it; false for a row it only takes off.</summary>
+    public bool Installs { get; init; } = true;
+
+    /// <summary>The hosts it is off for that still hold it, which the step takes it off.</summary>
+    public DevToolHosts TakenOff { get; init; } = DevToolHosts.None;
 }
 
 /// <summary>A row the person does by hand, on the run's checklist.</summary>

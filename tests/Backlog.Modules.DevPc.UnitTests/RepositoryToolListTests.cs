@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Backlog.Modules.DevPc.Setup;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 
@@ -20,6 +21,7 @@ public sealed class RepositoryToolListTests
     private static IEnumerable<JsonObject> Rows(JsonObject root) =>
         new[] { "plugins", "mcpServers", "applications", "cliTools" }
             .SelectMany(name => root[name] as JsonArray ?? [])
+            .Concat(DevToolConfiguration.MarketplaceEntries(root))
             .OfType<JsonObject>();
 
     [Fact]
@@ -168,6 +170,58 @@ public sealed class RepositoryToolListTests
         Assert.All(applications, row => Assert.All(
             DevToolConfiguration.ReadSetupStep(row)?.Needs ?? [],
             need => Assert.True(ids.IndexOf(need) < ids.IndexOf((string)row["id"]!), $"{row["id"]} is listed before {need}, which it needs.")));
+    }
+
+    /// <summary>The check of a new PC over this list: no program is there yet.</summary>
+    private static async Task<SetupReview> ReviewOfANewPcAsync()
+    {
+        using var folder = new TemporaryDirectory("devpcs-repository-list");
+        var list = folder.Combine("ai-tools.json");
+        File.Copy(RepositoryRoot.File(".tools", "ai-tools.json"), list);
+        var listed = await DevToolService.CatalogOnly(list, new PcFolder("pc-1", "NEW-PC"), folder.Combine("this-pc.json")).ListAsync(TestContext.Current.CancellationToken);
+
+        return SetupPlan.Review(listed.Tools, wingetAvailable: true);
+    }
+
+    [Fact]
+    public async Task On_a_new_pc_each_ai_tools_step_of_the_list_needs_its_program()
+    {
+        var steps = (await ReviewOfANewPcAsync()).Steps.Where(step => step.Rows.Count > 0).ToDictionary(step => step.Key);
+
+        Assert.Equal(
+            new HashSet<string>
+            {
+                "plugins:JSdotNet/ai-plugins", "plugins:JSdotNet/devbook", "plugins:JSdotNet/herdr-ide", "plugins:JSdotNet/Backlog",
+                "plugins:JSdotNet/app-defaults", "plugins:bradautomates/claude-video", "mcp-servers", "cli-tools"
+            },
+            steps.Keys.ToHashSet());
+        Assert.Equal(["app:OpenJS.NodeJS.LTS"], steps["cli-tools"].Needs);
+        Assert.Equal(["app:Anthropic.ClaudeCode"], steps["mcp-servers"].Needs);
+        Assert.All(steps.Values.Where(step => step.Key.StartsWith("plugins:", StringComparison.Ordinal)), step => Assert.Equal(["app:Anthropic.ClaudeCode", "app:Git.Git"], step.Needs));
+    }
+
+    [Fact]
+    public async Task The_rules_step_of_the_list_comes_after_the_step_that_brings_backlog_tools()
+    {
+        var steps = (await ReviewOfANewPcAsync()).Steps.ToList();
+        var plugins = steps.Single(step => step.Key == "plugins:JSdotNet/Backlog");
+        var rules = steps.Single(step => step.Key == "app:claude-permissions");
+
+        Assert.Contains("plugin:backlog-tools", plugins.Rows.Select(row => row.Key));
+        Assert.DoesNotContain("plugin:backlog-herdr", plugins.Rows.Select(row => row.Key));
+        Assert.Contains(plugins.Key, rules.Needs);
+        Assert.True(steps.IndexOf(plugins) < steps.IndexOf(rules));
+        Assert.True(steps.FindIndex(step => step.Key == "app:renamed-marketplaces") < steps.IndexOf(plugins));
+    }
+
+    [Fact]
+    public async Task Each_ai_tools_step_of_the_list_names_a_part_of_the_guide_with_what_to_try_when_it_fails()
+    {
+        var guide = SetupGuide.Parse(File.ReadAllText(RepositoryRoot.File(".tools", SetupGuide.FileName)));
+        var steps = (await ReviewOfANewPcAsync()).Steps.Where(step => step.Rows.Count > 0).ToList();
+
+        Assert.NotEmpty(steps);
+        Assert.All(steps, step => Assert.NotEmpty(guide.ProblemsFor(step.GuideHeading)));
     }
 
     /// <summary>A group whose rows are apart would draw as one card at its first row's place.</summary>
