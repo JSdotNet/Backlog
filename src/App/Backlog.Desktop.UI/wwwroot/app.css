@@ -5072,6 +5072,23 @@ h1, h2, h3 {
 }
 
 /*
+  A pressed chip is filled with the focus ring's own colour, so a seam in
+  color-background runs inside the ring and holds it off the fill
+  (.devbook/design/accessibility.md#focus-visibility). On a marked chip the seam runs
+  above the identity edge, which stays on show.
+*/
+.app-header__repository-scope > .chip--active:focus-visible {
+    box-shadow: inset 0 0 0 calc(2 * var(--border-width-2)) var(--color-background);
+}
+
+.app-header__repository-scope > .chip.repo-mark.chip--active:focus-visible {
+    box-shadow:
+        inset 0 calc(-1 * var(--border-width-4)) 0 0 var(--repo-mark-color, transparent),
+        inset 0 calc(-1 * (var(--border-width-4) + var(--border-width-2))) 0 0 var(--color-background),
+        inset 0 0 0 calc(2 * var(--border-width-2)) var(--color-background);
+}
+
+/*
   The Brain chip leads the scope (local ADR 0092 §9). Its glyph sits before its word
   with the chip__icon alignment, a gap's width apart; its band-2 edge is the
   repo-mark--2 class it always wears, so it needs no colour of its own here.
