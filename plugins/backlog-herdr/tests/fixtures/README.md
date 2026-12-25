@@ -15,7 +15,7 @@ of a running Backlog. The home folder is written as `you`.
 
 ## Copied from herdr-ide
 
-What the tests read of the `herdr-ide` plugin, unchanged from its version 0.77.0. The originals are in
+What the tests read of the `herdr-ide` plugin, unchanged from its version 0.84.1. The originals are in
 JSdotNet/herdr-ide, whose weekly contract check reports a copy that is behind: copy the file again then.
 
 | File | Original |
