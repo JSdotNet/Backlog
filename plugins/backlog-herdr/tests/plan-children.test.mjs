@@ -473,3 +473,22 @@ test("a child's record names the clone its worktree belongs to, not the plan ses
     await start(bare);
     assert.equal(kept[1].cwd, "D:/Repos/Backlog", "no clone named: the checkout it ran in");
 });
+
+test("a start on a branch that does not hold the entry's id is refused before anything runs: the integration branch is the plan session's own upkeep", async () => {
+    for (const cutFrom of [null, "origin/main"]) {
+        const { calls, plan } = stand();
+        await assert.rejects(start(plan, { branch: "plan/herdr-ide", cutFrom }), /plan\/herdr-ide does not hold the entry's id.*Upkeep/);
+        assert.deepEqual(calls, []);
+    }
+    const { plan } = stand();
+    assert.equal((await start(plan, { branch: `feature/ABC-1/${ENTRY.toUpperCase()}-x` })).terminal, "t21", "a configured entry pattern holds the id anywhere");
+});
+
+test("the plan session does the integration branch's upkeep itself, never through a child, an entry or a pull request", () => {
+    const modes = fs.readFileSync(path.join(HERE, "..", "skills", "execute-plan", "assets", "landing-modes.md"), "utf8");
+    const upkeep = modes.match(/### Upkeep\r?\n([\s\S]*?)\r?\n### /)?.[1].replace(/\s+/g, " ") ?? "";
+    for (const phrase of ["this session's own work", "never an entry session, a sub-agent, a new plan entry or a pull request into `<integration>`", "delivery:update-pr-branch", "delivery:fix-pr-checks", "git switch <integration>"])
+        assert.ok(upkeep.includes(phrase), `landing-modes.md's Upkeep never says ${phrase}`);
+    assert.match(SKILL, /\*\*Upkeep\*\*/);
+    assert.match(SKILL, /Edit or commit in a checkout, except \*\*Upkeep\*\*/);
+});

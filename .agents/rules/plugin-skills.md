@@ -21,15 +21,17 @@ calls an `execute-plan` run makes.
   one-shot: each writes an import file for the Backlog app, so neither goes through the gate.
 - **`run-plan-item`** — model-invoked when a plan item is pasted in; it checks the item is still
   outstanding, then runs its instructions *through* the gate, by the matching flow.
-- **`execute-plan`** (`backlog-desktop`) — user-invoked and changes nothing itself: it hands each
+- **`execute-plan`** (`backlog-desktop`) — user-invoked: it hands each
   prompt entry of a plan to a nested session, with its own worktree and pull request — or, where
   the host refuses to start one, a background sub-agent that parks at the gate — that runs it
-  through `run-plan-item`. Every entry still passes the gate and its own Personal Validation, moved
-  onto a draft pull request: a run is always unattended.
+  through `run-plan-item`. The one thing it does itself is the integration branch's upkeep: merging
+  the base, its conflicts, and the closing pull request's red checks, a fix going through the gate in
+  that session with the closing pull request standing in for its own. Every entry still passes the
+  gate and its own Personal Validation, moved onto a draft pull request: a run is always unattended.
 - **`execute-plan`** (`backlog-herdr`) — the same for herdr: each entry session is a child of the
   plan's herdr tab (`hc run --bg`) in its own worktree, briefed from the same shared assets;
-  user-invoked. The one file it writes is herdr's plan file under the herdr app home (local ADR
-  0080 §8), outside every repository.
+  user-invoked, the integration branch's upkeep its own too. The one other file it writes is herdr's
+  plan file under the herdr app home (local ADR 0080 §8), outside every repository.
 - **`final-check`** — user-invoked, once a plan has landed, in the session that wrote it: it reviews
   what each entry implemented against the session's specification and reads the build and test results
   from CI, running the suite locally only when the person accepts that offer. That

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Open and shape the reply per `backlog-tools/resources/skill-reply.md`; `backlog-tools/` is `../../../backlog-tools/` in a checkout of this repository, else the newest version folder under `../../../../backlog-tools/`.
 
-The layer above a flow: it orders the plan and hands out entries, and changes no file itself.
+The layer above a flow: it orders the plan and hands out entries, and changes no file itself, except the integration branch's **Upkeep** (`assets/landing-modes.md`).
 Each entry is one flow, run by one nested session per `assets/item-brief.md`.
 Read `backlog-tools/skills/import-plan/assets/backlog-import-grammar.md` (`## Metadata line`, `## Entry kinds`, `## Two levels`),
 `assets/landing-modes.md` (modes, branch names, every merge) and `assets/handoff.md` (names, other repositories).
@@ -26,7 +26,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
 1. **Graph.** Title this session per **Names** in `assets/handoff.md`. With the server, `link_session` the plan's first entry with this session's id: only this link takes a dispatched plan out of the app's session queue.
    - Skip the `plan` entry; keep each `prompt`, `task`, `test` with type, status, `after:`, `repo:` and title; refuse a cycle. Resolve every branch name per **Repository conventions**, refusing a missing ticket or bad pattern.
    - Read each entry's pull request: `gh pr list --head <entry-branch> --state all --json number,state,isDraft,baseRefName,headRefName,body`.
-   - *Done*: Done/Archived, or its pull request merged (into `<integration>` counts in branch mode). *Ready*: a `prompt` of this checkout's repository, not done, running or blocked, its `after:` edges met per the landing mode.
+   - *Done*: Done/Archived, or its pull request merged (into `<integration>` counts in branch mode). *Ready*: a `prompt` of this checkout's repository, not done, running, blocked or **Upkeep**, its `after:` edges met per the landing mode.
    - Check every entry's sources per **Sources** in `assets/plan-checks.md`. Show the graph, the mode, the branch names, any build warning and the first frontier; then go.
 2. **Resume.** When an earlier run left pull requests, held or In progress entries, act on them first per **Resume** in `assets/plan-checks.md`.
 3. **Dispatch.** Per ready entry: re-read its status and skip it when no longer ready; `transition` it to In progress and start its session per `assets/item-brief.md` (the session links itself).
@@ -40,7 +40,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
    - Then `list_events` with a small `limit` per session that ended a turn: the wake note quotes only 400 characters.
    - Keep one one-shot fallback wake-up pending while entry sessions work, replacing the previous one, so a lost notification does not end the run: 2 hours out, doubled after each wake that finds nothing moved, to 16 at most, and 2 again once something moves. Its prompt carries the interval, since each wake re-reads this whole session. A merge only the person makes is never waited for: go on to Stop.
 7. **Stop.** No entry ready and none running: list each `task`/`test` with the prompts waiting on it, each blocked entry with its reason and dependents, each pull request waiting on the person, each handoff with its path and entries.
-   - Branch mode: open the closing pull request and link it on the sign-off entry. Then start the app for the next manual entry per **Manual entries** in `assets/landing-modes.md`.
+   - Branch mode: open the closing pull request, do its **Upkeep** in this session, and link it on the sign-off entry. Then start the app for the next manual entry per **Manual entries** in `assets/landing-modes.md`.
    - Invoking this skill again resumes from the plan's state: the session keeps nothing but what the pull requests and Backlog hold.
 8. **Report** per entry: done before, landed now (pull request, draft or merged), waiting (on what), blocked (why), manual, handed off (where); then the running app's URLs and worktree.
    - The plan's tasks as the two links `open_window` answers for `surface: "tasks"`, `plan: <tag>`, `target: "web"` — the web link opens in Claude Desktop's browser pane, the `backlog://` link a native window; when the server does not answer, no links and no word of them.
@@ -48,5 +48,5 @@ A run is always unattended: it asks the person nothing, from the first step to t
 
 ## Never
 
-- Edit or commit in any checkout; run a `task` or `test` (starting its app is setup); tick a manual entry's checks or mark it Done, except the sign-off once the person merged its closing pull requests; mark an entry Done before it reaches `<base>`, or `<integration>` in branch mode.
+- Edit or commit in any checkout, except **Upkeep**; start a session, file an entry or open a pull request into `<integration>` for **Upkeep**; run a `task` or `test` (starting its app is setup); tick a manual entry's checks or mark it Done, except the sign-off once the person merged its closing pull requests; mark an entry Done before it reaches `<base>`, or `<integration>` in branch mode.
 - Merge into `<base>` directly; force a branch other than a restacked entry's own; archive a session; ask the person anything, approve a gate, or take a pull request out of draft other than per **Merge an entry** in `assets/landing-modes.md`.
