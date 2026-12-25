@@ -66,13 +66,14 @@ type: feature-flag
 key: factory
 default: off
 related: [.devbook/domain/factory/features.md#factory-map, .devbook/domain/factory/features.md#editing-the-configuration, .devbook/domain/factory/features.md#autonomy, .devbook/domain/factory/features.md#pause-and-resume, .devbook/domain/factory/features.md#sequencing-delivery-runs, .devbook/domain/factory/features.md#shipping-to-merged, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.TakeoverSurfaceRegistrationTests.Each_takeover_registers_in_the_takeover_group_behind_its_flag]
 ```
 
-On, the shell offers the Factory tab and the sequencer tools join the MCP endpoint.
-Off, the tab is left out and the tools leave the endpoint. A run then finds no
-sequencer in Backlog, and walks its committed configuration or the delivery engine's
-built-in order.
+On, the Devbook offers the Factory tab ([when it shows](features.md#in-the-devbook)) and
+the sequencer tools join the MCP endpoint. Off, the tab is left out and the tools leave
+the endpoint. A run then finds no sequencer in Backlog, and walks its committed
+configuration or the delivery engine's built-in order.
+
+> **Not built yet:** the shell still offers the page as a takeover with its own header option.
 
 It is off by default and marked `DEV` in `AppFeatures.cs`, the settings screen's mark
 for a feature still under construction
@@ -94,8 +95,9 @@ id on `next_step` and `complete_step`.
 
 ## Interfaces
 
-- **Factory surface.** `FactorySurface.razor`, the `factory` takeover: the map or grid,
-  the settings panel, the autonomy control, the ship band and the four figures. It
+- **Factory page.** `FactorySurface.razor`, the tab Factory supplies to the
+  [Devbook](../devbook/context.md#interfaces) (not built: it is still a takeover): the map
+  or grid, the settings panel, the autonomy control, the ship band and the four figures. It
   sends the use cases its Contracts publish, from `ReadFactoryConfiguration` to
   `ResumeFactory`, and holds none of the ports.
 - **Published language.** `Backlog.Modules.Factory.Contracts`: the tab's twelve use
@@ -115,17 +117,19 @@ id on `next_step` and `complete_step`.
 | [Repositories](../repositories/context.md) | Customer/Supplier | `IFactoryProposals`, `IOpenPullRequestCount`, `IShipPullRequests`, `IMergeQueueActs` |
 | [Sessions](../sessions/context.md) | Customer/Supplier | `IRunRecords`, `IRunResumer`, `IShipSessionQueue`, `IProjectManagerGates`, `IAgentSpendLimits` |
 | [Work](../work/context.md) | Customer/Supplier | `IEntryStatusMover`, `IGateFacts` |
+| [Devbook](../devbook/context.md) | Customer/Supplier | The tab extension point of `Backlog.Modules.Devbook.UI`, referenced from `Backlog.Modules.Factory.UI`; not built |
 | [Notifications](../notifications/context.md) | OHS + Published Language | `IGateNotices`, `IShipNotices`, `IMergeQueueNotices` over `NotificationPublishing`, Notifications' publish, close and answer use cases |
 | [Sync](../sync/context.md) | OHS + Published Language | `IFactoryConfigurationReplication`, kind `autonomy` |
 | GitHub | ACL | `IFactoryConfigurationFiles`, `IAutonomyRepositoryFactsSource` |
 
 The adapter folders of `Backlog.Modules.Factory`, `Repositories/`, `Sessions/`, `Work/`,
 `Gates/`, `Notifications/`, `Sync/`, `GitHub/` and `Git/`, implement each port against
-the supplier's `.Contracts`.
+the supplier's `.Contracts`. The Devbook row is Factory's one reference to another
+context's screens, and Devbook never refers back.
 
 ### Inbound dependents (known)
 
 | Consumer | DDD pattern | What it relies on |
 | --- | --- | --- |
-| Desktop shell | OHS + Published Language | The Factory surface behind the `factory` flag |
+| Desktop shell | OHS + Published Language | Whether the `factory` flag is on, and the page it hands the repository and today's figures |
 | [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language | The six sequencer use cases under `factory:sequence` |
