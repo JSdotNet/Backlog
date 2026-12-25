@@ -562,8 +562,7 @@
     /// <summary>
     /// Raised when the reader opens a search result from a devbook the pane is not
     /// showing — the Brain while a repository is on screen, or another repository.
-    /// The shell switches the pane to that devbook and hands the reference back as
-    /// <see cref="OpenReference"/>, the way a task's reference arrives.
+    /// The shell opens that devbook, the way it opens a task's reference.
     /// </summary>
     [Parameter]
     public EventCallback<DevbookSearchOpen> OpenSearchResultElsewhere { get; set; }
@@ -573,10 +572,8 @@
     private EventCallback<string> _openBacklinkNote;
 
     /// <summary>
-    /// A note followed out of a chapter's From your Brain box: the note on the
-    /// Brain side of the pane. The road a Brain search result takes — the shell
-    /// switches what the pane reads and hands the path back, and the header's
-    /// scope and the task filter stay as they were.
+    /// A note followed out of a chapter's From your Brain box: the Brain at the note,
+    /// by the road a Brain search result takes.
     /// </summary>
     private Task OpenBacklinkNoteAsync(string notePath) =>
         OpenSearchResultElsewhere.InvokeAsync(new DevbookSearchOpen(DevbookSearchSource.Brain, notePath));
@@ -934,9 +931,7 @@
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of a Brain
     /// note (local ADR 0092 §10). The shell answers it the way it answers a task's
-    /// reference — that repository's devbook on screen, at the chapter, through an
-    /// <see cref="OpenReference"/> — because which repository the pane reads is
-    /// the shell's to choose.
+    /// reference, in a window of its own, so this pane keeps its note.
     /// </summary>
     [Parameter]
     public EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter { get; set; }
@@ -2154,8 +2149,7 @@
             return;
         }
 
-        // Another devbook than the one on screen: which one the pane reads is the
-        // shell's to choose, so it is asked to switch and hand the reference back.
+        // Another devbook than the one on screen is the shell's to open.
         await OpenSearchResultElsewhere.InvokeAsync(result);
     }
 

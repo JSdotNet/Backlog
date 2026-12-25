@@ -32,6 +32,11 @@ public interface IShellWindows
     /// <see cref="Open"/> finds it. A host that cannot tell its windows apart opens another.</summary>
     Task<bool> FocusOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) => OpenAsync(surfaceId, query);
 
+    /// <summary>Brings forward a popped-out window that shows <paramref name="surfaceId"/>,
+    /// whatever it shows of it, or opens one on <paramref name="query"/> when none does, and
+    /// answers whether one is on screen. A window brought forward keeps what it shows.</summary>
+    Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) => OpenAsync(surfaceId, query);
+
     /// <summary>Closes the popped-out window <paramref name="windowKey"/> names. The
     /// main window is never closed this way.</summary>
     void Close(string windowKey);
@@ -40,8 +45,12 @@ public interface IShellWindows
     /// bar, after a jump switched the surface it shows.</summary>
     void SetTitle(string windowKey, string title);
 
-    /// <summary>Brings the main window to the front.</summary>
+    /// <summary>Brings the main window to the front, out of the notification area too.</summary>
     void ActivateMainWindow();
+
+    /// <summary>Whether <see cref="ActivateMainWindow"/> does anything here. A browser tab
+    /// cannot bring another forward, so its page tells the reader to switch.</summary>
+    bool CanActivateMainWindow => false;
 
     /// <summary>Whether a popped-out window can be kept on top of other windows here.
     /// Only a head with OS windows can: a browser tab cannot, so a host that cannot
@@ -99,6 +108,13 @@ public static class SurfaceWindowRoute
 {
     /// <summary>The route's template; <see cref="SurfaceWindow"/> is its page.</summary>
     public const string Template = "/window/{SurfaceId}";
+
+    /// <summary>The key of an address that names the repository scope its window opens on
+    /// (local ADR 0098 §9): a repository, or <see cref="BrainScopeValue"/>.</summary>
+    public const string ScopeKey = "scope";
+
+    /// <summary>The <see cref="ScopeKey"/> value that names the Brain.</summary>
+    public const string BrainScopeValue = "brain";
 
     /// <summary>The name the window's key is cascaded under, from the root
     /// component the window's head hands it to (<see cref="Routes.WindowKey"/>).</summary>

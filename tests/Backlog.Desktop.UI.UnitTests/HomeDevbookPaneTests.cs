@@ -38,21 +38,19 @@ public sealed class HomeDevbookPaneTests
         });
     }
 
-    /// <summary>
-    /// A task's Devbook reference pressed in the Tasks pane opens the Devbook pane
-    /// on that chapter — and reads the entry's own repository, even with nothing
-    /// scoped in the header, where the pane would otherwise have no repository to
-    /// read and its option is not even offered.
-    /// </summary>
+    /// <summary>A reference opens even with nothing scoped in the header, where this window
+    /// has no repository of its own to read. Every press opens one more window, also on a
+    /// chapter another window shows.</summary>
     [Fact]
-    public async Task Pressing_an_entry_s_devbook_reference_opens_it_in_the_devbook_pane()
+    public async Task Pressing_an_entry_s_devbook_reference_opens_one_more_devbook_window_each_time()
     {
+        var windows = new RecordingShellWindows();
         await using var harness = CreateHarness();
         harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        harness.Context.Services.AddSingleton<IShellWindows>(windows);
 
         var component = harness.Context.Render<Home>();
         component.WaitForElement("[data-testid='repository-filter-option']");
-        Assert.Empty(component.FindAll("[data-testid='devbook-pane-option']"));
 
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
         var alias = Assert.Single(state.Repositories).Alias;
@@ -63,82 +61,29 @@ public sealed class HomeDevbookPaneTests
             var row = state.Rows[^1];
             state.OnRawTextInput(row, $"# Read the task chapter\n`task` `repo:{alias}`\n\nRead it first.\n");
             await state.EndEditAsync(row);
-            await state.SetDevbookReferencesAsync(row, [".devbook/domain/tasks/domain.md#task"]);
+            await state.SetDevbookReferencesAsync(row, [Reference]);
             await state.SelectAsync(row);
         });
 
         component.WaitForElement(ReferenceChip);
         await component.ClickAsync(ReferenceChip);
+        await component.ClickAsync(ReferenceChip);
 
-        component.WaitForAssertion(() =>
+        component.WaitForAssertion(() => Assert.Equal(2, windows.Opened.Count));
+        Assert.All(windows.Opened, opened =>
         {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
-            Assert.EndsWith("tasks/domain.md", DomainPath(component), StringComparison.Ordinal);
+            Assert.Equal("devbook", opened.SurfaceId);
+            Assert.Equal((alias, Reference), (opened.Query[DevbookSurfaceQuery.Scope], opened.Query[DevbookSurfaceQuery.Chapter]));
         });
+        Assert.Empty(windows.Focused);
 
-        // The scope the reader chose is left alone: the list still shows every
-        // repository, and the pane reads the entry's.
+        // The list stays, and so does its scope.
+        Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
+        Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
         Assert.Empty(state.SelectedRepositoryAliases);
     }
 
-    /// <summary>
-    /// A reference opened once is opened once. The shell used to hand the pane the
-    /// last request for good, and a pane mounted again — the Devbook pane hidden and
-    /// shown — followed it again and jumped back to the task's chapter.
-    /// </summary>
-    [Fact]
-    public async Task Hiding_and_reshowing_the_devbook_pane_does_not_reopen_the_last_reference()
-    {
-        await using var harness = CreateHarness();
-        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='repository-filter-option']");
-
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-        var alias = Assert.Single(state.Repositories).Alias;
-
-        await component.InvokeAsync(async () =>
-        {
-            state.NewRow();
-            var row = state.Rows[^1];
-            state.OnRawTextInput(row, $"# Read the task chapter\n`task` `repo:{alias}`\n\nRead it first.\n");
-            await state.EndEditAsync(row);
-            await state.SetDevbookReferencesAsync(row, [".devbook/domain/tasks/domain.md#task"]);
-            await state.SelectAsync(row);
-        });
-
-        component.WaitForElement(ReferenceChip);
-        await component.ClickAsync(ReferenceChip);
-        component.WaitForAssertion(() =>
-            Assert.EndsWith("tasks/domain.md", DomainPath(component), StringComparison.Ordinal));
-
-        // Hidden: pressing its toggle closes it.
-        await component.ClickAsync("[data-testid='devbook-pane-option']");
-
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-stack']")));
-
-        await component.ClickAsync("[data-testid='devbook-pane-option']");
-
-        // Back, with its menu loaded — the moment a request it was still handed
-        // would be followed — and on whatever it opens on by itself.
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
-            Assert.NotEmpty(component.FindAll(".devbook-menu__item--active"));
-        });
-
-        // The jump, when it happened, landed a moment after the pane's own first
-        // file: so this waits for it, and passes only if it never comes.
-        Assert.Throws<Bunit.Extensions.WaitForHelpers.WaitForFailedException>(() => component.WaitForAssertion(
-            () => Assert.EndsWith("tasks/domain.md", DomainPath(component) ?? string.Empty, StringComparison.Ordinal),
-            TimeSpan.FromSeconds(2)));
-    }
-
-    /// <summary>The Domain chapter the Devbook pane has open; null while no Domain
-    /// view is drawn or it has nothing selected.</summary>
-    private static string? DomainPath(IRenderedComponent<Home> component) =>
-        component.FindComponents<DomainView>().SingleOrDefault()?.Instance.SelectedPath;
+    private const string Reference = ".devbook/domain/tasks/domain.md#task";
 
     private const string ReferenceChip = "[data-testid='entry-devbook-reference'] button.devbook-chip__label";
 

@@ -1,6 +1,8 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
 @inject IEnumerable<Backlog.SharedKernel.ShellOverlay> Overlays
 @inject NavigationManager Navigation
+@inject IServiceProvider Services
 
 @*
     The app shell: the routed page, and below it the one band that is not a page.
@@ -66,4 +68,15 @@
 
     // The route as well as the key: a harness tab names its window by none.
     private bool IsMainWindow => WindowKey is null && !SurfaceWindowRoute.IsCurrent(Navigation);
+
+    private IDisposable? _wayBack;
+
+    /// <summary>A jump out of another window finds the main window on Settings, where no shell
+    /// can show it: the shell's page comes back first.</summary>
+    protected override void OnInitialized()
+    {
+        if (IsMainWindow) _wayBack = Services.GetService<MainWindowSurfaces>()?.AttachWayBack(() => InvokeAsync(() => Navigation.NavigateTo("/")));
+    }
+
+    public void Dispose() => _wayBack?.Dispose();
 }

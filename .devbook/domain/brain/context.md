@@ -73,7 +73,7 @@ default: off
 related: [".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/brain/requirements.md#lobes-atlas"]
 ```
 
-With the `atlas-lobes` flag on, the Brain window's **Atlas** button opens the [Lobes atlas](features.md#lobes-atlas) on the Brain, in one window of its own (not built: it still opens from the Devbook pane, over it). The shell header offers the atlas on its repository scope. Off, the button opens today's atlas and the header offers none. The Devbook's Technology section keeps its own views either way.
+With the `atlas-lobes` flag on, the Brain window's **Atlas** button opens the [Lobes atlas](features.md#lobes-atlas) on the Brain, in one window of its own. The shell header offers the atlas on its repository scope. Off, the button opens today's atlas over the note (its own window is not built) and the header offers none. The Devbook's Technology section keeps its own views either way.
 
 It ships off, marked in development, while the Lobes atlas is finished. How a switch is listed and kept is [Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement).
 

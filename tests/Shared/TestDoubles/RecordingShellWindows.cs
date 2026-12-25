@@ -64,6 +64,16 @@ internal sealed class RecordingShellWindows(Task<bool>? answer = null) : IShellW
         return OpenAsync(surfaceId, query);
     }
 
+    /// <summary>The surfaces asked for as any window on them; each is in
+    /// <see cref="Opened"/> as well.</summary>
+    public List<string> FocusedAny { get; } = [];
+
+    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query)
+    {
+        FocusedAny.Add(surfaceId);
+        return OpenAsync(surfaceId, query);
+    }
+
     public IDisposable? Attach(string windowKey, Func<SurfaceRequest, Task> show)
     {
         Attached[windowKey] = show;
@@ -78,6 +88,9 @@ internal sealed class RecordingShellWindows(Task<bool>? answer = null) : IShellW
     public void Close(string windowKey) => Closed.Add(windowKey);
 
     public void SetTitle(string windowKey, string title) => Titles[windowKey] = title;
+
+    /// <summary>True as in the desktop head, unless a test plays a browser's tab.</summary>
+    public bool CanActivateMainWindow { get; init; } = true;
 
     public void ActivateMainWindow()
     {

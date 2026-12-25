@@ -105,6 +105,20 @@ public sealed class BrowserTabShellWindowsTests
         Assert.False(await windows.OpenAsync("devbook"));
     }
 
+    /// <summary>The name finds the tab the last ask opened, and `false` leaves what it shows.</summary>
+    [Fact]
+    public async Task Any_tab_of_a_surface_is_found_by_its_name_and_keeps_what_it_shows()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
+        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+
+        Assert.True(await windows.FocusAnyOrOpenAsync("atlas", new Dictionary<string, string> { ["scope"] = "brain" }));
+
+        Assert.Equal(["/window/atlas?scope=brain", "backlog-atlas", false], Assert.Single(context.JSInterop.Invocations).Arguments);
+        Assert.False(windows.CanActivateMainWindow);
+    }
+
     /// <summary>A tab is not a window the app reopens at start (local ADR 0098 §7), so
     /// a page served this way draws no pin and remembers nothing.</summary>
     [Fact]

@@ -66,7 +66,8 @@ requirement group, each listed under its requirement's `tests:` in
 | `The_pane_shows_the_declared_areas_and_the_journal_newest_first` | The Brain window shows the Brain with its badge and path; the tabs are the declared areas in order; the journal lists and opens its newest entry first; `backlog` picked in a Devbook window shows its devbook. |
 | `Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text` | Capture writes the note into `_inbox` with one `meta` block, opens it, and a typed fence stays text. |
 | `To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area` | A desktop Inbox capture routed To Brain is a note in `_inbox` with its title. |
-| `A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back` | A gold `repo:backlog/…` chip opens ADR 0092 in `backlog`'s devbook with the scope still Brain; the Brain chip brings the Brain back. |
+| `A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note` | A gold `repo:backlog/…` chip in the Brain's tab opens ADR 0092 of `backlog`'s devbook in a new Devbook tab, one more at each press; the Brain's tab stays on the note. |
+| `A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so` | A task a note names, followed while the main window's tab is on Settings, opens there; the Brain's tab stays on the note and says the task is in the main window. |
 | `In_a_browser` | The Brain has one tab: asked for again it keeps its note or shows the one asked for, and no third tab opens; a tab that shows another surface by then stays, and the Brain opens in a new one. |
 | `The_scope_survives_a_restart_with_the_brain_as_its_anchor` | Brain then Ctrl-`backlog` reopens after `desktop-web-harness` restarts with both pressed and Brain the anchor. |
 
@@ -134,10 +135,8 @@ the page through `Storybook`, need only `ui-storybook`, and write nothing:
 
 A window is a browser tab here, so a test reaches either one by its address (local ADR 0098 §9):
 `ShowDevbookAsync(alias)` opens `/window/devbook` and presses that repository's chip, and
-`ShowBrainAsync()` opens `/window/brain`. Only a walk that follows a link out of the main window
-opens the Devbook from its header, with `ShowDevbookInMainWindowAsync()`: today
-`A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back` and the last
-two parts of the Brain's journey.
+`ShowBrainAsync()` opens `/window/brain`. A link followed to either one opens a new tab:
+`FollowRepoLinkAsync()` answers the harness in it.
 
 ## Running
 

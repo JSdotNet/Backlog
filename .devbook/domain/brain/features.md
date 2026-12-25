@@ -88,7 +88,7 @@ type: feature
 related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
-> **Not built yet:** the button; notes opened elsewhere still show in the Devbook.
+> **Not built yet:** the header's button.
 
 Read and write the Brain in one window of its own, beside the work. The header's **Brain** button opens it or brings it forward. It shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the templates, conventions and hidden folders.
 

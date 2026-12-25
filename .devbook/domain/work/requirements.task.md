@@ -2510,7 +2510,7 @@ The system SHALL count a scenario part once when a task references it both direc
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneChapterNavigationTests.A_request_with_an_anchor_carries_it_to_the_panel_until_the_reader_picks_a_chapter]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneChapterNavigationTests.A_request_with_an_anchor_carries_it_to_the_panel_until_the_reader_picks_a_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_the_file_still_has]
 ```
 
 The system SHALL open a pressed scenario part's file in a new Devbook window at that part, and open the file marking nothing when the part is gone.

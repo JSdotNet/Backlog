@@ -9,9 +9,8 @@
     its card asks that wiring for one member alone. Its one query key is a ghost
     to step into, as Register repository left it. Every jump out of it — a Brain
     note, a repository's chapter, a scope card's Devbook — goes through the window's
-    ISurfaceNavigator to the Devbook surface, so it lands in the window it was
-    pressed in. Where its way
-    back leads — the surface it was opened over — is the shell's to answer, so its
+    ISurfaceNavigator to the Devbook surface; the shell opens it in a window of its own,
+    and the atlas stays. Where its way back leads — the surface it was opened over — is the shell's to answer, so its
     empty states' Back is the callback the shell hands it: none in a window of its
     own, where the Back is not drawn.
 *@
@@ -50,7 +49,7 @@
     private string? Scope =>
         Query is not null && Query.TryGetValue(AtlasSurfaceRegistration.ScopeKey, out var scope) ? scope : null;
 
-    /// <summary>A Brain note followed out of the atlas: the Devbook on the Brain, at it.</summary>
+    /// <summary>A Brain note followed out of the atlas: the Brain, at it.</summary>
     private void OpenNote(string notePath) => ShowDevbook(DevbookSurfaceQuery.Brain, notePath);
 
     /// <summary>A repository chapter followed out of the atlas: that repository's

@@ -207,21 +207,31 @@ public sealed class SurfaceWindowTests
         Assert.Empty(host.Windows.Opened);
     }
 
-    /// <summary>The header follows the surface shown, and the head hears it is no longer the
-    /// surface with one window, so the next ask for that one opens a window.</summary>
+    /// <summary>The window has no way back, so it never turns into another surface.</summary>
     [Fact]
-    public async Task A_jump_out_of_a_single_surface_turns_the_window_into_the_other_one()
+    public async Task A_jump_out_of_a_single_surface_goes_to_the_main_window_and_leaves_this_one()
     {
         using var host = await CreateHostAsync();
         var window = host.Render("solo", "?note=kept");
 
         await window.InvokeAsync(() => host.Navigator.Show("beta", new Dictionary<string, string> { ["item"] = "7" }));
 
-        window.WaitForAssertion(() => Assert.Equal("item=7", QueryOf(window, "beta")));
-        Assert.Equal(("beta", "item=7"), host.Windows.LastShowing);
-        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-scope-option']"));
-        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-show-in-main']"));
+        window.WaitForAssertion(() => Assert.Equal(1, host.Windows.Activations));
+        Assert.Equal("7", Assert.Single(host.MainWindowRequests).Value("item"));
+        Assert.Equal("note=kept", QueryOf(window, "solo"));
         Assert.Empty(host.Windows.Opened);
+    }
+
+    /// <summary>The Atlas reads no scope from its address, and opens on the one named there.</summary>
+    [Fact]
+    public async Task An_address_scopes_the_window_of_a_surface_that_reads_no_scope()
+    {
+        using var host = await CreateHostAsync();
+
+        host.Render("beta", "?scope=brain");
+
+        Assert.True(host.Pane.State.BrainInScope);
+        Assert.Equal(("beta", string.Empty), host.Windows.LastShowing);
     }
 
     private static string? QueryOf(IRenderedComponent<SurfaceWindow> window, string surfaceId) =>

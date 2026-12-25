@@ -231,17 +231,23 @@ public sealed class ShellWindows(
 
     private bool HasSingleWindow(string surfaceId) => catalog.TryGet(surfaceId, out var surface) && surface.Window.Single;
 
+    /// <summary>Brings forward the one window of <paramref name="request"/>'s surface, on what
+    /// the request asks for when it asks for something, or opens it.</summary>
+    private Task<bool> ShowSingleAsync(SurfaceRequest request) => ShowAnyAsync(request, ask: request.Query.Count > 0);
+
     /// <summary>
-    /// Brings forward the one window of <paramref name="request"/>'s surface, on what the
-    /// request asks for when it asks for something, or opens it. Looked up and built in one
-    /// turn of the main thread, so two asks at once never open two windows.
+    /// Brings forward a window that shows <paramref name="request"/>'s surface, whatever it
+    /// shows of it, or opens one on the request. Looked up and built in one turn of the main
+    /// thread, so two asks at once never open two windows.
     /// </summary>
-    private Task<bool> ShowSingleAsync(SurfaceRequest request) => OnMainThreadAsync(application =>
+    /// <param name="request">What a window opened for this shows.</param>
+    /// <param name="ask">Whether a window already open is asked to show the request.</param>
+    private Task<bool> ShowAnyAsync(SurfaceRequest request, bool ask) => OnMainThreadAsync(application =>
     {
         if (_single.KeyOf(request.SurfaceId) is { } key && Popped(key) is { } open)
         {
             BringForward(open);
-            if (request.Query.Count > 0) _ = _single.AskAsync(key, request);
+            if (ask) _ = _single.AskAsync(key, request);
             return true;
         }
 
@@ -279,6 +285,15 @@ public sealed class ShellWindows(
             BringForward(open);
             return true;
         });
+    }
+
+    /// <inheritdoc />
+    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
+        ArgumentNullException.ThrowIfNull(query);
+
+        return ShowAnyAsync(catalog.Read(surfaceId, query), ask: false);
     }
 
     private static bool SameQuery(IReadOnlyDictionary<string, string> left, IReadOnlyDictionary<string, string> right) =>
@@ -544,6 +559,9 @@ public sealed class ShellWindows(
             });
         }
     }
+
+    /// <inheritdoc />
+    public bool CanActivateMainWindow => true;
 
     /// <inheritdoc />
     public void ActivateMainWindow()

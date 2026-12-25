@@ -25,11 +25,6 @@ internal sealed partial class DesktopHarness
         await DevbookPane.WaitForAsync();
     }
 
-    /// <summary>Shows the Devbook over the main window's own scope, from its header. Only
-    /// for a walk that follows a link out of the main window; any other opens
-    /// <see cref="ShowDevbookAsync"/> or <see cref="ShowBrainAsync"/>.</summary>
-    public Task ShowDevbookInMainWindowAsync() => ShowPaneAsync("devbook-pane-option", "devbook-surface");
-
     /// <summary>The Architecture chapter the Devbook shows.</summary>
     public ILocator ArchitectureChapter => Page.GetByTestId("arc42-chapter-file");
 

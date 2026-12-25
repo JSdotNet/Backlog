@@ -8,7 +8,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// <c>/window/{surfaceId}</c> in a new tab, and a window's title and close are its tab's.
 /// The window keys passed in are ignored: a circuit is one tab. A tab is never reopened at
 /// start nor kept on top. Scoped, one per circuit, for its <see cref="IJSRuntime"/>; every
-/// call but <see cref="OpenAsync"/> is fire and forget, as a prerendering page or a closed
+/// call that answers nothing is fire and forget, as a prerendering page or a closed
 /// tab has no browser to speak to.
 /// </summary>
 /// <remarks>Decision: local ADR 0098 §10</remarks>
@@ -28,11 +28,24 @@ public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalo
     {
         var request = catalog.Read(surfaceId, query);
         var path = SurfaceWindowRoute.PathFor(request.SurfaceId, request.Query);
+        return catalog.TryGet(request.SurfaceId, out var surface) && surface.Window.Single
+            ? await AskAsync("backlogShellWindow.openNamed", path, TabName(surface.Id), request.Query.Count > 0).ConfigureAwait(false)
+            : await AskAsync("backlogShellWindow.open", path).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Finds the tab this opened before, by its name, and never one opened by
+    /// <see cref="OpenAsync"/>, which names none.</remarks>
+    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) =>
+        AskAsync("backlogShellWindow.openNamed", SurfaceWindowRoute.PathFor(surfaceId, query), TabName(surfaceId), false);
+
+    private static string TabName(string surfaceId) => $"backlog-{surfaceId}";
+
+    private async Task<bool> AskAsync(string identifier, params object?[] arguments)
+    {
         try
         {
-            return catalog.TryGet(request.SurfaceId, out var surface) && surface.Window.Single
-                ? await js.InvokeAsync<bool>("backlogShellWindow.openNamed", path, $"backlog-{surface.Id}", request.Query.Count > 0).ConfigureAwait(false)
-                : await js.InvokeAsync<bool>("backlogShellWindow.open", path).ConfigureAwait(false);
+            return await js.InvokeAsync<bool>(identifier, arguments).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
         {
@@ -54,7 +67,7 @@ public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalo
 
     /// <inheritdoc />
     /// <remarks>Nothing: a page in a browser cannot bring the desktop app's window
-    /// to the front. Show in main window has already switched it.</remarks>
+    /// to the front, as <see cref="IShellWindows.CanActivateMainWindow"/> says.</remarks>
     public void ActivateMainWindow()
     {
     }

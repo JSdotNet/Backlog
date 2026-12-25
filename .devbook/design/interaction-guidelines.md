@@ -1149,7 +1149,7 @@ The desktop shell has no side panes. The Inbox takes the screen as a takeover, a
 the Devbook and the Brain open in windows of their own
 ([ADR 0098 §3](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 A link to a chapter opens a new Devbook window, and a link to a note or the Brain
-badge opens the Brain window. Not built: today both open the Devbook as a takeover.
+badge opens the Brain window.
 
 | Rule | Requirement |
 |---|---|

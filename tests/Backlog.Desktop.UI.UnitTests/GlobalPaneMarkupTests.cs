@@ -632,8 +632,7 @@ public sealed class GlobalPaneMarkupTests
     /// The Devbook takes the screen as a surface of its own (local ADR 0098 §3,
     /// amendment of 2026-10-15) and, unlike the Inbox, closes on Escape: its surface
     /// carries the document-level marker and the surface key handler. Its toggle is
-    /// the surface switch, and every link that opened the side pane — an entry's
-    /// reference, a Brain note's badge — opens the surface through one road.
+    /// the surface switch. No link opens it: those go to a window through ShellWindowJumps.
     /// </summary>
     [Fact]
     public void Devbook_renders_as_its_own_surface_and_closes_on_escape()
@@ -652,10 +651,7 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("@ref=\"_surfaceElement\"", surface, StringComparison.Ordinal);
 
         Assert.Contains("private bool DevbookVisible => TakeoverVisible(DevbookSurfaceId);", home, StringComparison.Ordinal);
-        // An entry's reference, a Brain note's badge and the Lobes atlas's card all
-        // open it through OpenDevbookOnAsync, the one road.
-        Assert.Equal(2, CountOccurrences(home, "        ShowDevbook();\n"));
-        Assert.Contains("private Task OpenDevbookOnAsync(string alias, string? reference, string unavailable)", home, StringComparison.Ordinal);
+        Assert.Contains("await _jumps.FollowAsync(request, from)", home, StringComparison.Ordinal);
     }
 
     [Fact]
