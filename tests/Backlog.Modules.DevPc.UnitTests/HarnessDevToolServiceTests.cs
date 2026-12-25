@@ -1,10 +1,10 @@
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
-/// The tools pane's Disable and Enable, through the adapter a browser session
-/// actually talks to.
+/// The tool list's Disable and Enable, through the adapter a browser session
+/// of the Dev PCs harness actually talks to.
 ///
-/// <para>The desktop head is a MAUI window no driver can reach, so the harness is
+/// <para>The Dev PCs app is a MAUI window no driver can reach, so its harness is
 /// the only place these two buttons are ever pressed — and its adapter answers
 /// from JSON alone, which is why they are pinned here rather than only in a
 /// Playwright pass. A row that keeps its old label after being switched off is
@@ -16,11 +16,7 @@ public sealed class HarnessDevToolServiceTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var temp in _temps)
-        {
-            TestDatabases.Release(temp.Path);
-            temp.Dispose();
-        }
+        foreach (var temp in _temps) temp.Dispose();
     }
 
     /// <summary>The harness reads no host's manifests, so "Create from this
@@ -576,11 +572,8 @@ public sealed class HarnessDevToolServiceTests : IDisposable
     /// <summary>
     /// The adapter over a catalog of its own, in a folder of its own.
     ///
-    /// <para>Composed the way the harness composes it — a workspace settings file,
-    /// the backlog store over it, the adapter over that — because the storage root
-    /// is what decides where <c>.tools</c> is, and a test that pointed the adapter
-    /// at the real one would write per-PC overrides into somebody's synced
-    /// folder.</para>
+    /// <para>Catalog-only, as the harness composes it. A test that pointed the adapter
+    /// at a real list would write per-PC overrides beside it.</para>
     /// </summary>
     private DevToolService CreateService(string catalog) =>
         CreateServiceWith(catalog).Tools;

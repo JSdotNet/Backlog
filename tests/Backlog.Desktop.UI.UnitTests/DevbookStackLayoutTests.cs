@@ -421,13 +421,9 @@ public sealed class DevbookStackLayoutTests
         Assert.Contains("grid-auto-rows: max-content;", rule, StringComparison.Ordinal);
     }
     /// <summary>
-    /// The Tools pane used to be docked to the right of the side stack, capped at
-    /// 36rem so it did not stretch into a full-width horizontal pane when Backlog
-    /// was hidden. It is a full-screen surface now, so that cap is not narrowed —
-    /// it is meaningless, and the rule that carried it is gone. What replaces it is
-    /// the containment the surface needs instead: the panel inside owns the
-    /// scrollbar, so the header holding the control that closes the surface cannot
-    /// be scrolled out of reach.
+    /// A takeover's panel owns the scrollbar, so the header holding the control that
+    /// closes the surface cannot be scrolled out of reach. Nothing docks a pane to the
+    /// right of the side stack.
     /// </summary>
     [Fact]
     public void A_full_screen_surface_gives_its_panel_the_scrollbar()
@@ -435,7 +431,6 @@ public sealed class DevbookStackLayoutTests
         var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
 
         Assert.DoesNotContain(".side-pane-stack--right-docked", css, StringComparison.Ordinal);
-        Assert.DoesNotContain(".side-pane-stack > .tools-panel", css, StringComparison.Ordinal);
 
         var surfaceStart = css.IndexOf(".workspace-surface {", StringComparison.Ordinal);
         Assert.True(surfaceStart >= 0, "A takeover needs a rule that fills the area below the header.");
@@ -449,15 +444,15 @@ public sealed class DevbookStackLayoutTests
         Assert.Contains("min-height: 0;", surface, StringComparison.Ordinal);
         Assert.Contains("overflow: hidden;", surface, StringComparison.Ordinal);
 
-        var panelStart = css.IndexOf(".workspace-surface > .tools-panel,", StringComparison.Ordinal);
-        Assert.True(panelStart >= 0, "Both surface panels should share the scroll container rule.");
+        var panelStart = css.IndexOf(".workspace-surface > .dashboard-panel,", StringComparison.Ordinal);
+        Assert.True(panelStart >= 0, "The surface panels should share the scroll container rule.");
 
         var panelEnd = css.IndexOf("}\n", panelStart, StringComparison.Ordinal);
         Assert.True(panelEnd > panelStart, "The surface panel rule should be complete.");
 
         var panel = css[panelStart..panelEnd];
 
-        Assert.Contains(".workspace-surface > .dashboard-panel", panel, StringComparison.Ordinal);
+        Assert.Contains(".workspace-surface > .sessions-panel", panel, StringComparison.Ordinal);
         Assert.Contains("min-height: 0;", panel, StringComparison.Ordinal);
         Assert.Contains("overflow: auto;", panel, StringComparison.Ordinal);
     }

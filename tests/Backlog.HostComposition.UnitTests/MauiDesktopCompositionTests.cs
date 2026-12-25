@@ -10,8 +10,6 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.FileSystem;
-using Backlog.Modules.DevPc.Contracts;
-using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
@@ -373,9 +371,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         Assert.IsType<DpapiDeviceCredentialStore>(provider.GetRequiredService<IDeviceCredentialStore>());
         Assert.IsType<CngDeviceKeyStore>(provider.GetRequiredService<IDeviceKeyStore>());
-        // Backlog's pane reads the list through the head's tools service and never writes it: the
-        // list is changed in Dev PCs (local ADR 0103, Consequences).
-        Assert.IsType<Backlog.Modules.DevPc.ToolList.ListChangedInDevPcsToolService>(provider.GetRequiredService<IDevToolService>());
     }
 
     /// <summary>
@@ -836,7 +831,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             SessionSyncFolder = appData,
             AnnotationSyncFolder = appData,
             BackupStatePath = Path.Combine(appData, "backup-state.json"),
-            DevPcSettingsPath = Path.Combine(appData, "DevPCs", "settings.json"),
             McpAuditLogPath = Path.Combine(appData, "mcp-audit.db"),
             SyncServiceSettingsPath = Path.Combine(appData, "sync-service.json"),
             FeatureSettings = _ => new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(appData, "features.json")),
@@ -866,16 +860,6 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             // MsixAppUpdateService is the head's and compiled for Windows only.
             AppUpdateService = _ => new UnsupportedAppUpdateService(),
             CopilotCliLauncher = _ => new ProcessCopilotCliLauncher(),
-            DevToolService = sp =>
-            {
-                var machine = sp.GetRequiredService<Backlog.Modules.Sessions.Contracts.IMachineRegistry>().Current;
-                return new DevToolService(
-                    DevToolConfigurationPaths.CatalogPathUnder(sp.GetRequiredService<ITaskStore>().RootDirectory),
-                    sp.GetService<ILogger<DevToolService>>())
-                {
-                    Pc = new PcFolder(machine.Id.ToString(), machine.Name)
-                };
-            },
             SessionRepositoryResolver = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             WindowStateLifetime = ServiceLifetime.Scoped
         });

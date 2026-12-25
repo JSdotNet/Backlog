@@ -3,8 +3,6 @@ using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.UI.Extensions;
-using Backlog.Modules.DevPc.Contracts;
-using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.Contracts;
@@ -37,7 +35,6 @@ public sealed class TakeoverSurfaceRegistrationTests
         { "pull-requests", "Pull requests", RepositoriesFeatures.PullRequests, ["pullRequest"] },
         { "insights", "Insights", null, ["tab"] },
         { "notifications", "Notifications", NotificationsFeatures.Notifications, ["notification"] },
-        { "tools", "Tools", DevPcFeatures.SystemTools, [] },
         { "atlas", "Atlas", DevbookFeatures.LobesAtlas, ["layout"] },
     };
 
@@ -67,11 +64,10 @@ public sealed class TakeoverSurfaceRegistrationTests
             services.AddPullRequestsSurface();
             services.AddInsightsSurface();
             services.AddNotificationsSurface();
-            services.AddToolsSurface();
             services.AddAtlasSurface();
         }
 
-        Assert.Equal(9, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
+        Assert.Equal(8, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
     }
 
     [Fact]
@@ -84,7 +80,7 @@ public sealed class TakeoverSurfaceRegistrationTests
 
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
-        Assert.Equal(["inbox", "weekly-review", "devbook", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
+        Assert.Equal(["inbox", "weekly-review", "devbook", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "atlas", "devbook-demo"], order);
     }
 
     /// <summary>The session list names the pull requests list by an id of its own, since

@@ -118,13 +118,13 @@ acknowledgement instead. The catalog is the
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#catalog-authoring]
 ```
 
 Author the catalog from the machine rather than by editing a file. A person
-can create it where none exists, add or remove an entry with the download page
+can create it where none exists, empty or
+[from this machine](domain.md#team-tools-baseline), add or remove an entry with the download page
 somebody installing it by hand gets it from, or
 [import a whole catalog](requirements.md#requirement-an-import-replaces-the-whole-catalog-or-nothing)
 from a file or pasted text.
@@ -133,7 +133,6 @@ from a file or pasted text.
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-format]
 ```
@@ -150,7 +149,6 @@ The list also holds Claude's rules and a marketplace's earlier names.
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#system-tools-pane]
 ```
@@ -167,8 +165,10 @@ flowchart TD
     Kinds --> Groups[Catalog groups]
 ```
 
+No app shows this pane whole: Dev PCs shows [its tool list alone](#tool-list-page).
+
 Read the catalog against this machine one kind at a time, on an Overview and
-a tab per kind, and find what needs doing without reading what matches. A
+a tab per kind. A
 [headline](requirements.md#requirement-the-headline-counts-each-kind-of-outstanding-in-order) says what
 is outstanding, and a [host filter](requirements.md#requirement-the-host-filter-narrows-every-tab-and-every-count)
 and a toolbar narrow to one host, to what needs action or to a name.
@@ -177,12 +177,11 @@ and a toolbar narrow to one host, to what needs action or to a name.
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#system-tools-pane, .devbook/domain/dev-pc-management/features.md#last-run-record]
 related: [.devbook/domain/dev-pc-management/requirements.md#overview-tab]
 ```
 
-See the whole machine at once: the
+No app shows this tab. It gives the whole machine at once: the
 [headline figures](requirements.md#requirement-the-headline-figures-count-the-entries-this-machine-wants),
 [Needs you](requirements.md#requirement-needs-you-lists-every-action-in-a-fixed-order), a bar per kind,
 the [last run](requirements.md#requirement-last-run-shows-the-last-finished-run) and where the setup comes
@@ -226,7 +225,6 @@ the machine's native package manager. Once it completes or fails, it is kept as 
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#local-tool-enablement-and-updates, .devbook/domain/dev-pc-management/domain.invariants.md#invariant-the-only-missing-tools-update-all-takes-are-marketplaces-and-installable-applications]
 ```
@@ -240,7 +238,6 @@ tool beside its transcript as it is written.
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
 related: [.devbook/domain/dev-pc-management/domain.md#last-tool-run, .devbook/domain/dev-pc-management/requirements.md#requirement-a-read-only-hosts-update-all-is-kept-as-a-failed-run]
 ```
@@ -336,7 +333,7 @@ Keep the list in Dev PCs on [a page of its Settings](requirements.md#requirement
 one tab per kind, a name filter,
 [a host filter where entries name hosts](requirements.md#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts), and per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
 can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
-updates this PC. Backlog's own tools pane keeps all of it until it leaves (local ADR 0103 §9).
+updates this PC.
 
 ### Overview list
 

@@ -2,6 +2,8 @@ using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Backlog.Modules.DevPc.FileSystem;
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using static Backlog.Modules.DevPc.UnitTests.ToolsPaneTests;
 
@@ -91,6 +93,33 @@ public sealed class DevPcsToolListTests
         pane.Find("[data-tool-key='plugin:devbook'] [role='switch']").Click();
 
         pane.WaitForAssertion(() => Assert.Equal(["plugin:devbook"], service.Disabled));
+    }
+
+    /// <summary>Escape pressed in the Add tool dialog closes the dialog and goes no further: what
+    /// hosts the page never hears the key, so the page stays.</summary>
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-escape-closes-a-dialog-before-the-pane</remarks>
+    [Fact]
+    public async Task Dialog_open()
+    {
+        using var context = Context(FakeDevToolService.With(Tool("plugin:devbook", "devbook")));
+        var heardByTheHost = 0;
+        var host = context.Render(builder =>
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, () => heardByTheHost++));
+            builder.OpenComponent<ToolsPane>(2);
+            builder.AddAttribute(3, nameof(ToolsPane.ListOnly), true);
+            builder.CloseComponent();
+            builder.CloseElement();
+        });
+        host.FindAll("[data-testid='tools-add-open']")[0].Click();
+        host.WaitForAssertion(() => Assert.NotEmpty(host.FindAll("[data-testid='tools-add-dialog']")));
+
+        await host.Find("[data-testid='tools-add-dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        host.WaitForAssertion(() => Assert.Empty(host.FindAll("[data-testid='tools-add-dialog']")));
+        Assert.Equal(0, heardByTheHost);
+        Assert.NotEmpty(host.FindAll("[data-tool-key='plugin:devbook']"));
     }
 
     [Fact]

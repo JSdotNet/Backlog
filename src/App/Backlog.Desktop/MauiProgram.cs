@@ -10,7 +10,6 @@ using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Brain.Contracts;
-using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Events.AzureMaps;
@@ -26,7 +25,6 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Storage;
-using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
@@ -163,20 +161,6 @@ public static partial class MauiProgram
             PullRequestPins = _ => new PullRequestPinsStore(),
             ClaudeSettings = _ => new ClaudeSettingsStore(),
             AzureMapsSettings = _ => new AzureMapsSettingsStore(),
-            // The desktop head's tools adapter runs the CLIs over the shared tool list under
-            // the task store's root, which this head works out so the module reads a path and
-            // nothing of Work (local ADR 0103).
-            DevToolService = sp => new DevToolService(
-                DevToolConfigurationPaths.CatalogPathUnder(sp.GetRequiredService<ITaskStore>().RootDirectory),
-                sp.GetService<ILogger<DevToolService>>())
-            {
-                // Sessions' Machine names the PC whose per-PC folder Dev PC keeps, by its
-                // device identity (local ADR 0085 §3, local ADR 0103).
-                Pc = PcFolderOf(sp.GetRequiredService<IMachineRegistry>().Current)
-            },
-            // The Dev PC app's own settings file (local ADR 0103 §5), its Debug build's apart
-            // so a debug head does not move the installed pane's choices.
-            DevPcSettingsPath = Path.Combine(Backlog.SharedKernel.Storage.AppDataPaths.LocalApplicationData, DevPcsFolderName, "settings.json"),
             // Beside settings.json in the same per-user folder, and never in the
             // Brain folder itself (local ADR 0092 §1).
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
@@ -312,11 +296,11 @@ public static partial class MauiProgram
                 sp.GetRequiredService<SessionPrompts>(),
                 () => settings.Presence.AwayAfter);
         });
-        // What the tools pane asks about that server: the port, the address it
-        // makes, and whether the socket was taken. Beside the worker
-        // because it reads it — and through a Func, so that resolving the tool
-        // service is never what constructs the worker and binds the port. The
-        // line below is where that is meant to happen, after Build().
+        // What Settings' MCP server page and the Claude registration ask about that
+        // server: the port, the address it makes, and whether the socket was taken.
+        // Beside the worker because it reads it — and through a Func, so that resolving
+        // this source is never what constructs the worker and binds the port: that
+        // happens after Build().
         builder.Services.TryAddSingleton<IMcpEndpointSource>(sp => new DesktopMcpEndpointSource(
             sp.GetRequiredService<WorkspaceSettingsStore>(),
             sp.GetRequiredService<McpServerWorker>));
@@ -580,18 +564,6 @@ public static partial class MauiProgram
 
         return app;
     }
-
-    /// <summary>The Dev PC app's folder under <c>%LOCALAPPDATA%</c>: <c>DevPCs.Debug</c> for a
-    /// Debug build, <c>DevPCs</c> for a Release one.</summary>
-#if DEBUG
-    private const string DevPcsFolderName = "DevPCs.Debug";
-#else
-    private const string DevPcsFolderName = "DevPCs";
-#endif
-
-    /// <summary>The per-PC folder Dev PC keeps for <paramref name="machine"/>: its device
-    /// identity in the <c>D</c> form, so every build and every host name the same folder.</summary>
-    private static PcFolder PcFolderOf(Machine machine) => new(machine.Id.ToString(), machine.Name);
 
 #if DEBUG
     private static void ConfigureWebView2RemoteDebugging()

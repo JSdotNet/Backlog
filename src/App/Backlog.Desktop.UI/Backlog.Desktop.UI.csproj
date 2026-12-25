@@ -35,8 +35,8 @@
     <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The contexts the shell composes. It is the one place allowed to see all
          of them at once, because wiring them together is its whole job. The
-         three global panes sit side by side; Dev PC Management and the
-         Dashboard are the odd ones out, because each takes the whole screen
+         three global panes sit side by side; the Dashboard is the odd one out,
+         because it takes the whole screen
          instead of a column and hides everything else while it is open. Roadmap is a third
          shape again — a band above the panes rather than a pane. All of them are
          composed here the same way: a surface the shell makes room for and
@@ -45,7 +45,6 @@
     <!-- Work: the Tasks pane and the Roadmap band, one module UI project. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.UI\Backlog.Modules.Work.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.UI\Backlog.Modules.Devbook.UI.csproj" />
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
     <!-- The Factory tab's window wiring (local ADR 0094 §23), and through it the Factory's
@@ -63,14 +62,13 @@
          screen holds for them and for its AI page; and its pull requests pane, whose window
          wiring the shell fills (local ADR 0085 §5). -->
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.UI\Backlog.Modules.Repositories.UI.csproj" />
-    <!-- Four published surfaces, for the feature catalog and nothing else. The
+    <!-- Three published surfaces, for the feature catalog and nothing else. The
          catalog gathers keys that belong to the contexts they are features of,
          so the shell that renders the list of switches names them where they are
          declared rather than restating the strings. It still sees no DTO, no
          port and no aggregate: a key is a constant. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <!-- The Brain's published surface (local ADR 0092 §7): the shell sees every
          context, and Home, Settings and the Storage page's Brain card name the

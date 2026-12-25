@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
 /// The tools inventory is the shared <c>DataTable</c> wearing this pane's names,
@@ -20,7 +20,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// eye.
 /// </para>
 /// <para>
-/// A container query, for the reason <see cref="FilterBarLayoutTests"/> gives: the
+/// A container query, for the reason <c>FilterBarLayoutTests</c> gives: the
 /// pane is not the window. It can be narrow in a wide window, and a viewport
 /// threshold would answer a question about the window while the clipping is
 /// happening in the pane.

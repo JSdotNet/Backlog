@@ -35,7 +35,7 @@ The rules the registry holds are in [its invariants](domain.invariants.md#machin
 ```meta
 type: value-object
 aliases: [PcFolder]
-related: [.devbook/domain/dev-pc-management/domain.invariants.md#invariant-per-pc-choices-follow-the-machine, .devbook/domain/sessions/domain.md#machine]
+related: [.devbook/domain/dev-pc-management/domain.invariants.md#invariant-per-pc-choices-follow-the-machine]
 ```
 
 What names the folder, beside the tool list, that keeps one PC's choices and last run. It
@@ -45,9 +45,8 @@ holds:
 - `name`, what the operating system calls the PC now, read only to find a folder an older
   build named after the PC.
 
-The app that shows the tools pane supplies both. Backlog passes the `MachineId` of
-Sessions' current [Machine](../sessions/domain.md#machine) as the key, and this context never
-learns what the key is built from.
+The app supplies both, and this context never learns what the key is built from. Dev PCs keeps
+the choices and the last run beside its settings instead, so its key is a fixed word.
 
 ### Tool Version
 
@@ -108,7 +107,7 @@ aliases: [DevToolLastRun, last run]
 related: [.devbook/domain/dev-pc-management/features.md#last-run-record]
 ```
 
-The most recent finished run of the System tools pane on one machine. It holds:
+The most recent finished run of the tools on one machine. It holds:
 
 - `kind` (Update all, Update, Install, Clear stale cache);
 - `started_at` and `finished_at`;
@@ -171,6 +170,15 @@ One tool the repository's catalog declares. It holds:
 - for an application or an MCP server, an optional `download` page, where somebody
   installing it by hand gets it.
 
+| Kind | Installed as |
+| --- | --- |
+| Plugin | What its host's CLI installs, Copilot's or Claude's |
+| Marketplace | A Claude plugin source, added before any plugin from it |
+| MCP server | A .NET tool or a command, plus its registration |
+| Application | A winget package, a VS Code extension, a command or a manual check |
+
+A repository's own technologies and their ratings are its devbook `tech/` folder, not entries.
+
 Its invariants are:
 
 - The id is what every per-PC override and every action addresses, so an entry
@@ -224,6 +232,22 @@ The team's required versions for all tracked tools: `tools`
 (name → Tool Baseline), `last_updated`, `updated_by`. The
 [tool catalog](features.md#copilot-tool-catalog) declares it, and this context
 owns it (local ADR 0085 §1).
+
+Create from this machine builds a first catalog from the hosts' own manifests, with each entry
+on or off as its host has it.
+
+- **Takes:**
+  - every Copilot plugin with a source to install it from;
+  - every Claude plugin installed for the user, as one entry when both hosts have it;
+  - every Claude marketplace;
+  - every MCP server registered with Claude or Claude Desktop.
+- **Leaves out:**
+  - applications;
+  - plugins installed for one project;
+  - Copilot's own MCP servers;
+  - Backlog's `backlog` server, which Backlog registers from its own Settings.
+
+The web harness reads no host's manifests, so there it writes the empty catalog and says so.
 
 ### Fleet Health Snapshot
 

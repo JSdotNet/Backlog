@@ -31,12 +31,12 @@
     window-wide ones are AppFooter's. The wrapper keeps the `.shell` class because
     every layout rule in app.css is written against it.
 
-    There are seven, and exactly one of them renders: the workspace — the main view
-    the view switch picks, Tasks or Roadmap — the tools surface, Insights, the
+    There are six, and exactly one of them renders: the workspace — the main view
+    the view switch picks, Tasks or Roadmap — Insights, the
     session list, the pull requests list, the Inbox and the Devbook. The Inbox and
     then the Devbook took the screen when each outgrew a side pane (local ADR 0098 §3,
-    amendments of 2026-10-12 and 2026-10-15); the four before them are takeovers —
-    Dev PC Management, Insights and
+    amendments of 2026-10-12 and 2026-10-15); the three before them are takeovers —
+    Insights and
     Sessions are whole domains, and opening one means the reader has stopped
     looking at the backlog, so it takes the screen and hides every other domain
     concern rather than docking beside them. The roadmap was one of them until it
@@ -373,8 +373,8 @@
                 </ButtonGroup>
             }
 
-            @* The remaining takeovers, loose: Insights and Dev PC Management's
-               Tools, related only by each taking the screen. The takeover on screen is
+            @* The remaining takeovers, loose: Insights, Notifications and the
+               Atlas, related only by each taking the screen. The takeover on screen is
                one field because a takeover cannot coexist with the workspace or
                with another takeover, and a group of pressed states describes that
                exclusivity where independent aria-expanded buttons did not. Renders
@@ -419,22 +419,6 @@
                             <FeatureStatusBadge Status="@FeatureStatusSlug(NotificationsFeatures.Notifications)"
                                                 Title="@FeatureStatusTitle(NotificationsFeatures.Notifications)"
                                                 TestId="notifications-feature-status" />
-                        </ToggleButton>)
-                    }
-
-                    @if (ToolsOffered)
-                    {
-                        @HeaderItem(ToolsSurfaceId, @<ToggleButton BaseClass="header-group__option header-group__option--loose"
-                                      PressedCssClass="header-group__option--selected"
-                                      Pressed="ToolsVisible"
-                                      id="tools-toggle-button"
-                                      TestId="tools-toggle-button"
-                                      aria-controls="tools-surface"
-                                      PressedChanged="ToggleTools">
-                            Tools
-                            <FeatureStatusBadge Status="@FeatureStatusSlug(DevPcFeatures.SystemTools)"
-                                                Title="@FeatureStatusTitle(DevPcFeatures.SystemTools)"
-                                                TestId="tools-feature-status" />
                         </ToggleButton>)
                     }
 
@@ -592,8 +576,8 @@
 
        A takeover is a module's surface, rendered from its catalog entry (local ADR
        0098 §2) with the query this window shows it with: the Inbox, the Devbook,
-       the session and pull request lists, Insights, the notification centre and
-       Tools. Escape closes it, as the takeovers always closed, except where its
+       the session and pull request lists, Insights and the notification centre.
+       Escape closes it, as the takeovers always closed, except where its
        registration keeps Escape for keys of its own — the Inbox, which uses it to
        leave triage, so it carries no Escape-closes marker and no surface key
        handler, and its header option, or another surface's, is the way back. A key a
@@ -889,7 +873,6 @@
     private const string PullRequestsSurfaceId = Backlog.Modules.Sessions.UI.SessionsSurfaceRegistration.PullRequestsSurfaceId;
     private const string InsightsSurfaceId = Backlog.Modules.Insights.UI.Extensions.InsightsSurfaceRegistration.SurfaceId;
     private const string NotificationsSurfaceId = NotificationsSurfaceRegistration.SurfaceId;
-    private const string ToolsSurfaceId = Backlog.Modules.DevPc.UI.ToolsSurfaceRegistration.SurfaceId;
     private const string AtlasSurfaceId = global::Backlog.Desktop.UI.Devbook.Extensions.AtlasSurfaceRegistration.SurfaceId;
     private const string WeeklyReviewSurfaceId = Backlog.Modules.Work.UI.Goals.WeeklyReview.WeeklyReviewSurfaceRegistration.SurfaceId;
 
@@ -898,7 +881,7 @@
     /// the view switch, beside the Devbook, without a shell edit.</summary>
     private static readonly HashSet<string> PlacedTakeovers = new(StringComparer.Ordinal)
     {
-        InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, InsightsSurfaceId, NotificationsSurfaceId, ToolsSurfaceId, AtlasSurfaceId,
+        InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, InsightsSurfaceId, NotificationsSurfaceId, AtlasSurfaceId,
         // A demo's window is opened from the demo, never from the header.
         global::Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.SurfaceId,
         // The agent request window is opened on a request, never from the header (local ADR 0093 §12).
@@ -931,10 +914,6 @@
 
     /// <summary>Whether <paramref name="surfaceId"/> is the takeover on screen.</summary>
     private bool TakeoverVisible(string surfaceId) => TakeoverOnScreen?.Id == surfaceId;
-
-    private bool ToolsVisible => TakeoverVisible(ToolsSurfaceId);
-
-    private bool ToolsOffered => TakeoverOffered(ToolsSurfaceId);
 
     private bool InsightsVisible => TakeoverVisible(InsightsSurfaceId);
 
@@ -1044,11 +1023,11 @@
     private bool RepositoryScopeTakesSeveral =>
         TasksListOnScreen || CalendarViewVisible || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || DevbookVisible || NotificationsVisible || AtlasVisible;
 
-    /// <summary>Whether the loose takeover group — Insights, Notifications, Tools and the Atlas — is
-    /// offered at all: with both features off it would be an empty group. Sessions
+    /// <summary>Whether the loose takeover group — Insights, Notifications and the Atlas — is
+    /// offered at all: with none of them offered it would be an empty group. Sessions
     /// and Pull requests have a group of their own. The name is older than that and
     /// is kept; nothing persists it.</summary>
-    private bool SurfaceSwitcherVisible => ToolsOffered || InsightsOffered || NotificationsOffered || AtlasOffered;
+    private bool SurfaceSwitcherVisible => InsightsOffered || NotificationsOffered || AtlasOffered;
 
     /// <summary>Whether the view switch offers the Roadmap: the catalog offers its
     /// surface, which it does while its feature is on. The option decides what is on
@@ -1119,8 +1098,6 @@
 
         return answer;
     }
-
-    private void ToggleTools() => ToggleSurface(ToolsSurfaceId);
 
     private void ToggleInsights() => ToggleSurface(InsightsSurfaceId);
 
@@ -2225,7 +2202,7 @@
     /// <see cref="SynchronizeDevbookAvailability"/>.
     /// </para>
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-scope-narrows-to-one-on-the-roadmap-and-tools</remarks>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-scope-narrows-to-one-on-the-roadmap</remarks>
     private void KeepRepositoryScopeSingleWhereOnlyOneFits()
     {
         if (!RepositoryScopeTakesSeveral) State.NarrowRepositoryScopeToAnchor();

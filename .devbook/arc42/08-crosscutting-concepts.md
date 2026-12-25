@@ -164,13 +164,12 @@ and each window has its own scopes, so a scoped event would reach neither.
 ## Feature Enablement
 
 ```meta
-related: [".devbook/arc42/04-solution-strategy.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/dev-pc-management/features.md#copilot-tool-catalog"]
+related: [".devbook/arc42/04-solution-strategy.md", ".devbook/domain/devbook/features.md#repository-devbook-areas"]
 ```
 
 - **Optional capabilities are switchable per installation.** Each of these can be turned
   on:
   - the individual knowledge areas;
-  - system tools;
   - GitHub integration;
   - Copilot CLI.
 
@@ -401,7 +400,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Work | `.devbook/domain/work/domain.plan.md#roadmap-tag` | Devbook |
 | Devbook | The devbook convention (local ADR 0089 §2) and the [planning fields](../domain/devbook/domain.md#shared-value-objects) a chapter carries | Brain, Work |
 | Devbook | The devbook database of each registered repository, read through Devbook's reader (local ADR 0089 §6) | Brain, read-only, for the [Lobes atlas](../domain/brain/features.md#lobes-atlas); Repositories, read-only, for [portfolio technology adoption](../domain/repositories/features.md#portfolio-technology-adoption) (not built) |
-| Sessions | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.Sessions.Contracts`, under `.devbook/domain/sessions/domain.md#machine` (local ADR 0085 §3) | Insights, for its machine filter; the desktop shell, for the key of Dev PC's per-PC folder |
+| Sessions | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.Sessions.Contracts`, under `.devbook/domain/sessions/domain.md#machine` (local ADR 0085 §3) | Insights, for its machine filter |
 | Sessions | `IAgentSessionSource` and `IDeliveryRunEvidence` in `Backlog.Modules.Sessions.Contracts` | Repositories, for the session and the evidence of a pull request in its pane (local ADR 0085 §5) |
 | Dev PC Management | `.devbook/domain/dev-pc-management/domain.md#machinestatuschanged`, `.devbook/domain/dev-pc-management/domain.md#complianceupdated` | Insights (not built) |
 | Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Contracts` (local ADR 0102) | Work through adapters, Sessions through the shell |

@@ -389,49 +389,6 @@ public sealed class ToolsPaneTests
         Assert.Empty(pane.FindAll("[data-testid='tools-row-remove']"));
     }
 
-    /// <summary>Backlog's pane: the list is changed in Dev PCs (local ADR 0103, Consequences), and the pane says
-    /// so above it, with none of the acts that would change it.</summary>
-    [Fact]
-    public void A_host_that_says_why_the_list_is_read_only_is_shown_saying_it()
-    {
-        const string reason = "This list is changed in Dev PCs. Open Dev PCs to add, edit or remove an entry.";
-        var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture")) with { CanEdit = false, ReadOnlyReason = reason };
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Equal(reason, pane.Find("[data-testid='tools-read-only']").TextContent.Trim());
-        Assert.Empty(pane.FindAll("[data-testid='tools-add-open']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-row-remove']"));
-    }
-
-    /// <summary>The reason is not shown while the host lets the list be edited, whatever it carries.</summary>
-    [Fact]
-    public void An_editable_list_says_no_read_only_reason()
-    {
-        var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture")) with { ReadOnlyReason = "Ignored while editable." };
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Empty(pane.FindAll("[data-testid='tools-read-only']"));
-    }
-
-    /// <summary>With no list at all, the host's reason replaces the generic read-only aside.</summary>
-    [Fact]
-    public void A_missing_list_names_the_host_reason_instead_of_the_generic_aside()
-    {
-        var service = FakeDevToolService.WithoutCatalog() with { CanEdit = false, ReadOnlyReason = "Changed in Dev PCs." };
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Equal("Changed in Dev PCs.", pane.Find("[data-testid='tools-read-only']").TextContent.Trim());
-        Assert.Empty(pane.FindAll("[data-testid='tools-start-read-only']"));
-        Assert.Equal("This PC has no tool list yet.", pane.Find(".tools-start__lead").TextContent.Trim());
-        Assert.Empty(pane.FindAll("[data-testid='tools-create-catalog']"));
-    }
-
     [Fact]
     public void Creating_the_catalog_calls_the_port_and_re_reads_it()
     {
@@ -2080,9 +2037,6 @@ public sealed class ToolsPaneTests
 
         public bool CanEdit { get; init; } = true;
 
-        /// <summary>Why the host says the list cannot be edited here; null says nothing.</summary>
-        public string? ReadOnlyReason { get; init; }
-
         public bool Succeeds { get; init; } = true;
 
         /// <summary>What the host would have run. Init-only like the flags beside
@@ -2142,8 +2096,7 @@ public sealed class ToolsPaneTests
                 CanEdit)
             {
                 Commands = Commands,
-                PcConfigPath = PcConfigPath,
-                ReadOnlyReason = ReadOnlyReason
+                PcConfigPath = PcConfigPath
             };
         }
 

@@ -595,7 +595,7 @@ related: [".devbook/design/accessibility.md#focus-visibility", ".devbook/design/
     on screen. In the desktop shell those are the Tasks, Board, Calendar and
     Goals views and the Insights, Sessions, Pull requests, Inbox, Devbook,
     Notifications and Atlas takeovers.
-  - On a screen that reads a single value (the Roadmap view, Tools), the scope
+  - On a screen that reads a single value, such as the Roadmap view, the scope
     collapses to the anchor and the modifier stops applying. An anchor of Brain
     reads there as nothing pressed.
 - **Leaving a multi-select:** the selection-only surfaces are the toggle that
@@ -928,7 +928,7 @@ control, and each MUST look and act as its kind:
 | Devbook toggle | `Devbook`, after the repository scope; `Brain` while the Devbook shows the Brain | An on-or-off giving the Devbook the whole screen; a second press or Escape returns. |
 | Events toggle | `Events`, after the Calendar, under `events` | An on-or-off giving the Events pane the whole screen; a second press, its close button or Escape returns. |
 | Sessions group | `Sessions`, `Pull requests`, each under its own flag | One fused group of takeovers: what the agents run and what they shipped; rendered while one of them is offered. |
-| Remaining takeovers | `Dashboard`, `Notifications`, `Tools`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
+| Remaining takeovers | `Dashboard`, `Notifications`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
 
 - **View switch:** a view is never closed (ADR 0098 §3). Work's [Goals
   view](../domain/work/features.goals.md#the-goals-view) leads it, always
@@ -1328,7 +1328,7 @@ is the pressed state's to say, not the shape's.
   - the view switch (exactly one on);
   - the Sessions group (two lists, at most one on).
 - **Loose means related only by kind:** the desktop header's Dashboard and
-  Tools, two takeovers from two contexts. The Calendar tab is a view option in
+  Notifications, two takeovers from two contexts. The Calendar tab is a view option in
   the loose shape, outside the view switch: the switch's options are readings of
   Work, its goals and the plans and tasks that reach them, and the Calendar is
   not one of them.

@@ -1,5 +1,4 @@
 using Backlog.Modules.Work.Contracts.Tasks;
-using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Factory.Contracts;
@@ -72,12 +71,6 @@ public static class AppFeatures
             "Behaviour view",
             "Read a domain context's features, requirements and journeys as one graph: one Behaviour row per context replaces its Features and Requirements rows, and opens a page you can read from any of the three, each with how far its proof reached. Off, the Features and Requirements rows stay as they are.",
             Status: AppFeatureStatus.Beta),
-        new(
-            DevPcFeatures.SystemTools,
-            "System tools",
-            "Bring back Backlog's own tools pane, which checks, updates, enables, and disables the plugins, marketplaces, MCP servers, and applications on this machine. Off by default because the Dev PCs app does this now, and the pane leaves in a later release. The Dev PCs link in the header stays either way.",
-            EnabledByDefault: false,
-            Status: AppFeatureStatus.Dev),
         new(
             SessionFeatures.Sessions,
             "Sessions",

@@ -320,14 +320,15 @@ public sealed class HomeRepositoryScopeTests
     }
 
     /// <summary>
-    /// Tools shows no repository at all, so leaving the dashboard for it narrows the
-    /// scope to its anchor — the same drop the scope makes when the task list closes
-    /// — and a chip there is a single select.
+    /// The weekly review filters by no repository scope, so opening it narrows the scope to its
+    /// anchor, and a chip there is a single select.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-scope-narrows-to-one-on-the-roadmap</remarks>
     [Fact]
-    public void Leaving_for_tools_narrows_the_scope_to_its_anchor()
+    public void Opening_the_weekly_review_narrows_the_scope_to_its_anchor()
     {
         using var harness = CreateHarness();
+        _ = harness.Context.Services.GetRequiredService<IAppFeatureSettings>().SetEnabled(Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview, true);
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 
@@ -335,10 +336,9 @@ public sealed class HomeRepositoryScopeTests
         Chips(component)[0].Click(new MouseEventArgs { CtrlKey = true });
         Assert.Equal(["docs", "backlog"], state.SelectedRepositoryAliases);
 
-        component.WaitForElement("[data-testid='tools-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface']")));
+        component.WaitForElement("[data-testid='weekly-review-option']").Click();
 
-        Assert.Equal(["docs"], state.SelectedRepositoryAliases);
+        component.WaitForAssertion(() => Assert.Equal(["docs"], state.SelectedRepositoryAliases));
         Assert.DoesNotContain("Ctrl+click", Chips(component)[0].GetAttribute("title"), StringComparison.Ordinal);
     }
 
@@ -493,7 +493,7 @@ public sealed class HomeRepositoryScopeTests
     // the scope to the anchor, and without the list a modified press is an ordinary
     // press.
 
-    /// <summary>Requirement "The scope narrows to one on the roadmap and Tools",
+    /// <summary>Requirement "The scope narrows to one on the roadmap",
     /// .devbook/domain/work/requirements.task.md.</summary>
     [Fact]
     public void Opening_the_roadmap()
@@ -2083,7 +2083,6 @@ public sealed class HomeRepositoryScopeTests
 
         // The switchable surfaces under test are on; everything that would put extra
         // chrome or a network call in the way is off.
-        _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, true);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 
@@ -2130,7 +2129,6 @@ public sealed class HomeRepositoryScopeTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
-        context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test
         // asking whether the takeover replaced the panes should not also be reading

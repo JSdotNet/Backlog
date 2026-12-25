@@ -88,7 +88,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-# Thrown rather than declared Mandatory: the System tools row runs this with nobody
+# Thrown rather than declared Mandatory: the Dev PCs row runs this with nobody
 # at a prompt.
 if (-not $SubscriptionId) {
     throw 'Pass -SubscriptionId: the subscription the sync tier is deployed to. See docs/deployment/sync.md.'

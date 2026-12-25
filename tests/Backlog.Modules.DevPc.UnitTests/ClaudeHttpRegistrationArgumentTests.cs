@@ -1,6 +1,4 @@
-using Backlog.Modules.DevPc.Contracts;
-
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
 /// The argument vector <c>claude mcp add</c> is handed for an HTTP server.

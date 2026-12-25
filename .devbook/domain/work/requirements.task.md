@@ -2729,19 +2729,25 @@ type: requirements
 related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
-### Requirement: The scope narrows to one on the roadmap and Tools
+### Requirement: The scope narrows to one on the roadmap
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Opening_the_roadmap]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Opening_the_roadmap, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Opening_the_weekly_review_narrows_the_scope_to_its_anchor]
 ```
 
-The system SHALL let the repository scope hold several repositories while a screen that can show several is in front, and narrow it to one on the roadmap and on Tools.
+The system SHALL let the repository scope hold several repositories while a screen that can show several is in front, and narrow it to one on any other, such as the roadmap.
 
 #### Scenario: Opening the roadmap
 
 - **Given** two repositories in the scope on the Tasks view
 - **When** the person opens the roadmap
+- **Then** the scope holds the first repository chosen
+
+#### Scenario: Opening the weekly review narrows the scope to its anchor
+
+- **Given** two repositories in the scope on the Tasks view
+- **When** the person opens the weekly review
 - **Then** the scope holds the first repository chosen
 
 ### Requirement: Brain alone shows the tasks with no repository

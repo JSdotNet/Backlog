@@ -35,8 +35,8 @@ public readonly record struct MachineId(Guid Value)
 
 /// <summary>
 /// One machine sessions run on, as Sessions owns it (local ADR 0085 §3, local ADR 0103):
-/// built over Sync's device identity, so the box is the same machine to Insights' filter,
-/// to the tools pane's per-PC folder and to a paired device.
+/// built over Sync's device identity, so the box is the same machine to Insights' filter
+/// and to a paired device.
 /// </summary>
 /// <param name="Id">The identity that survives a rename. What anything kept per
 /// machine is keyed by.</param>
