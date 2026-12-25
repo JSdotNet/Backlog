@@ -26,7 +26,7 @@ against their limits.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/design/interaction-guidelines.md#map-keys]
+related: [.devbook/domain/factory/requirements.md#factory-map, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/design/interaction-guidelines.md#map-keys]
 ```
 
 ```mermaid
@@ -36,8 +36,6 @@ flowchart LR
     Shows -->|a repository with tabs of its own| Last[Factory after the areas, review folders and Quality]
     Shows -->|a repository with nothing to browse| Alone[Factory as the only tab]
 ```
-
-> **Not built yet:** the page still opens from its own header option.
 
 The whole page is the last tab of the Devbook, on the repository shown there. It reads
 the clone or the default branch whatever the Devbook's source picker says, and says so.
@@ -87,6 +85,9 @@ request, so the repository's own review decides what runs follow. Runs keep foll
 the committed configuration until that pull request merges. An edit that does not
 pass stays a draft on this device, with each problem listed above the map.
 
+See also [A save outlives the page](requirements.md#requirement-a-save-outlives-the-page) and
+[An edit that could not be saved](requirements.md#requirement-an-edit-that-could-not-be-saved-is-kept-with-its-reason).
+
 ### Discard draft
 
 ```meta
@@ -94,7 +95,8 @@ type: sub-feature
 ```
 
 The person throws the draft away after a confirmation. The map then draws what the
-pending pull request proposes, or what the repository commits.
+pending pull request proposes, or what the repository commits. An edit that could not be
+saved is discarded the same way, as **Discard edit** while there is no draft.
 
 ### Export to repository
 

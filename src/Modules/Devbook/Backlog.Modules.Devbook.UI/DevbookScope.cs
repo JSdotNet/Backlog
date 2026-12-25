@@ -15,8 +15,19 @@ namespace Backlog.Desktop.UI.Devbook;
 /// boundary; computing it in the shell was the leak.
 /// </para>
 /// </summary>
-public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolderSource folders, IAppFeatureSettings features)
+/// <param name="repositories">The configured repositories.</param>
+/// <param name="folders">The devbook folders of each.</param>
+/// <param name="features">The feature switches.</param>
+/// <param name="supplied">The tabs other contexts supply; null for none. One whose id is
+/// taken, by another of them or by a tab of the Devbook's own, is refused.</param>
+public sealed class DevbookScope(
+    GitHubSettingsStore repositories,
+    IDevbookFolderSource folders,
+    IAppFeatureSettings features,
+    IEnumerable<DevbookSuppliedTab>? supplied = null)
 {
+    private readonly IReadOnlyList<DevbookSuppliedTab> _supplied = Checked(supplied);
+
     /// <summary>The alias of the repository the given one names, as configured rather than as
     /// it was spelled, or null when nothing is scoped. An alias that matches no configured
     /// repository is the same answer as no alias at all.</summary>
@@ -48,6 +59,34 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
             .. sections.Count == 0 ? [] : DevbookAreaCatalog.VisibleAreas(sections),
             .. folders.ReviewFolders(repositoryAlias).Select(path => new DevbookArea(DevbookTabKeys.ReviewTabKey(path), path))
         ];
+    }
+
+    /// <summary>The tabs other contexts supply for the repository, in their
+    /// <see cref="DevbookSuppliedTab.Order"/>: those whose flag is on. Empty unless
+    /// <paramref name="repositoryAlias"/> names a configured repository, so the Brain
+    /// has none.</summary>
+    public IReadOnlyList<DevbookSuppliedTab> SuppliedTabs(string? repositoryAlias) =>
+        _supplied.Count == 0 || ConfiguredAlias(repositoryAlias) is null
+            ? []
+            : [.. _supplied.Where(tab => tab.FeatureKey is null || features.IsEnabled(tab.FeatureKey))];
+
+    /// <summary>The supplied tab <paramref name="id"/> names, whether or not it is offered
+    /// now; null for a tab of the Devbook's own.</summary>
+    internal DevbookSuppliedTab? SuppliedTab(string id) =>
+        _supplied.FirstOrDefault(tab => string.Equals(tab.Id, id, StringComparison.Ordinal));
+
+    private static List<DevbookSuppliedTab> Checked(IEnumerable<DevbookSuppliedTab>? supplied)
+    {
+        var tabs = (supplied ?? []).OrderBy(tab => tab.Order).ToList();
+        var taken = new HashSet<string>([.. DevbookAreaCatalog.Keys, DevbookQualityView.Key], StringComparer.OrdinalIgnoreCase);
+        if (tabs.FirstOrDefault(tab => !taken.Add(tab.Id)) is { } refused)
+        {
+            throw new InvalidOperationException(
+                $"The Devbook tab '{refused.Id}' is already taken. A tab id names one tab; supply it from one "
+                + "context only, under an id no tab of the Devbook's own has.");
+        }
+
+        return tabs;
     }
 
     /// <summary>

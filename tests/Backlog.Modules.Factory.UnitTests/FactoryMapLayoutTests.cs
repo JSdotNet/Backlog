@@ -33,7 +33,7 @@ public sealed class FactoryMapLayoutTests : IDisposable
         _context.Services.AddFactoryUseCases();
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(configurations);
-        _context.Services.AddSingleton(new FactorySurfaceWiring { RepositoryAlias = () => Repository, Author = () => "Tester" });
+        _context.Services.AddSingleton(new FactorySurfaceWiring { Author = () => "Tester" });
     }
 
     public void Dispose() => _context.Dispose();
@@ -43,7 +43,7 @@ public sealed class FactoryMapLayoutTests : IDisposable
     private IRenderedComponent<FactorySurface> RenderTab(FakeViewPreferences? preferences = null, bool map = true)
     {
         if (preferences is not null) _context.Services.AddSingleton<IFactoryViewPreferences>(preferences);
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(map ? Map : "[data-testid='factory-grid']")));
         return cut;
     }
@@ -204,7 +204,7 @@ public sealed class FactoryMapLayoutTests : IDisposable
         Assert.Equal("default agent", who.TextContent.Trim());
         Assert.Contains("factory-card__unset", who.ClassList);
         Assert.Empty(cut.FindAll($"{Testid("factory-step-feature-review")} .factory-card__tune"));
-        Assert.NotEmpty(cut.FindAll($"{Testid("factory-step-feature-review")} .cpu-icon"));
+        Assert.NotEmpty(cut.FindAll($"{Testid("factory-step-feature-review")} .bot-icon"));
     }
 
     [Theory]
@@ -247,7 +247,7 @@ public sealed class FactoryMapLayoutTests : IDisposable
         var card = cut.WaitForElement(Testid("factory-step-bug-implement"));
         Assert.Equal("/csharp-coding:tdd", cut.Find(Testid("factory-who-bug-implement")).TextContent.Trim());
         Assert.Contains("factory-card--skill", card.ClassList);
-        Assert.NotEmpty(card.QuerySelectorAll(".sparkles-icon"));
+        Assert.NotEmpty(card.QuerySelectorAll(".puzzle-icon"));
         Assert.DoesNotContain("factory-card--skill", cut.Find(Testid("factory-step-feature-implement")).ClassList);
     }
 

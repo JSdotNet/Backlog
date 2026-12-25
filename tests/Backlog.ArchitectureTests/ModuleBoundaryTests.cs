@@ -63,6 +63,8 @@ public class ModuleBoundaryTests
             "Customer/Supplier: the repository card offers the devbook-source control the Devbook pane offers, DevbookSourceSelection (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
         ("Backlog.Modules.Repositories.UI", "Backlog.Modules.Sessions.Contracts",
             "Customer/Supplier: the pull requests pane matches a pull request to its session and reads its branch's evidence through Sessions' ports (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
+        ("Backlog.Modules.Factory.UI", "Backlog.Modules.Devbook.UI",
+            "Customer/Supplier: the Factory's page conforms to the Devbook pane's supplied-tab extension point (local ADR 0085 §3, ADR 0094 §23; .devbook/domain/devbook/dependencies.md)"),
         ("Backlog.Modules.Insights.UI", "Backlog.Modules.Sessions.Contracts",
             "Customer/Supplier: Sessions owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0085 §3, ADR 0103; .devbook/domain/insights/dependencies.md)"),
     ];

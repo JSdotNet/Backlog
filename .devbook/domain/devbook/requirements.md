@@ -90,7 +90,7 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
-> What the areas and a [review folder](domain.md#review-folder) promise. An archived
+> What the areas, a [review folder](domain.md#review-folder) and a tab another context supplies promise. An archived
 > repository's review folders follow [its devbook's rules](../repositories/requirements.md#archiving-a-repository).
 
 ### Requirement: The architecture area is read under either folder name
@@ -302,7 +302,7 @@ The system SHALL carry a repository's review folders to every device the person'
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Nothing_switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Only_a_review_folder]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Nothing_switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Only_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.Only_a_supplied_tab]
 ```
 
 The system SHALL say there is nothing to browse for a repository with no area switched on, no review folder listed and no tab another context supplies, and show each listed review folder's tab even when no area is on.
@@ -318,6 +318,190 @@ The system SHALL say there is nothing to browse for a repository with no area sw
 - **Given** a repository with every area switched off and the review folder `defaults` listed
 - **When** the reader opens its devbook
 - **Then** the `defaults` tab is shown
+
+#### Scenario: Only a supplied tab
+
+- **Given** a repository with no devbook folder
+- **And** a context supplies a tab for it
+- **When** the reader opens its devbook
+- **Then** the supplied tab is shown alone
+
+### Requirement: A repository with only a supplied tab is offered the Devbook
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_header_offers_the_devbook_for_a_supplied_tab_alone]
+```
+
+The system SHALL offer the Devbook in the shell header for a repository with nothing of its own to browse while another context supplies it a tab.
+
+#### Scenario: The header offers the devbook for a supplied tab alone
+
+- **Given** a repository with no devbook folder
+- **And** a context supplies a tab for it
+- **When** the person scopes the shell to it
+- **Then** the header offers the Devbook, which opens on the supplied tab
+
+### Requirement: The Brain shows no supplied tab
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.The_Brain_shows_no_supplied_tab]
+```
+
+The system SHALL show no tab another context supplies while the pane shows the Brain.
+
+#### Scenario: The Brain shows no supplied tab
+
+- **Given** a context supplies a tab for repositories
+- **When** the pane shows the Brain
+- **Then** its tabs are the Brain's own
+
+### Requirement: A supplied tab draws whole
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.A_supplied_tab_draws_whole, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.A_supplied_tab_that_comes_back_closes_the_atlas]
+```
+
+The system SHALL draw a supplied tab with no chapter menu and no section atlas.
+
+#### Scenario: A supplied tab draws whole
+
+- **Given** an area open with its section atlas shown
+- **When** the reader opens the supplied tab
+- **Then** the menu and the atlas are gone
+- **And** search is still offered
+
+#### Scenario: A supplied tab that comes back closes the atlas
+
+- **Given** the open supplied tab went with its flag
+- **And** the reader opened the section atlas
+- **When** the flag is switched on again
+- **Then** the supplied tab shows without the atlas
+
+### Requirement: A link opens a supplied tab by its id
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_opens_in_the_scope_given, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_nothing_supplies_is_ignored, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.A_tab_travels_with_an_optional_scope]
+```
+
+The system SHALL open the supplied tab a `tab` key names, in the scope given, and open the Devbook as without the key when nothing supplies that tab there.
+
+#### Scenario: A tab opens in the scope given
+
+- **Given** a window scoped to one repository
+- **When** a link names a supplied tab with another repository as scope
+- **Then** that tab opens on the other repository
+
+#### Scenario: A tab nothing supplies is ignored
+
+- **Given** no context supplies a tab `nowhere`
+- **When** a link names it
+- **Then** the Devbook opens as it would without the key
+
+#### Scenario: A tab travels with an optional scope
+
+- **Given** a tab another context supplies
+- **When** an agent calls `open_window` with that tab
+- **Then** the opened window and its link name it, with the scope where one was given
+
+### Requirement: A request for a tab is followed once
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSurfaceQueryTests.A_tab_request_is_followed_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_newest_of_a_tab_and_a_chapter_asked_for_is_the_one_that_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSurfaceQueryTests.A_tab_asked_for_from_the_Brain_opens_and_leaves_the_Brains_own_tab]
+```
+
+The system SHALL follow each request for a tab or a chapter once, the newest last, and leave the tab the reader picks afterwards.
+
+#### Scenario: A tab request is followed once
+
+- **Given** a link opened a supplied tab
+- **And** the reader picked another
+- **When** the Devbook is drawn again
+- **Then** the reader's tab stays
+
+#### Scenario: The newest of a tab and a chapter asked for is the one that opens
+
+- **Given** a link opened a supplied tab
+- **When** a later link names a chapter
+- **Then** the chapter opens
+
+#### Scenario: A tab asked for from the Brain opens and leaves the Brains own tab
+
+- **Given** the Brain is open on its Home tab
+- **When** a link names a supplied tab of a repository
+- **Then** that tab opens
+- **And** the Brain still opens on Home
+
+### Requirement: A chapter wins over a tab in an address
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSurfaceQueryTests.A_chapter_asked_with_a_tab_wins, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_in_a_window_opened_on_a_chapter_and_a_tab_opens_no_tab]
+```
+
+The system SHALL open the chapter, and ignore the tab, for an address that names both.
+
+#### Scenario: A chapter asked with a tab wins
+
+- **Given** an address naming a chapter and a supplied tab
+- **When** it opens
+- **Then** the chapter shows
+
+#### Scenario: A scope press in a window opened on a chapter and a tab opens no tab
+
+- **Given** a window opened on such an address
+- **When** the reader picks another repository in its header
+- **Then** the supplied tab does not open
+
+### Requirement: Asking for a chapter and a tab together is refused
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog]
+tests: [seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.A_chapter_with_a_tab_is_refused]
+```
+
+The system SHALL refuse an `open_window` call that names both a chapter and a tab, as `window.tab_with_chapter`.
+
+#### Scenario: A chapter with a tab is refused
+
+- **Given** an agent wants to show the Devbook
+- **When** it calls `open_window` with a chapter and a tab
+- **Then** the call is refused with no window opened
+
+### Requirement: A window remembers the supplied tab it has open
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_left_is_not_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_picked_is_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_opened_on_a_chapter_keeps_it_when_the_reader_picks_a_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_keeps_the_tab]
+```
+
+The system SHALL remember for a popped-out Devbook window the supplied tab it has open, not the one it was opened with, except that a window opened on a chapter keeps that chapter until its scope changes.
+
+#### Scenario: A tab the reader left is not what the window shows
+
+- **Given** a window opened on a supplied tab
+- **When** the reader picks another tab
+- **Then** neither the remembered window nor **Show in main window** names the supplied tab
+
+#### Scenario: A tab the reader picked is what the window shows
+
+- **Given** a window opened on the Devbook with neither a chapter nor a tab
+- **When** the reader picks a supplied tab
+- **Then** the window is remembered on it
+
+#### Scenario: A scope press keeps the tab
+
+- **Given** a window open on a supplied tab
+- **When** the reader picks another repository in its header
+- **Then** the tab stays open on that repository
 
 ### Requirement: A review folder is not searched
 

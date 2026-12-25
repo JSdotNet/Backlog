@@ -40,7 +40,7 @@ public sealed class FactoryMapKeyboardTests : IDisposable
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.JSInterop.SetupVoid(Focus, _ => true).SetVoidResult();
         _context.Services.AddSingleton<IFactoryConfigurations>(configurations);
-        _context.Services.AddSingleton(new FactorySurfaceWiring { RepositoryAlias = () => Repository, Author = () => "Tester" });
+        _context.Services.AddSingleton(new FactorySurfaceWiring { Author = () => "Tester" });
     }
 
     public void Dispose() => _context.Dispose();
@@ -52,7 +52,7 @@ public sealed class FactoryMapKeyboardTests : IDisposable
 
     private IRenderedComponent<FactorySurface> RenderTab()
     {
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
         return cut;
     }
@@ -265,6 +265,7 @@ public sealed class FactoryMapKeyboardTests : IDisposable
                 if (args.Key == "Escape") closed();
             }));
             builder.OpenComponent<FactorySurface>(2);
+            builder.AddComponentParameter(3, nameof(FactorySurface.RepositoryAlias), Repository);
             builder.CloseComponent();
             builder.CloseElement();
         });
@@ -292,6 +293,77 @@ public sealed class FactoryMapKeyboardTests : IDisposable
         // With nothing left to clear, Escape is the shell's: every way back works.
         await host.Find(PickOf("bug-review")).KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
         Assert.Equal(1, closed);
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#map-keys</summary>
+    [Theory]
+    [InlineData("bug-review", "[data-testid='factory-field-agent'] input")]
+    [InlineData("bug-review", "[data-testid='factory-field-model'] input")]
+    [InlineData("bug-review", "[data-testid='factory-field-effort'] select")]
+    [InlineData("bug-review", "[data-testid='factory-field-limit'] input")]
+    [InlineData(null, "[data-testid^='factory-route-'] select")]
+    public async Task Escape_in_a_panel_field_reaches_neither_the_shell_nor_the_map(string? card, string field)
+    {
+        var closed = 0;
+        var host = RenderInsideTheShell(() => closed++);
+        host.Find(card is null ? "[data-testid='factory-route']" : PickOf(card)).Click();
+        host.WaitForElement(field);
+
+        // bUnit throws for a key nothing on its way listened to: stopped before the shell.
+        var unheard = await Record.ExceptionAsync(() => host.Find(field).KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+
+        Assert.True(unheard is null or MissingEventHandlerException, unheard?.ToString());
+        Assert.Equal(0, closed);
+        Assert.False(host.Find(Panel).HasAttribute("hidden"));
+        Assert.Equal("true", host.Find(card is null ? "[data-testid='factory-route']" : PickOf(card)).GetAttribute("aria-pressed"));
+    }
+
+    [Theory]
+    [InlineData("[data-testid='factory-pick-bug-review']")]
+    [InlineData("[data-testid='factory-route']")]
+    [InlineData("[data-testid^='factory-lane-name-']")]
+    public void Every_field_of_a_panel_stops_its_keys(string opens)
+    {
+        var cut = RenderTab();
+        cut.WaitForElement(opens).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var fields = cut.Find(Panel).QuerySelectorAll("input, select, textarea");
+            Assert.NotEmpty(fields);
+            Assert.All(fields, field => Assert.True(StopsKeys(field), field.OuterHtml));
+        });
+
+        static bool StopsKeys(AngleSharp.Dom.IElement? element) =>
+            element is not null && (element.HasAttribute("blazor:onkeydown:stoppropagation") || StopsKeys(element.ParentElement));
+    }
+
+    [Fact]
+    public async Task Escape_on_an_open_suggestion_list_closes_the_list_alone()
+    {
+        var closed = 0;
+        var host = RenderInsideTheShell(() => closed++);
+        host.Find(PickOf("bug-review")).Click();
+        host.WaitForElement("[data-testid='factory-field-effort']");
+        host.Find("[data-testid='factory-field-model'] input").Click();
+        host.WaitForElement("[data-testid='factory-field-model'] [role='listbox']");
+
+        await host.Find("[data-testid='factory-field-model'] input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Empty(host.FindAll("[data-testid='factory-field-model'] [role='listbox']"));
+        Assert.Equal(0, closed);
+    }
+
+    [Fact]
+    public async Task Escape_on_a_panel_button_is_the_shell_s()
+    {
+        var closed = 0;
+        var host = RenderInsideTheShell(() => closed++);
+
+        await host.Find("[data-testid='factory-panel-collapse']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Equal(1, closed);
+        Assert.False(host.Find(Panel).HasAttribute("hidden"));
     }
 
     // ---- discoverable keys ----------------------------------------------------------

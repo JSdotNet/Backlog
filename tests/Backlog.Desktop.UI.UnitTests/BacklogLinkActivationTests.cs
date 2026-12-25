@@ -155,6 +155,33 @@ public sealed class BacklogLinkActivationTests
         Assert.Single(_logger.Warnings);
     }
 
+    /// <summary>local ADR 0098 §4</summary>
+    [Fact]
+    public void An_older_factory_link_opens_the_devbook_tab()
+    {
+        var activation = new BacklogLinkActivation(_windows, FactoryCatalog.With(factoryOn: true), _logger);
+        activation.Started();
+
+        activation.Activate("backlog://window/factory?scope=JSdotNet%2FBacklog");
+
+        var opened = Assert.Single(_windows.Opened);
+        Assert.Equal("devbook", opened.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog", ["tab"] = "factory" }, opened.Query);
+        Assert.Empty(_logger.Warnings);
+    }
+
+    [Fact]
+    public void An_older_factory_link_opens_nothing_and_warns_while_its_flag_is_off()
+    {
+        var activation = new BacklogLinkActivation(_windows, FactoryCatalog.With(factoryOn: false), _logger);
+        activation.Started();
+
+        activation.Activate("backlog://window/factory");
+
+        Assert.Empty(_windows.Calls);
+        Assert.Contains("'factory'", Assert.Single(_logger.Warnings), StringComparison.Ordinal);
+    }
+
     private sealed class Catalog(string[] offered) : ISurfaceCatalog
     {
         public IReadOnlyList<ShellSurface> Surfaces =>

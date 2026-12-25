@@ -187,6 +187,9 @@
                         <ImageIcon Size="@size.Value" TestId="@($"image-icon-{size.Value}")" />
                         <PaperclipIcon Size="@size.Value" TestId="@($"paperclip-icon-{size.Value}")" />
                         <FolderIcon Size="@size.Value" TestId="@($"folder-icon-{size.Value}")" />
+                        <BotIcon Size="@size.Value" TestId="@($"bot-icon-{size.Value}")" />
+                        <PuzzleIcon Size="@size.Value" TestId="@($"puzzle-icon-{size.Value}")" />
+                        <FactoryIcon Size="@size.Value" TestId="@($"factory-icon-{size.Value}")" />
                         @foreach (var file in FileTypeSamples)
                         {
                             <FileTypeIcon FileName="@file" Size="@size.Value" TestId="@($"file-type-icon-{FileTypeIcon.KindFor(file).ToString().ToLowerInvariant()}-{size.Value}")" />
@@ -275,6 +278,9 @@
         <ImageIcon Size="16" />
         <PaperclipIcon Size="16" />
         <FolderIcon Size="16" />
+        <BotIcon Size="16" />
+        <PuzzleIcon Size="16" />
+        <FactoryIcon Size="16" />
         <FileTypeIcon FileName="TreeView.cs" Size="16" />
         """;
 

@@ -614,8 +614,7 @@ edge and its loop bracket ([Map Layout](interaction-guidelines.md#map-layout)), 
 a check loop reads apart from the grey agent loops. The pill says *Ready check* and
 `↺ n` in words, and the bracket is `aria-hidden` decoration, so the blue is never
 the only cue. The Devbook shows one tab at a time, so the Factory tab never shows
-beside the Domain view and the two uses never meet on one screen. Not built: the
-Factory is still a takeover of its own, which hides the Devbook.
+beside the Domain view and the two uses never meet on one screen.
 
 **Why:** the palette has no blue for lines, and the person chose to reuse this one
 rather than add a tone.

@@ -59,7 +59,8 @@ public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfac
             return;
         }
 
-        if (!catalog.TryGet(link.SurfaceId, out var surface))
+        var now = catalog.Resolve(link.SurfaceId, link.Query);
+        if (!catalog.TryGet(now.SurfaceId, out var surface))
         {
             LogUnknownSurface(logger, text, link.SurfaceId);
             return;
@@ -69,7 +70,7 @@ public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfac
         // comes back for a link as for a plain second launch (local ADR 0098 §8), and
         // the window the link asked for opens in front of it.
         windows.ActivateMainWindow();
-        windows.Open(surface.Id, link.Query);
+        windows.Open(surface.Id, now.Query);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The activation {Link} is no backlog://window/ link; no window was opened.")]

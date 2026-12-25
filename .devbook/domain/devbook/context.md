@@ -35,7 +35,7 @@ Outside it:
   the pane's **Atlas** button opens while its `atlas-lobes` flag is on: it reads
   every registered repository's devbook database through this context's reader;
 - the content and rules of a tab another context supplies, such as the
-  [Factory tab](../factory/features.md#in-the-devbook) (not built), which that context owns;
+  [Factory tab](../factory/features.md#in-the-devbook), which that context owns;
 - the header scope that picks between the Brain and the repositories, which the
   desktop shell owns and this context only follows;
 - the work items a chapter links to, which [Work](../work/domain.task.md#task) answers;
@@ -338,7 +338,7 @@ All are always listed. The decision and sync-direction tools compose two context
   the extension point the Brain's screens conform to. A mode replaces the whole
   devbook. The viewer they read a note with is the shared `DevbookMarkdownView` in
   `Backlog.UI.Components`.
-- **The supplied tab** (not built): a second extension point in
+- **The supplied tab:** `DevbookSuppliedTab`, a second extension point in
   `Backlog.Modules.Devbook.UI`, through which another context adds one tab after the
   pane's own. The tab draws whole, with no chapter menu and no section atlas. Search, the
   version control and the branch review stay the pane's. Devbook never names a supplier.
@@ -364,7 +364,7 @@ All are always listed. The decision and sync-direction tools compose two context
 | --- | --- |
 | `Backlog.Modules.Devbook.Contracts` | The one contract project: the ports, the published writes, the reading rules the builder and the pane share, and under `Database/` the devbook database's reader other contexts read: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher` |
 | `Backlog.Modules.Devbook` | The chapter format, its parser and the write guard, and the remark rules (local ADR 0085 §10); the MCP tools and the write handlers, one file per use case; and its adapters as folders (local ADR 0085 §8): `Storage/` (the database builder and refresher, search), `FileSystem/` (the folder and scenario readers, the JSON stores), `Roslyn/` (the C# code reader), `Sync/`, `Mcp/` and `Remarks/` (the remark store's notification decorator) |
-| `Backlog.Modules.Devbook.UI` | The pane and its panels, the C4 surface among them, and what the pane publishes to another context: `IDevbookPaneMode`, the extension point for a supplied tab (not built), the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0085 §3) |
+| `Backlog.Modules.Devbook.UI` | The pane and its panels, the C4 surface among them, and what the pane publishes to another context: the extension points `IDevbookPaneMode` and `DevbookSuppliedTab`, the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0085 §3) |
 
 `code` names `src/Modules/Devbook`. The generated component reads its description from
 `Backlog.Modules.Devbook`'s `<Description>`, and the Contracts project holds the block's two

@@ -35,7 +35,6 @@ reading each slice while Implement builds the next.
 | --- | --- |
 | No stand-in reviewer on another provider is registered, so at Factory and Dark a Personal Validation waits for the person | §26 |
 | The map draws no work in the lanes | §23 |
-| The Factory page is still a takeover with a header option of its own, not a tab of the Devbook | §23 |
 | Gate approval needs the `factory` flag on in the app; it is off by default, and without it Backlog holds no gate | §17, §22 |
 | A delegated approval needs delivery 1.47.0 on the machine that runs the session; with an older plugin the run parks below Factory | §26 |
 | Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
@@ -1189,6 +1188,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | Status: the Factory page is built as the last tab of the Devbook, so its row goes. No decision changes, and §23 stays proposed. | Status names only what is not built, and being built accepts nothing. |
 | 2026-12-25 | §17: accepted that the project manager approves Personal Validation for queued work, and checks still running no longer send a gate to the person. §26: accepted the delegated answer, and a lane may let a small change pass Personal Validation into `main`. | The person asked for fewer stops. The project manager had judged 14 gates and passed on every one, 6 of them with checks still running. |
 | 2026-12-25 | §23: the whole Factory page becomes the last tab of the Devbook, with no header option of its own. Status names it as not built. A person decided where the page sits, not the rest of the section, so §23 stays proposed. | The page edits `.devbook/factory.json`, which is part of the repository's devbook. |
 | 2026-12-25 | §1 and §26: this repository drops its `create-pr` gate and limits Personal Validation to the default branch. A plan is validated once, on its closing pull request, which lists what no person has accepted. | The person was asked twice for one pull request, and again for each plan entry. |
