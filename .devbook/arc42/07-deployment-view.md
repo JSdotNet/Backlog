@@ -334,7 +334,7 @@ One workflow, Release All (`.github/workflows/release-all.yml`), releases every 
 - the public signing certificate (`.cer`), which signs both MSIX packages;
 - the Android APK.
 
-Dev PCs is a second desktop app with a build job of its own beside desktop and mobile, under the same number and on the same release page, until it moves to its own repository ([ADR 0103](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#8-released-with-backlog-linked-and-nothing-more)). It installs beside Backlog and is not built yet.
+Dev PCs is a second desktop app with a build job of its own beside desktop and mobile, under the same number and on the same release page, until it moves to its own repository ([ADR 0103](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#8-released-with-backlog-linked-and-nothing-more)). It installs beside Backlog.
 
 The same run deploys the sync service under that number.
 
@@ -344,7 +344,7 @@ flowchart LR
     Plan --> Pre["sync-preflight\nbacklog-sync environment"]
     Pre --> Desktop["desktop\nsigned MSIX"]
     Pre --> Mobile["mobile\nsigned APK"]
-    Pre --> DevPcs["devpcs\nsigned MSIX, not built yet"]
+    Pre --> DevPcs["devpcs\nsigned MSIX"]
     Desktop --> Sync["sync\nDeploy Sync, service mode"]
     Mobile --> Sync
     DevPcs --> Sync
@@ -352,10 +352,10 @@ flowchart LR
 ```
 
 - **Numbering** — `build/Get-NextReleaseVersion.ps1` takes the highest `MAJOR.MINOR.PATCH` over the `v*` and `mobile-v*` tags and raises the patch by one. The MSIX version and APK versionCode therefore rise past what every device runs. A pushed tag, a dispatched version, or Deploy All's `release_version` names the number instead; the plan job refuses one lower than the highest tag before anything builds. Runs queue workflow-wide, so two never number a release at once.
-- **The server before the clients** — the sync job starts only after both packages built, so a broken app build never moves the server. It calls Deploy Sync in `service` mode with `release` set to `X.Y.Z`, running `azd deploy` alone. The deploy stamps the number as the MSBuild property `BacklogRelease`, which `GET /` reports as `release` beside `version` and `commit`. Deploy Sync reads `GET /` until `release` and `commit` match the run, failing after ten minutes.
+- **The server before the clients** — the sync job starts only after all three packages built, so a broken app build never moves the server. It calls Deploy Sync in `service` mode with `release` set to `X.Y.Z`, running `azd deploy` alone. The deploy stamps the number as the MSBuild property `BacklogRelease`, which `GET /` reports as `release` beside `version` and `commit`. Deploy Sync reads `GET /` until `release` and `commit` match the run, failing after ten minutes.
 - **The release never moves `version`** — only the project's `<Version>` sets the compatibility number ([The service version is a release decision](#provisioning-and-delivery)). A service deployed outside Release All reports `release` as null.
 - **Publishing** — the publish job runs only after the service took the number and refuses a release with any asset missing. A failed sync deploy therefore publishes nothing and takes no number. An explicit release always takes Latest; a nightly only when no higher version holds it.
-- **Nightly** — the schedule runs at 02:00 Amsterdam time (`timezone: Europe/Amsterdam`). It releases only when a file one of the three heads builds from changed since the newest `v*` release. It skips the whole release when any channel's settings are missing: the signing secrets, `BACKLOG_SYNC_SERVICE_URL`, or the `backlog-sync` environment's variables. The channels never drift apart by a number. A requested release fails instead.
+- **Nightly** — the schedule runs at 02:00 Amsterdam time (`timezone: Europe/Amsterdam`). It releases only when a watched file changed since the newest `v*` release: one that any of the three apps or the sync service builds from, or one of the release's own build and workflow files. It skips the whole release when any channel's settings are missing: the signing secrets, `BACKLOG_SYNC_SERVICE_URL`, or the `backlog-sync` environment's variables. The channels never drift apart by a number. A requested release fails instead.
 - **Re-runs** — an existing tag is republished only from the commit it points at, which the plan job, Deploy Sync and the publish job each check. An older failed run never puts an older build under a newer run's number.
 - **Deploy All** — its release component calls Release All with its `release_version` (blank takes the next number) and its sync environment. Its sync component is infrastructure alone, so one run never deploys the service twice ([Provisioning and Delivery](#provisioning-and-delivery)).
 - **Failure** — when any job fails, the `report-failure` job opens an issue, or comments on the open one, saying whether the sync service already took the number.
