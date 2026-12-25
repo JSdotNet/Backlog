@@ -70,7 +70,7 @@ public sealed class FactoryConfigurationsTests
         var read = await _configurations.ReadAsync(Repository, Cancellation);
 
         Assert.Equal(FactoryConfigurationSource.None, read.Source);
-        Assert.Equal(FactoryContractResources.BuiltInLanes, read.Configuration);
+        Assert.Equal(FactoryContractResources.DefaultLanes, read.Configuration);
         Assert.Empty(read.Refusals);
     }
 
@@ -147,7 +147,7 @@ public sealed class FactoryConfigurationsTests
     [Fact]
     public async Task The_built_in_order_saved_on_a_repository_with_no_file_is_unchanged()
     {
-        var result = await _configurations.SaveAsync(Repository, FactoryContractResources.BuiltInLanes, "Pat", Cancellation);
+        var result = await _configurations.SaveAsync(Repository, FactoryContractResources.DefaultLanes, "Pat", Cancellation);
 
         Assert.Equal(FactorySaveOutcome.Unchanged, result.Outcome);
         Assert.Equal(FactoryConfigurationSource.None, result.Read.Source);
@@ -575,7 +575,7 @@ public sealed class FactoryConfigurationsTests
         var (configurations, _, _) = Exporting();
         await configurations.SaveAsync(Repository, Invalid(), "Pat", Cancellation);
 
-        await configurations.SaveAsync(Repository, FactoryContractResources.BuiltInLanes, "Pat", Cancellation);
+        await configurations.SaveAsync(Repository, FactoryContractResources.DefaultLanes, "Pat", Cancellation);
 
         Assert.True((await configurations.ReadAsync(Repository, Cancellation)).CanExport);
     }

@@ -51,7 +51,7 @@ public static class LaneWalker
 
     /// <summary>
     /// The step the run stands at, as <c>next_step</c> answers it: <c>{ step, phase, budgetLeft,
-    /// fields }</c>, a pair <c>{ together: [previous, step], mode }</c>, <c>{ gate: { id, kind,
+    /// fields }</c>, with <c>continues</c> naming the step whose session it runs in, a pair <c>{ together: [previous, step], mode }</c>, <c>{ gate: { id, kind,
     /// … } }</c>, or <c>{ done: true }</c> with the <c>reason</c> a run that escalated ends with.
     /// Changes nothing.
     /// </summary>
@@ -69,7 +69,7 @@ public static class LaneWalker
 
         if (run.Current is SequencerSteps.UpdateBase or SequencerSteps.Scope)
         {
-            return StepAnswer(run.Current, "phase-" + run.Current, null, new JsonObject());
+            return StepAnswer(run.Current, "phase-" + run.Current, null, new JsonObject(), Continued(configuration, run, run.Current));
         }
 
         if (run.At is { } pair)
@@ -128,6 +128,7 @@ public static class LaneWalker
         {
             RequireCurrent(run, stepId);
             run.BlockedAt = null;
+            run.Ended = stepId;
             CompleteSharedStart(run, configuration, stepId, outcome, kind, facts, now, skipped);
             return skipped;
         }
@@ -168,6 +169,7 @@ public static class LaneWalker
             target = Edge(step, stepId, outcome);
         }
 
+        run.Ended = stepId;
         target = Spend(run, configuration, stepId, step, outcome, target);
 
         // While a pair is open, an edge into either of its steps answers the pair again; it
@@ -421,6 +423,7 @@ public static class LaneWalker
                 if (kind == SequencerSteps.NotificationInform)
                 {
                     run.Informed.Add(stepId);
+                    run.Ended = stepId;
                     stepId = Edge(step, stepId, "sent");
                     continue;
                 }
@@ -518,16 +521,55 @@ public static class LaneWalker
     {
         var step = Step(configuration, run, stepId);
         var phase = step.ContainsKey("check") ? ReadyPhase : Phase(step);
-        return StepAnswer(stepId, phase, BudgetLeft(run, stepId, step), Fields(step));
+        var fields = Fields(step);
+        if (FactoryChecker.Continues(step))
+        {
+            // The runner never resolves a chain itself, so the step carries what its chain set.
+            var (steps, first) = Graph(configuration, run);
+            foreach (var (name, value) in FactoryChecker.SessionFieldsOf(steps, first, stepId)) fields[name] = value?.DeepClone();
+        }
+
+        return StepAnswer(stepId, phase, BudgetLeft(run, stepId, step), fields, Continued(configuration, run, stepId));
     }
 
-    private static JsonObject StepAnswer(string stepId, string phase, int? budgetLeft, JsonObject fields) => new()
+    private static JsonObject StepAnswer(string stepId, string phase, int? budgetLeft, JsonObject fields, string? continues)
     {
-        ["step"] = stepId,
-        ["phase"] = phase,
-        ["budgetLeft"] = budgetLeft,
-        ["fields"] = fields,
-    };
+        var answer = new JsonObject
+        {
+            ["step"] = stepId,
+            ["phase"] = phase,
+            ["budgetLeft"] = budgetLeft,
+            ["fields"] = fields,
+        };
+        if (continues is not null) answer["continues"] = continues;
+        return answer;
+    }
+
+    /// <summary>The step whose session <paramref name="stepId"/> runs in, or null when it runs in
+    /// its own: a <c>continue</c> step continues the step before it only when that step is the one
+    /// that just ended, so one reached by a hand-back or past a skip takes turns.</summary>
+    private static string? Continued(JsonObject configuration, SequencerRun run, string stepId)
+    {
+        string? previous = null;
+        if (stepId == SequencerSteps.Scope)
+        {
+            var scope = configuration["start"] is JsonArray { Count: > 1 } start ? start[1] as JsonObject : null;
+            if (FactoryChecker.Text(scope?["withPrevious"]) == FactoryBlocks.Continue) previous = SequencerSteps.UpdateBase;
+        }
+        else if (stepId != SequencerSteps.UpdateBase && FactoryChecker.Continues(Step(configuration, run, stepId)))
+        {
+            var (steps, first) = Graph(configuration, run);
+            previous = FactoryChecker.PreviousOf(steps, first, stepId);
+        }
+
+        return previous is not null && run.Ended == previous ? previous : null;
+    }
+
+    private static (JsonObject Steps, string First) Graph(JsonObject configuration, SequencerRun run)
+    {
+        var lane = Lane(configuration, run.Lane!);
+        return (lane["steps"] as JsonObject ?? [], FactoryChecker.Text(lane["first"]) ?? string.Empty);
+    }
 
     /// <summary>A gate as <c>next_step</c> answers it: its id and every key the configuration
     /// gave it; Personal Validation as its kind and the step's own <c>appliesWhen</c>.</summary>

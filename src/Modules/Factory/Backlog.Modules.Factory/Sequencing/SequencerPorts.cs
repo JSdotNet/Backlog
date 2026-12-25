@@ -85,6 +85,10 @@ public interface IRunRecords
     /// <summary>The run's record, or null when the worktree has no such run.</summary>
     Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 
+    /// <summary>The run's record to read again and again while one call waits on it. Opening the
+    /// watch reads nothing.</summary>
+    IRunRecordWatch Watch(string worktree, string runId);
+
     /// <summary>Records a decision taken in chat on the run, so the Personal Validation question
     /// the run raised reads as decided.</summary>
     /// <param name="approval"><c>approved</c> or <c>rejected</c>.</param>
@@ -96,6 +100,14 @@ public interface IRunRecords
     /// held question is settled — asked, or nothing held any more — or false while it is still
     /// held, as after a publish that failed.</summary>
     Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>One run's record, read repeatedly by one waiting call, one read at a time.</summary>
+public interface IRunRecordWatch
+{
+    /// <summary>The run's record as it stands now, or null while no such run is found. A report of
+    /// the run that first belongs to it after the first read is seen only by a new watch.</summary>
+    Task<RunRecord?> ReadAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Moves a Backlog entry along its lifecycle, as the Work context allows.</summary>

@@ -74,7 +74,7 @@
     "spec": {
       "name": "Spec",
       "flow": "flow-spec",
-      "kinds": ["arc42", "architecture", "domain", "tech", "design", "ai"],
+      "kinds": ["arc42", "domain", "tech", "design", "ai"],
       "first": "drafting",
       "steps": {
         "drafting": {

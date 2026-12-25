@@ -94,9 +94,17 @@ internal static class FactoryBlocks
     /// <summary>Keys that would carry prompt text into a block.</summary>
     public static IReadOnlyList<string> PromptKeys { get; } = ["prompt", "instructions", "brief", "text"];
 
-    /// <summary>The <c>withPrevious</c> modes that pair a step with the one before it;
-    /// <c>in-turns</c>, the default, pairs nothing.</summary>
+    /// <summary>The <c>withPrevious</c> modes that pair a step with the one before it, the two
+    /// overlapping; <c>in-turns</c>, the default, and <see cref="Continue"/> pair nothing.</summary>
     public static IReadOnlyList<string> PairModes { get; } = ["together", "sliced"];
+
+    /// <summary>The <c>withPrevious</c> mode that runs a step after the one before it, in that
+    /// step's session.</summary>
+    public const string Continue = "continue";
+
+    /// <summary>What decides the session a step runs in, so a chain of <see cref="Continue"/>
+    /// steps holds one value of each.</summary>
+    public static IReadOnlyList<string> SessionFields { get; } = ["agent", "model", "effort"];
 
     /// <summary>The keys a gate object may carry.</summary>
     public static IReadOnlyList<string> GateKeys { get; } = ["kind", "purpose", "prompt", "show", "mode", "text", "timeout", "approvingReview", "appliesWhen"];

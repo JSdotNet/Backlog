@@ -1,7 +1,7 @@
 # ADR 0104: The herdr IDE moves to its own repository
 
 ```meta
-date: 2026-12-24
+date: 2026-12-25
 related: [".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/05-building-block-view.md#agent-sessions"]
 c4: [backlog.herdrPlugin]
 c4-touches: [herdrIde, herdr]
@@ -12,7 +12,13 @@ The herdr IDE, the plugin `herdr-ide`, lives in
 marketplace, `jsdotnet-herdr`. Backlog keeps the plugin `backlog-herdr` and the Sessions module's
 herdr readers.
 
-A **local** decision, numbered in the local sequence.
+## Status
+
+```meta
+```
+
+Accepted, 2026-12-25, when the pull request that records it (#2954) was marked ready and merged, and
+built by the plan `herdr-repo`. A **local** decision, numbered in the local sequence.
 
 ## Why
 
@@ -65,7 +71,7 @@ account folders to show sessions in the app.
 | Direction | Covered | Not covered |
 | --- | --- | --- |
 | The IDE uses Backlog | The names of the tools the mods call, and the words of the run-stages block | |
-| Backlog uses the IDE | The plan file `execute-plan` writes, and Backlog's two copies of `agent-settings.js` | The launcher's options and the terminal labels |
+| Backlog uses the IDE | The plan file `execute-plan` writes, and Backlog's copies of `agent-settings.js`, the launcher and `change-notes.js` | The terminal labels, and the quotas file `quotas.json` |
 
 - **The history moved too.** The plugin's commits were carried over, so its past is readable in
   JSdotNet/herdr-ide.
@@ -77,4 +83,5 @@ account folders to show sessions in the app.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | Status added. The weekly check also compares Backlog's copies of the launcher and `change-notes.js`. The decision is unchanged. | The final check of plan `herdr-repo` found the record without a Status, and the two copies compared by nothing. |
 | 2026-12-24 | The plugin `herdr-ide` moves to JSdotNet/herdr-ide; `backlog-herdr` stays. | A change to the IDE waited on Backlog's build, CI and QA (plan `herdr-repo`). |

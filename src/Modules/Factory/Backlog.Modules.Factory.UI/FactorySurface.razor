@@ -1130,17 +1130,23 @@
         : step.Agent;
 
     private static string RunnerDefault(FactoryStep step) =>
-        step.Runner == FactoryRunnerKind.Skill ? "default skill" : "default agent";
+        step.WithPrevious == FactoryMap.Continue ? "as the step before"
+        : step.Runner == FactoryRunnerKind.Skill ? "default skill" : "default agent";
 
-    /// <summary>The short note beside a step's name: what it waits on or opens, the kinds it
-    /// runs for, and the condition it applies under.</summary>
+    /// <summary>What a card says of a step that runs in the previous step's session.</summary>
+    private const string SameSession = "same session";
+
+    /// <summary>The short note beside a step's name: that it shares the previous step's
+    /// session, what it waits on or opens, the kinds it runs for, and the condition it applies
+    /// under.</summary>
     private static string Note(FactoryStep step)
     {
         var what = step.TakesTimeout && step.Timeout is not null ? "waits " + FactoryMap.DescribeDuration(step.Timeout)
             : step.Kind == FactoryStepKind.PersonalValidation ? "draft opens here"
             : step.WhenKinds.Count > 0 ? string.Join(", ", step.WhenKinds) + " only"
             : null;
-        return string.Join(" · ", new[] { what, When(step) }.Where(part => part is { Length: > 0 }));
+        var session = step.WithPrevious == FactoryMap.Continue ? SameSession : null;
+        return string.Join(" · ", new[] { session, what, When(step) }.Where(part => part is { Length: > 0 }));
     }
 
     private static string? When(FactoryStep step) =>
@@ -1345,6 +1351,10 @@
                         <div class="factory-card factory-card--step factory-card--start">
                             <span class="factory-card__line">
                                 <strong class="factory-card__name">@FactoryMap.PhaseName(phase.StartsWith("phase-", StringComparison.Ordinal) ? phase : "phase-" + phase)</strong>
+                                @if (phase == "scope" && map.ScopeContinues)
+                                {
+                                    <span class="factory-card__note" title="@SameSession">@SameSession</span>
+                                }
                             </span>
                             @RunnerLine(null, null)
                         </div>
@@ -1708,6 +1718,7 @@
     {
         var mode = step.WithPrevious ?? FactoryMap.InTurns;
         var previous = lane.Steps.TakeWhile(s => s.Id != step.Id).LastOrDefault();
+        var continues = mode == FactoryMap.Continue;
         var canPair = step.Kind == FactoryStepKind.Phase && previous is { Kind: FactoryStepKind.Phase };
         <div class="factory-panel__section" data-testid="factory-step-panel">
             <span class="factory-panel__context">@FactoryMap.LaneLabel(lane)</span>
@@ -1717,18 +1728,18 @@
             @if (step.TakesWho)
             {
                 <Combobox Label="Agent or skill" CssClass="factory-panel__field" ListAriaLabel="Agents" Options="@AgentOptions"
-                          Value="@(step.Agent ?? string.Empty)" Placeholder="delivery's default"
+                          Value="@(step.Agent ?? string.Empty)" Placeholder="@(continues ? "as the step before" : "delivery's default")"
                           ValueChanged="@(value => EditValue(lane, step, "agent", value))"
                           OnCommit="@(_ => FlushAsync())"
                           @onfocusout="FlushAsync" TestId="factory-field-agent" />
                 <div class="factory-panel__pair">
                     <Combobox Label="Model" CssClass="factory-panel__field" ListAriaLabel="Models" Options="@ModelOptions"
-                              Value="@(step.Model ?? string.Empty)" Placeholder="session"
+                              Value="@(step.Model ?? string.Empty)" Placeholder="@(continues ? "as before" : "session")"
                               ValueChanged="@(value => EditValue(lane, step, "model", value))"
                               OnCommit="@(_ => FlushAsync())"
                               @onfocusout="FlushAsync" TestId="factory-field-model" />
                     <SelectField Form="true" Label="Effort" CurrentValue="@step.Effort" Options="@EffortOptions"
-                                 IncludeEmptyOption="true" EmptyLabel="session"
+                                 IncludeEmptyOption="true" EmptyLabel="@(continues ? "as before" : "session")"
                                  OnChanged="@(value => EditEffortAsync(lane, step, value))" TestId="factory-field-effort" />
                 </div>
             }
@@ -1749,6 +1760,7 @@
                 <span class="factory-panel__label" id="factory-pair-label">With @previous!.Name</span>
                 <ButtonGroup Radio="true" AriaLabel="@($"How {step.Name} runs beside {previous!.Name}")" CssClass="factory-panel__modes" TestId="factory-pair-modes">
                     <ToggleButton Pressed="@(mode == FactoryMap.InTurns)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.InTurns))" TestId="factory-pair-turns">Take turns</ToggleButton>
+                    <ToggleButton Pressed="@(mode == FactoryMap.Continue)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Continue))" TestId="factory-pair-continue">Same session</ToggleButton>
                     <ToggleButton Pressed="@(mode == FactoryMap.Together)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Together))" TestId="factory-pair-together">At the same time</ToggleButton>
                     <ToggleButton Pressed="@(mode == FactoryMap.Sliced)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Sliced))" TestId="factory-pair-sliced">Slice by slice</ToggleButton>
                 </ButtonGroup>
@@ -1756,6 +1768,7 @@
                     @(mode switch
                     {
                         FactoryMap.Sliced => $"{step.Name} reads each slice {previous!.Name} finishes while it builds the next. Only Implement builds in slices. Uses two agents.",
+                        FactoryMap.Continue => $"{previous!.Name} finishes, then {step.Name} runs in the same session, on {previous.Name}'s agent, model and effort. Uses one agent.",
                         FactoryMap.Together => $"{previous!.Name} and {step.Name} start at once, each running once to its end. Uses two agents.",
                         _ => $"{previous!.Name} finishes, then {step.Name} runs. This is how delivery works today.",
                     })

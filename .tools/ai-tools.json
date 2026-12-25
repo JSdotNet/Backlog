@@ -352,6 +352,18 @@
       ]
     },
     {
+      "name": "herdr-ide",
+      "source": "JSdotNet/herdr-ide:plugins/herdr-ide",
+      "claudeMarketplace": "jsdotnet-herdr",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": [
+        "herdr"
+      ]
+    },
+    {
       "name": "backlog-herdr",
       "source": "JSdotNet/Backlog:plugins/backlog-herdr",
       "claudeMarketplace": "jsdotnet-backlog",

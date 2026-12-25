@@ -977,6 +977,82 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     }
 
     [Fact]
+    public async Task An_answer_in_this_surfaces_own_file_is_read_at_a_watchs_next_look()
+    {
+        var (own, _, watch) = await WatchedPairAsync();
+
+        Approve(own, "approved", minute: 1);
+
+        Assert.Equal("approved", (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Approval?.Decision);
+    }
+
+    [Fact]
+    public async Task An_answer_in_a_partners_file_under_another_folder_is_read_at_a_watchs_next_look()
+    {
+        var (_, partner, watch) = await WatchedPairAsync();
+
+        Approve(partner, "approved", minute: 1);
+
+        Assert.Equal("approved", (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Approval?.Decision);
+    }
+
+    [Theory]
+    [InlineData(1, 2, "rejected")]
+    [InlineData(2, 1, "approved")]
+    public async Task With_an_answer_in_both_files_a_watch_reads_the_later(int ownMinute, int partnerMinute, string decision)
+    {
+        var (own, partner, watch) = await WatchedPairAsync();
+
+        Approve(own, "approved", ownMinute);
+        Approve(partner, "rejected", partnerMinute);
+
+        Assert.Equal(decision, (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Approval?.Decision);
+    }
+
+    [Fact]
+    public async Task A_watch_on_a_blank_worktree_reads_no_run()
+    {
+        Assert.Null(await Surface().GetRunWatch(" ", "run-1").ReadAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>One run in two files — this surface's, and the dashboard's under the main
+    /// checkout — and a watch on this surface's id that has read both once.</summary>
+    private async Task<(string Own, string Partner, IDeliveryRunWatch Watch)> WatchedPairAsync()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var own = Path.Combine(_home, "backlog", DeliveryRunWorktrees.KeyOf(Worktree)!, "runs", $"{started.RunId}.json");
+        var folder = Directory.CreateDirectory(Path.Combine(_home, "delivery-surface-dashboard", DeliveryRunWorktrees.KeyOf(@"D:\Repos\Backlog")!, "runs"));
+        var partner = Path.Combine(folder.FullName, "run-dashboard-copy.json");
+        File.WriteAllText(partner, new JsonObject
+        {
+            ["id"] = "run-dashboard-copy",
+            ["skillId"] = "flow-code",
+            ["title"] = "Run",
+            ["status"] = "in_progress",
+            ["sessionIds"] = new JsonArray("session-a"),
+            ["startedAt"] = DateTimeOffset.UtcNow.ToString("O"),
+            ["updatedAt"] = DateTimeOffset.UtcNow.ToString("O"),
+            ["stages"] = new JsonArray(),
+        }.ToJsonString());
+
+        var watch = surface.GetRunWatch(Worktree, started.RunId);
+        var run = await watch.ReadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["run-dashboard-copy", started.RunId], run!.RunIds);
+
+        return (own, partner, watch);
+    }
+
+    /// <summary>Records a Personal Validation decision in one run file, decided
+    /// <paramref name="minute"/> minutes past nine.</summary>
+    private static void Approve(string path, string decision, int minute)
+    {
+        var run = (JsonObject)JsonNode.Parse(File.ReadAllText(path))!;
+        run["approval"] = new JsonObject { ["personalValidation"] = decision, ["decidedAt"] = $"2026-12-04T09:{minute:00}:00.000Z" };
+        File.WriteAllText(path, run.ToJsonString());
+    }
+
+    [Fact]
     public async Task A_run_is_written_where_the_reader_already_looks()
     {
         var surface = Surface();

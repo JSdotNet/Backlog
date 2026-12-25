@@ -198,6 +198,8 @@ public sealed class FactoryRunSequencerTests
     {
         public Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult<RunRecord?>(null);
 
+        public IRunRecordWatch Watch(string worktree, string runId) => throw new NotSupportedException();
+
         public Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult(true);

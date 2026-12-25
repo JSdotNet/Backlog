@@ -29,6 +29,6 @@ Before dispatching, act on what an earlier run left:
 - An entry merged into `<integration>` or `<base>` since, or a closing pull request merged into
   `<base>` → `transition` its entries to Done; the sign-off too, once every repository's closing
   pull request has merged.
-- Then restack, merge what is settled, re-check blocked entries, resume an entry's earlier
-  session rather than start a second, and tear down a manual entry's app once it is Done — all
+- Then restack, merge what is settled, do the integration branch's **Upkeep**, re-check blocked
+  entries, resume an entry's earlier session rather than start a second, and tear down a manual entry's app once it is Done — all
   per `landing-modes.md`.

@@ -217,6 +217,15 @@ internal sealed class FakeDeliverySurfaceLifecycle(
         return Task.FromResult(run);
     }
 
+    /// <summary>A watch that reads the run this double was given. Not an operation, so
+    /// <see cref="Calls"/> does not list it.</summary>
+    public IDeliveryRunWatch GetRunWatch(string worktree, string runId) => new RunWatch(run);
+
+    private sealed class RunWatch(DeliveryRun? run) : IDeliveryRunWatch
+    {
+        public Task<DeliveryRun?> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(run);
+    }
+
     public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult(true);
 }
 
