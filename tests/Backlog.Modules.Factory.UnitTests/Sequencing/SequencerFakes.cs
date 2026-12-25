@@ -110,7 +110,64 @@ internal sealed class FakeRunRecords : IRunRecords
 
     public List<(string Approval, string Note)> Recorded { get; } = [];
 
-    public Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult(Record);
+    /// <summary>What a read outside a watch answers where it differs from <see cref="Record"/>,
+    /// as when a watch missed one of the run's files; null when it does not differ.</summary>
+    public RunRecord? FullRecord { get; set; }
+
+    /// <summary>How many times the record was read outside a watch.</summary>
+    public int Reads { get; private set; }
+
+    /// <summary>How many watches were opened.</summary>
+    public int Watches { get; private set; }
+
+    /// <summary>How many times any watch was read.</summary>
+    public int WatchReads { get; private set; }
+
+    /// <summary>How many reads have reached the hold.</summary>
+    public int HeldReads { get; private set; }
+
+    private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private string? _heldRun;
+
+    /// <summary>The next read of <paramref name="runId"/>'s record, watched or not, waits until
+    /// <see cref="Release"/>; the reads after it do not.</summary>
+    public void Hold(string runId) => _heldRun = runId;
+
+    public void Release() => _released.SetResult();
+
+    public Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+    {
+        Reads++;
+        return AnswerAsync(runId, FullRecord ?? Record, cancellationToken);
+    }
+
+    public IRunRecordWatch Watch(string worktree, string runId)
+    {
+        Watches++;
+        return new RecordWatch(this, runId);
+    }
+
+    /// <summary>The record as it stood when the read began, as a slow disk would answer it.</summary>
+    private async Task<RunRecord?> AnswerAsync(string runId, RunRecord? record, CancellationToken cancellationToken)
+    {
+        if (runId == _heldRun)
+        {
+            _heldRun = null;
+            HeldReads++;
+            await _released.Task.WaitAsync(cancellationToken);
+        }
+
+        return record;
+    }
+
+    private sealed class RecordWatch(FakeRunRecords records, string runId) : IRunRecordWatch
+    {
+        public Task<RunRecord?> ReadAsync(CancellationToken cancellationToken = default)
+        {
+            records.WatchReads++;
+            return records.AnswerAsync(runId, records.Record, cancellationToken);
+        }
+    }
 
     public Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default)
     {
