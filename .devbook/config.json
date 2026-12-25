@@ -97,7 +97,8 @@
     "qa.ceiling": "full",
     "testing.level": 2,
     "prose.level": 2,
-    "autonomy.ceiling": "factory"
+    "autonomy.ceiling": "factory",
+    "evidence.featureBranch": true
   },
   "gates": [
     {
@@ -217,7 +218,7 @@
         ".agents/skills/pr-evidence.md": {
           "from": "1.49.0",
           "hash": "sha256:abb966f2dbd56ff1230527b70af59f78543ada4d928d4bd1ab44e97ed21b8096",
-          "managed": true
+          "managed": false
         },
         ".agents/skills/proof.md": {
           "from": "1.41.0",
