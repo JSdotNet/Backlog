@@ -1,0 +1,343 @@
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+@*
+    The plan rail's plans in the person's order, those marked for later under a Later
+    heading. A plan moves by its grip, by Alt+Up and Alt+Down, or from its menu, which also
+    marks it for later. Dragged over the Later heading it crosses to the other side of it,
+    so the heading shows during a drag while no plan is for later.
+
+    The drag is the library's one pointer reorder in components.js (backlogListReorder).
+    Every row, the heading included, comes out of one keyed loop, so a plan crossing the
+    heading in a drag moves its element rather than being drawn anew.
+*@
+<div class="plan-rail__plans" data-list-owner="@_id" data-testid="plan-rail-plans">
+    @foreach (var entry in Rows())
+    {
+        if (entry is not { } plan)
+        {
+            <div @key="LaterHeadingId" class="plan-rail__heading plan-rail__heading--later" data-reorder-item="@LaterHeadingId" data-testid="plan-rail-later">Later · @Shown.Arrange(Plans).Later.Count</div>
+            continue;
+        }
+
+        var later = Shown.IsLater(plan.Tag);
+        <div @key="plan.Tag"
+             class="@RowClass(plan, later)"
+             data-reorder-item="@plan.Tag"
+             data-draggable="true"
+             data-later="@(later ? "true" : null)"
+             @onkeydown="args => OnKeyDownAsync(args, plan)"
+             @oncontextmenu="args => OpenMenu(plan, args.ClientX, args.ClientY)"
+             @oncontextmenu:preventDefault="true">
+            <span class="plan-rail__grip" data-reorder-grip aria-hidden="true" title="Drag to reorder" data-testid="plan-rail-grip">⠿</span>
+            <ToggleButton @ref="_buttons[plan.Tag]"
+                          BaseClass="plan-rail__item plan-rail__item--plan"
+                          PressedCssClass="plan-rail__item--selected"
+                          Pressed="@IsSelected(plan.Tag)"
+                          TestId="plan-rail-plan"
+                          data-plan="@plan.Name"
+                          data-state="@plan.State.ToString()"
+                          aria-label="@TasksPane.RailPlanLabel(plan)"
+                          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                          Title="@($"Show the {plan.Tag} plan")"
+                          PressedChanged="_ => OnSelected.InvokeAsync(plan.Tag)">
+                <span class="plan-rail__line">
+                    <span class="plan-rail__name" data-testid="plan-rail-name">@plan.Name</span>
+                    @if (plan.RailStateText.Length > 0)
+                    {
+                        <Badge BaseClass="plan-rail__state" Kind="" Slug="@TasksPane.RailStateSlug(plan.State)" Title="@(plan.State == PlanRunState.Blocked ? plan.StateTitle : null)" TestId="plan-rail-state">@plan.RailStateText</Badge>
+                    }
+                </span>
+                <span class="plan-rail__line">
+                    <span class="plan-rail__bar @(plan.State == PlanRunState.Blocked ? "plan-rail__bar--blocked" : null)" aria-hidden="true">
+                        <span class="plan-rail__bar-fill" style="width: @(plan.ProgressPercent)%"></span>
+                    </span>
+                    @if (plan.ForYouText.Length > 0)
+                    {
+                        <Badge BaseClass="plan-rail__state" Kind="" Slug="for-you" Title="Tasks, tests and held entries waiting on you" TestId="plan-rail-for-you">@plan.ForYouText</Badge>
+                    }
+                    @if (plan.QueueableText.Length > 0)
+                    {
+                        <Badge BaseClass="plan-rail__state" Kind="" Slug="to-queue" Title="Ready for a session and not queued yet" TestId="plan-rail-to-queue">@plan.QueueableText</Badge>
+                    }
+                    <span class="plan-rail__progress" data-testid="plan-rail-progress">@plan.Done/@plan.Total</span>
+                </span>
+            </ToggleButton>
+            <IconButton CssClass="plan-rail__menu"
+                        AriaLabel="@($"Arrange {plan.Name}")"
+                        Title="Move or do later"
+                        aria-haspopup="menu"
+                        id="@MenuButtonId(plan)"
+                        TestId="plan-rail-menu-button"
+                        OnClick="() => OpenMenuFromButtonAsync(plan)">
+                <EllipsisIcon Size="14" />
+            </IconButton>
+        </div>
+    }
+</div>
+<span class="sr-only" role="status" data-testid="plan-rail-announcement">@_announcement</span>
+@* A key pressed in the menu stays there: the narrow layout draws the rail in a popover,
+   which would close on the same Escape. *@
+<div class="plan-rail__menu-host" @onkeydown:stopPropagation="true">
+    <ContextMenu Open="@(_menuPlan is not null)"
+                 OpenChanged="OnMenuOpenChanged"
+                 X="@_menuX"
+                 Y="@_menuY"
+                 Items="@MenuItems()"
+                 AriaLabel="Arrange plan"
+                 TestId="plan-rail-menu"
+                 OnItemSelected="OnMenuItemAsync" />
+</div>
+
+@code {
+    /// <summary>The reorder id of the Later heading. No plan tag is spelled so: a tag
+    /// starts with its <c>+</c>.</summary>
+    internal const string LaterHeadingId = "later-heading";
+
+    private const string TopItem = "top";
+    private const string UpItem = "up";
+    private const string DownItem = "down";
+    private const string BottomItem = "bottom";
+    private const string LaterItem = "later";
+
+    private readonly string _id = "plan-rail-" + Guid.NewGuid().ToString("N");
+    private readonly Dictionary<string, ToggleButton> _buttons = new(StringComparer.Ordinal);
+
+    private DotNetObjectReference<PlanRailPlans>? _dragSelf;
+
+    /// <summary>The plan held in a drag, what the pointer was last over, and the
+    /// arrangement a drop would make now.</summary>
+    private string? _dragging;
+    private string? _over;
+    private PlanArrangement? _preview;
+
+    private PlanRailPlan? _menuPlan;
+    private double _menuX;
+    private double _menuY;
+
+    private string? _announcement;
+
+    /// <summary>The plan whose button takes the focus after the next render: moving an
+    /// element in the document drops the focus it held.</summary>
+    private string? _focusTag;
+
+    /// <summary>The plans, in the order they come unarranged.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PlanRailPlan> Plans { get; set; } = [];
+
+    [Parameter]
+    public PlanArrangement Arrangement { get; set; } = PlanArrangement.None;
+
+    [Parameter]
+    public EventCallback<PlanArrangement> ArrangementChanged { get; set; }
+
+    /// <summary>Whether a plan, by tag, is the rail's selected item.</summary>
+    [Parameter]
+    public Func<string, bool> IsSelected { get; set; } = _ => false;
+
+    [Parameter]
+    public EventCallback<string> OnSelected { get; set; }
+
+    /// <summary>The arrangement drawn: the host's, or the one a drop would make now.</summary>
+    private PlanArrangement Shown => _preview ?? Arrangement;
+
+    /// <summary>The rows top to bottom; null stands for the Later heading.</summary>
+    private IEnumerable<PlanRailPlan?> Rows()
+    {
+        var (active, later) = Shown.Arrange(Plans);
+
+        foreach (var plan in active) yield return plan;
+        if (later.Count > 0 || _dragging is not null) yield return null;
+        foreach (var plan in later) yield return plan;
+    }
+
+    private string RowClass(PlanRailPlan plan, bool later) =>
+        "plan-rail__row"
+        + (later ? " plan-rail__row--later" : string.Empty)
+        + (plan.Tag == _dragging ? " plan-rail__row--dragging" : string.Empty);
+
+    private string MenuButtonId(PlanRailPlan plan) => $"{_id}-{TasksDesktopState.PlanKey(plan.Tag)}";
+
+    // --- The keyboard and the menu --------------------------------------------
+
+    private Task OnKeyDownAsync(KeyboardEventArgs args, PlanRailPlan plan) =>
+        !args.AltKey ? Task.CompletedTask : args.Key switch
+        {
+            "ArrowUp" => MoveAsync(plan, -1),
+            "ArrowDown" => MoveAsync(plan, 1),
+            _ => Task.CompletedTask,
+        };
+
+    private void OpenMenu(PlanRailPlan plan, double x, double y) =>
+        (_menuPlan, _menuX, _menuY) = (plan, x, y);
+
+    /// <summary>A menu that closes gives the focus back to its plan.</summary>
+    private void OnMenuOpenChanged(bool open)
+    {
+        if (open) return;
+
+        _focusTag ??= _menuPlan?.Tag;
+        _menuPlan = null;
+    }
+
+    private async Task OpenMenuFromButtonAsync(PlanRailPlan plan)
+    {
+        try
+        {
+            if (await Js.InvokeAsync<double[]?>("backlogAnchorBelow", MenuButtonId(plan)) is [var x, var y]) OpenMenu(plan, x, y);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        {
+            // Nothing to place the menu by: the keys and the grip still arrange.
+        }
+    }
+
+    private IReadOnlyList<MenuItem> MenuItems()
+    {
+        if (_menuPlan is not { } plan) return [];
+
+        var group = GroupOf(plan);
+        var at = IndexIn(group, plan);
+
+        return
+        [
+            new(TopItem, "Move to top", Disabled: at <= 0),
+            new(UpItem, "Move up", Disabled: at <= 0),
+            new(DownItem, "Move down", Disabled: at >= group.Count - 1),
+            new(BottomItem, "Move to bottom", Disabled: at >= group.Count - 1),
+            MenuItem.Divider("arrange-divider"),
+            new(LaterItem, Arrangement.IsLater(plan.Tag) ? "Bring back from later" : "Do later"),
+        ];
+    }
+
+    private Task OnMenuItemAsync(MenuItem item) => (_menuPlan, item.Id) switch
+    {
+        ({ } plan, TopItem) => MoveAsync(plan, -IndexIn(GroupOf(plan), plan)),
+        ({ } plan, UpItem) => MoveAsync(plan, -1),
+        ({ } plan, DownItem) => MoveAsync(plan, 1),
+        ({ } plan, BottomItem) => MoveAsync(plan, GroupOf(plan).Count - 1 - IndexIn(GroupOf(plan), plan)),
+        ({ } plan, LaterItem) => ArrangeAsync(plan.Tag, Arrangement.WithLater(plan.Tag, !Arrangement.IsLater(plan.Tag))),
+        _ => Task.CompletedTask,
+    };
+
+    /// <summary>The plans <paramref name="plan"/> is ordered among: those for later, or the rest.</summary>
+    private IReadOnlyList<PlanRailPlan> GroupOf(PlanRailPlan plan)
+    {
+        var (active, later) = Arrangement.Arrange(Plans);
+
+        return Arrangement.IsLater(plan.Tag) ? later : active;
+    }
+
+    private static int IndexIn(IReadOnlyList<PlanRailPlan> group, PlanRailPlan plan) =>
+        group.ToList().FindIndex(other => other.Tag == plan.Tag);
+
+    /// <summary>Moves a plan <paramref name="by"/> places within its group; past an end, nothing.</summary>
+    private Task MoveAsync(PlanRailPlan plan, int by)
+    {
+        var group = GroupOf(plan);
+        var at = IndexIn(group, plan);
+        var to = at + by;
+        if (by == 0 || at < 0 || to < 0 || to >= group.Count) return Task.CompletedTask;
+
+        return ArrangeAsync(plan.Tag, Arrangement.Place(Plans, plan.Tag, group[to].Tag));
+    }
+
+    private async Task ArrangeAsync(string tag, PlanArrangement arrangement)
+    {
+        if (ReferenceEquals(arrangement, Arrangement)) return;
+
+        // Taken at once, so a second key press moves on from here.
+        Arrangement = arrangement;
+        _focusTag = tag;
+        if (Plans.FirstOrDefault(plan => plan.Tag == tag) is { } moved)
+        {
+            var group = GroupOf(moved);
+            _announcement = $"{moved.Name}, {IndexIn(group, moved) + 1} of {group.Count}{(Arrangement.IsLater(tag) ? " for later" : string.Empty)}";
+        }
+
+        await ArrangementChanged.InvokeAsync(arrangement);
+    }
+
+    // --- The drag, called by components.js ------------------------------------
+
+    [JSInvokable]
+    public void PointerDragStart(string id)
+    {
+        if (Plans.All(plan => plan.Tag != id)) return;
+
+        (_dragging, _over, _preview) = (id, null, null);
+        StateHasChanged();
+    }
+
+    /// <summary>The plan or heading the pointer came over; null is a gap between rows. Each
+    /// one moves the held plan on from where it is drawn, so going back undoes the step.
+    /// The held plan, drawn under the pointer after a step, moves nothing.</summary>
+    [JSInvokable]
+    public void PointerDragOver(string? id)
+    {
+        if (_dragging is not { } dragging || id == _over) return;
+
+        _over = id;
+        if (id is null || id == dragging) return;
+
+        _preview = id != LaterHeadingId ? Shown.Place(Plans, dragging, id)
+            : Shown.IsLater(dragging) ? Shown.PlaceLastActive(Plans, dragging)
+            : Shown.PlaceFirstForLater(Plans, dragging);
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task PointerDragEnd()
+    {
+        var (dragging, arrangement) = (_dragging, Shown);
+        PointerDragCancel();
+
+        if (dragging is not null && !arrangement.DrawsAs(Arrangement, Plans)) await ArrangeAsync(dragging, arrangement);
+
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void PointerDragCancel()
+    {
+        (_dragging, _over, _preview) = (null, null, null);
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                _dragSelf = DotNetObjectReference.Create(this);
+                await Js.InvokeVoidAsync("backlogListReorder.register", _id, _dragSelf);
+            }
+
+            if (_focusTag is { } tag && _menuPlan is null)
+            {
+                _focusTag = null;
+                if (_buttons.TryGetValue(tag, out var button)) await button.FocusAsync();
+            }
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // The window went or is prerendering: the menu and the keys still arrange.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_dragSelf is null) return;
+
+        try
+        {
+            await Js.InvokeVoidAsync("backlogListReorder.unregister", _id);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        {
+        }
+
+        _dragSelf.Dispose();
+    }
+}

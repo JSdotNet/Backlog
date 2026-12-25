@@ -6494,8 +6494,8 @@
     }
 
     /// <summary>
-    /// The plan rail (local ADR 0097 §13), top to bottom: Now across plans, then each plan
-    /// with a 2px progress line, done/total and its run state as coloured text, then
+    /// The plan rail (local ADR 0097 §13), top to bottom: Now across plans, then the plans
+    /// as <see cref="PlanRailPlans"/> draws them, those for later last, then
     /// Without plan with its count (§13). No My Day — the bar's My Day is its control. Each
     /// item is a toggle: pressed, the list shows that plan or that list; pressed again,
     /// everything. One item at a time — see
@@ -6506,7 +6506,7 @@
         var plans = RailPlans();
 
         return @<nav class="plan-rail" aria-label="Plans" data-testid="plan-rail">
-            <div class="plan-rail__heading" data-testid="plan-rail-heading">Plans · @plans.Count</div>
+            <div class="plan-rail__heading" data-testid="plan-rail-heading">Plans · @PlanArrangement.Arrange(plans).Active.Count</div>
             <ToggleButton BaseClass="plan-rail__item"
                           PressedCssClass="plan-rail__item--selected"
                           Pressed="@State.IsRailItemSelected(PlanRailItem.NowAcrossPlans)"
@@ -6518,33 +6518,11 @@
                     <Badge BaseClass="plan-rail__count" Kind="" TestId="plan-rail-count">@NowAcrossPlansCount</Badge>
                 </span>
             </ToggleButton>
-            @foreach (var plan in plans)
-            {
-                <ToggleButton @key="plan.Tag"
-                              BaseClass="plan-rail__item plan-rail__item--plan"
-                              PressedCssClass="plan-rail__item--selected"
-                              Pressed="@State.IsRailItemSelected(PlanRailItem.Plan, plan.Tag)"
-                              TestId="plan-rail-plan"
-                              data-plan="@plan.Name"
-                              data-state="@plan.State.ToString()"
-                              aria-label="@RailPlanLabel(plan)"
-                              Title="@($"Show the {plan.Tag} plan")"
-                              PressedChanged="_ => OnRailItemPressed(PlanRailItem.Plan, plan.Tag)">
-                    <span class="plan-rail__line">
-                        <span class="plan-rail__name" data-testid="plan-rail-name">@plan.Name</span>
-                        @if (plan.StateText.Length > 0)
-                        {
-                            <Badge BaseClass="plan-rail__state" Kind="" Slug="@RailStateSlug(plan.State)" Title="@(plan.State == PlanRunState.Blocked ? plan.StateTitle : null)" TestId="plan-rail-state">@plan.StateText</Badge>
-                        }
-                    </span>
-                    <span class="plan-rail__line">
-                        <span class="plan-rail__bar @(plan.State == PlanRunState.Blocked ? "plan-rail__bar--blocked" : null)" aria-hidden="true">
-                            <span class="plan-rail__bar-fill" style="width: @(plan.ProgressPercent)%"></span>
-                        </span>
-                        <span class="plan-rail__progress" data-testid="plan-rail-progress">@plan.Done/@plan.Total</span>
-                    </span>
-                </ToggleButton>
-            }
+            <PlanRailPlans Plans="plans"
+                           Arrangement="PlanArrangement"
+                           ArrangementChanged="OnPlansArrangedAsync"
+                           IsSelected="tag => State.IsRailItemSelected(PlanRailItem.Plan, tag)"
+                           OnSelected="tag => OnRailItemPressed(PlanRailItem.Plan, tag)" />
             <ToggleButton BaseClass="plan-rail__item"
                           PressedCssClass="plan-rail__item--selected"
                           Pressed="@State.IsRailItemSelected(PlanRailItem.WithoutPlan)"

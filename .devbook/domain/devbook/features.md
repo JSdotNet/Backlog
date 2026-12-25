@@ -53,7 +53,8 @@ Areas are browsed in the Devbook, which takes the whole screen in place of the t
 list and keeps it underneath. One press moves between the devbook and work.
 
 A repository's [review folders](domain.md#review-folder) are browsed beside its
-areas, as plain folders. They are not areas: see [Review folders](#review-folders).
+areas, as [plain folders](#review-folders). They are not areas, nor is another
+context's tab, which comes last (not built yet).
 
 ### Area selection and scope
 
@@ -67,6 +68,8 @@ a known repository or to the Brain.
 [The pane follows the scope's anchor](../brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain),
 so widening the backlog's scope leaves the chapter being read in place. Each area
 is opt-in and can point at a non-standard folder.
+[A supplied tab](../factory/features.md#in-the-devbook) (not built yet) shows for
+repositories only.
 
 ### Review folders
 
