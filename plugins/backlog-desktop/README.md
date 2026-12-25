@@ -67,7 +67,11 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   repository's `.devbook/backlog-tools.json`, with an optional ticket the plan supplies and no
   tracker dependency (**Repository conventions** in `landing-modes.md`). The app itself moves an
   entry to Done on a merge only into the default branch or `plan/*` (`PullRequestLanding`); under
-  another integration pattern `execute-plan` and `close-merged` do it. User-invoked only. `backlog-tools`' `UserPromptSubmit` hook
+  another integration pattern `execute-plan` and `close-merged` do it. Started by the person, or by a
+  session whose whole prompt is its invocation — a handoff's, or one the app's session request briefs — and
+  model-invocable for that: such a session reaches it through the Skill tool, which refuses a
+  `disable-model-invocation` skill, so its description confines invocation to those starts and
+  `tests/execute-plan-start.test.mjs` holds it to that. `backlog-tools`' `UserPromptSubmit` hook
   stays quiet on a prompt that names this skill, so a pasted plan is not mistaken for one item.
 - **`dispatch-sessions`** — this machine's Manager session, the first dispatcher of local
   ADR 0094 §4 (`.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md`).

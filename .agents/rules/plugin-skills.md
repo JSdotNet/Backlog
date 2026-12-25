@@ -21,7 +21,8 @@ calls an `execute-plan` run makes.
   one-shot: each writes an import file for the Backlog app, so neither goes through the gate.
 - **`run-plan-item`** — model-invoked when a plan item is pasted in; it checks the item is still
   outstanding, then runs its instructions *through* the gate, by the matching flow.
-- **`execute-plan`** (`backlog-desktop`) — user-invoked: it hands each
+- **`execute-plan`** (`backlog-desktop`) — started by the person, or by a session whose prompt is its
+  invocation, a handoff or a session request (model-invocable only for those): it hands each
   prompt entry of a plan to a nested session, with its own worktree and pull request — or, where
   the host refuses to start one, a background sub-agent that parks at the gate — that runs it
   through `run-plan-item`. The one thing it does itself is the integration branch's upkeep: merging
