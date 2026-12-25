@@ -132,6 +132,13 @@ internal sealed partial class DesktopHarness
         await OpenSettingsAsync("devices");
         var sync = Page.GetByTestId("devices-sync-now");
         var message = Page.GetByTestId("devices-message");
+        // The worker's own run disables the button, and on a large workspace it
+        // outlasts Playwright's 30 s click timeout. A run under way does not count as
+        // this one: it may have read before the change the caller wants sent.
+        await Interactive.EventuallyAsync(
+            async () => await sync.CountAsync() > 0 && await sync.GetAttributeAsync("aria-busy") != "true",
+            TimeSpan.FromMinutes(5),
+            "the task sync already under way to finish");
         var started = DateTime.UtcNow;
 
         await Page.EvaluateAsync(
@@ -182,6 +189,17 @@ internal sealed partial class DesktopHarness
             () => Page.Locator($"#{pane}").IsVisibleAsync(),
             $"showing {pane}");
     }
+
+    /// <summary>Turns this tab into a window of its own on one surface, by the window's
+    /// address, <c>window/&lt;surface&gt;</c>, and waits for the surface to be drawn.</summary>
+    private async Task OpenWindowAsync(string surface)
+    {
+        await Page.GotoAsync(new Uri(_baseUrl, $"window/{surface}").ToString());
+        await Page.Locator($"[data-testid='surface-window'][data-surface-id='{surface}']").WaitForAsync();
+    }
+
+    /// <summary>The desktop in another tab of this browser, such as one this page opened.</summary>
+    public DesktopHarness InTab(IPage tab) => new(tab, _baseUrl);
 
     /// <summary>Shows the Inbox, which takes the whole screen as a surface of its
     /// own rather than opening beside the Tasks view.</summary>

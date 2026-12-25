@@ -282,7 +282,7 @@ The system SHALL show the Brain in a window titled *Brain* and never on the main
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.What_the_head_asks_of_an_open_window_shows_in_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_same_note_asked_again_shows_again_after_the_reader_moved_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.Another_render_or_a_request_for_no_note_keeps_the_note_the_reader_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_brain_opens_in_its_one_named_tab]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.What_the_head_asks_of_an_open_window_shows_in_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.The_same_note_asked_again_shows_again_after_the_reader_moved_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainSurfaceTests.Another_render_or_a_request_for_no_note_keeps_the_note_the_reader_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_brain_opens_in_its_one_named_tab, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser]
 ```
 
 The system SHALL bring the open Brain window forward when the Brain is asked for again, on the note asked for when one is named and unchanged otherwise.

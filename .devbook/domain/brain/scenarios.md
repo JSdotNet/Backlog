@@ -22,9 +22,9 @@ the person keeps outside a repository has a home.
 - **Given** no Brain folder is set
 - **When** the person presses the chip reading Set up your Brain
 - **Then** only the tasks with no repository are listed
-- **And** the Devbook pane on the Brain asks for a folder
+- **And** the Brain window asks for a folder
 
-![The Devbook pane asking for a Brain folder](shot:brain-asks-for-folder)
+![The Brain window asking for a folder](shot:brain-asks-for-folder)
 
 ### Create conventions scaffolds the folder
 
@@ -33,15 +33,16 @@ the person keeps outside a repository has a home.
 - **Then** the folder holds `README.md`, `CONVENTIONS.md` and the folders `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`
 - **And** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`
 - **And** the chip reads Brain
+- **And** the Brain window shows a tab per area
 
-![The Brain pane after Create conventions, one tab per area](shot:conventions-created)
+![The Brain window after Create conventions, one tab per area](shot:conventions-created)
 
 ### A capture filed To Brain is a note in the inbox area
 
 - **Given** the Inbox holds a captured article titled "Event sourcing in practice"
 - **When** the person routes it To Brain
 - **Then** the item leaves the queue as routed
-- **And** the Brain's `_inbox` area lists a note with that title
+- **And** the `_inbox` area of the Brain window lists a note with that title
 
 ![The Brain's inbox area holding the filed note](shot:filed-to-brain)
 

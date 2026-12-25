@@ -19,7 +19,7 @@ namespace Backlog.EndToEndTests.Journeys;
 /// <c>/mcp</c> for a temporary folder that it then deletes — the worktree gone — and
 /// deletes the run folder the surface filed for it, pass or fail.</para>
 /// </summary>
-[Journey(".devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence", "de19f666")]
+[Journey(".devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence", "7a30282a")]
 [Collection(ScenarioEvidenceCollection.Name)]
 public sealed partial class ReadAJourneysPublishedEvidenceJourney
 {
@@ -54,7 +54,7 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
                 Assert.True(published.Folder is not null, $"{EvidenceRef} holds no run of this journey yet; publish one (.agents/skills/publish-evidence.md).");
                 return Task.CompletedTask;
             });
-            await run.StepAsync("When the reader opens the devbook context's scenarios file in the Domain view", () => OpenDevbookFileAsync(desktop, "Scenarios"));
+            await run.StepAsync("When the reader opens the devbook context's scenarios file in the Domain view of a Devbook window on `backlog`", () => OpenDevbookFileAsync(desktop, "Scenarios"));
             await run.StepAsync("Then the journey shows the published run's outcome for each part", async () =>
             {
                 // The published run is the one at the branch's head: a run read from
@@ -113,7 +113,7 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
                     Assert.True(exit == 0 && output.Split('\n').Any(path => path.EndsWith("/trace.json", StringComparison.Ordinal) && !path.StartsWith("branches/", StringComparison.Ordinal)),
                         $"{EvidenceRef} holds no trace table: {output}");
                 });
-                await run.StepAsync("When the reader opens the devbook context's requirements", async () =>
+                await run.StepAsync("When the reader opens the devbook context's requirements in a Devbook window on `backlog`", async () =>
                 {
                     await OpenDevbookFileAsync(desktop, "Requirements");
                     await Interactive.ClickAsync(desktop.DevbookPane.GetByRole(AriaRole.Button, new() { Name = "As written", Exact = true }), desktop.DevbookPane.Locator(".md-chapter-head").First);
@@ -285,12 +285,11 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
         return runId;
     }
 
-    /// <summary>Opens one file of the devbook context in the Domain view of
-    /// <c>backlog</c>'s devbook.</summary>
+    /// <summary>Opens one file of the devbook context in the Domain view of a Devbook
+    /// window on <c>backlog</c>.</summary>
     private static async Task OpenDevbookFileAsync(DesktopHarness desktop, string file)
     {
-        await ScopeToBacklogAsync(desktop);
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowDevbookAsync(Alias);
         await desktop.OpenAreaAsync("Domain");
 
         var context = desktop.DevbookPane.Locator(".devbook-menu__item").Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^\\s*Devbook\\s*$") }).First;
@@ -318,11 +317,9 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
             Has = desktop.Page.Locator("[data-testid='devbook-scenario-part'][data-anchor='the-scenarios-page-shows-the-published-run']")
         });
 
-    /// <summary>Presses <c>backlog</c>'s chip alone, from the Tasks view: the
-    /// Devbook, when it has the screen, hides the view's filters.</summary>
+    /// <summary>Presses <c>backlog</c>'s chip alone, from the Tasks view.</summary>
     private static async Task ScopeToBacklogAsync(DesktopHarness desktop)
     {
-        await desktop.CloseDevbookAsync();
         await desktop.ShowAllTasksAsync();
         await desktop.ClearScopeAsync();
         await desktop.PressScopeChipAsync(desktop.RepositoryChip(Alias));
