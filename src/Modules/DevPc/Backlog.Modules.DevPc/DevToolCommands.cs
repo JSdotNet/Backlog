@@ -91,6 +91,31 @@ public static class DevToolCommands
     public static DevToolCommandSpec NpmGlobalList() =>
         new("npm", ["ls", "--global", "--depth=0", "--json"], Shell: true);
 
+    /// <summary>The newest version npm publishes of one package.</summary>
+    public static DevToolCommandSpec NpmView(string package) =>
+        new("npm", ["view", package, "version"], Shell: true);
+
+    /// <summary>Installs one global npm package at its newest version, or updates it to that.</summary>
+    public static DevToolCommandSpec NpmInstall(string package) =>
+        new("npm", ["install", "--global", $"{package}@latest"], Shell: true);
+
+    /// <summary>Removes one global npm package.</summary>
+    public static DevToolCommandSpec NpmUninstall(string package) =>
+        new("npm", ["uninstall", "--global", package], Shell: true);
+
+    /// <summary>Downloads an install script and runs it, or <see langword="null"/> when
+    /// <paramref name="url"/> is not an absolute https address that escapes to ASCII.</summary>
+    /// <remarks>PowerShell ends a string at a typographic quote too. Escaping takes one out of the path
+    /// but not out of the host, so an address that is not all ASCII once escaped is refused.</remarks>
+    public static DevToolCommandSpec? InstallScript(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps && System.Text.Ascii.IsValid(address.AbsoluteUri)
+            ? new("powershell.exe",
+                [
+                    "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+                    $"$script = Invoke-RestMethod -Uri '{address.AbsoluteUri.Replace("'", "''", StringComparison.Ordinal)}' -ErrorAction Stop; & ([scriptblock]::Create($script))"
+                ])
+            : null;
+
     /// <inheritdoc cref="DevToolCommandSpec.FileName" />
     public static DevToolCommandSpec VsCodeVersion() => new("code", ["--version"], Shell: true);
 

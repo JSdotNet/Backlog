@@ -486,12 +486,16 @@ public sealed partial class DevToolService : IDevToolService
 
             if (tool.NpmPackage is { } npmPackage)
             {
-                return npmPackages is null ? DescribeCliTool(tool) : FoundCliTool(tool, npmPackages.GetValueOrDefault(npmPackage));
+                return npmPackages is null
+                    ? DescribeCliTool(tool)
+                    : await CompareAsync(npmPackages.GetValueOrDefault(npmPackage), () => GetNpmAvailableVersionAsync(npmPackage, rowLog, ct)).ConfigureAwait(false);
             }
 
             if (tool.DotNetTool is { } dotNetTool)
             {
-                return dotNetTools.Known ? FoundCliTool(tool, dotNetTools.Installed.GetValueOrDefault(dotNetTool)) : DescribeCliTool(tool);
+                return dotNetTools.Known
+                    ? await CompareAsync(dotNetTools.Installed.GetValueOrDefault(dotNetTool), () => GetDotNetToolAvailableVersionAsync(dotNetTool, rowLog, ct)).ConfigureAwait(false)
+                    : DescribeCliTool(tool);
             }
 
             if (tool.Command is not { } command)
@@ -499,30 +503,49 @@ public sealed partial class DevToolService : IDevToolService
                 return DescribeCliTool(tool);
             }
 
-            var probe = await RunAsync(new DevToolCommandSpec(Environment.ExpandEnvironmentVariables(command), ["--version"]), rowLog, ct).ConfigureAwait(false);
+            var probe = await ProbeCliCommandAsync(command, rowLog, ct).ConfigureAwait(false);
             return probe.ExitCode switch
             {
                 0 => FoundCliTool(tool, DevToolOutput.ParseVersionProbe(probe.Output) ?? DevToolOutput.Installed),
                 CommandNotFound => FoundCliTool(tool, version: null),
                 _ => DescribeCliTool(tool)
             };
+
+            async Task<DevToolInfo> CompareAsync(string? installed, Func<Task<string>> newest) =>
+                installed is null ? FoundCliTool(tool, version: null) : FoundCliTool(tool, installed, await newest().ConfigureAwait(false));
         }
     }
 
-    /// <summary>A command-line tool row after its lookup; a <see langword="null"/>
-    /// <paramref name="version"/> is one that is not on this PC.</summary>
-    private static DevToolInfo FoundCliTool(DevToolCliTool tool, string? version) =>
+    /// <summary>Asks a list entry's command for its version, which also says whether it is there.</summary>
+    private static Task<CommandResult> ProbeCliCommandAsync(string command, CommandLog log, CancellationToken ct) =>
+        RunAsync(new DevToolCommandSpec(Environment.ExpandEnvironmentVariables(command), ["--version"]), log, ct);
+
+    /// <summary>What npm publishes for one package, or <see cref="DevToolOutput.Unknown"/> when it did not answer.</summary>
+    private static async Task<string> GetNpmAvailableVersionAsync(string package, CommandLog log, CancellationToken ct)
+    {
+        var result = await RunAsync(DevToolCommands.NpmView(package), log, ct).ConfigureAwait(false);
+
+        return result.ExitCode == 0 ? DevToolOutput.ParseNpmViewVersion(result.Output) : DevToolOutput.Unknown;
+    }
+
+    /// <summary>A command-line tool row after its lookup.</summary>
+    /// <param name="version">The installed version; <see langword="null"/> when it is not on this PC.</param>
+    /// <param name="newest">The newest version, for a form that has a source to ask.</param>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-is-compared-with-the-newest-version-its-source-publishes</remarks>
+    internal static DevToolInfo FoundCliTool(DevToolCliTool tool, string? version, string newest = DevToolOutput.Unknown) =>
         DescribeCliTool(tool) with
         {
             Installed = version is not null,
             InstalledVersion = version ?? DevToolOutput.NotInstalled,
-            Status = version is null
-                ? "Not installed: this app does not install command-line tools yet"
-                : "Installed; its newest version is not looked up"
+            AvailableVersion = newest,
+            UpdatesItself = version is not null && tool.UpdatesItself,
+            Status = version is not null && tool is { NpmPackage: null, DotNetTool: null }
+                ? "Installed; its newest version is not looked up"
+                : DevToolStatus.Describe(tool.Enabled, version is not null, DevToolInfo.VersionDiffers(version ?? string.Empty, newest), "command-line tool")
         };
 
-    /// <summary>A command-line tool row with nothing looked up for it, so its versions read unknown;
-    /// it never offers an Install.</summary>
+    /// <summary>A command-line tool row with nothing looked up for it, so its versions read unknown
+    /// and it offers neither an install nor an update.</summary>
     internal static DevToolInfo DescribeCliTool(DevToolCliTool tool) =>
         new(
             tool.Key,
@@ -536,7 +559,7 @@ public sealed partial class DevToolService : IDevToolService
             tool.Enabled ? "Not checked on this PC" : "Disabled in config")
         {
             Hosts = DevToolHosts.None,
-            Installable = false
+            Installable = tool.Installable
         };
 
     /// <summary>A row with what its list entry says beyond its state: its setup step, a plugin's
@@ -1834,9 +1857,7 @@ public sealed partial class DevToolService : IDevToolService
                 DevToolKind.Plugin => await ApplyPluginAsync(node, DevToolConfiguration.DefaultMarketplaceName(root), log, ct).ConfigureAwait(false),
                 DevToolKind.McpServer => await ApplyMcpServerAsync(node, log, ct).ConfigureAwait(false),
                 DevToolKind.Application => await ApplyApplicationAsync(node, log, ct).ConfigureAwait(false),
-                DevToolKind.CliTool => enabled is { } on
-                    ? DevToolActionResult.Ok($"{GetString(node, "name")} is {(on ? "on" : "off")} on this machine. This app does not install command-line tools yet.")
-                    : DevToolActionResult.Failed("This app does not install or update command-line tools yet."),
+                DevToolKind.CliTool => await ApplyCliToolAsync(root, key, log, ct).ConfigureAwait(false),
                 DevToolKind.Marketplace => throw new InvalidOperationException("A marketplace is handled above.")
             };
         }
@@ -2296,37 +2317,142 @@ public sealed partial class DevToolService : IDevToolService
         }
 
         var packageId = server.PackageId;
-        var installed = await GetInstalledDotNetToolsAsync(log, ct).ConfigureAwait(false);
-        var isInstalled = installed.ContainsKey(packageId);
-
-        string[] args;
-        string success;
-        if (!enabled)
+        var (change, success) = await ChooseDotNetToolChangeAsync(packageId, enabled, log, ct).ConfigureAwait(false);
+        if (change is null)
         {
-            args = ["tool", "uninstall", "--global", packageId];
-            success = "disabled.";
-        }
-        else if (isInstalled)
-        {
-            args = ["tool", "update", "--global", packageId];
-            success = "updated.";
-        }
-        else
-        {
-            args = ["tool", "install", "--global", packageId];
-            success = "installed.";
+            return DevToolActionResult.Ok(success);
         }
 
-        if (!enabled && !isInstalled)
-        {
-            return DevToolActionResult.Ok("already absent.");
-        }
-
-        var result = await RunAsync("dotnet", args, log, ct).ConfigureAwait(false);
+        var result = await RunAsync(change, log, ct).ConfigureAwait(false);
 
         return result.ExitCode == 0
             ? DevToolActionResult.Ok(success)
             : DevToolActionResult.Failed(log.Failure(packageId, result));
+    }
+
+    /// <summary>What brings one global .NET tool to what the list wants, and what to say once it has
+    /// run; no command when it is unwanted and not there.</summary>
+    private static async Task<(DevToolCommandSpec? Change, string Success)> ChooseDotNetToolChangeAsync(
+        string packageId,
+        bool enabled,
+        CommandLog log,
+        CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
+
+        var installed = await GetInstalledDotNetToolsAsync(log, ct).ConfigureAwait(false);
+
+        return (enabled, installed.ContainsKey(packageId)) switch
+        {
+            (true, true) => (new("dotnet", ["tool", "update", "--global", packageId]), "updated."),
+            (true, false) => (new("dotnet", ["tool", "install", "--global", packageId]), "installed."),
+            (false, true) => (new("dotnet", ["tool", "uninstall", "--global", packageId]), "disabled."),
+            (false, false) => (null, "already absent.")
+        };
+    }
+
+    /// <summary>One command-line tool brought to what the list wants, by the first form its entry names,
+    /// in the order the listing looks it up.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-is-installed-the-way-its-row-names</remarks>
+    private static async Task<DevToolActionResult> ApplyCliToolAsync(JsonNode root, string key, CommandLog log, CancellationToken ct)
+    {
+        if (DevToolConfiguration.ReadCliTools(root).FirstOrDefault(tool => tool.Key.Equals(key, StringComparison.OrdinalIgnoreCase)) is not { } tool)
+        {
+            return DevToolActionResult.Failed("That command-line tool entry has no name.");
+        }
+
+        return tool switch
+        {
+            { NpmPackage: { } package } => await ApplyNpmToolAsync(tool, package, log, ct).ConfigureAwait(false),
+            { DotNetTool: { } packageId } => await ApplyDotNetCliToolAsync(tool, packageId, log, ct).ConfigureAwait(false),
+            { Command: { } command } => await ApplyCommandToolAsync(tool, command, log, ct).ConfigureAwait(false),
+            _ => DevToolActionResult.Failed($"{tool.Name} names no npmPackage, dotnetTool or command, so there is nothing to run.")
+        };
+    }
+
+    private static async Task<DevToolActionResult> ApplyNpmToolAsync(DevToolCliTool tool, string package, CommandLog log, CancellationToken ct)
+    {
+        if (tool.Enabled)
+        {
+            return await RunCliChangeAsync(tool, DevToolCommands.NpmInstall(package), "installed at its newest version.", log, ct).ConfigureAwait(false);
+        }
+
+        // An npm that does not answer has not said the package is absent, so the uninstall still runs.
+        var list = await RunAsync(DevToolCommands.NpmGlobalList(), log, ct).ConfigureAwait(false);
+
+        return DevToolOutput.ParseNpmGlobalList(list.Output) is { } installed && !installed.ContainsKey(package)
+            ? DevToolActionResult.Ok($"{tool.Name}: already absent.")
+            : await RunCliChangeAsync(tool, DevToolCommands.NpmUninstall(package), "removed.", log, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<DevToolActionResult> ApplyDotNetCliToolAsync(DevToolCliTool tool, string packageId, CommandLog log, CancellationToken ct)
+    {
+        var (change, success) = await ChooseDotNetToolChangeAsync(packageId, tool.Enabled, log, ct).ConfigureAwait(false);
+
+        return change is null
+            ? DevToolActionResult.Ok($"{tool.Name}: {success}")
+            : await RunCliChangeAsync(tool, change, tool.Enabled ? success : "removed.", log, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<DevToolActionResult> ApplyCommandToolAsync(DevToolCliTool tool, string command, CommandLog log, CancellationToken ct)
+    {
+        if (!tool.Enabled)
+        {
+            return DevToolActionResult.Ok($"{tool.Name} is switched off here; nothing was removed. To take it off this PC, remove it by hand.");
+        }
+
+        var probe = await ProbeCliCommandAsync(command, log, ct).ConfigureAwait(false);
+
+        return probe.ExitCode switch
+        {
+            CommandTimedOut => DevToolActionResult.Failed(log.Failure(tool.Name, probe)),
+            CommandNotFound => await InstallCommandToolAsync(tool, command, log, ct).ConfigureAwait(false),
+            _ when tool.UpdateArgs.Count == 0 => DevToolActionResult.Ok($"{tool.Name} is installed; the list names no way to update it."),
+            _ => await RunCliChangeAsync(
+                tool,
+                new DevToolCommandSpec(Environment.ExpandEnvironmentVariables(command), tool.UpdateArgs),
+                "updated.",
+                log,
+                ct).ConfigureAwait(false)
+        };
+    }
+
+    /// <summary>Runs the entry's install script and asks again whether the command is there. A bare name
+    /// still absent is no failure: this app reads PATH once, when it starts.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-counts-as-installed-only-when-it-is-there</remarks>
+    private static async Task<DevToolActionResult> InstallCommandToolAsync(DevToolCliTool tool, string command, CommandLog log, CancellationToken ct)
+    {
+        if (tool.InstallScript is not { } script)
+        {
+            return DevToolActionResult.Failed($"{tool.Name} is not on this PC and the list names no installScript; install it by hand.");
+        }
+
+        if (DevToolCommands.InstallScript(script) is not { } install)
+        {
+            return DevToolActionResult.Failed($"{tool.Name} was not installed: its installScript is not an https address in plain ASCII.");
+        }
+
+        var installed = await RunCliChangeAsync(tool, install, "installed.", log, ct).ConfigureAwait(false);
+        if (!installed.Succeeded || (await ProbeCliCommandAsync(command, log, ct).ConfigureAwait(false)).ExitCode is not CommandNotFound)
+        {
+            return installed;
+        }
+
+        var path = Environment.ExpandEnvironmentVariables(command);
+
+        return Path.IsPathRooted(path)
+            ? DevToolActionResult.Failed($"The install script of {tool.Name} ran, but the command is not at {path}.")
+            : DevToolActionResult.Ok($"The install script of {tool.Name} ran. Restart Dev PCs to see it, as PATH is read at start.");
+    }
+
+    /// <summary>Runs what installs, updates or removes one command-line tool, with the time an install gets.</summary>
+    private static async Task<DevToolActionResult> RunCliChangeAsync(DevToolCliTool tool, DevToolCommandSpec change, string success, CommandLog log, CancellationToken ct)
+    {
+        var result = await RunAsync(change, log, ct, InstallTimeout).ConfigureAwait(false);
+
+        return result.ExitCode == 0
+            ? DevToolActionResult.Ok($"{tool.Name}: {success}")
+            : DevToolActionResult.Failed(DescribeInstallFailure(tool.Name, change, result, log));
     }
 
     /// <summary>
@@ -3762,17 +3888,19 @@ public sealed partial class DevToolService : IDevToolService
         return new Dictionary<string, string>(DevToolOutput.ParseDotNetToolList(result.Output), StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>What nuget.org publishes for one MCP server package. Searched without
-    /// <c>--exact-match</c>, which the installed SDK lacks; the parser matches exactly. A server that is
-    /// not a .NET tool gets the no-version dash and runs nothing, as a blank search returns the whole feed.</summary>
-    private static async Task<string> GetDotNetToolAvailableVersionAsync(DevToolMcpServer server, CommandLog log, CancellationToken ct)
-    {
-        if (server.Mechanism is not DevToolMcpMechanism.DotNetTool)
-        {
-            return DevToolOutput.NoVersion;
-        }
+    /// <summary>What nuget.org publishes for one MCP server package. A server that is not a .NET tool
+    /// gets the no-version dash and runs nothing, as a blank search returns the whole feed.</summary>
+    private static async Task<string> GetDotNetToolAvailableVersionAsync(DevToolMcpServer server, CommandLog log, CancellationToken ct) =>
+        server.Mechanism is DevToolMcpMechanism.DotNetTool
+            ? await GetDotNetToolAvailableVersionAsync(server.PackageId, log, ct).ConfigureAwait(false)
+            : DevToolOutput.NoVersion;
 
-        var packageId = server.PackageId;
+    /// <summary>What nuget.org publishes for one .NET tool package. Searched without
+    /// <c>--exact-match</c>, which the installed SDK lacks; the parser matches exactly.</summary>
+    private static async Task<string> GetDotNetToolAvailableVersionAsync(string packageId, CommandLog log, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
+
         var result = await RunAsync("dotnet", ["tool", "search", packageId], log, ct).ConfigureAwait(false);
 
         return result.ExitCode == 0

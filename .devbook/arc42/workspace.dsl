@@ -39,8 +39,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
 
-            devPcs = container "Dev PCs" "The second Windows app: sets up the PC it runs on from one tool list, keeps it up to date, and runs without Backlog." ".NET MAUI Blazor Hybrid"
-
             herdrPlugin = container "herdr Plugin" "plugins/herdr-ide: the Backlog window's mods, layout and Claude launcher that herdr loads, and the pull request skills. plugins/backlog-herdr, installed beside it: the dispatcher, project manager and plan skills its sessions run (local ADR 0094 §15 and §16)." "JavaScript (herdr mods), PowerShell, Claude Code skills" {
                 topBar = component "Top Bar" "backlog-topbar: Claude's weekly limit, the herdr IDE's own daily token budget counted over the UTC day from the transcripts of the sessions it started, the bell that polls the open questions, raises them as herdr notifications and opens the Notifications page, and Stop all agents, the IDE's own switch in its quotas.json (local ADR 0094 §18 and §20)." "herdr mod"
                 needsYou = component "Needs You" "backlog-notify: every question Backlog holds open for the person, listed in the menu's bell mode in one group per project, filtered by project and by approval or question, and answered on the Notifications page in the Session area, which pages through that list and points the tool panes at its session or run." "herdr mod"

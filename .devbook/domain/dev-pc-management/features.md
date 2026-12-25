@@ -107,8 +107,8 @@ type: sub-feature
 related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
 ```
 
-Track the plugins, marketplaces, MCP servers and applications a development
-machine should run, in a catalog the repository declares and each machine
+Track the plugins, marketplaces, MCP servers, applications and command-line tools
+a development machine should run, in a catalog the repository declares and each machine
 layers its own choices over. Each tool reads up to
 date, behind or not installed, and a manual check takes this machine's
 acknowledgement instead. The catalog is the

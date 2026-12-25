@@ -368,6 +368,11 @@ public static partial class DevToolOutput
         }
     }
 
+    /// <summary>The version <c>npm view</c> printed: its first line that starts with a digit, or
+    /// <see cref="Unknown"/> when it printed none.</summary>
+    public static string ParseNpmViewVersion(string output) =>
+        SplitLines(output).Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0 && char.IsAsciiDigit(line[0])) ?? Unknown;
+
     /// <summary>The source of each marketplace <c>claude plugin marketplace list --json</c>
     /// reports, by name, read with the same tolerance and for the same reason as
     /// <see cref="ParseClaudePluginList" />. Empty for one that names neither a repository nor a URL.</summary>

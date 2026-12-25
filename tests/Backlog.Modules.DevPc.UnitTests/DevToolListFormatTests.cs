@@ -81,7 +81,7 @@ public sealed class DevToolListFormatTests : IDisposable
         var one = Assert.Single(catalog.Tools, tool => tool.Key == DevToolConfiguration.KeyFor(DevToolKind.CliTool, "tool-one"));
         Assert.Equal("@owner/tool-one", one.Source);
         Assert.True(one.ConfiguredEnabled);
-        Assert.False(one.Installable);
+        Assert.True(one.Installable);
         Assert.Equal(["app:OpenJS.NodeJS.LTS"], one.Setup!.Needs);
         Assert.False(Assert.Single(catalog.Tools, tool => tool.Name == "tool-two").ConfiguredEnabled);
     }
