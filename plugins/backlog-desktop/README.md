@@ -36,10 +36,10 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   goes to its own nested session, started with `start_session` in a worktree the host makes and
   briefed by `skills/execute-plan/assets/item-brief.md`, which switches it to the entry's
   branch and runs the entry through `run-plan-item` — so every
-  entry passes the repository's gate and its own Personal Validation. Claude Desktop starts a
+  entry passes the repository's gate, and its own Personal Validation where that applies to it. Claude Desktop starts a
   session only on a turn the person typed or one chained to it by sessions finishing, so a
   start it refuses — on a wake-up, or in a session another started — runs the same brief as a
-  background sub-agent in its own worktree that parks at its gate. Every check watch runs in the
+  background sub-agent in its own worktree that parks at a gate that applies. Every check watch runs in the
   foreground to keep the chain. Entries that wait on
   nothing run in parallel. It always runs unattended and asks the person nothing. Before it
   starts anything it opens every entry's `Read first:` references and linked Devbook chapters,
@@ -54,10 +54,11 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   default, each into one integration branch, by default `plan/<tag without its +>`, that the
   orchestrator merges into, ending in a single pull request to the base branch; and
   *stacked*, each cut from and targeting its predecessor's branch, so a chain runs before
-  anything merges and the person merges bottom-up. Each entry parks at its gate and lands as a
+  anything merges and the person merges bottom-up. Each entry parks at a gate that applies to it, or
+  runs through when Personal Validation is limited to the default branch, and lands as a
   draft pull request whose body is the review handoff, so the whole plan runs without anyone
-  present and Personal Validation happens on the drafts — in branch mode on the closing draft
-  to the base branch. A failed entry blocks only what depends on
+  present and Personal Validation happens on the drafts — in branch mode once, on the closing draft
+  to the base branch, which lists what no person has accepted. A failed entry blocks only what depends on
   it. It titles its own session `<tag>:execute-plan` and each entry session
   `<n> - <Title>` — the plan tag is already in the parent's name — and a ready entry in
   another repository is handed to a new session in that repository's checkout running the same plan, per
