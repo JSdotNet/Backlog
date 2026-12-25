@@ -827,7 +827,25 @@ function facts(repository, runId, spec, rest = []) {
 // The gate decided: decide_gate approves it — the app records that in its digest, delegated under
 // the person's queue approval — only when gateDecisionOf allows; otherwise it is the person's, with
 // every reason, recorded here. It never revises or declines a gate.
+//
+// Backlog holds a gate for one tick, so the next tick is too late for checks still running now:
+// `--wait <seconds>` asks again until they end, that time is up, or the hold is over. Every try reads
+// the head commit afresh.
 async function decide(repository, runId, spec, rest = []) {
+    const seconds = Number(optionOf(rest, "wait", 0));
+    if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_WAIT_SECONDS) throw new Error(`--wait takes whole seconds, at most ${MAX_WAIT_SECONDS}.`);
+    const until = Date.now() + seconds * 1000;
+    for (;;) {
+        const answer = await decideOnce(repository, runId, spec, rest);
+        if (answer.decision !== "pending") return answer;
+        const heldUntil = Date.parse(readState(repository).held.find((g) => String(g.runId) === String(runId))?.heldUntil ?? "");
+        const left = Math.min(until, Number.isNaN(heldUntil) ? until : heldUntil) - Date.now();
+        if (left <= 0) return answer;
+        await new Promise((done) => setTimeout(done, Math.min(left, CHECKS_EVERY_MS)));
+    }
+}
+
+async function decideOnce(repository, runId, spec, rest) {
     const reported = spec ? readFileArg(spec) : null;
     const state = readState(repository);
     const gate = state.held.find((g) => String(g.runId) === String(runId));
@@ -937,6 +955,10 @@ async function passThrough(repository, tool, spec) {
 }
 
 const GATE_OPTIONS = new Set(["--gate-provider", "--gate-model"]);
+const DECIDE_OPTIONS = new Set([...GATE_OPTIONS, "--wait"]);
+// Under the ten minutes a session's shell call may take.
+const MAX_WAIT_SECONDS = 540;
+const CHECKS_EVERY_MS = 30_000;
 
 async function main([command, repository, ...rest]) {
     if (!command || !repository || !/^[^/\s]+\/[^/\s]+$/.test(repository)) {
@@ -968,8 +990,9 @@ async function main([command, repository, ...rest]) {
             // The judge file, when given, comes before the --gate-provider and --gate-model options;
             // any other option is refused, so a misspelt one never passes for this session's judge.
             const spec = rest[1] && !String(rest[1]).startsWith("--") ? rest[1] : null;
-            const unknown = rest.slice(1).filter((a, i, all) => String(a).startsWith("--") && !GATE_OPTIONS.has(a) && !GATE_OPTIONS.has(all[i - 1]));
-            if (unknown.length) throw new Error(`${command} takes --gate-provider and --gate-model; not ${unknown.join(", ")}.`);
+            const takes = command === "decide" ? DECIDE_OPTIONS : GATE_OPTIONS;
+            const unknown = rest.slice(1).filter((a, i, all) => String(a).startsWith("--") && !takes.has(a) && !takes.has(all[i - 1]));
+            if (unknown.length) throw new Error(`${command} takes ${[...takes].join(", ")}; not ${unknown.join(", ")}.`);
             return (command === "facts" ? facts : decide)(repository, rest[0], spec, rest.slice(1));
         }
         case "answer": {
