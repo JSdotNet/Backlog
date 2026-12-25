@@ -94,6 +94,122 @@ public sealed class AppUpdateCheckTests
         Assert.Null(check.Release);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task Only_a_rate_limit_refusal_turns_to_the_release_feed(HttpStatusCode status)
+    {
+        var github = RateLimited(status, AtomWith("v0.1.60"), ApkOf(51755237));
+
+        var check = await CheckOver(github).CheckAsync(Installed_0_1_59, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppUpdateAvailability.Failed, check.Result.Availability);
+        Assert.Single(github.Requests);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task A_rate_limited_api_still_finds_the_newest_apk_through_the_release_feed(HttpStatusCode refusal)
+    {
+        var github = RateLimited(refusal, AtomWith("v0.1.60", "v0.1.61", "mobile-v0.1.59"), ApkOf(51755237));
+
+        var check = await CheckOver(github).CheckAsync(Installed_0_1_59, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppUpdateAvailability.Available, check.Result.Availability);
+        Assert.Equal("0.1.61", check.Result.AvailableVersion);
+        Assert.Equal(
+            new ApkRelease(
+                ApkVersion.TryParse("0.1.61")!,
+                "v0.1.61",
+                new Uri("https://github.com/JSdotNet/Backlog/releases/download/v0.1.61/Backlog.Mobile_0.1.61.apk"),
+                51755237),
+            check.Release);
+        Assert.Equal(
+            [
+                "GET https://api.github.com/repos/JSdotNet/Backlog/releases?per_page=100",
+                "GET https://github.com/JSdotNet/Backlog/releases.atom",
+                "HEAD https://github.com/JSdotNet/Backlog/releases/download/v0.1.61/Backlog.Mobile_0.1.61.apk"
+            ],
+            github.Requests.Select(request => $"{request.Method} {request.Uri.AbsoluteUri}"));
+        Assert.All(github.Requests, request => Assert.False(string.IsNullOrWhiteSpace(request.UserAgent)));
+    }
+
+    [Fact]
+    public async Task A_release_in_the_feed_without_an_apk_is_passed_over()
+    {
+        var github = RateLimited(
+            HttpStatusCode.Forbidden,
+            AtomWith("v0.1.61", "v0.1.60"),
+            request => request.RequestUri!.AbsoluteUri.Contains("0.1.61", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                : ApkOf(51755237)(request));
+
+        var check = await CheckOver(github).CheckAsync(Installed_0_1_59, TestContext.Current.CancellationToken);
+
+        Assert.Equal("0.1.60", check.Result.AvailableVersion);
+    }
+
+    [Fact]
+    public async Task A_feed_with_nothing_newer_is_up_to_date()
+    {
+        var github = RateLimited(HttpStatusCode.Forbidden, AtomWith("v0.1.59", "v0.1.58", "nightly"), ApkOf(1));
+
+        var check = await CheckOver(github).CheckAsync(Installed_0_1_59, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppUpdateAvailability.UpToDate, check.Result.Availability);
+        Assert.Equal(2, github.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("<html>captive portal")]
+    [InlineData("<html><body>Sign in</body></html>")]
+    [InlineData("")]
+    public async Task An_unreadable_feed_fails_the_check(string feed)
+    {
+        var github = RateLimited(HttpStatusCode.Forbidden, feed, ApkOf(1));
+
+        var check = await CheckOver(github).CheckAsync(Installed_0_1_59, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppUpdateAvailability.Failed, check.Result.Availability);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task An_apk_whose_size_github_does_not_state_is_not_offered(HttpStatusCode status)
+    {
+        var github = RateLimited(HttpStatusCode.Forbidden, AtomWith("v0.1.60"), _ => new HttpResponseMessage(status));
+
+        var check = await CheckOver(github).CheckAsync(Installed_0_1_59, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppUpdateAvailability.Failed, check.Result.Availability);
+        Assert.Null(check.Release);
+    }
+
+    private static string AtomWith(params string[] tags) =>
+        """<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><link type="text/html" rel="alternate" href="https://github.com/JSdotNet/Backlog/releases"/>"""
+        + string.Concat(tags.Select(tag =>
+            $"""<entry><title>{tag}</title><link rel="alternate" type="text/html" href="https://github.com/JSdotNet/Backlog/releases/tag/{tag}"/></entry>"""))
+        + "</feed>";
+
+    private static Func<HttpRequestMessage, HttpResponseMessage> ApkOf(long size) => _ =>
+    {
+        var answer = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+        answer.Content.Headers.ContentLength = size;
+        return answer;
+    };
+
+    private static ScriptedGitHub RateLimited(
+        HttpStatusCode refusal, string feed, Func<HttpRequestMessage, HttpResponseMessage> asset) =>
+        ScriptedGitHub.Routing(request => request switch
+        {
+            { RequestUri.Host: "api.github.com" } => new HttpResponseMessage(refusal),
+            { RequestUri.AbsolutePath: "/JSdotNet/Backlog/releases.atom" } =>
+                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(feed, Encoding.UTF8, "application/atom+xml") },
+            _ => asset(request)
+        });
+
     [Fact]
     public async Task An_unreadable_answer_fails_the_check()
     {
@@ -164,10 +280,10 @@ public sealed class AppUpdateCheckTests
     /// <summary>GitHub's releases endpoint, answering from a script.</summary>
     internal sealed class ScriptedGitHub : HttpMessageHandler
     {
-        private readonly Func<CancellationToken, Task<HttpResponseMessage>> _answer;
+        private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _answer;
         private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        private ScriptedGitHub(Func<CancellationToken, Task<HttpResponseMessage>> answer) => _answer = answer;
+        private ScriptedGitHub(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer) => _answer = answer;
 
         public List<SentRequest> Requests { get; } = [];
 
@@ -177,16 +293,20 @@ public sealed class AppUpdateCheckTests
         public static ScriptedGitHub Answering(string json) => Answering(HttpStatusCode.OK, json);
 
         public static ScriptedGitHub Answering(HttpStatusCode status, string body) =>
-            new(_ => Task.FromResult(new HttpResponseMessage(status)
+            new((_, _) => Task.FromResult(new HttpResponseMessage(status)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json")
             }));
 
+        /// <summary>Answers each request by what it asks for.</summary>
+        public static ScriptedGitHub Routing(Func<HttpRequestMessage, HttpResponseMessage> answer) =>
+            new((request, _) => Task.FromResult(answer(request)));
+
         public static ScriptedGitHub Offline() =>
-            new(_ => Task.FromException<HttpResponseMessage>(new HttpRequestException("No such host is known.")));
+            new((_, _) => Task.FromException<HttpResponseMessage>(new HttpRequestException("No such host is known.")));
 
         public static ScriptedGitHub Hanging() =>
-            new(async token =>
+            new(async (_, token) =>
             {
                 await Task.Delay(Timeout.Infinite, token);
                 throw new InvalidOperationException("Unreachable.");
@@ -201,7 +321,7 @@ public sealed class AppUpdateCheckTests
                 request.Headers.UserAgent.ToString()));
             _asked.TrySetResult();
 
-            return _answer(cancellationToken);
+            return _answer(request, cancellationToken);
         }
     }
 }
