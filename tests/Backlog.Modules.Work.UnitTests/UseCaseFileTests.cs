@@ -702,6 +702,7 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.DevPc.UpdateDevToolPluginsHandler)] = DevPcAnswersThePortsResult,
         [typeof(Backlog.Modules.DevPc.EnableDevToolHandler)] = DevPcAnswersThePortsResult,
         [typeof(Backlog.Modules.DevPc.DisableDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.FollowDevToolListHandler)] = DevPcAnswersThePortsResult,
         [typeof(Backlog.Modules.DevPc.AcknowledgeDevToolHandler)] = DevPcAnswersThePortsResult,
         [typeof(Backlog.Modules.DevPc.CreateDevToolCatalogHandler)] = DevPcAnswersThePortsResult,
         [typeof(Backlog.Modules.DevPc.CreateDevToolCatalogFromMachineHandler)] = DevPcAnswersThePortsResult,

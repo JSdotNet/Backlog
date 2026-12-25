@@ -159,6 +159,22 @@ public sealed class HarnessDevToolServiceTests : IDisposable
         Assert.False(await IsEnabledAsync(tools, key));
     }
 
+    /// <summary>One row the list has off, and one of the samples, which no list holds.</summary>
+    [Theory]
+    [InlineData("app:Vendor.Tool")]
+    [InlineData("app:JetBrains.ReSharper")]
+    public async Task A_row_that_follows_the_list_again_reads_back_the_lists_value(string key)
+    {
+        var tools = CreateService("""{ "applications": [ { "id": "Vendor.Tool", "name": "Tool", "provider": "winget", "enabled": false } ] }""");
+        await tools.EnableAsync(key, TestContext.Current.CancellationToken);
+        Assert.True(await IsEnabledAsync(tools, key));
+
+        var followed = await tools.FollowListAsync(key, TestContext.Current.CancellationToken);
+
+        Assert.True(followed.Succeeded, followed.Message);
+        Assert.False(await IsEnabledAsync(tools, key));
+    }
+
     /// <summary>Switching one row off is not an opinion about the row beside it.
     /// A dictionary keyed on the wrong thing would take the whole sample spread
     /// down with the one row that was clicked.</summary>

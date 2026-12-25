@@ -133,6 +133,29 @@ public class SurfaceLinkTests
         Assert.Null(SurfaceLink.Parse(text));
     }
 
+    [Theory]
+    [InlineData("backlog://open")]
+    [InlineData("backlog://open/")]
+    [InlineData("BACKLOG://Open")]
+    [InlineData(" \"backlog://open\" ")]
+    public void The_open_link_is_read_as_windows_hands_it_over(string text)
+    {
+        Assert.True(SurfaceLink.IsOpen(text));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("backlog://")]
+    [InlineData("backlog://open/tasks")]
+    [InlineData("backlog://open?plan=a")]
+    [InlineData("backlog://window/open")]
+    [InlineData("devpcs://open")]
+    public void Any_other_text_is_not_the_open_link(string? text)
+    {
+        Assert.False(SurfaceLink.IsOpen(text));
+    }
+
     [Fact]
     public void The_first_window_link_among_command_line_arguments_is_found()
     {

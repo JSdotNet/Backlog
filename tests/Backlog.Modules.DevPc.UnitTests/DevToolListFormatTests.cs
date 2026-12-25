@@ -20,7 +20,7 @@ public sealed class DevToolListFormatTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(paths.CatalogPath)!);
         File.WriteAllText(paths.CatalogPath, catalog);
 
-        return new DevToolService(paths.CatalogPath, new NothingInstalled(), concurrency: 1) { Pc = TestMachine.DevPc };
+        return new DevToolService(paths.CatalogPath, new NothingInstalled(), concurrency: 1) { Pc = TestMachine.DevPc, ClaudeFolder = _temp.Combine("claude") };
     }
 
     /// <summary>The reported defect: <c>enabled</c> as a list of hosts took the whole listing down.</summary>

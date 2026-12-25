@@ -14,6 +14,7 @@ $ErrorActionPreference = 'Stop'
 # Installs, updates, switches on and removes the list's plugins in each herdr account of this PC:
 # a plugin on for herdr is installed, updated and switched on, one off for herdr is uninstalled, and
 # a plugin the list does not name is left alone. This PC's own on and off choices go before the list's.
+# A marketplace registered from another source than the list's is added again, with its plugins.
 # Claude's own folder is not touched: the Dev PCs app's plugin rows look after that one.
 # A setup step of the Dev PCs app: asks nothing, can run again without harm, and ends with
 # exit 0 (done) or 1 (failed). With -Check it is that row's check command and only reads.
@@ -119,6 +120,94 @@ function Update-Plugin {
   return $updated
 }
 
+function Get-InstalledPlugins {
+  param([string]$Folder)
+  $installed = @{}
+  foreach ($entry in (Read-ClaudeList $Folder @('plugin', 'list', '--json'))) {
+    if ($entry.scope -eq 'user') { $installed[$entry.id] = $entry }
+  }
+  return $installed
+}
+
+# Where Claude has a marketplace from: 'repo' for a GitHub shorthand, 'url' for a git URL, else nothing.
+function Get-RegisteredSource {
+  param($Known)
+  if ($Known.repo) { return ([string]$Known.repo).Trim() }
+  return ([string]$Known.url).Trim()
+}
+
+# Claude reports a source without the '#ref' it was added with.
+function Get-ListedSource {
+  param($Marketplace)
+  return (([string]$Marketplace.source) -replace '#.*$').Trim()
+}
+
+# A shorthand and the URL of the same repository differ: Claude refreshes the one over SSH. A last '/' or
+# '.git' makes no difference.
+function Test-Moved {
+  param($Known, $Marketplace)
+  $registered = (Get-RegisteredSource $Known) -replace '/*(\.git)?/*$'
+  $listed = (Get-ListedSource $Marketplace) -replace '/*(\.git)?/*$'
+  return $registered -and $listed -and $registered -ne $listed
+}
+
+# The plugins still to bring back after a move. Claude forgets them once the marketplace is removed, so
+# the file stays until all are back.
+function Get-UnfinishedPath {
+  param([string]$Folder, $Marketplace)
+  return Join-Path $Folder "plugins\moved-$($Marketplace.name).json"
+}
+
+# Written beside its place and moved there, so a run that is stopped never leaves half a file.
+function Write-Unfinished {
+  param([string]$Path, $Plugins)
+  New-Item -ItemType Directory -Path (Split-Path -Path $Path -Parent) -Force | Out-Null
+  $new = "$Path.new"
+  [System.IO.File]::WriteAllText($new, (ConvertTo-Json -InputObject @($Plugins | Select-Object -Property id, enabled)))
+  if (Test-Path -LiteralPath $Path) { [System.IO.File]::Replace($new, $Path, [NullString]::Value) } else { [System.IO.File]::Move($new, $Path) }
+}
+
+# Claude would install a copy it still has of the same version, which is the old source's.
+function Remove-OldCopies {
+  param([string]$Folder, [string]$Marketplace)
+  $copies = Join-Path $Folder "plugins\cache\$Marketplace"
+  if (-not (Test-Path -LiteralPath $copies -PathType Container)) { return }
+  $name = "$Marketplace.stale-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+  try {
+    Rename-Item -LiteralPath $copies -NewName $name
+    Remove-Item -LiteralPath (Join-Path (Split-Path -Path $copies -Parent) $name) -Recurse -Force -ErrorAction SilentlyContinue
+  } catch {
+    Write-Warning "A program uses the copies of $Marketplace, so its plugins may stay as they were until their version changes."
+  }
+}
+
+function Test-Reachable {
+  param([string]$Source)
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Write-Host 'git is not on PATH. Install Git for Windows first.'
+    return $false
+  }
+  # git reads a shorthand as a folder.
+  if ($Source -match '^[\w-]+/[\w.-]+$') { $Source = "https://github.com/$Source.git" }
+  & git ls-remote $Source HEAD | Out-Null
+  return $LASTEXITCODE -eq 0
+}
+
+# Installs what a move took away and switches off again what was off; the plugins that did not come back.
+function Restore-Plugins {
+  param([string]$Folder, $Plugins)
+  $installed = Get-InstalledPlugins $Folder
+  foreach ($plugin in $Plugins) {
+    $entry = $installed[$plugin.id]
+    if (-not $entry -and -not (Invoke-Claude $Folder @('plugin', 'install', $plugin.id, '--scope', 'user'))) {
+      $plugin.id
+    } elseif ($plugin.enabled -eq $false -and $entry.enabled -ne $false -and -not (Invoke-Claude $Folder @('plugin', 'disable', $plugin.id))) {
+      # Claude refuses to switch off a plugin that is off, which an earlier run may have left it.
+      $plugin.id
+    }
+  }
+}
+
 $accounts = @(Get-HerdrAccounts)
 if ($accounts.Count -eq 0) {
   Write-Host 'This PC names no herdr account folder in Dev PCs'' Settings; nothing to do.' -ForegroundColor Green
@@ -146,12 +235,19 @@ $plugins = @(foreach ($plugin in $list.plugins) {
 $problems = @()
 foreach ($account in $accounts) {
   Write-Host "herdr account $account"
-  $installed = @{}
-  foreach ($entry in (Read-ClaudeList $account @('plugin', 'list', '--json'))) {
-    if ($entry.scope -eq 'user') { $installed[$entry.id] = $entry }
-  }
+  $installed = Get-InstalledPlugins $account
+  $registered = @(Read-ClaudeList $account @('plugin', 'marketplace', 'list', '--json'))
 
   if ($Check) {
+    foreach ($marketplace in $marketplaces) {
+      $known = $registered | Where-Object { $_.name -eq $marketplace.name } | Select-Object -First 1
+      if (Test-Moved $known $marketplace) {
+        $problems += "marketplace $($marketplace.name) in $account is registered from $(Get-RegisteredSource $known), the list has $(Get-ListedSource $marketplace)"
+      } elseif (Test-Path -LiteralPath (Get-UnfinishedPath $account $marketplace)) {
+        $problems += "marketplace $($marketplace.name) in $account moved, and not all its plugins are back"
+      }
+    }
+
     foreach ($plugin in $plugins) {
       $entry = $installed[$plugin.Id]
       if ($plugin.On -and (-not $entry -or $entry.enabled -eq $false)) { $problems += "$($plugin.Id) is not on in $account" }
@@ -160,15 +256,55 @@ foreach ($account in $accounts) {
     continue
   }
 
-  $known = @((Read-ClaudeList $account @('plugin', 'marketplace', 'list', '--json')) | ForEach-Object { $_.name })
   $failedMarketplaces = @()
   foreach ($marketplace in $marketplaces) {
-    $arguments = if ($known -contains $marketplace.name) { @('plugin', 'marketplace', 'update', $marketplace.name) } else { @('plugin', 'marketplace', 'add', $marketplace.source) }
-    if (-not (Invoke-Claude $account $arguments)) {
+    $known = $registered | Where-Object { $_.name -eq $marketplace.name } | Select-Object -First 1
+    $unfinished = Get-UnfinishedPath $account $marketplace
+    $moved = Test-Moved $known $marketplace
+
+    if ($moved) {
+      Write-Host "$($marketplace.name) is registered from $(Get-RegisteredSource $known), the list has $(Get-ListedSource $marketplace)."
+      # Removing a marketplace uninstalls its plugins, so the new source has to be within reach first.
+      if (-not (Test-Reachable (Get-ListedSource $marketplace))) {
+        $failedMarketplaces += $marketplace.name
+        $problems += "marketplace $($marketplace.name) in $account, left as it is because $($marketplace.source) cannot be reached"
+        continue
+      }
+
+      # What an earlier run wrote down goes first: a plugin it brought back may still have to be switched off.
+      $back = @(Read-Json $unfinished)
+      foreach ($entry in ($installed.Values | Sort-Object -Property id)) {
+        if ($entry.id -like "*@$($marketplace.name)" -and $back.id -notcontains $entry.id) { $back += $entry }
+      }
+      Write-Unfinished $unfinished $back
+    }
+
+    $done = -not $moved -or (Invoke-Claude $account @('plugin', 'marketplace', 'remove', $marketplace.name))
+    if ($done) {
+      if ($moved) { Remove-OldCopies $account $marketplace.name }
+      $arguments = if ($known -and -not $moved) { @('plugin', 'marketplace', 'update', $marketplace.name) } else { @('plugin', 'marketplace', 'add', $marketplace.source) }
+      $done = Invoke-Claude $account $arguments
+    }
+    if (-not $done) {
       $failedMarketplaces += $marketplace.name
       $problems += "marketplace $($marketplace.name) in $account"
+      continue
+    }
+
+    if (Test-Path -LiteralPath $unfinished) {
+      # The plugins the list decides on for herdr are left to the loop below.
+      $left = @(Restore-Plugins $account @(@(Read-Json $unfinished) | Where-Object { $plugins.Id -notcontains $_.id }))
+      foreach ($id in $left) { $problems += "$id in $account" }
+      if ($left.Count -eq 0) {
+        Remove-Item -LiteralPath $unfinished -Force
+      } else {
+        $problems += "run this step again, or delete $unfinished to leave those plugins out"
+      }
     }
   }
+
+  # A marketplace that moved took its plugins with it.
+  $installed = Get-InstalledPlugins $account
 
   foreach ($plugin in $plugins) {
     $entry = $installed[$plugin.Id]

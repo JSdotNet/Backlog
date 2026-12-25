@@ -900,7 +900,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.An_outstanding_tool_is_installed_and_one_that_is_off_here_is_not]
 ```
 
-A setup run SHALL install every marketplace of the list that is missing, and each plugin, MCP server and command-line tool that is on for this PC and missing or behind.
+A setup run SHALL add every marketplace of the list that is missing or moved, and install each plugin, MCP server and command-line tool that is on for this PC and missing or behind.
 
 #### Scenario: An outstanding tool is installed and one that is off here is not
 
@@ -1088,6 +1088,33 @@ The marketplace step SHALL replace a marketplace registered under one of its ear
 - **Given** a run that stopped after removing the earlier name
 - **When** the step runs again
 - **Then** the plugins are installed from the present name as they were, on or off
+
+### Requirement: A moved marketplace is followed with its plugins
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_moved_marketplace_is_added_again_and_its_plugins_come_back_as_they_were, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_marketplace_that_did_not_move_is_only_updated, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_moved_marketplace_that_was_not_added_is_added_with_its_plugins_the_next_time, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMovedMarketplaceTests.A_moved_marketplace_is_added_again_and_its_plugins_come_back_as_they_were, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMovedMarketplaceTests.A_marketplace_that_did_not_move_is_only_updated, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMovedMarketplaceTests.A_moved_marketplace_that_was_not_added_is_added_with_its_plugins_the_next_time]
+```
+
+The herdr step and a marketplace row's Update SHALL replace a marketplace registered from another source than the list's and install its plugins again, on or off as they were, over as many runs as that takes.
+
+#### Scenario: A moved marketplace is added again and its plugins come back as they were
+
+- **Given** a marketplace registered from another source than the list's, with a plugin that is off
+- **When** the step runs
+- **Then** the marketplace is registered from the list's source with its plugins as they were
+
+#### Scenario: A marketplace that did not move is only updated
+
+- **Given** a marketplace registered from the list's source
+- **When** the step runs
+- **Then** the marketplace is updated and its plugins stay installed
+
+#### Scenario: A moved marketplace that was not added is added with its plugins the next time
+
+- **Given** a run that removed the marketplace and could not add it
+- **When** the step runs again
+- **Then** the marketplace is added and its plugins are installed as they were
 
 ### Requirement: Only a project's second install is removed
 
@@ -1304,6 +1331,136 @@ The Overview SHALL show the last run's whole output in a dialog of its own, with
 - **Given** a last run with output
 - **When** the person presses Show output
 - **Then** a dialog shows the output and the Overview stays open
+
+## Settings
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#settings]
+```
+
+> The requirements of the sections on Dev PCs' Settings page about this PC's own choices, app
+> updates and Backlog.
+
+### Requirement: Settings lists what this PC switched itself
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.An_entry_off_here_and_on_in_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_choice_equal_to_the_list_is_listed_too, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_choice_for_an_entry_that_left_the_list_is_not_listed]
+```
+
+Dev PCs SHALL list in its Settings every entry of the list this PC switched on or off itself, with what the list says and what this PC says.
+
+#### Scenario: An entry off here and on in the list
+
+- **Given** an entry the list has on and this PC switched off
+- **When** Settings opens
+- **Then** the entry shows with "On in the list, off here" and Follow the list
+
+#### Scenario: A choice equal to the list is listed too
+
+- **Given** an entry this PC switched off and on again, which the list has on
+- **When** Settings opens
+- **Then** the entry shows as on by this PC's own choice, with Follow the list
+
+#### Scenario: A choice for an entry that left the list is not listed
+
+- **Given** this PC's choice for an entry the list no longer has
+- **When** Settings opens
+- **Then** no row shows for it
+
+### Requirement: Follow the list takes this PC's choice out
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Following_the_list_removes_the_override, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_later_change_to_the_list_reaches_this_PC, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Done_here_stays_when_the_list_is_followed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Following_the_list_installs_nothing]
+```
+
+Follow the list SHALL remove this PC's on-or-off choice for that one entry and nothing else, so the entry is on or off as the list says from then on.
+
+#### Scenario: Following the list removes the override
+
+- **Given** an entry this PC switched off, among this PC's choices
+- **When** the person presses Follow the list on it
+- **Then** its row goes and this PC's choices hold no on-or-off choice for it
+
+#### Scenario: A later change to the list reaches this PC
+
+- **Given** an entry that follows the list again
+- **When** the list switches it off
+- **Then** it is off on this PC
+
+#### Scenario: Done here stays when the list is followed
+
+- **Given** an entry this PC switched off and marked Done here
+- **When** the person presses Follow the list on it
+- **Then** it is still marked Done here
+
+#### Scenario: Following the list installs nothing
+
+- **Given** an entry this PC switched off that is not installed
+- **When** the person presses Follow the list on it
+- **Then** no install, update or removal runs
+
+### Requirement: Settings says whether Dev PCs is up to date
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Dev_PCs_is_up_to_date, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Check_now_finds_a_new_version, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.The_check_fails, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_copy_that_is_not_updated_this_way]
+```
+
+Dev PCs SHALL say in its Settings whether it is up to date, checking when the page opens and on Check now, without installing anything.
+
+#### Scenario: Dev PCs is up to date
+
+- **Given** no newer version at the update source
+- **When** Settings opens
+- **Then** it says Dev PCs is up to date
+
+#### Scenario: Check now finds a new version
+
+- **Given** a version newer than this one, published after Settings opened
+- **When** the person presses Check now
+- **Then** it says a new version is available
+
+#### Scenario: The check fails
+
+- **Given** the update source cannot be reached
+- **When** the person presses Check now
+- **Then** it says Dev PCs could not check for a new version
+
+#### Scenario: A copy that is not updated this way
+
+- **Given** a copy of Dev PCs that was not installed from its installer file
+- **When** Settings opens
+- **Then** it says so and shows no Check now
+
+### Requirement: Settings opens Backlog when it is installed
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Open_Backlog_opens_it, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Backlog_is_not_installed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.Backlog_does_not_open]
+```
+
+Dev PCs SHALL say in its Settings whether Backlog is installed on this PC and that Backlog registers its own MCP server, and offer Open Backlog only when it is installed.
+
+#### Scenario: Open Backlog opens it
+
+- **Given** a PC with Backlog installed
+- **When** the person presses Open Backlog
+- **Then** Backlog is opened
+
+#### Scenario: Backlog is not installed
+
+- **Given** a PC without Backlog
+- **When** Settings opens
+- **Then** it says Backlog is not installed and shows no Open Backlog
+
+#### Scenario: Backlog does not open
+
+- **Given** a PC with Backlog installed, where Windows refuses to open it
+- **When** the person presses Open Backlog
+- **Then** Settings says Backlog could not be opened
 
 ## Overview list
 

@@ -306,9 +306,9 @@ related: [.devbook/domain/dev-pc-management/requirements.md#claude-steps]
 ```
 
 Do for Claude and the herdr accounts what a plugin row does not, each a script step: close the
-programs that lock plugin files, follow a renamed marketplace, install herdr's plugins, add the
-list's allow and deny rules, and remove a plugin a project installs a second time. The rules wait
-for the [step that brings their plugin](#ai-tools-steps).
+programs that lock plugin files, follow a renamed or moved marketplace, install herdr's plugins,
+add the list's allow and deny rules, and remove a plugin a project installs a second time. The
+rules wait for the [step that brings their plugin](#ai-tools-steps).
 
 ### Setup guide in the app
 
@@ -361,6 +361,27 @@ See on Dev PCs' Overview [what needs the person or the whole list](requirements.
 [by repository, on or off](requirements.md#requirement-plugins-show-by-repository-with-what-is-on-and-off),
 and [one Update per repository](requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them)
 installs, updates and removes them to match the list.
+
+## Settings
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#settings, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+Set what is this PC's own, beside where the list comes from, the disk limits and the MCP server:
+
+- [Different on this PC](requirements.md#requirement-settings-lists-what-this-pc-switched-itself)
+  lists each entry this PC switched on or off itself. A switch on the tool list page keeps this
+  PC's choice whatever the list says later, even when the two agree.
+  [Follow the list](requirements.md#requirement-follow-the-list-takes-this-pcs-choice-out) gives
+  the entry back to the list; what is then missing or left over shows on the Overview.
+- [App updates](requirements.md#requirement-settings-says-whether-dev-pcs-is-up-to-date) says
+  whether Dev PCs is up to date and checks again when asked. Windows offers the update when Dev
+  PCs starts.
+- [Backlog](requirements.md#requirement-settings-opens-backlog-when-it-is-installed) says whether
+  Backlog is on this PC and opens it.
 
 ## Disk space
 

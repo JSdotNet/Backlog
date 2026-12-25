@@ -373,28 +373,70 @@ public static partial class DevToolOutput
     public static string ParseNpmViewVersion(string output) =>
         SplitLines(output).Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0 && char.IsAsciiDigit(line[0])) ?? Unknown;
 
-    /// <summary>The marketplace names <c>claude plugin marketplace list --json</c>
-    /// reports, read with the same tolerance and for the same reason as
-    /// <see cref="ParseClaudePluginList" />.</summary>
-    public static IReadOnlySet<string> ParseClaudeMarketplaceList(string json)
+    /// <summary>The source of each marketplace <c>claude plugin marketplace list --json</c>
+    /// reports, by name, read with the same tolerance and for the same reason as
+    /// <see cref="ParseClaudePluginList" />. Empty for one that names neither a repository nor a URL.</summary>
+    public static IReadOnlyDictionary<string, string> ParseClaudeMarketplaceList(string json)
     {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var entry in EnumerateJsonArray(json))
         {
             if (entry.ValueKind is JsonValueKind.String && entry.GetString() is { Length: > 0 } bare)
             {
-                names.Add(bare);
+                sources[bare] = string.Empty;
                 continue;
             }
 
             if (entry.ValueKind is JsonValueKind.Object && ReadString(entry, "name") is { Length: > 0 } name)
             {
-                names.Add(name);
+                sources[name] = ReadString(entry, "repo") is { Length: > 0 } repository ? repository : ReadString(entry, "url");
             }
         }
 
-        return names;
+        return sources;
+    }
+
+    /// <summary>Whether a marketplace <paramref name="registered"/> with Claude comes from another source than
+    /// the list's; false when either is blank. The shorthand and the URL of one repository are two sources,
+    /// since Claude refreshes a shorthand over SSH; a last <c>/</c> or <c>.git</c> makes no difference.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-moved-marketplace-is-followed-with-its-plugins</remarks>
+    public static bool IsMarketplaceMoved(string? registered, string? listed) =>
+        !string.IsNullOrWhiteSpace(registered)
+        && !string.IsNullOrWhiteSpace(listed)
+        && !SourceEndingRegex().Replace(registered.Trim(), string.Empty)
+            .Equals(SourceEndingRegex().Replace(WithoutReference(listed), string.Empty), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What git reaches a marketplace's <paramref name="source"/> by: the URL of a GitHub shorthand,
+    /// which git would read as a folder, else the source itself.</summary>
+    public static string MarketplaceRemote(string source) =>
+        WithoutReference(source) is var remote && GitHubShorthandRegex().IsMatch(remote) ? $"https://github.com/{remote}.git" : remote;
+
+    /// <summary>Claude reports a source without the <c>#ref</c> it was added with.</summary>
+    private static string WithoutReference(string? source) => (source ?? string.Empty).Split('#')[0].Trim();
+
+    [GeneratedRegex(@"^[\w-]+/[\w.-]+$")]
+    private static partial Regex GitHubShorthandRegex();
+
+    [GeneratedRegex(@"/*(\.git)?/*$", RegexOptions.IgnoreCase)]
+    private static partial Regex SourceEndingRegex();
+
+    /// <summary>The plugins <c>claude plugin list --json</c> reports as installed for every project, by id, and
+    /// whether each is on.</summary>
+    /// <remarks>Not <see cref="ParseClaudePluginList" />, which answers one state per id: a project's own install
+    /// of the same plugin may be on where this one is off.</remarks>
+    public static IReadOnlyDictionary<string, bool> ParseClaudeUserPlugins(string json)
+    {
+        var plugins = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in EnumerateJsonArray(json).Where(entry => entry.ValueKind is JsonValueKind.Object && ReadString(entry, "scope") is "" or "user"))
+        {
+            if (ReadString(entry, "id") is { Length: > 0 } id)
+            {
+                plugins[id] = !entry.TryGetProperty("enabled", out var enabled) || enabled.ValueKind is not JsonValueKind.False;
+            }
+        }
+
+        return plugins;
     }
 
     /// <summary>

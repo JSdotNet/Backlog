@@ -194,7 +194,7 @@ public sealed class DevToolDetectionTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllTextAsync(path, list, Ct);
 
-        return new DevToolService(path, runner, 4, null, [_temp.Combine("none.json")]) { Pc = TestMachine.DevPc, CopilotConfigPath = copilotConfig };
+        return new DevToolService(path, runner, 4, null, [_temp.Combine("none.json")]) { Pc = TestMachine.DevPc, CopilotConfigPath = copilotConfig, ClaudeFolder = _temp.Combine("claude") };
     }
 
     private static string WingetRow(string id, string version)

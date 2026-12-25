@@ -2168,6 +2168,15 @@ public sealed class ToolsPaneTests
             return Answer();
         }
 
+        /// <summary>Every row asked to follow the list again.</summary>
+        public List<string> Followed { get; } = [];
+
+        public Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default)
+        {
+            Followed.Add(key);
+            return Answer();
+        }
+
         public Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default)
         {
             Acknowledgements.Add((key, acknowledged));

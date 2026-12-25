@@ -95,6 +95,18 @@ public sealed class DevToolPluginGroupTests
     public void A_copilot_config_that_does_not_say_leaves_the_plugin_alone(string? config) =>
         Assert.False(DevToolOutput.IsCopilotPluginFrom(config, "qa", "Owner/One:plugins/qa"));
 
+    [Theory]
+    [InlineData(true, false, DevToolState.Current, false)]
+    [InlineData(true, true, DevToolState.Update, true)]
+    [InlineData(false, true, DevToolState.Missing, true)]
+    public void A_moved_marketplace_is_an_update_and_an_unchanged_one_is_not(bool known, bool moved, DevToolState state, bool taken)
+    {
+        var marketplace = Marketplace("market-one", "Owner/One") with { Installed = known, InstalledVersion = "configured", AvailableVersion = DevToolOutput.NoVersion, MarketplaceMoved = moved };
+
+        Assert.Equal(state, DevToolStates.Of(marketplace));
+        Assert.Equal(taken, DevToolPluginGroup.InUpdate(marketplace));
+    }
+
     [Fact]
     public async Task An_update_of_a_repository_that_left_the_list_runs_nothing()
     {

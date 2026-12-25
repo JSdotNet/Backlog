@@ -84,6 +84,38 @@ public sealed class DevPcsToolServiceTests : IDisposable
         Assert.Same(reading, service.Current);
     }
 
+    /// <summary>Following the list changes this PC's choices alone, so it runs nothing and is no change
+    /// the AI tools script has to be protected from.</summary>
+    [Fact]
+    public async Task A_plugin_the_script_manages_follows_the_list_without_a_command_running()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ListPath)!);
+        Directory.CreateDirectory(Folders.Root);
+        File.WriteAllText(ListPath, """
+            {
+              "format": 2,
+              "plugins": [ { "name": "qa", "enabled": true } ],
+              "applications": [ { "id": "ai-tools", "name": "AI tools", "provider": "command", "script": "install-or-update-my-ai-tools.ps1", "enabled": true } ]
+            }
+            """);
+        File.WriteAllText(Folders.PcConfigPath, """{ "plugins": [ { "name": "qa", "enabled": false } ] }""");
+        var runner = new NoProcessRunner();
+        using var service = new DevPcsToolService(
+            new DevPcsSettingsStore(Folders.SettingsPath),
+            new FixedReader(new ToolListReading(ListPath, ToolListOrigin.GitHub, false, DateTimeOffset.UnixEpoch, 2, "Found.")),
+            path => new DevToolService(path, runner, DevToolService.DefaultConcurrency)
+            {
+                Pc = TestMachine.DevPc,
+                PcConfigPath = Folders.PcConfigPath
+            });
+
+        var followed = await service.FollowListAsync("plugin:qa", Ct);
+
+        Assert.True(followed.Succeeded, followed.Message);
+        Assert.Empty(runner.Ran);
+        Assert.Empty(await DevToolConfiguration.ReadEnabledOverridesAsync(Folders.PathsFor(ListPath), Ct));
+    }
+
     private string ListPath => _temp.Combine("list", "ai-tools.json");
 
     private DevPcsToolService Service(ToolListOrigin origin, bool canEdit)

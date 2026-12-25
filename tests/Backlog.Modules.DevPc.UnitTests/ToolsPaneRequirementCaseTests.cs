@@ -287,6 +287,7 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
             claudeDesktopConfigPaths: [Path.Combine(home, "claude-desktop", "claude_desktop_config.json")])
         {
             HostManifestPaths = manifests,
+            ClaudeFolder = Path.Combine(home, ".claude"),
             Pc = DevPc
         };
 

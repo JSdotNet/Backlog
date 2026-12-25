@@ -49,6 +49,16 @@ public sealed class SetupAiToolsTests : IDisposable
     }
 
     [Fact]
+    public void A_marketplace_that_moved_is_taken_though_its_plugins_are_in_place()
+    {
+        var review = Review(
+            Marketplace("jsdotnet-backlog", known: true) with { MarketplaceMoved = true },
+            Plugin("backlog-tools", version: "1.0.0"));
+
+        Assert.Equal(["marketplace:jsdotnet-backlog"], Rows(review, Backlog));
+    }
+
+    [Fact]
     public void A_plugin_that_is_on_for_herdr_alone_is_left_to_the_herdr_step()
     {
         var review = Review(

@@ -146,6 +146,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.brain "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.insights "Offers the pane"
         backlog.desktop.shell -> backlog.devPcs "Opens the app, or its install page" "devpcs:// link"
+        backlog.devPcs.devPc -> backlog.desktop.shell "Opens the app" "backlog:// link"
         backlog.desktop.shell -> backlog.desktop.sessions "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.notifications "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.sync "Offers the Devices settings and draws the footer's sync status"

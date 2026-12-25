@@ -405,7 +405,8 @@ the list never names them. Then run:
 ```
 
 It adds the marketplaces to each account, installs, updates and switches on the plugins that are on
-for herdr, and uninstalls those that are off. Run it again to update them later.
+for herdr, and uninstalls those that are off. A marketplace that got another source in the list is
+added again from there, with its plugins on or off as they were. Run it again to update them later.
 
 ### Merge Claude's allow and deny rules
 

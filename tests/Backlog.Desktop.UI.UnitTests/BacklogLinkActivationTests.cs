@@ -60,6 +60,30 @@ public sealed class BacklogLinkActivationTests
         Assert.Equal(["main", "goals"], _windows.Calls);
     }
 
+    [Fact]
+    public void The_open_link_brings_the_main_window_forward_and_opens_no_other()
+    {
+        var activation = Activation("goals");
+        activation.Started();
+
+        activation.Activate("backlog://open");
+
+        Assert.Equal(["main"], _windows.Calls);
+        Assert.Empty(_logger.Warnings);
+    }
+
+    [Fact]
+    public void The_open_link_waits_until_the_app_has_started()
+    {
+        var activation = Activation("goals");
+        activation.Activate("backlog://open/");
+        Assert.Empty(_windows.Calls);
+
+        activation.Started();
+
+        Assert.Equal(["main"], _windows.Calls);
+    }
+
     [Theory]
     [InlineData("backlog://window/no-such-surface")]
     [InlineData("https://example.com/")]
