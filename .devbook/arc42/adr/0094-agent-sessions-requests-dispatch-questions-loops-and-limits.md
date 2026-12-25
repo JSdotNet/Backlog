@@ -96,10 +96,10 @@ between releases.
 
 **Unattended work spends without a ceiling,** and stopping all of it took several moves.
 
-**The herdr IDE is to leave this repository.** Its top bar reads and sets Backlog's limits
-(`get_agent_limits`, `set_kill_switch`), and its Plan view and Projects read a plan from
-`get_plan_items`. So the IDE cannot limit what it picks up by itself, and cannot show a plan that
-does not come from Backlog.
+**The herdr IDE was to leave this repository,** which it since has (ADR 0104). Its top bar read and
+set Backlog's limits (`get_agent_limits`, `set_kill_switch`), and its Plan view and Projects read a
+plan from `get_plan_items`. So the IDE could not limit what it picked up by itself, and could not
+show a plan that did not come from Backlog.
 
 **The delivery engine asks for its order.** Devbook's `delivery.sequencer@1`
 (`JSdotNet/devbook:.devbook/arc42/adr/0099-sequencer.md`) lets a provider answer which step a run
