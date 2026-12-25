@@ -1,11 +1,11 @@
 ---
 name: execute-plan
-description: Execute a whole Backlog import plan, always unattended — each prompt entry runs through run-plan-item in its own nested session, worktree and draft pull request, entries that wait on nothing in parallel and dependents once their parents land, on one integration branch or as stacked pull requests. Takes the plan by +tag from the Backlog MCP server or from a plan file import-plan wrote; stops at task and test entries with the app started for the person, and hands entries of another repository to a session there.
-disable-model-invocation: true
+description: Execute a whole Backlog import plan, always unattended — each prompt entry runs through run-plan-item in its own nested session, worktree and draft pull request, entries that wait on nothing in parallel and dependents once their parents land, on one integration branch or as stacked pull requests. Takes the plan by +tag from the Backlog MCP server or from a plan file import-plan wrote; stops at task and test entries with the app started for the person, and hands entries of another repository to a session there. Invoke it only when the person, or the prompt this session was started with, gives `/backlog-desktop:execute-plan` as the command to run, not where a message only mentions or quotes it; never on your own initiative.
 ---
 
 # Execute a Backlog plan
 
+Run only when the person, or the prompt this session was started with, gives `/backlog-desktop:execute-plan` as the command to run; on any other start, say so and stop.
 Open and shape the reply per `backlog-tools/resources/skill-reply.md`; `backlog-tools/` is `../../../backlog-tools/` in a checkout of this repository, else the newest version folder under `../../../../backlog-tools/`.
 
 The layer above a flow: it orders the plan and hands out entries, and changes no file itself.
