@@ -67,7 +67,7 @@ internal static class Projections
         run.InProgress,
         run.StartedAt,
         run.UpdatedAt,
-        [.. run.Stages.Select(stage => new RunStagePayload(stage.Name, stage.Status, stage.DurationMs, stage.DoneCount, Element(stage.Execution)))],
+        [.. run.Stages.Select(stage => new RunStagePayload(stage.Name, stage.Status, stage.DurationMs, stage.DoneCount, Element(stage.Execution), stage.Output))],
         run.SessionIds,
         run.Trigger,
         run.Schedule,

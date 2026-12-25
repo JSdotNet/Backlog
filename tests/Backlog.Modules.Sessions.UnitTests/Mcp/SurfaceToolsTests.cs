@@ -406,6 +406,36 @@ public class SurfaceToolsTests
     }
 
     [Fact]
+    public async Task Get_run_carries_each_stage_output_under_the_key_output()
+    {
+        var surface = new FakeDeliverySurfaceLifecycle(run: Runs.SurfaceRun(stages: ReportedStages));
+
+        var run = await new SurfaceToolsUnderTest(surface).GetRun.GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
+
+        var wire = JsonSerializer.SerializeToNode(run, JsonSerializerOptions.Web)!["stages"]!;
+        Assert.Equal("Trace at\n.evidence/publish/abc1234/trace.json", wire[0]!["output"]?.GetValue<string>());
+        Assert.Null(wire[1]!["output"]);
+    }
+
+    [Fact]
+    public async Task List_runs_carries_each_stage_output_of_every_run()
+    {
+        var surface = new FakeDeliverySurfaceLifecycle(runs: [Runs.SurfaceRun("run-1", stages: ReportedStages), Runs.SurfaceRun("run-2", stages: ReportedStages)]);
+
+        var listed = await new SurfaceToolsUnderTest(surface).ListRuns.ListRunsAsync(Worktree, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["Trace at\n.evidence/publish/abc1234/trace.json", null, "Trace at\n.evidence/publish/abc1234/trace.json", null],
+            listed.Runs.SelectMany(run => run.Stages).Select(stage => stage.Output));
+    }
+
+    private static readonly IReadOnlyList<DeliveryRunStage> ReportedStages =
+    [
+        new DeliveryRunStage("Spec Check", "done", null, 1) { Output = "Trace at\n.evidence/publish/abc1234/trace.json" },
+        new DeliveryRunStage("Ready", "pending", null, 0)
+    ];
+
+    [Fact]
     public async Task Get_run_carries_the_gate_decision_the_answer_chosen_and_the_follow_up_entry()
     {
         var followUp = Guid.Parse("8d2b7c1e-55aa-4f0e-9b3c-2a9f0c7e1d44");

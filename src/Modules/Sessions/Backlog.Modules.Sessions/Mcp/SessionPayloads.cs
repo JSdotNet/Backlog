@@ -235,7 +235,9 @@ public sealed record StageUpdatedPayload(
 /// <summary>One stage of a run, as a session reads it back.</summary>
 /// <param name="Execution">How the stage ran, as <c>update_stage</c> last reported it:
 /// the object it was sent, or null where none was.</param>
-public sealed record RunStagePayload(string Name, string Status, long? DurationMs, int DoneCount, JsonElement? Execution = null);
+/// <param name="Output">What the stage did and produced, verbatim and uncut, or null
+/// where it reported none (.devbook/domain/sessions/requirements.md#requirement-a-run-read-back-carries-each-stages-last-output).</param>
+public sealed record RunStagePayload(string Name, string Status, long? DurationMs, int DoneCount, JsonElement? Execution = null, string? Output = null);
 
 /// <summary>
 /// One run, as a session reads it back. Less than the pane shows: the measured figures
