@@ -14,9 +14,10 @@ public sealed class BrainSurfaceTests
     public async Task The_brain_shows_whatever_repository_the_window_is_scoped_to()
     {
         await using var harness = CreateHarness();
-        harness.Context.Services.AddSingleton<IDevbookWindowScope>(new RepositoryWindowScope(harness.RepositoryAlias));
 
-        var surface = Render(harness, chapter: null);
+        var surface = harness.Context.Render<BrainSurface>(parameters => parameters.Add(
+            brain => brain.Query,
+            new Dictionary<string, string> { [DevbookSurfaceQuery.Scope] = DevbookSurfaceQuery.ScopeFor(harness.RepositoryAlias) }));
 
         surface.WaitForAssertion(() =>
         {
@@ -29,7 +30,6 @@ public sealed class BrainSurfaceTests
     public async Task A_chapter_opens_the_note_at_that_path()
     {
         await using var harness = CreateHarness();
-        harness.Context.Services.AddSingleton<IDevbookWindowScope>(new RepositoryWindowScope(harness.RepositoryAlias));
 
         var surface = Render(harness, "work/beta.md");
 
@@ -107,9 +107,4 @@ public sealed class BrainSurfaceTests
 
     private static IReadOnlyDictionary<string, string> Query(string? chapter) =>
         chapter is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [DevbookSurfaceQuery.Chapter] = chapter };
-
-    private sealed class RepositoryWindowScope(string repositoryAlias) : IDevbookWindowScope
-    {
-        public string RepositoryAlias { get; } = repositoryAlias;
-    }
 }

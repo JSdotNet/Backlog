@@ -71,7 +71,6 @@ internal static class ShellSurfaceTestServices
             sp.GetService<IShowArchivedRepositories>()));
         services.AddScoped<ISurfaceNavigator, SurfaceNavigator>();
         services.AddScoped<IDevbookTaskTitles>(sp => new ShellBrainTaskTitles(sp.GetRequiredService<TasksDesktopState>()));
-        services.AddScoped<IDevbookWindowScope>(sp => new ShellDevbookWindowScope(sp.GetRequiredService<TasksDesktopState>()));
         services.AddScoped<Backlog.Modules.Calendar.Contracts.Services.ICalendarWindowScope>(sp => new ShellCalendarWindowScope(sp.GetRequiredService<TasksDesktopState>()));
         services.AddShellSurfaceWiring(ServiceLifetime.Scoped);
         return services;

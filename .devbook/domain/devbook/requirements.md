@@ -36,7 +36,7 @@ The system SHALL say that the repository a Devbook window shows is not searchabl
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_word_the_Brain_holds_too, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_result_shows_the_chapter_address_it_came_from, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.Opening_a_result_closes_the_search, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_hit_in_a_history_file]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_word_the_Brain_holds_too, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_missing_repository_searches_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_result_shows_the_chapter_address_it_came_from, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.Opening_a_result_closes_the_search, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_hit_in_a_history_file]
 ```
 
 The system SHALL search only the devbook of the repository the Devbook window shows, name each result by its chapter address, and open a result, a history file as its decision record, in that same window.

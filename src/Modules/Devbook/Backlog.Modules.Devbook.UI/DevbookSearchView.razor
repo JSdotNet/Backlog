@@ -30,7 +30,7 @@
     as "nothing matched" — a different claim and a false one.
 *@
 
-<section class="devbook-search" data-testid="devbook-search" aria-label="@(Repository is null ? "Search every devbook" : "Search this devbook")">
+<section class="devbook-search" data-testid="devbook-search" aria-label="@(Everywhere ? "Search every devbook" : "Search this devbook")">
     <header class="devbook-search__header">
         <div class="devbook-search__heading">
             <p class="devbook-search__kicker">Search</p>
@@ -49,7 +49,7 @@
        choice of several, so a radio group — one tab stop, the arrows move and
        select. The Brain's alone, and drawn only when there is more than one
        devbook to choose between. *@
-    @if (Repository is null && _sources.Count > 1)
+    @if (Everywhere && _sources.Count > 1)
     {
         <ButtonGroup Radio="true"
                      AriaLabel="Which devbooks to search"
@@ -73,7 +73,14 @@
     }
 
     <div class="devbook-search__body" data-testid="devbook-search-body">
-        @if (string.IsNullOrWhiteSpace(_query) && !AllUnavailable)
+        @if (Repository is null)
+        {
+            <EmptyState Title="No repository to search"
+                        Description="Pick a repository to search its devbook."
+                        role="status"
+                        TestId="devbook-search-no-repository" />
+        }
+        else if (string.IsNullOrWhiteSpace(_query) && !AllUnavailable)
         {
             <EmptyState Title="@PromptTitle"
                         Description="@PromptDescription"
@@ -172,21 +179,25 @@
     private DevbookSearchSource? _only;
     private string _query = string.Empty;
 
-    /// <summary>The one repository to search; null on the Brain, which searches
-    /// itself and every repository.</summary>
+    /// <summary>What to search: one repository by its alias, or
+    /// <see cref="BrainScope.Value"/> for the Brain, which searches itself and every
+    /// repository. Null is no repository, and searches nothing.</summary>
     [Parameter]
     public string? Repository { get; set; }
+
+    /// <summary>Whether every devbook is asked: on the Brain alone.</summary>
+    private bool Everywhere => BrainScope.Is(Repository);
 
     /// <summary>Raised when the reader opens a result, with the devbook it came
     /// from: the pane decides whether that is the one on screen.</summary>
     [Parameter]
     public EventCallback<DevbookSearchOpen> OnOpen { get; set; }
 
-    private string Heading => _only?.Label ?? "Everywhere";
+    private string Heading => _only?.Label ?? (Everywhere ? "Everywhere" : "No repository");
 
     private string PromptTitle => _only is null ? "Search the Brain and every devbook at once" : $"Search {_only.Label}";
 
-    private string PromptDescription => Repository is null
+    private string PromptDescription => Everywhere
         ? "Results are grouped by the devbook they came from and name the chapter, so you can open it."
         : "Each result names its chapter, so you can open it.";
 
@@ -215,7 +226,7 @@
         if (_asked && string.Equals(_askedOf, Repository, StringComparison.OrdinalIgnoreCase)) return;
 
         (_asked, _askedOf) = (true, Repository);
-        _only = Repository is { } repository ? DevbookSearchSource.Repository(repository) : null;
+        _only = Repository is { Length: > 0 } repository ? DevbookSearchSource.Repository(repository) : null;
         Run();
     }
 
@@ -246,6 +257,12 @@
     /// <summary>The words answer, on the keystroke that asked.</summary>
     private void Run()
     {
+        if (Repository is null)
+        {
+            (_sources, _groups) = ([], []);
+            return;
+        }
+
         // Read again on every question, so a repository added or removed while
         // the search is open moves the chips and the groups together.
         _sources = _search.Sources();
@@ -255,7 +272,7 @@
     /// <summary>The mode's note filter — the Brain's life lens
     /// (<c>.devbook/domain/brain/features.md#life-lens</c>) — on the Brain, where the
     /// lens is drawn.</summary>
-    private Func<string, bool>? BrainFilter => Repository is null ? _mode?.NoteFilter : null;
+    private Func<string, bool>? BrainFilter => Everywhere ? _mode?.NoteFilter : null;
 
     private bool _disposed;
 
@@ -288,7 +305,7 @@
         {
             await InvokeAsync(() =>
             {
-                if (_disposed || Repository is not null) return;
+                if (_disposed || !Everywhere) return;
 
                 Run();
                 StateHasChanged();

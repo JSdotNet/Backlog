@@ -21,7 +21,7 @@ public static class DevbookSurfaceQuery
     public const string Tab = "tab";
 
     /// <summary>What the surface reads: a repository alias, or <see cref="Brain"/>.
-    /// Without it, the window's repository scope (local ADR 0098 §9).</summary>
+    /// Without it, nothing: a window asks for a repository first (local ADR 0098 §9).</summary>
     public const string Scope = "scope";
 
     /// <summary>Which press asked for <see cref="Chapter"/> or <see cref="Tab"/>: a new value is a new

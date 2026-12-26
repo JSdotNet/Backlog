@@ -165,8 +165,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
     /// <summary>Writes a file into the Brain folder.</summary>
     public string WriteNote(string relativePath, string content) => WriteFile(BrainFolder, relativePath, content);
 
-    /// <summary>The pane with nothing pressed, or the Brain as the anchor: both reach
-    /// it as the empty alias.</summary>
+    /// <summary>The pane on the Brain, which reaches it as the empty alias.</summary>
     public IRenderedComponent<DevbookPane> RenderBrain() => Render(string.Empty);
 
     public IRenderedComponent<DevbookPane> Render(string? repositoryAlias) =>
