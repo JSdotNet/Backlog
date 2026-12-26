@@ -92,6 +92,19 @@ test('every reader of a plan goes through the extension', () => {
   }
 });
 
+test('the source check reads a Brain note as one, and never holds a step on it', () => {
+  const checks = lf(read('../backlog-tools/resources/execute-plan/assets/plan-checks.md'));
+  const sources = checks.slice(checks.indexOf('\n## Sources'), checks.indexOf('\n## Resume'));
+  const row = sources.split('\n').find((line) => line.startsWith('| `#brain:<path>[#anchor]`'));
+  assert.ok(row, 'Sources has a row for a Brain note');
+  assert.match(row, /`devbook_read_chapter`, `repository` `#brain`.*`backlog-tools\/skills\/run-plan-item\/resources\/brain-notes\.md`.*never in a repository/);
+  assert.match(sources, /each `Read first:` reference[^.]*each `devbook:` token[^.]*each Devbook reference `read_item` lists/);
+  assert.match(sources, /A Brain note that cannot be read never holds its entry[^.]*graph\s+shows\s+it\s+with\s+the\s+reason/);
+  assert.match(sources, /Hold every entry that names any other failed reference/);
+  // run-plan-item's half of the same rule.
+  assert.match(lf(read('../backlog-tools/skills/run-plan-item/resources/brain-notes.md')), /cannot be read on this device: name it and go on/);
+});
+
 test('no plugin names a removed plan skill or its grammar page', () => {
   const plugins = fileURLToPath(new URL('../../', import.meta.url));
   const texts = readdirSync(plugins, { recursive: true })

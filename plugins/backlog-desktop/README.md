@@ -45,7 +45,8 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   nothing run in parallel. It always runs unattended and asks the person nothing. Before it
   starts anything it opens every entry's `Read first:` references and linked Devbook chapters,
   and holds each entry that names one it cannot reach — blocked, with a `source not reachable`
-  comment — until a later invocation finds the source again.
+  comment — until a later invocation finds the source again. A Brain note it cannot read is shown
+  with the reason and holds nothing.
   An entry is done when its pull request merges — into `<integration>` in
   branch mode, into the base branch otherwise; the orchestrator
   then moves it to Done and starts what waited on it. It stops at `task` and `test` entries,
