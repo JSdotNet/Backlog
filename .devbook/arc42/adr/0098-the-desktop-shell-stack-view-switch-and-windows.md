@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-25
-related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/04-solution-strategy.md", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md#deviations-and-gaps"]
+related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/04-solution-strategy.md", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/arc42/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md#deviations-and-gaps"]
 c4: [backlog.desktop, backlog.desktop.shell]
 c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory]
 ```
@@ -232,7 +232,8 @@ and in a tab no head names, the surface title stays.
 `WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, one per circuit in the
 harness. Data and change signals stay singletons, so a task saved in one window reloads in the
 others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
-UI thread. Plan `devbook-brain-windows` measures what that costs in its last step.
+UI thread; the [quality scenario](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)
+holds what that costs.
 
 Nothing reopens by default. **Remember this window** marks one popped-out window to reopen at the
 next start, after the main window, on what it last showed and at its own last bounds. Quitting
@@ -375,6 +376,10 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
   An unremembered Devbook window does not come back.
 - **More windows are open at once, on one UI thread,** so heavy work in one window can hold up the
   others.
+- **2026-12-26: a Devbook window opening the largest Domain page held up a press in Work** by 408 and
+  653 milliseconds at the slowest, in two runs of 30 presses, over the limit of 200. The medians did
+  not move, and the largest architecture page stayed within the limit
+  ([figures](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)).
 
 ## History
 
