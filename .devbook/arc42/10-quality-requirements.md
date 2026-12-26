@@ -38,6 +38,35 @@ trace changed since the first. The claims are read once per repository, trace an
 set of files: the second open reads none, and a chapter or a trace that moved costs
 one read.
 
+## Opening a Devbook page delays a press in Work by at most 200 milliseconds
+
+```meta
+related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered"]
+```
+
+A person presses a task in the Tasks view while a Devbook window opens a page. The task's detail is
+drawn at most 200 milliseconds later than with no other window open, comparing the slowest press of
+each.
+
+**Not met on 2026-12-26.** The largest Domain page went over the limit; the largest architecture
+page stayed within it. Each cell gives two runs of 30 presses, in milliseconds. Memory is the
+private memory of the app and its WebView2 processes, after a fresh start.
+
+| Other window | Median | Slowest | Slowest, above no window | Memory |
+| --- | --- | --- | --- | --- |
+| None | 1,205 / 1,192 | 1,381 / 1,306 | | 2,375 MB |
+| Devbook, idle | 1,174 / 1,175 | 1,687 / 1,536 | 306 / 231 | 2,715 MB |
+| Devbook, opening chapter 5 | 1,209 / 1,223 | 1,417 / 1,491 | 36 / 186 | 2,872 MB |
+| Devbook, opening Work's Behaviour page | 1,205 / 1,206 | 1,789 / 1,958 | 408 / 653 | 2,764 MB |
+| Brain, idle | 1,216 / 1,147 | 1,501 / 1,410 | 120 / 105 | 2,505 MB |
+
+- **Checked again in random order,** 15 presses per case: the Domain page was 364 milliseconds over
+  no window, and the idle Devbook window was not slower. Its slow presses above are
+  probably noise.
+- **Measured on** a Debug build of `85c862ef9` with 2,000 tasks, on an AMD Ryzen 9 9950X3D with
+  64 GB of memory and Windows 11 Pro. The processor as a whole was 15 to 20% busy.
+- **When a page opened,** the presses were spread over its first 1.5 seconds.
+
 These scenarios should be reviewed once MVP scope per domain and per channel is
 defined (see `.devbook/arc42/11-risks-and-technical-debt.md`).
 
