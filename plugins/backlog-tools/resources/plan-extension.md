@@ -52,10 +52,10 @@ The app's side, which the format leaves to its reader:
 - **Refused whole:** a document with two steps of one `id:`, or with a `devbook:` value that names no
   page. Another application's `#` address is left out instead.
 - **A new version** of a plan, the same tag brought in again, replaces its `draft` and `ready` steps,
-  the ones it no longer lists included. A replaced step that states no status arrives `ready`, even
-  one held at `draft`: write `!draft` again to keep it held. An `in-progress` step is updated in place, matched by its
-  `id:`, and keeps its Devbook references unless the new version names some; a `done` or `archived`
-  one stays as it is. A Roadmap Item is updated by its tag and never deleted.
+  the ones it no longer lists included. A replaced step that states no status keeps the status it
+  had, matched by its `id:`, so one held at `draft` stays held until a version writes `!ready`. An
+  `in-progress` step is updated in place, matched by its `id:`, and keeps its Devbook references
+  unless the new version names some; a `done` or `archived` one stays as it is. A Roadmap Item is updated by its tag and never deleted.
 - **A legacy plan** may write its tag `#tag`; `+tag` is what a plan writes now.
 
 ## Sub-items of a prompt

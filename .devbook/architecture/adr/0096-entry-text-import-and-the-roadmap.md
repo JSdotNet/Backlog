@@ -439,7 +439,9 @@ failure until the next success, and Settings lists disconnected targets whose ta
   follows in the pull request that installs the release.
 - **A re-import cannot duplicate** whatever the plan wrote, and states plainly that the plan is
   its latest version. An `after:` elsewhere naming a replaced entry dangles, and hand edits to a
-  not-yet-started imported entry are lost; both are accepted.
+  not-yet-started imported entry are lost, except
+  [its status](../../domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status);
+  both are accepted.
 - **The importer places, the person decides.** A dragged window is never written by the importer
   again. An `effort`-placed window shows when the work will land, not when it was hoped to; a
   person who wants a date to hold places the item or gives it a `due:`.
