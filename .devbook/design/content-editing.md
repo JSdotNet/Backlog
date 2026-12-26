@@ -1,7 +1,7 @@
 # Content Editing
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/design/interaction-guidelines.md#auto-save-no-save-buttons", ".devbook/design/typography-and-layout.md#type-scale", ".devbook/design/accessibility.md"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/design/interaction-guidelines.md#auto-save-no-save-buttons", ".devbook/design/typography-and-layout.md#type-scale", ".devbook/design/accessibility.md"]
 ```
 
 ```mermaid
@@ -15,7 +15,7 @@ flowchart LR
 > Rules for the product's core editing surface: **direct Markdown editing through
 > a rich text (WYSIWYG-style) editor**. Markdown is a task's canonical content,
 > stored as text in SQLite
-> (`.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). The
+> (`.devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). The
 > editor is a view over that Markdown and MUST never corrupt it.
 > Rendering uses the tokens in `typography-and-layout.md`; editor persistence
 > follows `interaction-guidelines.md#auto-save-no-save-buttons`.
@@ -23,7 +23,7 @@ flowchart LR
 ## Editing Model
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints"]
 ```
 
 | Rule | Requirement |
@@ -113,7 +113,7 @@ related: [".devbook/design/content-editing.md#paste-behavior", ".devbook/design/
 | Links | Editable target + text; keyboard-accessible link editing. Only some schemes render as a link. |
 | Bare web addresses | A bare `http://` or `https://` address in prose renders as a link. |
 | Addresses among other inlines | A code span, written link or image, autolink, or backed footnote mark binds before an address. |
-| `#tags` | Recognized inline per `.devbook/arc42/08-crosscutting-concepts.md#tagging-and-organization`; rendered as a subtle chip but stored as literal `#tag` text. |
+| `#tags` | Recognized inline per `.devbook/architecture/08-crosscutting-concepts.md#tagging-and-organization`; rendered as a subtle chip but stored as literal `#tag` text. |
 | Mentions / references | If supported, stored as their canonical Markdown/text form. |
 
 - **Links:** a link renders only for `http`, `https`, `mailto` or a relative
@@ -159,7 +159,7 @@ a task's body also draws a journey's screenshot.
 | Link | A Markdown file of the [review folder](../domain/devbook/domain.md#review-folder) the page is read in | A reference the reader can follow |
 | Link | An address with a scheme | The link or text `#inline-constructs` draws |
 | Link | Any other relative path | Its words as plain text |
-| Image | A C4 view the model holds (`c4:`), in an `arc42/` chapter | The view |
+| Image | A C4 view the model holds (`c4:`), in an `architecture/` chapter | The view |
 | Image | A journey's screenshot (`scenario:`, or `shot:` in the journey's own file) | The screenshot, or [why it cannot be drawn](../domain/devbook/requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why) |
 | Image | Any other address with a scheme | What it draws outside a chapter |
 | Image | A relative path | Its alt text |
@@ -209,7 +209,7 @@ sub-item itself, and the checkbox glyph is reserved for literal task-list syntax
 ## Structured Metadata Sigils
 
 ```meta
-related: [".devbook/domain/work/domain.task.md#task-status", ".devbook/domain/work/domain.md#area", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/design/typography-and-layout.md#font-families", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md"]
+related: [".devbook/domain/work/domain.task.md#task-status", ".devbook/domain/work/domain.md#area", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/design/typography-and-layout.md#font-families", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md"]
 ```
 
 > Tasks carry structured metadata (type, priority, status, area,
@@ -253,7 +253,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
     on a line a person reads, as `@` tells a person from a general tag in the body.
   - That is the test for admitting a sigil: the kind already has one and only the
     sub-kind is new. It is why `+` is a row here and a `plan:` token is not
-    (`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
+    (`.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`).
 - **`+` keeps its sigil in the stored value:** the two kinds stay
   distinguishable after parsing, and the canonical rewrite can put each back the
   way it came. The roadmap holds the bare slug and lifts the `+` at its own
@@ -268,7 +268,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
 ## Scheduling and Dependency Tokens
 
 ```meta
-related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0100-inbox-capture-and-clarify.md"]
+related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/architecture/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/architecture/adr/0100-inbox-capture-and-clarify.md"]
 ```
 
 > When an entry is scheduled or waits on other entries, those facts ride on the
@@ -429,7 +429,7 @@ although neither is saved yet and so neither has a real `task_id`:
   state never rewritten as `0`.
 - **A `plan` entry reads a narrower line:** the type word is defined in
   `#structured-metadata-sigils`, and the mapping is
-  `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`.
+  `.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`.
   - The six tokens all speak about a roadmap item:
     - `+tag`: the tag becomes the item's;
     - `id:`;
@@ -606,7 +606,7 @@ Review surface: storybook → *Integrations* → **AI in the document**.
 related: [".devbook/design/typography-and-layout.md#metadata-lines", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/content-editing.md#materialization", ".devbook/domain/devbook/context.md#devbook-status"]
 ```
 
-> The repository's own documentation (`.devbook/arc42`, `.devbook/domain`, `.devbook/tech`,
+> The repository's own documentation (`.devbook/architecture`, `.devbook/domain`, `.devbook/tech`,
 > `.devbook/design`) writes a fenced `meta` block under every addressable heading. Two
 > levels carry one, and they are not the same fact. The block under a file's `#`
 > title describes **the file**, and the block under a `##` heading describes **that
@@ -665,14 +665,14 @@ and *Metadata* → **A chapter is a heading, a record, and prose**.
 ## Materialization
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#content-editing", ".devbook/arc42/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md", ".devbook/arc42/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md", ".devbook/arc42/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md", ".devbook/arc42/tdr/0016-document-body-text-renders-in-the-chrome-colour.md", ".devbook/arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
+related: [".devbook/architecture/05-building-block-view.md#content-editing", ".devbook/architecture/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md", ".devbook/architecture/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md", ".devbook/architecture/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md", ".devbook/architecture/tdr/0016-document-body-text-renders-in-the-chrome-colour.md", ".devbook/architecture/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
 ```
 
 Where each piece lives in code is in the
-[building block view](../arc42/05-building-block-view.md#content-editing).
+[building block view](../architecture/05-building-block-view.md#content-editing).
 The gaps are debt records
-[0013](../arc42/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md),
-[0014](../arc42/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md),
-[0015](../arc42/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md),
-[0016](../arc42/tdr/0016-document-body-text-renders-in-the-chrome-colour.md) and
-[0017](../arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md).
+[0013](../architecture/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md),
+[0014](../architecture/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md),
+[0015](../architecture/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md),
+[0016](../architecture/tdr/0016-document-body-text-renders-in-the-chrome-colour.md) and
+[0017](../architecture/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md).

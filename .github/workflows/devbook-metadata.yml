@@ -23,7 +23,7 @@ on:
     branches:
       - main
     paths:
-      - '.devbook/arc42/**'
+      - '.devbook/architecture/**'
       - '.devbook/domain/**'
       - '.devbook/tech/**'
       - '.devbook/design/**'
@@ -42,7 +42,7 @@ on:
       - main
       - 'plan/**'
     paths:
-      - '.devbook/arc42/**'
+      - '.devbook/architecture/**'
       - '.devbook/domain/**'
       - '.devbook/tech/**'
       - '.devbook/design/**'

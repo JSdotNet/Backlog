@@ -513,7 +513,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
 
         IDevbookSyncDirectionStore directions = harness.Subjects!;
         component.WaitForAssertion(
-            () => Assert.Equal("pull", directions.Get(harness.RepositoryAlias, "arc42/05-building-block-view.md")),
+            () => Assert.Equal("pull", directions.Get(harness.RepositoryAlias, "architecture/05-building-block-view.md")),
             TimeSpan.FromSeconds(5));
         Assert.Equal(before, File.ReadAllBytes(viewPath));
 

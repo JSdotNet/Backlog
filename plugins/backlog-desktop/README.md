@@ -74,7 +74,7 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   `tests/execute-plan-start.test.mjs` holds it to that. `backlog-tools`' `UserPromptSubmit` hook
   stays quiet on a prompt that names this skill, so a pasted plan is not mistaken for one item.
 - **`dispatch-sessions`** — this machine's Manager session, the first dispatcher of local
-  ADR 0094 §4 (`.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md`).
+  ADR 0094 §4 (`.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md`).
   A person starts it once as `/loop /backlog-desktop:dispatch-sessions` in a pinned Claude
   Desktop session. It works under the app's **Manager** grant (`mcpServer.grants.manager`,
   local ADR 0093 §10), the only grant holding `sessions:dispatch`: the six request and delivery

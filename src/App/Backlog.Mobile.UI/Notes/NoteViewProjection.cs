@@ -15,7 +15,7 @@ namespace Backlog.Mobile.UI.Notes;
 /// <see cref="DeviceOutbox"/>. A projection plus a push: whatever the replica says last is
 /// what the row says, and the phone sends no tombstone. One per device, a singleton.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-note-sync; Rule: .devbook/domain/inbox/features.md#triage-stays-on-the-desktop</remarks>
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#mobile-note-sync; Rule: .devbook/domain/inbox/features.md#triage-stays-on-the-desktop</remarks>
 public sealed class NoteViewProjection : IDisposable
 {
     private readonly INoteViewStore _store;
@@ -315,7 +315,7 @@ public sealed class NoteViewProjection : IDisposable
     /// while the files were being readied is kept. A file the note already names is not added
     /// again, and when none is new nothing is written. Answers the row, or null for a note the
     /// phone does not hold or the desktop has archived. A meeting recording is attached this way
-    /// (<c>.devbook/arc42/06-runtime-view.md#meeting-recording</c>).
+    /// (<c>.devbook/architecture/06-runtime-view.md#meeting-recording</c>).
     /// </summary>
     public async Task<NoteViewRow?> AttachAsync(
         Guid id,

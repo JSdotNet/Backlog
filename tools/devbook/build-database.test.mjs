@@ -768,7 +768,7 @@ test('the repository root is where this file thinks it is', () => {
 // the one the C# builder writes (DevbookBuilderParityTests'
 // The_app_matches_the_node_writer_on_an_image_view_with_its_generated_source).
 const IMAGE_VIEW = {
-    '.devbook/arc42/workspace.dsl': [
+    '.devbook/architecture/workspace.dsl': [
         'workspace "Image" {',
         '    !identifiers hierarchical',
         '    model {',

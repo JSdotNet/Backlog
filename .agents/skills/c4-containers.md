@@ -1,7 +1,7 @@
 ---
 name: c4-containers
-description: "Generate the C4 container level of this repository's arc42 workspace from whatever runs it — an orchestrator, a compose file, a deployment manifest — into .devbook/arc42/c4/generated/containers.dsl, and report what has no mapping or description. Use when: devbook:c4-update runs, refresh the container level, the generated containers are stale."
-goal: "Write .devbook/arc42/c4/generated/containers.dsl from this repository's runtime source — one container per element, reopened under its hand-written system with !element, and one relationship per reference between two of them — or say the level was skipped and why; and report every resource with no mapping and every container with no description, inventing neither."
+description: "Generate the C4 container level of this repository's arc42 workspace from whatever runs it — an orchestrator, a compose file, a deployment manifest — into .devbook/architecture/c4/generated/containers.dsl, and report what has no mapping or description. Use when: devbook:c4-update runs, refresh the container level, the generated containers are stale."
+goal: "Write .devbook/architecture/c4/generated/containers.dsl from this repository's runtime source — one container per element, reopened under its hand-written system with !element, and one relationship per reference between two of them — or say the level was skipped and why; and report every resource with no mapping and every container with no description, inventing neither."
 ---
 
 # C4 Containers
@@ -13,12 +13,12 @@ repository's; what the file must hold and what is reported are fixed by the wrap
 
 Invoke `app-defaults:c4-containers`, which starts its own isolated instance of the Aspire
 AppHost, reads its resources and references, and stops it. The mapping it reads is
-`.devbook/arc42/c4/aspire-map.json`. When that skill is not in the skill list, skip this level
+`.devbook/architecture/c4/aspire-map.json`. When that skill is not in the skill list, skip this level
 and say `app-defaults` is not installed.
 
 ## Writes
 
-`.devbook/arc42/c4/generated/containers.dsl`, opening with a comment that names its generator
+`.devbook/architecture/c4/generated/containers.dsl`, opening with a comment that names its generator
 and says no person edits it. Each container sits inside `!element <system> { … }`, a system
 `workspace.dsl` already declares, and its identifier is the one the rest of the workspace
 knows it by. Nothing else under `generated/` is this level's.

@@ -9,7 +9,7 @@ type: domain
 ```meta
 type: aggregate
 aliases: [DevbookAnnotation, remark, reading note]
-related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
+related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
 ```
 
 A person's own note on one block of a chapter, kept by the app and
@@ -76,7 +76,7 @@ and a remark is never turned into a review note.
 ```meta
 type: aggregate
 aliases: [DevbookSubjectState, IDevbookSubjectStateStore, subject state]
-related: [.devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/domain.invariants.md#subject-state, .devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook]
+related: [.devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/domain.invariants.md#subject-state, .devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook]
 ```
 
 The workflow state of one [Devbook Subject](#devbook-subject) in one repository,
@@ -308,7 +308,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [Devbook, Knowledge]
-related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/brain/domain.md#brain]
+related: [.devbook/architecture/05-building-block-view.md, .devbook/domain/brain/domain.md#brain]
 ```
 
 The bounded context. The module, pane, database and tooling are named after it.
@@ -321,7 +321,7 @@ older code named the context `Knowledge*` (`Backlog.Modules.Knowledge`,
 What the context reads in a repository keeps the convention's name, *devbook
 folders*:
 
-- `.devbook/arc42`;
+- `.devbook/architecture`;
 - `.devbook/domain`;
 - `.devbook/tech`;
 - `.devbook/design`;
@@ -496,7 +496,7 @@ as a [Remark](#remark) of the same kind.
 ```meta
 type: term
 aliases: [review folder, review folders, ReviewFolders]
-related: [.devbook/domain/devbook/features.md#review-folders, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
+related: [.devbook/domain/devbook/features.md#review-folders, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 ```
 
 A folder inside a repository, outside its devbook, that the person lists for that

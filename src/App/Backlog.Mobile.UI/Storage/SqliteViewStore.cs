@@ -9,7 +9,7 @@ namespace Backlog.Mobile.UI.Storage;
 /// half kept. Each view store holds one and adds what is its own. Unpooled: a connection per call.
 /// </summary>
 /// <remarks>Tables are created additively and never migrated, so a mapping's names and columns
-/// are a phone's existing layout. Building block: .devbook/arc42/05-building-block-view.md#mobile-app</remarks>
+/// are a phone's existing layout. Building block: .devbook/architecture/05-building-block-view.md#mobile-app</remarks>
 internal sealed class SqliteViewStore<TRow>
 {
     private readonly string _connectionString;

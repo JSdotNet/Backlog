@@ -90,7 +90,7 @@ type: mcp-server
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-12-08
 ```
 
@@ -151,7 +151,7 @@ type: plugin
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin", ".devbook/tech/ai-development.md#claude-code-hooks"]
-related: [".devbook/ai/01-plan.md#import-plans", ".devbook/ai/02-code.md#plan-items-pasted-into-a-session", ".devbook/ai/02-code.md#session-telemetry-to-the-app", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md"]
+related: [".devbook/ai/01-plan.md#import-plans", ".devbook/ai/02-code.md#plan-items-pasted-into-a-session", ".devbook/ai/02-code.md#session-telemetry-to-the-app", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md"]
 date: 2026-12-01
 ```
 
@@ -186,7 +186,7 @@ type: plugin
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#devbook-plugin", ".devbook/tech/ai-development.md#devbook-procedures"]
-related: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec", ".devbook/ai/03-test.md#devbook-checks-around-a-flow", ".devbook/ai/03-test.md#repository-procedures", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
+related: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec", ".devbook/ai/03-test.md#devbook-checks-around-a-flow", ".devbook/ai/03-test.md#repository-procedures", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 date: 2026-12-01
 ```
 

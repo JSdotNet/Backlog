@@ -241,7 +241,7 @@ public static class Arc42DevbookReader
     /// <c>tdr/</c> and <c>adr/guidelines/</c> are found as the menu finds them, and
     /// underscored segments left out on the menu's rule (<c>_archify</c>: local ADR 0091 §3).
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#8-a-refresh-is-never-a-precondition-and-every-reader-degrades-to-the-markdown</remarks>
+    /// <remarks>Rule: .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#8-a-refresh-is-never-a-precondition-and-every-reader-degrades-to-the-markdown</remarks>
     private static List<string> ScannedPaths(string arc42Directory, string rootDirectory) =>
         [.. Directory.EnumerateFiles(arc42Directory, "*.md", Recursive)
             .Where(path => !IsUnderscored(Path.GetRelativePath(arc42Directory, path)))

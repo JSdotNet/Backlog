@@ -375,9 +375,9 @@ public sealed class C4WorkspaceTests
     /// test because the pairing is the feature.
     /// </summary>
     [Theory]
-    [InlineData(".devbook/arc42/03-context-and-scope.md")]
-    [InlineData(".devbook/arc42/05-building-block-view.md")]
-    [InlineData(".devbook/arc42/07-deployment-view.md")]
+    [InlineData(".devbook/architecture/03-context-and-scope.md")]
+    [InlineData(".devbook/architecture/05-building-block-view.md")]
+    [InlineData(".devbook/architecture/07-deployment-view.md")]
     public void The_architecture_chapters_with_C4_content_are_documented_by_a_view(string chapter)
     {
         var documented = Embeds().Values.SelectMany(chapters => chapters).ToList();
@@ -391,8 +391,8 @@ public sealed class C4WorkspaceTests
     /// Losing either embed would leave the chapter with no picture at all.
     /// </summary>
     [Theory]
-    [InlineData(".devbook/arc42/03-context-and-scope.md", "business-context")]
-    [InlineData(".devbook/arc42/05-building-block-view.md", "container-view")]
+    [InlineData(".devbook/architecture/03-context-and-scope.md", "business-context")]
+    [InlineData(".devbook/architecture/05-building-block-view.md", "container-view")]
     public void The_migrated_chapters_embed_the_view_their_fence_became(string chapter, string viewKey)
     {
         var text = File.ReadAllText(Path.Combine(RepositoryRoot.Root.FullName, chapter.Replace('/', Path.DirectorySeparatorChar)));

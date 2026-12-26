@@ -205,13 +205,13 @@ public sealed class DecisionToolsTests
     [InlineData("debt", null, DebtPath, 12)]
     [InlineData("debt", "add-decision-tools", DebtPath, null)]
     [InlineData("debt", null, DecisionPath, null)]
-    [InlineData("debt", null, ".devbook/arc42/05-building-block-view.md", null)]
+    [InlineData("debt", null, ".devbook/architecture/05-building-block-view.md", null)]
     [InlineData("decision", null, DecisionPath, null)]
     [InlineData("decision", null, DecisionPath, 0)]
     [InlineData("decision", null, DecisionPath, -3)]
     [InlineData("decision", null, DebtPath, 12)]
     [InlineData("decision", null, ".devbook/arc42/adr/guidelines/0001-naming.md", 12)]
-    [InlineData("decision", null, ".devbook/arc42/adr/README.md", 12)]
+    [InlineData("decision", null, ".devbook/architecture/adr/README.md", 12)]
     [InlineData("decision", null, ".devbook/arc42/adr/history/0093-mcp.md", 12)]
     [InlineData("decision", null, ".arc42/adr/history/guidelines/0001-naming.md", 12)]
     public void A_subject_the_contract_cannot_name_is_refused_bad_state_and_the_store_is_not_asked(
@@ -598,7 +598,7 @@ public sealed class DecisionToolsTests
     {
         using var temp = new TemporaryDirectory("decision-notes");
         var root = temp.Path;
-        const string Chapter = ".devbook/arc42/06-runtime-view.md";
+        const string Chapter = ".devbook/architecture/06-runtime-view.md";
         Directory.CreateDirectory(Path.Combine(root, ".devbook", "arc42"));
         File.WriteAllText(
             Path.Combine(root, ".devbook", "arc42", "06-runtime-view.md"),
@@ -712,7 +712,7 @@ public sealed class DecisionToolsTests
         var tools = Tools(out _, out var notes);
         var asked = tools.PostNoteOn(Repository, ChangeProposal, "Why now?", kind: "question").Note!;
 
-        var answer = tools.PostNoteOn(Repository, ".devbook/arc42/06-runtime-view.md", "Because.", replyTo: asked.Id);
+        var answer = tools.PostNoteOn(Repository, ".devbook/architecture/06-runtime-view.md", "Because.", replyTo: asked.Id);
 
         Assert.Equal("unknown-note", answer.Refused);
         Assert.Equal("Why now?", Assert.Single(notes.All).Body);
@@ -889,7 +889,7 @@ public sealed class DecisionToolsTests
         var alsoDone = Notes.Note("backlog", ChangeProposal, 3, body: "Also dealt with.", resolved: true, createdAt: Now.AddMinutes(2));
         var draft = Notes.Note("backlog", ChangeProposal, 0, body: string.Empty, resolved: true);
         var onBranch = Notes.Note("backlog", ChangeProposal, 0, resolved: true) with { Branch = "feature/cards" };
-        var otherChapter = Notes.Note("backlog", ".devbook/arc42/06-runtime-view.md", 0, resolved: true);
+        var otherChapter = Notes.Note("backlog", ".devbook/architecture/06-runtime-view.md", 0, resolved: true);
         var otherRepository = Notes.Note("other", ChangeProposal, 0, resolved: true);
         var tools = Tools(out _, out var notes, seeded: [open, done, alsoDone, draft, onBranch, otherChapter, otherRepository]);
 
@@ -913,7 +913,7 @@ public sealed class DecisionToolsTests
     {
         using var temp = new TemporaryDirectory("decision-notes-remove");
         var root = temp.Path;
-        const string Chapter = ".devbook/arc42/06-runtime-view.md";
+        const string Chapter = ".devbook/architecture/06-runtime-view.md";
         Directory.CreateDirectory(Path.Combine(root, ".devbook", "arc42"));
         File.WriteAllText(
             Path.Combine(root, ".devbook", "arc42", "06-runtime-view.md"),

@@ -7,7 +7,7 @@
       "name": "file block: meta and annotation fences dropped, a diagram kept, whitespace collapsed",
       "path": ".devbook/arc42/adr/example.md",
       "address": ".devbook/arc42/adr/example.md",
-      "markdown": "# Example Record\n\n```meta\ndate: 2026-10-29\nrelated: [\".devbook/arc42/09-architecture-decisions.md\"]\n```\n\nThe   record states   a choice.\n\n```annotation\nkind: question\nby: Job\nstatus: open\nbody: Is this the choice?\n```\n\n## Why\n\n```meta\n```\n\nBecause\tit reads.\n\n```mermaid\nflowchart LR\n  a  -->  b\n```\n",
+      "markdown": "# Example Record\n\n```meta\ndate: 2026-10-29\nrelated: [\".devbook/architecture/09-architecture-decisions.md\"]\n```\n\nThe   record states   a choice.\n\n```annotation\nkind: question\nby: Job\nstatus: open\nbody: Is this the choice?\n```\n\n## Why\n\n```meta\n```\n\nBecause\tit reads.\n\n```mermaid\nflowchart LR\n  a  -->  b\n```\n",
       "canonical": "Example Record\nThe record states a choice.\n## Why\nBecause it reads.\n```mermaid\nflowchart LR\na --> b\n```",
       "fingerprint": "sha256:276306ad"
     },
@@ -15,7 +15,7 @@
       "name": "the same file reflowed, in CRLF, with a note added",
       "path": ".devbook/arc42/adr/example.md",
       "address": ".devbook/arc42/adr/example.md",
-      "markdown": "# Example Record\r\n\r\n```meta\r\ndate: 2026-10-29\r\nrelated: [\".devbook/arc42/09-architecture-decisions.md\"]\r\n```\r\n\r\n  The record states a choice.  \r\n\r\n\r\n\r\n\r\n```annotation\r\nkind: question\r\nby: Job\r\nstatus: open\r\nbody: Is this the choice?\r\n```\r\n\r\n## Why\r\n\r\n```annotation\r\nkind: flag\r\nby: Job\r\nstatus: resolved\r\nbody: Fine.\r\n```\r\n\r\n```meta\r\n```\r\n\r\nBecause\tit reads.\r\n\r\n```mermaid\r\nflowchart LR\r\n  a  -->  b\r\n```\r\n",
+      "markdown": "# Example Record\r\n\r\n```meta\r\ndate: 2026-10-29\r\nrelated: [\".devbook/architecture/09-architecture-decisions.md\"]\r\n```\r\n\r\n  The record states a choice.  \r\n\r\n\r\n\r\n\r\n```annotation\r\nkind: question\r\nby: Job\r\nstatus: open\r\nbody: Is this the choice?\r\n```\r\n\r\n## Why\r\n\r\n```annotation\r\nkind: flag\r\nby: Job\r\nstatus: resolved\r\nbody: Fine.\r\n```\r\n\r\n```meta\r\n```\r\n\r\nBecause\tit reads.\r\n\r\n```mermaid\r\nflowchart LR\r\n  a  -->  b\r\n```\r\n",
       "canonical": "Example Record\nThe record states a choice.\n## Why\nBecause it reads.\n```mermaid\nflowchart LR\na --> b\n```",
       "fingerprint": "sha256:276306ad",
       "sameAs": "file block: meta and annotation fences dropped, a diagram kept, whitespace collapsed"

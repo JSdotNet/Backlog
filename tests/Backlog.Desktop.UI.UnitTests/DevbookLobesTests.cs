@@ -535,8 +535,8 @@ public sealed class DevbookLobesTests : IDisposable
     private string WriteRepository()
     {
         var root = _temp.Combine("backlog");
-        Write(root, ".devbook/arc42/01-introduction-and-goals.md", "# Introduction\n\nGoals.\n");
-        Write(root, ".devbook/arc42/adr/README.md", "# Decisions\n\nThe records.\n");
+        Write(root, ".devbook/architecture/01-introduction-and-goals.md", "# Introduction\n\nGoals.\n");
+        Write(root, ".devbook/architecture/adr/README.md", "# Decisions\n\nThe records.\n");
         Write(root, ".devbook/arc42/adr/0001-use-sqlite.md", "# Use SQLite\n\nDecided.\n");
         Write(root, ".devbook/domain/inbox/context.md", "# Inbox\n\nThe context.\n");
         Write(root, ".devbook/domain/inbox/domain.md", """

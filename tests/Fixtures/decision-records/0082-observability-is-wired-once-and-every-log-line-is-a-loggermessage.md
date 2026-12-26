@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-10
-related: [".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/architecture/09-architecture-decisions.md"]
 c4: [backlog]
 ```
 

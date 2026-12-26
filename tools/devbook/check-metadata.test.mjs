@@ -773,7 +773,7 @@ async function commentFixture(sources, fixtures) {
         '.devbook/domain/work/domain.md': '# Work\n\n## My Day\n\n## My Day\n',
         '.devbook/arc42/adr/0005-a-decision.md': '# ADR 0005\n',
         '.devbook/arc42/adr/0006-in-sections.md': '# ADR 0006\n\n## Decision\n\n### 1. One\n\n### 2. Two\n\n### 3. Three\n\n```\n### 4. Fenced\n```\n',
-        '.devbook/arc42/workspace.dsl': 'workspace {}\n',
+        '.devbook/architecture/workspace.dsl': 'workspace {}\n',
         ...sources
     };
     if (fixtures) files['tools/devbook/comment-link-fixtures.json'] = JSON.stringify(fixtures);
@@ -833,7 +833,7 @@ test('a missing anchor, a missing decision record and a missing path block; reso
         'src/A.cs': [
             '/// .devbook/domain/work/domain.md#my-day and .devbook/domain/work/',
             '/// .devbook/domain/work/domain.md#my-night',
-            '/// local ADR 0005, .devbook/arc42/adr/0005-…, .devbook/arc42/workspace.dsl#any-view-key',
+            '/// local ADR 0005, .devbook/arc42/adr/0005-…, .devbook/architecture/workspace.dsl#any-view-key',
             '/// local ADR 0099',
             '/// .devbook/domain/work/domain.md#my-day-1, the second My Day the graph drops'
         ].join('\n')

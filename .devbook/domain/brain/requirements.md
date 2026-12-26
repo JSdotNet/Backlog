@@ -9,7 +9,7 @@ related: [.devbook/domain/brain/features.md]
 > requirement is one SHALL sentence with the scenarios that prove it. They belong
 > to the plan `+brain`: the roadmap item tagged `brain`, written with its
 > [Plan Sigil](../work/domain.md#plan-sigil). That plan builds local
-> [ADR 0092](../../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md).
+> [ADR 0092](../../architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md).
 
 ## Brain scope
 
@@ -611,7 +611,7 @@ The system SHALL offer **Create conventions** on the Brain setup popover's Conve
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#life-lens, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 > The All / Work / Personal lens over the Brain mode of the Devbook pane,
@@ -1154,7 +1154,7 @@ The system SHALL place each devbook chapter by its folder: `arc42` in Frontal, `
 
 #### Scenario: A decision record
 
-- **Given** a devbook with a decision record under `arc42/adr/`
+- **Given** a devbook with a decision record under `architecture/adr/`
 - **When** the reader opens that devbook's scope
 - **Then** the record is drawn in Frontal
 
@@ -1425,7 +1425,7 @@ The system SHALL open a mark's details when the reader selects it, and give the 
 
 #### Scenario: A chapter that is a heading inside a file
 
-- **Given** the atlas shows *Quality Goals*, a heading in `.devbook/arc42/01-introduction-and-goals.md`
+- **Given** the atlas shows *Quality Goals*, a heading in `.devbook/architecture/01-introduction-and-goals.md`
 - **When** the reader selects its mark and opens it
 - **Then** the atlas closes
 - **And** the Devbook opens that file scrolled to *Quality Goals*
@@ -1798,7 +1798,7 @@ The system SHALL resolve a remark over MCP only under the scope it was left in, 
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 > Local ADR 0100 decides these. Only the first is built. The tab order follows plan `brain-lens-journal-books`: `someday` moved after `resources`, and People and the journal became collections.
@@ -1877,7 +1877,7 @@ The system SHALL report a `review` value that is not a `YYYY-MM-DD` date as a wa
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#collections, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#collections, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: A lens folder is no tab
@@ -1934,7 +1934,7 @@ The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/domain.md#journal-day, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 > The journal on the desktop (local ADR 0092 §15). The phone's journal note kind
@@ -2045,7 +2045,7 @@ The system SHALL open, on Ctrl+J anywhere in the app, a box whose entry is appen
 
 ```meta
 type: requirement
-related: [.devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/brain/features.md#journal, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_task_line_is_sent_once_and_only_its_mark_changes, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_capture_that_fails_leaves_its_line_open_and_later_days_wait, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_day_after_the_one_asked_for_is_not_sent, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.The_end_of_day_sends_once_after_the_set_time, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.The_send_time_is_18_00_until_set_and_kept_per_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Send_to_inbox_now_sends_the_task_lines_and_marks_them_sent]
 ```
 
@@ -2063,7 +2063,7 @@ The system SHALL, at the device's send time (18:00 by default) or on **Send to I
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.md#book, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.md#book, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The Books tab is the shelf
@@ -2284,7 +2284,7 @@ The system SHALL write Add book's title, author, series, index and shelf as `res
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#meetings, .devbook/domain/brain/domain.md#meeting-note, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#meetings, .devbook/domain/brain/domain.md#meeting-note, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The Meetings tab opens on To process
@@ -2454,7 +2454,7 @@ The system SHALL write New meeting as `meeting YYYY-MM-DD.md` from the meeting t
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#person-note, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#person-note, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The People tab opens on the first card
@@ -2653,7 +2653,7 @@ The system SHALL leave out of **Mentioned in** every note under a folder path `C
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The Events tab opens on the newest event
@@ -2872,7 +2872,7 @@ The system SHALL change no file in the Brain through the Events view.
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: File it copies the note home and sets the original aside
@@ -2933,7 +2933,7 @@ The system SHALL file an inbox note only at the home its `suggested` field names
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The inbox tab is the clarify queue

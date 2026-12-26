@@ -72,7 +72,7 @@ public sealed class DevbookSyncMarkdownImportTests : IDisposable
     {
         var arc42 = _temp.Combine("arc42");
         Write("arc42/building-blocks/sync.md", "# Sync\n\n```meta\nsync: pull\n```\n");
-        Write("arc42/building-blocks/README.md", "# Building Blocks\n\n```meta\nindex: root\nsync: push\n```\n");
+        Write("architecture/building-blocks/README.md", "# Building Blocks\n\n```meta\nindex: root\nsync: push\n```\n");
         Write("design/component-libraries.md", "# Component Libraries\n\n## Button\n\n```meta\nsync: sync\n```\n");
 
         Assert.Equal([("arc42/building-blocks/sync.md", "pull")], DevbookSyncMarkdownImport.Read(arc42, DevbookFolder.Arc42));

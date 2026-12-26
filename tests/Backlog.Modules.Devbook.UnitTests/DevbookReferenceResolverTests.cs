@@ -41,7 +41,7 @@ public sealed class DevbookReferenceResolverTests : IDisposable
         The steps.
         """;
 
-    private const string BuildingBlocksPage = ".devbook/arc42/05-building-block-view.md";
+    private const string BuildingBlocksPage = ".devbook/architecture/05-building-block-view.md";
 
     private const string BuildingBlocksMarkdown = """
         # Building block view

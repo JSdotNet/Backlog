@@ -40,7 +40,7 @@ public sealed class BrainNoteAddressTests
     [Theory]
     [InlineData(".devbook/domain/tasks/domain.md#task")]
     [InlineData("domain/x.md#y")]
-    [InlineData("arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md")]
+    [InlineData("architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md")]
     [InlineData("#task")]
     public void A_repository_reference_is_never_a_brain_address(string reference)
     {

@@ -2,7 +2,7 @@
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/features.md, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 > What this context's features guarantee, one chapter per feature. Each
@@ -12,7 +12,7 @@ related: [.devbook/domain/repositories/features.md, .devbook/arc42/adr/0102-the-
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 > The requirements of an [archived repository](domain.md#archived-repository):
@@ -168,7 +168,7 @@ The system SHALL drop an archived repository from a remembered scope when the sc
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.LinkedTaskSyncWorkerTests.A_tick_skips_a_target_whose_repository_is_archived_until_it_is_unarchived, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.SyncLinkedTasksTests.A_target_whose_repository_is_archived_is_paused_with_no_fetch_and_nothing_written]
 ```
 
@@ -300,7 +300,7 @@ The system SHALL count the finished work of an archived repository toward histor
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
+related: [.devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.An_archived_repositorys_chapter_reads_with_no_edit_and_no_remark, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Unarchiving_gives_the_chapter_its_edit_and_its_remarks_back, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.An_archived_repositorys_clone_is_not_offered_an_update_until_it_is_unarchived, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repositorys_clone_reads_and_is_not_editable_until_it_is_unarchived]
 ```
 
@@ -334,7 +334,7 @@ The system SHALL fetch no devbook snapshot of an archived repository on its own.
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [seam:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.ResolveAnnotationTests.A_note_on_an_archived_repository_is_refused, seam:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsTests.Annotations_of_an_archived_repository_still_list_and_say_it_is_archived, seam:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DecisionToolsTests.An_archived_repositorys_notes_are_listed_and_never_written, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookRemarkControlsTests.An_archived_repository_binds_no_reply]
 ```
 
@@ -384,7 +384,7 @@ The system SHALL not read an archived repository's devbook when it imports the r
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 tests: [seam:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DecisionToolsTests.An_archived_repository_is_read_and_never_written, seam:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DecisionToolsTests.An_archived_outcome_is_answered_as_repository_archived, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookReadOnlyBranchTests.A_subject_state_on_an_archived_repository_is_refused_and_nothing_is_kept, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPanelsReadOnlyBranchTests.The_arc42_panel_shows_a_debt_records_state_read_only_on_an_archived_repository]
 ```
 
@@ -444,7 +444,7 @@ The system SHALL return an unarchived repository to every place it held while ac
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md]
+related: [.devbook/architecture/adr/0088-what-rides-the-task-feed.md]
 tests: integration:dotnet:Backlog.Modules.Repositories.UnitTests.Sync.GitHubSettingsReplicationTests.An_archive_and_its_unarchive_on_one_device_reach_the_other
 ```
 
@@ -460,7 +460,7 @@ The system SHALL carry whether a repository is archived to every paired device w
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0088-what-rides-the-task-feed.md]
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/architecture/adr/0088-what-rides-the-task-feed.md]
 ```
 
 > Where a repository's published evidence is read from: a branch and the folder
@@ -537,7 +537,7 @@ The system SHALL refuse an evidence branch with a space, a leading dash or a `..
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/domain/repositories/domain.invariants.md#invariant-every-other-registry-edit-keeps-the-evidence-source]
+related: [.devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/domain/repositories/domain.invariants.md#invariant-every-other-registry-edit-keeps-the-evidence-source]
 tests: integration:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.The_source_travels_to_a_paired_device_in_the_registry_document
 ```
 
@@ -632,7 +632,7 @@ related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook
 
 > The checks and approvals marks of the [pull request status](domain.md#pull-request-status)
 > this context publishes. They moved here from Goals with the status itself (local
-> [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract)).
+> [ADR 0102](../../architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract)).
 > What Work promises about a goal's rows is in
 > [its requirements](../work/requirements.goals.md#pull-request-status).
 
@@ -1131,7 +1131,7 @@ The system SHALL ask each workflow run behind a failed check to re-run once, go 
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#rename-record, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#rename-record, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 > What a rename and a merge promise. Which alias a rename takes is

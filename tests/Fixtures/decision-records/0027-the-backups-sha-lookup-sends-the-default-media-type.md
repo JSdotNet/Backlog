@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-10
-related: [".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
+related: [".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md", ".devbook/architecture/11-risks-and-technical-debt.md#technical-debt"]
 severity: high
 ```
 

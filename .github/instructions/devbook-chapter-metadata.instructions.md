@@ -1,5 +1,5 @@
 ---
-applyTo: '.devbook/arc42/**,.devbook/domain/**,.devbook/tech/**,.devbook/design/**,.devbook/ai/**'
+applyTo: '.devbook/architecture/**,.devbook/domain/**,.devbook/tech/**,.devbook/design/**,.devbook/ai/**'
 description: Common per-chapter and per-file metadata convention for domain/, arc42/, tech/, design/, and ai/, so tooling can parse kinds, ratings, dependencies, and cross-references.
 ---
 

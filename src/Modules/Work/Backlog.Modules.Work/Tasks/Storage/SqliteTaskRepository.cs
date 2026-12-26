@@ -600,7 +600,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
             // travel and would stay invisible to the person's other machine for
             // good. deleted_at gets no equivalent — there, null is the value.
             // After it runs no row matches it again — see
-            // .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md.
+            // .devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md.
             "UPDATE tasks SET updated_at = created_at WHERE updated_at IS NULL;",
 
             // And one value the tick needs seeding with. Until the checkbox became

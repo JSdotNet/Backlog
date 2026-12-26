@@ -373,7 +373,7 @@ public class DevbookBuilderParityTests : IDisposable
 
     private static readonly (string Path, string Text)[] ImageCase =
     [
-        (".devbook/arc42/workspace.dsl", """
+        (".devbook/architecture/workspace.dsl", """
             workspace "Image" {
                 !identifiers hierarchical
                 model {
@@ -531,9 +531,9 @@ public class DevbookBuilderParityTests : IDisposable
         (".devbook/_reading-order.json", """{ "version": 1, "directories": { ".": { "order": [".devbook/ai"] } } }"""),
         (".devbook/arc42/_reading-order.json", """{ "version": 1, "directories": { ".devbook/arc42": { "root": "10-quality.md", "order": [] } } }"""),
         (".devbook/arc42/10-quality.md", "# 10. Quality\n"),
-        (".devbook/arc42/02-constraints.md", "# 02. Constraints\n"),
+        (".devbook/architecture/02-constraints.md", "# 02. Constraints\n"),
         (".devbook/arc42/01-introduction.md", "# 01. Introduction\n"),
-        (".devbook/arc42/adr/README.md", "# Architecture Decision Records\n"),
+        (".devbook/architecture/adr/README.md", "# Architecture Decision Records\n"),
         (".devbook/arc42/adr/0002-second.md", "# ADR 0002: Second\n"),
         (".devbook/arc42/adr/0001-first.md", "# ADR 0001: First\n"),
         (".devbook/arc42/adr/renumbered.md", "# Renumbered\n\n```meta\nnumber: 3\n```\n"),
@@ -776,7 +776,7 @@ public class DevbookBuilderParityTests : IDisposable
         // view key used twice; a chapter embedding views under a section, in a
         // code span, a fence and a comment, one by a key in another case, and
         // `c4` and `c4-touches` naming elements, one of them nothing.
-        (".devbook/arc42/workspace.dsl", """
+        (".devbook/architecture/workspace.dsl", """
             workspace "Fixture" "The parity fixture." {
                 !identifiers hierarchical
                 model {

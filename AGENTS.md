@@ -10,7 +10,7 @@ task-scoped context, never baseline context: load the chapters a task names, wal
 
 | Folder | Holds | Rules |
 | --- | --- | --- |
-| `.devbook/arc42/` | Structure, decisions, and technical debt | `devbook-arc42.md` |
+| `.devbook/architecture/` | Structure, decisions, and technical debt | `devbook-architecture.md` |
 | `.devbook/domain/` | Bounded contexts and the ubiquitous language | `devbook-domain.md` |
 | `.devbook/tech/` | The technology graph and its ratings | `devbook-tech.md` |
 | `.devbook/design/` | Design principles, tokens, and component guidelines | `devbook-design.md` |

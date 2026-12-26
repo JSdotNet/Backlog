@@ -11,7 +11,7 @@ public static class TaskFeedKinds
     /// <summary>A capture the phone made, for the Inbox's intake (local ADR 0087 §7).</summary>
     public const string Capture = "capture";
 
-    /// <summary>A note (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>) — the same word
+    /// <summary>A note (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>) — the same word
     /// as the Inbox's own note kind, because a note's kind and its document's kind are one fact.</summary>
     public const string Note = "note";
 

@@ -1,14 +1,14 @@
 # Design Principles
 
 ```meta
-related: [".devbook/arc42/04-solution-strategy.md#local-first-architecture", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/design/interaction-guidelines.md", ".devbook/design/accessibility.md"]
+related: [".devbook/architecture/04-solution-strategy.md#local-first-architecture", ".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/design/interaction-guidelines.md", ".devbook/design/accessibility.md"]
 ```
 
 > These are the high-level rules every screen and channel must honor; the other `.devbook/design` files turn them
 > into concrete tokens and interaction specs. Adapted from the JSdotNet design
 > style guide (`04-motion-and-interaction`, `09-interaction-patterns`) and the
 > local-first architecture in
-> `.devbook/arc42/04-solution-strategy.md`.
+> `.devbook/architecture/04-solution-strategy.md`.
 
 Each principle lists **testable rules**. Treat MUST / MUST NOT items as design
 review acceptance criteria.
@@ -34,17 +34,17 @@ channels, whether they render in a webview or in native controls.
 ## Local-First, Offline-First UX
 
 ```meta
-related: [".devbook/arc42/04-solution-strategy.md#local-first-architecture", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/architecture/04-solution-strategy.md#local-first-architecture", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 ```
 
-The product is **local-first**, as `.devbook/arc42/12-glossary.md` defines it.
+The product is **local-first**, as `.devbook/architecture/12-glossary.md` defines it.
 
 | Rule | Requirement |
 |---|---|
 | Never gate on network | Core flows (capture, triage, backlog, knowledge editing, reorder) MUST remain fully usable offline. |
 | Offline is a first-class state | Offline MUST be shown as a calm, persistent status — not an error modal. See `interaction-guidelines.md#save-state-indicator-vocabulary`. |
 | Optimistic UI | Edits MUST reflect immediately in the UI and persist locally first; sync happens in the background. |
-| No data loss on disconnect | Writes made offline MUST be preserved locally and reconciled on reconnect per the last-write-wins rule in `.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync`. |
+| No data loss on disconnect | Writes made offline MUST be preserved locally and reconciled on reconnect per the last-write-wins rule in `.devbook/architecture/08-crosscutting-concepts.md#storage-and-sync`. |
 | Sync is background | Sync progress MUST NOT block editing; the save-state indicator shows it, never a blocking spinner over content. |
 
 ## No Save Buttons — Auto-Save Everywhere

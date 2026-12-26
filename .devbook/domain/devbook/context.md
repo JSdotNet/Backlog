@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.devbook]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
+related: [.devbook/architecture/05-building-block-view.md#desktop-app, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/architecture/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
 code: [src/Modules/Devbook]
 ```
 
@@ -48,7 +48,7 @@ owns the devbook database the app builds in its own storage (local ADR 0089 §6)
 the C4 zoom surface over `workspace.dsl` (local ADR 0090 §1). Where the folders are on
 disk is answered by its own `DevbookFolderSource`, over clones and branch
 snapshots. A record's workflow state lives in Backlog's subject store (local ADR 0089 §9). Chapter 05's
-[Desktop App](../../arc42/05-building-block-view.md#desktop-app) section describes the
+[Desktop App](../../architecture/05-building-block-view.md#desktop-app) section describes the
 database tables and the Brain's use of the same builder.
 
 **Devbook Database**
@@ -257,7 +257,7 @@ catalog, and this chapter gains its `default`.
 type: feature-flag
 key: devbook-domain-view
 default: off
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md"]
 ```
 
 The switch is retired. The Domain area of the Devbook is the
@@ -320,7 +320,7 @@ is retired after that release.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
+Agents reach this context through the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
 
 Each tool is the nested `Tool` of a use-case file at the module's root (local ADR 0085 §6), listed in one of three groups of `DevbookMcpTools`:
 

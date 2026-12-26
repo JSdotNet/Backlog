@@ -225,7 +225,7 @@ public sealed class ContextMapWorkspaceTests
         ## Published languages
 
         ```meta
-        related: [.devbook/arc42/05-building-block-view.md]
+        related: [.devbook/architecture/05-building-block-view.md]
         ```
 
         | Contract owner | Published language / contract | Used by |
@@ -235,7 +235,7 @@ public sealed class ContextMapWorkspaceTests
         ## Strategic rules
 
         ```meta
-        related: [.devbook/arc42/05-building-block-view.md]
+        related: [.devbook/architecture/05-building-block-view.md]
         ```
 
         - Only the owning context defines a published language. Consumers conform to it.
