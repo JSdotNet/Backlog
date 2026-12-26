@@ -11,7 +11,7 @@
 // order under test is the real convention rather than a stand-in's. Each folder
 // exercises one of its rules: `domain/` the convention roots and slots, a context
 // that names its own root with `index: root`, and one that has no root at all;
-// `arc42/` a numbered set that filename sort would get wrong; `tech/` pinned
+// `architecture/` a numbered set that filename sort would get wrong; `tech/` pinned
 // first and last files. And two stray `_reading-order.json` files that declare a
 // different order, which nothing may read.
 //
@@ -69,7 +69,7 @@ const FIXTURE = {
     '.devbook/_reading-order.json': JSON.stringify({
         version: 1,
         scope: '.',
-        directories: { '.': { root: null, order: ['.devbook/tech', '.devbook/domain', '.devbook/arc42'] } },
+        directories: { '.': { root: null, order: ['.devbook/tech', '.devbook/domain', '.devbook/architecture'] } },
     }),
     '.devbook/domain/_reading-order.json': JSON.stringify({
         version: 1,
@@ -150,10 +150,10 @@ const FIXTURE = {
 
     // Numbered: by number, not by name, so `9-` reads before `10-`; the
     // unnumbered file follows the numbered ones.
-    '.devbook/arc42/01-introduction.md': page('Introduction'),
-    '.devbook/arc42/10-quality.md': page('Quality'),
-    '.devbook/arc42/9-risks.md': page('Risks'),
-    '.devbook/arc42/about.md': page('About'),
+    '.devbook/architecture/01-introduction.md': page('Introduction'),
+    '.devbook/architecture/10-quality.md': page('Quality'),
+    '.devbook/architecture/9-risks.md': page('Risks'),
+    '.devbook/architecture/about.md': page('About'),
 
     // Root, pinned first, the rest by name, pinned last.
     '.devbook/tech/technology-graph.md': page('Technology Graph', { rating: 'adopted' }),
@@ -459,7 +459,7 @@ test('index: root wins over the convention root', async () => {
 test('a numbered set sorts by number, unnumbered entries after it', async () => {
     await withFixture(({ all }) => {
         // Filename sort would put 10-quality.md before 9-risks.md.
-        assert.deepEqual(namesUnder(all, '.devbook/arc42', null), [
+        assert.deepEqual(namesUnder(all, '.devbook/architecture', null), [
             '01-introduction.md', '9-risks.md', '10-quality.md', 'about.md',
         ]);
     });
@@ -479,8 +479,8 @@ test('the repository scope lists the areas in the generator order, not a stray f
             SELECT name, kind, title FROM outline_entry
             WHERE scope = '.' AND parent_id IS NULL ORDER BY ordinal
         `);
-        assert.deepEqual(areas.map((row) => row.name), ['.devbook/arc42', '.devbook/domain', '.devbook/tech']);
-        assert.deepEqual(areas.map((row) => row.kind), ['arc42', 'domain', 'tech']);
+        assert.deepEqual(areas.map((row) => row.name), ['.devbook/architecture', '.devbook/domain', '.devbook/tech']);
+        assert.deepEqual(areas.map((row) => row.kind), ['architecture', 'domain', 'tech']);
         // domain/ has no root document since contract 39, so its area takes the folder's name.
         assert.equal(areas[1].title, '.devbook/domain');
     });
@@ -511,7 +511,7 @@ test('a directory with no root is an outline problem, and a stray _reading-order
         assert.match(problems[0].message, /context\.md/);
 
         assert.equal(all("SELECT 1 FROM problem WHERE message LIKE '%_reading-order%'").length, 0);
-        assert.equal(all("SELECT 1 FROM problem WHERE path LIKE '.devbook/tech/%' OR path LIKE '.devbook/arc42/%'").length, 0);
+        assert.equal(all("SELECT 1 FROM problem WHERE path LIKE '.devbook/tech/%' OR path LIKE '.devbook/architecture/%'").length, 0);
     });
 });
 
@@ -652,7 +652,7 @@ test("this repository's own corpus builds", async () => {
             // Every scope the repository adopts produced an outline, so a folder
             // that quietly stopped resolving cannot pass as "nothing to order".
             const scopes = db.prepare('SELECT DISTINCT scope FROM outline_entry ORDER BY scope').all().map((r) => r.scope);
-            assert.deepEqual(scopes, ['.', '.devbook/ai', '.devbook/arc42', '.devbook/design', '.devbook/domain', '.devbook/tech']);
+            assert.deepEqual(scopes, ['.', '.devbook/ai', '.devbook/architecture', '.devbook/design', '.devbook/domain', '.devbook/tech']);
 
             // The domain folder has no root document since contract 39: it opens on its first context by name.
             const first = db.prepare("SELECT name, is_root FROM outline_entry WHERE scope = '.devbook/domain' AND parent_id IS NULL AND ordinal = 0").get();
@@ -787,8 +787,8 @@ const IMAGE_VIEW = {
         '}',
         '',
     ].join('\n'),
-    '.devbook/arc42/c4/generated/code/orders.mmd': 'classDiagram\n    class Order\n',
-    '.devbook/arc42/building-blocks/orders.md':
+    '.devbook/architecture/c4/generated/code/orders.mmd': 'classDiagram\n    class Order\n',
+    '.devbook/architecture/building-blocks/orders.md':
         `# Orders\n\n${meta({ c4: '[shop.api.orders]' })}\n\n## Structure\n\n![Orders code](c4:orders-code)\n`,
 };
 
@@ -855,7 +855,7 @@ test('a C4 image view keeps its generated source as a node attribute', async () 
             assert.deepEqual({ ...node }, { type: 'view', kind: 'image', label: 'Orders code' });
             const sources = db.prepare("SELECT node_id, value FROM node_attribute WHERE name = 'source'").all();
             assert.deepEqual(sources.map((row) => ({ ...row })), [
-                { node_id: 'c4-view:orders-code', value: '.devbook/arc42/c4/generated/code/orders.mmd' },
+                { node_id: 'c4-view:orders-code', value: '.devbook/architecture/c4/generated/code/orders.mmd' },
             ]);
             // The release's other view fields are the graph's, not the database's.
             const others = db.prepare("SELECT name FROM node_attribute WHERE node_id = 'c4-view:orders-code' AND name != 'source'").all();

@@ -771,8 +771,8 @@ async function commentFixture(sources, fixtures) {
     const root = await mkdtemp(join(tmpdir(), 'devbook-comments-'));
     const files = {
         '.devbook/domain/work/domain.md': '# Work\n\n## My Day\n\n## My Day\n',
-        '.devbook/arc42/adr/0005-a-decision.md': '# ADR 0005\n',
-        '.devbook/arc42/adr/0006-in-sections.md': '# ADR 0006\n\n## Decision\n\n### 1. One\n\n### 2. Two\n\n### 3. Three\n\n```\n### 4. Fenced\n```\n',
+        '.devbook/architecture/adr/0005-a-decision.md': '# ADR 0005\n',
+        '.devbook/architecture/adr/0006-in-sections.md': '# ADR 0006\n\n## Decision\n\n### 1. One\n\n### 2. Two\n\n### 3. Three\n\n```\n### 4. Fenced\n```\n',
         '.devbook/architecture/workspace.dsl': 'workspace {}\n',
         ...sources
     };
@@ -806,7 +806,7 @@ test('a comment line yields its devbook paths, anchors and local ADR numbers', (
     ]);
     assert.deepEqual(commentLinks('// (local ADRs 0004 and 0015, local ADR 0035 §2, 2026-10-29)').map((link) => link.number),
         ['0004', '0015', '0035']);
-    assert.deepEqual(commentLinks('// the record (.devbook/arc42/adr/0005).').map((link) => [link.kind, link.number]), [['adr', '0005']]);
+    assert.deepEqual(commentLinks('// the record (.devbook/architecture/adr/0005).').map((link) => [link.kind, link.number]), [['adr', '0005']]);
     assert.deepEqual(commentLinks('/// <c>.devbook/factory.json</c> and <c>.devbook/_meta</c>'), [],
         'a path outside the chapter folders names a layout, not a chapter');
 });
@@ -833,7 +833,7 @@ test('a missing anchor, a missing decision record and a missing path block; reso
         'src/A.cs': [
             '/// .devbook/domain/work/domain.md#my-day and .devbook/domain/work/',
             '/// .devbook/domain/work/domain.md#my-night',
-            '/// local ADR 0005, .devbook/arc42/adr/0005-…, .devbook/architecture/workspace.dsl#any-view-key',
+            '/// local ADR 0005, .devbook/architecture/adr/0005-…, .devbook/architecture/workspace.dsl#any-view-key',
             '/// local ADR 0099',
             '/// .devbook/domain/work/domain.md#my-day-1, the second My Day the graph drops'
         ].join('\n')
@@ -853,21 +853,21 @@ test('a cited section is read in every form a comment writes it', () => {
     assert.deepEqual(sections('// local ADRs 0005 and 0006 §2'), [['0005'], ['0006', '2']], 'the section is the last record\'s');
     assert.deepEqual(sections('// local ADR 0006 §2, 2 of them, and 3 more'), [['0006', '2']]);
     assert.deepEqual(sections('// local ADR 0006 §2 – 30 seconds at most'), [['0006', '2']], 'a spaced dash is prose');
-    assert.deepEqual(sections('// (.devbook/arc42/adr/0006, §2)'), [['0006', '2']]);
+    assert.deepEqual(sections('// (.devbook/architecture/adr/0006, §2)'), [['0006', '2']]);
     assert.deepEqual(sections('/// local ADR 0005 §Identity'), [['0005']], 'a section cited by name has no number to resolve');
 });
 
 test('a section the record does not number blocks, and any §n into a record with none', async () => {
     const findings = await commentFindings({
         'src/A.cs': [
-            '/// local ADR 0006 §1 and §3, .devbook/arc42/adr/0006, §2',
+            '/// local ADR 0006 §1 and §3, .devbook/architecture/adr/0006, §2',
             '/// local ADR 0006 §4',
             '/// local ADR 0005 §1',
-            '/// .devbook/arc42/adr/0006-in-sections.md §5'
+            '/// .devbook/architecture/adr/0006-in-sections.md §5'
         ].join('\n')
     });
     assert.equal(findings.length, 3, findings.join('\n'));
-    assert.match(findings[0], /^src\/A\.cs:2: .*cites §4, and \.devbook\/arc42\/adr\/0006-in-sections\.md has no section 4$/);
+    assert.match(findings[0], /^src\/A\.cs:2: .*cites §4, and \.devbook\/architecture\/adr\/0006-in-sections\.md has no section 4$/);
     assert.match(findings[1], /^src\/A\.cs:3: .*cites §1, .* has no numbered sections$/);
     assert.match(findings[2], /^src\/A\.cs:4: .*cites §5, .* has no section 5$/);
 });

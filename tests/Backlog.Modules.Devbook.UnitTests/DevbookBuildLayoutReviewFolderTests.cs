@@ -17,7 +17,7 @@ public sealed class DevbookBuildLayoutReviewFolderTests : IDisposable
     [Fact]
     public void The_devbook_layout_indexes_no_review_folder()
     {
-        Write(".devbook/architecture/05-building-block-view.md", "# Building blocks\n");
+        Write(".devbook/arc42/05-building-block-view.md", "# Building blocks\n");
         WriteReviewFolder();
 
         var layout = DevbookBuildLayout.Discover(_temp.Path);

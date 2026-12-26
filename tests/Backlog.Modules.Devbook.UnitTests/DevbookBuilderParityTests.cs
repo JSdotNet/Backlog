@@ -124,15 +124,15 @@ public class DevbookBuilderParityTests : IDisposable
         // duplicate view key read once, the embed under its section and the one in
         // another case, and both fields — the entry naming nothing drawing nothing.
         var nodes = Rows(app, "node", "id");
-        Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4:shopper |", StringComparison.Ordinal) && row.Contains("path=TEXT:.devbook/arc42/c4/people.dsl", StringComparison.Ordinal));
+        Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4:shopper |", StringComparison.Ordinal) && row.Contains("path=TEXT:.devbook/architecture/c4/people.dsl", StringComparison.Ordinal));
         Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4:live.~cloud.~shop-web-instance-2 |", StringComparison.Ordinal) && row.Contains("label=TEXT:Web", StringComparison.Ordinal));
         Assert.Single(nodes, row => row.StartsWith("id=TEXT:c4-view:context |", StringComparison.Ordinal));
         var edges = Rows(app, "edge", "id").ToList();
         Assert.Contains(edges, row => row.StartsWith("id=TEXT:relationship:c4:shop.web->c4:shop.db#2 |", StringComparison.Ordinal));
-        Assert.Contains(edges, row => row.StartsWith("id=TEXT:embeds:.devbook/arc42/05-building-blocks.md#containers->c4-view:containers |", StringComparison.Ordinal));
-        Assert.Contains(edges, row => row.StartsWith("id=TEXT:embeds:.devbook/arc42/05-building-blocks.md#containers->c4-view:context |", StringComparison.Ordinal));
+        Assert.Contains(edges, row => row.StartsWith("id=TEXT:embeds:.devbook/architecture/05-building-blocks.md#containers->c4-view:containers |", StringComparison.Ordinal));
+        Assert.Contains(edges, row => row.StartsWith("id=TEXT:embeds:.devbook/architecture/05-building-blocks.md#containers->c4-view:context |", StringComparison.Ordinal));
         Assert.DoesNotContain(edges, row => row.Contains("c4-view:checkout", StringComparison.Ordinal) && row.Contains("type=TEXT:embeds", StringComparison.Ordinal));
-        Assert.Contains(edges, row => row.StartsWith("id=TEXT:c4:.devbook/arc42/05-building-blocks.md->c4:shop.web |", StringComparison.Ordinal));
+        Assert.Contains(edges, row => row.StartsWith("id=TEXT:c4:.devbook/architecture/05-building-blocks.md->c4:shop.web |", StringComparison.Ordinal));
         Assert.Contains(edges, row => row.StartsWith("id=TEXT:c4-touches:.devbook/domain/zeta/c4.md->c4:pay |", StringComparison.Ordinal));
         Assert.Equal(2, edges.Count(row => row.Contains("type=TEXT:c4 |", StringComparison.Ordinal)));
 
@@ -335,13 +335,13 @@ public class DevbookBuilderParityTests : IDisposable
         var attributes = Rows(app, "node_attribute", "node_id, name, value");
         var source = Assert.Single(attributes, row => row.Contains("name=TEXT:source", StringComparison.Ordinal));
         Assert.Contains("node_id=TEXT:c4-view:orders-code", source, StringComparison.Ordinal);
-        Assert.Contains("value=TEXT:.devbook/arc42/c4/generated/code/orders.mmd", source, StringComparison.Ordinal);
+        Assert.Contains("value=TEXT:.devbook/architecture/c4/generated/code/orders.mmd", source, StringComparison.Ordinal);
 
-        Assert.Contains(Rows(app, "edge", "id"), row => row.StartsWith("id=TEXT:embeds:.devbook/arc42/building-blocks/orders.md", StringComparison.Ordinal)
+        Assert.Contains(Rows(app, "edge", "id"), row => row.StartsWith("id=TEXT:embeds:.devbook/architecture/building-blocks/orders.md", StringComparison.Ordinal)
             && row.Contains("->c4-view:orders-code |", StringComparison.Ordinal));
     }
 
-    /// <summary>The same corpus under <c>.devbook/architecture/</c> builds the same model, filed
+    /// <summary>A corpus under <c>.devbook/architecture/</c> is filed
     /// under the name the repository has; a leftover <c>.devbook/arc42/</c> beside it is left out.</summary>
     // No parity run: the installed generator reads one name, and which one depends on its version.
     [Fact]
@@ -350,7 +350,7 @@ public class DevbookBuilderParityTests : IDisposable
         var fixture = _temp.Combine("renamed");
         (string Path, string Text)[] corpus =
         [
-            .. ImageCase.Select(item => (item.Path.Replace(".devbook/arc42/", ".devbook/architecture/", StringComparison.Ordinal), item.Text)),
+            .. ImageCase,
             (".devbook/arc42/01-left-behind.md", "# Left behind\n"),
         ];
         foreach (var (path, text) in corpus)
@@ -394,8 +394,8 @@ public class DevbookBuilderParityTests : IDisposable
                 }
             }
             """),
-        (".devbook/arc42/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n"),
-        (".devbook/arc42/building-blocks/orders.md", """
+        (".devbook/architecture/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n"),
+        (".devbook/architecture/building-blocks/orders.md", """
             # Orders
 
             ```meta
@@ -529,17 +529,17 @@ public class DevbookBuilderParityTests : IDisposable
     private static readonly (string Path, string Text)[] EdgeCases =
     [
         (".devbook/_reading-order.json", """{ "version": 1, "directories": { ".": { "order": [".devbook/ai"] } } }"""),
-        (".devbook/arc42/_reading-order.json", """{ "version": 1, "directories": { ".devbook/arc42": { "root": "10-quality.md", "order": [] } } }"""),
-        (".devbook/arc42/10-quality.md", "# 10. Quality\n"),
+        (".devbook/architecture/_reading-order.json", """{ "version": 1, "directories": { ".devbook/architecture": { "root": "10-quality.md", "order": [] } } }"""),
+        (".devbook/architecture/10-quality.md", "# 10. Quality\n"),
         (".devbook/architecture/02-constraints.md", "# 02. Constraints\n"),
-        (".devbook/arc42/01-introduction.md", "# 01. Introduction\n"),
+        (".devbook/architecture/01-introduction.md", "# 01. Introduction\n"),
         (".devbook/architecture/adr/README.md", "# Architecture Decision Records\n"),
-        (".devbook/arc42/adr/0002-second.md", "# ADR 0002: Second\n"),
-        (".devbook/arc42/adr/0001-first.md", "# ADR 0001: First\n"),
-        (".devbook/arc42/adr/renumbered.md", "# Renumbered\n\n```meta\nnumber: 3\n```\n"),
-        (".devbook/arc42/tdr/README.md", "# Technical Debt Records\n\n```meta\nindex: root\n```\n"),
-        (".devbook/arc42/tdr/0001-debt.md", "# TDR 0001: Debt\n"),
-        (".devbook/arc42/tdr/0002-hidden.md", "# TDR 0002: Hidden\n\n```meta\nindex: exclude\n```\n"),
+        (".devbook/architecture/adr/0002-second.md", "# ADR 0002: Second\n"),
+        (".devbook/architecture/adr/0001-first.md", "# ADR 0001: First\n"),
+        (".devbook/architecture/adr/renumbered.md", "# Renumbered\n\n```meta\nnumber: 3\n```\n"),
+        (".devbook/architecture/tdr/README.md", "# Technical Debt Records\n\n```meta\nindex: root\n```\n"),
+        (".devbook/architecture/tdr/0001-debt.md", "# TDR 0001: Debt\n"),
+        (".devbook/architecture/tdr/0002-hidden.md", "# TDR 0002: Hidden\n\n```meta\nindex: exclude\n```\n"),
         (".devbook/domain/context-map.md", "# Context Map\n"),
         (".devbook/domain/zeta/context.md", "# Zeta\n\n```meta\ntests: unit:dotnet:Zeta.Tests.Context\n```\n"),
         (".devbook/domain/zeta/model.md", "# Zeta\n\n```meta\ntype: aggregate\ntests: [unit:dotnet:Zeta.Tests.First, unit:dotnet:Zeta.Tests.Second]\n```\n"),
@@ -813,8 +813,8 @@ public class DevbookBuilderParityTests : IDisposable
                 }
             }
             """),
-        (".devbook/arc42/c4/people.dsl", "shopper = person \"Shopper\" \"Buys things.\"\n"),
-        (".devbook/arc42/05-building-blocks.md", """
+        (".devbook/architecture/c4/people.dsl", "shopper = person \"Shopper\" \"Buys things.\"\n"),
+        (".devbook/architecture/05-building-blocks.md", """
             # 05. Building Blocks
 
             ```meta

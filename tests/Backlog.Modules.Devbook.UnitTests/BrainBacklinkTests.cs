@@ -14,7 +14,7 @@ namespace Backlog.Modules.Devbook.UnitTests;
 [Collection(SqlitePoolClearingCollection.Name)]
 public class BrainBacklinkTests : IDisposable
 {
-    private const string BuildingBlocks = ".devbook/architecture/05-building-block-view.md";
+    private const string BuildingBlocks = ".devbook/arc42/05-building-block-view.md";
 
     private readonly TemporaryDirectory _temp = new("backlog-brain-backlinks");
 
@@ -74,8 +74,8 @@ public class BrainBacklinkTests : IDisposable
     }
 
     [Theory]
-    [InlineData("repo:backlog/.devbook/arc42/05-building-block-view.md#devbook", "backlog", ".devbook/architecture/05-building-block-view.md", "devbook")]
-    [InlineData("repo:backlog/.devbook/arc42/05-building-block-view.md", "backlog", ".devbook/architecture/05-building-block-view.md", null)]
+    [InlineData("repo:backlog/.devbook/arc42/05-building-block-view.md#devbook", "backlog", ".devbook/arc42/05-building-block-view.md", "devbook")]
+    [InlineData("repo:backlog/.devbook/arc42/05-building-block-view.md", "backlog", ".devbook/arc42/05-building-block-view.md", null)]
     [InlineData("\"repo:other/./.domain/x.md#\"", "other", ".domain/x.md", null)]
     public void A_repo_link_reads_as_alias_path_and_slug(string text, string alias, string path, string? slug)
     {
@@ -90,7 +90,7 @@ public class BrainBacklinkTests : IDisposable
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData(".devbook/architecture/05-building-block-view.md")]
+    [InlineData(".devbook/arc42/05-building-block-view.md")]
     [InlineData("repo:")]
     [InlineData("repo:backlog")]
     [InlineData("repo:/.devbook/arc42/x.md")]
@@ -105,7 +105,7 @@ public class BrainBacklinkTests : IDisposable
         Assert.True(link.Names("backlog", BuildingBlocks));
         Assert.True(link.Names("backlog", ".arc42/05-building-block-view.md"));
         Assert.False(link.Names("other", BuildingBlocks));
-        Assert.False(link.Names("backlog", ".devbook/architecture/06-runtime-view.md"));
+        Assert.False(link.Names("backlog", ".devbook/arc42/06-runtime-view.md"));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public class BrainBacklinkTests : IDisposable
     {
         using var database = Build();
 
-        Assert.Empty(BrainBacklinkReader.LinksTo(database, "backlog", ".devbook/architecture/06-runtime-view.md"));
+        Assert.Empty(BrainBacklinkReader.LinksTo(database, "backlog", ".devbook/arc42/06-runtime-view.md"));
         Assert.Empty(BrainBacklinkReader.LinksTo(database, "elsewhere", BuildingBlocks));
         Assert.Equal(["work/elsewhere.md"], BrainBacklinkReader.LinksTo(database, "specmanager", ".devbook/domain/specs/domain.md").Select(link => link.NotePath));
     }

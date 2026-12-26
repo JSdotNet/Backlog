@@ -156,7 +156,7 @@ jobs:
       # Level 3: one component per building block whose `code` names a project
       # folder, read from the .csproj files with no build.
       - name: Check the component level
-        run: dotnet dnx JSdotNet.Generators.C4@1.0.22 --yes -- components --root . --check
+        run: dotnet dnx JSdotNet.Generators.C4@1.0.36 --yes -- components --root . --check
 
       # Level 4: each component's aggregates as a Mermaid class diagram. The
       # container level (level 2) needs the AppHost running and is the scheduled
@@ -165,4 +165,4 @@ jobs:
         run: dotnet restore Backlog.WithoutAppHeads.slnf
 
       - name: Check the code level
-        run: dotnet dnx JSdotNet.Generators.C4@1.0.22 --yes -- code --solution Backlog.WithoutAppHeads.slnf --root . --check
+        run: dotnet dnx JSdotNet.Generators.C4@1.0.36 --yes -- code --solution Backlog.WithoutAppHeads.slnf --root . --check

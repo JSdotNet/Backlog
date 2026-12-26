@@ -20,14 +20,17 @@ namespace Backlog.Modules.Devbook.UnitTests;
 /// (contract 38 and later, refreshed by <c>devbook:update</c>), and until then the
 /// verbatim copy under <c>tests/Fixtures/devbook-fingerprint/</c>, taken from
 /// <c>JSdotNet/devbook@plan/branch-true-devbook</c>,
-/// <c>plugins/devbook/tools/devbook-meta/chapter-fingerprint.vector.json</c>. The
-/// devbook update that installs the vector retires the copy.</para>
+/// <c>plugins/devbook/tools/devbook-meta/chapter-fingerprint.vector.json</c>.</para>
 /// </summary>
 public sealed class ChapterFingerprintVectorTests
 {
     private const string DeltaFolder = "/devbook-delta/";
 
     private static readonly JsonElement Vector = LoadVector();
+
+    /// <summary>The cases of a whole change's fingerprint, which devbook's vector dropped in
+    /// 1.51.0; the copy under <c>tests/Fixtures/</c> keeps the last ones it published.</summary>
+    private static readonly JsonElement ChangeVector = Load(FixturePath);
 
     public static TheoryData<string> BlockCases() => Names("blocks");
 
@@ -75,7 +78,7 @@ public sealed class ChapterFingerprintVectorTests
     {
         foreach (var list in new[] { "blocks", "changes" })
         {
-            foreach (var item in Vector.GetProperty(list).EnumerateArray())
+            foreach (var item in CasesOf(list).EnumerateArray())
             {
                 var fingerprint = item.GetProperty("fingerprint").GetString();
                 Assert.Equal(Digest(item.GetProperty("canonical").GetString()!), fingerprint);
@@ -106,20 +109,26 @@ public sealed class ChapterFingerprintVectorTests
     private static TheoryData<string> Names(string list)
     {
         var data = new TheoryData<string>();
-        foreach (var item in Vector.GetProperty(list).EnumerateArray()) data.Add(item.GetProperty("name").GetString()!);
+        foreach (var item in CasesOf(list).EnumerateArray()) data.Add(item.GetProperty("name").GetString()!);
         return data;
     }
 
     private static JsonElement Case(string list, string name) =>
-        Vector.GetProperty(list).EnumerateArray().Single(item => item.GetProperty("name").GetString() == name);
+        CasesOf(list).EnumerateArray().Single(item => item.GetProperty("name").GetString() == name);
+
+    private static JsonElement CasesOf(string list) => (list == "changes" ? ChangeVector : Vector).GetProperty(list);
+
+    private static string FixturePath =>
+        Path.Combine(RepositoryRoot.Root.FullName, "tests", "Fixtures", "devbook-fingerprint", "chapter-fingerprint.vector.json");
 
     private static JsonElement LoadVector()
     {
         var installed = Path.Combine(RepositoryRoot.Root.FullName, ".devbook", "_tools", "devbook-meta", "chapter-fingerprint.vector.json");
-        var path = File.Exists(installed)
-            ? installed
-            : Path.Combine(RepositoryRoot.Root.FullName, "tests", "Fixtures", "devbook-fingerprint", "chapter-fingerprint.vector.json");
+        return Load(File.Exists(installed) ? installed : FixturePath);
+    }
 
+    private static JsonElement Load(string path)
+    {
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         return document.RootElement.Clone();
     }

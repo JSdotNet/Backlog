@@ -876,7 +876,7 @@ public sealed class C4DslReaderTests
             {{views}}
                 }
             }
-            """, new C4ReadOptions { File = ".devbook/architecture/workspace.dsl", Ids = ids, Source = source });
+            """, new C4ReadOptions { File = ".devbook/arc42/workspace.dsl", Ids = ids, Source = source });
 
     [Fact]
     public void An_image_view_on_a_component_is_read_with_its_generated_mermaid_source()
@@ -915,7 +915,7 @@ public sealed class C4DslReaderTests
                 return new C4IncludedFile(".devbook/arc42/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n");
             });
 
-        Assert.Equal([("c4/generated/code/orders.mmd", (string?)".devbook/architecture/workspace.dsl")], asked);
+        Assert.Equal([("c4/generated/code/orders.mmd", (string?)".devbook/arc42/workspace.dsl")], asked);
         Assert.Equal("classDiagram\n    class Order\n", workspace.Images[0].Source!.Text);
     }
 
