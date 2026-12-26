@@ -1,18 +1,24 @@
 using Bunit;
+using Bunit.Extensions.WaitForHelpers;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Devbook.Storage;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A Brain note's links into repository devbooks, and their reverse (local ADR 0092
+/// A Brain note's links into repository devbooks (local ADR 0092
 /// §10, <c>.devbook/domain/brain/features.md#repo-links-and-backlinks</c>): a
 /// <c>repo:</c> link this machine can follow is a gold chip that opens that
 /// repository's devbook at the chapter; one it cannot is a dashed chip reading
-/// "not on this machine", never an error; and a repository chapter shows its owner
-/// the Brain notes linking to it, From your Brain.
+/// "not on this machine", never an error; and a repository chapter lists none of the notes
+/// linking to it.
 /// </summary>
+[Collection(SqlitePoolClearingCollection.Name)]
 public sealed class DevbookPaneBrainLinkTests
 {
     private const string Introduction = ".arc42/01-introduction-and-goals.md";
@@ -116,65 +122,47 @@ public sealed class DevbookPaneBrainLinkTests
         Assert.Equal($"{Introduction}#goals", link.Reference);
     }
 
-    [Fact]
-    public async Task A_repository_chapter_shows_the_brain_notes_linking_to_it_to_its_owner()
+    /// <summary>Neither a chapter nor a page of the Domain view names a Brain note that links
+    /// to it, and following the link from the Brain is the only way between them.</summary>
+    [Theory]
+    [InlineData(Introduction, "[data-testid='arc42-chapter-file']")]
+    [InlineData(".domain/orders/context.md", "[data-testid='domain-view'][data-page='context']")]
+    public async Task A_linked_chapter(string chapter, string page)
     {
         await using var harness = DevbookPaneBrainHarness.Create();
-        var backlinks = new FixedBacklinks(harness.RepositoryAlias, Introduction,
-            [new BrainBacklink("work/plan.md", "Plan", null), new BrainBacklink("work/standup.md", "Standup", "Yesterday")]);
-        harness.Context.Services.AddSingleton<IBrainBacklinks>(backlinks);
+        harness.Context.Services.AddSingleton(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
 
-        var component = harness.Context.Render<DevbookPane>(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, harness.RepositoryAlias)
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(Introduction, 1)));
-
-        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("[data-testid='brain-backlink']").Count));
-
-        var box = component.Find("[data-testid='brain-backlinks']");
-        Assert.Equal("From your Brain", box.QuerySelector(".brain-backlinks__title")!.TextContent.Trim());
-        Assert.Equal("Only you see this", component.Find("[data-testid='brain-backlinks-private']").TextContent.Trim());
-        Assert.Equal(["work/plan.md", "work/standup.md"], component.FindAll("[data-testid='brain-backlink']").Select(item => item.GetAttribute("data-note")));
-        Assert.Contains("Yesterday", component.FindAll("[data-testid='brain-backlink']")[1].TextContent, StringComparison.Ordinal);
-        Assert.Contains((harness.RepositoryAlias, Introduction), backlinks.Asked);
-    }
-
-    [Fact]
-    public async Task A_from_your_brain_item_is_a_link_that_opens_the_note_on_the_brain_side()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
+        // The Brain as the app composes it, so whatever of it could list the notes is there.
+        var settings = new BrainSettingsStore(Path.Combine(harness.Root, BrainSettingsStore.FileName));
+        Assert.Null(settings.TrySetBrainFolder(harness.BrainFolder));
+        harness.Context.Services.AddBrainAdapters(_ => settings);
+        var features = Path.Combine(harness.Root, "clone", ".domain", "orders", "features.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(features)!);
+        File.WriteAllText(features, "# Features\n\n```meta\ntype: features\n```\n\n## Place an order\n\n```meta\ntype: feature\n```\n\nOrder goods.\n");
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(features)!, "context.md"), "# Orders\n\n```meta\ntype: bounded-context\n```\n\nTakes orders.\n");
         harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
-        harness.WriteNote("work/plan.md", "# Plan\n\nThe plan's own words.\n");
-        harness.Context.Services.AddSingleton<IBrainBacklinks>(new FixedBacklinks(harness.RepositoryAlias, Introduction,
-            [new BrainBacklink("work/plan.md", "Plan", null), new BrainBacklink("work/standup.md", "Standup", "Yesterday")]));
+        harness.WriteNote("work/plan.md", $"# Sprint plan\n\nSee [the chapter](repo:{harness.RepositoryAlias}/{chapter}).\n");
+        harness.WriteNote("work/retro.md", $"# Sprint retro\n\nBack to [the chapter](repo:{harness.RepositoryAlias}/{chapter}).\n");
+        Assert.True(DevbookDatabaseBuilder.Build(harness.BrainFolder, BrainDatabaseLocation.ForBrainFolder(harness.BrainFolder)!, BrainCorpusProfile.Instance, TestContext.Current.CancellationToken));
+        var before = WorkingTree(harness);
 
-        // The shell's part, as Home plays it for a Brain search result: the pane
-        // reads the Brain and is handed the note's path. Nothing else is asked of it.
-        var asked = new List<DevbookSearchOpen>();
         var component = harness.Context.Render<DevbookPane>(parameters => parameters
             .Add(pane => pane.RepositoryAlias, harness.RepositoryAlias)
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(Introduction, 1))
-            .Add(pane => pane.OpenSearchResultElsewhere, (DevbookSearchOpen open) => asked.Add(open)));
-        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("[data-testid='brain-backlink-open']").Count));
+            .Add(pane => pane.OpenReference, new DevbookOpenRequest(chapter, 1)));
 
-        var first = component.FindAll("[data-testid='brain-backlink-open']")[0];
-        Assert.Equal("BUTTON", first.TagName);
-        Assert.Equal("Plan", first.TextContent.Trim());
-        first.Click();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(page)));
 
-        component.WaitForAssertion(() => Assert.Single(asked));
-        Assert.True(asked[0].Source.IsBrain);
-        Assert.Equal("work/plan.md", asked[0].Reference);
-
-        component.Render(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, string.Empty)
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(asked[0].Reference, 2)));
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-brain-badge']"));
-            Assert.Contains("The plan's own words.", component.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal);
-        });
+        // A page draws first and what it reads beside the chapter lands later, so the notes get a moment to.
+        Assert.Throws<WaitForFailedException>(() => component.WaitForState(
+            () => component.Markup.Contains("Sprint", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(1)));
+        Assert.Equal(before, WorkingTree(harness));
     }
+
+    private static (string Path, string Text)[] WorkingTree(DevbookPaneBrainHarness harness) =>
+        [.. Directory.GetFiles(Path.Combine(harness.Root, "clone"), "*", SearchOption.AllDirectories)
+            .Order(StringComparer.Ordinal)
+            .Select(path => (path, File.ReadAllText(path)))];
 
     /// <summary>The Inbox's queue health opens the Brain at its inbox area: an area
     /// folder with its trailing slash is that area's tab, with its first note open.</summary>
@@ -198,41 +186,6 @@ public sealed class DevbookPaneBrainLinkTests
             Assert.Contains("Still to file.", component.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task A_host_that_cannot_switch_the_pane_lists_the_notes_as_text()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
-        harness.Context.Services.AddSingleton<IBrainBacklinks>(new FixedBacklinks(harness.RepositoryAlias, Introduction,
-            [new BrainBacklink("work/plan.md", "Plan", null)]));
-
-        var component = harness.Context.Render<DevbookPane>(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, harness.RepositoryAlias)
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(Introduction, 1)));
-
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='brain-backlink']")));
-        Assert.Empty(component.FindAll("[data-testid='brain-backlink-open']"));
-        Assert.Equal("Plan", component.Find(".brain-backlinks__note").TextContent.Trim());
-    }
-
-    [Fact]
-    public async Task A_chapter_nothing_links_to_draws_no_box_and_the_brain_draws_none_either()
-    {
-        await using var harness = DevbookPaneBrainHarness.Create();
-        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
-        harness.WriteNote("work/plan.md", "# Plan\n\nNothing linked.\n");
-        harness.Context.Services.AddSingleton<IBrainBacklinks>(new FixedBacklinks("elsewhere", "nowhere.md", [new BrainBacklink("work/plan.md", "Plan", null)]));
-
-        var repository = harness.Context.Render<DevbookPane>(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, harness.RepositoryAlias)
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(Introduction, 1)));
-        repository.WaitForAssertion(() => Assert.Contains("Introduction", repository.Markup, StringComparison.Ordinal));
-        Assert.Empty(repository.FindAll("[data-testid='brain-backlinks']"));
-
-        var brain = harness.RenderBrain();
-        brain.WaitForAssertion(() => Assert.Contains("Nothing linked.", brain.Markup, StringComparison.Ordinal));
-        Assert.Empty(brain.FindAll("[data-testid='brain-backlinks']"));
-    }
-
     /// <summary>Every alias in <paramref name="aliases"/> is a repository with the
     /// default devbook folders; any other has none.</summary>
     // Differs from StubFolderSource: answers the default folders for the configured aliases only.
@@ -249,21 +202,5 @@ public sealed class DevbookPaneBrainLinkTests
 
         public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) =>
             DevbookFolderLocation.Unavailable(key, "Not used here.");
-    }
-
-    /// <summary>The backlinks of one chapter, and every question asked.</summary>
-    private sealed class FixedBacklinks(string alias, string chapterPath, IReadOnlyList<BrainBacklink> links) : IBrainBacklinks
-    {
-        public List<(string Alias, string Path)> Asked { get; } = [];
-
-        public Task<IReadOnlyList<BrainBacklink>> LinksToAsync(string repositoryAlias, string path, CancellationToken cancellationToken = default)
-        {
-            lock (Asked) Asked.Add((repositoryAlias, path));
-
-            return Task.FromResult(
-                string.Equals(repositoryAlias, alias, StringComparison.OrdinalIgnoreCase) && string.Equals(path, chapterPath, StringComparison.OrdinalIgnoreCase)
-                    ? links
-                    : (IReadOnlyList<BrainBacklink>)[]);
-        }
     }
 }

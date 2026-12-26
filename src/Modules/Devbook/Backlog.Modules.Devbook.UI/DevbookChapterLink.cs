@@ -74,7 +74,7 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
     /// file is a link to its record, which shows it, with no anchor: the heading is not the
     /// record's.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-result-opens-in-its-own-devbook</remarks>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-search-stays-in-the-repository-on-screen</remarks>
     public static DevbookChapterLink? From(DevbookReference reference)
     {
         ArgumentNullException.ThrowIfNull(reference);

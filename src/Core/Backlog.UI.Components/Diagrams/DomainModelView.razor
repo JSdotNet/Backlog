@@ -188,7 +188,7 @@
     public DomainChapterReading Chapters { get; set; } = DomainChapterReading.Empty;
 
     /// <summary>The domain chapter each class of the diagram is, by the name the
-    /// model gives it — where a part's Brain notes badge looks its notes up.</summary>
+    /// model gives it — where a part's remarks and rules are looked up.</summary>
     [Parameter]
     public IReadOnlyDictionary<string, string>? ChapterReferences { get; set; }
 

@@ -218,11 +218,7 @@ public sealed class DevbookPaneBranchOverviewTests
 
         Raise(component, () => Tab(component, "Quality").Click());
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotNull(component.Find("[data-testid='devbook-quality']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-atlas-toggle']"));
-        });
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-quality']")));
     }
 
     /// <summary>Quality reads the Domain folder, so a repository with that folder

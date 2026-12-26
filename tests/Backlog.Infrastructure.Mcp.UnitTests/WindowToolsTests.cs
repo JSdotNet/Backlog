@@ -109,14 +109,55 @@ public class WindowToolsTests
             answer.BacklogLink);
     }
 
-    [Fact]
-    public async Task Scope_brain_opens_a_brain_note()
+    /// <summary>The Brain takes a note's path alone, and the older way of naming it — the
+    /// Devbook with <c>scope</c> <c>brain</c> — opens the same window.</summary>
+    [Theory]
+    [InlineData("brain", "notes/today.md", null, "backlog://window/brain?chapter=notes%2Ftoday.md")]
+    [InlineData("brain", null, null, "backlog://window/brain")]
+    [InlineData("devbook", "notes/today.md", "brain", "backlog://window/brain?chapter=notes%2Ftoday.md")]
+    [InlineData(" devbook ", " notes\\today.md ", " brain ", "backlog://window/brain?chapter=notes%2Ftoday.md")]
+    [InlineData("devbook", null, "brain", "backlog://window/brain")]
+    public async Task The_brain_opens_in_its_window_on_the_note_asked_for(string surface, string? chapter, string? scope, string link)
     {
-        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), new FakeSurfaceWindows());
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
 
-        var answer = await tools.OpenAsync("devbook", "desktop", chapter: "notes/today.md", scope: "brain");
+        var answer = await tools.OpenAsync(surface, "desktop", chapter: chapter, scope: scope);
 
-        Assert.Equal("backlog://window/devbook?chapter=notes%2Ftoday.md&scope=brain", answer.BacklogLink);
+        Assert.Equal("brain", answer.Surface);
+        Assert.Equal(link, answer.BacklogLink);
+        Assert.Equal("Brain is open in its window.", answer.Answer);
+        Assert.Equal("brain", Assert.Single(host.Opened).SurfaceId);
+    }
+
+    /// <summary>local ADR 0098 §4: the tab the older id adds is dropped, one the caller gave
+    /// is refused.</summary>
+    [Fact]
+    public async Task An_older_factory_link_on_the_Brain_opens_the_Brain()
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var answer = await tools.OpenAsync("factory", "desktop", scope: "brain");
+        await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync("devbook", "desktop", tab: "factory", scope: "brain"));
+
+        Assert.Equal("backlog://window/brain", answer.BacklogLink);
+        Assert.Equal("brain", Assert.Single(host.Opened).SurfaceId);
+    }
+
+    [Theory]
+    [InlineData("brain", "notes/today.md")]
+    [InlineData("brain", null)]
+    [InlineData("JSdotNet/Backlog", "notes/today.md")]
+    public async Task The_brain_takes_no_scope(string scope, string? chapter)
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync("brain", "desktop", chapter: chapter, scope: scope));
+
+        Assert.Contains("Brain does not take scope", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(host.Opened);
     }
 
     [Fact]
@@ -161,7 +202,7 @@ public class WindowToolsTests
             var refusal = await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync(surface, target));
 
             Assert.Contains("not available", refusal.Message, StringComparison.Ordinal);
-            Assert.Contains("Available: tasks, board, devbook", refusal.Message, StringComparison.Ordinal);
+            Assert.Contains("Available: tasks, board, devbook, brain", refusal.Message, StringComparison.Ordinal);
         }
 
         Assert.Empty(host.Opened);

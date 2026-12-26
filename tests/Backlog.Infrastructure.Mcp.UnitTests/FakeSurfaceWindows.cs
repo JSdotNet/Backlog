@@ -41,8 +41,9 @@ internal sealed class FakeSurfaceWindows(bool nativeWindows = true, int? listene
 
     /// <summary>
     /// A catalog of the surfaces the desktop registers, with the keys each takes: Tasks,
-    /// Board, the Roadmap behind <see cref="RoadmapFeature"/>, and the Devbook,
-    /// which the older id <c>factory</c> opens on its tab.
+    /// Board, the Roadmap behind <see cref="RoadmapFeature"/>, the Devbook, which the older id
+    /// <c>factory</c> opens on its tab, and the Brain, which has one window and is what the
+    /// Devbook with <c>scope=brain</c> reads as.
     /// </summary>
     public static SurfaceCatalog Catalog(FakeAppFeatureSettings? features = null) =>
         new(
@@ -50,10 +51,17 @@ internal sealed class FakeSurfaceWindows(bool nativeWindows = true, int? listene
                 new ShellSurface("tasks", "Tasks", ShellSurfaceGroup.View, 0, typeof(object), QueryKeys: ["plan", "linked", "entry"]),
                 new ShellSurface("board", "Board", ShellSurfaceGroup.View, 3, typeof(object), QueryKeys: ["plan", "linked"]),
                 new ShellSurface("roadmap", "Roadmap", ShellSurfaceGroup.View, 1, typeof(object), RoadmapFeature, ["plan"]),
-                new ShellSurface("devbook", "Devbook", ShellSurfaceGroup.Takeover, 0, typeof(object), QueryKeys: ["chapter", "tab", "scope", "switch", "request"]),
+                new ShellSurface("devbook", "Devbook", ShellSurfaceGroup.Takeover, 0, typeof(object), QueryKeys: ["chapter", "tab", "scope", "request"]),
+                new ShellSurface("brain", "Brain", ShellSurfaceGroup.Takeover, 1, typeof(object), QueryKeys: ["chapter"])
+                {
+                    Window = new ShellSurfaceWindow(Single: true),
+                },
             ],
             features ?? Everything(),
-            [new OlderSurfaceId("factory", "devbook", new Dictionary<string, string> { ["tab"] = "factory" }, FactoryFeature)]);
+            [
+                new OlderSurfaceId("factory", "devbook", new Dictionary<string, string> { ["tab"] = "factory" }, FactoryFeature),
+                new OlderSurfaceId("devbook", "brain", new Dictionary<string, string>()) { Asked = new Dictionary<string, string> { ["scope"] = "brain" } },
+            ]);
 
     private static FakeAppFeatureSettings Everything() => new(RoadmapFeature, FactoryFeature);
 }

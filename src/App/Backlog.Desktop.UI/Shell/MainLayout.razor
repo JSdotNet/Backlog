@@ -1,5 +1,8 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
 @inject IEnumerable<Backlog.SharedKernel.ShellOverlay> Overlays
+@inject NavigationManager Navigation
+@inject IServiceProvider Services
 
 @*
     The app shell: the routed page, and below it the one band that is not a page.
@@ -40,8 +43,12 @@
     </div>
 
     @* The watch that offers to archive a finished plan's project note (local ADR
-       0092 §12). It draws nothing; its offer is a toast in the tray above. *@
-    <Backlog.Modules.Work.UI.Roadmap.ProjectNoteArchiveOfferHost />
+       0092 §12). It draws nothing; its offer is a toast in the tray above. In the main
+       window only: it reads every task, which a Devbook window never does. *@
+    @if (IsMainWindow)
+    {
+        <Backlog.Modules.Work.UI.Roadmap.ProjectNoteArchiveOfferHost />
+    }
 
     @* The window-wide parts modules register (ShellOverlay) — the Brain journal's
        Ctrl+J quick jot — outside the page, so they outlive every route. *@
@@ -52,3 +59,24 @@
 
     <AppFooter />
 </div>
+
+@code {
+    /// <summary>Which popped-out window this layout is in; null in the main window, and in a
+    /// harness tab's window.</summary>
+    [CascadingParameter(Name = SurfaceWindowRoute.WindowKeyCascade)]
+    public string? WindowKey { get; set; }
+
+    // The route as well as the key: a harness tab names its window by none.
+    private bool IsMainWindow => WindowKey is null && !SurfaceWindowRoute.IsCurrent(Navigation);
+
+    private IDisposable? _wayBack;
+
+    /// <summary>A jump out of another window finds the main window on Settings, where no shell
+    /// can show it: the shell's page comes back first.</summary>
+    protected override void OnInitialized()
+    {
+        if (IsMainWindow) _wayBack = Services.GetService<MainWindowSurfaces>()?.AttachWayBack(() => InvokeAsync(() => Navigation.NavigateTo("/")));
+    }
+
+    public void Dispose() => _wayBack?.Dispose();
+}

@@ -1,0 +1,359 @@
+using Backlog.Desktop.UI.Shell;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.Desktop.UI.UnitTests;
+
+/// <summary>
+/// Which window a jump lands in (local ADR 0098 §5), asked of the shell's one piece of code for
+/// it over a real registry, a real Brain folder source and the shell's own registrations.
+/// </summary>
+public sealed class ShellWindowJumpsTests
+{
+    private const string Chapter = ".devbook/arc42/05-building-block-view.md#shell";
+
+    /// <summary>Every surface with a link into a repository, a Devbook window included.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("tasks")]
+    [InlineData("atlas")]
+    [InlineData("devbook")]
+    [InlineData("brain")]
+    public async Task A_repository_chapter_opens_one_more_devbook_window_every_time(string? from)
+    {
+        await using var host = new Host();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(from, "devbook", ("scope", "BACKLOG"), ("chapter", Chapter)));
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(from, "devbook", ("scope", "BACKLOG"), ("chapter", Chapter)));
+
+        Assert.Equal(2, host.Windows.Opened.Count);
+        Assert.All(host.Windows.Opened, opened => Assert.Equal(("devbook", host.Alias, Chapter), (opened.SurfaceId, opened.Query["scope"], opened.Query["chapter"])));
+        Assert.Empty(host.Windows.Focused);
+    }
+
+    /// <summary>The callers ask for the Devbook on the Brain, since no module may name the
+    /// Brain's surface; the Inbox asks for an area.</summary>
+    [Theory]
+    [InlineData("tasks", "devbook", "work/plan.md")]
+    [InlineData("roadmap", "devbook", "work/plan.md")]
+    [InlineData("inbox", "devbook", "_inbox/")]
+    [InlineData("events", "devbook", "work/plan.md")]
+    [InlineData("review", "devbook", "work/plan.md")]
+    [InlineData("atlas", "devbook", "work/plan.md")]
+    [InlineData("devbook", "devbook", "work/plan.md")]
+    [InlineData("notifications", "brain", "work/plan.md")]
+    public async Task A_brain_note_opens_in_the_one_brain_window(string from, string surface, string note)
+    {
+        await using var host = new Host();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(from, surface, ("scope", "brain"), ("chapter", note)));
+
+        Assert.Equal(["brain"], host.Windows.Focused);
+        Assert.Equal([new("chapter", note)], Assert.Single(host.Windows.Opened).Query);
+    }
+
+    [Theory]
+    [InlineData("brain", "brain")]
+    [InlineData("tasks", "roadmap")]
+    [InlineData("devbook", "tasks")]
+    public async Task Any_other_jump_stays_in_its_window(string from, string surface)
+    {
+        await using var host = new Host();
+
+        Assert.Equal(ShellWindowJump.Here, await host.FollowAsync(from, surface));
+
+        Assert.Empty(host.Windows.Calls);
+    }
+
+    /// <summary>local ADR 0098 §4</summary>
+    [Theory]
+    [InlineData("factory")]
+    [InlineData("devbook", "tab=factory")]
+    [InlineData("factory", "scope=BACKLOG")]
+    public async Task A_tab_asked_for_opens_one_more_devbook_window_on_it(string surface, params string[] asked)
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("factory", true);
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("devbook", surface, [.. asked.Select(pair => (pair.Split('=')[0], pair.Split('=')[1]))]));
+
+        var opened = Assert.Single(host.Windows.Opened);
+        Assert.Equal(("devbook", "factory"), (opened.SurfaceId, opened.Query["tab"]));
+        Assert.Equal(asked is ["scope=BACKLOG"] ? host.Alias : null, opened.Query.GetValueOrDefault("scope"));
+    }
+
+    [Fact]
+    public async Task A_chapter_asked_for_with_a_tab_wins()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("factory", true);
+
+        await host.FollowAsync("tasks", "devbook", ("scope", "BACKLOG"), ("chapter", Chapter), ("tab", "factory"));
+
+        Assert.Equal(["chapter", "scope"], Assert.Single(host.Windows.Opened).Query.Keys.Order());
+    }
+
+    /// <summary>.devbook/domain/devbook/requirements.md#requirement-a-repository-with-only-a-supplied-tab-opens-in-a-devbook-window</summary>
+    [Fact]
+    public async Task A_repository_with_only_a_supplied_tab_opens()
+    {
+        await using var host = new Host();
+        host.Services.LeaveNoDevbookFolder();
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("tasks", "devbook", ("scope", host.Alias)));
+        _ = host.Features.SetEnabled("factory", true);
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("tasks", "devbook", ("scope", host.Alias)));
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("tasks", "factory", ("scope", host.Alias)));
+
+        Assert.Equal([null, "factory"], host.Windows.Opened.Select(opened => opened.Query.GetValueOrDefault("tab")));
+    }
+
+    [Fact]
+    public async Task A_chapter_of_a_repository_with_only_a_supplied_tab_is_refused()
+    {
+        await using var host = new Host();
+        host.Services.LeaveNoDevbookFolder();
+        _ = host.Features.SetEnabled("factory", true);
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("tasks", "devbook", ("scope", host.Alias), ("chapter", Chapter)));
+
+        Assert.Empty(host.Windows.Opened);
+    }
+
+    [Fact]
+    public async Task The_factory_asked_for_on_the_brain_is_the_brain()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("factory", true);
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("tasks", "factory", ("scope", "brain")));
+
+        Assert.Equal(["brain"], host.Windows.Focused);
+        Assert.Empty(Assert.Single(host.Windows.Opened).Query);
+    }
+
+    /// <summary>Asked with nothing named, as the header's two buttons ask.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("devbook")]
+    public async Task The_devbook_and_the_brain_asked_for_with_nothing_named_open_their_windows_with_nothing_chosen(string? from)
+    {
+        await using var host = new Host();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(from, "devbook"));
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(from, "brain"));
+
+        Assert.Equal(["devbook", "brain"], host.Windows.Opened.Select(opened => opened.SurfaceId));
+        Assert.All(host.Windows.Opened, opened => Assert.Empty(opened.Query));
+        Assert.Equal(["brain"], host.Windows.Focused);
+    }
+
+    [Theory]
+    [InlineData("elsewhere", "The Devbook of elsewhere is not available here, so this reference cannot be opened.")]
+    [InlineData("brain", "The Devbook is not available here, so this Brain note cannot be opened.")]
+    public async Task What_is_not_available_says_so_and_opens_no_window(string scope, string said)
+    {
+        await using var host = new Host(brain: false);
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("tasks", "devbook", ("scope", scope), ("chapter", "a.md")));
+
+        Assert.Equal((said, ShellWindowJumps.UnavailableTestId), host.Said);
+        Assert.Empty(host.Windows.Calls);
+    }
+
+    [Theory]
+    [InlineData("backlog", "The Devbook window could not be opened.")]
+    [InlineData("brain", "The Brain window could not be opened.")]
+    public async Task A_window_that_could_not_be_opened_is_said(string scope, string said)
+    {
+        await using var host = new Host(opens: false);
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("tasks", "devbook", ("scope", scope), ("chapter", "a.md")));
+
+        Assert.Equal((said, ShellWindowJumps.OpenFailedTestId), host.Said);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_brains_atlas_opens_in_one_window_on_the_brain(bool lobesAtlas)
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled(DevbookFeatures.LobesAtlas, lobesAtlas);
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("brain", "atlas"));
+
+        Assert.Equal(["atlas"], host.Windows.FocusedAny);
+        Assert.Equal([new("scope", "brain")], Assert.Single(host.Windows.Opened).Query);
+    }
+
+    /// <summary>A link to the atlas followed elsewhere: the Lobes atlas takes the window it was
+    /// followed in, and the Brain's own is only ever in its one window.</summary>
+    [Theory]
+    [InlineData(true, ShellWindowJump.Here)]
+    [InlineData(false, ShellWindowJump.Elsewhere)]
+    public async Task An_atlas_asked_for_outside_the_brain_follows_the_flag(bool lobesAtlas, ShellWindowJump lands)
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled(DevbookFeatures.LobesAtlas, lobesAtlas);
+
+        foreach (var from in new[] { null, "devbook" })
+        {
+            Assert.Equal(lands, await host.FollowAsync(from, "atlas"));
+        }
+
+        Assert.Equal(lobesAtlas ? [] : ["atlas", "atlas"], host.Windows.FocusedAny);
+        Assert.All(host.Windows.Opened, opened => Assert.Equal([new("scope", "brain")], opened.Query));
+    }
+
+    [Fact]
+    public async Task A_task_followed_from_the_brain_shows_in_the_main_window_and_brings_it_forward()
+    {
+        await using var host = new Host();
+        host.AttachMainWindow();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("brain", "tasks", ("entry", "42")));
+
+        Assert.Equal("42", Assert.Single(host.Asked).Value("entry"));
+        Assert.Equal(["main"], host.Windows.Calls);
+        Assert.Null(host.Said);
+    }
+
+    [Fact]
+    public async Task In_a_browser_tab_the_main_window_shows_the_task_and_the_brain_tab_says_so()
+    {
+        await using var host = new Host(browser: true);
+        host.AttachMainWindow();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("brain", "tasks", ("entry", "42")));
+
+        Assert.Single(host.Asked);
+        Assert.Empty(host.Windows.Calls);
+        Assert.Equal(("Shown in the main window. Switch to it to see it.", ShellWindowJumps.MainWindowTestId), host.Said);
+    }
+
+    [Fact]
+    public async Task In_a_browser_with_no_main_window_the_brain_tab_says_the_task_was_not_shown()
+    {
+        await using var host = new Host(browser: true);
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("brain", "tasks", ("entry", "42")));
+
+        Assert.Equal("The main window could not show this.", host.Said?.Message);
+    }
+
+    /// <summary>A start at sign-in leaves the main window without a page until it is shown.</summary>
+    [Fact]
+    public async Task A_main_window_that_has_drawn_nothing_yet_is_shown_first_and_then_shows_the_task()
+    {
+        await using var host = new Host();
+
+        var following = host.FollowAsync("brain", "tasks", ("entry", "42"));
+        Assert.Equal(["main"], host.Windows.Calls);
+        host.AttachMainWindow();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await following.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        Assert.Equal("42", Assert.Single(host.Asked).Value("entry"));
+    }
+
+    /// <summary>The main window shows one surface, so the last press is the one shown, and
+    /// the first says nothing went wrong.</summary>
+    [Fact]
+    public async Task Two_presses_before_the_main_window_has_drawn_show_the_last_and_warn_of_nothing()
+    {
+        await using var host = new Host();
+
+        var first = host.FollowAsync("brain", "tasks", ("entry", "41"));
+        var second = host.FollowAsync("brain", "tasks", ("entry", "42"));
+        host.AttachMainWindow();
+
+        Assert.Equal(
+            [ShellWindowJump.Elsewhere, ShellWindowJump.Elsewhere],
+            await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        Assert.Equal("42", Assert.Single(host.Asked).Value("entry"));
+        Assert.Null(host.Said);
+    }
+
+    /// <param name="reloaded">Whether the tab was loaded anew on Settings, which leaves the page
+    /// it showed before attached until the browser's circuit is let go.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_main_window_on_settings_goes_back_to_the_shell_and_shows_the_task(bool reloaded)
+    {
+        await using var host = new Host(browser: true);
+        var shownByTheOldPage = 0;
+        if (reloaded)
+        {
+            host.MainWindow.Attach(_ =>
+            {
+                shownByTheOldPage++;
+                return Task.FromResult(true);
+            });
+        }
+
+        var wentBack = 0;
+        using var settings = host.MainWindow.AttachWayBack(() =>
+        {
+            wentBack++;
+            host.AttachMainWindow();
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("brain", "tasks", ("entry", "42")));
+
+        Assert.Equal((1, 0), (wentBack, shownByTheOldPage));
+        Assert.Equal("42", Assert.Single(host.Asked).Value("entry"));
+    }
+
+    private sealed class Host : IAsyncDisposable
+    {
+        private readonly DevbookPaneBrainHarness _harness = DevbookPaneBrainHarness.Create();
+        private readonly ToastChannel _toasts = new();
+
+        /// <param name="brain">Whether a Brain is composed.</param>
+        /// <param name="opens">Whether the host manages to open a window.</param>
+        /// <param name="browser">Whether the windows are a browser's tabs.</param>
+        public Host(bool brain = true, bool opens = true, bool browser = false)
+        {
+            Windows = new RecordingShellWindows(Task.FromResult(opens)) { CanActivateMainWindow = !browser };
+            var services = _harness.Context.Services;
+            services.AddShellSurfaces();
+            services.AddSingleton<IShellWindows>(Windows);
+            services.AddSingleton(MainWindow);
+            services.AddSingleton<IToastChannel>(_toasts);
+            if (!brain) services.Remove(services.Single(descriptor => descriptor.ServiceType == typeof(IBrainFolderSource)));
+        }
+
+        public RecordingShellWindows Windows { get; }
+
+        public MainWindowSurfaces MainWindow { get; } = new();
+
+        public List<SurfaceRequest> Asked { get; } = [];
+
+        public string Alias => _harness.RepositoryAlias;
+
+        public IServiceProvider Services => _harness.Context.Services;
+
+        public AppFeatureSettingsStore Features => (AppFeatureSettingsStore)_harness.Context.Services.GetRequiredService<IAppFeatureSettings>();
+
+        /// <summary>The one toast shown, or null.</summary>
+        public (string Message, string? TestId)? Said => _toasts.Visible.Select(toast => ((string, string?)?)(toast.Message, toast.TestId)).SingleOrDefault();
+
+        public void AttachMainWindow() => MainWindow.Attach(request =>
+        {
+            Asked.Add(request);
+            return Task.FromResult(true);
+        });
+
+        public Task<ShellWindowJump> FollowAsync(string? from, string surfaceId, params (string Key, string Value)[] query) =>
+            new ShellWindowJumps(_harness.Context.Services).FollowAsync(
+                new SurfaceRequest(surfaceId, query.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)),
+                from);
+
+        public async ValueTask DisposeAsync()
+        {
+            TestDatabases.Release(_harness.Root);
+            await _harness.DisposeAsync();
+        }
+    }
+}

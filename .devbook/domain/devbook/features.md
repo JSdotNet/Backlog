@@ -15,19 +15,13 @@ depends-on: [.devbook/domain/devbook/features.md#devbook-retrieval]
 related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/domain/devbook/context.md]
 ```
 
-```mermaid
-flowchart LR
-    T[The reader types] --> W[Words answer drawn per source]
-    W --> R[Results grouped by source, the Brain first]
-```
-
-Ask one question of the Brain and every configured repository's devbook at once.
-The search offers scope chips (**Everywhere**, **Brain**, and one per
-repository). It searches by words, as
-[Devbook retrieval](#devbook-retrieval) does for one devbook, over each source's
-own database. [A source with no database yet is named](requirements.md#requirement-a-source-with-no-database-is-named)
-rather than silently left out, and
-[a result opens in its own devbook](requirements.md#requirement-a-result-opens-in-its-own-devbook).
+Ask one question of the whole devbook on screen, every area at once. The search reads
+[the repository the window shows](requirements.md#requirement-a-search-stays-in-the-repository-on-screen)
+and nothing else: another repository is searched in a window of its own, and the
+person's notes in the Brain. It searches by words, as
+[Devbook retrieval](#devbook-retrieval) describes. A repository with no database yet
+[is named as not searchable](requirements.md#requirement-a-source-with-no-database-is-named),
+so an empty answer means nothing was found.
 
 ## Repository devbook areas
 
@@ -49,8 +43,8 @@ Each is backed by the repository's own folder for that subject. Tasks are not an
 area: they are their own workspace section, read and written rather than browsed,
 so a repository's backlog folder is not one.
 
-Areas are browsed in the Devbook, which takes the whole screen in place of the task
-list and keeps it underneath. One press moves between the devbook and work.
+Areas are browsed in a window beside the work. Each press of the
+header's **Devbook** button opens another, so two chapters can be compared.
 
 A repository's [review folders](domain.md#review-folder) are browsed beside its
 areas, as [plain folders](#review-folders). They are not areas, nor is another
@@ -60,15 +54,14 @@ context's tab, which comes last.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab]
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab]
 ```
 
-Switch between areas and between repositories, so what the pane shows belongs to
-a known repository or to the Brain.
-[The pane follows the scope's anchor](../brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain),
-so widening the backlog's scope leaves the chapter being read in place. Each area
-is opt-in and can point at a non-standard folder.
-[A supplied tab](../factory/features.md#in-the-devbook) shows for repositories only.
+Switch between areas and between repositories, so what a window shows belongs to
+one known repository. A new window asks for one, unless a
+link names it. The backlog's scope leaves it alone. Each area is opt-in and can point
+at a non-standard folder. [A supplied tab](../factory/features.md#in-the-devbook)
+comes last.
 
 ### Review folders
 
@@ -305,7 +298,7 @@ from a list as well as a pointer.
 type: feature
 feature-flag: .devbook/domain/devbook/context.md#new-domain-view
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/brain/features.md#repo-links-and-backlinks, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
+related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
 ```
 
 Read a repository's domain one unit at a time: the context map, then each bounded
@@ -314,8 +307,8 @@ and the page it opens is drawn for the kind of file it is: a context's neighbour
 and overview, its domain units with the rules that hold for them, its features, its
 requirements with their proof, and its model. A reader who wants to know what a
 context does reads its functional pages in the chapters' own words; a reader who
-wants field types reads Model. Each page also shows the Brain notes and tasks
-linking to it, and each card [its chapter's
+wants field types reads Model. The pages list no tasks or
+Brain notes, and each card carries [its chapter's
 remarks](requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
 
 ### Behaviour view
@@ -451,7 +444,7 @@ type: feature
 related: [.devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/context.md, .devbook/domain/devbook/requirements.md#requirement-a-source-with-no-database-is-named]
 ```
 
-Find the chapter that answers a question across every area and every note at once.
+Find the chapter that answers a question across every area of a devbook at once.
 Search works by the words a chapter uses. Results name the chapter they came from,
 because a chapter address is what this context links by. Browsing needs no search.
 A repository nothing has prepared has nothing to search yet, and search says so and

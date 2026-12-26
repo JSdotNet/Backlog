@@ -3,8 +3,10 @@
 @inject IServiceProvider Services
 
 @*
-    One question asked of the Brain and every configured repository's devbook at
-    once (.devbook/domain/devbook/features.md#unified-search).
+    Search over the devbook on screen
+    (.devbook/domain/devbook/features.md#unified-search): on a repository, that
+    repository's chapters alone; on the Brain, the Brain and every configured
+    repository's devbook at once, with a chip per devbook to narrow it.
 
     Three things about this surface are decisions rather than styling.
 
@@ -28,7 +30,7 @@
     as "nothing matched" — a different claim and a false one.
 *@
 
-<section class="devbook-search" data-testid="devbook-search" aria-label="Search every devbook">
+<section class="devbook-search" data-testid="devbook-search" aria-label="@(Everywhere ? "Search every devbook" : "Search this devbook")">
     <header class="devbook-search__header">
         <div class="devbook-search__heading">
             <p class="devbook-search__kicker">Search</p>
@@ -45,8 +47,9 @@
 
     @* Everywhere first, then the Brain, then each repository as configured: one
        choice of several, so a radio group — one tab stop, the arrows move and
-       select. Drawn only when there is more than one devbook to choose between. *@
-    @if (_sources.Count > 1)
+       select. The Brain's alone, and drawn only when there is more than one
+       devbook to choose between. *@
+    @if (Everywhere && _sources.Count > 1)
     {
         <ButtonGroup Radio="true"
                      AriaLabel="Which devbooks to search"
@@ -70,10 +73,17 @@
     }
 
     <div class="devbook-search__body" data-testid="devbook-search-body">
-        @if (string.IsNullOrWhiteSpace(_query) && !AllUnavailable)
+        @if (Repository is null)
+        {
+            <EmptyState Title="No repository to search"
+                        Description="Pick a repository to search its devbook."
+                        role="status"
+                        TestId="devbook-search-no-repository" />
+        }
+        else if (string.IsNullOrWhiteSpace(_query) && !AllUnavailable)
         {
             <EmptyState Title="@PromptTitle"
-                        Description="Results are grouped by the devbook they came from and name the chapter, so you can open it."
+                        Description="@PromptDescription"
                         TestId="devbook-search-prompt" />
         }
         else if (!string.IsNullOrWhiteSpace(_query) && !AnyHits && !AnyUnavailable)
@@ -169,14 +179,27 @@
     private DevbookSearchSource? _only;
     private string _query = string.Empty;
 
+    /// <summary>What to search: one repository by its alias, or
+    /// <see cref="BrainScope.Value"/> for the Brain, which searches itself and every
+    /// repository. Null is no repository, and searches nothing.</summary>
+    [Parameter]
+    public string? Repository { get; set; }
+
+    /// <summary>Whether every devbook is asked: on the Brain alone.</summary>
+    private bool Everywhere => BrainScope.Is(Repository);
+
     /// <summary>Raised when the reader opens a result, with the devbook it came
     /// from: the pane decides whether that is the one on screen.</summary>
     [Parameter]
     public EventCallback<DevbookSearchOpen> OnOpen { get; set; }
 
-    private string Heading => _only?.Label ?? "Everywhere";
+    private string Heading => _only?.Label ?? (Everywhere ? "Everywhere" : "No repository");
 
     private string PromptTitle => _only is null ? "Search the Brain and every devbook at once" : $"Search {_only.Label}";
+
+    private string PromptDescription => Everywhere
+        ? "Results are grouped by the devbook they came from and name the chapter, so you can open it."
+        : "Each result names its chapter, so you can open it.";
 
     private bool AnyHits => _groups.Any(group => group.Hits.Count > 0);
 
@@ -184,19 +207,31 @@
 
     private bool AllUnavailable => _groups.Count > 0 && _groups.All(group => group.IsUnavailable);
 
-    /// <summary>
-    /// Asks once with nothing typed. The empty query is not a wasted call: it is
-    /// what names a source with no index before the reader types, and finding out
-    /// after typing would be the empty list this surface exists to avoid.
-    /// </summary>
     protected override void OnInitialized()
     {
         _search = Services.GetService<DevbookUnifiedSearch>() ?? DevbookUnifiedSearch.From(Services);
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         _mode = Services.GetService<IDevbookPaneMode>();
         if (_mode is not null) _mode.NoteFilterChanged += OnNoteFilterChanged;
+    }
+
+    /// <summary>
+    /// Asks once with nothing typed, and again when the pane moves to another
+    /// repository with the search open. The empty query is not a wasted call: it is
+    /// what names a source with no index before the reader types, and finding out
+    /// after typing would be the empty list this surface exists to avoid.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_asked && string.Equals(_askedOf, Repository, StringComparison.OrdinalIgnoreCase)) return;
+
+        (_asked, _askedOf) = (true, Repository);
+        _only = Repository is { Length: > 0 } repository ? DevbookSearchSource.Repository(repository) : null;
         Run();
     }
+
+    private bool _asked;
+    private string? _askedOf;
 
     /// <summary>The pane's mode, whose filter narrows the Brain's results; none in
     /// a host that composes no Brain.</summary>
@@ -222,21 +257,22 @@
     /// <summary>The words answer, on the keystroke that asked.</summary>
     private void Run()
     {
+        if (Repository is null)
+        {
+            (_sources, _groups) = ([], []);
+            return;
+        }
+
         // Read again on every question, so a repository added or removed while
         // the search is open moves the chips and the groups together.
         _sources = _search.Sources();
         _groups = _search.Search(_query, _only, Limit, BrainFilter);
     }
 
-    /// <summary>The mode's note filter — the Brain's life lens — while the pane
-    /// shows the Brain, where the lens is drawn; on a repository the Brain's
-    /// group is not narrowed by a lens the reader cannot see.</summary>
-    private Func<string, bool>? BrainFilter => AppliesNoteFilter ? _mode?.NoteFilter : null;
-
-    /// <summary>Whether the mode's note filter narrows the Brain's results: on
-    /// while the pane shows the Brain (<c>.devbook/domain/brain/features.md#life-lens</c>).</summary>
-    [Parameter]
-    public bool AppliesNoteFilter { get; set; }
+    /// <summary>The mode's note filter — the Brain's life lens
+    /// (<c>.devbook/domain/brain/features.md#life-lens</c>) — on the Brain, where the
+    /// lens is drawn.</summary>
+    private Func<string, bool>? BrainFilter => Everywhere ? _mode?.NoteFilter : null;
 
     private bool _disposed;
 
@@ -269,7 +305,7 @@
         {
             await InvokeAsync(() =>
             {
-                if (_disposed || !AppliesNoteFilter) return;
+                if (_disposed || !Everywhere) return;
 
                 Run();
                 StateHasChanged();

@@ -132,6 +132,13 @@ internal sealed partial class DesktopHarness
         await OpenSettingsAsync("devices");
         var sync = Page.GetByTestId("devices-sync-now");
         var message = Page.GetByTestId("devices-message");
+        // The worker's own run disables the button, and on a large workspace it
+        // outlasts Playwright's 30 s click timeout. A run under way does not count as
+        // this one: it may have read before the change the caller wants sent.
+        await Interactive.EventuallyAsync(
+            async () => await sync.CountAsync() > 0 && await sync.GetAttributeAsync("aria-busy") != "true",
+            TimeSpan.FromMinutes(5),
+            "the task sync already under way to finish");
         var started = DateTime.UtcNow;
 
         await Page.EvaluateAsync(
@@ -182,6 +189,66 @@ internal sealed partial class DesktopHarness
             () => Page.Locator($"#{pane}").IsVisibleAsync(),
             $"showing {pane}");
     }
+
+    /// <summary>Turns this tab into a window of its own on one surface, by the window's
+    /// address, <c>window/&lt;surface&gt;</c>, and waits for the surface to be drawn.</summary>
+    private async Task OpenWindowAsync(string surface)
+    {
+        await Page.GotoAsync(new Uri(_baseUrl, $"window/{surface}").ToString());
+        await Page.Locator($"[data-testid='surface-window'][data-surface-id='{surface}']").WaitForAsync();
+    }
+
+    /// <summary>The main window's Devbook button, which opens one more Devbook window.</summary>
+    public ILocator DevbookButton => Page.GetByTestId("devbook-window-button");
+
+    /// <summary>The main window's Brain button, which opens the one Brain window.</summary>
+    public ILocator BrainButton => Page.GetByTestId("brain-window-button");
+
+    /// <summary>Presses a header button that opens a window, and answers the tab it opened.</summary>
+    public async Task<DesktopHarness> OpenFromHeaderAsync(ILocator button, string surface)
+    {
+        var opened = InTab(await Page.Context.RunAndWaitForPageAsync(() => button.ClickAsync()));
+        await opened.Page.Locator($"[data-testid='surface-window'][data-surface-id='{surface}']").WaitForAsync();
+        return opened;
+    }
+
+    /// <summary>What a reader left on the Tasks view: the open entry, how far the list is
+    /// scrolled, the scope and filters pressed, the rows listed, and whether the list is still
+    /// the element and the page load <see cref="MarkWorkAsync"/> marked.</summary>
+    public Task<string> WorkStateAsync() => Page.EvaluateAsync<string>(
+        """
+        () => {
+            const list = window.__workList;
+            const on = selector => [...document.querySelectorAll(selector)].map(e => e.textContent.trim());
+            return JSON.stringify({
+                sameList: !!list && list.isConnected,
+                open: [...document.querySelectorAll('.task-item--selected')].map(e => e.dataset.taskId),
+                body: document.querySelector("[data-testid='entry-body-editor'] textarea")?.value ?? null,
+                scrollTop: list?.scrollTop,
+                scope: on(".app-header__repository-scope [aria-pressed='true']"),
+                filters: on("#backlog-pane [role='radio'][aria-checked='true'], #backlog-pane [role='tab'][aria-selected='true']"),
+                rows: [...document.querySelectorAll('#backlog-pane [data-task-id]')].map(e => e.dataset.taskId)
+            }, null, 2);
+        }
+        """);
+
+    /// <summary>Scrolls the element that scrolls the task rows by <paramref name="top"/> pixels
+    /// and marks it, so <see cref="WorkStateAsync"/> can tell it from one drawn anew. Answers how
+    /// far it went.</summary>
+    public Task<double> MarkWorkAsync(int top) => Page.EvaluateAsync<double>(
+        """
+        top => {
+            let list = document.querySelector('#backlog-pane [data-task-id]');
+            while (list && !(list.scrollHeight > list.clientHeight + top && /auto|scroll/.test(getComputedStyle(list).overflowY))) list = list.parentElement;
+            if (!list) return 0;
+            list.scrollTop = top;
+            window.__workList = list;
+            return list.scrollTop;
+        }
+        """, top);
+
+    /// <summary>The desktop in another tab of this browser, such as one this page opened.</summary>
+    public DesktopHarness InTab(IPage tab) => new(tab, _baseUrl);
 
     /// <summary>Shows the Inbox, which takes the whole screen as a surface of its
     /// own rather than opening beside the Tasks view.</summary>
@@ -284,6 +351,12 @@ internal sealed partial class DesktopHarness
             Page.Locator(".task-panel__title").Filter(new LocatorFilterOptions { HasText = title }));
         await Page.GetByTestId("entry-action-myday").WaitForAsync();
     }
+
+    /// <summary>Opens the entry with this id in the detail panel.</summary>
+    public Task OpenTaskByIdAsync(string id) =>
+        Interactive.ClickAsync(
+            Page.Locator($"#backlog-pane [data-task-id='{id}'] .task-item__title").First,
+            Page.Locator($".task-item--selected[data-task-id='{id}']"));
 
     /// <summary>Whether an entry's row is ticked off: its check carries the tick
     /// mark, as a button or as a picture.</summary>

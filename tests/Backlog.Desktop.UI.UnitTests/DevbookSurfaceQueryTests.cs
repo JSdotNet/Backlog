@@ -8,8 +8,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The Devbook surface opened on <c>chapter=&lt;path&gt;</c> (local ADR 0098 §9), as a
 /// popped-out window, a <c>backlog://</c> link or the <c>open_window</c> tool opens
 /// it: <c>scope=&lt;owner/name&gt;</c> reads that repository's chapter,
-/// <c>scope=brain</c> the Brain note at that path, and no <c>scope</c> whatever the
-/// window is scoped to.
+/// <c>scope=brain</c> the Brain note at that path, and no <c>scope</c> nothing.
 /// </summary>
 public sealed class DevbookSurfaceQueryTests
 {
@@ -67,46 +66,20 @@ public sealed class DevbookSurfaceQueryTests
         Assert.Empty(surface.FindAll("[data-testid='brain-note']"));
     }
 
+    /// <summary>Never the Brain, which is only read where it is named.</summary>
     [Fact]
-    public async Task No_scope_reads_the_windows_repository_scope()
+    public async Task No_scope_reads_nothing()
     {
         await using var harness = CreateHarness();
-        harness.Context.Services.AddSingleton<IDevbookWindowScope>(new FixedWindowScope(harness.RepositoryAlias));
+        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
+        harness.WriteNote("work/plan.md", "# Plan\n\nThe plan's own words.\n");
 
-        var surface = Render(harness, new() { [DevbookSurfaceQuery.Chapter] = BuildingBlocks });
+        var surface = Render(harness, new() { [DevbookSurfaceQuery.Chapter] = "work/plan.md" });
 
-        WaitForRepositoryChapter(surface);
+        surface.WaitForElement(".devbook-empty");
         Assert.Empty(surface.FindAll("[data-testid='devbook-brain-badge']"));
-    }
-
-    [Fact]
-    public async Task No_scope_in_a_window_scoped_to_the_brain_opens_the_brain_note()
-    {
-        await using var harness = CreateHarness();
-        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
-        harness.WriteNote("work/plan.md", "# Plan\n\nThe plan's own words.\n");
-        harness.Context.Services.AddSingleton<IDevbookWindowScope>(new FixedWindowScope(BrainScope.Value));
-
-        var surface = Render(harness, new() { [DevbookSurfaceQuery.Chapter] = "work/plan.md" });
-
-        surface.WaitForAssertion(() =>
-            Assert.Contains("The plan's own words.", surface.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal));
-    }
-
-    /// <summary>A host that composes no window scope leaves a scopeless Devbook on
-    /// the Brain, as the port says.</summary>
-    [Fact]
-    public async Task No_scope_and_no_window_scope_reads_the_brain()
-    {
-        await using var harness = CreateHarness();
-        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
-        harness.WriteNote("work/plan.md", "# Plan\n\nThe plan's own words.\n");
-
-        var surface = Render(harness, new() { [DevbookSurfaceQuery.Chapter] = "work/plan.md" });
-
-        surface.WaitForAssertion(() =>
-            Assert.Contains("The plan's own words.", surface.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal));
-        Assert.Empty(surface.FindAll("[data-testid='arc42-chapter-file']"));
+        Assert.Empty(surface.FindAll("[data-testid='brain-note']"));
+        Assert.Empty(surface.FindAll("[data-testid='devbook-search-toggle']"));
     }
 
     private const string FactoryPage = "[data-testid='factory-pane']";

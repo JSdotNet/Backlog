@@ -96,10 +96,10 @@ The system SHALL read the configuration from the clone, else the default branch,
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_opens_the_tab, seam:dotnet:Backlog.Desktop.UI.UnitTests.BacklogLinkActivationTests.An_older_factory_link_opens_the_devbook_tab, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.The_older_factory_id_answers_the_devbook_link]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_opens_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_without_a_repository_asks_for_one_and_then_shows_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_older_factory_id_opens_a_devbook_window_on_the_tab_and_leaves_the_board, seam:dotnet:Backlog.Desktop.UI.UnitTests.BacklogLinkActivationTests.An_older_factory_link_opens_the_devbook_tab, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.The_older_factory_id_answers_the_devbook_link]
 ```
 
-The system SHALL open the Devbook on a repository's Factory tab for an address, a link or an `open_window` call that names the older id `factory`, while the `factory` flag is on.
+The system SHALL, while the `factory` flag is on, open a new Devbook window on the Factory tab wherever the older id `factory` is followed, and ask for a repository first when none is named.
 
 #### Scenario: The older factory address opens the tab
 
@@ -107,11 +107,25 @@ The system SHALL open the Devbook on a repository's Factory tab for an address, 
 - **When** a window opens on `/window/factory` with a repository as scope
 - **Then** it shows the Devbook on that repository's Factory tab
 
+#### Scenario: The older factory address without a repository asks for one and then shows the tab
+
+- **Given** the `factory` flag is on
+- **And** a window opened on `/window/factory` with no scope
+- **When** the person picks a repository in it
+- **Then** it shows that repository's Factory tab
+
 #### Scenario: An older factory link opens the devbook tab
 
 - **Given** the `factory` flag is on
 - **When** the person follows `backlog://window/factory`
-- **Then** the Devbook opens on its Factory tab
+- **Then** a new Devbook window opens for the Factory tab
+
+#### Scenario: The older factory id opens a devbook window on the tab and leaves the board
+
+- **Given** the main window shows the Board
+- **When** a jump there names the older id
+- **Then** a new Devbook window opens for the Factory tab
+- **And** the Board still shows
 
 #### Scenario: The older factory id answers the devbook link
 
@@ -124,7 +138,7 @@ The system SHALL open the Devbook on a repository's Factory tab for an address, 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_older_factory_link_on_the_Brain_opens_the_Brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_older_factory_link_on_the_Brain_opens_the_Brain, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.An_older_factory_link_on_the_Brain_opens_the_Brain]
 ```
 
 The system SHALL open the Brain, without a Factory tab, for an older Factory link where the Devbook would show the Brain.
@@ -135,27 +149,31 @@ The system SHALL open the Brain, without a Factory tab, for an older Factory lin
 - **When** an older Factory link opens with the Brain as scope
 - **Then** the Brain shows without a Factory tab
 
-### Requirement: What was left on the Factory page reopens on the tab
+### Requirement: A last screen left on the Factory page opens the last main view
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/work/requirements.task.md#requirement-a-remembered-devbook-screen-opens-the-last-main-view]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_Devbook_was_on_screen_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Back_from_registering_the_ghosts_alias_scopes_the_shell_to_it_and_the_atlas_follows]
+```
+
+The system SHALL open the main window on its last main view where it was left on the older Factory page, and return the Atlas opened over that page there too.
+
+#### Scenario: The Devbook was on screen last
+
+- **Given** the shell was last left on the older Factory page, over the Board
+- **When** the app starts
+- **Then** the Board shows
+
+### Requirement: A window left on the Factory page reopens on the tab
 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.An_older_last_surface_opens_the_factory_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.A_prerender_leaves_the_older_last_surface_for_the_page_that_follows, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.A_prerender_leaves_the_atlas_its_older_way_back, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_atlas_opened_over_the_older_surface_goes_back_to_the_factory_tab, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_reopens_on_the_tab]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_reopens_on_the_tab]
 ```
 
-The system SHALL reopen the Devbook on its Factory tab where the shell or a remembered window was left on the older Factory page for a repository, while the `factory` flag is on.
-
-#### Scenario: An older last surface opens the factory tab
-
-- **Given** the shell was last left on the older Factory page
-- **When** the app starts
-- **Then** the Devbook opens on its Factory tab
-
-#### Scenario: The atlas opened over the older surface goes back to the factory tab
-
-- **Given** the Atlas was opened over the older Factory page
-- **When** the person presses Escape in the Atlas
-- **Then** the Devbook opens on its Factory tab
+The system SHALL reopen a remembered window left on the older Factory page as a Devbook window on the Factory tab, while the `factory` flag is on.
 
 #### Scenario: A window remembered as factory reopens on the tab
 
@@ -168,7 +186,7 @@ The system SHALL reopen the Devbook on its Factory tab where the shell or a reme
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_is_not_available_while_its_flag_is_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.An_older_last_surface_opens_the_workspace_while_its_flag_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_is_dropped_while_its_flag_is_off]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_is_not_available_while_its_flag_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_is_dropped_while_its_flag_is_off]
 ```
 
 The system SHALL treat `factory` as an id no surface offers while the `factory` flag is off.
@@ -178,12 +196,6 @@ The system SHALL treat `factory` as an id no surface offers while the `factory` 
 - **Given** the `factory` flag is off
 - **When** a window opens on `/window/factory`
 - **Then** it says the surface is not available
-
-#### Scenario: An older last surface opens the workspace while its flag is off
-
-- **Given** the shell was last left on the older Factory page
-- **When** the app starts with the flag off
-- **Then** the workspace shows
 
 #### Scenario: A window remembered as factory is dropped while its flag is off
 
@@ -196,16 +208,10 @@ The system SHALL treat `factory` as an id no surface offers while the `factory` 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Opening_the_tab_stores_devbook, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.Older_factory_entries_are_dropped_and_the_window_is_kept, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.A_factory_window_is_given_no_bounds_and_no_pin_again]
+tests: [integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.Older_factory_entries_are_dropped_and_the_window_is_kept, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.A_factory_window_is_given_no_bounds_and_no_pin_again]
 ```
 
-The system SHALL store no window bounds or kept-on-top mark under the older id `factory`, and no last surface under it while the `factory` flag is on.
-
-#### Scenario: Opening the tab stores devbook
-
-- **Given** the `factory` flag is on
-- **When** a jump by the older id opens the tab
-- **Then** the shell stores the Devbook as its last surface
+The system SHALL store no window bounds or kept-on-top mark under the older id `factory`.
 
 #### Scenario: Older factory entries are dropped and the window is kept
 

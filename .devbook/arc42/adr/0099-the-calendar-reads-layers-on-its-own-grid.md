@@ -153,7 +153,7 @@ The Calendar names the surface by its published id and key, and references no Wo
 ```
 
 The Calendar is a view-group `ShellSurface`, id `calendar`, registered from `Calendar.UI`. Its
-option stands alone outside the view switch, after the Devbook toggle; the order of the rest is the
+option stands alone outside the view switch, after the Brain button; the order of the rest is the
 [shell header](../../design/interaction-guidelines.md#shell-header)'s. It stays pressed while the
 Calendar is the main view and never closes. The GitHub check and Ask AI belong to the task list and
 are not offered while it shows.

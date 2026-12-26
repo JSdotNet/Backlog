@@ -94,7 +94,7 @@ internal sealed class ScenarioRepository : IAsyncDisposable
     }
 
     /// <summary>The page with the repository's scope chip alone pressed, so the
-    /// Tasks view, the Devbook pane and the Sessions list read this repository.</summary>
+    /// Tasks view and the Sessions list read this repository.</summary>
     public async Task ScopeToRepositoryAsync()
     {
         await Desktop.ShowAllTasksAsync();

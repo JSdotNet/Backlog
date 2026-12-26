@@ -5,9 +5,8 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Devbook pane on the Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): with
-/// nothing pressed, or the Brain as the anchor — both of which reach the pane as the
-/// empty alias — it shows the person's Brain folder instead of a repository devbook.
+/// The Devbook pane on the Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): named by
+/// the empty alias, it shows the person's Brain folder instead of a repository devbook.
 /// A badge says Brain, the folder's path stands where the branch picker would, one tab
 /// per declared area, and none of a repository's chrome.
 /// </summary>
@@ -279,7 +278,7 @@ public sealed class DevbookPaneBrainModeTests
     /// sync verdict, a scenario mark or its legend — is drawn, and the
     /// repository source behind them is not even asked. Search is drawn: it asks
     /// the Brain and every repository at once, so it is the same search on either
-    /// side. The atlas is offered, as the Brain's own map. Drawing either toggle
+    /// side. The atlas is offered, which maps the Brain. Drawing either toggle
     /// asks the repositories nothing.</summary>
     [Fact]
     public async Task The_repository_only_chrome_is_absent_and_its_services_are_not_asked()
@@ -298,7 +297,6 @@ public sealed class DevbookPaneBrainModeTests
         Assert.Empty(component.FindAll("[data-testid='devbook-update-status']"));
         Assert.NotEmpty(component.FindAll("[data-testid='devbook-search-toggle']"));
         Assert.Single(component.FindAll("[data-testid='devbook-atlas-toggle']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-atlas-all']"));
         Assert.Empty(component.FindAll("[data-testid='devbook-scenario-mark']"));
         Assert.Empty(component.FindAll("[data-testid='devbook-scenario-legend']"));
         Assert.Empty(component.FindComponents<DevbookSyncVerdictBadges>());

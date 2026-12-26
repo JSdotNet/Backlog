@@ -54,7 +54,7 @@ type: feature
 related: [.devbook/domain/brain/requirements.md#bi-directional-linking, .devbook/domain/brain/domain.md#task-link, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.invariants.md#cross-linking, .devbook/domain/work/features.task.md#search-filter-and-organize]
 ```
 
-Link a Brain note to the tasks it is about, and see the link from both ends, so a note and its work find each other. A note names its tasks by id ([Task Link](domain.md#task-link)). The open note shows them as chips that open the task; an id this backlog does not hold reads *not in this backlog*, since one Brain is read beside several backlogs. A task row carries a badge counting the notes that name it, which opens the note or lists them to pick from.
+Link a Brain note to the tasks it is about, and see the link from both ends, so a note and its work find each other. A note names its tasks by id ([Task Link](domain.md#task-link)). The open note shows them as chips that open the task in the main window; an id this backlog does not hold reads *not in this backlog*, since one Brain is read beside several backlogs. A task row carries a badge counting the notes that name it, which opens the note in the Brain window or lists them to pick from.
 
 The link lives in the note alone. [Create task](requirements.md#requirement-create-task-links-the-task-from-its-note) writes it, and the badge shows for the Brain's owner only ([Bi-directional linking](requirements.md#bi-directional-linking)).
 
@@ -67,7 +67,7 @@ related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/arc42/adr/
 
 Pick the Brain the way a repository is picked, so work filed against no repository has a home. The header's repository scope leads with a teal **Brain** chip, set off by a divider. It stays put and needs no repository, so the scope works for a person who has configured none.
 
-Pressed alone, Brain narrows the task views and the notification centre to what belongs to no repository, and shows the Brain when the Devbook opens. Ctrl adds it beside the repositories already pressed. On the Board and in a task's repository picker, Brain is the name for no repository. Until a folder is set up, the chip reads **Set up your Brain** and points to Settings › Storage ([Brain scope](requirements.md#brain-scope)).
+Pressed alone, Brain narrows the task views and the notification centre to what belongs to no repository. It opens no notes. Ctrl adds it beside the repositories already pressed. On the Board and in a task's repository picker, Brain is the name for no repository. Until a folder is set up, the chip reads **Set up your Brain** and points to Settings › Storage ([Brain scope](requirements.md#brain-scope)).
 
 ## Brain folder setup
 
@@ -88,7 +88,7 @@ type: feature
 related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
-Read and write the Brain in the pane that reads a repository's devbook, so notes and chapters work alike. On the Brain it shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the note templates, the conventions and the hidden folders.
+Read and write the Brain in one window of its own, beside the work. The header's **Brain** button opens it or brings it forward. It shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the templates, conventions and hidden folders.
 
 Every note is editable, its fields drawn as a Properties panel beside it. From a note, **Create task** picks work up and links it back ([Bi-directional linking](#bi-directional-linking)). **Open Brain in VS Code** opens the whole folder, and **Atlas** maps it ([Atlas edges](#atlas-edges)). [Brain mode of the Devbook pane](requirements.md#brain-mode-of-the-devbook-pane) holds the rules.
 
@@ -216,9 +216,9 @@ depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
 related: [.devbook/domain/brain/requirements.md#repo-links-and-backlinks, .devbook/domain/brain/domain.md#repo-link, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
-Point a Brain note at the repository chapter it is about. A [repo link](domain.md#repo-link) renders as a chip naming the repository and the chapter. A gold chip opens that chapter; a dashed one says the repository is not on this machine, or the chapter is not in its devbook. An unresolved link is no error, since one Brain is read on machines with different repositories.
+Point a Brain note at the repository chapter it is about. A [repo link](domain.md#repo-link) renders as a chip naming the repository and the chapter. A gold chip opens that chapter in a new Devbook window, and the note stays on screen; a dashed one says the repository is not on this machine, or the chapter is not in its devbook. An unresolved link is no error, since one Brain is read on machines with different repositories.
 
-Under a repository chapter, a teal **From your Brain** box lists the owner's notes that link to it, each opening on the Brain side. The link reads from both ends while personal notes stay out of shared history ([Repo links and backlinks](requirements.md#repo-links-and-backlinks)).
+The link reads from the Brain's end only. A repository chapter lists no notes linking to it, so personal notes stay out of a shared devbook ([Repo links and backlinks](requirements.md#repo-links-and-backlinks)).
 
 ## Atlas edges
 
@@ -228,7 +228,7 @@ depends-on: [.devbook/domain/brain/features.md#repo-links-and-backlinks]
 related: [.devbook/domain/brain/requirements.md#atlas-edges, .devbook/design/component-libraries.md]
 ```
 
-See where the Brain reaches into the repositories. On the Brain, the pane's **Atlas** button maps the whole Brain: its notes grouped by area, the links between them, and an edge for each [repo link](domain.md#repo-link) to the chapter it names, the chapters grouped by repository.
+See where the Brain reaches into the repositories. The Brain window's **Atlas** button opens one Atlas window that maps the whole Brain: its notes grouped by area, the links between them, and an edge for each [repo link](domain.md#repo-link) to the chapter it names, the chapters grouped by repository.
 
 A link this machine can follow is a solid edge to a filled node, any other a dashed edge to a hollow one, like its chip. Selecting a node shows its chip or offers to open the note. Edge labels give way to the node labels the reader navigates by, and without a Brain index the atlas says so ([Atlas edges](requirements.md#atlas-edges)).
 
@@ -262,7 +262,7 @@ flowchart LR
     Writer[One writer, IBrainNoteWriter] --> Note[A new note in the inbox area, or the area or project named]
 ```
 
-Get a thought into the Brain without leaving what is on screen. In Brain mode the pane's **Capture** takes a title and a body, writes a new note into the Brain's inbox, and opens it. Inbox triage's [To Brain](../inbox/features.md#route-to-brain) and an assistant's capture write through the same writer, into the inbox or the area or project named.
+Get a thought into the Brain without leaving what is on screen. The Brain window's **Capture** takes a title and a body, writes a new note into the Brain's inbox, and opens it. Inbox triage's [To Brain](../inbox/features.md#route-to-brain) and an assistant's capture write through the same writer, into the inbox or the area or project named.
 
 Typed text stays text, a target outside the Brain's areas writes nothing, and a taken name gets the next free one ([Capture into the Brain](requirements.md#capture-into-the-brain)). Capture only creates notes; linking an existing note is [Cross-Linking](domain.md#cross-linking)'s job.
 

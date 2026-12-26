@@ -59,7 +59,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// <summary>
     /// The surface names a file from before local ADR 0098 holds — the members of the
     /// retired <c>WorkspaceSurface</c> enum — each with the takeover's surface id it reads
-    /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all.
+    /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all. So
+    /// does the Devbook, by its name and by its id: it opens only in windows (§3 and §4).
     /// <c>Roadmap</c> is not here: it was a takeover once and reads as the Roadmap view
     /// over the workspace. Exact names only: the enum's members were written as spelled.
     /// </summary>
@@ -73,7 +74,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
             ["Sessions"] = "sessions",
             ["PullRequests"] = "pull-requests",
             [InboxName] = InboxId,
-            [DevbookName] = DevbookId,
+            [DevbookName] = null,
+            [DevbookId] = null,
             ["Notifications"] = "notifications",
             ["Atlas"] = "atlas",
         };

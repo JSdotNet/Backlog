@@ -335,24 +335,4 @@ public sealed class DomainContextViewTests
         Assert.Equal(["Flag", "Setting · user"], view.FindAll("[data-testid='domain-context-page-switch-kind']").Select(td => td.TextContent));
         Assert.Equal(["Issue projection", "My Day"], view.FindAll("[data-testid='domain-context-page-gate']").Select(gate => gate.TextContent));
     }
-
-    [Fact]
-    public void The_brain_box_is_drawn_when_a_note_links_to_context_md()
-    {
-        using var context = Context();
-        var links = new DomainChapterLinks
-        {
-            Notes = new Dictionary<string, IReadOnlyList<BrainNoteLink>>
-            {
-                [DomainChapterLinks.Key(DomainContextOverviewTests.Root)] = [new BrainNoteLink("Projects/tasks.md", "Tasks note")]
-            },
-            NotesBox = references => builder => builder.AddMarkupContent(0, "<p data-testid=\"story-brain-box\">From your Brain</p>")
-        };
-
-        var view = context.Render<CascadingValue<DomainChapterLinks>>(p => p
-            .Add(c => c.Value, links)
-            .AddChildContent<DomainContextView>(v => v.Add(c => c.Overview, Board())));
-
-        Assert.Single(view.FindAll("[data-testid='domain-context-page-header'] [data-testid='story-brain-box']"));
-    }
 }

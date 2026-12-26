@@ -7,14 +7,11 @@
 @*
     The Devbook as a shell surface (local ADR 0098 §2 and §5): the Devbook pane, wired
     here from the query it is shown with. Which
-    repository it reads, the partner of its Brain | repo switch and the chapter a
-    press asked for arrive as query keys (DevbookSurfaceQuery); every jump out of
-    it — another repository's chapter, the Brain, the switch, a task — goes through
-    the window's ISurfaceNavigator, so it lands in the window it was pressed in.
+    repository it reads and the chapter a press asked for arrive as query keys (DevbookSurfaceQuery); every jump out of
+    it — a repository chapter or a task the Brain names — goes through
+    the window's ISurfaceNavigator, whose shell decides which window it lands in.
 *@
 <DevbookPane RepositoryAlias="@RepositoryAlias"
-             SwitchRepositoryAlias="@SwitchRepositoryAlias"
-             ShowsBrainChanged="ShowSide"
              OpenSearchResultElsewhere="OpenSearchResult"
              OpenReference="@_openRequest"
              OnOpenReferenceFollowed="Requests.Followed"
@@ -23,9 +20,8 @@
              OnSuppliedTabShown="Requests.ShowSuppliedTab"
              OnOpenRepositoryChapter="OpenRepositoryChapter"
              TaskTitleFor="@(_taskTitles is null ? null : _taskTitles.TitleFor)"
-             TaskReferencesFor="@(_taskReferences is null ? null : _taskReferences.For)"
              OnOpenTask="OpenTask"
-             OnOpenLobesAtlas="(string _) => OpenAtlas()" />
+             OnOpenAtlas="OpenAtlas" />
 
 @code {
     /// <summary>The surface's id in the catalog.</summary>
@@ -43,17 +39,10 @@
     public EventCallback OnClose { get; set; }
 
     private IDevbookTaskTitles? _taskTitles;
-    private IDevbookTaskReferences? _taskReferences;
-    private IDevbookWindowScope? _windowScope;
     private DevbookOpenRequest? _openRequest;
     private DevbookTabRequest? _tabRequest;
 
-    protected override void OnInitialized()
-    {
-        _taskTitles = Services.GetService<IDevbookTaskTitles>();
-        _taskReferences = Services.GetService<IDevbookTaskReferences>();
-        _windowScope = Services.GetService<IDevbookWindowScope>();
-    }
+    protected override void OnInitialized() => _taskTitles = Services.GetService<IDevbookTaskTitles>();
 
     // A chapter asked with no press token — a popped-out window opened on
     // /window/devbook?chapter=…, or a jump inside one (local ADR 0098 §9) — is a
@@ -73,12 +62,10 @@
     /// <summary>
     /// What the Devbook reads (local ADR 0098 §9): <c>scope=brain</c> the Brain, a
     /// <c>scope</c> naming a repository — by <c>owner/name</c> or by its alias — that
-    /// repository, and no <c>scope</c> the window's own repository scope. A repository
+    /// repository. Null with no <c>scope</c>: the pane has nothing to read. A repository
     /// not configured is handed on as named, and the pane says it has nothing.
     /// </summary>
-    private string? RepositoryAlias => Value(DevbookSurfaceQuery.Scope) is { } scope
-        ? AliasForScope(scope)
-        : _windowScope?.RepositoryAlias;
+    private string? RepositoryAlias => Value(DevbookSurfaceQuery.Scope) is { } scope ? AliasForScope(scope) : null;
 
     private string AliasForScope(string scope)
     {
@@ -86,21 +73,7 @@
         return BrainScope.Is(alias) ? alias : Scope.ConfiguredAlias(alias) ?? alias;
     }
 
-    private string? SwitchRepositoryAlias => Value(DevbookSurfaceQuery.Switch);
-
-    /// <summary>A side of the Brain | repo switch picked: the Devbook on that side.</summary>
-    private void ShowSide(bool showsBrain)
-    {
-        var side = showsBrain ? DevbookSurfaceQuery.Brain : SwitchRepositoryAlias;
-        if (side is null) return;
-
-        Navigator.Show(SurfaceId, new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [DevbookSurfaceQuery.Scope] = side,
-        });
-    }
-
-    /// <summary>A search result in another devbook — a repository or the Brain.</summary>
+    /// <summary>A repository chapter the Brain's search found.</summary>
     private void OpenSearchResult(DevbookSearchOpen result) => ShowChapter(result.Source.Key, result.Reference);
 
     /// <summary>A Brain note's <c>repo:</c> link, followed (local ADR 0092 §10).</summary>
@@ -113,9 +86,7 @@
             [DevbookSurfaceQuery.Chapter] = reference,
         });
 
-    /// <summary>The pane's Atlas button, while the Lobes atlas is offered: the atlas
-    /// over the Devbook, which its way back returns to. It names no scope: the atlas
-    /// draws the window's repository scope, whose anchor the pane reads.</summary>
+    /// <summary>The Brain's Atlas button.</summary>
     private void OpenAtlas() => Navigator.Show(Extensions.AtlasSurfaceRegistration.SurfaceId);
 
     /// <summary>A task followed out of a Brain note: the Tasks surface, at that entry.</summary>

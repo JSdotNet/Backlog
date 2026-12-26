@@ -12,8 +12,9 @@ namespace Backlog.Desktop.UI.Shell;
 public interface IShellWindows
 {
     /// <summary>Opens another window on <paramref name="surfaceId"/>, with the query
-    /// keys that surface registered. Every call opens one more: a surface may be open
-    /// in any number of windows at once.</summary>
+    /// keys that surface registered. Every call opens one more, except for a surface with a
+    /// single window (<see cref="ShellSurfaceWindow.Single"/>): an open one is brought
+    /// forward, and shows <paramref name="query"/> when that holds anything.</summary>
     void Open(string surfaceId, IReadOnlyDictionary<string, string>? query = null);
 
     /// <summary>Opens another window on <paramref name="surfaceId"/>, as
@@ -27,8 +28,14 @@ public interface IShellWindows
     /// <summary>Brings forward the popped-out window that shows <paramref name="surfaceId"/>
     /// with exactly <paramref name="query"/>, or opens one when none does, and answers whether
     /// one is on screen: what the request window of local ADR 0093 §12 needs, where opening it
-    /// again focuses the open one. A host that cannot tell its windows apart opens another.</summary>
+    /// again focuses the open one. A surface with a single window is found by its id alone, as
+    /// <see cref="Open"/> finds it. A host that cannot tell its windows apart opens another.</summary>
     Task<bool> FocusOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) => OpenAsync(surfaceId, query);
+
+    /// <summary>Brings forward a popped-out window that shows <paramref name="surfaceId"/>,
+    /// whatever it shows of it, or opens one on <paramref name="query"/> when none does, and
+    /// answers whether one is on screen. A window brought forward keeps what it shows.</summary>
+    Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) => OpenAsync(surfaceId, query);
 
     /// <summary>Closes the popped-out window <paramref name="windowKey"/> names. The
     /// main window is never closed this way.</summary>
@@ -38,8 +45,12 @@ public interface IShellWindows
     /// bar, after a jump switched the surface it shows.</summary>
     void SetTitle(string windowKey, string title);
 
-    /// <summary>Brings the main window to the front.</summary>
+    /// <summary>Brings the main window to the front, out of the notification area too.</summary>
     void ActivateMainWindow();
+
+    /// <summary>Whether <see cref="ActivateMainWindow"/> does anything here. A browser tab
+    /// cannot bring another forward, so its page tells the reader to switch.</summary>
+    bool CanActivateMainWindow => false;
 
     /// <summary>Whether a popped-out window can be kept on top of other windows here.
     /// Only a head with OS windows can: a browser tab cannot, so a host that cannot
@@ -79,6 +90,14 @@ public interface IShellWindows
     void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query)
     {
     }
+
+    /// <summary>The page in the window <paramref name="windowKey"/> names offers to show what
+    /// its head is asked for while the window is open. The returned handle withdraws the
+    /// offer; null from a host that never asks a page.</summary>
+    /// <param name="windowKey">The window the page is in.</param>
+    /// <param name="show">Shows a request in the page. Invoked off the page's
+    /// synchronisation context, so it marshals onto its own.</param>
+    IDisposable? Attach(string windowKey, Func<SurfaceRequest, Task> show) => null;
 }
 
 /// <summary>
@@ -89,6 +108,13 @@ public static class SurfaceWindowRoute
 {
     /// <summary>The route's template; <see cref="SurfaceWindow"/> is its page.</summary>
     public const string Template = "/window/{SurfaceId}";
+
+    /// <summary>The key of an address that names the repository scope its window opens on
+    /// (local ADR 0098 §9): a repository, or <see cref="BrainScopeValue"/>.</summary>
+    public const string ScopeKey = "scope";
+
+    /// <summary>The <see cref="ScopeKey"/> value that names the Brain.</summary>
+    public const string BrainScopeValue = "brain";
 
     /// <summary>The name the window's key is cascaded under, from the root
     /// component the window's head hands it to (<see cref="Routes.WindowKey"/>).</summary>

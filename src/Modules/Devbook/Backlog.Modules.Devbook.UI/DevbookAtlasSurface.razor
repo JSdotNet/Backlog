@@ -1,0 +1,39 @@
+@inject ISurfaceNavigator Navigator
+@inject IServiceProvider Services
+
+@*
+    What the Atlas is while the Lobes atlas is off: the Brain's own map, in a window of its
+    own (.devbook/domain/brain/requirements.md#requirement-the-brains-atlas-button-follows-the-flag).
+    It draws the Brain whatever scope its window holds. A note or a chapter followed out of it
+    goes through the window's ISurfaceNavigator, and the atlas stays.
+*@
+<DevbookAtlasView Mode="@_mode"
+                  OnNavigateToNote="OpenNote"
+                  OnOpenRepositoryChapter="OpenRepositoryChapter" />
+
+@code {
+    /// <summary>The query the surface was shown with. Only its window reads it.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string>? Query { get; set; }
+
+    /// <summary>The shell's close callback (<see cref="ShellSurface.CloseParameter"/>). Unused:
+    /// the window's own close is the way out.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private IDevbookPaneMode? _mode;
+
+    protected override void OnInitialized() => _mode = Services.GetService<IDevbookPaneMode>();
+
+    private void OpenNote(string notePath) => ShowChapter(DevbookSurfaceQuery.Brain, notePath);
+
+    private void OpenRepositoryChapter(DevbookRepositoryChapter link) =>
+        ShowChapter(DevbookSurfaceQuery.ScopeFor(link.Alias), link.Reference);
+
+    private void ShowChapter(string scope, string chapter) =>
+        Navigator.Show(DevbookSurfaceQuery.SurfaceId, new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [DevbookSurfaceQuery.Scope] = scope,
+            [DevbookSurfaceQuery.Chapter] = chapter,
+        });
+}

@@ -11,9 +11,8 @@
 @*
     The Tasks view as a shell surface (local ADR 0098 §2, §5 and §9), and the base the
     Board lays the same list out from. A session, a Devbook reference and a Brain note are
-    jumps through the window's ISurfaceNavigator, so each lands in the window it was
-    pressed in or, for a surface only the main window draws, there; what only the
-    window's shell holds comes through TasksViewWiring.
+    jumps through the window's ISurfaceNavigator, whose shell decides which window each
+    lands in; what only the window's shell holds comes through TasksViewWiring.
 
     The query it is shown with is followed once per request: a plan opens on that
     plan chip, an entry in its editor. A query handed again as the same instance —
@@ -224,7 +223,7 @@
     /// the entry's repository — or, for an entry filed nowhere, the window's anchor
     /// repository. Always named, so the reference is never read as a Brain note; with
     /// no repository to name — nothing scoped, or the Brain as the anchor — it is said
-    /// out loud instead, and the Devbook answers a repository it cannot show the same
+    /// out loud instead, and the shell answers a repository it cannot show the same
     /// way.
     /// </summary>
     private void OpenDevbookReference(DevbookReferenceRequest request)
@@ -245,7 +244,7 @@
         });
     }
 
-    /// <summary>A Brain note a task row's badge names: the Devbook, on the Brain, at the note.</summary>
+    /// <summary>A Brain note a task row's badge names: the Brain, at the note.</summary>
     private void OpenBrainNote(BrainNoteLink note) =>
         Navigator.Show(DevbookSurfaceId, new Dictionary<string, string>(StringComparer.Ordinal)
         {

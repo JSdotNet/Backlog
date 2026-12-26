@@ -12,4 +12,7 @@ public interface IRememberedSurfaceWindow
 
     /// <summary>The surface the window showed last.</summary>
     string SurfaceId { get; }
+
+    /// <summary>The query the surface showed last; empty when none.</summary>
+    IReadOnlyDictionary<string, string> Query { get; }
 }

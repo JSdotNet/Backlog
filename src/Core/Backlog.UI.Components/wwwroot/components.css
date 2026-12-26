@@ -3278,22 +3278,7 @@ button.brain-note-chip__label:focus-visible {
     cursor: help;
 }
 
-/* The Domain view's Brain and task links (local ADR 0092 §3 and §10). The
-   notes badge on a model part or a glossary term and the From your Brain box
-   under a unit, feature or term are the Brain's own teal; the task chips on a
-   feature or requirement are gold (TaskLinkChip, the `live` tone), dashed when
-   this backlog does not hold the task. Nothing else on the view is teal — see
-   color-scheme.md#the-brains-accent. */
-.domain-model__element .brain-notes-badge {
-    align-self: flex-start;
-}
-
-.domain-chapter-notes {
-    margin-block-start: var(--spacing-sm);
-}
-
-/* A card's remark thread sits where its From your Brain box does, and at the same
-   distance from what it is about. */
+/* A card's remark thread keeps a small distance from what it is about. */
 .domain-card-remarks {
     display: flex;
     flex-direction: column;
@@ -3346,28 +3331,6 @@ button.brain-note-chip__label:focus-visible {
     .md-block__comment.domain-card-remark-add {
         opacity: 1;
     }
-}
-
-.domain-chapter-tasks {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-2xs) var(--spacing-xs);
-    margin-block: var(--spacing-xs);
-}
-
-.domain-chapter-tasks__label {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-}
-
-.domain-chapter-tasks__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-2xs) var(--spacing-xs);
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 /* A plain string field — an alias, a kind, a version, an issue shorthand. It
@@ -26000,12 +25963,10 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     display: grid;
 }
 
-/* A card's remark mark and Brain notes badge sit inside its top-right corner,
-   beside the card's button rather than in it, since a button holds no other; the
-   card's title leaves them room, so they never cover a word or a neighbouring card.
-   The badge's list opens leftwards from its right edge and no wider than a column,
-   so it stays inside the board. */
-.domain-features__card-notes {
+/* A card's remark mark sits inside its top-right corner, beside the card's button
+   rather than in it, since a button holds no other; the card's title leaves it
+   room, so it never covers a word or a neighbouring card. */
+.domain-features__card-remarks {
     position: absolute;
     top: var(--spacing-sm);
     right: var(--spacing-sm);
@@ -26014,14 +25975,8 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     gap: var(--spacing-2xs);
 }
 
-.domain-features__card-item--notes .domain-feature-card__name {
+.domain-features__card-item--remarked .domain-feature-card__name {
     padding-inline-end: calc(2.5 * var(--spacing-xl));
-}
-
-.domain-features__card-notes .brain-notes-badge__list {
-    right: 0;
-    left: auto;
-    max-width: 13rem;
 }
 
 /* A card is compact: its title, one line of facts and, past the first column,
@@ -26667,10 +26622,6 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 .domain-requirement__prose,
 .domain-requirements__intro {
     color: var(--color-text-secondary);
-}
-
-.domain-requirement__statement .domain-chapter-tasks {
-    margin-block: 0;
 }
 
 .domain-requirements__more-button {
@@ -29061,10 +29012,6 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 .domain-context-page__lead > :first-child p:first-child,
 .domain-context-page__lead > :first-child > p:first-of-type {
     font-size: var(--font-size-lg);
-}
-
-.domain-context-page__intro .domain-chapter-notes {
-    max-width: 48rem;
 }
 
 .domain-context-page__boundary {

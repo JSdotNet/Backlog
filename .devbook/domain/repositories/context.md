@@ -84,7 +84,8 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
   in `Repositories.Contracts`, answered under `GitHub/` and `FileSystem/`, with fallbacks for a host
   without GitHub.
 - **The read ports:** `IPullRequestReads`, the one cache, which the open, merged and by-number
-  queries read through; and `IRepositoryReads`, the registry's rows `list_repositories` answers.
+  queries read through; `IRepositoryReads`, the registry's rows `list_repositories` answers; and
+  `IShownRepositories`, the repositories a Devbook window offers.
 
 ## Structure
 

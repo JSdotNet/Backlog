@@ -474,6 +474,8 @@ public static partial class DesktopCompositionRegistration
         // project draws, since no module owns the journal.
         global::Backlog.Desktop.UI.Changes.ChangesSurfaceRegistration.AddChangesSurface(services);
         services.AddDevbookSurface();
+        // The Brain, in one window of its own over the same pane (local ADR 0098 §6).
+        services.AddBrainSurface();
         // Factory's page, the Devbook's last tab (local ADR 0094 §23).
         services.AddFactoryTab();
         // A page's click demo in a window of its own, opened from the demo's New window.
@@ -539,16 +541,6 @@ public static partial class DesktopCompositionRegistration
         services.Add(new ServiceDescriptor(
             typeof(IDevbookTaskTitles),
             sp => new ShellBrainTaskTitles(sp.GetRequiredService<TasksDesktopState>()),
-            options.WindowStateLifetime));
-        // The Devbook references the Domain view shows on its features and requirements.
-        services.Add(new ServiceDescriptor(
-            typeof(IDevbookTaskReferences),
-            sp => new ShellDevbookTaskReferences(sp.GetRequiredService<TasksDesktopState>()),
-            options.WindowStateLifetime));
-        // The window's repository scope, for a Devbook opened with no scope of its own (§6).
-        services.Add(new ServiceDescriptor(
-            typeof(IDevbookWindowScope),
-            sp => new ShellDevbookWindowScope(sp.GetRequiredService<TasksDesktopState>()),
             options.WindowStateLifetime));
         // A demo's New window (local ADR 0098 §6): the head's windows where it has any.
         services.Add(new ServiceDescriptor(

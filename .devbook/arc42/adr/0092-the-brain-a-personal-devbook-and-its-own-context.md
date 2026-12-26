@@ -1,7 +1,7 @@
 # ADR 0092: The Brain: a personal devbook and its own context
 
 ```meta
-date: 2026-12-20
+date: 2026-12-25
 related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0100-inbox-capture-and-clarify.md", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/design/color-scheme.md#band-identity-tokens", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/context.md", ".devbook/domain/brain/domain.md#cross-linking", ".devbook/domain/brain/domain.md#journal-day", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/brain/domain.md#task-link", ".devbook/domain/brain/domain.invariants.md#cross-linking", ".devbook/domain/brain/features.md#bi-directional-linking", ".devbook/domain/brain/features.md#books", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#capture-into-the-brain", ".devbook/domain/brain/features.md#collections", ".devbook/domain/brain/features.md#filing-an-inbox-note", ".devbook/domain/brain/features.md#journal", ".devbook/domain/brain/features.md#life-lens", ".devbook/domain/brain/features.md#mcp-brain-scope", ".devbook/domain/brain/requirements.md#brain-scope", ".devbook/domain/devbook/context.md", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/inbox/domain.md#journal", ".devbook/domain/inbox/features.md#journal-on-the-phone", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.plan.md#knowledge-ref", ".devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note", ".devbook/domain/work/features.task.md#acceptance-from-scenario-parts"]
 c4: [backlog.desktop.brain]
 c4-touches: [backlog.desktop.shell, backlog.desktop.devbook, backlog.desktop.inbox, backlog.desktop.work, backlog.mobile]
@@ -64,7 +64,7 @@ flowchart LR
     Inbox -->|"To Brain, journal lines"| Brain[("Brain folder<br/>Markdown the person owns")]
     Brain <-->|"the folder's own sync"| Other["Another machine"]
     Brain -->|"background build"| Db[("Database in app storage")]
-    Db --> Pane["Devbook pane in Brain mode<br/>and MCP #brain"]
+    Db --> Pane["Brain window<br/>and MCP #brain"]
     Work["Plans and tasks"] <-->|"#brain: address, task id"| Brain
     Brain -.->|"repo: link, one way"| Repo["A repository's devbook"]
 ```
@@ -159,8 +159,8 @@ It is a Core subdomain, with its own chapters in `.devbook/domain/brain/` and it
 
 - the [Knowledge Note](../../domain/brain/domain.md#knowledge-note), its value objects and the areas;
 - the folder setting, capture, filing, the journal and the collections;
-- the Brain scope, and the Brain mode of the Devbook pane;
-- the repo links and their backlinks, and the task links;
+- the Brain scope, and the Brain's own window;
+- the repo links and the task links;
 - what the `#brain` scope means over MCP, and the
   [Lobes atlas](../../domain/brain/features.md#lobes-atlas).
 
@@ -176,6 +176,9 @@ as a published language.
 - **The Brain's needs enter through hooks Devbook offers,** a corpus profile for the builder and a
   mode for the pane. Devbook names no Brain type, area or capture, and references no Brain project.
   `BrainModuleBoundaryTests` holds it to that.
+- **The Brain's screens open in the Brain's own window,** a surface apart from the Devbook (ADR 0098
+  §2 and §6). There is one, and it has no repository chips. A Devbook window reads repositories only,
+  so it has no switch to the Brain.
 - **`effort` and `roadmap` stay Devbook's fields.** A note may carry them as any chapter does, and
   the person writes them.
 - **The Lobes atlas reads every registered repository's devbook** through the same reader,
@@ -188,8 +191,11 @@ as a published language.
 
 Brain is one value of the header's repository scope, and it means the tasks filed against no
 repository. The scope therefore renders with no repository configured. How each view reads it is
-[Brain scope](../../domain/brain/features.md#brain-scope) and
-[Brain mode of the Devbook pane](../../domain/brain/features.md#brain-mode-of-the-devbook-pane).
+[Brain scope](../../domain/brain/features.md#brain-scope).
+
+**The scope filters, and opens nothing.** It decides neither what a Devbook window shows nor whether
+the Brain window opens. The Brain has a header button of its own for that
+([Brain mode of the Devbook pane](../../domain/brain/features.md#brain-mode-of-the-devbook-pane)).
 
 `shell-navigation.json` keeps the scope in `repositoryScope`, in order, with the anchor first. Brain
 is stored there as the empty string, which no configured alias can be:
@@ -209,8 +215,12 @@ A note may link into a repository's devbook with `repo:<alias>/<devbook path>[#s
 repository's devbook never links into a Brain, because it is shared history and a link back points
 every other reader at a note they cannot read.
 
-A repository chapter shows **From your Brain** backlinks to its owner only. They are read from the
-owner's own Brain database (§4), and nothing is written into the repository.
+**The Devbook does not list them.** No repository chapter, unit or term shows the notes that link to
+it, not even to their owner. The links are read from the owner's own Brain database (§4) for the
+Brain's screens and the Lobes atlas, and nothing is written into the repository.
+
+A press on a link opens the chapter in a new Devbook window (ADR 0098 §5), and the Brain window stays
+on its note.
 
 ### 11. The app appends a task id to a note, and changes nothing else in it
 
@@ -294,6 +304,8 @@ A [journal day](../../domain/brain/domain.md#journal-day) is one file,
   vanished from the pane until somebody edited a second file.
 - **One name for "no repository".** The header answers it, every view that reads the scope follows,
   and it is remembered.
+- **A window of its own keeps the note in view.** A link out of a note opens beside it instead of
+  replacing it.
 - **Append-only writes leave the note the person's.** A repeated append changes nothing, so after a
   conflict copy the person keeps either file and links again.
 - **Filing rules stay in the Brain's own root files,** where `tend-brain` reads them.
@@ -317,6 +329,8 @@ A [journal day](../../domain/brain/domain.md#journal-day) is one file,
   `brain`.
 - **Links from a repository into a Brain, or backlinks for everyone.** They expose one person's
   notes to every reader.
+- **Backlinks shown to their owner in the Devbook.** They mixed private notes into the reading of a
+  shared devbook.
 - **The app editing a note's body.** The person could no longer tell which words are theirs.
 - **Keeping links on the task or plan side only.** The note would not show the work made from it.
 - **Copying a note's text onto a plan or a task.** Two copies drift, and the content would travel.
@@ -342,6 +356,8 @@ A [journal day](../../domain/brain/domain.md#journal-day) is one file,
   something about its note.
 - **An older build drops a task's Brain references.** If it then pushes the task, they are gone on
   every device.
+- **A chapter does not say which notes link to it.** The person finds them from the Brain, by its
+  search or its atlas.
 - **The empty string is a magic value.** Code that reads `repositoryScope` must know it means Brain.
 - **The Brain's teal is also a repository's.** The divider and the chip's first place tell them
   apart, not the colour alone.
@@ -353,6 +369,7 @@ A [journal day](../../domain/brain/domain.md#journal-day) is one file,
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §8: the Brain opens in one window of its own, not as a side of the Devbook. §9: the scope only filters. §10: a repository chapter no longer shows **From your Brain**, and a repo link opens a new Devbook window. Built. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
 | 2026-12-20 | One record for the Brain, merging ADRs 0026, 0027, 0040, 0052, 0053 and 0076. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The link writer no longer appends a Roadmap Tag. | Its only writer needed a hosted model (ADR 0095 §1). |
 | 2026-12-01 | `meta` over front matter, filing from the app and the journal (was ADR 0076). | A thought had nowhere quick to go, and filing happened outside the app. |

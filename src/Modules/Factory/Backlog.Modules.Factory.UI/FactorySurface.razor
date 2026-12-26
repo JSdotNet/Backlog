@@ -207,8 +207,8 @@
                 }
                 @FiguresContent
             </main>
-            @* The panel's fields sit in blocks that stop their keys, because the shell closes the
-               Devbook on any Escape that reaches it. Its buttons do not: there Escape is the shell's. *@
+            @* The panel's fields sit in blocks that stop their keys, so an Escape in
+               one leaves the map alone. Its buttons do not: there Escape goes on past the page. *@
             <aside class="factory-panel" id="factory-panel" aria-label="Settings of the selection" hidden="@_panelCollapsed" data-testid="factory-panel">
                 @* Open, the fold is a small round handle on the panel's edge, its chevron pointing
                    the way the panel goes, as the C4 view's side columns fold; the name stays for
@@ -1206,10 +1206,9 @@
         var keys = deletes ? CardKeys + " Delete" : CardKeys;
         var hint = deletes ? CardKeysHint + " Delete: remove this gate." : CardKeysHint;
         var count = step.Budget?.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        @* A key the map takes ends here, as Combobox and C4ZoomExplorer end theirs: the shell
-           closes the Devbook on any Escape that reaches it (Home.razor, OnSurfaceKeyDown). Bound to
-           whether the map has an Escape to use, so with nothing left to close or clear, Escape
-           still reaches the shell and closes the Devbook. The step cards are one tab stop, the arrows
+        @* A key the map takes ends here, as Combobox and C4ZoomExplorer end theirs. Bound to
+           whether the map has an Escape to use: with nothing left to close or clear, Escape goes
+           on past the page. The step cards are one tab stop, the arrows
            moving among them (OnCardKeyDownAsync); the keys are named in the tooltip and
            aria-keyshortcuts (interaction-guidelines.md#map-keys). *@
         if (step.Kind == FactoryStepKind.Check)

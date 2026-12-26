@@ -24,9 +24,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// query is not a slower answer but a hang — so a repository with no generated
 /// database has no search, and the surface says so <em>and names the command that
 /// fixes it</em>. An empty result list is the specific wrong answer here: it
-/// claims nothing matched, which is a different statement and an untrue one. The
-/// atlas already refuses to fall back for the same reason and its message is the
-/// model this one follows.</para>
+/// claims nothing matched, which is a different statement and an untrue one.</para>
 ///
 /// <para>The adapter under test is the real one, over a real database file, so
 /// what these assert is the pane wired to retrieval rather than the pane wired to
@@ -43,7 +41,7 @@ public sealed class DevbookPaneSearchTests : IDisposable
         await using var harness = CreateHarness(searchEnabled: false);
 
         var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas-toggle']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[role='tab']")));
 
         Assert.Empty(component.FindAll("[data-testid='devbook-search-toggle']"));
     }
@@ -130,8 +128,8 @@ public sealed class DevbookPaneSearchTests : IDisposable
             component.Find(".devbook-search__address").TextContent.Trim());
     }
 
-    /// <summary>Following a result closes the search, for the reason the atlas
-    /// closes on the same move: the reader asked to go and read that chapter.</summary>
+    /// <summary>Following a result closes the search: the reader asked to go and read
+    /// that chapter, and the pane shows it.</summary>
     [Fact]
     public async Task Opening_a_result_closes_the_search()
     {
@@ -171,24 +169,6 @@ public sealed class DevbookPaneSearchTests : IDisposable
         // Then: the record is on screen, not its history file.
         component.WaitForAssertion(() => Assert.Contains("One SQLite file.", component.Find("[data-testid='decision-record-headline']").TextContent, StringComparison.Ordinal));
         Assert.Empty(component.FindAll("[data-testid='devbook-search']"));
-    }
-
-    /// <summary>The two readings of the same panel body are mutually exclusive:
-    /// opening one puts the other away rather than stacking over it.</summary>
-    [Fact]
-    public async Task Opening_search_closes_the_atlas()
-    {
-        await using var harness = CreateHarness();
-
-        var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas-toggle']")));
-        component.Find("[data-testid='devbook-atlas-toggle']").Click();
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas']")));
-
-        component.Find("[data-testid='devbook-search-toggle']").Click();
-
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search']")));
-        Assert.Empty(component.FindAll("[data-testid='devbook-atlas']"));
     }
 
     private const string ContextMap = """

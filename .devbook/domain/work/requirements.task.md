@@ -2510,16 +2510,17 @@ The system SHALL count a scenario part once when a task references it both direc
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_the_file_still_has]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneChapterNavigationTests.A_request_with_an_anchor_carries_it_to_the_panel_until_the_reader_picks_a_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_the_file_still_has]
 ```
 
-The system SHALL open a pressed scenario part's file in the Devbook pane at that part, and open the file marking nothing when the part is gone.
+The system SHALL open a pressed scenario part's file in a new Devbook window at that part, and open the file marking nothing when the part is gone.
 
 #### Scenario: A part the file still has
 
 - **Given** an open task listing a part
 - **When** the person presses the part
-- **Then** the Devbook pane shows its scenarios file with the part marked and in view
+- **Then** a new Devbook window shows its scenarios file with the part marked and in view
+- **And** the task stays open in the main window
 
 ### Requirement: A Brain reference names a note
 
@@ -2854,6 +2855,40 @@ The system SHALL reopen on the view last chosen in the header's view switch, and
 - **Given** the person last chose the Board
 - **When** the app reopens
 - **Then** the Board shows
+
+### Requirement: A remembered Devbook screen opens the last main view
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_Devbook_was_on_screen_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.A_devbook_surface_an_earlier_build_stored_reads_as_none]
+```
+
+The system SHALL reopen on the view last chosen, and report no error, when the last screen it stored is the Devbook, which no longer shows in the main window.
+
+#### Scenario: The Devbook was on screen last
+
+- **Given** an earlier Backlog was closed with the Devbook over the Board
+- **When** the app reopens
+- **Then** the Board shows
+- **And** no error is shown
+
+### Requirement: Tasks stays as it was beside the Devbook and the Brain
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it]
+tests: [e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressing_Devbook_or_Brain_beside_an_open_entry_keeps_it_open]
+```
+
+The system SHALL keep the open entry, the scroll position, the scope and the filters of the Tasks view while Devbook windows and the Brain window open and close.
+
+#### Scenario: A Devbook window and the Brain window open and close
+
+- **Given** a scoped, scrolled Tasks view with an entry open
+- **When** two Devbook windows and the Brain window open from the header
+- **Then** the entry, scroll position, scope and filters are unchanged
+- **And** they still are once those windows close
 
 ### Requirement: A pressed plan leads the tag strip with its copy
 

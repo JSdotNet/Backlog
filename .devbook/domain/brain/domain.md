@@ -181,7 +181,7 @@ related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-conte
 
 The person's own notes: one devbook-shaped folder per user, outside every repository, whose [Knowledge Notes](#knowledge-note) are organized under its [areas](#para-category). Those are the ones its `CONVENTIONS.md` declares, then every other top folder that holds a note. The app builds its database into its own storage, never into the folder. It names its own bounded context (local ADR 0092 §7). *Second Brain* is an alias: until 2026-09-15 it named the whole Devbook context, and now means only the person's own notes.
 
-**Brain** is also the scope of everything filed against no repository: the first chip of the header's repository scope. Pressed, it narrows every view that reads the scope to the tasks with no repository, and opens the Brain in the Devbook pane. Both senses are one person's own things, work with no repository and notes outside every repository, which is why they share a name. Where the scope is stored, Brain is the empty string, a value no repository alias can take.
+**Brain** is also the scope of everything filed against no repository: the first chip of the header's repository scope. Pressed, it narrows every view that reads the scope to the tasks with no repository. It opens no notes: the header's **Brain** button does. Both senses are one person's own things, work with no repository and notes outside every repository, which is why they share a name. Where the scope is stored, Brain is the empty string, a value no repository alias can take.
 
 ### Lens folder
 
@@ -261,8 +261,8 @@ One day's journal: a Brain file `journal/YYYY/MM/YYYY-MM-DD.md` of lines `- HH:M
 
 ```meta
 type: term
-aliases: [repo link, RepoLink, From your Brain]
+aliases: [repo link, RepoLink]
 related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#repo-links-and-backlinks]
 ```
 
-A link from a Brain note into a repository devbook, written `repo:<alias>/<devbook path>[#slug]` in the note's `related` or body. It runs one way: a repository devbook never links into a Brain. Its reverse is the **From your Brain** list, the Brain notes a repository chapter shows as linking to it. Who sees that list, and what reading it writes, is [Backlinks reach only the owner and write nothing](requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing).
+A link from a Brain note into a repository devbook, written `repo:<alias>/<devbook path>[#slug]` in the note's `related` or body. It runs one way: a repository devbook never links into a Brain. A repository chapter does not show which notes link to it. Who can read that, and what reading it writes, is [Backlinks reach only the owner and write nothing](requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing).

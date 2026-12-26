@@ -229,8 +229,9 @@ public sealed class TasksPaneFocusTests
     /// departure rather than a move the pane stayed open through. A row's copy
     /// button is the one exception in the list: copying changes nothing about
     /// what is open. The open card on the Board is the entry. The narrow
-    /// bar's Filter menu is the last: the column is narrow because the entry is open,
-    /// and narrowing the list from the menu is not leaving the entry.</summary>
+    /// bar's Filter menu too: the column is narrow because the entry is open,
+    /// and narrowing the list from the menu is not leaving the entry. So is a control
+    /// anywhere that opens a window beside this one.</summary>
     [Fact]
     public async Task The_focus_out_check_asks_about_the_detail_pane_its_separator_and_the_row_copy_buttons()
     {
@@ -250,7 +251,8 @@ public sealed class TasksPaneFocusTests
                 "[data-testid='backlog-split-separator']",
                 "#backlog-pane .task-item__copy",
                 "#backlog-pane .task-card[aria-current='true']",
-                "#backlog-pane [data-testid='filter-menu']"
+                "#backlog-pane [data-testid='filter-menu']",
+                "[data-opens-window]"
             ],
             invocation.Arguments);
     }

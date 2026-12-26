@@ -157,8 +157,8 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 - **Technology graph:** the picture is in the accessibility tree as well as in
   its list companion. A stack is tens of nodes, and CSS places that many without
   a layout engine.
-- **Knowledge graphs:** the atlas draws over the Brain and over a repository's
-  devbook, on a local-first desktop. A general-purpose graph library is sized for
+- **Knowledge graphs:** the atlas draws over the Brain, and the Lobes atlas over every
+  devbook beside it, on a local-first desktop. A general-purpose graph library is sized for
   data this product does not have, and could only have arrived over a CDN, which
   `#risks-and-gaps` forbids in production.
 - **Future editable diagramming:** both options are editing tools. The atlas
@@ -179,7 +179,7 @@ Backlog should solve diagrams in layers instead of relying on one component suit
 | Flow, C4, sequence, state, class/domain-model diagrams in devbook Markdown | **Mermaid** | Render fenced `mermaid`/`mmd` blocks directly inside devbook-folder Markdown; show the source when rendering fails or assets are unavailable. |
 | A C4 model of the system, authored beside the chapters and drawn inside them | **c4hero** (authoring) + **a first-party renderer** (drawing) | One Structurizr workspace, `.devbook/arc42/workspace.dsl`, edited in c4hero and drawn by the app from the DSL. |
 | Technology graph exploration | **Blazor components positioned with CSS** | Draw the `.devbook/tech` graph as the five views of the [Technology view](../domain/devbook/features.md#technology-view). |
-| Knowledge graph exploration | **A first-party canvas renderer** | Draw the Brain's atlas and the repository devbook atlas as a 3D-projected map. |
+| Knowledge graph exploration | **A first-party canvas renderer** | Draw the Brain's atlas and the Lobes atlas as a 3D-projected map. |
 | Geographic map of event places | **A vendored slippy map with online tiles** | Draw the Events pane's map. The library and the tile and geocoding services are local ADR 0101's. |
 | Editable workflow/flowchart designer | **AntV X6** (future) | Add when users need to create or edit node-edge diagrams visually. |
 | Charts and dashboards | **The first-party `Metric*` components** | Draw metrics, trends and part-to-whole charts, in the roles of `color-scheme.md#chart-roles`. |
@@ -208,8 +208,7 @@ Backlog should solve diagrams in layers instead of relying on one component suit
   product tokens directly. A chart type the family lacks is added to it, not
   brought in with a charting library.
 - **A first-party canvas renderer:**
-  - The repository devbook atlas covers every folder but `.devbook/tech`. The
-    map has one cluster per area and sizes nodes by in-degree. It draws curved
+  - The Brain's atlas has one cluster per area and sizes nodes by in-degree. It draws curved
     edges, and a camera moves to what is selected. Colour comes from
     `color-scheme.md#chart-roles`.
   - The same renderer draws the [Lobes
@@ -409,8 +408,7 @@ is [UI Components](../arc42/05-building-block-view.md#ui-components).
 | Charts | The first-party `Metric*` components | `src/Core/Backlog.UI.Components/Metrics/`, drawn mostly by the Insights parts; storybook *Usage metrics*, *AI usage and cost*, *Productivity over time* |
 
 `MarkdownLiveEditor` renders every block except the one holding the caret, which
-opens as its own source. `GraphAtlas` draws over the Brain and over a
-repository's devbook, its `.devbook/tech` chapters left out, and
+opens as its own source. `GraphAtlas` draws over the Brain, and
 `backlogLobesAtlas` draws the Lobes atlas through the same host. `GraphView` and
 `GraphExplorer` still draw the list, lane, spine and cluster layouts beside it.
 Storybook *Technology page* shows the library parts the Technology views draw

@@ -9,7 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Devbook pane's search over the Brain and the repository at once
+/// The Devbook pane's search: over the Brain and the repository at once on the Brain, over
+/// the repository alone on a repository
 /// (<c>.devbook/domain/devbook/requirements.md#unified-search</c>), against real
 /// databases the builder writes for the harness's Brain folder and repository
 /// clone — so what is asserted is the pane wired to retrieval, not to a fake.
@@ -44,7 +45,7 @@ public sealed class DevbookPaneUnifiedSearchTests
     {
         await using var harness = CreateWithDatabases();
 
-        var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
+        var component = OpenSearch(harness, harness.RenderBrain());
 
         Assert.Equal(
             ["Everywhere", "Brain", harness.RepositoryAlias],
@@ -60,7 +61,7 @@ public sealed class DevbookPaneUnifiedSearchTests
         await using var harness = CreateWithDatabases();
 
         // When
-        var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
+        var component = OpenSearch(harness, harness.RenderBrain());
         component.Find("[data-testid='devbook-search-scope-brain']").Click();
         Ask(component, Word);
 
@@ -79,6 +80,74 @@ public sealed class DevbookPaneUnifiedSearchTests
         Ask(component, Word);
 
         component.WaitForAssertion(() => Assert.Equal([harness.RepositoryAlias], Sources(component)));
+    }
+
+    /// <summary>requirements.md#requirement-a-search-stays-in-the-repository-on-screen: the
+    /// Brain holds the word too, and neither its note nor a chip to ask it is there.</summary>
+    [Fact]
+    public async Task A_word_the_Brain_holds_too()
+    {
+        // Given: a word that occurs in a Brain note and in a chapter of the repository.
+        await using var harness = CreateWithDatabases();
+
+        // When
+        var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
+        Ask(component, Word);
+
+        // Then
+        component.WaitForAssertion(() => Assert.Equal([harness.RepositoryAlias], Sources(component)));
+        Assert.Equal(".arc42/02-retro.md#retro", component.Find(".devbook-search__address").TextContent.Trim());
+        Assert.Empty(component.FindAll("[data-testid='devbook-search-scopes']"));
+    }
+
+    /// <summary>A repository with no database is named alone: a Brain that is not built either
+    /// is not this window's to mention.</summary>
+    [Fact]
+    public async Task A_repository_search_names_no_other_devbook_as_not_searchable()
+    {
+        await using var harness = CreateWithDatabases(brainDatabase: false, repositoryDatabase: false);
+
+        var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
+
+        component.WaitForAssertion(() => Assert.Contains(
+            $"{harness.RepositoryAlias} is not searchable yet",
+            Assert.Single(component.FindAll("[data-testid='devbook-search-unavailable']")).TextContent,
+            StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The pane moved to another repository with the search open asks that one the
+    /// question standing.</summary>
+    [Fact]
+    public async Task The_search_follows_the_repository_on_screen()
+    {
+        await using var harness = CreateWithDatabases();
+        var search = harness.Context.Render<DevbookSearchView>(parameters => parameters.Add(view => view.Repository, "elsewhere"));
+        search.Find("[data-testid='devbook-search-input'] input").Input(Word);
+        search.WaitForAssertion(() => Assert.NotNull(search.Find("[data-testid='devbook-search-none']")));
+
+        search.Render(parameters => parameters.Add(view => view.Repository, harness.RepositoryAlias));
+
+        Assert.Equal(".arc42/02-retro.md#retro", search.Find(".devbook-search__address").TextContent.Trim());
+    }
+
+    /// <summary>.devbook/domain/devbook/requirements.md#requirement-a-search-stays-in-the-repository-on-screen: only the
+    /// Brain asks every devbook, so a search with no repository asks none of them.</summary>
+    [Fact]
+    public async Task A_missing_repository_searches_nothing()
+    {
+        await using var harness = CreateWithDatabases();
+
+        var search = harness.Context.Render<DevbookSearchView>();
+        search.Find("[data-testid='devbook-search-input'] input").Input(Word);
+
+        Assert.NotNull(search.Find("[data-testid='devbook-search-no-repository']"));
+        Assert.Empty(search.FindAll("[data-testid='devbook-search-group'], [data-testid='devbook-search-unavailable'], [data-testid='devbook-search-scopes']"));
+
+        search.Render(parameters => parameters.Add(view => view.Repository, BrainScope.Value));
+
+        search.WaitForAssertion(() => Assert.Equal(
+            ["brain", harness.RepositoryAlias],
+            search.FindAll("[data-testid='devbook-search-group']").Select(group => group.GetAttribute("data-source"))));
     }
 
     /// <summary>A Brain note found on the Brain opens in place, and the search
@@ -144,7 +213,7 @@ public sealed class DevbookPaneUnifiedSearchTests
     {
         await using var harness = CreateWithDatabases(brainDatabase: false);
 
-        var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
+        var component = OpenSearch(harness, harness.RenderBrain());
         Ask(component, Word);
 
         component.WaitForAssertion(() =>
@@ -189,7 +258,6 @@ public sealed class DevbookPaneUnifiedSearchTests
 
         // When
         var component = OpenSearch(harness, harness.Render(harness.RepositoryAlias));
-        component.Find($"[data-testid='devbook-search-scope-{harness.RepositoryAlias}']").Click();
         Ask(component, "retention");
 
         // Then

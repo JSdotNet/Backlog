@@ -9,10 +9,9 @@ namespace Backlog.Desktop.UI.Devbook;
 /// Answers "what knowledge is there to read for this scope?" from a repository
 /// alias alone.
 /// <para>
-/// The shell needs that answer to decide whether the Devbook option is worth
-/// offering at all, and it should not have to know that the answer comes from
-/// repository devbook-folder settings. Asking Devbook a question is the
-/// boundary; computing it in the shell was the leak.
+/// A window and the atlas need that answer to offer a repository at all, and should not have
+/// to know that it comes from repository devbook-folder settings. Asking Devbook a question is the
+/// boundary.
 /// </para>
 /// </summary>
 /// <param name="repositories">The configured repositories.</param>

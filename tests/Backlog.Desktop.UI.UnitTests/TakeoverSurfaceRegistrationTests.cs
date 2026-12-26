@@ -31,13 +31,14 @@ public sealed class TakeoverSurfaceRegistrationTests
     public static TheoryData<string, string, string?, string[]> Takeovers => new()
     {
         { "inbox", "Inbox", null, ["item"] },
+        { "brain", "Brain", null, ["chapter"] },
         { "events", "Events", EventsFeatures.Events, ["event"] },
         { "sessions", "Sessions", SessionFeatures.Sessions, ["session", "page", "schedule"] },
         { "pull-requests", "Pull requests", RepositoriesFeatures.PullRequests, ["pullRequest"] },
         { "insights", "Insights", null, ["tab"] },
         { "notifications", "Notifications", NotificationsFeatures.Notifications, ["notification"] },
         { "tools", "Tools", DevPcFeatures.SystemTools, [] },
-        { "atlas", "Atlas", DevbookFeatures.LobesAtlas, ["layout"] },
+        { "atlas", "Atlas", DevbookFeatures.LobesAtlas, ["layout", "scope"] },
     };
 
     [Theory]
@@ -60,6 +61,7 @@ public sealed class TakeoverSurfaceRegistrationTests
         for (var pass = 0; pass < 2; pass++)
         {
             services.AddInboxSurface();
+            services.AddBrainSurface();
             services.AddEventsSurface();
             services.AddSessionsSurface();
             services.AddPullRequestsSurface();
@@ -69,7 +71,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             services.AddAtlasSurface();
         }
 
-        Assert.Equal(8, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
+        Assert.Equal(9, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
     }
 
     [Fact]
@@ -82,7 +84,7 @@ public sealed class TakeoverSurfaceRegistrationTests
 
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
-        Assert.Equal(["inbox", "weekly-review", "devbook", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
+        Assert.Equal(["inbox", "weekly-review", "devbook", "brain", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
     }
 
     /// <summary>The Factory's page is a tab of the Devbook (local ADR 0094 §23), so the header

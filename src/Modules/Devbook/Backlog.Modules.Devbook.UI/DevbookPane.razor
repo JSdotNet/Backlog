@@ -37,61 +37,34 @@
           ActiveTabCssClass="devbook-stack__nav-item devbook-stack__nav-item--active"
           ActiveId="@EffectiveSection"
           ActiveIdChanged="SelectSection"
-          StripCssClass="@(ShowsTitle ? "devbook-stack__strip devbook-stack__strip--titled" : "devbook-stack__strip")">
+          StripCssClass="@(BrainMode ? "devbook-stack__strip devbook-stack__strip--titled" : "devbook-stack__strip")">
 
     @* Which source the sections are read from, before the sections themselves,
        because it qualifies all five of them at once — the same reason the update
        control outlives the section it was pressed on. *@
     <ListLeading>
-        @* The pane's title, only where it has something to qualify (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): which devbook this is once there can be two. A pane reading one
-           repository with no Brain beside it keeps the strip it always had. On the
+        @* The pane's title, only on the Brain, which it qualifies (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). A pane reading one
+           repository keeps the strip it always had. On the
            strip rather than a row above it, for the reason the repository line was
            dropped — a row of height for one word. *@
-        @if (ShowsTitle)
+        @if (BrainMode)
         {
             <span class="devbook-stack__title" data-testid="devbook-pane-title">Devbook</span>
 
-            @* The switch first, beside the title, because it is what decides the
-               rest of the strip. One choice of two, so a radio group: one tab stop,
-               the arrows move and select, and the pressed side is what the pane
-               shows. Pressing it changes what the pane reads and nothing else —
-               the scope and the task filter are the header's. *@
-            @if (SwitchRepositoryAlias is { Length: > 0 } partner)
-            {
-                <ButtonGroup Radio="true"
-                             AriaLabel="Which devbook the pane shows"
-                             CssClass="devbook-stack__switch"
-                             TestId="devbook-brain-switch">
-                    <ToggleButton Pressed="@BrainMode"
-                                  PressedChanged="@(_ => ShowsBrainChanged.InvokeAsync(true))"
-                                  TestId="devbook-brain-switch-brain">
-                        @BrainScope.Name
-                    </ToggleButton>
-                    <ToggleButton Pressed="@(!BrainMode)"
-                                  PressedChanged="@(_ => ShowsBrainChanged.InvokeAsync(false))"
-                                  TestId="devbook-brain-switch-repository">
-                        @partner
-                    </ToggleButton>
-                </ButtonGroup>
-            }
+            @* The word, always, in the band painting the Brain wears
+               everywhere (color-scheme.md#the-brains-accent): drawn whether or
+               not the header's Colors switch is on, and never the only thing
+               saying Brain. *@
+            <Badge Kind="brain"
+                   CssClass="devbook-stack__brain-badge"
+                   TestId="devbook-brain-badge">@BrainScope.Name</Badge>
 
-            @if (BrainMode)
+            @* Where the branch picker sits on a repository: a Brain has no
+               branches, and which folder is being read is the thing that
+               qualifies every tab at once. *@
+            @if (_brainRoot is { } brainRoot)
             {
-                @* The word, always, in the band painting the Brain wears
-                   everywhere (color-scheme.md#the-brains-accent): drawn whether or
-                   not the header's Colors switch is on, and never the only thing
-                   saying Brain. *@
-                <Badge Kind="brain"
-                       CssClass="devbook-stack__brain-badge"
-                       TestId="devbook-brain-badge">@BrainScope.Name</Badge>
-
-                @* Where the branch picker sits on a repository: a Brain has no
-                   branches, and which folder is being read is the thing that
-                   qualifies every tab at once. *@
-                @if (_brainRoot is { } brainRoot)
-                {
-                    <span class="devbook-stack__brain-path" data-testid="devbook-brain-path" title="@brainRoot">@brainRoot</span>
-                }
+                <span class="devbook-stack__brain-path" data-testid="devbook-brain-path" title="@brainRoot">@brainRoot</span>
             }
         }
 
@@ -107,10 +80,8 @@
                default branch hand the field the same Value, and the field keeps
                typed text until its Value changes. *@
             @* The field's keys are the field's. The Combobox keeps the Escape that
-               closes its list, and passes on the one that abandons a search; the
-               Devbook takes the screen and closes on Escape (local ADR 0098 §3,
-               amendment of 2026-10-15), so that second Escape would restore the
-               source and throw the reader out of the Devbook with the same press. The
+               closes its list, and passes on the one that abandons a search; a host
+               that closes on Escape would take that second one too. The
                wrapper draws nothing (display: contents) and ends Blazor's walk
                only, so a document listener still hears the key. *@
             <span class="devbook-stack__source-keys" data-testid="devbook-source-keys" @onkeydown:stopPropagation="true">
@@ -194,10 +165,10 @@
         {
             @_mode!.StripAction(ModeContext)
         }
-        @* The version control comes before the atlas toggle and outlives the
+        @* The version control outlives the
            section: which version of the knowledge you are reading is true of the
-           whole clone, not of the tab you happen to be on, so unlike the atlas it
-           does not disappear on Technology. One button, whose label follows the
+           whole clone, not of the tab you happen to be on, so it stays on every
+           tab. One button, whose label follows the
            state, because "check" and "pull" are never both worth offering — you
            cannot pull what you have not found out is there. *@
         @if (ShowUpdateControl)
@@ -238,49 +209,37 @@
                 @(_reviewOpen ? "Hide changes" : "Review changes")
             </AppButton>
         }
-        @* Search comes before the atlas and, unlike it, stays on Technology: the
-           map is a second way of looking at the documents in one section, and
-           search is a way into all of them at once, so which tab is open says
-           nothing about whether it is worth offering. Behind a flag because the
-           surface is only half the feature - the other half is a generated index
-           the repository may not have, which the surface itself reports. On the
-           Brain too: the search asks the Brain and every repository at once, so it
-           is the same search wherever it is opened from. Not where every tab is
-           another context's: there is nothing to search from — but one already
-           open keeps the button that closes it. *@
-        @if (Scope.SearchOffered && (_searchOpen ? VisibleAreas.Count > 0 : FolderAreas.Any()))
+        @* On every tab: search is a way into the whole devbook, so which tab is
+           open says nothing about whether it is worth offering. Behind a flag
+           because the surface is only half the feature - the other half is a
+           generated index the repository may not have, which the surface itself
+           reports. A repository's searches that repository alone; the Brain's asks
+           the Brain and every repository at once. Not where every tab is another
+           context's: there is nothing to search from — but one already open keeps
+           the button that closes it. *@
+        @if (Scope.SearchOffered
+             && (BrainMode || ActiveRepositoryAlias is not null)
+             && (_searchOpen ? VisibleAreas.Count > 0 : FolderAreas.Any()))
         {
             <AppButton BaseClass="devbook-stack__search-toggle"
                        Variant="ButtonVariant.None"
                        TestId="devbook-search-toggle"
-                       title="@(_searchOpen ? "Close search" : "Search the Brain and every devbook at once")"
+                       title="@SearchButtonTitle"
                        aria-expanded="@(_searchOpen ? "true" : "false")"
                        OnClick="ToggleSearch">
                 @(_searchOpen ? "Hide search" : "Search")
             </AppButton>
         }
-        @* On the Brain too: one map of the whole Brain, its notes and the
-           repository chapters they link into (local ADR 0092 §10). A Brain has one
-           reading, so it offers no "All knowledge" widening. *@
-        @if (VisibleAreas.Count > 0 && !DrawnWhole(EffectiveSection) && !_searchOpen && !_reviewOpen)
+        @* The Brain's alone: a map of its notes and the repository chapters they
+           link into (local ADR 0092 §10), which the shell opens in a window. *@
+        @if (BrainMode && VisibleAreas.Count > 0 && !_searchOpen && !_reviewOpen)
         {
-            @if (_atlasOpen && !BrainMode)
-            {
-                <AppButton BaseClass="devbook-stack__atlas-all"
-                           Variant="ButtonVariant.None"
-                           TestId="devbook-atlas-all"
-                           title="See the whole devbook at once"
-                           OnClick="ShowAllDevbook">
-                    All knowledge
-                </AppButton>
-            }
             <AppButton BaseClass="devbook-stack__atlas-toggle"
                        Variant="ButtonVariant.None"
                        TestId="devbook-atlas-toggle"
                        title="@AtlasButtonTitle"
-                       aria-expanded="@(OpensLobesAtlas && !_atlasOpen ? null : _atlasOpen ? "true" : "false")"
-                       OnClick="ToggleAtlasAsync">
-                @(_atlasOpen ? "Hide atlas" : "Atlas")
+                       OnClick="() => OnOpenAtlas.InvokeAsync()">
+                Atlas
             </AppButton>
         }
         @* The mode's control right of the tab strip, last so it sits at the far
@@ -292,9 +251,7 @@
             @_mode!.StripTrailing(ModeContext)
         }
         @* No close of its own (interaction-guidelines.md#shell-header, "A surface
-           draws no close of its own"): in the main window the Devbook's header
-           option pressed again, or Escape, is the way back; in a window of its own
-           the OS close closes it. *@
+           draws no close of its own"): the OS close closes its window. *@
     </ListTrailing>
 
     <ChildContent>
@@ -342,7 +299,7 @@
            start: at a fixed 16rem a title two levels down ended in an ellipsis, and
            the reader can now drag the edge, or step it from the keyboard, until it
            reads whole. The split is the body whether or not the menu shows, so the
-           panels below keep one parent and are never mounted again when the atlas,
+           panels below keep one parent and are never mounted again when the
            search or review takes the menu away; without a menu its start pane is
            empty and the stylesheet folds it and the separator away. The width is
            held here, as the Tasks pane holds its detail width, because a literal
@@ -442,28 +399,13 @@
                         }
                         else if (_searchOpen)
                         {
-                            <DevbookSearchView OnOpen="OpenSearchResultAsync" AppliesNoteFilter="BrainMode" />
-                        }
-                        else if (BrainMode && _atlasOpen)
-                        {
-                            @* The whole Brain as a map, every repo: link drawn
-                               to the repository chapter it names. *@
-                            <DevbookAtlasView Scope="@DevbookAtlasScope.Brain"
-                                                Mode="@_mode"
-                                                OnNavigateToNote="OpenNoteFromAtlas"
-                                                OnOpenRepositoryChapter="OpenRepositoryChapterFromAtlasAsync" />
+                            <DevbookSearchView OnOpen="OpenSearchResultAsync" Repository="@(BrainMode ? BrainScope.Value : ActiveRepositoryAlias)" />
                         }
                         else if (BrainMode)
                         {
                             @* No scenario catalog: a Brain note is read and
                                written. *@
                             @RenderSection(area.Key)
-                        }
-                        else if (_atlasOpen)
-                        {
-                            <DevbookAtlasView Scope="@AtlasScope"
-                                                RepositoryAlias="@ActiveRepositoryAlias"
-                                                OnNavigateToChapter="OpenChapterFromAtlas" />
                         }
                         else
                         {
@@ -475,13 +417,6 @@
                                     @RenderSection(area.Key)
                                 </CascadingValue>
                             </CascadingValue>
-
-                            @* The mode's notes linking to the chapter on screen, for
-                               this reader only (local ADR 0092 §10). *@
-                            @if (BacklinkChapterPath(area.Key) is { } backlinkPath)
-                            {
-                                @_mode?.BelowRepositoryChapter(ActiveRepositoryAlias!, backlinkPath, OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)
-                            }
                         }
                         </ChildContent>
                     </TabPanel>
@@ -501,7 +436,6 @@
     private string? _folderOpenError;
     private bool _menuLoading;
     private string _selectedSection = "instructions";
-    private string _atlasScopeKey = "all";
 
     /// <summary>How wide the reader has made the menu, in rem: 16 until they drag
     /// or step its edge, which is the width the menu had when it was fixed. Kept
@@ -513,7 +447,6 @@
     /// <see cref="_menuWidthRem"/> is.</summary>
     private double _architectureNavigationWidthRem = C4SurfaceColumns.NavigationRem;
     private double _architecturePanelWidthRem = C4SurfaceColumns.PanelRem;
-    private bool _atlasOpen;
     private bool _searchOpen;
     private string? _loadedMenuRepositoryAlias;
     private string _loadedMenuVisibleKeyFingerprint = string.Empty;
@@ -536,52 +469,19 @@
     private bool _updateBusy;
     private string? _checkedRepositoryAlias;
 
-    /// <summary>The repository scope to read knowledge for. Empty or null is the
-    /// Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>) — both "the Brain is the anchor" and "nothing is
-    /// pressed" arrive as the empty string — in a host that composes one; in a host
-    /// that composes no Brain it is no scope, and the pane has nothing to read.</summary>
+    /// <summary>What to read: a repository by its alias, or <see cref="BrainScope.Value"/>
+    /// for the Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>) in
+    /// a host that composes one. Null is no repository, and the pane has nothing to
+    /// read.</summary>
     [Parameter]
     public string? RepositoryAlias { get; set; }
 
     /// <summary>
-    /// The repository on the other side of the <c>Brain | repo</c> switch, while
-    /// the Brain and a repository are both in the scope; null or empty draws no
-    /// switch. Which side is pressed follows <see cref="RepositoryAlias"/>: empty is
-    /// the Brain.
-    /// </summary>
-    [Parameter]
-    public string? SwitchRepositoryAlias { get; set; }
-
-    /// <summary>
-    /// Raised when the reader presses a side of the switch: true for the Brain,
-    /// false for <see cref="SwitchRepositoryAlias"/>. The shell holds the choice —
-    /// the pane only asks — so it can drop it when the scope moves and never has
-    /// to write it into the scope or the task filter.
-    /// </summary>
-    [Parameter]
-    public EventCallback<bool> ShowsBrainChanged { get; set; }
-
-    /// <summary>
-    /// Raised when the reader opens a search result from a devbook the pane is not
-    /// showing — the Brain while a repository is on screen, or another repository.
-    /// The shell switches the pane to that devbook and hands the reference back as
-    /// <see cref="OpenReference"/>, the way a task's reference arrives.
+    /// Raised when the reader opens a repository's chapter out of the Brain's search.
+    /// The shell opens that devbook, the way it opens a task's reference.
     /// </summary>
     [Parameter]
     public EventCallback<DevbookSearchOpen> OpenSearchResultElsewhere { get; set; }
-
-    /// <summary>A From your Brain note followed, built once so the box is not
-    /// handed a new callback every render.</summary>
-    private EventCallback<string> _openBacklinkNote;
-
-    /// <summary>
-    /// A note followed out of a chapter's From your Brain box: the note on the
-    /// Brain side of the pane. The road a Brain search result takes — the shell
-    /// switches what the pane reads and hands the path back, and the header's
-    /// scope and the task filter stay as they were.
-    /// </summary>
-    private Task OpenBacklinkNoteAsync(string notePath) =>
-        OpenSearchResultElsewhere.InvokeAsync(new DevbookSearchOpen(DevbookSearchSource.Brain, notePath));
 
     /// <summary>The devbook another context supplies beside the repositories'
     /// (local ADR 0092 §8), when the host composes one. Resolved rather than
@@ -642,11 +542,7 @@
     private (bool Brain, string? Root) BrainReadFingerprint => BrainMode ? (true, PersonalSource?.Root) : (false, null);
 
     /// <summary>Whether the pane shows the Brain rather than a repository.</summary>
-    private bool BrainMode => _mode is not null && string.IsNullOrEmpty(RepositoryAlias) && Scope.BrainOffered;
-
-    /// <summary>The title earns its place once there can be two devbooks: on the
-    /// Brain, and wherever the switch is drawn.</summary>
-    private bool ShowsTitle => BrainMode || (PersonalSource is not null && !string.IsNullOrEmpty(SwitchRepositoryAlias));
+    private bool BrainMode => _mode is not null && BrainScope.Is(RepositoryAlias) && Scope.BrainOffered;
 
     /// <summary>The conflict copies, as one sentence naming every file, or null
     /// when there are none.</summary>
@@ -813,11 +709,9 @@
     private bool _parametersShowedBrain;
 
     /// <summary>
-    /// The atlas and the search are readings of one side's whole devbook. The
-    /// Brain has a map of its own and no search, and a repository's map open over
-    /// the Brain would be the wrong map, so crossing from one side to the other
-    /// closes both — in either direction, so neither is found still open on coming
-    /// back.
+    /// Either side's search and the review are readings of one side's whole
+    /// devbook, so crossing from one side to the other closes them — in either
+    /// direction, so neither is found still open on coming back.
     /// </summary>
     private void CloseRepositoryReadingsOnModeChange()
     {
@@ -825,7 +719,6 @@
         if (brain == _parametersShowedBrain) return;
 
         _parametersShowedBrain = brain;
-        _atlasOpen = false;
         _searchOpen = false;
         CloseReview();
     }
@@ -954,33 +847,27 @@
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of a Brain
     /// note (local ADR 0092 §10). The shell answers it the way it answers a task's
-    /// reference — that repository's devbook on screen, at the chapter, through an
-    /// <see cref="OpenReference"/> — because which repository the pane reads is
-    /// the shell's to choose.
+    /// reference, in a window of its own, so this pane keeps its note.
     /// </summary>
     [Parameter]
     public EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter { get; set; }
 
     /// <summary>
-    /// Raised by the Atlas button, with the Lobes scope of what the pane reads —
-    /// the Brain, or this repository's devbook — while the Lobes atlas is offered
-    /// (<c>.devbook/domain/brain/context.md#lobes-atlas</c>). The host gives that
-    /// atlas the screen. A host that passes nothing, or the flag off, keeps the
-    /// button on the pane's own atlas.
+    /// Raised by the Brain's Atlas button. The host opens the atlas, in a window of
+    /// its own, so this pane keeps its note.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brains-atlas-button-follows-the-flag</remarks>
     [Parameter]
-    public EventCallback<string> OnOpenLobesAtlas { get; set; }
-
-    /// <summary>Whether the Atlas button opens the Lobes atlas rather than the
-    /// pane's own.</summary>
-    private bool OpensLobesAtlas => OnOpenLobesAtlas.HasDelegate && Scope.LobesAtlasOffered;
+    public EventCallback OnOpenAtlas { get; set; }
 
     private string AtlasButtonTitle =>
-        _atlasOpen ? "Close the atlas"
-        : OpensLobesAtlas ? BrainMode ? "Open the Brain in the atlas, beside every devbook" : "Open this devbook in the atlas, beside the Brain"
-        : BrainMode ? "See how the Brain links together, and into your repositories"
-        : "See how this devbook links together";
+        Scope.LobesAtlasOffered ? "Open the Brain in the atlas, beside every devbook"
+        : "See how the Brain links together, and into your repositories";
 
+    private string SearchButtonTitle =>
+        _searchOpen ? "Close search"
+        : BrainMode ? "Search the Brain and every devbook at once"
+        : "Search this devbook";
 
     private Task OpenRepositoryChapterAsync(DevbookRepositoryChapter chapter) => OnOpenRepositoryChapter.InvokeAsync(chapter);
 
@@ -998,41 +885,10 @@
     [Parameter]
     public Func<string, string?>? TaskTitleFor { get; set; }
 
-    /// <summary>
-    /// Every task's Devbook references, for one repository, which the Domain view
-    /// reads to show on a feature or requirement the tasks naming it (local ADR
-    /// 0092 §3). Asked of the shell because the tasks are another module's; unset,
-    /// the view shows no task.
-    /// </summary>
-    [Parameter]
-    public Func<string, IReadOnlyList<DevbookTaskReferences>>? TaskReferencesFor { get; set; }
-
     /// <summary>Raised with a task id when the reader follows a task out of a Brain
-    /// note's Tasks section, or out of a chip on the Domain view. The shell opens it, as it opens a session's entry.</summary>
+    /// note's Tasks section. The shell opens it, as it opens a session's entry.</summary>
     [Parameter]
     public EventCallback<string> OnOpenTask { get; set; }
-
-    /// <summary>The devbook folders a Brain note can link into, as section keys.</summary>
-    private static readonly HashSet<string> BacklinkSections = new(DevbookPaths.FolderNames, StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// The repository-relative path of the chapter a section has open, in the
-    /// root layout's spelling the link match accepts either layout against. A
-    /// section's key is its folder's name in both layouts (<c>.arc42</c>,
-    /// <c>.devbook/arc42</c>), which is what lets the path be rebuilt from the key
-    /// and the menu's folder-relative path; a repository whose devbook setting
-    /// points a section at a folder of another name gets no backlinks there. Or
-    /// null where there is nothing for the Brain to have linked to: the Brain
-    /// itself, no repository, no chapter, or a section that is no devbook folder.
-    /// </summary>
-    private string? BacklinkChapterPath(string section)
-    {
-        if (BrainMode || string.IsNullOrEmpty(ActiveRepositoryAlias) || !BacklinkSections.Contains(section)) return null;
-
-        return _selectedChapterPaths.TryGetValue(section, out var path) && !string.IsNullOrWhiteSpace(path)
-            ? $".{section.ToLowerInvariant()}/{path.TrimStart('/')}"
-            : null;
-    }
 
     /// <summary>The last request followed, so a re-render carrying the same one
     /// does not pull the reader back to it.</summary>
@@ -1044,7 +900,6 @@
     protected override void OnInitialized()
     {
         DevbookMenu.Changed += OnDevbookChanged;
-        _openBacklinkNote = EventCallback.Factory.Create<string>(this, OpenBacklinkNoteAsync);
 
         // Resolved rather than injected, as the panels resolve their optional
         // stores: a host that composed no scenario store draws the menu as before.
@@ -1089,10 +944,7 @@
                 // A switch can bring or take a supplied tab, and with it the tab on
                 // screen: the one the strip falls back to opens on a chapter.
                 _visibleAreas = null;
-                // One drawn whole that comes back is no place for an open atlas: the
-                // toggle that closes it is hidden there.
                 await RefreshMenuAsync();
-                if (DrawnWhole(EffectiveSection)) CloseAtlas();
                 if (SectionUsesMenu) EnsureSelectedChapter();
                 StateHasChanged();
             });
@@ -1163,7 +1015,6 @@
         if (_disposed || !BrainMode || string.IsNullOrWhiteSpace(path)) return Task.CompletedTask;
 
         _searchOpen = false;
-        _atlasOpen = false;
         CloseReview();
         ForgetPending();
         _openFile = path.Replace('\\', '/');
@@ -1357,7 +1208,7 @@
     /// Takes a new <see cref="OpenReference"/> as the reference the pane follows
     /// next. Parked as the pending chapter, not selected: this runs before the menu
     /// is refreshed, and the request may name a repository the pane is only now
-    /// switching to. The atlas and the search close.
+    /// switching to. The search closes.
     /// </summary>
     private void TakeOpenRequest()
     {
@@ -1371,7 +1222,6 @@
 
         if (LinkFor(request.Reference) is not { } target) return;
 
-        _atlasOpen = false;
         _searchOpen = false;
         CloseReview();
         ForgetPending();
@@ -1392,7 +1242,6 @@
 
         if (!OffersSuppliedTab(request.TabId)) return;
 
-        _atlasOpen = false;
         _searchOpen = false;
         CloseReview();
         ForgetPending();
@@ -1449,7 +1298,7 @@
     private IReadOnlyList<Guid>? RemarksToReveal()
     {
         if (_focus is not { Focus: { Remarks.Count: > 0 } focus } || focus.Sequence == _revealedFocusSequence) return null;
-        if (_menuLoading || _atlasOpen || _searchOpen || _reviewOpen) return null;
+        if (_menuLoading || _searchOpen || _reviewOpen) return null;
         if (FocusFor(EffectiveSection, SelectedChapterPath) is null) return null;
 
         _revealedFocusSequence = focus.Sequence;
@@ -1474,17 +1323,17 @@
 
     /// <summary>
     /// The heading a followed reference named, brought into view once the chapter
-    /// it is in is on screen — a chapter followed out of the atlas, a Brain note's
+    /// it is in is on screen — a chapter out of a search result, a Brain note's
     /// chip or an entry's reference all end here. Asked once per request, so a reader
     /// scrolling away is not pulled back, and only while the reading is on screen,
-    /// not under the atlas or search nor before the menu has loaded.
+    /// not under the search nor before the menu has loaded.
     /// </summary>
     private (string Anchor, string? Path)? HeadingToReveal()
     {
         if (_focus is not { } focus || focus.Focus.Sequence == _revealedFocusSequence) return null;
         // A focus naming only its file has no heading to bring into view.
         if (focus.Focus.Anchor.Length == 0) return null;
-        if (_menuLoading || _atlasOpen || _searchOpen) return null;
+        if (_menuLoading || _searchOpen) return null;
         if (PanelRevealsItsOwnHeading(EffectiveSection)) return null;
         if (FocusFor(EffectiveSection, SelectedChapterPath) is null) return null;
 
@@ -1533,8 +1382,8 @@
     private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : [.. WithQuality(Scope.VisibleAreas(RepositoryAlias)), .. Scope.SuppliedTabs(RepositoryAlias).Select(tab => new DevbookArea(tab.Id, tab.Title))];
 
     /// <summary>A repository's folders, then the Quality tab when Domain is among
-    /// them: its reading fails without that folder. It is no folder — the menu, the
-    /// atlas and the folder button leave it out.</summary>
+    /// them: its reading fails without that folder. It is no folder: the menu and
+    /// the folder button leave it out.</summary>
     private static IReadOnlyList<DevbookArea> WithQuality(IReadOnlyList<DevbookArea> areas) =>
         areas.Any(area => area.Key is "domain")
             ? [.. areas, new DevbookArea(DevbookQualityView.Key, DevbookQualityView.Label)]
@@ -1545,12 +1394,11 @@
     private IEnumerable<DevbookArea> FolderAreas =>
         VisibleAreas.Where(area => area.Key != DevbookQualityView.Key && Scope.SuppliedTab(area.Key) is null);
 
-    /// <summary>Whether the tab is drawn whole: no chapter menu beside it, and no
-    /// place on the atlas.</summary>
+    /// <summary>Whether the tab is drawn whole: no chapter menu beside it.</summary>
     private bool DrawnWhole(string key) => key is "tech" or DevbookQualityView.Key || Scope.SuppliedTab(key) is not null;
 
     private string SectionClass(string key) =>
-        _atlasOpen || _searchOpen || _reviewOpen ? "devbook-stack__section devbook-stack__section--atlas"
+        _searchOpen || _reviewOpen ? "devbook-stack__section devbook-stack__section--reading"
         : Scope.SuppliedTab(key) is not null ? "devbook-stack__section devbook-stack__section--supplied"
         : "devbook-stack__section";
 
@@ -1855,9 +1703,8 @@
             return;
         }
 
-        // The review takes the body the atlas and the search take, so it closes
-        // both rather than stacking over them.
-        _atlasOpen = false;
+        // The review takes the body the search takes, so it closes it rather than
+        // stacking over it.
         _searchOpen = false;
         _reviewOpen = true;
         await LoadReviewAsync();
@@ -2087,40 +1934,17 @@
 
     private bool SectionUsesMenu => !DrawnWhole(EffectiveSection);
 
-    /// <summary>Whether the chapter tree sits beside the body. The map and the
-    /// search results are both readings of the whole area rather than of the one
-    /// chapter a menu selects, so neither shares the width with it — and Technology
+    /// <summary>Whether the chapter tree sits beside the body. The search
+    /// results are a reading of the whole area rather than of the one
+    /// chapter a menu selects, so they do not share the width with it — and Technology
     /// never had a menu to begin with.</summary>
-    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeDrawsActiveTab;
+    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeDrawsActiveTab;
 
     private string? SelectedChapterPath =>
         SectionUsesMenu && _selectedChapterPaths.TryGetValue(EffectiveSection, out var path) ? path : null;
 
-    /// <summary>Keeps the map on the section the strip is showing. With the atlas
-    /// open the tabs are still live, and a reader pressing Domain while looking at
-    /// the Design map plainly means "show me Domain" — leaving the map where it was
-    /// would make the strip and the scope picker disagree about what is on
-    /// screen.</summary>
-    private void FollowSectionWithAtlas(string key)
-    {
-        if (!_atlasOpen) return;
-
-        // A tab drawn whole is not on the atlas, and hides the atlas toggle, so the
-        // map closes rather than following there with no way to hide it again.
-        if (DrawnWhole(key))
-        {
-            CloseAtlas();
-            return;
-        }
-
-        _atlasScopeKey = AtlasScopes.Any(scope => string.Equals(scope.Key, key, StringComparison.Ordinal))
-            ? key
-            : DevbookAtlasScope.All.Key;
-    }
-
     private void SelectSection(string key)
     {
-        FollowSectionWithAtlas(key);
         _openFile = null;
         ForgetPending();
         _focus = null;
@@ -2178,91 +2002,30 @@
         _focus = new ChapterFocus(ActiveRepositoryAlias, row.AreaKey, row.Path, new DevbookFocus(string.Empty, ++_focusSequence) { Remarks = target.Remarks });
     }
 
-    /// <summary>The scopes the atlas offers: whichever sections this repository
-    /// has turned on, and all of them together. Built from the same list the
-    /// section strip is built from, so a folder switched off disappears from both
-    /// at once. Technology is never among them: its section has views of its own,
-    /// and <see cref="DevbookAtlasScope.ForArea"/> gives it no scope.</summary>
-    private IReadOnlyList<DevbookAtlasScope> AtlasScopes =>
-    [
-        DevbookAtlasScope.All,
-        .. FolderAreas
-            .Where(area => !string.Equals(area.Key, "instructions", StringComparison.Ordinal))
-            .Select(DevbookAtlasScope.ForArea)
-            .OfType<DevbookAtlasScope>()
-    ];
-
-    private DevbookAtlasScope AtlasScope =>
-        AtlasScopes.FirstOrDefault(scope => string.Equals(scope.Key, _atlasScopeKey, StringComparison.Ordinal))
-            ?? DevbookAtlasScope.All;
-
-    /// <summary>Opens the map on the section the reader is in, so the button means
-    /// "show me this" rather than "show me everything" — widening to the whole
-    /// base is then one control away, inside the map.</summary>
-    private Task ToggleAtlasAsync()
-    {
-        if (_atlasOpen)
-        {
-            CloseAtlas();
-            return Task.CompletedTask;
-        }
-
-        // The Lobes atlas, at the pane's scope, when it is offered: the host gives
-        // it the screen, so nothing opens in the pane. A repository the pane
-        // cannot name — a host that answers an unscoped ask with a devbook of its
-        // choosing — opens All rather than the Brain it is not showing.
-        if (OpensLobesAtlas)
-        {
-            var scope = BrainMode
-                ? DevbookLobesAtlas.ScopeKeyFor(null)
-                : ActiveRepositoryAlias is { } alias ? DevbookLobesAtlas.ScopeKeyFor(alias) : LobesAtlasModel.AllLayout;
-            return OnOpenLobesAtlas.InvokeAsync(scope);
-        }
-
-        _atlasScopeKey = AtlasScopes.Any(scope => string.Equals(scope.Key, EffectiveSection, StringComparison.Ordinal))
-            ? EffectiveSection
-            : DevbookAtlasScope.All.Key;
-
-        _atlasOpen = true;
-        return Task.CompletedTask;
-    }
-
-    private void CloseAtlas() => _atlasOpen = false;
-
-    /// <summary>
-    /// Opens or closes the search surface.
-    /// <para>
-    /// It closes the atlas on the way in, and the two are mutually exclusive
-    /// rather than stacked, because both replace the same panel body: showing one
-    /// over the other would leave the reader with two controls, one of which does
-    /// nothing visible until the other is pressed.
-    /// </para>
-    /// </summary>
+    /// <summary>Opens or closes the search surface. It closes the review on the way in,
+    /// because both replace the same panel body.</summary>
     private void ToggleSearch()
     {
         _searchOpen = !_searchOpen;
         if (!_searchOpen) return;
 
-        _atlasOpen = false;
         CloseReview();
     }
 
-    /// <summary>Following a result out of the list closes the list, for the reason
-    /// the atlas closes on the same move: the reader asked to go and read that
+    /// <summary>Following a result out of the list closes the list: the reader asked to go and read that
     /// chapter, and leaving the search over it would answer a question they have
     /// stopped asking.</summary>
     private async Task OpenSearchResultAsync(DevbookSearchOpen result)
     {
         _searchOpen = false;
 
-        if (result.Source.IsBrain ? BrainMode : !BrainMode && string.Equals(result.Source.Key, ActiveRepositoryAlias, StringComparison.OrdinalIgnoreCase))
+        if (result.Source.IsBrain == BrainMode)
         {
             if (LinkFor(result.Reference) is { } target) SelectChapter(target);
             return;
         }
 
-        // Another devbook than the one on screen: which one the pane reads is the
-        // shell's to choose, so it is asked to switch and hand the reference back.
+        // A repository's chapter out of the Brain's search is the shell's to open.
         await OpenSearchResultElsewhere.InvokeAsync(result);
     }
 
@@ -2270,47 +2033,6 @@
     /// Brain note on the Brain, a repository chapter on a repository.</summary>
     private DevbookChapterLink? LinkFor(string reference) =>
         BrainMode ? DevbookChapterLink.ForBrainNote(reference) : DevbookChapterLink.From(reference);
-
-    /// <summary>Widens the map to every devbook folder at once. This is the
-    /// explicit way back to the unfiltered view — the section tabs already narrow
-    /// the map to the one they name via <see cref="FollowSectionWithAtlas"/>, but
-    /// none of them names "all of it", because none of them is a knowledge area of
-    /// its own.</summary>
-    private void ShowAllDevbook()
-    {
-        _atlasScopeKey = DevbookAtlasScope.All.Key;
-        _atlasOpen = true;
-    }
-
-    /// <summary>Following a document out of the map closes the map. The reader
-    /// asked to go and read it, and leaving the atlas up over the thing they asked
-    /// for would be answering a different question.</summary>
-    private void OpenChapterFromAtlas(DevbookChapterLink target)
-    {
-        SelectChapter(target);
-        _atlasOpen = false;
-    }
-
-    /// <summary>
-    /// A Brain note followed out of the Brain atlas, by its path relative to the
-    /// Brain's root (<c>projects/plan.md</c>) — the path the Brain's menu rows
-    /// carry, under the area whose folder starts it. A path the menu has not got
-    /// is not followed, for the reason <see cref="SelectChapter"/> gives; the map
-    /// closes either way, because the reader asked to go and read.
-    /// </summary>
-    private void OpenNoteFromAtlas(string notePath)
-    {
-        _atlasOpen = false;
-        if (DevbookChapterLink.ForBrainNote(notePath) is { } target) SelectChapter(target);
-    }
-
-    /// <summary>A resolved repository chapter followed out of the Brain atlas:
-    /// answered by the shell, as a chip in a note is.</summary>
-    private Task OpenRepositoryChapterFromAtlasAsync(DevbookRepositoryChapter chapter)
-    {
-        _atlasOpen = false;
-        return OpenRepositoryChapterAsync(chapter);
-    }
 
     /// <summary>The C4 view a reference from another section asked for, handed to the
     /// architecture panel. Held here because it is a selection and the pane is what
@@ -2858,8 +2580,6 @@
                 _selectedSection = areas[0].Key;
             }
 
-            if (DrawnWhole(EffectiveSection)) CloseAtlas();
-
             foreach (var root in _menuTree.Roots)
             {
                 _expandedMenuNodes.Add(MenuNodeKey(root));
@@ -3007,11 +2727,7 @@
                                            PanelWidthRem="@_architecturePanelWidthRem"
                                            PanelWidthRemChanged="rem => _architecturePanelWidthRem = rem" />,
             @* The Domain area read by unit (local ADR 0090 §4). *@
-            "domain" => @<DomainView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("domain", SelectedChapterPath)" OnNavigateToChapter="SelectChapter"
-                                     TaskReferencesFor="@TaskReferencesFor"
-                                     TaskTitleFor="@TaskTitleFor"
-                                     OnOpenTask="OnOpenTask"
-                                     OnOpenNote="@(OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)" />,
+            "domain" => @<DomainView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("domain", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "tech" => @<TechnologyDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" OnNavigateToChapter="SelectChapter" />,
             @* Not a folder: the claims of Domain and Architecture against the testing
                level, each opening its chapter with the Proof fold open. *@

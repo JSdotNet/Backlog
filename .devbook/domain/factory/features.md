@@ -31,15 +31,15 @@ related: [.devbook/domain/factory/requirements.md#factory-map, .devbook/arc42/ad
 
 ```mermaid
 flowchart LR
-    Open[The Devbook opens] --> Shows{What does it show?}
-    Shows -->|the Brain| None[No Factory tab]
+    Open[A Devbook window opens] --> Shows{What does it show?}
+    Shows -->|no repository yet| Ask[It asks for a repository]
     Shows -->|a repository with tabs of its own| Last[Factory after the areas, review folders and Quality]
     Shows -->|a repository with nothing to browse| Alone[Factory as the only tab]
 ```
 
-The whole page is the last tab of the Devbook, on the repository shown there. It reads
+The whole page is the last tab of a Devbook window, on the repository shown there. It reads
 the clone or the default branch whatever the Devbook's source picker says, and says so.
-An older Factory link opens the tab, or just the Brain when the Devbook shows that.
+An older Factory link opens a new window on the tab.
 
 ### Show for target
 

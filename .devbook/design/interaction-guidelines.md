@@ -583,18 +583,19 @@ related: [".devbook/design/accessibility.md#focus-visibility", ".devbook/design/
 - **Modifier-click scope:**
   - A plain press selects this one chip, or none when it was already alone. Ctrl
     follows the file-manager convention.
-  - When one consumer of the scope takes only one value (the Devbook pane reads
-    one devbook), it follows the **anchor**. The anchor is the first chip taken,
-    which stays put while others join.
-  - The desktop header's Brain chip is a member like any other, so an anchor of
-    Brain shows the Brain in the Devbook pane. With nothing pressed the pane
-    shows the Brain too, because it is always there.
+  - When one consumer of the scope takes only one value, it follows the
+    **anchor**. The anchor is the first chip taken, which stays put while others
+    join.
+  - The desktop header's Brain chip is a member like any other.
+  - A Devbook window has repository chips of its own and shows one repository, so
+    they take one value and no modifier. The Brain window has no chips
+    ([Shell Header](#shell-header)).
   - The anchor carries `aria-current="true"` and a layout-neutral mark, only
     while a second chip is pressed. The chip's tooltip names the modifier, since nothing else on screen does.
   - A plural scope exists only while a surface that can show several values is
     on screen. In the desktop shell those are the Tasks, Board, Calendar and
-    Goals views and the Insights, Sessions, Pull requests, Inbox, Devbook,
-    Notifications and Atlas takeovers.
+    Goals views and the Insights, Sessions, Pull requests, Inbox, Notifications
+    and Atlas takeovers.
   - On a screen that reads a single value (the Roadmap view, Tools), the scope
     collapses to the anchor and the modifier stops applying. An anchor of Brain
     reads there as nothing pressed.
@@ -899,10 +900,14 @@ question. Below it the workspace shows one **main view** or a **takeover**, as
 local [ADR 0098 §3](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)
 decides; any surface can also open in its own window, as local
 [ADR 0098](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
+The Devbook and the Brain open only in windows of their own (ADR 0098 §6).
+
+> **Not built yet:** the Brain button's second tooltip, *Show the Brain window*
+> (`#workspace-panes`).
 
 | Region | Answers | Holds |
 |---|---|---|
-| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Devbook**, **Calendar**, **Changes**, **Events** (while its flag is on), the Sessions group, the remaining takeovers. |
+| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Devbook**, **Brain**, **Calendar**, **Changes**, **Events** (while its flag is on), the Sessions group, the remaining takeovers. |
 | Status | How is the workspace doing? | The GitHub check, only while a task view, Tasks or Board, is on screen. |
 
 - **Repository scope:** a fused group of chips led by the **Brain** chip; see
@@ -915,17 +920,18 @@ decides; any surface can also open in its own window, as local
   right edge. The **Settings** gear is not in the header: it closes the footer
   band (*The gear holds the occasional switches*).
 
-Besides the repository scope, the navigation region holds three kinds of
+Besides the repository scope, the navigation region holds these kinds of
 control, and each MUST look and act as its kind:
 
 | Control | Members | Behaves as |
 |---|---|---|
 | View switch | `Goals`, `Tasks`, `Board`, `Roadmap` (while its flag is on) | Exactly one option is pressed while the workspace shows; a view is never closed. |
-| Calendar tab | `Calendar`, after the Devbook | A view option standing alone: pressed while the Calendar is the main view, never closed. |
+| Calendar tab | `Calendar`, after the Brain button | A view option standing alone: pressed while the Calendar is the main view, never closed. |
 | Changes tab | `Changes`, after the Calendar | A view option standing alone: pressed while the Changes view is the main view, never closed. |
 | Inbox toggle | `Inbox`, first, before the view switch | An on-or-off giving the Inbox the whole screen; pressed again, it returns to the view. |
 | Weekly review toggle | `Weekly review`, after the Inbox, under `weekly-review` | An on-or-off giving the weekly review the whole screen; a second press or Escape returns. |
-| Devbook toggle | `Devbook`, after the repository scope; `Brain` while the Devbook shows the Brain | An on-or-off giving the Devbook the whole screen; a second press or Escape returns. |
+| Devbook button | `Devbook`, after the repository scope | A press opens a new Devbook window; it is never pressed. |
+| Brain button | `Brain`, after the Devbook button | A press opens the one Brain window, or brings it forward; it is never pressed. |
 | Events toggle | `Events`, after the Calendar, under `events` | An on-or-off giving the Events pane the whole screen; a second press, its close button or Escape returns. |
 | Sessions group | `Sessions`, `Pull requests`, each under its own flag | One fused group of takeovers: what the agents run and what they shipped; rendered while one of them is offered. |
 | Remaining takeovers | `Dashboard`, `Notifications`, `Tools`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
@@ -945,13 +951,15 @@ control, and each MUST look and act as its kind:
   **Changes** action in the Sessions list opens it narrowed to that session.
 - **Inbox toggle:** Escape stays the Inbox's own key
   ([ADR 0098 §3, Amendment](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
-- **Devbook toggle:** see `#workspace-panes`. The toggle is named for what the
-  Devbook shows. It reads **Brain**, in the Brain's accent
-  (`color-scheme.md#the-brains-accent`), while the Devbook reads or would open
-  on the Brain. That is nothing pressed, the Brain as anchor, or the Brain side
-  of its `Brain | <repo>` switch. Otherwise it reads **Devbook**. The word changes, the
-  control does not. With the `factory` flag on, a repository with no devbook folders is
-  offered it too, for its [Factory tab](../domain/factory/features.md#in-the-devbook).
+- **Devbook button:** it is there whatever the scope holds, and whether or not
+  a repository has a devbook. The window opens with no repository chosen, whatever
+  the scope: it shows its repository chips and asks the reader to pick one.
+- **Brain button:** it is there with no Brain folder set too, and wears the
+  Brain's accent (`color-scheme.md#the-brains-accent`).
+- **An open entry stays open:** focus moving to another header control closes the
+  entry open in the Tasks view. Pressing **Devbook** or **Brain** MUST NOT, since
+  the reader goes on reading beside it. The entry then stays open until the reader
+  closes it or the focus leaves the Tasks view again.
 - **Sessions group:** it holds the Sessions context's session list and the pull
   requests those sessions shipped. Both act as takeovers.
 - **Remaining takeovers:** **Atlas** is under `atlas-lobes` ([Lobes
@@ -963,13 +971,13 @@ control, and each MUST look and act as its kind:
 
 | Rule | Requirement |
 |---|---|
-| The workspace cluster sits close | The Inbox and Weekly review toggles, view switch, repository scope, Devbook toggle, Calendar tab and Events toggle MUST sit at the tighter `spacing-xs` gap. |
+| The workspace cluster sits close | The Inbox and Weekly review toggles, view switch, repository scope, Devbook and Brain buttons, Calendar tab and Events toggle MUST sit at the tighter `spacing-xs` gap. |
 | A takeover hides, it does not close | Opening a takeover MUST hide the workspace and keep the main view underneath (ADR 0098 §3). |
 | Every way back works | A takeover MUST close on Escape, a second press of its option, or a view option; the Inbox keeps Escape (ADR 0098 §3, Amendment). |
 | A surface draws no close of its own | A surface MUST NOT draw a close (✕) button that leaves the surface itself, in the main window or a popped-out one (ADR 0098 §6). A close for something inside it — an entry panel, a dialog, a sheet — stays. |
 | The atlas returns where it was opened | The **Atlas** takeover's Escape and second press MUST return to the surface it opened over. |
 | Nothing reads pressed under a takeover | During a takeover, or while the Inbox has the screen, no view option reads pressed. |
-| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button (ADR 0098 §2 and §6). |
+| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button, except the Devbook and Brain buttons, whose press opens a window (ADR 0098 §2 and §6). |
 | A popped-out window has a slim header | A popped-out window MUST draw a slim header, with no view switch or takeover options. |
 | A popped-out window is remembered by its bookmark | A popped-out window is not remembered unless its bookmark is pressed. |
 | A docked window gives its rows to the list | A popped-out window narrower than 40rem is docked, and its layout tightens as listed below. |
@@ -977,29 +985,31 @@ control, and each MUST look and act as its kind:
 | A switched-off view falls back | A view whose flag goes off MUST show Tasks, and come back with the flag (ADR 0098 §3). |
 | The filter bar is the task views' | The Tasks filter bar MUST show on the Tasks and Board views, nowhere else. |
 | A control acts on what is on screen | A header control whose target is off screen MUST NOT render. |
-| The shell reopens where it was left | The main view, open takeover or Inbox or Devbook, and scope MUST return on a fresh shell (ADR 0098 §4). |
+| The shell reopens where it was left | The main view, open takeover or Inbox, and scope MUST return on a fresh shell (ADR 0098 §4). |
 | The Brain chip leads the scope | The repository scope MUST start with the **Brain** chip, then a divider, then the repository chips. |
 | The gear holds the occasional switches | The **Settings** gear MUST be a `#popover-button` named **Settings**, last in the main window's footer band. |
 | Views and work lead with a glyph | Each view-switch option, the Calendar tab and each Sessions group member MUST lead with a decorative glyph before its word. |
 
 - **The workspace cluster sits close:** the groups after it sit at the wider
-  navigation gap, so the Inbox, the scope, the Devbook, the Calendar and Events
-  read as belonging to the views.
+  navigation gap, so the Inbox, the scope, the Devbook, the Brain, the Calendar and
+  Events read as belonging to the views.
 - **A surface draws no close of its own:** a ✕ in the surface repeats a way
   back the shell already gives, and under a window's caption it reads as a
   second close.
 - **The atlas returns where it was opened:**
-  - It opens from its header option or the Devbook's own **Atlas** button, and
-    returns to the main view, another takeover or the Devbook. Its tooltip names
-    that surface.
+  - In the main window it opens from its header option, and returns to the main
+    view or another takeover. Its tooltip names that surface.
+  - The Brain window's own **Atlas** button opens the one Atlas window instead, or
+    brings it forward, so the Brain stays on screen. The Devbook has no **Atlas**
+    button.
   - A surface switched off since it opened is no way back: the atlas returns to
     the main view, and its tooltip names that view instead.
   - Its way back survives a trip to Settings, because the shell is rebuilt on
     every route change. So does the ghost scope a ghost devbook's **Register
     repository** leaves from.
   - A view option still closes it onto the workspace.
-- **Nothing reads pressed under a takeover:** the Devbook counts as a takeover
-  here, and nothing of the workspace is on screen.
+- **Nothing reads pressed under a takeover:** nothing of the workspace is on
+  screen.
 - **A surface pops out:**
   - The ⧉ button hangs centred under its option, its top on the option's bottom
     edge. It covers none of the option (not its word, a folded option's glyph or
@@ -1024,10 +1034,14 @@ control, and each MUST look and act as its kind:
 
   - The surface's title is the header's heading, and the scope chips lead with
     the Brain chip.
+  - **A Devbook window** draws repository chips only, with no Brain chip. One is
+    pressed at a time, and a press on the pressed one changes nothing. Until one is
+    picked, the window's body asks for a repository.
+  - **The Brain window** draws no chips.
   - **Show in main window** switches the main window to this surface and closes
-    this window.
-  - Each ⧉ press opens another window, and the main window's header does not
-    change while a surface is popped out.
+    this window. A Devbook window and the Brain window have none.
+  - Each ⧉ press opens another window, and so does each press of the Devbook
+    button. The main window's header does not change while a surface is popped out.
   - The pin's tooltip is **Keep this window on top of other windows**, and it
     exposes its pressed state to UI Automation as a toggle.
   - A plain press on a chip scopes that one, and a press on the only one in scope
@@ -1079,7 +1093,7 @@ control, and each MUST look and act as its kind:
     carries its own iteration choice.
 - **A control acts on what is on screen:** the GitHub check renders only beside
   a task view. While the Calendar shows, no task list is on screen, so there is
-  no GitHub check. The view switch, the Calendar tab, the Inbox and Devbook toggles, the takeover groups and the repository scope stay on
+  no GitHub check. The view switch, the Calendar tab, the Inbox toggle, the Devbook and Brain buttons, the takeover groups and the repository scope stay on
   every screen, since they are the way to everything else.
 - **The shell reopens where it was left:** this includes after Settings and
   back. The scope comes back in its order, so the anchor is still first and Brain
@@ -1123,7 +1137,8 @@ control, and each MUST look and act as its kind:
   - Each is a Lucide outline per `typography-and-layout.md#iconography`, hidden
     from assistive technology per `accessibility.md#iconography-accessibility`,
     so every option's name stays its word.
-  - The Inbox toggle, the Devbook toggle and the remaining takeovers carry none.
+  - The Inbox toggle, the Devbook and Brain buttons and the remaining takeovers carry
+    none.
 
 Review surface: storybook → *App shell* → **Desktop header navigation**.
 
@@ -1133,17 +1148,19 @@ Review surface: storybook → *App shell* → **Desktop header navigation**.
 related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/design-principles.md#low-chrome-content-first"]
 ```
 
-The desktop shell has no side panes: the Inbox and the Devbook take the screen
-as takeovers, and a link or the Brain badge opens the Devbook the same way
-([ADR 0098 §3, Amendment](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
+The desktop shell has no side panes. The Inbox takes the screen as a takeover, and
+the Devbook and the Brain open in windows of their own
+([ADR 0098 §3](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
+A link to a chapter opens a new Devbook window, and a link to a note or the Brain
+badge opens the Brain window.
 
 | Rule | Requirement |
 |---|---|
 | No modifiers | No modifier changes what a press does. |
-| Never disabled | The Inbox and Devbook toggles MUST NOT be disabled. The shell showing neither is its ordinary state. |
-| The tooltip says what the press will do | "Open the Devbook", or while it has the screen "Back to Tasks", naming the view underneath. |
-| Brain and Inbox tooltips | *Brain* replaces *Devbook* while it shows the Brain; the Inbox reads the same way. |
-| One width | The Devbook MUST fill the workspace's width. No edge sets its width, and the viewport counts no panes. |
+| Never disabled | The Inbox toggle and the Devbook and Brain buttons MUST NOT be disabled. |
+| The tooltip says what the press will do | "Open the Inbox", or while it has the screen "Back to Tasks", naming the view underneath. |
+| Devbook and Brain tooltips | "Open a new Devbook window"; "Open the Brain", or while its window is open "Show the Brain window". |
+| One width | The Devbook and the Brain MUST fill their window's width. No edge sets it, and the viewport counts no panes. |
 
 ## Phone Tab Bar
 
@@ -1333,8 +1350,8 @@ is the pressed state's to say, not the shape's.
   the loose shape, outside the view switch: the switch's options are readings of
   Work, its goals and the plans and tasks that reach them, and the Calendar is
   not one of them.
-- **Not one of a set at all:** the desktop header's Inbox and Devbook toggles, in
-  the loose option shape. Inside a fused group such a control would read as one
+- **Not one of a set at all:** the desktop header's Inbox toggle and its Devbook
+  and Brain buttons, in the loose option shape. Inside a fused group such a control would read as one
   more of its options and behave as none of them.
 - **Selected on the edge it has:** the fused edge is an underline beside the
   tint, so neither is colour alone.
@@ -1710,7 +1727,7 @@ With no draft kept, the button reads **Discard edit** while an edit could not be
 ### Map Keys
 
 ```meta
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Escape_serves_the_map_and_then_closes_the_devbook, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapKeyboardTests.Escape_in_a_panel_field_reaches_neither_the_shell_nor_the_map, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapKeyboardTests.Escape_on_an_open_suggestion_list_closes_the_list_alone]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Escape_serves_the_map_and_then_leaves_the_window_as_it_is, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapKeyboardTests.Escape_in_a_panel_field_reaches_neither_the_shell_nor_the_map, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapKeyboardTests.Escape_on_an_open_suggestion_list_closes_the_list_alone]
 ```
 
 | Arrow on a step card | Horizontal | Vertical | Moves the focus to |
@@ -1738,8 +1755,8 @@ tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Esc
     [Collapsible Side Panel](#collapsible-side-panel). The next Escape clears the
     selection without opening the panel again.
   - An Escape the map takes goes no further. With the panel closed and the route
-    selected the map takes none, so the shell closes the Devbook, not only its
-    Factory tab ([Every way back works](#shell-header)).
+    selected the map takes none, and it closes nothing: a popped-out window closes
+    from its title bar.
   - While Discard draft asks its question, the dialog owns Escape and the map
     takes no key. A field in the panel keeps its own keys, Escape included, and
     so does the Devbook's source field.
@@ -1787,14 +1804,14 @@ works as before. The resolved ring is never a button, nor is a pill in the arc42
 **Card remarks.** A Domain view card drawn from a chapter carries
 [its chapter's remarks](../domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter)
 as the same mark as a menu row, beside its heading and outside the card's button: a
-feature card's sits at its top-right corner beside the Brain notes badge, a Behaviour
+feature card's sits at its top-right corner, a Behaviour
 node's beside its fold's trigger line. In Always true a rule's mark ends its claim's
 line, and a group's stays beside its heading while the about links keep the far edge.
 A parent card counts its sub-chapters' remarks too, except those drawn as other cards on
 the same page.
 
 The thread opens under the card's body, or where its detail opens, `--spacing-sm` below
-it like the From your Brain box. It lists only the remarked passages, with the read
+it. It lists only the remarked passages, with the read
 view's controls. A remark shows in exactly one thread per
 page: a parent's thread leaves out the sub-chapters that draw their own. In Always true
 a group's thread holds its rules' remarks until "Show where each is enforced" opens one

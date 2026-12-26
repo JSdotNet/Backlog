@@ -122,6 +122,9 @@ reading order (ADR 0089 §2), and the file name says what each one is:
   found inside a file.
 - **Types stay on the Model page.** A functional page shows no field type, invocation detail or event
   payload.
+- **It shows the repository's devbook and nothing else.** No page lists the tasks naming a feature or
+  a requirement, nor the Brain notes linking to a chapter. A task and a note link to the chapter from
+  their own side (ADR 0092 §10 and §13).
 
 Which row, tab or button a file becomes is the feature's:
 [Domain view by unit](../../domain/devbook/features.md#domain-view-by-unit).
@@ -151,6 +154,7 @@ Which row, tab or button a file becomes is the feature's:
 | Links read from the devbook database | It keeps neither `severity` nor `code`. |
 | Compile the source for the Code level | It needs a restorable checkout and the right SDK. |
 | Author the Code level in the DSL | It is stale after the next refactor. |
+| Tasks and Brain notes beside the chapter they name | The Devbook has a window of its own, and one person's work is no part of a shared devbook. |
 | A metadata field naming each unit's parent and tab | Every devbook would have to be edited first, to repeat what the file name says. |
 
 ## Consequences
@@ -174,6 +178,7 @@ Which row, tab or button a file becomes is the feature's:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §4: the Domain view no longer lists the tasks naming a feature or requirement, nor the Brain notes linking to a chapter. Built. | The Devbook opens in its own window and links to nothing outside it (plan `devbook-brain-windows`). |
 | 2026-12-25 | §2 reads supersession from `adr/history/` before the record's own `## History`. | devbook moved the history table to a file of its own. |
 | 2026-12-20 | One record for the devbook views, merging ADRs 0046 and 0047. | Plan `backlog-solution-refactor`. |
 | 2026-11-18 | The surface replaces the C4 tab, always on. | The owner compared the two and chose the surface. |

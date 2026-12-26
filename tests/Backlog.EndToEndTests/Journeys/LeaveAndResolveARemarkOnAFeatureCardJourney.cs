@@ -18,7 +18,7 @@ namespace Backlog.EndToEndTests.Journeys;
 /// default branch only, so the walk assumes the Devbook reads <c>backlog</c> on it:
 /// the card keeps a remark under the branch the pane was read from.</para>
 /// </summary>
-[Journey(".devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card", "1907c3eb")]
+[Journey(".devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card", "a42ed11a")]
 [Collection(ScenarioEvidenceCollection.Name)]
 public sealed partial class LeaveAndResolveARemarkOnAFeatureCardJourney
 {
@@ -67,7 +67,7 @@ public sealed partial class LeaveAndResolveARemarkOnAFeatureCardJourney
                     var left = await mcp.CallAsync("devbook_list_notes", new JsonObject { ["repository"] = FullName, ["address"] = Chapter }, cancellationToken);
                     Assert.Empty(left["notes"]?.AsArray() ?? []);
                 });
-                await run.StepAsync("When the reader opens the devbook context's Features page in Unit view", async () =>
+                await run.StepAsync("When the reader opens the devbook context's Features page in Unit view in a Devbook window on `backlog`", async () =>
                 {
                     await OpenFeaturesAsync(desktop);
                     await Interactive.ClickAsync(ModeToggle(desktop, "units"), item);
@@ -190,11 +190,7 @@ public sealed partial class LeaveAndResolveARemarkOnAFeatureCardJourney
     /// file's row pressed.</summary>
     private static async Task OpenFeaturesAsync(DesktopHarness desktop)
     {
-        await desktop.CloseDevbookAsync();
-        await desktop.ShowAllTasksAsync();
-        await desktop.ClearScopeAsync();
-        await desktop.PressScopeChipAsync(desktop.RepositoryChip(Alias));
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowDevbookAsync(Alias);
         await desktop.OpenAreaAsync("Domain");
 
         // A press toggles a folder, so it is pressed only while folded: a second

@@ -10,8 +10,9 @@ public interface ISurfaceWindowHost
 {
     /// <summary>
     /// Opens one more native window on <paramref name="surfaceId"/> with
-    /// <paramref name="query"/>, beside the main window, and answers once it is known
-    /// whether one was: false when this host has no native windows to open — the web
+    /// <paramref name="query"/>, beside the main window — or, for a surface with a single
+    /// window, brings the open one forward — and answers once it is known whether one is
+    /// open: false when this host has no native windows to open — the web
     /// harness — or the window could not be built, and nothing was opened.
     /// </summary>
     Task<bool> TryOpenWindowAsync(string surfaceId, IReadOnlyDictionary<string, string> query);

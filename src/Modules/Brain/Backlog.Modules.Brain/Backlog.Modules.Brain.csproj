@@ -41,8 +41,8 @@
          (BrainConventionsResult.Failed), which stayed in the suite they were
          written in when the adapters moved. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.FileSystem.UnitTests" />
-    <!-- BrainBacklinkTests and BrainTaskLinkTests (the readers' database seam and
-         their queries over an open database), beside the Brain database they read. -->
+    <!-- BrainTaskLinkTests (the reader's database seam and its queries over an
+         open database), beside the Brain database they read. -->
     <InternalsVisibleTo Include="Backlog.Modules.Devbook.UnitTests" />
     <!-- The composed-catalog checks read the tool names. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />

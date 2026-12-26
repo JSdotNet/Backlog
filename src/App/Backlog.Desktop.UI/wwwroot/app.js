@@ -30,6 +30,30 @@ window.backlogDiagrams.renderLobesAtlas = async (element, id, model, dotnet) => 
 // pop-up the browser blocked.
 window.backlogShellWindow = {
     open: path => window.open(path, '_blank') !== null,
+    // The one tab of a surface with a single window, found by its name and brought
+    // forward. A tab already on the surface keeps what it shows unless `navigate` says
+    // the path asks for something in it. A tab a jump turned into another surface is
+    // no longer this one's: it gives the name up and stays, and a new tab takes it.
+    openNamed: (path, name, navigate) => {
+        const surfaceId = decodeURIComponent(path.split('?')[0].split('/').pop());
+        // Null while the page is still loading, when only its address says.
+        const shownIn = tab => {
+            const shown = tab.document.querySelector('[data-testid="surface-window"]');
+            return shown ? shown.dataset.surfaceId : tab.location.pathname.split('/').pop();
+        };
+        let tab = window.open('', name);
+        if (!tab) return false;
+        let fresh = tab.location.href === 'about:blank';
+        if (!fresh && shownIn(tab) !== surfaceId) {
+            tab.name = '';
+            tab = window.open('', name);
+            if (!tab) return false;
+            fresh = true;
+        }
+        if (fresh || navigate) tab.location.href = path;
+        tab.focus();
+        return true;
+    },
     setTitle: title => { document.title = title; },
     close: () => window.close(),
 };

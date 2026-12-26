@@ -8,8 +8,8 @@ namespace Backlog.UI.Components.Devbook;
 /// <summary>
 /// The person's remarks on the chapter files a Domain view page draws, and the host's
 /// ways to write them, so a card shows and takes its chapter's remarks without reading a
-/// store. The host reads each file's remarks once and cascades this beside
-/// <see cref="DomainChapterLinks"/>. Unset, or with no callbacks, the cards only read.
+/// store. The host reads each file's remarks once and cascades this.
+/// Unset, or with no callbacks, the cards only read.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter</remarks>
 public sealed class DomainChapterRemarks
@@ -184,12 +184,12 @@ public sealed record DomainChapterRemarksOn(
 /// <summary>What a card's remark control draws where it stands.</summary>
 public enum DomainCardRemarksShape
 {
-    /// <summary>The remark mark alone, where the card's Brain notes badge sits: beside
+    /// <summary>The remark mark alone, at the card's corner: beside
     /// a card that is a button, never inside it.</summary>
     Mark,
 
-    /// <summary>The remarked passages with their threads, where the card's From your
-    /// Brain box sits; nothing while the chapter has no remark.</summary>
+    /// <summary>The remarked passages with their threads, under what the card
+    /// says; nothing while the chapter has no remark.</summary>
     Thread,
 
     /// <summary>The icon that starts a remark, beside the card's heading or its first text

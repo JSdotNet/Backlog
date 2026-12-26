@@ -149,8 +149,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
         context.Services.AddSingleton(new DevbookScenarioStore(repositoryFolders));
         context.Services.AddSingleton<Arc42DevbookStore>();
 
-        // The repository's two whole-devbook readings, so a test can open them on the
-        // repository side and watch what a flip to the Brain does with them.
+        // The whole-devbook readings: the search of either side, and the Brain's atlas.
         context.Services.AddSingleton<DevbookAtlasService>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
         context.Services.AddSingleton<IDevbookSearch>(sp => new DevbookFullTextSearch(sp.GetRequiredService<IDevbookFolderSource>()));
@@ -166,16 +165,11 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
     /// <summary>Writes a file into the Brain folder.</summary>
     public string WriteNote(string relativePath, string content) => WriteFile(BrainFolder, relativePath, content);
 
-    /// <summary>The pane with nothing pressed, or the Brain as the anchor: both reach
-    /// it as the empty alias.</summary>
-    public IRenderedComponent<DevbookPane> RenderBrain(string? switchRepositoryAlias = null, Action<bool>? onShowsBrain = null) =>
-        Render(string.Empty, switchRepositoryAlias, onShowsBrain);
+    /// <summary>The pane on the Brain, which reaches it as the empty alias.</summary>
+    public IRenderedComponent<DevbookPane> RenderBrain() => Render(string.Empty);
 
-    public IRenderedComponent<DevbookPane> Render(string? repositoryAlias, string? switchRepositoryAlias = null, Action<bool>? onShowsBrain = null) =>
-        Context.Render<DevbookPane>(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, repositoryAlias)
-            .Add(pane => pane.SwitchRepositoryAlias, switchRepositoryAlias)
-            .Add(pane => pane.ShowsBrainChanged, (bool showsBrain) => onShowsBrain?.Invoke(showsBrain)));
+    public IRenderedComponent<DevbookPane> Render(string? repositoryAlias) =>
+        Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, repositoryAlias));
 
     /// <summary>The section tabs, by their labels, in strip order.</summary>
     public static IReadOnlyList<string> Tabs(IRenderedComponent<DevbookPane> component) =>

@@ -292,8 +292,8 @@
     margin-right: var(--spacing-sm);
 }
 
-/* The pane's title, on the strip and only while there can be two devbooks — on
-   the Brain, or beside the Brain | repository switch (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). One
+/* The pane's title, on the strip and only on the Brain
+   (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). One
    quiet word, so it names the pane without competing with the tabs. */
 .devbook-stack__title {
     flex: 0 0 auto;
@@ -301,12 +301,6 @@
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
-}
-
-/* The Brain | repository switch: sized to its two words, never squeezing the tabs. */
-.devbook-stack__switch {
-    flex: 0 0 auto;
-    align-self: center;
 }
 
 /* The Brain's life lens, at the far right of the strip (.devbook/domain/brain/features.md#life-lens): it
@@ -322,8 +316,8 @@
     align-self: center;
 }
 
-/* The strip once it carries a title (the Brain, or the switch beside a repository).
-   Title, switch, badge and path come before the tabs, and on a narrow pane they
+/* The strip once it carries a title, on the Brain.
+   Title, badge and path come before the tabs, and on a narrow pane they
    leave the tabs too little width: squeezed to the width of one tab, the tab list
    wrapped each tab onto a line of its own down the right edge. Here the tab list
    keeps its whole row's width — up to the strip's — so when it no longer fits
@@ -806,7 +800,7 @@
     }
 }
 
-.devbook-stack__section--atlas {
+.devbook-stack__section--reading {
     overflow: hidden;
     scrollbar-gutter: auto;
 }
@@ -830,7 +824,7 @@
     min-height: 0;
 }
 
-/* The toggle and the "Whole devbook" button sit at the end of the section
+/* The toggles sit at the end of the section
    strip and are deliberately quiet: text and a hairline, no fill. The map is
    offered, not advertised. The search toggle wears the same pill for the reason
    the version control does: three differently shaped buttons on one line would
@@ -839,8 +833,7 @@
 .devbook-stack__setup-toggle,
 .devbook-stack__review-toggle,
 .devbook-stack__search-toggle,
-.devbook-stack__atlas-toggle,
-.devbook-stack__atlas-all {
+.devbook-stack__atlas-toggle {
     flex: 0 0 auto;
     align-self: center;
     padding: var(--spacing-2xs) var(--spacing-sm);
@@ -857,8 +850,7 @@
 .devbook-stack__setup-toggle:hover,
 .devbook-stack__review-toggle:hover,
 .devbook-stack__search-toggle:hover,
-.devbook-stack__atlas-toggle:hover,
-.devbook-stack__atlas-all:hover {
+.devbook-stack__atlas-toggle:hover {
     color: var(--color-text-primary);
     border-color: var(--color-border-strong);
 }
@@ -867,16 +859,14 @@
 .devbook-stack__setup-toggle:focus-visible,
 .devbook-stack__review-toggle:focus-visible,
 .devbook-stack__search-toggle:focus-visible,
-.devbook-stack__atlas-toggle:focus-visible,
-.devbook-stack__atlas-all:focus-visible {
+.devbook-stack__atlas-toggle:focus-visible {
     outline: var(--border-width-2) solid var(--color-border-focus);
     outline-offset: var(--border-width);
 }
 
 .devbook-stack__review-toggle[aria-expanded="true"],
 .devbook-stack__setup-toggle[aria-expanded="true"],
-.devbook-stack__search-toggle[aria-expanded="true"],
-.devbook-stack__atlas-toggle[aria-expanded="true"] {
+.devbook-stack__search-toggle[aria-expanded="true"] {
     color: var(--color-text-primary);
     border-color: var(--color-border-focus);
 }
