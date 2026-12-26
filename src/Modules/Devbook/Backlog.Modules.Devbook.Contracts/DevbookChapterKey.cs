@@ -133,7 +133,7 @@ public static class DevbookChapterKey
     private static IEnumerable<(string Prefix, string AreaKey)> ConfiguredFolders(IReadOnlyList<DevbookFolderSetting>? folders) =>
         DevbookFolderSetting.Normalize(folders)
             .Where(folder => DefaultFolderPaths.ContainsKey(NormalizeAreaKey(folder.Key)))
-            .SelectMany(folder => new[] { folder.EffectivePath, folder.DefaultRelativePath, folder.LegacyRelativePath }
+            .SelectMany(folder => folder.SpelledPaths
                 .Select(path => Normalize(path).TrimEnd('/'))
                 .Where(path => path.Length > 0 && !Path.IsPathRooted(path))
                 .Select(path => (Prefix: path, AreaKey: NormalizeAreaKey(folder.Key))))
@@ -174,7 +174,10 @@ public static class DevbookChapterKey
 
         Add(folderPath);
         Add(DefaultFolderPaths.GetValueOrDefault(area));
-        if (DefaultFolderPaths.ContainsKey(area)) Add($"{DevbookFolderSetting.DevbookRoot}/{area}");
+        if (DefaultFolderPaths.ContainsKey(area))
+        {
+            foreach (var name in DevbookPaths.FolderSpellings(area)) Add($"{DevbookFolderSetting.DevbookRoot}/{name}");
+        }
 
         return prefixes;
 

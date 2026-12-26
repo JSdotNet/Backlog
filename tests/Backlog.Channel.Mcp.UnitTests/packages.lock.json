@@ -802,6 +802,7 @@
       "backlog.modules.factory.ui": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Modules.Devbook.UI": "[1.0.0, )",
           "Backlog.Modules.Factory.Contracts": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.32, )",

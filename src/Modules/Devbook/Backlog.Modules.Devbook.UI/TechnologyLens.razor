@@ -146,7 +146,8 @@
 
     private static bool IsDecision(string entry) =>
         DevbookReference.Parse(entry) is { Folder: DevbookFolder.Arc42 } reference
-        && reference.Path.Replace('\\', '/').Contains("/adr/", StringComparison.OrdinalIgnoreCase);
+        && reference.Path.Replace('\\', '/').Contains("/adr/", StringComparison.OrdinalIgnoreCase)
+        && !DevbookDecisionHistory.IsHistoryPath(reference.Path);
 
     private static bool IsAiChapter(string entry) => DevbookReference.Parse(entry) is { Folder: DevbookFolder.Ai };
 

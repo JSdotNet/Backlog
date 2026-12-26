@@ -19,7 +19,8 @@ public static class DevbookLayout
     public const string RenderedArtifactsDirectory = DevbookPaths.RenderedArtifactsDirectory;
 
     /// <summary>
-    /// A path in the root layout's spelling: <c>.devbook/arc42/05-building-block-view.md</c> becomes
+    /// A path in the root layout's spelling: <c>.devbook/arc42/05-building-block-view.md</c> and
+    /// <c>.devbook/architecture/05-building-block-view.md</c> become
     /// <c>.arc42/05-building-block-view.md</c>; anything else comes back with forward slashes and no
     /// leading <c>./</c> or <c>/</c>, otherwise unchanged. The spelling stored keys
     /// and the per-area stores already use, so two paths naming the same chapter
@@ -70,7 +71,7 @@ public static class DevbookLayout
 
         try
         {
-            return DevbookPaths.FolderNames.Any(name =>
+            return DevbookPaths.FolderNames.SelectMany(DevbookPaths.FolderSpellings).Any(name =>
                 Directory.Exists(System.IO.Path.Combine(repositoryRoot, DevbookFolderSetting.DevbookRoot, name)));
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)

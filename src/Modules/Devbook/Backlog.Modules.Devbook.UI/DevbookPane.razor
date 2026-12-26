@@ -80,7 +80,7 @@
                default branch hand the field the same Value, and the field keeps
                typed text until its Value changes. *@
             @* The field's keys are the field's. The Combobox keeps the Escape that
-               closes its list, and passes on the one that clears its text; a host
+               closes its list, and passes on the one that abandons a search; a host
                that closes on Escape would take that second one too. The
                wrapper draws nothing (display: contents) and ends Blazor's walk
                only, so a document listener still hears the key. *@
@@ -214,8 +214,12 @@
            because the surface is only half the feature - the other half is a
            generated index the repository may not have, which the surface itself
            reports. A repository's searches that repository alone; the Brain's asks
-           the Brain and every repository at once. *@
-        @if (Scope.SearchOffered && VisibleAreas.Count > 0 && (BrainMode || ActiveRepositoryAlias is not null))
+           the Brain and every repository at once. Not where every tab is another
+           context's: there is nothing to search from — but one already open keeps
+           the button that closes it. *@
+        @if (Scope.SearchOffered
+             && (BrainMode || ActiveRepositoryAlias is not null)
+             && (_searchOpen ? VisibleAreas.Count > 0 : FolderAreas.Any()))
         {
             <AppButton BaseClass="devbook-stack__search-toggle"
                        Variant="ButtonVariant.None"
@@ -363,7 +367,7 @@
                        contents. *@
                     <TabPanel Id="@area.Key"
                               Title="@area.Label"
-                              BaseClass="@(_atlasOpen || _searchOpen || _reviewOpen ? "devbook-stack__section devbook-stack__section--atlas" : "devbook-stack__section")">
+                              BaseClass="@SectionClass(area.Key)">
                         @* The section's glyph before its name: the same glyph a
                            branch in the source picker wears for changing it. *@
                         <TitleContent>
@@ -384,7 +388,7 @@
                             }
                             else
                             {
-                                <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label @TabTrailing(area.Key)</span>
+                                <span class="devbook-stack__tab-title">@TabIcon(area.Key)@area.Label @TabTrailing(area.Key)</span>
                             }
                         </TitleContent>
                         <ChildContent>
@@ -834,6 +838,24 @@
     public EventCallback<long> OnOpenReferenceFollowed { get; set; }
 
     /// <summary>
+    /// A supplied tab somebody outside the pane asked to open on. Followed once per
+    /// <see cref="DevbookTabRequest.Sequence"/>, so a tab picked since stays; one
+    /// <see cref="DevbookScope.SuppliedTabs"/> does not offer for what the pane reads is
+    /// ignored, and asked no more.
+    /// </summary>
+    [Parameter]
+    public DevbookTabRequest? OpenTab { get; set; }
+
+    /// <summary>As <see cref="OnOpenReferenceFollowed"/>, for <see cref="OpenTab"/>.</summary>
+    [Parameter]
+    public EventCallback<long> OnOpenTabFollowed { get; set; }
+
+    /// <summary>Raised with the supplied tab the pane now has open, or null for a tab of its
+    /// own: when the pane has settled, then each time that changes.</summary>
+    [Parameter]
+    public EventCallback<string?> OnSuppliedTabShown { get; set; }
+
+    /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of a Brain
     /// note (local ADR 0092 §10). The shell answers it the way it answers a task's
     /// reference, in a window of its own, so this pane keeps its note.
@@ -888,6 +910,9 @@
     /// <summary>The last request followed, so a re-render carrying the same one
     /// does not pull the reader back to it.</summary>
     private long? _openedSequence;
+    private long? _openedTabSequence;
+    private bool _suppliedTabReported;
+    private string? _reportedSuppliedTab;
 
     protected override void OnInitialized()
     {
@@ -918,7 +943,8 @@
 
         // The Behaviour view switch reshapes the Domain menu, so flipping it redraws
         // the menu without the pane being reopened; any other switch leaves the
-        // fingerprint where it was and the menu is not read again.
+        // fingerprint where it was and the menu is not read again. A supplied tab's
+        // own switch shows or hides that tab.
         Scope.SwitchesChanged += OnSwitchesChanged;
     }
 
@@ -931,7 +957,12 @@
             await InvokeAsync(async () =>
             {
                 if (_disposed) return;
+
+                // A switch can bring or take a supplied tab, and with it the tab on
+                // screen: the one the strip falls back to opens on a chapter.
+                _visibleAreas = null;
                 await RefreshMenuAsync();
+                if (SectionUsesMenu) EnsureSelectedChapter();
                 StateHasChanged();
             });
         }
@@ -967,7 +998,7 @@
         if (_disposed || !BrainMode) return;
 
         var areaKey = DevbookMenu.PersonalTabKey(tabFolder);
-        _pendingChapter = null;
+        ForgetPending();
 
         // Search reaches the Brain too and takes the panel while it is open, so
         // it closes: the reader asked to see the note they just wrote.
@@ -1003,7 +1034,7 @@
         _searchOpen = false;
         _atlasOpen = false;
         CloseReview();
-        _pendingChapter = null;
+        ForgetPending();
         _openFile = path.Replace('\\', '/');
         StateHasChanged();
         return Task.CompletedTask;
@@ -1182,16 +1213,13 @@
         ForgetUpdateStateOnScopeChange();
         StartBranchOverview();
         TakeOpenRequest();
+        TakeOpenTab();
         await RefreshMenuAsync();
 
         // A request whose repository is the one already loaded triggers no load,
         // so nothing above followed it. One that arrived with a new repository was
         // followed by the load it set off, and one still loading elsewhere will be.
-        if (!_menuLoading && _pendingChapter is { } pending)
-        {
-            _pendingChapter = null;
-            SelectChapter(pending);
-        }
+        if (!_menuLoading) FollowPending();
     }
 
     /// <summary>
@@ -1215,7 +1243,61 @@
         _atlasOpen = false;
         _searchOpen = false;
         CloseReview();
+        ForgetPending();
         _pendingChapter = target;
+    }
+
+    /// <summary>
+    /// Takes a new <see cref="OpenTab"/> as the tab the pane opens next. Parked, as
+    /// <see cref="TakeOpenRequest"/> parks a chapter: a load that brings the pane back from
+    /// the Brain puts back the tab each side had open.
+    /// </summary>
+    private void TakeOpenTab()
+    {
+        if (OpenTab is not { } request || request.Sequence == _openedTabSequence) return;
+
+        _openedTabSequence = request.Sequence;
+        _ = OnOpenTabFollowed.InvokeAsync(request.Sequence);
+
+        if (!OffersSuppliedTab(request.TabId)) return;
+
+        _atlasOpen = false;
+        _searchOpen = false;
+        CloseReview();
+        ForgetPending();
+        _pendingTab = request.TabId;
+    }
+
+    private bool OffersSuppliedTab(string id) =>
+        Scope.SuppliedTabs(RepositoryAlias).Any(tab => string.Equals(tab.Id, id, StringComparison.Ordinal));
+
+    /// <summary>Opens the chapter or the tab that waited for the menu. A tab the pane no
+    /// longer offers, its reader gone elsewhere meanwhile, is let go.</summary>
+    private void FollowPending()
+    {
+        var (chapter, tab) = (_pendingChapter, _pendingTab);
+        ForgetPending();
+        if (chapter is not null) SelectChapter(chapter);
+        else if (tab is not null && OffersSuppliedTab(tab)) SelectSection(tab);
+    }
+
+    private void ForgetPending()
+    {
+        _pendingChapter = null;
+        _pendingTab = null;
+    }
+
+    /// <summary>Says which supplied tab is open, once the pane has settled on a tab.</summary>
+    private async Task ReportSuppliedTabAsync()
+    {
+        if (_menuLoading || _loadedMenuBrain is null || _pendingTab is not null) return;
+
+        var shown = Scope.SuppliedTab(EffectiveSection)?.Id;
+        if (_suppliedTabReported && shown == _reportedSuppliedTab) return;
+
+        _suppliedTabReported = true;
+        _reportedSuppliedTab = shown;
+        await OnSuppliedTabShown.InvokeAsync(shown);
     }
 
     /// <summary>The answer is forgotten once the render that used it is on
@@ -1224,6 +1306,7 @@
     {
         var reveal = HeadingToReveal();
         var remarks = RemarksToReveal();
+        await ReportSuppliedTabAsync();
         _visibleAreas = null;
 
         if (reveal is { } heading) await RevealHeadingAsync(heading.Anchor, heading.Path);
@@ -1316,7 +1399,7 @@
     /// row asks it. Dropped after each render and on every parameter set and folder
     /// change, the only moments the settings behind it can move.
     /// </summary>
-    private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : WithQuality(Scope.VisibleAreas(RepositoryAlias));
+    private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : [.. WithQuality(Scope.VisibleAreas(RepositoryAlias)), .. Scope.SuppliedTabs(RepositoryAlias).Select(tab => new DevbookArea(tab.Id, tab.Title))];
 
     /// <summary>A repository's folders, then the Quality tab when Domain is among
     /// them: its reading fails without that folder. It is no folder: the menu and
@@ -1326,8 +1409,33 @@
             ? [.. areas, new DevbookArea(DevbookQualityView.Key, DevbookQualityView.Label)]
             : areas;
 
-    /// <summary>The folder sections: every visible one but the Quality tab.</summary>
-    private IEnumerable<DevbookArea> FolderAreas => VisibleAreas.Where(area => area.Key != DevbookQualityView.Key);
+    /// <summary>The folder sections: every visible one but the Quality tab and the
+    /// tabs other contexts supply.</summary>
+    private IEnumerable<DevbookArea> FolderAreas =>
+        VisibleAreas.Where(area => area.Key != DevbookQualityView.Key && Scope.SuppliedTab(area.Key) is null);
+
+    /// <summary>Whether the tab is drawn whole: no chapter menu beside it, and no
+    /// place on the atlas.</summary>
+    private bool DrawnWhole(string key) => key is "tech" or DevbookQualityView.Key || Scope.SuppliedTab(key) is not null;
+
+    private string SectionClass(string key) =>
+        _atlasOpen || _searchOpen || _reviewOpen ? "devbook-stack__section devbook-stack__section--atlas"
+        : Scope.SuppliedTab(key) is not null ? "devbook-stack__section devbook-stack__section--supplied"
+        : "devbook-stack__section";
+
+    /// <summary>The glyph before a tab's name: a supplied tab brings its own.</summary>
+    private RenderFragment TabIcon(string key)
+    {
+        const string cssClass = "devbook-stack__tab-icon";
+        var testId = $"devbook-tab-icon-{key}";
+
+        if (Scope.SuppliedTab(key) is { } supplied)
+        {
+            return @<DynamicComponent Type="supplied.Icon" Parameters="@(new Dictionary<string, object> { ["CssClass"] = cssClass, ["TestId"] = testId })" />;
+        }
+
+        return @<DevbookAreaIcon Area="@key" CssClass="@cssClass" TestId="@testId" />;
+    }
 
     private IReadOnlyList<DevbookArea>? _visibleAreas;
 
@@ -1441,8 +1549,7 @@
 
         var alias = ActiveRepositoryAlias;
 
-        // An emptied field is no answer: Escape clears it, and leaving it then
-        // commits the blank. The default branch has its own entry for that.
+        // An emptied field is no answer. The default branch has its own entry for that.
         if (string.IsNullOrWhiteSpace(commit.Value))
         {
             commit.Refuse();
@@ -1847,7 +1954,7 @@
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
 
-    private bool SectionUsesMenu => EffectiveSection is not ("tech" or DevbookQualityView.Key);
+    private bool SectionUsesMenu => !DrawnWhole(EffectiveSection);
 
     /// <summary>Whether the chapter tree sits beside the body. The Brain's map and
     /// the search results are both readings of the whole area rather than of the one
@@ -1861,7 +1968,7 @@
     private void SelectSection(string key)
     {
         _openFile = null;
-        _pendingChapter = null;
+        ForgetPending();
         _focus = null;
         _selectedSection = key;
         _folderOpenError = null;
@@ -1876,7 +1983,7 @@
         if (!node.Available || node.Kind == DevbookMenuNodeKind.Message) return;
 
         _openFile = null;
-        _pendingChapter = null;
+        ForgetPending();
         _selectedSection = node.AreaKey;
         if (IsSelectableMenuNode(node) || IsContextOverviewNode(node) || IsAreaOverviewNode(node))
         {
@@ -1907,7 +2014,7 @@
         if (_menuRemarks.FirstOpen(node) is not { Row: var row } target) return;
 
         _openFile = null;
-        _pendingChapter = null;
+        ForgetPending();
         _proofOpening = null;
         _selectedC4View = null;
         _folderOpenError = null;
@@ -2001,6 +2108,10 @@
     /// the newer request.</summary>
     private DevbookChapterLink? _pendingChapter;
 
+    /// <summary>The supplied tab asked for while the menu was loading, held and dropped as
+    /// <see cref="_pendingChapter"/> is. One at a time: the newer request replaces the other.</summary>
+    private string? _pendingTab;
+
     /// <summary>The claim last opened from the Quality tab, whose Proof fold opens
     /// itself; dropped whenever the reader picks another chapter.</summary>
     private DevbookProofOpening? _proofOpening;
@@ -2023,6 +2134,7 @@
         _proofOpening = null;
         if (target is null) return;
 
+        ForgetPending();
         _openFile = null;
 
         // A C4 view is not in the menu tree, so the containment check below would
@@ -2044,6 +2156,7 @@
         // link. Held instead, and followed once the load lands.
         if (_menuLoading)
         {
+            ForgetPending();
             _pendingChapter = target;
             return;
         }
@@ -2520,12 +2633,13 @@
             RetallyRemarks();
 
             // Against every visible tab, not only the folders the load listed: the
-            // Quality tab is no folder, and a load landing after it was picked must
-            // not send the reader back to the first folder.
-            var selectedVisible = VisibleAreas.Any(area => string.Equals(area.Key, _selectedSection, StringComparison.Ordinal));
-            if (!selectedVisible && visibleKeys.Length > 0)
+            // Quality tab and a supplied one are no folder, and a load landing after
+            // one was picked must not send the reader back to the first folder. With
+            // no folder at all, a supplied tab is the first.
+            var areas = VisibleAreas;
+            if (areas.Count > 0 && !areas.Any(area => string.Equals(area.Key, _selectedSection, StringComparison.Ordinal)))
             {
-                _selectedSection = visibleKeys[0];
+                _selectedSection = areas[0].Key;
             }
 
             foreach (var root in _menuTree.Roots)
@@ -2550,11 +2664,7 @@
 
         // After the flag drops, so the reference goes through the same check a
         // reference pressed now would.
-        if (_pendingChapter is { } pending)
-        {
-            _pendingChapter = null;
-            SelectChapter(pending);
-        }
+        FollowPending();
 
         // Drawn now rather than when the scenarios are in: the render a lifecycle
         // method ends in comes after everything it awaited, and the scenarios are
@@ -2689,6 +2799,10 @@
                never edited, in a panel of its own rather than any area's. *@
             _ when DevbookTabKeys.TryReviewFolder(section, out var reviewFolder) =>
                 @<ReviewFolderDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" Folder="@reviewFolder" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
+            @* Another context's tab, drawn whole. Keyed by the repository too, so a
+               page never carries one repository's edits into the next. *@
+            _ when Scope.SuppliedTab(section) is { } supplied =>
+                @<DynamicComponent @key="(supplied.Id, ActiveRepositoryAlias)" Type="supplied.Component" Parameters="@(new Dictionary<string, object> { [DevbookSuppliedTab.RepositoryAliasParameter] = ActiveRepositoryAlias! })" />,
             _ => @<Alert Message="Turn on Devbook in Settings to read the repository's devbook here." BaseClass="devbook-empty" Role="status" />
         };
     }

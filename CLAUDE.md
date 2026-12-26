@@ -110,9 +110,15 @@ host binds `localhost:0`. Never hard-code a port or reuse one from a previous se
 read the actual URLs from the Aspire dashboard or AppHost startup output.
 
 ```powershell
-dotnet build Backlog.slnx
-dotnet test Backlog.slnx
+dotnet build Backlog.WithoutAppHeads.slnf
+dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build
 ```
+
+Build after every edit, then test with `--no-build`: it runs whatever was built last. Name no
+configuration, so all local work stays in Debug, as `aspire start` does; a Release AppHost opens
+the real `Backlog` workspace instead of `Backlog.Debug`. CI builds Release. The filter leaves out
+the MAUI heads, which need the MAUI workloads (NETSDK1147 without them); CI's `app-heads` job
+builds them.
 
 `.claude/skills/run-backlog/SKILL.md` names the resources whose healthy state is `NotStarted`.
 

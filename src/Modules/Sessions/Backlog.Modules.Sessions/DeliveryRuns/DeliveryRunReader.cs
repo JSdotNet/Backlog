@@ -78,11 +78,41 @@ internal sealed partial class DeliveryRunReader
         _clock = clock ?? TimeProvider.System;
     }
 
+    /// <summary>How many times this reader has listed the dashboards' folders.</summary>
+    internal int Walks => _walks;
+
+    private int _walks;
+
+    /// <summary>One run to read repeatedly, by its worktree key — null for a worktree that has
+    /// none, which reads as no run — and any id it was filed under.</summary>
+    internal IDeliveryRunWatch Watch(string? worktree, string runId) => new DeliveryRunWatch(this, worktree, runId);
+
     internal async Task<DeliveryRunCatalog> ReadAsync(CancellationToken cancellationToken)
     {
-        var runs = new List<DeliveryRun>();
-        var unreadable = new List<string>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var scan = await WalkAsync(cancellationToken).ConfigureAwait(false);
+
+        // Folded before anyone sees them: a flow reports to every surface it is bound
+        // to, and each surface files the same run under an id of its own, so the
+        // folders hold two files for one piece of work. See DeliveryRunMerging.
+        return new DeliveryRunCatalog(DeliveryRunMerging.Merge([.. scan.Files.Select(file => file.Run)]), scan.UnlistedFolders);
+    }
+
+    /// <summary>The run filed under a worktree key by any id it was reported under, or null: once
+    /// the fold makes a dashboard's file the record, the run carries the dashboard's id, and the
+    /// caller still holds the one its own surface handed it.</summary>
+    internal static DeliveryRun? Find(IReadOnlyList<DeliveryRun> runs, string worktree, string runId) =>
+        runs
+            .Where(run => string.Equals(run.Worktree, worktree, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(run => run.UpdatedAt)
+            .FirstOrDefault(run => run.RunIds.Contains(runId, StringComparer.Ordinal));
+
+    /// <summary>Every run file under the dashboards' folders, unfolded, and what could not be
+    /// read there.</summary>
+    internal async Task<DeliveryRunScan> WalkAsync(CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _walks);
+
+        var scan = new DeliveryRunScan();
 
         // Once for the walk, before it lists anything: a file is settled when it was
         // last written well before the walk began.
@@ -90,29 +120,7 @@ internal sealed partial class DeliveryRunReader
 
         foreach (var dashboard in Dashboards)
         {
-            var root = new DirectoryInfo(Path.Combine(_home, dashboard));
-
-            if (!root.Exists) continue;
-
-            DirectoryInfo[] worktrees;
-
-            try
-            {
-                worktrees = root.GetDirectories();
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                unreadable.Add(dashboard);
-
-                continue;
-            }
-
-            foreach (var worktree in worktrees)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await ReadWorktreeAsync(dashboard, worktree, runs, unreadable, seen, settledBefore, cancellationToken).ConfigureAwait(false);
-            }
+            await ReadDashboardAsync(dashboard, scan, settledBefore, cancellationToken).ConfigureAwait(false);
         }
 
         // Forgotten once the walk does not find them: a deleted run is gone from
@@ -121,25 +129,74 @@ internal sealed partial class DeliveryRunReader
         // it can be again.
         foreach (var path in _parsed.Keys)
         {
-            if (!seen.Contains(path)) _parsed.TryRemove(path, out _);
+            if (!scan.Seen.Contains(path)) _parsed.TryRemove(path, out _);
         }
 
-        // Folded before anyone sees them: a flow reports to every surface it is bound
-        // to, and each surface files the same run under an id of its own, so the
-        // folders hold two files for one piece of work. See DeliveryRunMerging.
-        return new DeliveryRunCatalog(DeliveryRunMerging.Merge(runs), unreadable);
+        return scan;
     }
 
-    private async Task ReadWorktreeAsync(
-        string dashboard,
-        DirectoryInfo worktree,
-        List<DeliveryRun> runs,
-        List<string> unreadable,
-        HashSet<string> seen,
-        DateTime settledBefore,
-        CancellationToken cancellationToken)
+    /// <summary>What a walk could not read, tried again each on its own: the files that read now,
+    /// and what still does not.</summary>
+    internal async Task<DeliveryRunScan> TryAgainAsync(IReadOnlyList<DeliveryRunUnread> unread, CancellationToken cancellationToken)
     {
-        var folder = new DirectoryInfo(Path.Combine(worktree.FullName, "runs"));
+        var scan = new DeliveryRunScan();
+        var settledBefore = _clock.GetUtcNow().UtcDateTime - Settling;
+
+        foreach (var place in unread)
+        {
+            var read = place switch
+            {
+                { Worktree: null } => ReadDashboardAsync(place.Dashboard, scan, settledBefore, cancellationToken),
+                { Path: null } => ReadWorktreeAsync(place.Dashboard, place.Worktree, scan, settledBefore, cancellationToken),
+                _ => ReadFileAsync(place.Dashboard, place.Worktree, new FileInfo(place.Path), scan, settledBefore, cancellationToken)
+            };
+
+            await read.ConfigureAwait(false);
+        }
+
+        return scan;
+    }
+
+    /// <summary>The file as it reads now, without listing its folder; one that is missing, locked
+    /// or not a run at this moment keeps the reading it was given with.</summary>
+    internal async Task<DeliveryRunFile> ReadAgainAsync(DeliveryRunFile file, CancellationToken cancellationToken)
+    {
+        var settledBefore = _clock.GetUtcNow().UtcDateTime - Settling;
+        var (run, _) = await ReadRunAsync(file.Run.Dashboard, file.Run.Worktree, new FileInfo(file.Path), settledBefore, cancellationToken).ConfigureAwait(false);
+
+        return run is null ? file : file with { Run = run };
+    }
+
+    private async Task ReadDashboardAsync(string dashboard, DeliveryRunScan scan, DateTime settledBefore, CancellationToken cancellationToken)
+    {
+        var root = new DirectoryInfo(Path.Combine(_home, dashboard));
+
+        if (!root.Exists) return;
+
+        DirectoryInfo[] worktrees;
+
+        try
+        {
+            worktrees = root.GetDirectories();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            scan.Unread.Add(new DeliveryRunUnread(dashboard));
+
+            return;
+        }
+
+        foreach (var worktree in worktrees)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            await ReadWorktreeAsync(dashboard, worktree.Name, scan, settledBefore, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task ReadWorktreeAsync(string dashboard, string worktree, DeliveryRunScan scan, DateTime settledBefore, CancellationToken cancellationToken)
+    {
+        var folder = new DirectoryInfo(Path.Combine(_home, dashboard, worktree, "runs"));
 
         if (!folder.Exists) return;
 
@@ -151,10 +208,7 @@ internal sealed partial class DeliveryRunReader
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            // The worktree's own folder name, not the dashboard's: the surface can
-            // then say which worktree's runs are missing rather than blaming the
-            // whole dashboard for one folder.
-            unreadable.Add($"{dashboard}/{worktree.Name}");
+            scan.Unread.Add(new DeliveryRunUnread(dashboard, worktree));
 
             return;
         }
@@ -163,37 +217,56 @@ internal sealed partial class DeliveryRunReader
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            seen.Add(file.FullName);
-
-            var run = await ReadRunAsync(dashboard, worktree.Name, file, settledBefore, cancellationToken).ConfigureAwait(false);
-
-            if (run is not null) runs.Add(run);
+            await ReadFileAsync(dashboard, worktree, file, scan, settledBefore, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private async Task ReadFileAsync(string dashboard, string worktree, FileInfo file, DeliveryRunScan scan, DateTime settledBefore, CancellationToken cancellationToken)
+    {
+        scan.Seen.Add(file.FullName);
+
+        var (run, final) = await ReadRunAsync(dashboard, worktree, file, settledBefore, cancellationToken).ConfigureAwait(false);
+
+        if (run is not null) scan.Files.Add(new DeliveryRunFile(file.FullName, run));
+        else if (!final) scan.Unread.Add(new DeliveryRunUnread(dashboard, worktree, file.FullName));
     }
 
     /// <summary>
     /// One run file, or null when it is not one: another process writes it, so a
-    /// half-written file costs one row rather than a throw.
+    /// half-written file costs one row rather than a throw. <c>Final</c> is false for a null
+    /// that may be a run at the next read: the file did not open, or was still being written.
     /// <para>
     /// Answered from <see cref="_parsed"/> while a settled file's length and write time,
     /// stamped before the read, are the ones it was parsed at. A file that is not a run
     /// is remembered as none; one that could not be opened is not remembered.
     /// </para>
     /// </summary>
-    private async Task<DeliveryRun?> ReadRunAsync(
+    private async Task<(DeliveryRun? Run, bool Final)> ReadRunAsync(
         string dashboard,
         string worktree,
         FileInfo file,
         DateTime settledBefore,
         CancellationToken cancellationToken)
     {
-        var length = file.Length;
-        var written = file.LastWriteTimeUtc;
+        long length;
+        DateTime written;
+
+        try
+        {
+            // Throws for a file that is gone, unless a listing already filled the stamp in.
+            length = file.Length;
+            written = file.LastWriteTimeUtc;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return (null, false);
+        }
+
         var settled = written < settledBefore;
 
         if (settled && _parsed.TryGetValue(file.FullName, out var held) && held.Length == length && held.WrittenUtc == written)
         {
-            return held.Run;
+            return (held.Run, held.Run is not null || Unmoved(file, length, written));
         }
 
         string json;
@@ -204,7 +277,7 @@ internal sealed partial class DeliveryRunReader
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return null;
+            return (null, false);
         }
 
         var run = Parse(dashboard, worktree, json, written);
@@ -213,7 +286,23 @@ internal sealed partial class DeliveryRunReader
         // left stays at a stamp this file does not match, so it cannot be answered.
         if (settled) _parsed[file.FullName] = new ParsedFile(length, written, run);
 
-        return run;
+        return (run, run is not null || (settled && Unmoved(file, length, written)));
+    }
+
+    /// <summary>Whether a file still carries the stamp it was judged by. A listing takes its stamps
+    /// before the files are read, so one written meanwhile would look settled while half written.</summary>
+    private static bool Unmoved(FileInfo file, long length, DateTime written)
+    {
+        try
+        {
+            file.Refresh();
+
+            return file.Length == length && file.LastWriteTimeUtc == written;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>A file's content as a run, or null when it is not one.</summary>
@@ -985,4 +1074,29 @@ internal sealed partial class DeliveryRunReader
     /// <summary>One file as it was last parsed: the stamp it was parsed at, and the
     /// run it was, or null for a file that is not one.</summary>
     private sealed record ParsedFile(long Length, DateTime WrittenUtc, DeliveryRun? Run);
+}
+
+/// <summary>One run file's path and the run it last read as, before any fold.</summary>
+internal sealed record DeliveryRunFile(string Path, DeliveryRun Run);
+
+/// <summary>A place a walk met and could not read: a dashboard's folder, one worktree's runs
+/// folder where <paramref name="Worktree"/> is named, or one file where <paramref name="Path"/> is.</summary>
+internal sealed record DeliveryRunUnread(string Dashboard, string? Worktree = null, string? Path = null);
+
+/// <summary>What reading the run folders found, before any fold.</summary>
+internal sealed class DeliveryRunScan
+{
+    /// <summary>The files that read as a run.</summary>
+    internal List<DeliveryRunFile> Files { get; } = [];
+
+    /// <summary>What may read at another try. A settled file that is no run is not among them.</summary>
+    internal List<DeliveryRunUnread> Unread { get; } = [];
+
+    /// <summary>The path of every file met, read or not.</summary>
+    internal HashSet<string> Seen { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The folders that could not be listed, by dashboard, or by dashboard and worktree so
+    /// that one folder is not blamed on the whole dashboard.</summary>
+    internal IReadOnlyList<string> UnlistedFolders =>
+        [.. Unread.Where(place => place.Path is null).Select(place => place.Worktree is null ? place.Dashboard : $"{place.Dashboard}/{place.Worktree}")];
 }

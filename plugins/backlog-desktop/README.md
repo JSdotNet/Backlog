@@ -32,7 +32,8 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
 - **`execute-plan`** — runs a whole plan, after the pattern of Matt Pocock's
   `implement-spec`. It reads the plan from the `backlog` MCP server by its `+tag`
   (`get_plan_items`) or from a file `import-plan` wrote, builds the graph its `after:`
-  tokens draw, and changes nothing itself: each `prompt` entry whose prerequisites are done
+  tokens draw, and changes nothing itself but the integration branch's upkeep — merging the base,
+  its conflicts, the closing pull request's red checks: each `prompt` entry whose prerequisites are done
   goes to its own nested session, started with `start_session` in a worktree the host makes and
   briefed by `skills/execute-plan/assets/item-brief.md`, which switches it to the entry's
   branch and runs the entry through `run-plan-item` — so every
@@ -66,7 +67,11 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   repository's `.devbook/backlog-tools.json`, with an optional ticket the plan supplies and no
   tracker dependency (**Repository conventions** in `landing-modes.md`). The app itself moves an
   entry to Done on a merge only into the default branch or `plan/*` (`PullRequestLanding`); under
-  another integration pattern `execute-plan` and `close-merged` do it. User-invoked only. `backlog-tools`' `UserPromptSubmit` hook
+  another integration pattern `execute-plan` and `close-merged` do it. Started by the person, or by a
+  session whose whole prompt is its invocation — a handoff's, or one the app's session request briefs — and
+  model-invocable for that: such a session reaches it through the Skill tool, which refuses a
+  `disable-model-invocation` skill, so its description confines invocation to those starts and
+  `tests/execute-plan-start.test.mjs` holds it to that. `backlog-tools`' `UserPromptSubmit` hook
   stays quiet on a prompt that names this skill, so a pasted plan is not mistaken for one item.
 - **`dispatch-sessions`** — this machine's Manager session, the first dispatcher of local
   ADR 0094 §4 (`.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md`).

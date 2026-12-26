@@ -190,6 +190,7 @@
          Backlog.Modules.Repositories.UnitTests. -->
     <Compile Include="..\Shared\Repositories\PullRequestsPaneFixture.cs" Link="Shared\Repositories\PullRequestsPaneFixture.cs" />
     <!-- The race-safe gestures the Sessions pane's tests use too. -->
+    <Compile Include="..\Shared\StubFeatureSettings.cs" Link="Shared\StubFeatureSettings.cs" />
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
   </ItemGroup>
 

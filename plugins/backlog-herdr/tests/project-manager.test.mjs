@@ -741,6 +741,9 @@ test("the scripted checks: protected paths, decision records, checks or stages, 
   assert.match(logic.gateChecksOf({ files: null, stages: doneStages, limits: okLimits })[0], /could not be read/);
   assert.match(logic.gateChecksOf({ files: [], pr: pr(1, { checks: "FAILURE" }), limits: okLimits })[0], /checks are red/);
   assert.deepEqual(logic.gateChecksOf({ files: [], pr: pr(1), limits: okLimits }), []);
+  // Still running is Backlog's to refuse as checks_pending, which decide waits out.
+  assert.deepEqual(logic.gateChecksOf({ files: [], pr: pr(1, { checks: "IN_PROGRESS" }), limits: okLimits }), []);
+  assert.match(logic.gateChecksOf({ files: [], pr: { ...pr(1), statusCheckRollup: [] }, limits: okLimits })[0], /checks are none/);
   assert.match(logic.gateChecksOf({ files: [], stages: [{ name: "Review", status: "done" }], limits: okLimits })[0], /Build & Test stage is missing/);
   assert.match(logic.gateChecksOf({ files: [], stages: doneStages, limits: null })[0], /budget could not be read/);
   assert.match(logic.gateChecksOf({ files: [], stages: doneStages, limits: { budget: { reached: true } } })[0], /budget is spent/);
@@ -1126,6 +1129,34 @@ test("an approval refused as checks_pending is tried again next tick, not passed
   assert.equal(h.calls().some((c) => c.tool === "record_digest"), false);
   // Still open: the next tick lists it again while Backlog holds it.
   assert.equal(h.pm("gates", REPO).out.gates.length, 1);
+});
+
+const PENDING = "sequencer.checks_pending: The pull request's checks are still running.";
+const pendingGate = (heldUntil) => {
+  const h = withTools(harness({ check_in: { command: null, limits: { budget: { reached: false } } }, list_sessions: { sessions: [] }, list_needs_you: { questions: [] }, list_held_gates: { gates: [{ runId: "r", gate: "pv", entryId: "e1", heldUntil, approval: APPROVED }] }, decide_gate: { refused: PENDING } }), {
+    "branch --show-current": "b\n",
+    "pr list": [pr(4, { files: ["src/a.cs"], checks: "IN_PROGRESS" })],
+  });
+  h.pm("tick", REPO, "--session", "pm");
+  h.pm("gates", REPO);
+  assert.equal(h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b"))).out.judge, true);
+  return h;
+};
+const asks = (h) => h.calls().filter((c) => c.tool === "decide_gate").length;
+
+test("decide --wait asks again while checks run, and records nothing", () => {
+  const h = pendingGate(new Date(Date.now() + 600_000).toISOString());
+  const d = h.pm("decide", REPO, "r", h.file("j.json", yes), "--wait", "1");
+  assert.equal(d.out.decision, "pending");
+  assert.equal(asks(h), 2);
+  assert.equal(h.calls().some((c) => c.tool === "record_digest"), false);
+});
+
+test("decide --wait makes no try that would fall after the hold", () => {
+  const h = pendingGate(new Date(Date.now() + 20_000).toISOString());
+  assert.equal(h.pm("decide", REPO, "r", h.file("j.json", yes), "--wait", "300").out.decision, "pending");
+  assert.equal(asks(h), 1);
+  assert.equal(h.calls().some((c) => c.tool === "record_digest"), false);
 });
 
 test("a head that moved between facts and decide sends the gate to the person", () => {

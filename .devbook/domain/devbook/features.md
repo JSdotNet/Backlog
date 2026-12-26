@@ -48,20 +48,20 @@ header's **Devbook** button opens another, so two chapters can be compared.
 
 A repository's [review folders](domain.md#review-folder) are browsed beside its
 areas, as [plain folders](#review-folders). They are not areas, nor is another
-context's tab, which comes last (not built yet).
+context's tab, which comes last.
 
 ### Area selection and scope
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time]
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab]
 ```
 
 Switch between areas and between repositories, so what a window shows belongs to
 one known repository. A new window asks for one, unless a
 link names it. The backlog's scope leaves it alone. Each area is opt-in and can point
 at a non-standard folder. [A supplied tab](../factory/features.md#in-the-devbook)
-comes last (not built yet).
+comes last.
 
 ### Review folders
 

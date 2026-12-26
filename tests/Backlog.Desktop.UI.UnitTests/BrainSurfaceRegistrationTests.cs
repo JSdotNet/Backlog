@@ -27,7 +27,7 @@ public sealed class BrainSurfaceRegistrationTests
     [Theory]
     [InlineData("brain", "work/plan.md", "brain", "chapter=work/plan.md")]
     [InlineData("brain", null, "brain", "")]
-    [InlineData("brain", "", "brain", "")]
+    [InlineData("brain", "", "brain", "chapter=")]
     [InlineData("JSdotNet/Backlog", "a.md", "devbook", "chapter=a.md;scope=JSdotNet/Backlog")]
     [InlineData(null, "a.md", "devbook", "chapter=a.md")]
     public void The_devbook_on_the_brain_reads_as_the_brain_and_on_a_repository_stays_the_devbook(
@@ -47,9 +47,12 @@ public sealed class BrainSurfaceRegistrationTests
     {
         var registered = new ServiceCollection().AddShellSurfaces()
             .Select(descriptor => descriptor.ImplementationInstance)
-            .OfType<ShellSurface>()
-            .Where(surface => surface.Id is "devbook" or "brain");
+            .ToList();
+        var surfaces = registered.OfType<ShellSurface>().Where(surface => surface.Id is "devbook" or "brain");
         using var temp = new TemporaryDirectory("backlog-brain-surface-tests");
-        return new SurfaceCatalog(registered, new AppFeatureSettingsStore(AppFeatures.All, temp.Combine("features.json")));
+        return new SurfaceCatalog(
+            surfaces,
+            new AppFeatureSettingsStore(AppFeatures.All, temp.Combine("features.json")),
+            registered.OfType<OlderSurfaceId>());
     }
 }

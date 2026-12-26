@@ -324,7 +324,7 @@ public sealed class DomainFeaturesTests
 
             ```meta
             type: feature
-            related: [.devbook/domain/ordering/domain.md#order, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md#5-what-a-page-reads, .devbook/arc42/adr/guidelines/0012-one-step-checkout.md, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md, .devbook/arc42/05-building-block-view.md#devbook]
+            related: [.devbook/domain/ordering/domain.md#order, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md#5-what-a-page-reads, .devbook/arc42/adr/guidelines/0012-one-step-checkout.md, .devbook/arc42/adr/history/0088-tasks.md, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md, .devbook/arc42/05-building-block-view.md#devbook]
             ```
 
             Pay in one step.

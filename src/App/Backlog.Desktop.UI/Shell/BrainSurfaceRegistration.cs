@@ -39,26 +39,14 @@ public static class BrainSurfaceRegistration
             QueryKeys: [DevbookSurfaceQuery.Chapter])
         {
             Window = new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false),
-            ReadsOlder = ReadOlder,
+        });
+
+        // The Devbook on the Brain, before the Brain had a window of its own (local ADR 0098 §4).
+        services.AddSingleton(new OlderSurfaceId(DevbookSurfaceQuery.SurfaceId, SurfaceId, new Dictionary<string, string>(StringComparer.Ordinal))
+        {
+            Asked = new Dictionary<string, string>(StringComparer.Ordinal) { [DevbookSurfaceQuery.Scope] = DevbookSurfaceQuery.Brain },
         });
 
         return services;
-    }
-
-    /// <summary>The Devbook asked for with <c>scope=brain</c>, read as the Brain on the same
-    /// note; null for any other request.</summary>
-    /// <remarks>Decision: local ADR 0098 §4</remarks>
-    private static SurfaceRequest? ReadOlder(SurfaceRequest request)
-    {
-        if (request.SurfaceId != DevbookSurfaceQuery.SurfaceId
-            || request.Value(DevbookSurfaceQuery.Scope) != DevbookSurfaceQuery.Brain)
-        {
-            return null;
-        }
-
-        var query = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (request.Value(DevbookSurfaceQuery.Chapter) is { Length: > 0 } chapter) query[DevbookSurfaceQuery.Chapter] = chapter;
-
-        return new SurfaceRequest(SurfaceId, query);
     }
 }

@@ -32,7 +32,8 @@
 }
 
 .factory-pane__repository,
-.factory-pane__source {
+.factory-pane__source,
+.factory-pane__source-note {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
 }
@@ -618,7 +619,7 @@
     width: var(--factory-slot-inline);
 }
 
-/* A skill runs the phase, not an agent: a dashed edge beside the sparkles glyph. */
+/* A skill runs the phase, not an agent: a dashed edge beside the puzzle glyph. */
 .factory-card--skill {
     border-style: dashed;
     border-color: var(--color-border-strong);
@@ -1164,6 +1165,11 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacing-sm);
+}
+
+/* Holds fields for their keys alone: the section lays them out as its own children. */
+.factory-panel__fields {
+    display: contents;
 }
 
 /* A labelled combobox, spaced as the panel's labelled text fields are. */

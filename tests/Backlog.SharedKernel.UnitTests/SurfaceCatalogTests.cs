@@ -89,7 +89,7 @@ public class SurfaceCatalogTests
     public void ARequest_IsReadByTheSurfaceThatReadsItsOlderName_AndIsOtherwiseAsGiven(
         string surfaceId, string query, string readId, string readQuery)
     {
-        ISurfaceCatalog catalog = new SurfaceCatalog([Surface("notes", ShellSurfaceGroup.Takeover, 10), Mine()], new Features());
+        ISurfaceCatalog catalog = new SurfaceCatalog([Surface("notes", ShellSurfaceGroup.Takeover, 10), Mine()], new Features(), [NotesOnMySide]);
 
         var read = catalog.Read(surfaceId, Parse(query));
 
@@ -102,7 +102,8 @@ public class SurfaceCatalogTests
     {
         ISurfaceCatalog catalog = new SurfaceCatalog(
             [Surface("notes", ShellSurfaceGroup.Takeover, 10), Mine("mine-flag")],
-            new Features("mine-flag"));
+            new Features("mine-flag"),
+            [NotesOnMySide]);
 
         Assert.Equal("notes", catalog.Read("notes", Parse("side=mine")).SurfaceId);
     }
@@ -115,17 +116,94 @@ public class SurfaceCatalogTests
         Assert.Empty(catalog.Read("mine", null).Query);
     }
 
-    /// <summary>A surface that reads <c>notes</c> with <c>side=mine</c> as itself.</summary>
-    private static ShellSurface Mine(string? featureKey = null) =>
-        Surface("mine", ShellSurfaceGroup.Takeover, 20, featureKey) with
-        {
-            ReadsOlder = request => request.SurfaceId == "notes" && request.Value("side") == "mine"
-                ? new SurfaceRequest("mine", request.Query.Where(pair => pair.Key != "side").ToDictionary())
-                : null,
-        };
+    private static ShellSurface Mine(string? featureKey = null) => Surface("mine", ShellSurfaceGroup.Takeover, 20, featureKey);
+
+    /// <summary><c>notes</c> with <c>side=mine</c>, which is <c>mine</c> now.</summary>
+    private static readonly OlderSurfaceId NotesOnMySide = new("notes", "mine", new Dictionary<string, string>())
+    {
+        Asked = new Dictionary<string, string> { ["side"] = "mine" },
+    };
+
+    [Fact]
+    public void An_older_id_that_stands_for_another_older_one_is_read_through_both()
+    {
+        var catalog = new SurfaceCatalog(
+            [Surface("notes", ShellSurfaceGroup.Takeover, 10), Mine()],
+            new Features(),
+            [NotesOnMySide, new OlderSurfaceId("diary", "notes", new Dictionary<string, string> { ["page"] = "today.md" })]);
+
+        var read = catalog.Read("diary", Parse("side=mine"));
+
+        Assert.Equal("mine", read.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["page"] = "today.md" }, read.Query);
+    }
 
     private static Dictionary<string, string> Parse(string query) =>
         query.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1]);
+
+    private static readonly OlderSurfaceId Moved = new(
+        "factory", "devbook", new Dictionary<string, string> { ["tab"] = "factory" }, "factory-flag");
+
+    private static SurfaceCatalog WithAnOlderId(Features features) =>
+        new([Surface("devbook", ShellSurfaceGroup.Takeover, 10)], features, [Moved]);
+
+    [Fact]
+    public void An_older_id_reads_as_its_surface_and_query()
+    {
+        var read = WithAnOlderId(new Features())
+            .Read("factory", new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog", ["tab"] = "other" });
+
+        Assert.Equal("devbook", read.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog", ["tab"] = "factory" }, read.Query);
+    }
+
+    [Fact]
+    public void An_older_id_whose_feature_is_off_is_not_offered()
+    {
+        var catalog = WithAnOlderId(new Features("factory-flag"));
+        var query = new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog" };
+
+        var read = catalog.Read("factory", query);
+
+        Assert.Equal("factory", read.SurfaceId);
+        Assert.Equal(query, read.Query);
+        Assert.False(catalog.TryGet(read.SurfaceId, out _));
+    }
+
+    [Theory]
+    [InlineData("devbook")]
+    [InlineData("nowhere")]
+    [InlineData("Factory")]
+    [InlineData("")]
+    public void Any_other_id_reads_as_itself(string surfaceId)
+    {
+        var query = new Dictionary<string, string> { ["chapter"] = "a.md" };
+
+        var read = WithAnOlderId(new Features()).Read(surfaceId, query);
+
+        Assert.Equal(surfaceId, read.SurfaceId);
+        Assert.Equal(query, read.Query);
+    }
+
+    [Fact]
+    public void An_older_id_a_surface_already_has_is_refused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new SurfaceCatalog(
+            [Surface("devbook", ShellSurfaceGroup.Takeover, 10), Surface("factory", ShellSurfaceGroup.Takeover, 20)],
+            new Features(),
+            [Moved]));
+
+        Assert.Contains("'factory'", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_older_id_registered_twice_is_refused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new SurfaceCatalog(
+            [Surface("devbook", ShellSurfaceGroup.Takeover, 10)], new Features(), [Moved, Moved]));
+
+        Assert.Contains("'factory'", error.Message, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void TheNavigator_RaisesTheRequestWithItsQuery_AndAnEmptyQueryWhenNoneIsGiven()

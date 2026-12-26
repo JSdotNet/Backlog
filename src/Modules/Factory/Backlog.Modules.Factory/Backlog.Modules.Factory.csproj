@@ -5,8 +5,8 @@
     module root, one file each (local ADR 0085 §6): a write is a command, a read a query, and an MCP
     tool the nested Tool of the use case it calls. Inside out:
       Contract/      devbook's factory.schema.json and factory/lanes.json, copied verbatim
-                     from JSdotNet/devbook:plugins/delivery/resources (delivery 1.46.0)
-                     and embedded
+                     from JSdotNet/devbook:plugins/delivery/resources and embedded, at the
+                     release release.json pins; tools/factory/contract-copy.mjs writes all three
       Checking/      FactoryChecker: every refusal of the factory contract, each by code,
                      over FactoryShape (the schema) and FactoryBlocks (delivery's blocks)
       Services/      FactoryConfigurations: the committed .devbook/factory.json read from the

@@ -3,8 +3,8 @@
 @inject IServiceProvider Services
 
 @*
-    The Factory tab (local ADR 0094 §23): the Factory map of the repository the window's scope
-    has selected — the shared start, the Which lane? decision and its branches, each lane's
+    The Factory tab of the Devbook (local ADR 0094 §23): the Factory map of the repository the
+    pane reads — the shared start, the Which lane? decision and its branches, each lane's
     steps and gates with a plus between two steps — or the same lanes as a Grid, and beside
     either the panel for what is selected. The lanes are the repository's committed
     .devbook/factory.json, read by the Factory's use cases from its clone or its default
@@ -84,6 +84,7 @@
                    CssClass="@(Problems.Count == 0 ? "factory-validity factory-validity--valid" : "factory-validity factory-validity--problems")"
                    TestId="factory-validity">@ValidityText</Badge>
             <span class="factory-pane__source" data-testid="factory-source">@SourceText</span>
+            <span class="factory-pane__source-note" data-testid="factory-source-note">The Devbook's source picker does not change this.</span>
             <SaveIndicator State="@_saveState" SavedText="@SavedText" TestId="factory-save" />
         </header>
 
@@ -102,18 +103,18 @@
             </div>
         }
 
-        @if (_read?.Draft is not null)
+        @if (_read?.Draft is not null || _saves is { Failed: true })
         {
-            @* The draft is this device's alone (local ADR 0094 §22): discarding it is the
-               only way back to what the pull request proposes or the file commits, so it is
-               offered for as long as one is kept, refused or not. *@
-            <AppButton CssClass="factory-discard" OnClick="@(() => _confirmingDiscard = true)" TestId="factory-discard-draft">Discard draft</AppButton>
+            @* The draft is this device's alone (local ADR 0094 §22), and so is an edit that could
+               not be saved: discarding it is the only way back to what the pull request proposes
+               or the file commits, so it is offered for as long as one is kept, refused or not. *@
+            <AppButton CssClass="factory-discard" OnClick="@(() => _confirmingDiscard = true)" TestId="factory-discard-draft">Discard @Discarded</AppButton>
         }
 
         <ConfirmDialog Open="@_confirmingDiscard"
-                       Title="Discard the draft?"
+                       Title="@($"Discard the {Discarded}?")"
                        Message="The edit kept on this device is thrown away, and the map shows what the pending pull request proposes or the repository commits again. This cannot be undone."
-                       ConfirmText="Discard draft"
+                       ConfirmText="@($"Discard {Discarded}")"
                        Destructive="true"
                        OnConfirm="DiscardDraftAsync"
                        OnCancel="() => _confirmingDiscard = false"
@@ -206,6 +207,8 @@
                 }
                 @FiguresContent
             </main>
+            @* The panel's fields sit in blocks that stop their keys, because the shell closes the
+               Devbook on any Escape that reaches it. Its buttons do not: there Escape is the shell's. *@
             <aside class="factory-panel" id="factory-panel" aria-label="Settings of the selection" hidden="@_panelCollapsed" data-testid="factory-panel">
                 @* Open, the fold is a small round handle on the panel's edge, its chevron pointing
                    the way the panel goes, as the C4 view's side columns fold; the name stays for
@@ -245,15 +248,10 @@
 @code {
     private const int TypingDelayMs = 750;
 
-    /// <summary>The query the surface was shown with. The tab takes no key: it always shows
-    /// the window's selected repository.</summary>
+    /// <summary>The repository whose lanes the tab shows, by its configured alias; null or
+    /// empty asks for one.</summary>
     [Parameter]
-    public IReadOnlyDictionary<string, string>? Query { get; set; }
-
-    /// <summary>The shell's close callback, declared because the shell hands it to every
-    /// surface. Unused: the tab draws no close of its own.</summary>
-    [Parameter]
-    public EventCallback OnClose { get; set; }
+    public string? RepositoryAlias { get; set; }
 
     // The Factory's use cases the tab sends (local ADR 0085 §6), each null where the host keeps no
     // store behind it: the configuration's, the autonomy record's or the pauses'.
@@ -308,9 +306,9 @@
 
     private CancellationTokenSource? _typing;
     private string? _pending;
-    private (string Alias, string Configuration)? _queued;
-    private Task? _saving;
-    private static readonly TimeSpan SaveTimeout = TimeSpan.FromSeconds(5);
+
+    // The repository's saves, which outlive this page.
+    private FactorySaveQueue? _saves;
     private readonly Dictionary<string, string> _limitDrafts = new(StringComparer.Ordinal);
 
     private enum SelectionKind
@@ -436,13 +434,15 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        var alias = _wiring?.RepositoryAlias?.Invoke();
+        var alias = RepositoryAlias;
         if (string.Equals(alias, _alias, StringComparison.OrdinalIgnoreCase) && _read is not null) return;
 
         await FlushAsync();
         _figuresTimer?.Dispose();
         _figuresTimer = null;
         _alias = string.IsNullOrWhiteSpace(alias) ? null : alias;
+        if (_saves is not null) _saves.Told -= OnSaveTold;
+        _saves = null;
         _read = null;
         _map = null;
         _working = null;
@@ -471,6 +471,9 @@
         if (_alias is null || SendRead is not { } sendRead) return;
 
         var alias2 = _alias;
+        var saves = _saves = _wiring?.Saves(alias2, _clock) ?? new FactorySaveQueue(_clock);
+        saves.Told += OnSaveTold;
+        var unsaved = saves.Unsaved is not null;
         var read = await Task.Run(() => sendRead.Handle(new ReadFactoryConfiguration.Query(alias2)));
         var autonomyRecord = SendReadAutonomy is { } sendAutonomy ? await Task.Run(() => sendAutonomy.Handle(new ReadEditedAutonomy.Query(alias2))) : null;
         var pause = SendFindPause is { } sendPause ? await Task.Run(() => sendPause.Handle(new FindFactoryPause.Query(alias2))) : null;
@@ -478,14 +481,25 @@
         // Another repository was picked while these were read: its own pass draws it.
         if (!string.Equals(alias2, _alias, StringComparison.Ordinal)) return;
 
-        _read = read;
+        // A save that ended during the read may not be in what the read answered.
+        if (unsaved && saves is { Unsaved: null, Written: { } written })
+        {
+            read = written.Read;
+            _saveNote = SaveNote(written);
+        }
+
         _autonomy = autonomyRecord;
         _pause = pause;
-        _working = Edited(read);
-        _refusals = read.Draft?.Refusals ?? read.Refusals;
+        Draw(read);
         // A draft kept from an earlier visit is said as one, not only after a save in this one.
         _saveState = read.Draft is not null ? SaveState.Saved : SaveState.Idle;
-        _map = _working is null ? null : FactoryMap.TryParse(_working);
+        if (saves.Unsaved is { } edit)
+        {
+            Show(edit);
+            _refusals = [];
+            _failure = saves.Failure;
+            if (_failure is not null) _saveState = SaveState.Failed;
+        }
         _gridLane = _map?.Lanes.FirstOrDefault()?.Id;
         if (_map?.Lanes.FirstOrDefault() is { } lane && FirstEditable(lane) is { } step)
         {
@@ -507,6 +521,17 @@
     /// the pending pull request proposes, else the committed file or the built-in order.</summary>
     private static string? Edited(FactoryConfigurationRead read) =>
         read.Draft?.Configuration ?? read.Pending?.Configuration ?? read.Configuration;
+
+    /// <summary>Draws what a read answers. A lane it does not hold has nothing left to show in
+    /// the panel.</summary>
+    private void Draw(FactoryConfigurationRead read)
+    {
+        _read = read;
+        _working = Edited(read);
+        _refusals = read.Draft?.Refusals ?? read.Refusals;
+        _map = _working is null ? null : FactoryMap.TryParse(_working);
+        if (_selection.LaneId is { } laneId && _map?.Lane(laneId) is null) _selection = new(SelectionKind.Route, null, null);
+    }
 
     /// <summary>The pending pull request's state, as its headline says it.</summary>
     private static string PendingStateName(FactoryPendingState state) => state switch
@@ -651,85 +676,39 @@
         _saveState = SaveState.Saving;
     }
 
-    /// <summary>Saves one at a time, in the order the edits were made: an edit made while a
-    /// save is running waits for it, and only the newest of those waiting is written, so an
-    /// older configuration can never land after a newer one.</summary>
+    /// <summary>Saves an edit after those already being saved for the repository.</summary>
     private Task SaveAsync(string configuration)
     {
         _pending = null;
-        if (_alias is not { } alias) return Task.CompletedTask;
-        // The repository is taken with the edit, so one the tab has since left is never written over.
-        _queued = (alias, configuration);
-        if (_saving is { IsCompleted: false } running) return running;
-        _saving = DrainSavesAsync();
-        return _saving;
-    }
-
-    private async Task DrainSavesAsync()
-    {
-        while (_queued is { } next)
-        {
-            _queued = null;
-            await SaveOneAsync(next.Alias, next.Configuration);
-        }
-    }
-
-    private async Task SaveOneAsync(string alias, string configuration)
-    {
-        if (SendSave is not { } send) return;
-
+        if (_alias is not { } alias || _saves is not { } saves || SendSave is not { } send) return Task.CompletedTask;
         var by = Author;
-        var save = Task.Run(() => send.Handle(new SaveFactoryConfiguration.Command(alias, configuration, by)));
-        FactorySaveResult result;
-        try
-        {
-            result = await save.WaitAsync(SaveTimeout);
-        }
-        catch (TimeoutException)
-        {
-            _saveState = SaveState.Failed;
-            _failure = "Saving is taking longer than it should. The edit is kept here and written when the store answers.";
-            await AwaitQuietly(save);
-            return;
-        }
-#pragma warning disable CA1031 // Any failure of the store is said beside the map, not thrown out of the edit.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            _saveState = SaveState.Failed;
-            _failure = $"Could not save the configuration: {exception.Message}";
-            return;
-        }
-
-        // A newer edit waiting to be written answers for the map; this one does not.
-        if (_queued is not null || alias != _alias) return;
-
-        if (result.Outcome == FactorySaveOutcome.TooLarge)
-        {
-            _saveState = SaveState.Failed;
-            _failure = "This configuration is larger than a draft may hold, so it was not saved. Remove a lane or a gate.";
-            return;
-        }
-
-        _failure = null;
-        _saveNote = SaveNote(result);
-        _read = result.Read;
-        _refusals = result.Outcome == FactorySaveOutcome.Draft ? result.Refusals : [];
-        _saveState = SaveState.Saved;
+        return saves.SaveAsync(configuration, () => send.Handle(new SaveFactoryConfiguration.Command(alias, configuration, by)));
     }
 
-    private static async Task AwaitQuietly(Task task)
+    /// <summary>What the discard drops, by name: an edit that was never saved is no draft.</summary>
+    private string Discarded => _read?.Draft is not null ? "draft" : "edit";
+
+    private void OnSaveTold(FactorySaveNews news) => _ = InvokeAsync(() =>
     {
-        try
+        // Until the file is read there is no map to say it beside; the load asks the queue itself.
+        if (_disposed || _read is null) return;
+
+        if (news.Result is { } result)
         {
-            await task;
+            _failure = null;
+            _saveNote = SaveNote(result);
+            _read = result.Read;
+            _refusals = result.Outcome == FactorySaveOutcome.Draft ? result.Refusals : [];
+            _saveState = SaveState.Saved;
         }
-#pragma warning disable CA1031 // The edit's own save already said it failed.
-        catch (Exception)
-#pragma warning restore CA1031
+        else
         {
+            _failure = news.Failure;
+            _saveState = SaveState.Failed;
         }
-    }
+
+        StateHasChanged();
+    });
 
     /// <summary>The person's confirmed Discard draft: an edit still typed or waiting to be saved
     /// would write a draft back, so it goes first, and a save already running is let finish
@@ -744,33 +723,31 @@
 
         CancelTyping();
         _pending = null;
-        _queued = null;
         _limitDrafts.Clear();
-        if (_saving is { IsCompleted: false } running) await AwaitQuietly(running);
+        if (_saves is { } saves)
+        {
+            saves.DropWaiting();
+            await saves.Running;
+        }
 
         try
         {
             var read = await Task.Run(() => send.Handle(new DiscardFactoryDraft.Command(alias)));
             if (alias != _alias) return;
 
-            _read = read;
-            _working = Edited(read);
-            _refusals = read.Refusals;
-            _map = _working is null ? null : FactoryMap.TryParse(_working);
+            _saves?.Forget();
+            Draw(read);
             _fieldErrors.Clear();
             _failure = null;
             _saveNote = null;
             _exportNote = null;
             _saveState = SaveState.Idle;
-
-            // A lane or step only the draft held has nothing left to show in the panel.
-            if (_selection.LaneId is { } laneId && _map?.Lane(laneId) is null) _selection = new(SelectionKind.Route, null, null);
         }
 #pragma warning disable CA1031 // Any failure of the store is said beside the map, not thrown out of the dialog.
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            _failure = $"Could not discard the draft: {exception.Message}";
+            _failure = $"Could not discard the {Discarded}: {exception.Message}";
         }
         finally
         {
@@ -785,18 +762,10 @@
         _figuresTimer = null;
         CancelTyping();
 
-        // A pending edit is saved when the tab goes, as on leaving its field: after any save
-        // still running, off the render thread, and never thrown out of Dispose.
-        var left = _pending is { } typed && _alias is { } current ? (current, typed) : _queued;
-        if (left is { } pending && SendSave is { } send)
-        {
-            var by = Author;
-            _ = (_saving ?? Task.CompletedTask).ContinueWith(
-                _ => send.Handle(new SaveFactoryConfiguration.Command(pending.Alias, pending.Configuration, by)),
-                CancellationToken.None,
-                TaskContinuationOptions.None,
-                TaskScheduler.Default);
-        }
+        if (_saves is not null) _saves.Told -= OnSaveTold;
+
+        // A pending edit is saved when the tab goes, as on leaving its field.
+        if (_pending is { } typed) _ = SaveAsync(typed);
     }
 
     // ---------------------------------------------------------- selection
@@ -871,7 +840,8 @@
     /// nearest (interaction-guidelines.md#map-keys). Escape closes the panel, then clears the selection to the route. Delete removes a selected
     /// gate as its Remove gate button does, which asks no confirmation. A key held with a
     /// modifier is not the map's (accessibility.md#roving-button-groups), and a field in the
-    /// panel keeps its own keys, Escape included, because no card holds it. While Discard draft
+    /// panel keeps its own keys, Escape included: no card holds it, and what holds it lets no key
+    /// up to the shell. While Discard draft
     /// asks its question, the dialog owns Escape and the map takes no key.
     /// </summary>
     private async Task OnCardKeyDownAsync(KeyboardEventArgs args, string laneId, string stepId)
@@ -1130,17 +1100,23 @@
         : step.Agent;
 
     private static string RunnerDefault(FactoryStep step) =>
-        step.Runner == FactoryRunnerKind.Skill ? "default skill" : "default agent";
+        step.WithPrevious == FactoryMap.Continue ? "as the step before"
+        : step.Runner == FactoryRunnerKind.Skill ? "default skill" : "default agent";
 
-    /// <summary>The short note beside a step's name: what it waits on or opens, the kinds it
-    /// runs for, and the condition it applies under.</summary>
+    /// <summary>What a card says of a step that runs in the previous step's session.</summary>
+    private const string SameSession = "same session";
+
+    /// <summary>The short note beside a step's name: that it shares the previous step's
+    /// session, what it waits on or opens, the kinds it runs for, and the condition it applies
+    /// under.</summary>
     private static string Note(FactoryStep step)
     {
         var what = step.TakesTimeout && step.Timeout is not null ? "waits " + FactoryMap.DescribeDuration(step.Timeout)
             : step.Kind == FactoryStepKind.PersonalValidation ? "draft opens here"
             : step.WhenKinds.Count > 0 ? string.Join(", ", step.WhenKinds) + " only"
             : null;
-        return string.Join(" · ", new[] { what, When(step) }.Where(part => part is { Length: > 0 }));
+        var session = step.WithPrevious == FactoryMap.Continue ? SameSession : null;
+        return string.Join(" · ", new[] { session, what, When(step) }.Where(part => part is { Length: > 0 }));
     }
 
     private static string? When(FactoryStep step) =>
@@ -1198,11 +1174,11 @@
         <span class="factory-card__line factory-card__line--who">
             @if (skill)
             {
-                <SparklesIcon Size="14" CssClass="factory-card__glyph" />
+                <PuzzleIcon Size="14" CssClass="factory-card__glyph" />
             }
             else
             {
-                <CpuIcon Size="14" CssClass="factory-card__glyph" />
+                <BotIcon Size="14" CssClass="factory-card__glyph" />
             }
             <span class="@("factory-card__who" + (runner is null ? " factory-card__unset" : string.Empty))" title="@shown" data-testid="@whoTestId">@shown</span>
             @if (model is not null || effort is not null)
@@ -1230,10 +1206,10 @@
         var keys = deletes ? CardKeys + " Delete" : CardKeys;
         var hint = deletes ? CardKeysHint + " Delete: remove this gate." : CardKeysHint;
         var count = step.Budget?.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        @* A key the map takes ends here, as Combobox and C4ZoomExplorer end theirs: the shell's
-           takeover closes on any Escape that reaches it (Home.razor, OnSurfaceKeyDown). Bound to
+        @* A key the map takes ends here, as Combobox and C4ZoomExplorer end theirs: the shell
+           closes the Devbook on any Escape that reaches it (Home.razor, OnSurfaceKeyDown). Bound to
            whether the map has an Escape to use, so with nothing left to close or clear, Escape
-           still reaches the shell and closes the tab. The step cards are one tab stop, the arrows
+           still reaches the shell and closes the Devbook. The step cards are one tab stop, the arrows
            moving among them (OnCardKeyDownAsync); the keys are named in the tooltip and
            aria-keyshortcuts (interaction-guidelines.md#map-keys). *@
         if (step.Kind == FactoryStepKind.Check)
@@ -1345,6 +1321,10 @@
                         <div class="factory-card factory-card--step factory-card--start">
                             <span class="factory-card__line">
                                 <strong class="factory-card__name">@FactoryMap.PhaseName(phase.StartsWith("phase-", StringComparison.Ordinal) ? phase : "phase-" + phase)</strong>
+                                @if (phase == "scope" && map.ScopeContinues)
+                                {
+                                    <span class="factory-card__note" title="@SameSession">@SameSession</span>
+                                }
                             </span>
                             @RunnerLine(null, null)
                         </div>
@@ -1708,6 +1688,7 @@
     {
         var mode = step.WithPrevious ?? FactoryMap.InTurns;
         var previous = lane.Steps.TakeWhile(s => s.Id != step.Id).LastOrDefault();
+        var continues = mode == FactoryMap.Continue;
         var canPair = step.Kind == FactoryStepKind.Phase && previous is { Kind: FactoryStepKind.Phase };
         <div class="factory-panel__section" data-testid="factory-step-panel">
             <span class="factory-panel__context">@FactoryMap.LaneLabel(lane)</span>
@@ -1716,32 +1697,36 @@
 
             @if (step.TakesWho)
             {
-                <Combobox Label="Agent or skill" CssClass="factory-panel__field" ListAriaLabel="Agents" Options="@AgentOptions"
-                          Value="@(step.Agent ?? string.Empty)" Placeholder="delivery's default"
-                          ValueChanged="@(value => EditValue(lane, step, "agent", value))"
-                          OnCommit="@(_ => FlushAsync())"
-                          @onfocusout="FlushAsync" TestId="factory-field-agent" />
-                <div class="factory-panel__pair">
-                    <Combobox Label="Model" CssClass="factory-panel__field" ListAriaLabel="Models" Options="@ModelOptions"
-                              Value="@(step.Model ?? string.Empty)" Placeholder="session"
-                              ValueChanged="@(value => EditValue(lane, step, "model", value))"
+                <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                    <Combobox Label="Agent or skill" CssClass="factory-panel__field" ListAriaLabel="Agents" Options="@AgentOptions"
+                              Value="@(step.Agent ?? string.Empty)" Placeholder="@(continues ? "as the step before" : "delivery's default")"
+                              ValueChanged="@(value => EditValue(lane, step, "agent", value))"
                               OnCommit="@(_ => FlushAsync())"
-                              @onfocusout="FlushAsync" TestId="factory-field-model" />
-                    <SelectField Form="true" Label="Effort" CurrentValue="@step.Effort" Options="@EffortOptions"
-                                 IncludeEmptyOption="true" EmptyLabel="session"
-                                 OnChanged="@(value => EditEffortAsync(lane, step, value))" TestId="factory-field-effort" />
+                              @onfocusout="FlushAsync" TestId="factory-field-agent" />
+                    <div class="factory-panel__pair">
+                        <Combobox Label="Model" CssClass="factory-panel__field" ListAriaLabel="Models" Options="@ModelOptions"
+                                  Value="@(step.Model ?? string.Empty)" Placeholder="@(continues ? "as before" : "session")"
+                                  ValueChanged="@(value => EditValue(lane, step, "model", value))"
+                                  OnCommit="@(_ => FlushAsync())"
+                                  @onfocusout="FlushAsync" TestId="factory-field-model" />
+                        <SelectField Form="true" Label="Effort" CurrentValue="@step.Effort" Options="@EffortOptions"
+                                     IncludeEmptyOption="true" EmptyLabel="@(continues ? "as before" : "session")"
+                                     OnChanged="@(value => EditEffortAsync(lane, step, value))" TestId="factory-field-effort" />
+                    </div>
                 </div>
             }
 
             @if (step.TakesBudget || step.TakesTimeout)
             {
-                <TextField Label="@(step.TakesTimeout ? "Wait at most" : "Limit before it goes on")"
-                           Value="@LimitText(lane, step)"
-                           Placeholder="@(step.TakesTimeout ? "3 days" : "3")"
-                           HelpText="@(step.TakesTimeout ? "When the wait runs out, a notification asks you." : "Rounds it may go back before it moves on.")"
-                           ErrorMessage="@FieldError(lane, step, "limit")"
-                           ValueChanged="@(value => EditLimit(lane, step, value))"
-                           @onfocusout="FlushAsync" TestId="factory-field-limit" />
+                <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                    <TextField Label="@(step.TakesTimeout ? "Wait at most" : "Limit before it goes on")"
+                               Value="@LimitText(lane, step)"
+                               Placeholder="@(step.TakesTimeout ? "3 days" : "3")"
+                               HelpText="@(step.TakesTimeout ? "When the wait runs out, a notification asks you." : "Rounds it may go back before it moves on.")"
+                               ErrorMessage="@FieldError(lane, step, "limit")"
+                               ValueChanged="@(value => EditLimit(lane, step, value))"
+                               @onfocusout="FlushAsync" TestId="factory-field-limit" />
+                </div>
             }
 
             @if (canPair)
@@ -1749,6 +1734,7 @@
                 <span class="factory-panel__label" id="factory-pair-label">With @previous!.Name</span>
                 <ButtonGroup Radio="true" AriaLabel="@($"How {step.Name} runs beside {previous!.Name}")" CssClass="factory-panel__modes" TestId="factory-pair-modes">
                     <ToggleButton Pressed="@(mode == FactoryMap.InTurns)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.InTurns))" TestId="factory-pair-turns">Take turns</ToggleButton>
+                    <ToggleButton Pressed="@(mode == FactoryMap.Continue)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Continue))" TestId="factory-pair-continue">Same session</ToggleButton>
                     <ToggleButton Pressed="@(mode == FactoryMap.Together)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Together))" TestId="factory-pair-together">At the same time</ToggleButton>
                     <ToggleButton Pressed="@(mode == FactoryMap.Sliced)" OnClick="@(() => SetWithPreviousAsync(lane, step, FactoryMap.Sliced))" TestId="factory-pair-sliced">Slice by slice</ToggleButton>
                 </ButtonGroup>
@@ -1756,6 +1742,7 @@
                     @(mode switch
                     {
                         FactoryMap.Sliced => $"{step.Name} reads each slice {previous!.Name} finishes while it builds the next. Only Implement builds in slices. Uses two agents.",
+                        FactoryMap.Continue => $"{previous!.Name} finishes, then {step.Name} runs in the same session, on {previous.Name}'s agent, model and effort. Uses one agent.",
                         FactoryMap.Together => $"{previous!.Name} and {step.Name} start at once, each running once to its end. Uses two agents.",
                         _ => $"{previous!.Name} finishes, then {step.Name} runs. This is how delivery works today.",
                     })
@@ -1764,22 +1751,24 @@
 
             @if (step.TakesCondition)
             {
-                <SelectField Form="true" Label="Applies when" CurrentValue="@ConditionMode(lane, step)" Options="@ConditionOptions(step)"
-                             IncludeEmptyOption="true" EmptyLabel="Always"
-                             OnChanged="@(value => EditConditionModeAsync(lane, step, value))" TestId="factory-field-when" />
-                @if (ConditionMode(lane, step) == "match")
-                {
-                    <TextField Label="Branch pattern" Value="@(step.AppliesTarget ?? string.Empty)" Placeholder="main, release/*"
-                               HelpText="@(string.IsNullOrWhiteSpace(step.AppliesTarget) ? "No pattern yet, so the gate always applies." : null)"
-                               ValueChanged="@(value => EditPattern(lane, step, value))"
-                               @onfocusout="FlushAsync" TestId="factory-field-pattern" />
-                }
-                @if (step.Kind == FactoryStepKind.Gate)
-                {
-                    <TextField Label="And these paths change" Value="@string.Join(", ", step.AppliesPaths)" Placeholder="optional, such as src/payments/**"
-                               ValueChanged="@(value => EditPaths(lane, step, value))"
-                               @onfocusout="FlushAsync" TestId="factory-field-paths" />
-                }
+                <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                    <SelectField Form="true" Label="Applies when" CurrentValue="@ConditionMode(lane, step)" Options="@ConditionOptions(step)"
+                                 IncludeEmptyOption="true" EmptyLabel="Always"
+                                 OnChanged="@(value => EditConditionModeAsync(lane, step, value))" TestId="factory-field-when" />
+                    @if (ConditionMode(lane, step) == "match")
+                    {
+                        <TextField Label="Branch pattern" Value="@(step.AppliesTarget ?? string.Empty)" Placeholder="main, release/*"
+                                   HelpText="@(string.IsNullOrWhiteSpace(step.AppliesTarget) ? "No pattern yet, so the gate always applies." : null)"
+                                   ValueChanged="@(value => EditPattern(lane, step, value))"
+                                   @onfocusout="FlushAsync" TestId="factory-field-pattern" />
+                    }
+                    @if (step.Kind == FactoryStepKind.Gate)
+                    {
+                        <TextField Label="And these paths change" Value="@string.Join(", ", step.AppliesPaths)" Placeholder="optional, such as src/payments/**"
+                                   ValueChanged="@(value => EditPaths(lane, step, value))"
+                                   @onfocusout="FlushAsync" TestId="factory-field-paths" />
+                    }
+                </div>
                 <p class="factory-panel__hint">
                     @(step.Kind == FactoryStepKind.PersonalValidation
                         ? "Work into another branch is validated when that branch goes to the default one. Review, tests and checks still run."
@@ -1812,21 +1801,25 @@
         var map = _map!;
         <div class="factory-panel__section" data-testid="factory-lane-panel">
             <h2 class="factory-panel__title">Lane</h2>
-            <TextField Label="Name" Value="@lane.Name" ValueChanged="@(value => RenameLane(lane, value))"
-                       @onfocusout="FlushAsync" TestId="factory-field-lane-name" />
+            <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                <TextField Label="Name" Value="@lane.Name" ValueChanged="@(value => RenameLane(lane, value))"
+                           @onfocusout="FlushAsync" TestId="factory-field-lane-name" />
+            </div>
             <p class="factory-panel__what">Runs @lane.Flow</p>
             <span class="factory-panel__label">Takes these kinds</span>
-            @foreach (var kind in FactoryMap.KindsOf.TryGetValue(lane.Flow, out var kinds) ? kinds : [])
-            {
-                var held = lane.Kinds.Contains(kind);
-                var owner = map.Lanes.FirstOrDefault(other => other.Flow == lane.Flow && other.Kinds.Contains(kind));
-                var k = kind;
-                <Checkbox Checked="@held" Disabled="@held"
-                          CheckedChanged="@(on => on ? MoveKindAsync(k, lane.Id) : Task.CompletedTask)"
-                          TestId="@($"factory-kind-{kind}")">
-                    @kind <span class="factory-panel__owner">@(held ? string.Empty : owner is null ? "in no lane" : "now in " + owner.Name)</span>
-                </Checkbox>
-            }
+            <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                @foreach (var kind in map.KindsFor(lane.Flow))
+                {
+                    var held = lane.Takes(kind);
+                    var owner = map.Lanes.FirstOrDefault(other => other.Flow == lane.Flow && other.Takes(kind));
+                    var k = kind;
+                    <Checkbox Checked="@held" Disabled="@held"
+                              CheckedChanged="@(on => on ? MoveKindAsync(k, lane.Id) : Task.CompletedTask)"
+                              TestId="@($"factory-kind-{kind}")">
+                        @kind <span class="factory-panel__owner">@(held ? string.Empty : owner is null ? "in no lane" : "now in " + owner.Name)</span>
+                    </Checkbox>
+                }
+            </div>
             <p class="factory-panel__hint">Every kind is in exactly one lane. Ticking one moves it here.</p>
         </div>
     };
@@ -1836,20 +1829,22 @@
         <div class="factory-panel__section" data-testid="factory-route-panel">
             <h2 class="factory-panel__title">Which lane?</h2>
             <p class="factory-panel__what">Scope derives the flow and the kind. Each kind takes one lane of its flow.</p>
-            @foreach (var (flow, kinds) in FactoryMap.KindsOf)
-            {
-                var lanes = map.Lanes.Where(lane => lane.Flow == flow).ToList();
-                var options = lanes.Select(lane => new SelectorOption(lane.Id, lane.Name)).ToList();
-                <span class="factory-panel__label">@flow</span>
-                @foreach (var kind in kinds)
+            <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                @foreach (var flow in FactoryMap.KindsOf.Keys)
                 {
-                    var k = kind;
-                    var current = lanes.FirstOrDefault(lane => lane.Kinds.Contains(kind))?.Id;
-                    <SelectField Form="true" Label="@kind" CurrentValue="@current" Options="@options"
-                                 IncludeEmptyOption="@(current is null)" EmptyLabel="no lane"
-                                 OnChanged="@(value => MoveKindAsync(k, value))" TestId="@($"factory-route-{kind}")" />
+                    var lanes = map.Lanes.Where(lane => lane.Flow == flow).ToList();
+                    var options = lanes.Select(lane => new SelectorOption(lane.Id, lane.Name)).ToList();
+                    <span class="factory-panel__label">@flow</span>
+                    @foreach (var kind in map.KindsFor(flow))
+                    {
+                        var k = kind;
+                        var current = lanes.FirstOrDefault(lane => lane.Takes(kind))?.Id;
+                        <SelectField Form="true" Label="@kind" CurrentValue="@current" Options="@options"
+                                     IncludeEmptyOption="@(current is null)" EmptyLabel="no lane"
+                                     OnChanged="@(value => MoveKindAsync(k, value))" TestId="@($"factory-route-{kind}")" />
+                    }
                 }
-            }
+            </div>
         </div>
     };
 
@@ -2059,7 +2054,7 @@
         if (_alias is not { } alias || SendProposePolicy is not { } send || _autonomy is not { } record) return false;
 
         await FlushAsync();
-        if (_saving is { } saving) await AwaitQuietly(saving);
+        if (_saves is { } saves) await saves.Running;
 
         var by = Author;
         AutonomySettingsResult result;
@@ -2083,6 +2078,7 @@
         _policyNote = PolicyNote(result.Proposal);
         if (result.Proposal is { } proposal)
         {
+            _saves?.Forget();
             _read = proposal.Read;
             _working = Edited(proposal.Read);
             _map = _working is null ? _map : FactoryMap.TryParse(_working) ?? _map;
@@ -2166,27 +2162,31 @@
             @if (shown >= AutonomyLevel.Factory)
             {
                 <span class="factory-panel__label">Sent to you anyway</span>
-                <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitchAsync(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
-                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitchAsync(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes other than requirements and invariants, and the spec lane</Checkbox>
-                <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitchAsync(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
-                <TextField Label="Spot-check share of automatic merges (%)" Compact="true" Value="@AutonomyValue(SpotCheckField)"
-                           ErrorMessage="@AutonomyError(SpotCheckField)"
-                           ValueChanged="@(value => EditAutonomy(SpotCheckField, value))"
-                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-switch-spot-check" />
-                @if (shown == AutonomyLevel.Factory)
-                {
-                    <Checkbox Checked="@record.AutoMerge" CheckedChanged="@SetAutoMergeAsync" TestId="factory-auto-merge">The merge queue merges ready pull requests</Checkbox>
-                }
+                <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                    <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitchAsync(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
+                    <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitchAsync(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes other than requirements and invariants, and the spec lane</Checkbox>
+                    <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitchAsync(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
+                    <TextField Label="Spot-check share of automatic merges (%)" Compact="true" Value="@AutonomyValue(SpotCheckField)"
+                               ErrorMessage="@AutonomyError(SpotCheckField)"
+                               ValueChanged="@(value => EditAutonomy(SpotCheckField, value))"
+                               @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-switch-spot-check" />
+                    @if (shown == AutonomyLevel.Factory)
+                    {
+                        <Checkbox Checked="@record.AutoMerge" CheckedChanged="@SetAutoMergeAsync" TestId="factory-auto-merge">The merge queue merges ready pull requests</Checkbox>
+                    }
+                </div>
             }
 
-            <TextField Label="Protected paths" Value="@AutonomyValue(ProtectedPathsField)" Placeholder="infra/**, src/payments/**"
-                       HelpText="A change under one waits for you. Factory and Dark need at least one."
-                       ValueChanged="@(value => EditAutonomy(ProtectedPathsField, value))"
-                       @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-protected-paths" />
+            <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                <TextField Label="Protected paths" Value="@AutonomyValue(ProtectedPathsField)" Placeholder="infra/**, src/payments/**"
+                           HelpText="A change under one waits for you. Factory and Dark need at least one."
+                           ValueChanged="@(value => EditAutonomy(ProtectedPathsField, value))"
+                           @onfocusout="SaveAutonomyFieldsAsync" TestId="factory-protected-paths" />
+            </div>
 
             <span class="factory-panel__label">Limits</span>
             <p class="factory-panel__hint" data-testid="factory-policy-hint">Limits, switches and auto-merge are the repository's: a change is proposed as a pull request to @FactoryConfigurationFile.Path, and runs take it once it merges. The level and the protected paths stay on this device.</p>
-            <div class="factory-panel__pair">
+            <div class="factory-panel__pair" @onkeydown:stopPropagation="true">
                 <TextField Label="Daily budget" Compact="true" Value="@AutonomyValue(DailyBudgetField)" Placeholder="2M tokens"
                            ErrorMessage="@AutonomyError(DailyBudgetField)"
                            ValueChanged="@(value => EditAutonomy(DailyBudgetField, value))"
@@ -2242,12 +2242,14 @@
             <p class="factory-panel__hint">@(step.Who == "Backlog" ? "Backlog does this step." : "Runs " + step.Who + ".")</p>
             @if (step.TakesBudget)
             {
-                <TextField Label="Limit, then it stops and a notification asks you"
-                           Value="@(_limitDrafts.TryGetValue(key, out var typed) ? typed : (_map?.ShipBudget(step.Id) ?? FactoryShipFlow.DefaultBudget).ToString(System.Globalization.CultureInfo.InvariantCulture))"
-                           HelpText="Rounds it may take."
-                           ErrorMessage="@(_fieldErrors.TryGetValue(key, out var error) ? error : null)"
-                           ValueChanged="@(value => EditShipBudget(step, value))"
-                           @onfocusout="FlushAsync" TestId="factory-ship-limit" />
+                <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
+                    <TextField Label="Limit, then it stops and a notification asks you"
+                               Value="@(_limitDrafts.TryGetValue(key, out var typed) ? typed : (_map?.ShipBudget(step.Id) ?? FactoryShipFlow.DefaultBudget).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                               HelpText="Rounds it may take."
+                               ErrorMessage="@(_fieldErrors.TryGetValue(key, out var error) ? error : null)"
+                               ValueChanged="@(value => EditShipBudget(step, value))"
+                               @onfocusout="FlushAsync" TestId="factory-ship-limit" />
+                </div>
             }
             else if (step.Id == "merge-queue")
             {
@@ -2291,7 +2293,7 @@
 
         // An edit still being typed or saved is the map's own: saved, it opens the pull request
         // that adds the file, and exporting beside it would open a second one.
-        if (_pending is not null || _queued is not null || _saving is { IsCompleted: false })
+        if (_pending is not null || _saves is { Running.IsCompleted: false })
         {
             _exportNote = "Nothing exported: an edit on the map is still being saved, and it is proposed in a pull request of its own.";
             return;
@@ -2308,6 +2310,7 @@
             _exportNote = ExportNote(result);
             if (result.Outcome is FactoryExportOutcome.Draft or FactoryExportOutcome.Opened)
             {
+                _saves?.Forget();
                 _working = Edited(result.Read);
                 _refusals = result.Refusals;
                 _map = _working is null ? null : FactoryMap.TryParse(_working);

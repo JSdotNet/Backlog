@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel;
 using JSdotNet.Domain.Rules;
 
@@ -98,7 +99,7 @@ public sealed record TaskDevbookReference
 
     /// <summary>The devbook areas a path may name as its first folder without the
     /// root in front of it.</summary>
-    private static readonly HashSet<string> Areas = new(StringComparer.OrdinalIgnoreCase) { "arc42", "domain", "tech", "design", "ai" };
+    private static readonly HashSet<string> Areas = new(DevbookPaths.FolderNames.SelectMany(DevbookPaths.FolderSpellings), StringComparer.OrdinalIgnoreCase);
 
     private static string UnderDevbookRoot(string path)
     {

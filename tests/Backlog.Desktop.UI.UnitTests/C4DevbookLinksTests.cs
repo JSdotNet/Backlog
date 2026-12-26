@@ -128,6 +128,30 @@ public sealed class C4DevbookLinksTests : IDisposable
             elements.Select(link => $"{(link.Kind == C4LinkKind.About ? "about" : "touches")} {link.ElementId}"));
     }
 
+    [Theory]
+    [InlineData(true, "The file's row.")]
+    [InlineData(false, "The record's own row.")]
+    public async Task A_linked_record_carries_its_history_files_rows_or_else_its_own(bool historyFile, string expected)
+    {
+        const string Table = "| Date | Change | Why |\n| --- | --- | --- |\n| 2026-12-20 | ROW | Why. |\n";
+        var files = new Dictionary<string, string>
+        {
+            ["arc42/adr/0001-desktop.md"] = Adr + "\n\n## History\n\n" + Table.Replace("ROW", "The record's own row.", StringComparison.Ordinal)
+        };
+        if (historyFile)
+        {
+            files["arc42/adr/history/0001-desktop.md"] =
+                "# ADR 0001: Desktop stack History\n\n```meta\nc4: [backlog.desktop]\n```\n\n" + Table.Replace("ROW", "The file's row.", StringComparison.Ordinal);
+        }
+
+        var catalog = await LoadAsync(files);
+
+        // The history file is no record of its own, whatever its fence names.
+        var record = Assert.Single(catalog.RecordsOf("backlog.desktop")).Record;
+        Assert.Equal("ADR 0001: Desktop stack", record.Title);
+        Assert.Equal(expected, Assert.Single(record.History).Change);
+    }
+
     [Fact]
     public async Task A_record_is_found_by_either_layouts_spelling_of_its_path()
     {

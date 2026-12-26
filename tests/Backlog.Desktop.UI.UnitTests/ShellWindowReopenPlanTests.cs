@@ -67,7 +67,7 @@ public sealed class ShellWindowReopenPlanTests
             new("repository", "devbook", new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog" }, null),
         ];
 
-        var plan = ShellWindowReopenPlan.For(remembered, new Catalog("devbook") { WithBrain = true });
+        var plan = ShellWindowReopenPlan.For(remembered, DevbookAndBrainCatalog.With(factoryOn: false));
 
         Assert.Equal(["brain", "devbook"], plan.Open.Select(open => open.Request.SurfaceId));
         Assert.Equal(new Dictionary<string, string> { ["chapter"] = "work/plan.md" }, plan.Open[0].Request.Query);
@@ -86,24 +86,43 @@ public sealed class ShellWindowReopenPlanTests
             new("another-devbook", "devbook", new Dictionary<string, string>(), null),
         ];
 
-        var plan = ShellWindowReopenPlan.For(remembered, new Catalog("devbook") { WithBrain = true });
+        var plan = ShellWindowReopenPlan.For(remembered, DevbookAndBrainCatalog.With(factoryOn: false));
 
         Assert.Equal(["first", "one-devbook", "another-devbook"], plan.Open.Select(open => open.Window.Key));
         Assert.Equal(["second"], plan.Drop);
     }
 
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public void A_window_remembered_as_factory_reopens_on_the_tab()
+    {
+        var bounds = new ShellWindowBounds(10, 20, 800, 600, Maximized: false);
+        RememberedShellWindow[] remembered = [new("w1", "factory", new Dictionary<string, string> { ["scope"] = "docs" }, bounds)];
+
+        var plan = ShellWindowReopenPlan.For(remembered, DevbookAndBrainCatalog.With(factoryOn: true));
+
+        var window = Assert.Single(plan.Open);
+        Assert.Equal(("w1", bounds), (window.Window.Key, window.Window.Bounds));
+        Assert.Equal("devbook", window.Request.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["scope"] = "docs", ["tab"] = "factory" }, window.Request.Query);
+        Assert.Empty(plan.Drop);
+    }
+
+    [Fact]
+    public void A_window_remembered_as_factory_is_dropped_while_its_flag_is_off()
+    {
+        RememberedShellWindow[] remembered = [new("w1", "factory", new Dictionary<string, string>(), null)];
+
+        var plan = ShellWindowReopenPlan.For(remembered, DevbookAndBrainCatalog.With(factoryOn: false));
+
+        Assert.Empty(plan.Open);
+        Assert.Equal(["w1"], plan.Drop);
+    }
+
     private sealed class Catalog(params string[] offered) : ISurfaceCatalog
     {
-        /// <summary>Whether the Brain's own registration is on offer beside them.</summary>
-        public bool WithBrain { get; init; }
-
-        private IEnumerable<ShellSurface> Brain => WithBrain
-            ? new Microsoft.Extensions.DependencyInjection.ServiceCollection().AddBrainSurface()
-                .Select(descriptor => descriptor.ImplementationInstance).OfType<ShellSurface>()
-            : [];
-
         public IReadOnlyList<ShellSurface> Surfaces =>
-            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.Takeover, index, typeof(Component))), .. Brain];
+            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.Takeover, index, typeof(Component)))];
 
         public bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface)
         {

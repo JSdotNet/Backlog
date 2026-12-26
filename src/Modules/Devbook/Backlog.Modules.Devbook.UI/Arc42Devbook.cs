@@ -157,14 +157,39 @@ public static class Arc42DevbookReader
             var fullPath = Path.Combine(rootDirectory, relativePath.Replace('/', Path.DirectorySeparatorChar));
             if (!File.Exists(fullPath)) continue;
 
+            var inFolder = InConventionalFolder(arc42Directory, fullPath);
+            if (DevbookDecisionHistory.IsHistoryPath(inFolder)) continue;
+
             var documentPath = relativePath.Replace('\\', '/');
-            documents.Add(cache is null
-                ? DevbookMarkdownParser.Parse(documentPath, File.ReadAllText(fullPath))
-                : cache.GetOrAdd(fullPath, () => DevbookMarkdownParser.Parse(documentPath, File.ReadAllText(fullPath))));
+            var historyPath = DevbookDecisionHistory.HistoryPathOf(inFolder) is { } history
+                ? Path.GetFullPath(Path.Combine(arc42Directory, history[ConventionalFolder.Length..]))
+                : null;
+
+            // Both files are read inside the cache, and stamped by it, so an unchanged pair
+            // comes back as the same record.
+            DevbookDocument Read() => WithHistoryFile(DevbookMarkdownParser.Parse(documentPath, File.ReadAllText(fullPath)), rootDirectory, historyPath);
+            documents.Add(cache is null ? Read() : cache.GetOrAdd(fullPath, historyPath is null ? [] : [historyPath], Read));
         }
 
         return new Arc42DevbookCatalog(rootDirectory, true, documents);
     }
+
+    private const string ConventionalFolder = ".arc42/";
+
+    /// <summary>A file of the folder as <see cref="DevbookDecisionHistory"/> reads it, wherever
+    /// the folder is configured.</summary>
+    private static string InConventionalFolder(string arc42Directory, string fullPath) =>
+        ConventionalFolder + Path.GetRelativePath(arc42Directory, fullPath).Replace('\\', '/');
+
+    /// <summary>The record with its history file's rows in place of its own; the record itself
+    /// when there is no such file. A file with no rows still wins.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-decision-record-opens-as-its-parts</remarks>
+    private static DevbookDocument WithHistoryFile(DevbookDocument record, string rootDirectory, string? historyPath) =>
+        historyPath is null || !File.Exists(historyPath)
+            ? record
+            : record.WithHistoryFrom(
+                Path.GetRelativePath(rootDirectory, historyPath).Replace('\\', '/'),
+                DevbookHistoryRows.OfFile(File.ReadAllText(historyPath)));
 
     /// <summary>
     /// The directory every path in this catalog is spelled relative to: the offered root
@@ -263,8 +288,9 @@ public sealed record Arc42DevbookCatalog(string RootDirectory, bool Exists, IRea
 
     public int DecisionRecordCount => Documents.Count(document => IsDecisionRecord(document.Path));
 
-    /// <summary>Whether the path is an ADR or TDR, in either layout: the
-    /// catalog spells paths relative to the repository, so a folder under
+    /// <summary>Whether the path is under <c>adr/</c> or <c>tdr/</c>, in either layout —
+    /// not a chapter, so a folder's index and a history file count here though neither is a
+    /// record. The catalog spells paths relative to the repository, so a folder under
     /// <c>.devbook/</c> names them <c>.devbook/arc42/adr/…</c>.</summary>
     public static bool IsDecisionRecord(string path) =>
         Within(path).StartsWith(".arc42/adr/", StringComparison.OrdinalIgnoreCase) ||
@@ -351,17 +377,12 @@ public sealed record Arc42DevbookCatalog(string RootDirectory, bool Exists, IRea
         ArgumentNullException.ThrowIfNull(document);
 
         var path = ConventionalPath(document.Path, folders);
-        return string.Equals(path, document.Path, StringComparison.Ordinal) ? document : document with { Path = path };
+        return string.Equals(path, document.Path, StringComparison.Ordinal)
+            ? document
+            : document with { Path = path, HistoryPath = document.HistoryPath is { } history ? ConventionalPath(history, folders) : null };
     }
 
     /// <summary>A path folded to the legacy spelling, <c>.arc42/…</c>, whichever
-    /// layout wrote it.</summary>
-    private static string Within(string path)
-    {
-        var normalized = path.Replace('\\', '/');
-        var devbook = DevbookFolderSetting.DevbookRoot + "/";
-        return normalized.StartsWith(devbook, StringComparison.OrdinalIgnoreCase)
-            ? "." + normalized[devbook.Length..]
-            : normalized;
-    }
+    /// layout and folder name wrote it.</summary>
+    private static string Within(string path) => DevbookPaths.ConventionalPath(path);
 }

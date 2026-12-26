@@ -73,7 +73,7 @@ surface. What its parts show is the feature's:
 | --- | --- |
 | The elements a chapter or a record is about | `c4` and `c4-touches` in its block |
 | A debt record's severity | `severity` in its block |
-| Which decision record another supersedes | The `## History` row that opens by naming it |
+| Which decision record another supersedes | The history row that opens by naming it, in the record's file under `adr/history/`, else its own `## History` |
 | The code folders a component is built from | `code` in its building block |
 | Which chapter documents a view | The chapter's `![…](c4:<view key>)` embed |
 
@@ -179,6 +179,7 @@ Which row, tab or button a file becomes is the feature's:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-25 | §4: the Domain view no longer lists the tasks naming a feature or requirement, nor the Brain notes linking to a chapter. Built. | The Devbook opens in its own window and links to nothing outside it (plan `devbook-brain-windows`). |
+| 2026-12-25 | §2 reads supersession from `adr/history/` before the record's own `## History`. | devbook moved the history table to a file of its own. |
 | 2026-12-20 | One record for the devbook views, merging ADRs 0046 and 0047. | Plan `backlog-solution-refactor`. |
 | 2026-11-18 | The surface replaces the C4 tab, always on. | The owner compared the two and chose the surface. |
 | 2026-11-12 | `_c4/references.json` leaves this repository. | The chapters' embeds carry every entry it held. |

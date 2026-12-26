@@ -55,7 +55,7 @@ public sealed class C4RecordStates
     /// <summary>The stored state of the record at <paramref name="path"/>, or null when
     /// the store holds none and the file's own <c>status</c> stands.</summary>
     public string? StateOf(string path) =>
-        _byPath.TryGetValue(DevbookChapterKey.Normalize(path), out var state) ? state : null;
+        _byPath.TryGetValue(DevbookPaths.RecordKeyPath(DevbookChapterKey.Normalize(path)), out var state) ? state : null;
 
     /// <summary>The record with its stored state in place of its authored
     /// <c>status</c>; the record itself where nothing is stored, or it is no decision
