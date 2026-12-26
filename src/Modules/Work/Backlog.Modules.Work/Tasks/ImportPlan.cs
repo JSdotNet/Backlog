@@ -62,6 +62,7 @@ public sealed class ImportPlanHandler(
         var parsedAll = EntryTextParser.SplitSegments(command.RawText)
             .Select(EntryTextParser.Parse)
             .Where(parsed => !string.IsNullOrWhiteSpace(parsed.Title))
+            .Select(WithoutForeignAddresses)
             .ToList();
 
         // One document, two kinds (ADR 0096 §5). Import is the one door a
@@ -567,13 +568,14 @@ public sealed class ImportPlanHandler(
 
     /// <summary>
     /// The names each level of the document answers to in <c>after:</c>: a task entry
-    /// by its <c>id:</c>; a <c>plan</c> entry by its <c>id:</c> and by its tag, which is
-    /// what its id defaults to. Ordinal, as every id comparison in Import is.
+    /// by its <c>id:</c>; a <c>plan</c> entry by its <c>id:</c> and by its tag. An id compares
+    /// ordinally, as every id in Import does; a tag in any case, with or without its sigil.
     /// </summary>
     private sealed class LocalIds
     {
         private readonly HashSet<string> _tasks = new(StringComparer.Ordinal);
         private readonly HashSet<string> _plans = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _planTags = new(StringComparer.OrdinalIgnoreCase);
 
         public static LocalIds Of(
             IEnumerable<EntryTextParser.ParsedEntry> taskEntries,
@@ -589,15 +591,17 @@ public sealed class ImportPlanHandler(
             foreach (var plan in planEntries)
             {
                 if (!string.IsNullOrWhiteSpace(plan.ImportItemId)) ids._plans.Add(plan.ImportItemId);
-                foreach (var tag in PlanTags(plan.Tags)) ids._plans.Add(Bare(tag));
+                foreach (var tag in PlanTags(plan.Tags)) ids._planTags.Add(Bare(tag));
             }
 
             return ids;
         }
 
-        public bool IsPlanOnly(string value) => _plans.Contains(value.Trim()) && !_tasks.Contains(value.Trim());
+        public bool IsPlanOnly(string value) => NamesPlan(value.Trim()) && !_tasks.Contains(value.Trim());
 
-        public bool IsTaskOnly(string value) => _tasks.Contains(value.Trim()) && !_plans.Contains(value.Trim());
+        public bool IsTaskOnly(string value) => _tasks.Contains(value.Trim()) && !NamesPlan(value.Trim());
+
+        private bool NamesPlan(string value) => _plans.Contains(value) || _planTags.Contains(Bare(value));
     }
 
     /// <summary>What the task half wrote, as the five counts the result reports.</summary>
@@ -760,6 +764,17 @@ public sealed class ImportPlanHandler(
 
         return planTags.Count == 1 ? planTags[0] : null;
     }
+
+    /// <summary>
+    /// Leaves out each <c>devbook:</c> value opening with <c>#</c> that is not a Brain address:
+    /// it is another application's own, names no repository file, and is no mistake of the plan's.
+    /// </summary>
+    /// <remarks>Decision: local ADR 0096 §2</remarks>
+    private static EntryTextParser.ParsedEntry WithoutForeignAddresses(EntryTextParser.ParsedEntry parsed) =>
+        parsed with
+        {
+            DevbookReferences = [.. (parsed.DevbookReferences ?? []).Where(reference => !reference.StartsWith('#') || BrainNoteAddress.Is(reference))]
+        };
 
     /// <summary>Applies the dialog's default repository to a parsed entry that
     /// named none of its own. The <c>repo:</c> token in the entry's own text is
