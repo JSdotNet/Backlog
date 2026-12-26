@@ -339,6 +339,17 @@
     width: 100%;
 }
 
+/* The row's first line: the lead — agent, badges, title and state — wraps within its
+   own box, so the plan tag's slot after it never leaves the first line. */
+.sessions-row__head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+}
+
+.sessions-row__lead {
+    flex: 1 1 0;
+}
+
 .sessions-row__kind {
     position: relative;
     display: inline-flex;
@@ -371,13 +382,53 @@
     margin: var(--spacing-sm) var(--spacing-md) 0 0;
 }
 
+/* The chip takes part of the title's line, so the title goes on to a second line
+   before it is cut. */
+.sessions-group__item--tagged .sessions-row__title {
+    display: -webkit-box;
+    flex-basis: 12rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+/* As wide as the chip can be: .tag-chip stops at the same 9rem. */
 .sessions-row__tag-slot {
     flex: 0 0 auto;
+    max-width: 9rem;
+    overflow: hidden;
     visibility: hidden;
     padding: 0 var(--spacing-sm);
     font-family: var(--font-family-mono);
     font-size: var(--font-size-xs);
     white-space: nowrap;
+}
+
+/* Phone width leaves the lead no room beside the slot, so the mark and the slot take
+   the first line and the badge, the title and the state go under it, full width. */
+@container sessions-content (max-width: 30rem) {
+    .sessions-group__item--tagged .sessions-row__head {
+        flex-wrap: wrap;
+    }
+
+    .sessions-group__item--tagged .sessions-row__lead {
+        display: contents;
+    }
+
+    .sessions-group__item--tagged .sessions-row__kind {
+        order: -2;
+    }
+
+    .sessions-group__item--tagged .sessions-row__tag-slot {
+        flex: 1 0 calc(100% - 4rem);
+        order: -1;
+        max-width: none;
+    }
+
+    .sessions-group__item--tagged .sessions-row__head .sessions-row__title {
+        flex-basis: 100%;
+    }
 }
 
 /* What a Waiting session asks, as the row's last line: the warning surface the

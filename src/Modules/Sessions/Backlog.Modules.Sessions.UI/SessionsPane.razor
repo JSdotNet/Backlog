@@ -581,52 +581,56 @@ else
                       TestId="sessions-row"
                       data-row-key="@row.Key"
                       @attributes="@FocusAttributes(row)">
-            <span class="sessions-row__line">
-                @* The mark alone on screen; the word for a screen reader and in the
-                   title, so the mark is never the only carrier. *@
-                <span class="sessions-row__kind" title="@AgentSessionGroups.Label(row.Kind)">
-                    <ProviderMark Provider="@Provider(row.Kind)" Size="20" CssClass="sessions-row__mark" />
-                    <span class="sr-only">@AgentSessionGroups.Label(row.Kind)</span>
+            <span class="sessions-row__line sessions-row__head">
+                @* Everything but the tag's slot wraps inside the lead, so the slot stays at
+                   the end of the first line, under the chip, however long the title is. *@
+                <span class="sessions-row__line sessions-row__lead">
+                    @* The mark alone on screen; the word for a screen reader and in the
+                       title, so the mark is never the only carrier. *@
+                    <span class="sessions-row__kind" title="@AgentSessionGroups.Label(row.Kind)">
+                        <ProviderMark Provider="@Provider(row.Kind)" Size="20" CssClass="sessions-row__mark" />
+                        <span class="sr-only">@AgentSessionGroups.Label(row.Kind)</span>
+                    </span>
+                    @if (reading.Purpose is not SessionPurpose.Other)
+                    {
+                        @* What the title's prefix said, as a badge; the prefix itself is
+                           gone from the title and kept whole in its tooltip. *@
+                        <Badge BaseClass="sessions-purpose"
+                               Kind=""
+                               Slug="@Slug(reading.Purpose)"
+                               TestId="sessions-purpose">@SessionTitles.Label(reading.Purpose)</Badge>
+                    }
+                    <span class="@TitleClass(row)" title="@row.Title" data-testid="sessions-title">@reading.Shown</span>
+                    @if (reading is { Purpose: SessionPurpose.Plan, State: { } planState })
+                    {
+                        <Badge BaseClass="sessions-plan-badge"
+                               Kind=""
+                               Slug="@Slug(planState)"
+                               TestId="sessions-plan-state">@SessionTitles.Label(planState)</Badge>
+                    }
+                    @if (reading.Purpose is SessionPurpose.Agent)
+                    {
+                        @* A loop session's state is the Loop State its check-ins decide,
+                           not the process's: a hung loop keeps its process (local ADR 0094 §12). *@
+                        @LoopStateChip(LoopOf(row), row, "sessions-loop-row-state")
+                    }
+                    else if (IsIdle(row))
+                    {
+                        @* Not a state: a note on the desktop record, in the quiet tone, where
+                           the Finished chip would stand. The session still reads Finished, and
+                           the badge says so in its title and to a screen reader, so the Open
+                           view never shows a fourth state the rest of the pane has never
+                           heard of. *@
+                        <Badge Kind="tone"
+                               Slug="quiet"
+                               Title="@IdleTitle"
+                               TestId="sessions-idle">Idle<span class="sr-only">: @IdleTitle</span></Badge>
+                    }
+                    else
+                    {
+                        <IntegrationStateChip Session="@State(row.State)" />
+                    }
                 </span>
-                @if (reading.Purpose is not SessionPurpose.Other)
-                {
-                    @* What the title's prefix said, as a badge; the prefix itself is
-                       gone from the title and kept whole in its tooltip. *@
-                    <Badge BaseClass="sessions-purpose"
-                           Kind=""
-                           Slug="@Slug(reading.Purpose)"
-                           TestId="sessions-purpose">@SessionTitles.Label(reading.Purpose)</Badge>
-                }
-                <span class="@TitleClass(row)" title="@row.Title" data-testid="sessions-title">@reading.Shown</span>
-                @if (reading is { Purpose: SessionPurpose.Plan, State: { } planState })
-                {
-                    <Badge BaseClass="sessions-plan-badge"
-                           Kind=""
-                           Slug="@Slug(planState)"
-                           TestId="sessions-plan-state">@SessionTitles.Label(planState)</Badge>
-                }
-                @if (reading.Purpose is SessionPurpose.Agent)
-                {
-                    @* A loop session's state is the Loop State its check-ins decide,
-                       not the process's: a hung loop keeps its process (local ADR 0094 §12). *@
-                    @LoopStateChip(LoopOf(row), row, "sessions-loop-row-state")
-                }
-                else if (IsIdle(row))
-                {
-                    @* Not a state: a note on the desktop record, in the quiet tone, where
-                       the Finished chip would stand. The session still reads Finished, and
-                       the badge says so in its title and to a screen reader, so the Open
-                       view never shows a fourth state the rest of the pane has never
-                       heard of. *@
-                    <Badge Kind="tone"
-                           Slug="quiet"
-                           Title="@IdleTitle"
-                           TestId="sessions-idle">Idle<span class="sr-only">: @IdleTitle</span></Badge>
-                }
-                else
-                {
-                    <IntegrationStateChip Session="@State(row.State)" />
-                }
                 @if (reading.PlanTag is { } slotTag)
                 {
                     @* Room for the tag chip stacked over this line: the same text, unseen
