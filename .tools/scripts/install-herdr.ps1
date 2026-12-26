@@ -8,6 +8,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Windows PowerShell can hang on its first JSON call, where System.Web starts its performance counters;
+# with webengine4.dll loaded first it does not.
+# Each script holds this itself, because the Dev PCs app copies them one by one.
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+  Add-Type -Namespace JsonHang -Name Kernel32 -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibrary(string path);'
+  [void][JsonHang.Kernel32]::LoadLibrary((Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'webengine4.dll'))
+}
+
 # Installs or updates herdr in one run: the desktop app and herdr-core (hc), the mods and
 # layouts JSdotNet/herdr-ide pins in plugins/herdr-ide/mods.lock.json, the herdr worktree folder and
 # the backlog layout. Run it again after every fix; a second run changes nothing new.
