@@ -39,4 +39,10 @@ public sealed class ScriptProcessTests
         Assert.Contains("said", output, StringComparison.Ordinal);
         Assert.Contains("failed", output, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(true, 300)]
+    [InlineData(false, 30)]
+    public void Windows_PowerShell_gets_longer_to_answer_on_GitHub_Actions(bool onGitHubActions, int seconds) =>
+        Assert.Equal(TimeSpan.FromSeconds(seconds), ScriptProcess.ProbeDeadline(onGitHubActions));
 }
