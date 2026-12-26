@@ -611,7 +611,7 @@ a check loop reads apart from the grey agent loops. The pill says *Ready check* 
 `↺ n` in words, and the bracket is `aria-hidden` decoration, so the blue is never
 the only cue. The Devbook shows one tab at a time, so the Factory tab never shows
 beside the Domain view and the two uses never meet in one window. Not built: the
-Factory is still a takeover of its own, which hides the Devbook.
+Factory is still a takeover of the main window, where the Devbook never shows.
 
 **Why:** the palette has no blue for lines, and the person chose to reuse this one
 rather than add a tone.

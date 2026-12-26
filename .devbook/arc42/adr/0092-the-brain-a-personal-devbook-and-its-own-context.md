@@ -16,9 +16,8 @@ everything filed against no repository.
 ```meta
 ```
 
-Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except the Brain's own window
-(§8 to §10), decided on 2026-12-25 in plan `devbook-brain-windows`. The window is built; today the
-header and every link to a note still open the Brain in the Devbook, and a repository chapter still
+Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except one part
+of §10, decided on 2026-12-25 in plan `devbook-brain-windows`: today a repository chapter still
 lists the notes linking to it. The bounded context (§7, §8),
 the link writer and archive move (§11, §12) and the note references (§13) were still proposed in the
 records they come from, and this record takes them over as built.
@@ -372,7 +371,7 @@ A [journal day](../../domain/brain/domain.md#journal-day) is one file,
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-25 | §8: the Brain opens in one window of its own, not as a side of the Devbook. §9: the scope only filters. §10: a repository chapter no longer shows **From your Brain**, and a repo link opens a new Devbook window. Not built. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
+| 2026-12-25 | §8: the Brain opens in one window of its own, not as a side of the Devbook. §9: the scope only filters. §10: a repository chapter no longer shows **From your Brain**, and a repo link opens a new Devbook window. Built, but for **From your Brain**. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
 | 2026-12-20 | One record for the Brain, merging ADRs 0026, 0027, 0040, 0052, 0053 and 0076. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The link writer no longer appends a Roadmap Tag. | Its only writer needed a hosted model (ADR 0095 §1). |
 | 2026-12-01 | `meta` over front matter, filing from the app and the journal (was ADR 0076). | A thought had nowhere quick to go, and filing happened outside the app. |

@@ -168,14 +168,10 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
 
     /// <summary>The pane with nothing pressed, or the Brain as the anchor: both reach
     /// it as the empty alias.</summary>
-    public IRenderedComponent<DevbookPane> RenderBrain(string? switchRepositoryAlias = null, Action<bool>? onShowsBrain = null) =>
-        Render(string.Empty, switchRepositoryAlias, onShowsBrain);
+    public IRenderedComponent<DevbookPane> RenderBrain() => Render(string.Empty);
 
-    public IRenderedComponent<DevbookPane> Render(string? repositoryAlias, string? switchRepositoryAlias = null, Action<bool>? onShowsBrain = null) =>
-        Context.Render<DevbookPane>(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, repositoryAlias)
-            .Add(pane => pane.SwitchRepositoryAlias, switchRepositoryAlias)
-            .Add(pane => pane.ShowsBrainChanged, (bool showsBrain) => onShowsBrain?.Invoke(showsBrain)));
+    public IRenderedComponent<DevbookPane> Render(string? repositoryAlias) =>
+        Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, repositoryAlias));
 
     /// <summary>The section tabs, by their labels, in strip order.</summary>
     public static IReadOnlyList<string> Tabs(IRenderedComponent<DevbookPane> component) =>

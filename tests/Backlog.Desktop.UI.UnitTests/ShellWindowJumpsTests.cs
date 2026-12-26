@@ -65,14 +65,20 @@ public sealed class ShellWindowJumpsTests
         Assert.Empty(host.Windows.Calls);
     }
 
-    [Fact]
-    public async Task The_devbooks_own_switch_stays_in_its_window()
+    /// <summary>Asked with nothing named, as the header's two buttons ask.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("devbook")]
+    public async Task The_devbook_and_the_brain_asked_for_with_nothing_named_open_their_windows_with_nothing_chosen(string? from)
     {
         await using var host = new Host();
 
-        Assert.Equal(ShellWindowJump.Here, await host.FollowAsync("devbook", "devbook", ("scope", "brain")));
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(from, "devbook"));
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(from, "brain"));
 
-        Assert.Empty(host.Windows.Calls);
+        Assert.Equal(["devbook", "brain"], host.Windows.Opened.Select(opened => opened.SurfaceId));
+        Assert.All(host.Windows.Opened, opened => Assert.Empty(opened.Query));
+        Assert.Equal(["brain"], host.Windows.Focused);
     }
 
     [Theory]

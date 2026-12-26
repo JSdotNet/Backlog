@@ -5,6 +5,7 @@ using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Bunit;
 using Backlog.Infrastructure.GitHub;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
@@ -14,28 +15,160 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 public sealed class HomeDevbookPaneTests
 {
+    /// <summary>.devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time</summary>
     [Fact]
-    public async Task Clicking_knowledge_pane_renders_without_throwing()
+    public async Task Pressed_twice_with_a_repository_in_scope()
+    {
+        // Given: the main window shows the Board, scoped to a repository.
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        await component.ClickAsync("[data-testid='repository-filter-option']");
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        var scope = Assert.Single(state.SelectedRepositoryAliases);
+
+        // When
+        await component.ClickAsync(DevbookButton);
+        await component.ClickAsync(DevbookButton);
+
+        // Then: two windows with nothing chosen, and the Board where it was.
+        component.WaitForAssertion(() => Assert.Equal(["devbook", "devbook"], windows.Opened.Select(opened => opened.SurfaceId)));
+        Assert.All(windows.Opened, opened => Assert.Empty(opened.Query));
+        Assert.Empty(windows.Focused);
+        AssertTheBoardStays(component);
+        Assert.Equal([scope], state.SelectedRepositoryAliases);
+    }
+
+    /// <summary>.devbook/domain/brain/requirements.md#requirement-the-brain-button-opens-the-brain-window</summary>
+    [Fact]
+    public async Task Pressed_while_the_Brain_window_is_open()
+    {
+        // Given: the main window shows the Board, and its button opened the Brain window.
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        harness.Context.Services.AddSingleton<IBrainFolderSource>(new BrainFolderSource(() => null));
+        var component = RenderBoard(harness, windows);
+        await component.ClickAsync(BrainButton);
+
+        // When
+        await component.ClickAsync(BrainButton);
+
+        // Then: each press asked for the one Brain window, on no note.
+        component.WaitForAssertion(() => Assert.Equal(["brain", "brain"], windows.Focused));
+        Assert.All(windows.Opened, opened => Assert.Empty(opened.Query));
+        AssertTheBoardStays(component);
+    }
+
+    /// <summary>With nothing scoped and with another surface over the view, both are there,
+    /// named by their word, and neither is a toggle.</summary>
+    [Fact]
+    public async Task The_devbook_and_brain_buttons_are_always_there_and_never_pressed()
+    {
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, new RecordingShellWindows());
+
+        AssertButtons();
+        await component.ClickAsync("[data-testid='inbox-pane-option']");
+        component.WaitForElement("[data-testid='inbox-surface']");
+        AssertButtons();
+
+        void AssertButtons()
+        {
+            foreach (var (selector, word) in new[] { (DevbookButton, "Devbook"), (BrainButton, "Brain") })
+            {
+                var button = component.Find(selector);
+                Assert.Equal((word, "BUTTON"), (button.TextContent.Trim(), button.TagName));
+                Assert.False(button.HasAttribute("aria-pressed"));
+                Assert.False(button.HasAttribute("disabled"));
+                Assert.Null(button.Closest(".header-surface-item"));
+                Assert.Equal(word == "Brain", button.ClassList.Contains("header-group__option--brain"));
+            }
+
+            Assert.Empty(component.FindAll("[data-testid='devbook-pop-out'], [data-testid='brain-pop-out']"));
+        }
+    }
+
+    /// <summary>The button stays where no Brain is composed, so its press has to answer.</summary>
+    [Fact]
+    public async Task Pressing_Brain_on_a_host_without_one_says_so_and_opens_no_window()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+
+        await component.ClickAsync(BrainButton);
+
+        component.WaitForAssertion(() => Assert.Single(harness.Context.Services.GetRequiredService<ToastChannel>().Visible));
+        Assert.Empty(windows.Opened);
+        AssertTheBoardStays(component);
+    }
+
+    private const string DevbookButton = "[data-testid='devbook-window-button']";
+
+    private const string BrainButton = "[data-testid='brain-window-button']";
+
+    private static IRenderedComponent<Home> RenderBoard(Harness harness, RecordingShellWindows windows)
+    {
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        harness.Context.Services.AddSingleton<IShellWindows>(windows);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='repository-filter-option']");
+        component.Find("[data-testid='board-view-option']").Click();
+        component.WaitForElement("[data-testid='task-board']");
+        return component;
+    }
+
+    private static void AssertTheBoardStays(IRenderedComponent<Home> component)
+    {
+        Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='task-board']"));
+        Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
+        Assert.Empty(component.FindAll("[data-testid='devbook-stack']"));
+    }
+
+    /// <summary>Pressing either button takes the focus out of the open entry, which otherwise
+    /// closes it. The stand-in for <c>backlogFocusOutside</c> answers for the pressed control
+    /// against the rendered page, so the selectors the pane sends decide.</summary>
+    /// <remarks>.devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain</remarks>
+    [Fact]
+    public async Task Pressing_Devbook_or_Brain_beside_an_open_entry_keeps_it_open()
     {
         await using var harness = CreateHarness();
         harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-
+        harness.Context.Services.AddSingleton<IShellWindows>(new RecordingShellWindows());
         var component = harness.Context.Render<Home>();
-
-        // The option is offered only once a repository is scoped: a devbook
-        // belongs to a repository, and the storage folder is never read as one.
         component.WaitForElement("[data-testid='repository-filter-option']");
-        Assert.Empty(component.FindAll("[data-testid='devbook-pane-option']"));
-
-        component.Find("[data-testid='repository-filter-option']").Click();
-        var devbookButton = component.WaitForElement("[data-testid='devbook-pane-option']");
-        devbookButton.Click();
-
-        component.WaitForAssertion(() =>
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        await component.InvokeAsync(async () =>
         {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
-            Assert.NotEmpty(component.FindAll(".devbook-menu__item"));
+            state.NewRow();
+            var row = state.Rows[^1];
+            state.OnRawTextInput(row, "# Read the task chapter\n`task`\n");
+            await state.EndEditAsync(row);
+            await state.SelectAsync(row);
         });
+
+        var focused = string.Empty;
+        bool FocusIsOutside(JSRuntimeInvocation invocation) =>
+            !invocation.Arguments.Cast<string>().Any(selector => component.FindAll(selector).Any(region => region.Matches(focused)));
+        harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", FocusIsOutside).SetResult(true);
+        harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", invocation => !FocusIsOutside(invocation)).SetResult(false);
+
+        foreach (var button in new[] { DevbookButton, BrainButton })
+        {
+            await FocusOutToAsync(button);
+            await component.ClickAsync(button);
+            Assert.Equal("Read the task chapter", state.SelectedRow?.PreviewTitle);
+        }
+
+        // A header control that opens no window is still leaving the entry.
+        await FocusOutToAsync("[data-testid='inbox-pane-option']");
+        component.WaitForAssertion(() => Assert.Null(state.SelectedRow));
+
+        Task FocusOutToAsync(string control)
+        {
+            focused = control;
+            return component.Find("[data-testid='backlog-pane']").TriggerEventAsync("onfocusout", new FocusEventArgs());
+        }
     }
 
     /// <summary>A reference opens even with nothing scoped in the header, where this window

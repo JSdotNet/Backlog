@@ -102,13 +102,15 @@ internal sealed class BrainScenario : IAsyncDisposable
             // The test's own token: a failed step does not cancel it, so this still
             // runs after one.
             var desktop = await DesktopHarness.OpenAsync(_browser, AppHost, TestContext.Current.CancellationToken);
+            // The scope is remembered for the next run too, where it would hide another test's tasks.
+            await desktop.ClearScopeAsync();
             await desktop.OpenBrainCardAsync();
             await desktop.SetBrainFolderAsync(_remembered);
         }
         catch (Exception exception)
         {
             TestContext.Current.SendDiagnosticMessage(
-                $"Could not set the Brain folder back to '{_remembered}': {exception.Message}. Type it into Settings › Storage by hand.");
+                $"Could not clear the repository scope, or set the Brain folder back to '{_remembered}': {exception.Message}. Type it into Settings › Storage by hand.");
         }
 
         await _browser.DisposeAsync();

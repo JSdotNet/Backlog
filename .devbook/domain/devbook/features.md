@@ -45,7 +45,7 @@ Each is backed by the repository's own folder for that subject. Tasks are not an
 area: they are their own workspace section, read and written rather than browsed,
 so a repository's backlog folder is not one.
 
-Areas are browsed in a window beside the work (not built yet). Each press of the
+Areas are browsed in a window beside the work. Each press of the
 header's **Devbook** button opens another, so two chapters can be compared.
 
 A repository's [review folders](domain.md#review-folder) are browsed beside its
@@ -56,7 +56,7 @@ context's tab, which comes last (not built yet).
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so]
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time]
 ```
 
 Switch between areas and between repositories, so what a window shows belongs to

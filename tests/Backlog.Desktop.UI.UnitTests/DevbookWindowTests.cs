@@ -173,27 +173,15 @@ public sealed class DevbookWindowTests
     }
 
     [Fact]
-    public async Task A_jump_to_another_repository_inside_the_window_presses_its_chip()
+    public async Task Another_repository_asked_of_the_window_presses_its_chip()
     {
         await using var host = new Host();
         var window = host.Render("devbook", "?scope=docs");
 
-        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "backlog"))));
+        await window.InvokeAsync(() => AskAsync(host, Query(("scope", "backlog"))));
 
         window.WaitForAssertion(() => Assert.Equal(["backlog"], Pressed(window)), Patience);
         Assert.Equal("backlog", ShownRepository(window));
-    }
-
-    [Fact]
-    public async Task A_jump_to_the_Brain_inside_the_window_presses_no_chip()
-    {
-        await using var host = new Host();
-        var window = host.Render("devbook", "?scope=docs");
-
-        await window.InvokeAsync(() => host.Navigator.Show("devbook", Query(("scope", "brain"))));
-
-        window.WaitForAssertion(() => Assert.Equal(string.Empty, ShownRepository(window)), Patience);
-        Assert.Empty(Pressed(window));
     }
 
     [Fact]

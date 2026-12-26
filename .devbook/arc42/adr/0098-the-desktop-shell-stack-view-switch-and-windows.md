@@ -25,9 +25,9 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except two
 - **The Devbook and the Brain in their own windows** (§2 to §7, §9, §10), in plan
   `devbook-brain-windows`. Built: the surface `brain`, its one window or browser tab, `devbook`
   with `scope=brain` read as it (§4), and the Devbook window that asks for a repository and shows one
-  at a time (§6, §9), and the jumps of §5. Today the header still gives the Devbook the main
-  window's screen, the Brain shown there too, and has no **Brain** button; and with `atlas-lobes` off
-  the Brain's **Atlas** button opens inside the Brain window (§6).
+  at a time (§6, §9), the jumps of §5, and the header's two buttons, with the main window showing
+  neither (§3) and a stored `devbook` last screen read as none (§4). Not built: with `atlas-lobes` off
+  the Brain's **Atlas** button still opens inside the Brain window (§6).
 - **The Factory page's move into the Devbook.** Today `factory` is still a surface of its own, nothing
   reads it as an older name (§4, §7), and the `tab` key does not exist (§9, §10).
 
@@ -383,7 +383,7 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-25 | §2, §3, §6: the Devbook and the Brain open only in windows of their own: a new Devbook window at each press, one Brain window, one Atlas window from the Brain. §4: a stored `devbook` or `factory` last screen opens the last main view, and `factory` elsewhere opens a new Devbook window on that tab. §5: jumps to a chapter, a note, and out of the Brain cross windows. §7, §9, §10: the `brain` surface and its keys; a Devbook window without a repository asks for one. Built: the `brain` surface and its window, and the Devbook window that asks and reads no tasks. The rest is not built. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
+| 2026-12-25 | §2, §3, §6: the Devbook and the Brain open only in windows of their own: a new Devbook window at each press, one Brain window, one Atlas window from the Brain. §4: a stored `devbook` or `factory` last screen opens the last main view, and `factory` elsewhere opens a new Devbook window on that tab. §5: jumps to a chapter, a note, and out of the Brain cross windows. §7, §9, §10: the `brain` surface and its keys; a Devbook window without a repository asks for one. Built, but for the Brain's one Atlas window while `atlas-lobes` is off, and for `factory`, which the row below holds. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
 | 2026-12-25 | §4, §7: the id `factory` reads as the Devbook's Factory tab, and its per-surface bounds and kept-on-top entry are dropped. §9, §10: the Devbook takes a `tab` key, `open_window` a `tab` parameter, and `scope` goes with `chapter` or `tab`. Not built. | The Factory page moves into the Devbook (ADR 0094 §23), and older links, files and windows must still open it. |
 | 2026-12-23 | Carried from ADR 0043 as amended on `main` (`3571e4e7c`, PR #2843, for the code of PR #2842, landed by `25b511199`). §2: a surface opened only from content, the click demo's window and the agent request window, is not offered in the header. §6: a surface may title its window, the demo's file name. §9: the `devbook-demo` surface's `repo`, `page`, `demo` and `place` keys. | The repository owner wants a demo beside its chapter in a window of its own, told apart by its file name; the record lagged the code. |
 | 2026-12-20 | One record for the desktop shell, merging ADRs 0001, 0022 and 0043. Dropped: the side panes and their `lastEnabledPanes` migrations, removed since; the Roadmap's feature switch, which no longer gates it; Playwright attaching to the head over CDP, since the tests drive the web harness. Kept: routing an Inbox item reloads the task list in place (§3), and a startup task Windows disabled locks the switch (§8). | Plan `backlog-solution-refactor`. |

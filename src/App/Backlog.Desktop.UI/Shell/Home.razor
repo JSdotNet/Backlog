@@ -27,16 +27,13 @@
     surface below it that reads a state listens to that state itself.
 
     It holds this screen's own controls: the repository scope, the view switch,
-    the Inbox and Devbook toggles, and the surfaces they choose between; the
-    window-wide ones are AppFooter's. The wrapper keeps the `.shell` class because
-    every layout rule in app.css is written against it.
+    the takeover toggles, the surfaces they choose between, and the two buttons that open
+    the Devbook and the Brain in windows of their own; the window-wide ones are
+    AppFooter's. The wrapper keeps the `.shell` class because every layout rule in app.css is written against it.
 
-    There are seven, and exactly one of them renders: the workspace — the main view
-    the view switch picks, Tasks or Roadmap — the tools surface, Insights, the
-    session list, the pull requests list, the Inbox and the Devbook. The Inbox and
-    then the Devbook took the screen when each outgrew a side pane (local ADR 0098 §3,
-    amendments of 2026-10-12 and 2026-10-15); the four before them are takeovers —
-    Dev PC Management, Insights and
+    Exactly one surface renders: the workspace — the main view the view switch
+    picks — or a takeover. The Inbox took the screen when it outgrew a side pane
+    (local ADR 0098 §3); Dev PC Management, Insights and
     Sessions are whole domains, and opening one means the reader has stopped
     looking at the backlog, so it takes the screen and hides every other domain
     concern rather than docking beside them. The roadmap was one of them until it
@@ -45,16 +42,16 @@
     The header follows the surface. Every control in it acts on something, and a
     control whose something is off screen is a dead button: the GitHub check
     refreshes the task list, so it renders only while the list does. The view switch, the
-    Inbox and Devbook toggles, the takeover groups and the repository scope stay,
+    Inbox toggle, the Devbook and Brain buttons, the takeover groups and the repository scope stay,
     because they are true of the screen whatever is on it; during a takeover the
     view switch is the way back, since pressing a view closes the takeover and
     shows the workspace.
 
     What is inside a surface is not the shell's business: Inbox,
-    Work, Devbook, Dev PC Management, Sessions and
+    Work, Dev PC Management, Sessions and
     Insights each render themselves from their own project, and the only thing
-    that crosses between them here is the repository scope handed to the knowledge
-    pane and Insights, and the triaged item handed back from the inbox.
+    that crosses between them here is the repository scope handed to Insights, and
+    the triaged item handed back from the inbox.
 *@
 
 @* Read as this render begins, so a change that lands after it is compared with
@@ -79,26 +76,25 @@
     <header class="app-header" @ref="_header">
         @* Navigation, with the repository scope it reads through. Left to right:
            the Inbox and Weekly review toggles, the view switch, the repository
-           scope, the Devbook toggle, the Calendar tab, the other registered
+           scope, the Devbook and Brain buttons, the Calendar tab, the other registered
            takeovers, then the takeovers in two groups — the Sessions group, and the
            rest (interaction-guidelines.md#shell-header).
 
            The view switch is the one question every screen answers: which main
            view the workspace shows. Exactly one is always showing, so the switch has
            no "off" and pressing the pressed option changes nothing. The Inbox leads
-           the row and the Devbook follows the scope, and both are takeovers: each
-           takes the whole screen in place of the view — triage reads one item at a
-           time and wants the width, and a chapter, its diagrams and the Brain read
-           full width too — and pressing it again returns to the view that was
-           showing. Escape closes the Devbook as it closes the other takeovers, but
-           not the Inbox, whose own keys use Escape to leave triage. The task list
-           is the Tasks view, and no side pane is left.
+           the row and is a takeover: it takes the whole screen in place of the view —
+           triage reads one item at a time and wants the width — and pressing it again
+           returns to the view that was showing. Escape does not close it, since its own
+           keys use Escape to leave triage. The task list is the Tasks view, and no side
+           pane is left.
 
            The shapes. A fused group is a set of sibling destinations read as one
            control — the view switch, and the Sessions group (Sessions and
            Pull requests) — and the pressed
            state says which is on. A standalone option is one on-or-off of its own:
-           the Inbox, the Weekly review and the Devbook. The loose group is the remaining takeovers,
+           the Inbox and the Weekly review. The Devbook and the Brain wear its shape but
+           are plain buttons, never pressed: each opens a window. The loose group is the remaining takeovers,
            related to each other only by being takeovers.
 
            The view options are also the way back from a takeover: pressing one
@@ -107,8 +103,8 @@
            underneath and comes back as it was. *@
         <nav class="app-header__nav" aria-label="Workspace views">
             <div class="app-header__workspace" data-testid="workspace-navigation">
-                @* Every header item below is drawn by HeaderItem: its option in a
-                   header-surface-item beside its ⧉ Open in new window button (local
+                @* Every header item for a surface this window can show is drawn by
+                   HeaderItem: its option in a header-surface-item beside its ⧉ Open in new window button (local
                    ADR 0098 §6), which PopOutButton draws only where the host opens
                    windows. The wrapper is there either way, so the header's shape
                    does not depend on the host. *@
@@ -151,7 +147,7 @@
 
                 @* The view switch. Goals, Tasks and Board are always offered; the
                    Roadmap while its flag is on. The Calendar is a view too, but its
-                   option stands alone after the Devbook. Tasks' option is still the way back
+                   option stands alone after the Brain. Tasks' option is still the way back
                    from a takeover. Each option leads with a glyph from
                    the library's Icons folder: decorative, hidden from assistive
                    technology by the glyph itself, so every option's name is still
@@ -220,7 +216,7 @@
                    header (interaction-guidelines.md#shell-header). One repository on a
                    plain press, one more with Ctrl held — while the task list, the
                    Insights or the session list is on screen; see ScopeRepository below.
-                   The anchor — the first one taken, the one Devbook reads — is marked
+                   The anchor — the first one taken, the one a single-value screen reads — is marked
                    only once a second chip is pressed. Fused, because the repositories
                    are siblings read as one control, several of which can be on at once.
                    The chips keep their chip classes, because the active fill, the
@@ -283,20 +279,30 @@
                     }
                 </ButtonGroup>
 
-                @* The registered takeovers, from the surface catalog (local ADR 0098
-                   §1): the Devbook first, right after the repository scope it reads,
-                   then the Calendar tab, then the rest in catalog order (Events). Each option's id,
-                   test id and the surface it controls are its surface id's, so the
-                   Devbook keeps the ids selectors and scenarios find it by. Named for
-                   what the Devbook shows, open or not: the Brain's name and its
-                   accent while it reads the Brain, Devbook otherwise. *@
-                @foreach (var surface in RegisteredTakeoversOffered.Where(IsDevbook))
-                {
-                    @RegisteredTakeoverItem(surface)
-                }
+                @* The Devbook and the Brain: buttons rather than toggles, because each opens
+                   a window and leaves this one as it is (interaction-guidelines.md#shell-header).
+                   Always there, whatever the scope holds and whether or not a repository has
+                   a devbook or a Brain folder is set: the window asks for what is missing.
+                   No ⧉ beside them, since the press already opens a window. data-opens-window
+                   tells the Tasks pane that a press here is not leaving the open entry. *@
+                <AppButton BaseClass="header-group__option header-group__option--loose"
+                           Variant="ButtonVariant.None"
+                           id="devbook-window-button"
+                           TestId="devbook-window-button"
+                           title="Open a new Devbook window"
+                           data-opens-window
+                           OnClick="OpenDevbookWindowAsync">Devbook</AppButton>
+                <AppButton BaseClass="header-group__option header-group__option--loose"
+                           Variant="ButtonVariant.None"
+                           CssClass="header-group__option--brain"
+                           id="brain-window-button"
+                           TestId="brain-window-button"
+                           title="Open the Brain"
+                           data-opens-window
+                           OnClick="OpenBrainWindowAsync">@BrainScope.Name</AppButton>
 
                 @* The Calendar tab: its own module's view (local ADR 0099 §6), drawing
-                   its own grid in its own region, after the Devbook. It stands outside the switch, whose
+                   its own grid in its own region, after the Brain. It stands outside the switch, whose
                    options are readings of the same tasks, in the loose option shape; it
                    acts as a view option does — pressing it again changes nothing, and a
                    takeover hides it (interaction-guidelines.md#shell-header). *@
@@ -312,9 +318,10 @@
                     <span class="header-nav-label header-nav-label--tier-4">Calendar</span>
                 </ToggleButton>)
 
-                @* The other registered takeovers, after the Calendar, in catalog
-                   order: today Events. Drawn as the Devbook is above. *@
-                @foreach (var surface in RegisteredTakeoversOffered.Where(surface => !IsDevbook(surface)))
+                @* The registered takeovers the header does not place itself, from the surface
+                   catalog (local ADR 0098 §2), after the Calendar in catalog order. Each
+                   option's id, test id and the surface it controls are its surface id's. *@
+                @foreach (var surface in RegisteredTakeoversOffered)
                 {
                     @RegisteredTakeoverItem(surface)
                 }
@@ -441,7 +448,7 @@
                     @* The Lobes atlas, while its flag is on: the Brain and every
                        devbook in one full-window map. A takeover like its
                        neighbours, except that closing it returns to whichever
-                       surface it was opened over — the Devbook opens it too. *@
+                       surface it was opened over. *@
                     @if (AtlasOffered)
                     {
                         @HeaderItem(AtlasSurfaceId, @<ToggleButton BaseClass="header-group__option header-group__option--loose"
@@ -591,7 +598,7 @@
        semantics for the update and feedback dialogs, which really are modal.
 
        A takeover is a module's surface, rendered from its catalog entry (local ADR
-       0098 §2) with the query this window shows it with: the Inbox, the Devbook,
+       0098 §2) with the query this window shows it with: the Inbox,
        the session and pull request lists, Insights, the notification centre and
        Tools. Escape closes it, as the takeovers always closed, except where its
        registration keeps Escape for keys of its own — the Inbox, which uses it to
@@ -611,7 +618,7 @@
                   @ref="_surfaceElement"
                   @onkeydown="OnSurfaceKeyDown"
                   data-escape-closes
-                  aria-label="@SurfaceOptionName(shown)">
+                  aria-label="@shown.Title">
                 <DynamicComponent @key="shown.Id" Type="shown.Component" Parameters="SurfaceParameters(shown)" />
             </main>
         }
@@ -620,16 +627,14 @@
             <main class="workspace-surface"
                   id="@($"{shown.Id}-surface")"
                   data-testid="@($"{shown.Id}-surface")"
-                  aria-label="@SurfaceOptionName(shown)">
+                  aria-label="@shown.Title">
                 <DynamicComponent @key="shown.Id" Type="shown.Component" Parameters="SurfaceParameters(shown)" />
             </main>
         }
     }
     else
     {
-        @* The main view and nothing beside it: the Devbook pane, its draggable edge
-           and the layout that split the row with it went when the Devbook took the
-           screen. *@
+        @* The main view and nothing beside it. *@
         <main class="workspace" id="workspace" data-testid="workspace">
             @* The main view, rendered from its catalog entry (local ADR 0098 §2) with
                the query this window last asked it with: Tasks, Board, Calendar, the
@@ -657,7 +662,7 @@
 
     /// <summary>The query the takeover on screen was asked with — a jump's session,
     /// pull request or notification — handed to it until the next takeover is asked
-    /// for. The Devbook's is the shell's own; see <see cref="SurfaceQuery"/>.</summary>
+    /// for.</summary>
     private IReadOnlyDictionary<string, string> _takeoverQuery = NoQuery;
 
     /// <summary>The main view the workspace shows, by its surface id (local ADR 0098
@@ -704,14 +709,7 @@
         // reads as Tasks (EffectiveView).
         _view = ShellNavigation.LastView;
 
-        // The side panes a file from before the Devbook took the screen had open
-        // are read by the store, which turns a Devbook that was on screen into the
-        // Devbook surface restored above. That restore is what makes it survive
-        // Settings and back, not only a full relaunch: the Router disposes and
-        // reconstructs this component on every route change.
-
-        // And the repository scope, anchor first, so the Devbook option — which reads
-        // the anchor — is there without pressing a chip. Before the state is
+        // And the repository scope, anchor first. Before the state is
         // listened to, because every change it announces is written back to the file
         // (HandleStateChanged), and the list's first load must not write the empty
         // scope over the remembered one. A repository removed from Settings since is
@@ -729,8 +727,7 @@
         _brainSettings = Services.GetService<IBrainSettings>();
         if (_brainSettings is not null) _brainSettings.Changed += HandleBrainSettingsChanged;
 
-        // The Brain the Devbook pane reads. Optional for the same reason: a host
-        // that composes none offers the pane for repositories only.
+        // The Brain whose changes the badges below follow. Optional for the same reason.
         _brainFolders = Services.GetService<IBrainFolderSource>();
 
         // The notes of the owner's Brain that name tasks, for the rows' Brain
@@ -791,7 +788,7 @@
         _mainWindowAttachment = Services.GetService<MainWindowSurfaces>()?.Attach(ShowFromAnotherWindowAsync);
 
         await State.InitializeAsync();
-        SynchronizeDevbookAvailability();
+        SynchronizeWithWhatIsOffered();
         CheckPullRequestsAfterLoad();
     }
 
@@ -895,7 +892,7 @@
 
     /// <summary>The takeovers the header places itself — each in its group, with its
     /// glyph and its fold tier. Any other takeover the catalog offers is drawn after
-    /// the view switch, beside the Devbook, without a shell edit.</summary>
+    /// the Calendar, without a shell edit.</summary>
     private static readonly HashSet<string> PlacedTakeovers = new(StringComparer.Ordinal)
     {
         InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, InsightsSurfaceId, NotificationsSurfaceId, ToolsSurfaceId, AtlasSurfaceId,
@@ -903,27 +900,23 @@
         global::Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.SurfaceId,
         // The agent request window is opened on a request, never from the header (local ADR 0093 §12).
         global::Backlog.Desktop.UI.Mcp.AgentRequestSurface.SurfaceId,
-        // The Brain opens only in a window of its own (local ADR 0098 §3).
-        BrainSurfaceRegistration.SurfaceId,
     };
 
     /// <summary>
     /// Whether this window offers a takeover: the catalog offers it in the takeover
-    /// group — registered, its flag on — and the shell has something for it to show:
-    /// the Devbook only while there is something to read, the Brain never, as it opens only
-    /// in a window of its own (local ADR 0098 §3), the notification centre only
+    /// group — registered, its flag on — the main window may show it at all, which the
+    /// Devbook's and the Brain's registrations refuse (local ADR 0098 §3), and the shell has
+    /// something for it to show: the notification centre only
     /// where the host composed the owner's centre, so a host without it offers no
     /// option rather than one that opens on nothing.
     /// </summary>
     private bool TakeoverOffered(string surfaceId) =>
         Catalog.TryGet(surfaceId, out var surface)
-        && surface.Group == ShellSurfaceGroup.Takeover
+        && surface is { Group: ShellSurfaceGroup.Takeover, Window.ShowInMainWindow: true }
         && surfaceId switch
         {
-            DevbookSurfaceId => DevbookPaneOptionVisible,
             NotificationsSurfaceId => _notificationCentreComposed,
             AtlasSurfaceId => Devbook.LobesAtlasOffered,
-            BrainSurfaceRegistration.SurfaceId => false,
             _ => true,
         };
 
@@ -969,8 +962,7 @@
     private bool AtlasVisible => TakeoverVisible(AtlasSurfaceId);
 
     /// <summary>The takeover the atlas was opened over, by surface id, which its way
-    /// back returns to: the Devbook from its Atlas button, the takeover that was up
-    /// from the header, or null — the workspace.</summary>
+    /// back returns to: the takeover that was up, or null — the workspace.</summary>
     private string? _takeoverBeforeAtlas;
 
     /// <summary>The surface ids of the five views (local ADR 0098 §2). The views are
@@ -1042,11 +1034,10 @@
     private bool GitHubSyncOffered => TasksListOnScreen && IsFeatureEnabled(TasksFeatures.GitHubIntegration) && State.GitHubConfigured && State.HasLinkedRows;
 
     /// <summary>Whether what is on screen can show several repositories at once. The Inbox
-    /// and the Devbook count though they read one: triage must not cost the list its scope,
-    /// and the Devbook's <c>Brain | repo</c> switch needs both pressed.</summary>
+    /// counts though it reads one: triage must not cost the list its scope.</summary>
     /// <remarks>Rule: .devbook/design/interaction-guidelines.md#focus-and-selection</remarks>
     private bool RepositoryScopeTakesSeveral =>
-        TasksListOnScreen || CalendarViewVisible || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || DevbookVisible || NotificationsVisible || AtlasVisible;
+        TasksListOnScreen || CalendarViewVisible || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || NotificationsVisible || AtlasVisible;
 
     /// <summary>Whether the loose takeover group — Insights, Notifications, Tools and the Atlas — is
     /// offered at all: with both features off it would be an empty group. Sessions
@@ -1072,8 +1063,7 @@
     /// a takeover that was up closes, so the press is also the way back.
     /// <para>
     /// The option already pressed changes nothing — one view is always showing, so
-    /// there is nothing to switch off to. The Devbook and the Inbox are takeovers,
-    /// so a view option is the way back from them as from the others.
+    /// there is nothing to switch off to.
     /// </para>
     /// </summary>
     private void ShowView(string viewId) => ShowView(viewId, NoQuery);
@@ -1231,7 +1221,7 @@
     /// opened over while that is still offered, else the view the workspace shows.</summary>
     private string AtlasReturnName =>
         AtlasReturnTakeover is { } id && Catalog.TryGet(id, out var surface)
-            ? SurfaceOptionName(surface)
+            ? surface.Title
             : EffectiveViewTitle;
 
     /// <summary>Where the atlas's way back lands, by surface id: the takeover it was
@@ -1241,7 +1231,7 @@
         _takeoverBeforeAtlas is { } id && id != AtlasSurfaceId && TakeoverOffered(id) ? id : null;
 
     /// <summary>
-    /// The atlas asked for — the header's option, the Devbook's Atlas button through
+    /// The atlas asked for — the header's option, or a jump through
     /// the navigator: the atlas on <paramref name="scope"/>, keeping the takeover it
     /// opens over for its way back. Asked for again while it has the screen — its
     /// Register repository, just before it leaves for Settings — it keeps what it
@@ -1407,52 +1397,14 @@
                             ShowSessions="SessionsOffered"
                             ShowPullRequests="PullRequestsOffered" />;
 
-    /// <summary>The repository the Devbook pane reads: the side its switch was pressed on,
-    /// while the scope it was pressed under still stands, else the scope's anchor.</summary>
-    private string DevbookRepositoryAlias =>
-        _devbookSwitch is { } chosen
-        && string.Equals(chosen.Scope, DevbookSwitchScope, StringComparison.Ordinal)
-        && DevbookSwitchRepositoryAlias is { } partner
-            ? chosen.ShowsBrain ? BrainScope.Value : partner
-            : State.AnchorRepositoryAlias;
+    /// <summary>The Devbook button: one more Devbook window, with no repository chosen
+    /// whatever the scope holds, so the window asks for one.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
+    private Task OpenDevbookWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(DevbookSurfaceQuery.SurfaceId, NoQuery), from: null);
 
-    /// <summary>
-    /// Which side of the Devbook pane's <c>Brain | repo</c> switch the reader
-    /// pressed, and the scope it was pressed under. Keyed on the whole scope, so any chip
-    /// press drops it; never remembered across a restart.
-    /// </summary>
-    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-switch-leaves-the-task-filter-alone; local ADR 0092 §9</remarks>
-    private DevbookSwitchChoice? _devbookSwitch;
-
-    private sealed record DevbookSwitchChoice(string Scope, bool ShowsBrain);
-
-    /// <summary>The scope as one string, in its order, to key the switch on.</summary>
-    private string DevbookSwitchScope => string.Join("|", State.SelectedRepositoryAliases);
-
-    /// <summary>
-    /// The repository on the other side of the switch: drawn only while the Brain
-    /// and at least one repository are in the scope, in a host that composes a
-    /// Brain. The anchor when a repository is the anchor; with the Brain as anchor,
-    /// the first repository taken after it — both are the first repository in the
-    /// scope's order.
-    /// </summary>
-    private string? DevbookSwitchRepositoryAlias =>
-        _brainFolders is not null
-        && State.BrainInScope
-        && BrainScope.Repositories(State.SelectedRepositoryAliases) is [var first, ..]
-            ? first
-            : null;
-
-    /// <summary>A press on the pane's switch. It changes what the pane reads and nothing
-    /// else; a scope the switch does not offer is not one of its sides.</summary>
-    private void SwitchDevbook(SurfaceRequest request)
-    {
-        if (request.Value(DevbookSurfaceQuery.Scope) is not { } scope || DevbookSwitchRepositoryAlias is not { } partner) return;
-
-        var alias = DevbookSurfaceQuery.AliasFor(scope);
-        if (BrainScope.Is(alias) || string.Equals(alias, partner, StringComparison.Ordinal))
-            _devbookSwitch = new DevbookSwitchChoice(DevbookSwitchScope, BrainScope.Is(alias));
-    }
+    /// <summary>The Brain button: the one Brain window, opened or brought forward.</summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-there-is-one-brain-window</remarks>
+    private Task OpenBrainWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(BrainSurfaceRegistration.SurfaceId, NoQuery), from: null);
 
     private void OnSurfaceKeyDown(KeyboardEventArgs e)
     {
@@ -1487,19 +1439,9 @@
     /// workspace.</summary>
     private bool InboxVisible => TakeoverVisible(InboxSurfaceId);
 
-    /// <summary>Whether there is any knowledge to offer: the Devbook's surface in the
-    /// catalog — registered, its flag on — and something for it to read. The shell
-    /// asks Devbook rather than working it out from folder settings itself.</summary>
-    private bool DevbookPaneOptionVisible =>
-        Catalog.TryGet(DevbookSurfaceId, out _)
-        && (DevbookBrainOffered || Devbook.VisibleAreas(DevbookRepositoryAlias).Count > 0);
-
-    /// <summary>The Devbook's id in the surface catalog.</summary>
-    private const string DevbookSurfaceId = DevbookSurfaceQuery.SurfaceId;
-
-    /// <summary>The registered takeovers the header draws after the view switch, in the
+    /// <summary>The registered takeovers the header draws after the Calendar, in the
     /// catalog's order: every one this window offers that the header does not place
-    /// itself — today the Devbook.</summary>
+    /// itself.</summary>
     private IEnumerable<ShellSurface> RegisteredTakeoversOffered =>
         Catalog.Surfaces.Where(surface =>
             surface.Group == ShellSurfaceGroup.Takeover
@@ -1522,7 +1464,7 @@
     private ShellWindowJumps _jumps = default!;
 
     /// <summary>The ⧉ button's name: what its press opens, named as the option is.</summary>
-    private string PopOutName(ShellSurface surface) => $"Open {SurfaceOptionName(surface)} in a new window";
+    private string PopOutName(ShellSurface surface) => $"Open {surface.Title} in a new window";
 
     /// <summary>
     /// One header item, written once for every option the header draws for a catalog
@@ -1552,34 +1494,26 @@
     private static readonly RenderFragment NoPopOut = _ => { };
 
     /// <summary>
-    /// ⧉ pressed: one more window on the surface (local ADR 0098 §6). It opens on what
-    /// this window would show of it — the Devbook on the repository or the Brain it
-    /// reads here. Only its scope: the chapter last pressed and the switch's partner
-    /// were this window's, and the new window has a scope of its own.
+    /// ⧉ pressed: one more window on the surface (local ADR 0098 §6), the Atlas on the
+    /// scope this window shows it with, and nothing else of what a surface was asked with here.
     /// </summary>
     private void PopOut(string surfaceId)
     {
         if (_shellWindows is null || !Catalog.TryGet(surfaceId, out var surface)) return;
 
         var query = SurfaceQuery(surface)
-            .Where(pair => string.Equals(pair.Key, DevbookSurfaceQuery.Scope, StringComparison.Ordinal)
-                || (surfaceId == AtlasSurfaceId && string.Equals(pair.Key, global::Backlog.Desktop.UI.Devbook.Extensions.AtlasSurfaceRegistration.ScopeKey, StringComparison.Ordinal)))
+            .Where(pair => surfaceId == AtlasSurfaceId
+                && string.Equals(pair.Key, global::Backlog.Desktop.UI.Devbook.Extensions.AtlasSurfaceRegistration.ScopeKey, StringComparison.Ordinal))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         _shellWindows.Open(surfaceId, query);
     }
 
-    /// <summary>A registered surface's word in the header — the Devbook's names what
-    /// it shows, the Brain or the Devbook.</summary>
-    private string SurfaceOptionName(ShellSurface surface) =>
-        surface.Id == DevbookSurfaceId ? DevbookPaneOptionName : surface.Title;
-
     /// <summary>What a registered takeover's option press will do.</summary>
     private string SurfaceOptionTitle(ShellSurface surface) =>
-        RegisteredSurfaceOnScreen?.Id == surface.Id ? $"Back to {EffectiveViewTitle}" : $"Open the {SurfaceOptionName(surface)}";
+        RegisteredSurfaceOnScreen?.Id == surface.Id ? $"Back to {EffectiveViewTitle}" : $"Open the {surface.Title}";
 
     /// <summary>
-    /// A registered takeover's header option: the Devbook's right after the repository
-    /// scope, every other one after the Calendar. Each pops out like every other header
+    /// A registered takeover's header option. It pops out like every other header
     /// item (local ADR 0098 §6): a ⧉ button under its option, shown on hover and on
     /// keyboard focus, and every press opens one more window.
     /// </summary>
@@ -1588,14 +1522,13 @@
         var surfaceId = surface.Id;
         return HeaderItem(surfaceId, @<ToggleButton BaseClass="header-group__option header-group__option--loose"
                                   PressedCssClass="header-group__option--selected"
-                                  CssClass="@SurfaceOptionCssClass(surface)"
                                   Pressed="@(RegisteredSurfaceOnScreen?.Id == surfaceId)"
                                   id="@($"{surfaceId}-pane-option")"
                                   TestId="@($"{surfaceId}-pane-option")"
                                   aria-controls="@($"{surfaceId}-surface")"
                                   Title="@SurfaceOptionTitle(surface)"
                                   OnClick="() => ToggleRegisteredSurface(surfaceId)">
-                        @SurfaceOptionName(surface)
+                        @surface.Title
                         @if (surface.FeatureKey is { } featureKey)
                         {
                             <FeatureStatusBadge Status="@FeatureStatusSlug(featureKey)"
@@ -1605,14 +1538,6 @@
                     </ToggleButton>);
     }
 
-    /// <summary>Whether a registered takeover is the Devbook, which the header draws
-    /// apart from the rest, beside the repository scope.</summary>
-    private static bool IsDevbook(ShellSurface surface) => surface.Id == DevbookSurfaceId;
-
-    /// <summary>The Brain's accent on the Devbook's option while it reads the Brain.</summary>
-    private string? SurfaceOptionCssClass(ShellSurface surface) =>
-        surface.Id == DevbookSurfaceId && DevbookPaneShowsBrain ? "header-group__option--brain" : null;
-
     /// <summary>What a registered surface's component is handed: its query and the
     /// close callback (<see cref="ShellSurface"/>).</summary>
     private Dictionary<string, object?> SurfaceParameters(ShellSurface surface) => new(StringComparer.Ordinal)
@@ -1621,23 +1546,9 @@
         [ShellSurface.CloseParameter] = EventCallback.Factory.Create(this, CloseTakeover),
     };
 
-    /// <summary>
-    /// The query this window shows a registered surface with. The Devbook's says
-    /// what this window's scope makes it read — the anchor and not the whole scope:
-    /// the Devbook reads one repository's folders, and the first one taken is the one
-    /// the reader was already reading — and the partner of its switch.
-    /// </summary>
-    private IReadOnlyDictionary<string, string> SurfaceQuery(ShellSurface surface)
-    {
-        if (surface.Id != DevbookSurfaceId) return TakeoverOnScreen?.Id == surface.Id ? _takeoverQuery : NoQuery;
-
-        var query = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        query[DevbookSurfaceQuery.Scope] = DevbookSurfaceQuery.ScopeFor(DevbookRepositoryAlias);
-        if (DevbookSwitchRepositoryAlias is { } partner) query[DevbookSurfaceQuery.Switch] = partner;
-
-        return query;
-    }
+    /// <summary>The query this window shows a registered surface with.</summary>
+    private IReadOnlyDictionary<string, string> SurfaceQuery(ShellSurface surface) =>
+        TakeoverOnScreen?.Id == surface.Id ? _takeoverQuery : NoQuery;
 
     /// <summary>A surface asked for through this window's navigator (local ADR 0098
     /// §3): answered on this page's dispatcher, then drawn.</summary>
@@ -1664,11 +1575,8 @@
 
         switch (request.SurfaceId)
         {
-            case DevbookSurfaceId:
-                SwitchDevbook(request);
-                break;
             case AtlasSurfaceId when AtlasOffered:
-                // The Devbook's Atlas button, or the atlas's own Register repository:
+                // A jump to the atlas, or the atlas's own Register repository:
                 // the atlas over what is up, or its scope kept while it has the screen.
                 OpenAtlas(request.Value(global::Backlog.Desktop.UI.Devbook.Extensions.AtlasSurfaceRegistration.ScopeKey));
                 break;
@@ -1710,35 +1618,6 @@
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
     }
 
-    /// <summary>
-    /// Whether the pane has the Brain to offer (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): it reads the
-    /// Brain whenever nothing is pressed or the Brain is the anchor, and offers it
-    /// beside a repository through the switch. Needs no folder — the Brain is always
-    /// in the scope, and a pane on a Brain with no folder is where the person is
-    /// asked for one. A host that composes no Brain offers none.
-    /// </summary>
-    private bool DevbookBrainOffered =>
-        _brainFolders is not null
-        && (BrainScope.Is(DevbookRepositoryAlias) || DevbookSwitchRepositoryAlias is not null);
-
-    /// <summary>
-    /// Whether the Devbook pane shows the Brain rather than a repository — the
-    /// shell's side of <c>DevbookPane.BrainMode</c>, so the header option can say so
-    /// before the pane is open. <see cref="DevbookRepositoryAlias"/> already folds in
-    /// nothing pressed, a Brain anchor and the pane's
-    /// <c>Brain | repo</c> switch, so this asks only whether that alias is the Brain
-    /// in a host that composes one.
-    /// </summary>
-    private bool DevbookPaneShowsBrain => _brainFolders is not null && BrainScope.Is(DevbookRepositoryAlias);
-
-    /// <summary>The Devbook option's word, and the name its title acts on.</summary>
-    private string DevbookPaneOptionName => DevbookPaneShowsBrain ? BrainScope.Name : "Devbook";
-
-    /// <summary>Whether the Devbook has the screen. The same shape as the takeovers
-    /// above: with its flag switched off, or nothing left for it to show, the reader
-    /// is back on the workspace.</summary>
-    private bool DevbookVisible => TakeoverVisible(DevbookSurfaceId);
-
     private bool IsFeatureEnabled(string featureKey) => Features.IsEnabled(featureKey);
 
     /// <summary>The maturity flag an entry point wears — empty unless the feature
@@ -1767,7 +1646,7 @@
     /// </summary>
     private void HandleStateChanged() => _ = InvokeAsync(() =>
     {
-        SynchronizeDevbookAvailability();
+        SynchronizeWithWhatIsOffered();
 
         RememberRepositoryScope();
 
@@ -1786,17 +1665,12 @@
         ShowArchived: State.ShowArchivedRepositories,
         HasArchived: State.HasArchivedRepositories,
         GitHubSyncOffered: GitHubSyncOffered,
-        GitHubSyncing: State.GitHubSyncing,
-        DevbookOptionVisible: DevbookPaneOptionVisible,
-        DevbookVisible: DevbookVisible,
-        DevbookRepositoryAlias: DevbookRepositoryAlias,
-        DevbookSwitchRepositoryAlias: DevbookSwitchRepositoryAlias);
+        GitHubSyncing: State.GitHubSyncing);
 
     /// <summary>
     /// Everything the shell draws that a Tasks or Inbox change can move without one of the
     /// shell's own events firing: the scope and Brain chips, the Colors switch and identity
-    /// marks, the GitHub check, the Devbook option, surface and what it reads, and through
-    /// the scope what Insights and the two lists are handed.
+    /// marks, the GitHub check, and through the scope what Insights and the two lists are handed.
     /// <para>
     /// Copies, never the live lists: the state narrows its scope in place.
     /// </para>
@@ -1809,11 +1683,7 @@
         bool ShowArchived,
         bool HasArchived,
         bool GitHubSyncOffered,
-        bool GitHubSyncing,
-        bool DevbookOptionVisible,
-        bool DevbookVisible,
-        string DevbookRepositoryAlias,
-        string? DevbookSwitchRepositoryAlias)
+        bool GitHubSyncing)
     {
         public bool Matches(ShellInputs? drawn) =>
             drawn is not null
@@ -1824,11 +1694,7 @@
             && ShowArchived == drawn.ShowArchived
             && HasArchived == drawn.HasArchived
             && GitHubSyncOffered == drawn.GitHubSyncOffered
-            && GitHubSyncing == drawn.GitHubSyncing
-            && DevbookOptionVisible == drawn.DevbookOptionVisible
-            && DevbookVisible == drawn.DevbookVisible
-            && string.Equals(DevbookRepositoryAlias, drawn.DevbookRepositoryAlias, StringComparison.Ordinal)
-            && string.Equals(DevbookSwitchRepositoryAlias, drawn.DevbookSwitchRepositoryAlias, StringComparison.Ordinal);
+            && GitHubSyncing == drawn.GitHubSyncing;
     }
 
     /// <summary>Whether the remembered repository scope is still to be handed to the
@@ -1863,7 +1729,7 @@
     {
         _linkedWork = BuildLinkedWork();
         WireTasksViews();
-        SynchronizeDevbookAvailability();
+        SynchronizeWithWhatIsOffered();
 
         // Switched on after the list loaded: check now rather than at a reload
         // that may not come. Only on the switch, so another flag moving does not
@@ -2015,18 +1881,12 @@
     private const string TasksReloadErrorTestId = "tasks-reload-error";
 
     /// <summary>
-    /// Keeps the Devbook surface honest about what it can show, after the load and
-    /// on every Tasks, Inbox or feature change. With its flag switched off, or
-    /// nothing left for it to read — no Brain and no repository devbook — the
-    /// Devbook leaves the screen for the workspace and is remembered so, as the
-    /// side pane closed for the same reasons; it does not come back by itself when
-    /// the reason goes. Then the scope is kept to what the screen can show.
+    /// Keeps the screen and the scope to what this window can show, after the load and on
+    /// every Tasks, Inbox or feature change.
     /// </summary>
-    private void SynchronizeDevbookAvailability()
+    private void SynchronizeWithWhatIsOffered()
     {
-        if (_takeover == DevbookSurfaceId && !DevbookPaneOptionVisible) CloseSurface();
-
-        // The atlas likewise, once its flag or Devbook's goes off: back to the
+        // The atlas, once its flag or Devbook's goes off: back to the
         // workspace, remembered so, rather than coming back unasked with the flag.
         if (_takeover == AtlasSurfaceId && !AtlasOffered) CloseSurface();
 
@@ -2039,7 +1899,7 @@
     /// <para>
     /// Called from every path that changes what is on screen: the view and surface switches
     /// directly, the restore and every state change through
-    /// <see cref="SynchronizeDevbookAvailability"/>.
+    /// <see cref="SynchronizeWithWhatIsOffered"/>.
     /// </para>
     /// </summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-scope-narrows-to-one-on-the-roadmap-and-tools</remarks>
@@ -2140,7 +2000,7 @@
     /// Read for the chip's word: until a folder is set it reads "Set up your Brain".</summary>
     private IBrainSettings? _brainSettings;
 
-    /// <summary>The Brain the Devbook pane reads, or null in a host that composes none.</summary>
+    /// <summary>The Brain, whose changes move the rows' badges, or null in a host that composes none.</summary>
     private IBrainFolderSource? _brainFolders;
 
     /// <summary>Where the Brain's task links are read, or null in a host that
@@ -2265,7 +2125,7 @@
         else if (State.SelectedRepositoryAliases.Count == 1) next = $"Deselect {What}.";
         else
         {
-            var name = anchor ? $"{What} — Devbook follows this one" : What;
+            var name = anchor ? $"{What} — new tasks go here" : What;
             next = $"{name}. Click to scope to it alone, Ctrl+click to remove it from the scope.";
         }
 
@@ -2304,7 +2164,7 @@
         if (!selected) return $"{fullName}. Ctrl+click to add it to the scope";
         if (State.SelectedRepositoryAliases.Count == 1) return $"Deselect {fullName}";
 
-        var name = anchor ? $"{fullName} — Devbook follows this one" : fullName;
+        var name = anchor ? $"{fullName} — new tasks go here" : fullName;
         return $"{name}. Click to scope to it alone, Ctrl+click to remove it from the scope";
     }
 

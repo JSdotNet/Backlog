@@ -577,8 +577,8 @@
         the Devbook's atlas canvas, a row of its index — leaves it on what was
         pressed until the deferred move above lands, and a reader can click back
         onto the canvas with the sheet still open. An Escape pressed there went to
-        the surface behind the sheet instead, and the Devbook closes on Escape: one
-        press closed the sheet and the whole Devbook with it.
+        the surface behind the sheet instead, and a surface that closes on Escape
+        closed with the sheet on the one press.
 
         So while the region is open, an Escape that starts outside it is taken in
         the capture phase, before Blazor's own listeners or the shell's document
@@ -3188,8 +3188,7 @@
     // costs one interop call instead of one per frame.
     const BACKLOG_PANE_MIN_REM = 24;
     const BACKLOG_PANE_ABSOLUTE_MAX_REM = 200;
-    // Any SplitPane the library renders. The desktop shell's own Devbook layout was
-    // the other until the Devbook took the whole screen.
+    // Any SplitPane the library renders.
     const BACKLOG_PANE_LAYOUT_SELECTOR = '[data-pane-split]';
 
     /**

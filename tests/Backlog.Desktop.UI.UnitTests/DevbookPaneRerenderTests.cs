@@ -114,7 +114,7 @@ public sealed class DevbookPaneRerenderTests
         harness.WriteNote(BrainConventions.FileName, WorkArea);
         harness.WriteNote("work/plan.md", "# Plan\n");
 
-        var component = harness.RenderBrain(harness.RepositoryAlias);
+        var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item--file")));
 
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));

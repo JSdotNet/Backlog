@@ -37,61 +37,34 @@
           ActiveTabCssClass="devbook-stack__nav-item devbook-stack__nav-item--active"
           ActiveId="@EffectiveSection"
           ActiveIdChanged="SelectSection"
-          StripCssClass="@(ShowsTitle ? "devbook-stack__strip devbook-stack__strip--titled" : "devbook-stack__strip")">
+          StripCssClass="@(BrainMode ? "devbook-stack__strip devbook-stack__strip--titled" : "devbook-stack__strip")">
 
     @* Which source the sections are read from, before the sections themselves,
        because it qualifies all five of them at once — the same reason the update
        control outlives the section it was pressed on. *@
     <ListLeading>
-        @* The pane's title, only where it has something to qualify (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): which devbook this is once there can be two. A pane reading one
-           repository with no Brain beside it keeps the strip it always had. On the
+        @* The pane's title, only on the Brain, which it qualifies (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). A pane reading one
+           repository keeps the strip it always had. On the
            strip rather than a row above it, for the reason the repository line was
            dropped — a row of height for one word. *@
-        @if (ShowsTitle)
+        @if (BrainMode)
         {
             <span class="devbook-stack__title" data-testid="devbook-pane-title">Devbook</span>
 
-            @* The switch first, beside the title, because it is what decides the
-               rest of the strip. One choice of two, so a radio group: one tab stop,
-               the arrows move and select, and the pressed side is what the pane
-               shows. Pressing it changes what the pane reads and nothing else —
-               the scope and the task filter are the header's. *@
-            @if (SwitchRepositoryAlias is { Length: > 0 } partner)
-            {
-                <ButtonGroup Radio="true"
-                             AriaLabel="Which devbook the pane shows"
-                             CssClass="devbook-stack__switch"
-                             TestId="devbook-brain-switch">
-                    <ToggleButton Pressed="@BrainMode"
-                                  PressedChanged="@(_ => ShowsBrainChanged.InvokeAsync(true))"
-                                  TestId="devbook-brain-switch-brain">
-                        @BrainScope.Name
-                    </ToggleButton>
-                    <ToggleButton Pressed="@(!BrainMode)"
-                                  PressedChanged="@(_ => ShowsBrainChanged.InvokeAsync(false))"
-                                  TestId="devbook-brain-switch-repository">
-                        @partner
-                    </ToggleButton>
-                </ButtonGroup>
-            }
+            @* The word, always, in the band painting the Brain wears
+               everywhere (color-scheme.md#the-brains-accent): drawn whether or
+               not the header's Colors switch is on, and never the only thing
+               saying Brain. *@
+            <Badge Kind="brain"
+                   CssClass="devbook-stack__brain-badge"
+                   TestId="devbook-brain-badge">@BrainScope.Name</Badge>
 
-            @if (BrainMode)
+            @* Where the branch picker sits on a repository: a Brain has no
+               branches, and which folder is being read is the thing that
+               qualifies every tab at once. *@
+            @if (_brainRoot is { } brainRoot)
             {
-                @* The word, always, in the band painting the Brain wears
-                   everywhere (color-scheme.md#the-brains-accent): drawn whether or
-                   not the header's Colors switch is on, and never the only thing
-                   saying Brain. *@
-                <Badge Kind="brain"
-                       CssClass="devbook-stack__brain-badge"
-                       TestId="devbook-brain-badge">@BrainScope.Name</Badge>
-
-                @* Where the branch picker sits on a repository: a Brain has no
-                   branches, and which folder is being read is the thing that
-                   qualifies every tab at once. *@
-                @if (_brainRoot is { } brainRoot)
-                {
-                    <span class="devbook-stack__brain-path" data-testid="devbook-brain-path" title="@brainRoot">@brainRoot</span>
-                }
+                <span class="devbook-stack__brain-path" data-testid="devbook-brain-path" title="@brainRoot">@brainRoot</span>
             }
         }
 
@@ -107,10 +80,8 @@
                default branch hand the field the same Value, and the field keeps
                typed text until its Value changes. *@
             @* The field's keys are the field's. The Combobox keeps the Escape that
-               closes its list, and passes on the one that clears its text; the
-               Devbook takes the screen and closes on Escape (local ADR 0098 §3,
-               amendment of 2026-10-15), so that second Escape would clear the field
-               and throw the reader out of the Devbook with the same press. The
+               closes its list, and passes on the one that clears its text; a host
+               that closes on Escape would take that second one too. The
                wrapper draws nothing (display: contents) and ends Blazor's walk
                only, so a document listener still hears the key. *@
             <span class="devbook-stack__source-keys" data-testid="devbook-source-keys" @onkeydown:stopPropagation="true">
@@ -290,9 +261,7 @@
             @_mode!.StripTrailing(ModeContext)
         }
         @* No close of its own (interaction-guidelines.md#shell-header, "A surface
-           draws no close of its own"): in the main window the Devbook's header
-           option pressed again, or Escape, is the way back; in a window of its own
-           the OS close closes it. *@
+           draws no close of its own"): the OS close closes its window. *@
     </ListTrailing>
 
     <ChildContent>
@@ -542,24 +511,6 @@
     public string? RepositoryAlias { get; set; }
 
     /// <summary>
-    /// The repository on the other side of the <c>Brain | repo</c> switch, while
-    /// the Brain and a repository are both in the scope; null or empty draws no
-    /// switch. Which side is pressed follows <see cref="RepositoryAlias"/>: empty is
-    /// the Brain.
-    /// </summary>
-    [Parameter]
-    public string? SwitchRepositoryAlias { get; set; }
-
-    /// <summary>
-    /// Raised when the reader presses a side of the switch: true for the Brain,
-    /// false for <see cref="SwitchRepositoryAlias"/>. The shell holds the choice —
-    /// the pane only asks — so it can drop it when the scope moves and never has
-    /// to write it into the scope or the task filter.
-    /// </summary>
-    [Parameter]
-    public EventCallback<bool> ShowsBrainChanged { get; set; }
-
-    /// <summary>
     /// Raised when the reader opens a search result from a devbook the pane is not
     /// showing — the Brain while a repository is on screen, or another repository.
     /// The shell opens that devbook, the way it opens a task's reference.
@@ -638,10 +589,6 @@
 
     /// <summary>Whether the pane shows the Brain rather than a repository.</summary>
     private bool BrainMode => _mode is not null && string.IsNullOrEmpty(RepositoryAlias) && Scope.BrainOffered;
-
-    /// <summary>The title earns its place once there can be two devbooks: on the
-    /// Brain, and wherever the switch is drawn.</summary>
-    private bool ShowsTitle => BrainMode || (PersonalSource is not null && !string.IsNullOrEmpty(SwitchRepositoryAlias));
 
     /// <summary>The conflict copies, as one sentence naming every file, or null
     /// when there are none.</summary>
