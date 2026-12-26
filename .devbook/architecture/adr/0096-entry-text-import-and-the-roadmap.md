@@ -101,7 +101,7 @@ cases and holds DTOs.**
 
 **devbook owns the plan format, `devbook.plan@1`, first published in devbook 1.51.0. Backlog
 implements it and extends it.** There is still one grammar, because the extension only adds
-tokens: every devbook plan is valid entry text, and it means the same in both.
+tokens: every devbook plan is valid entry text, and Backlog is held to every shared case.
 
 | Part | Owner |
 | --- | --- |
@@ -120,7 +120,10 @@ name the owner of every token.
   use, and devbook's reader ignores a token it does not know.
 - **Backlog reads more than devbook allows.** devbook's checker reports a broken plan. The parser
   leaves an unreadable value unset and reads the rest. Import refuses an empty document, two
-  steps with one `id:`, a cycle between plans, and a `devbook:` value that is no address.
+  steps with one `id:`, and a `devbook:` value that is no address. A cycle between plans refuses
+  the roadmap half alone (§4).
+- **A shared `#tag` can still name the plan.** When steps carry different plan tags and one
+  common `#tag`, Import files them under the common tag, as it does for a plan written before `+`.
 - **Another application's address is left out.** A `devbook:` value opening with `#` is an
   application's own. Import keeps `#brain:` and drops any other without a report.
 
@@ -197,8 +200,9 @@ A roadmap-level entry is entry text whose bare type word is `plan`, beside `prom
 | body | notes |
 | `effort:` | not honoured, reported once: the plan owns no estimate |
 
-An unresolved `after:` is dropped and reported. **One that would close a cycle refuses the whole
-import** and leaves the plan as it was, as the roadmap refuses every half-applied edit. A tag
+An unresolved `after:` is dropped and reported. **One that would close a cycle refuses every
+`plan` entry** and leaves the roadmap as it was, as the roadmap refuses every half-applied edit; the
+task entries are already written (§5). A tag
 more than one item carries updates the first by creation order, and the result reports the
 ambiguity as `AmbiguousPlanTagDto`. **A
 `plan` entry never becomes a task**

@@ -122,7 +122,7 @@ public sealed class PlanFormatVectorTests
 
         if (isPlan)
         {
-            // The rest of a plan entry is Import's to ignore or to default, so the import cases hold it.
+            // Import defaults a plan entry's id, reports its effort and has no use for its status.
             if (read.ImportItemId is { } id) Assert.Equal(Text(expected, "id"), id);
             return;
         }
@@ -155,7 +155,7 @@ public sealed class PlanFormatVectorTests
 
             var dependsOn = task.DependsOn ?? [];
             Assert.Equal(Positions(step).Select(on => byPosition[on].Id.ToString()), dependsOn.Where(ids.Contains));
-            Assert.All(dependsOn.Where(id => !ids.Contains(id)), id => Assert.Contains(id, Texts(step, "after")));
+            Assert.Equal(Texts(step, "after").Where(value => !entries.Any(entry => IsNamed(entry, value))), dependsOn.Where(id => !ids.Contains(id)));
         }
 
         Assert.Equal(
@@ -177,6 +177,11 @@ public sealed class PlanFormatVectorTests
 
         Assert.Equal(laidOut.Select(plan => Text(plan, "plan")).Order(), byTag.Keys.Order());
         Assert.Equal(plans.Where(plan => TextOrNull(plan, "plan") is null).Select(plan => Text(plan, "title")), response.Roadmap?.Skipped ?? []);
+
+        var writesEffort = item.GetProperty("text").GetString()!.Contains("`effort:", StringComparison.Ordinal);
+        Assert.Equal(
+            plans.Where(plan => writesEffort && Reports(item, plan, "plan-entry-field")).Select(plan => Text(plan, "title")),
+            response.Roadmap?.EffortIgnored ?? []);
 
         foreach (var plan in laidOut)
         {
@@ -208,6 +213,12 @@ public sealed class PlanFormatVectorTests
 
     private static RoadmapPlanIntake Roadmap(SavedPlan plans) =>
         new(new ImportPlanItemsHandler(new PlanWrites(plans, new RoadmapPlanGate()), new FixedVelocity(7), new NoGatheredWork(), TimeProvider.System));
+
+    /// <summary>Whether an <c>after:</c> value names the entry: by its id exactly, or a plan entry
+    /// by its tag in any case, with or without the sigil.</summary>
+    private static bool IsNamed(JsonElement entry, string value) =>
+        TextOrNull(entry, "id") == value
+        || (IsPlan(entry) && string.Equals(TextOrNull(entry, "plan")?.TrimStart('+'), value.TrimStart('+'), StringComparison.OrdinalIgnoreCase));
 
     private static bool IsPlan(JsonElement entry) => Text(entry, "level") == "plan";
 

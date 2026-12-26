@@ -28,8 +28,8 @@ public sealed class ChapterFingerprintVectorTests
 
     private static readonly JsonElement Vector = LoadVector();
 
-    /// <summary>The cases of a whole change's fingerprint, which devbook's vector dropped in
-    /// 1.51.0; the copy under <c>tests/Fixtures/</c> keeps the last ones it published.</summary>
+    /// <summary>The cases of a whole change's fingerprint, which the installed vector
+    /// does not hold: they are read from the copy under <c>tests/Fixtures/</c>.</summary>
     private static readonly JsonElement ChangeVector = Load(FixturePath);
 
     public static TheoryData<string> BlockCases() => Names("blocks");
