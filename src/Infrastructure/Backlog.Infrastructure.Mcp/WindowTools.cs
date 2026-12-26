@@ -73,10 +73,15 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         McpServer? server = null)
     {
         // An older id answers as the surface it opens now, its link included.
-        var request = catalog.Read(surface?.Trim() ?? string.Empty, Given(plan, entry, chapter, tab, scope));
+        var given = Given(plan, entry, chapter, tab, scope);
+        var request = catalog.Read(surface?.Trim() ?? string.Empty, given);
         var shown = Surface(request.SurfaceId);
         var kind = Target(target);
-        var query = Query(shown, request.Query);
+        // A key the older id added and this surface does not take is dropped, as a link drops
+        // it; only a key the caller gave is refused.
+        var query = Query(shown, request.Query
+            .Where(pair => given.ContainsKey(pair.Key) || shown.QueryKeys?.Contains(pair.Key, StringComparer.Ordinal) == true)
+            .ToDictionary(StringComparer.Ordinal));
         var backlogLink = SurfaceLink.Protocol(shown.Id, query);
 
         if (kind == Desktop)

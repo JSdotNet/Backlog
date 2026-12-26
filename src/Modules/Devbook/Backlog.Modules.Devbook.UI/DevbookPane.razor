@@ -1414,8 +1414,7 @@
     private IEnumerable<DevbookArea> FolderAreas =>
         VisibleAreas.Where(area => area.Key != DevbookQualityView.Key && Scope.SuppliedTab(area.Key) is null);
 
-    /// <summary>Whether the tab is drawn whole: no chapter menu beside it, and no
-    /// place on the atlas.</summary>
+    /// <summary>Whether the tab is drawn whole: no chapter menu beside it.</summary>
     private bool DrawnWhole(string key) => key is "tech" or DevbookQualityView.Key || Scope.SuppliedTab(key) is not null;
 
     private string SectionClass(string key) =>

@@ -339,7 +339,7 @@ All are always listed. The decision and sync-direction tools compose two context
   `Backlog.UI.Components`.
 - **The supplied tab:** `DevbookSuppliedTab`, a second extension point in
   `Backlog.Modules.Devbook.UI`, through which another context adds one tab after the
-  pane's own. The tab draws whole, with no chapter menu and no section atlas. Search, the
+  pane's own. The tab draws whole, with no chapter menu. Search, the
   version control and the branch review stay the pane's. Devbook never names a supplier.
 - **The ports:** `IDevbookFolderSource`, `IDevbookSubjectStateStore` and the other
   interfaces in `Backlog.Modules.Devbook.Contracts`, with the switch keys in

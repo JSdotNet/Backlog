@@ -5453,7 +5453,7 @@ h1, h2, h3 {
     overflow: hidden;
 }
 
-/* A takeover: Tools, the Dashboard, Sessions, Pull requests, the Inbox or the Devbook, filling everything below the header. The
+/* A takeover: Tools, the Dashboard, Sessions, Pull requests or the Inbox, filling everything below the header. The
    panel inside owns the scrollbar rather than this landmark, so the header — and
    the control that closes the surface — can never be scrolled out of reach. */
 .workspace-surface {

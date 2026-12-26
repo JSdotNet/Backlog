@@ -138,7 +138,7 @@ The system SHALL, while the `factory` flag is on, open a new Devbook window on t
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_older_factory_link_on_the_Brain_opens_the_Brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_older_factory_link_on_the_Brain_opens_the_Brain, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.An_older_factory_link_on_the_Brain_opens_the_Brain]
 ```
 
 The system SHALL open the Brain, without a Factory tab, for an older Factory link where the Devbook would show the Brain.

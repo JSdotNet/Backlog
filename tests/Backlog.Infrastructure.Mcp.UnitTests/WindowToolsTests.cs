@@ -130,6 +130,21 @@ public class WindowToolsTests
         Assert.Equal("brain", Assert.Single(host.Opened).SurfaceId);
     }
 
+    /// <summary>local ADR 0098 §4: the tab the older id adds is dropped, one the caller gave
+    /// is refused.</summary>
+    [Fact]
+    public async Task An_older_factory_link_on_the_Brain_opens_the_Brain()
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var answer = await tools.OpenAsync("factory", "desktop", scope: "brain");
+        await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync("devbook", "desktop", tab: "factory", scope: "brain"));
+
+        Assert.Equal("backlog://window/brain", answer.BacklogLink);
+        Assert.Equal("brain", Assert.Single(host.Opened).SurfaceId);
+    }
+
     [Theory]
     [InlineData("brain", "notes/today.md")]
     [InlineData("brain", null)]
