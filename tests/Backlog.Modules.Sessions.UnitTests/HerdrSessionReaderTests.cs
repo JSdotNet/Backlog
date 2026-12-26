@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.DeliveryRuns;
 using Backlog.Modules.Sessions.Extensions;
@@ -30,6 +31,9 @@ public sealed class HerdrSessionReaderTests : IDisposable
 
     private const string Machine = "DEV-TOWER";
     private const string MachineId = "6b8e6f0c-1a4f-4a2e-9f4b-6a2c0f5d3a71";
+
+    /// <summary>The <c>procStart</c> of every marker here.</summary>
+    private const long MarkerStart = 134408112439611255;
 
     /// <summary><c>hc ls --json</c> as hc 0.1.23 printed it, with three rows added in its
     /// shape: t20 working, t21 done, t22 reporting <c>error</c>, plus a finished Claude.</summary>
@@ -141,6 +145,153 @@ public sealed class HerdrSessionReaderTests : IDisposable
         Assert.Equal("t14", agents.For("33333333-0000-0000-0000-000000000014")!.Terminal);
     }
 
+    /// <summary>A herdr account starts Claude through a script, so the terminal's foreground is
+    /// PowerShell and Claude runs under it.</summary>
+    [Fact]
+    public async Task A_claude_started_by_a_launcher_is_found_under_it_and_asked_once()
+    {
+        GivenLauncher("t14", launcher: 700);
+        GivenMarker(18716, "2ac0de0c-58a4-4e61-853c-20c7cc1161b5", WorkHome);
+        _processes.Started(700, 701, "cmd.exe");
+        _processes.Started(701, 18716, "claude.exe");
+        var reader = Reader();
+
+        await reader.ReadAsync([ClaudeHome, WorkHome], TestContext.Current.CancellationToken);
+        var agents = await reader.ReadAsync([ClaudeHome, WorkHome], TestContext.Current.CancellationToken);
+
+        Assert.Equal(new HerdrAgent("t14", HerdrAgentState.Waiting), agents.For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
+        Assert.Single(_hc.Asked, "get t14 --json");
+        Assert.Equal(1, _processes.Taken);
+    }
+
+    [Fact]
+    public async Task A_launcher_whose_claude_ended_is_asked_again()
+    {
+        GivenLauncher("t14", launcher: 700);
+        _processes.Started(700, 18716, "claude.exe");
+        var reader = Reader();
+        await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        _crashed.Add(18716);
+        GivenMarker(18800, "33333333-0000-0000-0000-000000000014");
+        _processes.Ended(700, 18716);
+        _processes.Started(700, 18800, "claude.exe");
+
+        var agents = await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(agents.For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
+        Assert.Equal("t14", agents.For("33333333-0000-0000-0000-000000000014")!.Terminal);
+    }
+
+    /// <summary>A Claude can start another one, headless. While the terminal's own has no marker
+    /// yet, the one it started is not mistaken for it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_claude_started_by_the_terminals_claude_never_takes_the_terminal(bool throughALauncher)
+    {
+        File.Delete(Path.Combine(ClaudeHome, "sessions", "18716.json"));
+        GivenMarker(900, "99999999-0000-0000-0000-000000000099");
+        _processes.Started(18716, 900, "claude.exe");
+
+        if (throughALauncher)
+        {
+            GivenLauncher("t14", launcher: 700);
+            _processes.Started(700, 18716, "claude.exe");
+        }
+
+        var agents = await Reader().ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(agents.For("99999999-0000-0000-0000-000000000099"));
+        Assert.Equal(3, agents.Count);
+    }
+
+    /// <summary>A crashed Claude's marker outlives it, and Windows hands its pid out again: here to
+    /// the launcher, whose own Claude is the terminal's.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_marker_an_earlier_process_left_is_not_the_process_that_took_its_pid(bool recordsItsStart)
+    {
+        GivenLauncher("t14", launcher: 700);
+        GivenMarker(700, "99999999-0000-0000-0000-000000000099");
+        _processes.Started(700, 18716, "claude.exe");
+        _reused[700] = MarkerStart + TimeSpan.TicksPerHour;
+
+        if (!recordsItsStart)
+        {
+            var marker = Path.Combine(ClaudeHome, "sessions", "700.json");
+            File.WriteAllText(marker, """{"pid":700,"sessionId":"99999999-0000-0000-0000-000000000099"}""");
+            File.SetLastWriteTimeUtc(marker, DateTime.FromFileTimeUtc(MarkerStart));
+        }
+
+        var agents = await Reader().ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(agents.For("99999999-0000-0000-0000-000000000099"));
+        Assert.Equal("t14", agents.For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5")!.Terminal);
+    }
+
+    /// <summary>The remembered pid too: the terminal is asked again once another process has it.</summary>
+    [Fact]
+    public async Task A_remembered_pid_another_process_took_is_asked_again()
+    {
+        var reader = Reader();
+        await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        _reused[18716] = MarkerStart + TimeSpan.TicksPerHour;
+        GivenTerminal("t14", pid: 18800, session: "33333333-0000-0000-0000-000000000014");
+
+        var agents = await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(agents.For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
+        Assert.Equal("t14", agents.For("33333333-0000-0000-0000-000000000014")!.Terminal);
+    }
+
+    [Fact]
+    public async Task A_marked_claude_beside_one_without_a_marker_yet_is_not_guessed_at()
+    {
+        GivenLauncher("t14", launcher: 700);
+        _processes.Started(700, 18716, "claude.exe");
+        _processes.Started(700, 900, "claude.exe");
+
+        Assert.Equal(3, (await Reader().ReadAsync(TestContext.Current.CancellationToken)).Count);
+    }
+
+    [Fact]
+    public void A_process_older_than_its_recorded_parent_is_not_its_child()
+    {
+        var starts = new Dictionary<int, long> { [700] = 50, [701] = 60, [702] = 40 };
+        var tree = new ProcessTree([(700, new RunningProcess(701, "claude.exe")), (700, new RunningProcess(702, "claude.exe"))], pid => starts[pid]);
+
+        Assert.Equal(701, Assert.Single(tree.ChildrenOf(700)).Id);
+    }
+
+    /// <summary>The machine's own tree, over a process this test starts.</summary>
+    [Fact]
+    public void The_process_tree_names_a_child_this_process_started()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "herdr runs on Windows.");
+
+        using var child = Process.Start(new ProcessStartInfo("cmd.exe", "/c pause")
+        {
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        })!;
+
+        try
+        {
+            var found = Assert.Single(ProcessTree.Take().ChildrenOf(Environment.ProcessId), process => process.Id == child.Id);
+
+            Assert.Equal("cmd.exe", found.Name, ignoreCase: true);
+        }
+        finally
+        {
+            child.Kill();
+        }
+    }
+
     [Fact]
     public async Task A_terminal_without_a_live_marker_is_left_out()
     {
@@ -240,7 +391,7 @@ public sealed class HerdrSessionReaderTests : IDisposable
 
         Assert.Null((await Reader().ReadAsync(TestContext.Current.CancellationToken)).For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
 
-        var agents = await new HerdrSessionReader(_hc, ClaudeHome, _ => true)
+        var agents = await new HerdrSessionReader(_hc, ClaudeHome, StartOf)
             .ReadAsync([ClaudeHome, WorkHome], TestContext.Current.CancellationToken);
 
         Assert.Equal(new HerdrAgent("t14", HerdrAgentState.Waiting), agents.For("2ac0de0c-58a4-4e61-853c-20c7cc1161b5"));
@@ -282,6 +433,7 @@ public sealed class HerdrSessionReaderTests : IDisposable
                 Machine,
                 new FakeTimeProvider(Noon),
                 hc: _hc,
+                processStart: StartOf,
                 claudeFolders: new HerdrClaudeFolders(ClaudeHome, HerdrAppHome).Current)
             .GetSessionsAsync(TestContext.Current.CancellationToken);
         var byId = catalog.Sessions.ToDictionary(session => session.Id);
@@ -361,7 +513,14 @@ public sealed class HerdrSessionReaderTests : IDisposable
     /// they run unless a test says otherwise.</summary>
     private readonly HashSet<int> _crashed = [];
 
-    private HerdrSessionReader Reader() => new(_hc, ClaudeHome, pid => !_crashed.Contains(pid));
+    /// <summary>When a later process took a pid whose Claude ended.</summary>
+    private readonly Dictionary<int, long> _reused = [];
+
+    private readonly FakeProcesses _processes = new();
+
+    private HerdrSessionReader Reader() => new(_hc, ClaudeHome, StartOf, _processes.Take);
+
+    private long? StartOf(int pid) => _crashed.Contains(pid) ? null : _reused.GetValueOrDefault(pid, MarkerStart);
 
     private Task<AgentSessionCatalog> Source(IHcCommand hc) =>
         new LocalAgentSessionSource(
@@ -370,7 +529,8 @@ public sealed class HerdrSessionReaderTests : IDisposable
                 MachineId,
                 Machine,
                 new FakeTimeProvider(Noon),
-                hc: hc)
+                hc: hc,
+                processStart: StartOf)
             .GetSessionsAsync(TestContext.Current.CancellationToken);
 
     /// <summary><c>hc get &lt;t&gt; --json</c> as hc 0.1.23 printed it for t14 — the task's
@@ -383,6 +543,13 @@ public sealed class HerdrSessionReaderTests : IDisposable
 
         GivenMarker(pid, session, home);
     }
+
+    /// <summary>The terminal's answer with PowerShell in the foreground, as herdr answers for an
+    /// account's terminal.</summary>
+    private void GivenLauncher(string address, int launcher) =>
+        _hc.Answer($"get {address} --json", $$"""
+            {"address":"{{address}}","foreground":{"argv":["C:\\Program Files\\PowerShell\\7\\pwsh.exe","-NoLogo","-File","start.ps1"],"cwd":"D:\\Repos\\Backlog","name":"pwsh.exe","pid":{{launcher}}},"pid":52412,"state":"live"}
+            """);
 
     /// <summary>Claude Code 2.1.335's live marker, as written for t14's process.</summary>
     private void GivenMarker(int pid, string session, string? home = null)
@@ -440,6 +607,28 @@ public sealed class HerdrSessionReaderTests : IDisposable
               "entries": { "mode": "acceptEdits", "pluginCache": false, "account": null }
             }
             """);
+    }
+
+    /// <summary>A process tree a test builds, counting how often the reader takes it.</summary>
+    private sealed class FakeProcesses : IProcessTree
+    {
+        private readonly List<(int Parent, RunningProcess Process)> _started = [];
+
+        public int Taken { get; private set; }
+
+        public void Started(int parent, int pid, string name) => _started.Add((parent, new RunningProcess(pid, name)));
+
+        public void Ended(int parent, int pid) => _started.RemoveAll(entry => entry.Parent == parent && entry.Process.Id == pid);
+
+        public IProcessTree Take()
+        {
+            Taken++;
+
+            return this;
+        }
+
+        public IReadOnlyList<RunningProcess> ChildrenOf(int pid) =>
+            [.. _started.Where(entry => entry.Parent == pid).Select(entry => entry.Process)];
     }
 
     /// <summary>hc as a table of recorded answers; an argument line it has none for is

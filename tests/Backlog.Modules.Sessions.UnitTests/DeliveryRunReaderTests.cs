@@ -1160,7 +1160,10 @@ public sealed class DeliveryRunReaderTests : IDisposable
         var watch = reader.Watch(WatchedWorktree, WatchedRun);
         Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
 
+        // The repair keeps the length, so a write in the same clock tick would look unmoved.
+        var written = File.GetLastWriteTimeUtc(path);
         File.WriteAllText(path, DeliverySurfaceRun);
+        File.SetLastWriteTimeUtc(path, written.AddSeconds(1));
 
         Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
         Assert.NotNull(await reader.Watch(WatchedWorktree, WatchedRun).ReadAsync(TestContext.Current.CancellationToken));
