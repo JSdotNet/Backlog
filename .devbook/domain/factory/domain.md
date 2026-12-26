@@ -42,7 +42,9 @@ aliases: [FactoryLane, lanes]
 One path through delivery's blocks, keyed by its id. A lane names its flow,
 `flow-code` or `flow-spec`, the kinds it claims, its `first` step and its
 [steps](#step). Scope derives a run's kind, and the one lane that claims that kind is
-the lane the run follows.
+the lane the run follows. devbook's architecture folder is one kind under either of
+[its names](../devbook/requirements.md#requirement-the-architecture-area-is-read-under-either-folder-name),
+`arc42` and `architecture`.
 
 ### Step
 

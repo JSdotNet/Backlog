@@ -149,6 +149,13 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         Assert.Equal(relative, link.RelativePath);
     }
 
+    /// <summary>The heading is the history file's, so the record is opened at its top.</summary>
+    [Theory]
+    [InlineData(".devbook/arc42/adr/history/0004-ladder.md#adr-0004-ladder-history", ".devbook/arc42/adr/0004-ladder.md")]
+    [InlineData(".arc42/adr/history/guidelines/0001-x.md", ".arc42/adr/guidelines/0001-x.md")]
+    public void A_reference_to_a_history_file_is_a_link_to_its_record(string reference, string record) =>
+        Assert.Equal(new DevbookChapterLink("arc42", record, null), DevbookChapterLink.From(reference));
+
     [Theory]
     [InlineData(".devbook/arc42/workspace.dsl#container-view")]
     [InlineData(".arc42/workspace.dsl#container-view")]

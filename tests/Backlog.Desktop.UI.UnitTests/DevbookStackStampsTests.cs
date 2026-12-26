@@ -154,6 +154,7 @@ public sealed class DevbookStackStampsTests
 
     [Theory]
     [InlineData("arc42", "arc42")]
+    [InlineData("architecture", "arc42")]
     [InlineData("ai", "ai")]
     [InlineData(".tech", "tech")]
     public void An_adopted_folder_links_to_its_section(string folder, string areaKey)

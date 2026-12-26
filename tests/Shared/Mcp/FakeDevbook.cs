@@ -16,8 +16,8 @@ namespace Backlog.Tests;
 // Differs from StubFolderSource: resolves the folders it was given in the current layout, on a branch when set.
 internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFolderSetting[] folders) : IDevbookFolderSource
 {
-    /// <summary>The keys and paths <c>PrepareContentAsync</c> was asked for. What
-    /// says a chapter read named the one file rather than fetching the area.</summary>
+    /// <summary>The keys and paths <c>PrepareContentAsync</c> was asked for, one entry
+    /// a path. What says a chapter read named its files rather than fetching the area.</summary>
     public List<(string Key, string? Path)> Prepared { get; } = [];
 
     /// <summary>The named branch the repository is read from, or null for the
@@ -122,7 +122,8 @@ internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFol
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Prepared.Add((key, relativePaths?.SingleOrDefault()));
+        if (relativePaths is null) Prepared.Add((key, null));
+        else Prepared.AddRange(relativePaths.Select(path => (key, (string?)path)));
 
         return Task.FromResult(Resolve(key, repositoryAlias));
     }

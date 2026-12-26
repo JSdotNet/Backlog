@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Factory.UI;
 
@@ -102,6 +103,9 @@ public sealed record FactoryLane(
         : Kinds.Count < 3 ? string.Join(", ", Kinds)
         : "other kinds";
 
+    /// <summary>Whether the lane takes a kind, the architecture kind by either folder name.</summary>
+    public bool Takes(string kind) => Kinds.Any(held => DevbookPaths.SameArea(held, kind));
+
     public FactoryStep? Step(string id) => Steps.FirstOrDefault(step => step.Id == id);
 
     /// <summary>Whether the step at <paramref name="index"/> and the one after it run as a
@@ -169,8 +173,18 @@ public sealed partial class FactoryMap
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> KindsOf { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
     {
         [FlowCode] = ["feature", "create", "refactor", "defect", "config", "dependency", "project"],
-        [FlowSpec] = ["arc42", "domain", "tech", "design", "ai"],
+        [FlowSpec] = [.. DevbookPaths.FolderNames],
     };
+
+    /// <summary>The kinds of a flow as this configuration spells them: the architecture kind
+    /// under the folder name a lane holds, one entry however many names it goes by.</summary>
+    public IReadOnlyList<string> KindsFor(string flow) =>
+        KindsOf.TryGetValue(flow, out var kinds)
+            ? [.. kinds.Select(kind => Lanes
+                .Where(lane => lane.Flow == flow)
+                .SelectMany(lane => lane.Kinds)
+                .FirstOrDefault(held => DevbookPaths.SameArea(held, kind)) ?? kind)]
+            : [];
 
     /// <summary>The blocks delivery marks optional: a lane may leave them out.</summary>
     public static IReadOnlySet<string> OptionalPhases { get; } = new HashSet<string>(StringComparer.Ordinal) { "phase-plan", "phase-verify", "phase-spec-check" };
@@ -423,7 +437,7 @@ public sealed partial class FactoryMap
             if (node is not JsonObject lane || (string?)lane["flow"] != flow) continue;
             if (lane["kinds"] is JsonArray kinds)
             {
-                foreach (var held in kinds.Where(k => (string?)k == kind).ToList()) kinds.Remove(held);
+                foreach (var held in kinds.Where(k => DevbookPaths.SameArea((string?)k, kind)).ToList()) kinds.Remove(held);
             }
         }
 
@@ -560,7 +574,7 @@ public sealed partial class FactoryMap
     {
         var flow = (string?)lane["flow"] ?? FlowCode;
         var kinds = lane["kinds"] is JsonArray array
-            ? array.Select(node => (string?)node).OfType<string>().ToList()
+            ? array.Select(node => (string?)node).OfType<string>().DistinctBy(DevbookPaths.AreaOf).ToList()
             : [];
         var steps = lane["steps"] as JsonObject ?? [];
 
@@ -641,7 +655,7 @@ public sealed partial class FactoryMap
         }
 
         var whenKinds = step["when"]?["kinds"] is JsonArray when
-            ? when.Select(node => (string?)node).OfType<string>().ToList()
+            ? when.Select(node => (string?)node).OfType<string>().DistinctBy(DevbookPaths.AreaOf).ToList()
             : [];
 
         var paths = condition?["paths"] is JsonArray pathArray

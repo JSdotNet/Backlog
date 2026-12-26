@@ -50,8 +50,20 @@ public sealed class FactoryContractPinTests
     [Fact]
     public void The_embedded_schema_and_lanes_are_the_copies()
     {
-        Assert.Equal(File.ReadAllText(Path.Combine(Root, Contract, "factory.schema.json")), FactoryContractResources.Schema);
+        Assert.Equal(File.ReadAllText(Path.Combine(Root, Contract, "factory.schema.json")), FactoryContractResources.ShippedSchema);
         Assert.Equal(File.ReadAllText(Path.Combine(Root, Contract, "lanes.json")), FactoryContractResources.DefaultLanes);
+    }
+
+    [Fact]
+    public void The_accepted_schema_is_the_shipped_one_with_both_names_of_the_architecture_kind()
+    {
+        const string both = "\"arc42\", \"architecture\"";
+        var accepted = FactoryContractResources.Schema;
+
+        Assert.Equal(2, accepted.Split(both).Length);
+        Assert.Contains(
+            FactoryContractResources.ShippedSchema,
+            new[] { accepted, accepted.Replace(both, "\"arc42\"", StringComparison.Ordinal), accepted.Replace(both, "\"architecture\"", StringComparison.Ordinal) });
     }
 
     private static IEnumerable<string> Vectors(string folder) =>

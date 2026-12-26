@@ -47,8 +47,12 @@ public static class DevbookFolders
         trimmed = trimmed.TrimStart('/');
 
         // The devbook layout nests every folder under .devbook/ without its dot:
-        // .devbook/arc42/... is the same folder as .arc42/...
-        const string devbookRoot = ".devbook/";
+        // .devbook/domain/... is the same folder as .domain/..., and either
+        // architecture folder name is .arc42/...
+        trimmed = DevbookPaths.ConventionalPath(trimmed);
+
+        // The retired backlog folder is not one the layout recognises, but it is still named.
+        const string devbookRoot = DevbookPaths.DevbookRoot + "/";
         if (trimmed.StartsWith(devbookRoot, StringComparison.OrdinalIgnoreCase))
         {
             trimmed = "." + trimmed[devbookRoot.Length..];

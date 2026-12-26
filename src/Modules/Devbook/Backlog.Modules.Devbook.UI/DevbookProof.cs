@@ -259,7 +259,8 @@ public sealed partial record DevbookProof(
     {
         var forward = path.Replace('\\', '/');
         var name = forward[(forward.LastIndexOf('/') + 1)..];
-        return forward.Contains("arc42/", StringComparison.OrdinalIgnoreCase) && name.StartsWith("10-", StringComparison.Ordinal);
+        return name.StartsWith("10-", StringComparison.Ordinal)
+            && DevbookPaths.FolderSpellings(DevbookPaths.ArchitectureArea).Any(folder => forward.Contains(folder + "/", StringComparison.OrdinalIgnoreCase));
     }
 
     [GeneratedRegex(@"^\s*rule:\s*[""']?([^""'\s]+)")]

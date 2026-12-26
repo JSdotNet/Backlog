@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Devbook;
+
 namespace Backlog.Modules.Factory.Checking;
 
 /// <summary>
@@ -72,12 +74,19 @@ internal static class FactoryBlocks
     /// <summary>The gates a host watches a fact for; each must time out.</summary>
     public static IReadOnlyList<string> FactGates { get; } = ["dependencies", "no-impediment", PrChecks, "in-iteration"];
 
-    /// <summary>The kinds each flow's Scope derives; every one belongs to exactly one lane.</summary>
+    /// <summary>The kinds each flow's Scope derives; every one belongs to exactly one lane. The
+    /// architecture folder's is spelled as its area, and a configuration may name it by either
+    /// folder name (<see cref="SameKind"/>).</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> Kinds { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
     {
         [FlowCode] = ["feature", "create", "refactor", "defect", "config", "dependency", "project"],
-        [FlowSpec] = ["arc42", "domain", "tech", "design", "ai"],
+        [FlowSpec] = [.. DevbookPaths.FolderNames],
     };
+
+    /// <summary>Whether two spellings name one kind: <c>arc42</c> and <c>architecture</c> are
+    /// the same devbook folder; any other kind is only itself.</summary>
+    /// <remarks>Term: .devbook/domain/factory/domain.md#factory-lane</remarks>
+    public static bool SameKind(string? left, string? right) => DevbookPaths.SameArea(left, right);
 
     /// <summary>A phase step's who-and-how: the fields of a <c>phases</c> entry.</summary>
     public static IReadOnlyList<string> WhoAndHow { get; } = ["agent", "skill", "model", "effort", "mcp", "before", "after"];

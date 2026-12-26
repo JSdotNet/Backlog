@@ -33,7 +33,7 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | `prompt-text` | carries prompt text on a phase or check step |
 | `missing-required-block` | has a lane without a block its flow requires |
 | `kind-unclaimed` | leaves a kind of either flow unclaimed |
-| `kind-claimed-twice` | has two lanes claim one kind |
+| `kind-claimed-twice` | has two lanes claim one kind; `arc42` and `architecture` are one |
 | `personal-validation-bypassed` | reaches Create Pull Request without Personal Validation |
 | `shared-start` | starts other than Update Base then Scope, or puts either in a lane |
 | `unknown-condition` | holds an `appliesWhen` key other than `target` and `paths`, or `unlessSmall` off Personal Validation |

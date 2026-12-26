@@ -150,6 +150,29 @@ public sealed class DevbookPaneSearchTests : IDisposable
         Assert.Equal("Search", component.Find("[data-testid='devbook-search-toggle']").TextContent.Trim());
     }
 
+    /// <summary>requirements.md#requirement-a-result-opens-in-its-own-devbook.</summary>
+    [Fact]
+    public async Task A_hit_in_a_history_file()
+    {
+        // Given: a word only a decision record's history file holds.
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search-toggle']")));
+        component.Find("[data-testid='devbook-search-toggle']").Click();
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search-input'] input")));
+        component.Find("[data-testid='devbook-search-input'] input").Input("superseded");
+        component.WaitForAssertion(() => Assert.Equal(
+            ".arc42/adr/history/0001-store.md#adr-0001-store-history",
+            component.Find(".devbook-search__address").TextContent.Trim()));
+
+        // When
+        component.Find(".devbook-search__open").Click();
+
+        // Then: the record is on screen, not its history file.
+        component.WaitForAssertion(() => Assert.Contains("One SQLite file.", component.Find("[data-testid='decision-record-headline']").TextContent, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[data-testid='devbook-search']"));
+    }
+
     /// <summary>The two readings of the same panel body are mutually exclusive:
     /// opening one puts the other away rather than stacking over it.</summary>
     [Fact]
@@ -197,6 +220,10 @@ public sealed class DevbookPaneSearchTests : IDisposable
         File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), ContextMap);
         File.WriteAllText(Path.Combine(root, ".domain", "inbox", "domain.md"), InboxChapter);
         File.WriteAllText(Path.Combine(root, ".arc42", "03-context-and-scope.md"), "# Context and scope\n\nThe system in its surroundings.\n");
+
+        Directory.CreateDirectory(Path.Combine(root, ".arc42", "adr", "history"));
+        File.WriteAllText(Path.Combine(root, ".arc42", "adr", "0001-store.md"), "# ADR 0001: Store\n\nOne SQLite file.\n");
+        File.WriteAllText(Path.Combine(root, ".arc42", "adr", "history", "0001-store.md"), "# ADR 0001: Store History\n\nA superseded choice.\n");
 
         if (withDatabase) SeedDatabase(root);
 
@@ -272,6 +299,11 @@ public sealed class DevbookPaneSearchTests : IDisposable
             VALUES ('.domain/inbox/domain.md', 'domain', 'quick-capture', 2, 'Quick capture', 'active', 3,
                     'Quick capture never blocks on a decision.',
                     'Quick capture never blocks on a decision.', 'aa', 'bb', 41, 0)
+            """);
+        Execute(connection, """
+            INSERT INTO chapter (path, folder, slug, level, title, status, line, text, search_text, content_hash, source_hash, size, mtime)
+            VALUES ('.arc42/adr/history/0001-store.md', 'arc42', 'adr-0001-store-history', 1, 'ADR 0001: Store History', NULL, 1,
+                    'A superseded choice.', 'A superseded choice.', 'cc', 'dd', 20, 0)
             """);
         Execute(connection, "INSERT INTO chapter_fts (rowid, title, search_text) SELECT id, title, search_text FROM chapter");
 

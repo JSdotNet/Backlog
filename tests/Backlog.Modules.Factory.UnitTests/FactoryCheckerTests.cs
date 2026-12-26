@@ -22,6 +22,29 @@ public sealed class FactoryCheckerTests
         Assert.Equal(["feature", "bug", "spec"], lanes["lanes"]!.AsObject().Select(pair => pair.Key));
     }
 
+    /// <summary>The architecture folder's two names are one kind: a lane may claim it by
+    /// either or both, and two lanes claiming one name each claim the same kind twice.</summary>
+    [Theory]
+    [InlineData("arc42", null, true)]
+    [InlineData("architecture", null, true)]
+    [InlineData("arc42,architecture", null, true)]
+    [InlineData("arc42", "architecture", false)]
+    public void Arc42_and_architecture_are_one_lane_kind(string claimed, string? claimedElsewhere, bool valid)
+    {
+        var configuration = DefaultLanes();
+        var lanes = configuration["lanes"]!.AsObject();
+        lanes["spec"]!["kinds"] = Kinds([.. claimed.Split(','), "domain", "tech", "design", "ai"]);
+        if (claimedElsewhere is not null)
+        {
+            lanes["second"] = lanes["spec"]!.DeepClone();
+            lanes["second"]!["kinds"] = Kinds(claimedElsewhere);
+        }
+
+        Assert.Equal(valid ? [] : [FactoryRefusalCodes.KindClaimedTwice], FactoryChecker.Check(configuration).Select(refusal => refusal.Code));
+
+        static JsonArray Kinds(params string[] kinds) => [.. kinds.Select(kind => JsonValue.Create(kind))];
+    }
+
     public static TheoryData<string> ShapeMutations() => new()
     {
         """{"autonomy":{"level":"bogus"}}""",

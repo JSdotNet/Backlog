@@ -835,6 +835,54 @@ public sealed class DevbookReferenceResolverTests : IDisposable
         Assert.Empty(answer.ScenarioParts);
     }
 
+    // --- the architecture folder's two names ----------------------------------
+
+    /// <summary>A task keeps the path it was given; the page it named is found after the
+    /// repository renames the folder, and the answer names where the page now is.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_task_reference_outlives_the_rename(bool fromDatabase)
+    {
+        Directory.Move(FullPath(".devbook/arc42"), FullPath(".devbook/architecture"));
+        if (fromDatabase) BuildDatabase();
+
+        var answer = await ResolveOne($"{BuildingBlocksPage}#level-1");
+
+        Assert.Equal(DevbookReferenceState.Chapter, answer.State);
+        Assert.Equal("Level 1", answer.Title);
+        Assert.Equal($"{BuildingBlocksPage}#level-1", answer.Reference);
+        Assert.Equal(".devbook/architecture/05-building-block-view.md", answer.Path);
+        Assert.Equal("arc42", answer.Folder);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task With_both_folders_a_reference_is_read_from_architecture(bool fromDatabase)
+    {
+        Write(".devbook/architecture/05-building-block-view.md", "# Building blocks, moved\n");
+        if (fromDatabase) BuildDatabase();
+
+        var answer = await ResolveOne(BuildingBlocksPage);
+
+        Assert.Equal("Building blocks, moved", answer.Title);
+        Assert.Equal(".devbook/architecture/05-building-block-view.md", answer.Path);
+    }
+
+    [Fact]
+    public async Task The_targets_carry_the_architecture_folder_s_own_name()
+    {
+        Directory.Move(FullPath(".devbook/arc42"), FullPath(".devbook/architecture"));
+        BuildDatabase();
+
+        var targets = await Resolver().ListTargetsAsync(Alias, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            [".devbook/architecture/05-building-block-view.md", ".devbook/architecture/05-building-block-view.md#level-1"],
+            targets.Where(target => target.Folder == "arc42").Select(target => target.Reference));
+    }
+
     // --- plumbing -------------------------------------------------------------
 
     private DevbookReferenceResolver Resolver() => new(new FolderSource(_temp.Path));

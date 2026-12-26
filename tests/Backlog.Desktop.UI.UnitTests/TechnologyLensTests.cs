@@ -65,6 +65,17 @@ public sealed class TechnologyLensTests : IDisposable
         Assert.Equal(string.Empty, lens.Markup.Trim());
     }
 
+    [Fact]
+    public void A_history_file_reads_as_a_chapter_and_not_as_a_decision()
+    {
+        var view = Folder(Tech("maui", "framework", related: [".devbook/arc42/adr/history/0088-tasks.md"]));
+
+        var lens = RenderLens(view, "maui");
+
+        Assert.Equal(["chapters"], Rows(lens));
+        Assert.Equal("0088 tasks", RowText(lens, "chapters"));
+    }
+
     [Theory]
     [InlineData("framework")]
     [InlineData("platform")]

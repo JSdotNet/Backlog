@@ -1013,7 +1013,7 @@
     public EventCallback<string> OnOpenTask { get; set; }
 
     /// <summary>The devbook folders a Brain note can link into, as section keys.</summary>
-    private static readonly HashSet<string> BacklinkSections = new(["arc42", "domain", "tech", "design", "ai"], StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> BacklinkSections = new(DevbookPaths.FolderNames, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The repository-relative path of the chapter a section has open, in the
