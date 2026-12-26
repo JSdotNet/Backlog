@@ -198,6 +198,22 @@ internal sealed partial class DesktopHarness
         await Page.Locator($"[data-testid='surface-window'][data-surface-id='{surface}']").WaitForAsync();
     }
 
+    /// <summary>Waits until the page answers a press, by opening and closing the footer's update
+    /// window. A link pressed before that is the browser's, which loads its address in this tab.</summary>
+    public async Task WaitUntilInteractiveAsync()
+    {
+        var dialog = Page.GetByTestId("app-update-dialog");
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                if (!await dialog.IsVisibleAsync()) await Page.GetByTestId("app-version").ClickAsync();
+            },
+            () => dialog.IsVisibleAsync(),
+            "opening the update window");
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Close update window" }).ClickAsync();
+        await dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+    }
+
     /// <summary>The main window's Devbook button, which opens one more Devbook window.</summary>
     public ILocator DevbookButton => Page.GetByTestId("devbook-window-button");
 

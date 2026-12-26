@@ -106,7 +106,24 @@ public static class SettingsPages
         && (!ReservedModulePages.TryGetValue(section.Id, out var owner) || owner == section.Component);
 
     /// <summary>A page's address, relative to the app's base.</summary>
-    public static string Href(string id) => "settings/" + id;
+    public static string Href(string id) => Address + "/" + id;
+
+    /// <summary>The Settings screen's own address, the first segment of every page's.</summary>
+    private const string Address = "settings";
+
+    /// <summary>The address of the Settings screen that <paramref name="target"/> names,
+    /// relative to <paramref name="baseUri"/> and with its query and fragment, or null where it
+    /// names another page or another site.</summary>
+    /// <param name="target">An absolute address, or one relative to the base.</param>
+    public static string? AddressIn(string baseUri, string target)
+    {
+        var root = new Uri(baseUri);
+        if (!Uri.TryCreate(root, target, out var asked) || !asked.AbsoluteUri.StartsWith(root.AbsoluteUri, StringComparison.Ordinal)) return null;
+
+        var address = asked.AbsoluteUri[root.AbsoluteUri.Length..];
+        var end = address.IndexOfAny(['/', '?', '#']);
+        return string.Equals(end < 0 ? address : address[..end], Address, StringComparison.OrdinalIgnoreCase) ? address : null;
+    }
 
     /// <summary>
     /// The page ids an older build gave out, each with the id the page has now, so a link

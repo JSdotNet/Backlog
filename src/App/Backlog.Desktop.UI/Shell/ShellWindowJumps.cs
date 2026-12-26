@@ -23,8 +23,9 @@ public enum ShellWindowJump
 
 /// <summary>
 /// The jumps that leave the window they are pressed in: to a repository's devbook, to a surface
-/// with one window, and any out of such a window. The main window and the popped-out ones both
-/// ask it first, so a caller asks its navigator and never picks a window.
+/// with one window, any out of such a window, and to Settings out of a popped-out one. The main
+/// window and the popped-out ones both ask it first, so a caller asks its navigator and never
+/// picks a window.
 /// </summary>
 /// <remarks>Decision: local ADR 0098 §5</remarks>
 /// <param name="services">The window's own scope: its toasts are the ones that say a refusal.</param>
@@ -71,23 +72,47 @@ public sealed class ShellWindowJumps(IServiceProvider services)
 
     /// <summary>Shows <paramref name="request"/> in the main window and brings that window
     /// forward, or says that the reader has to go there.</summary>
-    public async Task<ShellWindowJump> ShowInMainWindowAsync(SurfaceRequest request)
+    public Task<ShellWindowJump> ShowInMainWindowAsync(SurfaceRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return AskMainWindowAsync(
+            _mainWindow is { Attached: true },
+            (main, waits) => main.ShowAsync(request, waits),
+            shown: "Shown in the main window. Switch to it to see it.",
+            refused: "The main window could not show this.");
+    }
+
+    /// <summary>Opens Settings in the main window at <paramref name="address"/>, relative to the
+    /// app's base, and brings that window forward, or says that the reader has to go there.</summary>
+    public Task<ShellWindowJump> ShowSettingsAsync(string address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        return AskMainWindowAsync(
+            _mainWindow is { PageAttached: true },
+            (main, waits) => main.GoToAsync(address, waits),
+            shown: "Settings opened in the main window. Switch to it to see it.",
+            refused: "The main window could not open Settings.");
+    }
+
+    /// <param name="drawn">Whether the main window has drawn what <paramref name="ask"/> asks.</param>
+    /// <param name="ask">Handed the main window, and whether it is on its way.</param>
+    private async Task<ShellWindowJump> AskMainWindowAsync(bool drawn, Func<MainWindowSurfaces, bool, Task<bool>> ask, string shown, string refused)
+    {
         var comesForward = _windows is { CanActivateMainWindow: true };
 
         // A main window started hidden draws its page only once it is shown.
-        var activated = comesForward && _mainWindow is { Attached: false };
+        var activated = comesForward && _mainWindow is not null && !drawn;
         if (activated) _windows!.ActivateMainWindow();
 
-        if (_mainWindow is null || !await _mainWindow.ShowAsync(request, waits: comesForward))
+        if (_mainWindow is null || !await ask(_mainWindow, comesForward))
         {
-            _toasts?.Publish(ToastMessage.Warning("The main window could not show this.", MainWindowTestId));
+            _toasts?.Publish(ToastMessage.Warning(refused, MainWindowTestId));
             return ShellWindowJump.Refused;
         }
 
-        if (!comesForward) _toasts?.Publish(ToastMessage.Info("Shown in the main window. Switch to it to see it.", MainWindowTestId));
+        if (!comesForward) _toasts?.Publish(ToastMessage.Info(shown, MainWindowTestId));
         else if (!activated) _windows!.ActivateMainWindow();
 
         return ShellWindowJump.Elsewhere;

@@ -173,6 +173,9 @@
     /// <summary>This page's offer to show what the head is asked for while it is open.</summary>
     private IDisposable? _attached;
 
+    /// <summary>This page's say over a link that would leave it.</summary>
+    private IDisposable? _leaving;
+
     /// <summary>The Devbook's own word on the supplied tab it has open; not told until it
     /// has settled on one.</summary>
     private Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests? _devbook;
@@ -217,6 +220,26 @@
         // This window's own Inbox state, which its Inbox surface loads when shown.
         _inbox = Services.GetService<Backlog.Modules.Inbox.UI.InboxDesktopState>();
         if (_inbox is not null) _inbox.WrittenElsewhere += HandleInboxWrittenElsewhere;
+    }
+
+    /// <remarks>Here rather than in <see cref="OnInitialized"/>: a prerendered page's navigation
+    /// takes no handler.</remarks>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _leaving = Navigation.RegisterLocationChangingHandler(HandleLeavingAsync);
+    }
+
+    /// <summary>Settings followed in this window opens in the main window, and this one stays on
+    /// what it shows.</summary>
+    private ValueTask HandleLeavingAsync(LocationChangingContext context)
+    {
+        if (SettingsPages.AddressIn(Navigation.BaseUri, context.TargetLocation) is { } address)
+        {
+            context.PreventNavigation();
+            _ = InvokeAsync(() => _jumps.ShowSettingsAsync(address));
+        }
+
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>Loads the window's task list. A failure is said in a toast rather
@@ -634,6 +657,7 @@
     {
         _asks++;
         _attached?.Dispose();
+        _leaving?.Dispose();
         if (_repositories is not null) _repositories.Changed -= HandleRepositoriesChanged;
         if (_features is not null) _features.Changed -= HandleFeaturesChanged;
         Navigator.ShowRequested -= HandleShowRequested;
