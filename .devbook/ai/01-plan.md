@@ -56,27 +56,26 @@ stage: [specify]
 substage: [specify/break-down]
 feeds: [".devbook/ai/02-code.md#plan-items-pasted-into-a-session: prompt entries"]
 evidence: recorded
-depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin"]
+depends-on: [".devbook/tech/ai-development.md#devbook-plugin", ".devbook/tech/ai-development.md#backlog-tools-plugin"]
 related: [".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md"]
 date: 2026-09-25
 ```
 
-`import-plan` turns an agreed specification into a Backlog import plan, written in the entry
-grammar [local ADR 0096](../architecture/adr/0096-entry-text-import-and-the-roadmap.md#decision)
-and [local ADR 0096](../architecture/adr/0096-entry-text-import-and-the-roadmap.md#decision)
-define. An agent session runs its `prompt` steps; a person does the rest. The specification
-may be a project note in the person's Brain, which the skill reads over the Backlog MCP
-server and the plan names by its address
-([local ADR 0092 §13](../architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md)).
+The devbook plugin's `plan-write` turns an agreed specification into a plan, written in devbook's
+plan format, which Backlog imports
+([local ADR 0096](../architecture/adr/0096-entry-text-import-and-the-roadmap.md#decision)). An agent
+session runs its `prompt` steps; a person does the rest. Once every step has landed, `plan-check`
+compares the result with the plan. A plan may also name a project note in the person's Brain by its
+address ([local ADR 0092 §13](../architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md)).
 
 - **Used for** — breaking a multi-session feature into roadmap items and the prompts that
   deliver them, with a review page beside the raw plan.
 - **Adopted by** — the repository owner, for every multi-session feature.
 - **Evidence** — the roadmap import decision (local ADR 0096) and the plans run through it,
-  `devbook-adoption` among them.
-- **Limits** — user-invoked only (`disable-model-invocation`); an agent never writes a plan
-  on its own initiative, and the skill never writes to the app or talks to GitHub; its one
-  call to the app reads a Brain note source.
+  `devbook-adoption` among them. Those were written with `import-plan`, the `backlog-tools` skill
+  that `plan-write` replaced on 2026-12-26.
+- **Limits** — both skills are user-invoked only (`disable-model-invocation`): an agent never writes
+  a plan on its own initiative, and `plan-write` never writes to the app.
 
 ## Estimate against landed work
 

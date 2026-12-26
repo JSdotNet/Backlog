@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a whole Backlog import plan in herdr, always unattended — each prompt entry runs as a child session of this one, a herdr tab started with hc run through the start-claude launcher in its own worktree, run through run-plan-item and landed through its own pull request; entries that wait on nothing run in parallel, dependents once their parents land, on one integration branch or as stacked pull requests. Waits with hc wait, reads with hc read, steers with hc send; a gate waits on a checked-in project manager through wait_gate, else parks as a draft. Takes the plan by +tag from the Backlog MCP server or from a plan file import-plan wrote; stops at task and test entries with the app started for the person.
+description: Execute a whole Backlog import plan in herdr, always unattended — each prompt entry runs as a child session of this one, a herdr tab started with hc run through the start-claude launcher in its own worktree, run through run-plan-item and landed through its own pull request; entries that wait on nothing run in parallel, dependents once their parents land, on one integration branch or as stacked pull requests. Waits with hc wait, reads with hc read, steers with hc send; a gate waits on a checked-in project manager through wait_gate, else parks as a draft. Takes the plan by +tag from the Backlog MCP server or from a plan file in devbook's plan format; stops at task and test entries with the app started for the person.
 disable-model-invocation: true
 ---
 
@@ -9,7 +9,7 @@ disable-model-invocation: true
 Open and shape the reply per `backlog-tools/resources/skill-reply.md`; `backlog-tools/` is `../../../backlog-tools/` in a checkout of this repository, else the newest version folder under `../../../../backlog-tools/`. This skill needs `backlog-tools@jsdotnet-backlog`, a dependency of this plugin: when neither folder holds `backlog-tools`, say to install it and stop.
 
 herdr's `execute-plan`: run in the plan's herdr tab, in the repository's checkout, it orders the plan, hands each entry to a child of this terminal and changes no file in a checkout itself, except the integration branch's **Upkeep** (`landing-modes.md`).
-Read `backlog-tools/skills/import-plan/assets/backlog-import-grammar.md` (`## Metadata line`, `## Entry kinds`, `## Two levels`), `assets/landing-modes.md` (modes, branch names, every merge), `assets/item-brief.md` (the brief) and `assets/handoff.md` (names, other repositories).
+Read `backlog-tools/resources/plan-extension.md` and the plan format its `## The plan format` finds (`## The metadata line`, `## Two levels`, `## Order`), `assets/landing-modes.md` (modes, branch names, every merge), `assets/item-brief.md` (the brief) and `assets/handoff.md` (names, other repositories).
 Those assets are shared with Claude Desktop's `execute-plan`; where they name a Claude Desktop tool, use herdr's:
 
 - `start_session` and its **Fallback**: an entry starts only through `children-call.mjs start` — **Fallback**'s background sub-agent does not apply in herdr.

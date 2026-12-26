@@ -529,8 +529,8 @@ What a `Session Row`'s title says about the session. It has four parts:
 
 People write the prefixes by hand in the Claude desktop app's sidebar, and the backlog-tools
 skills write the plan run and entry titles. Those formats belong to
-[execute-plan's handoff](../../../plugins/backlog-tools/skills/execute-plan/assets/handoff.md)
-and to [import-plan's step numbers](../../../plugins/backlog-tools/skills/import-plan/assets/backlog-import-grammar.md#step-numbers);
+[execute-plan's handoff](../../../plugins/backlog-tools/resources/execute-plan/assets/handoff.md)
+and to [the session title line](../../../plugins/backlog-tools/resources/plan-extension.md#session-title-line);
 this chapter only reads them.
 
 | The title starts with | Session Purpose | Plan tag | Plan State | Shown title |

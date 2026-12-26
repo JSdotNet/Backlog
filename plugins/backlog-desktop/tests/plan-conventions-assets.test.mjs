@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const read = (path) => readFileSync(new URL(path.startsWith('../') ? `../${path}` : `../skills/${path}`, import.meta.url), 'utf8');
 const executePlan = [
@@ -8,7 +10,6 @@ const executePlan = [
   'execute-plan/assets/landing-modes.md',
   'execute-plan/assets/item-brief.md',
   'execute-plan/assets/handoff.md',
-  '../backlog-tools/skills/final-check/SKILL.md',
   '../backlog-tools/resources/repository-conventions.md',
 ];
 
@@ -57,10 +58,8 @@ test('the lines restate the step\'s own metadata, as the app\'s run reader reads
   assert.equal(/^Title this session `([^`]+)`/m.exec(briefed)[1], `${token('\\+')}:${/^# (.+)/.exec(stored)[1]}`);
 });
 
-test('an imported step carries the first two lines once, and the rule leaves out what a body carries', () => {
-  const grammar = lf(read('../backlog-tools/skills/import-plan/assets/backlog-import-grammar.md'));
-  const imported = /# 2 - Add the export command\n[\s\S]*?(?=\n# 3 - )/.exec(grammar)[0];
-  for (const line of LINES.slice(0, 2)) assert.equal(imported.match(new RegExp(line, 'gm')).length, 1);
+test('a brief carries each line once, and the rule leaves out what a body carries', () => {
+  for (const line of LINES) assert.equal(briefed.match(new RegExp(line, 'gm')).length, 1);
   assert.match(addsLines, /\*\*Never twice\.\*\* Leave out each line the step's body already carries, in its older spelling too/);
 });
 
@@ -82,6 +81,23 @@ test('run-plan-item runs a step without the lines, and says what it cannot know 
   for (const older of ['backlog-run-plan-item', 'Add the plan name `<tag>` to this session\'s title']) assert.ok(extension.includes(older), older);
 });
 
-test('the extension names devbook\'s plan format by version', () => {
+test('the extension names devbook\'s plan format by version and says where it is read', () => {
   assert.match(extension, /`devbook\.plan@1`/);
+  assert.match(extension, /\n## The plan format\n[\s\S]*`resources\/plan\.md`/);
+});
+
+test('every reader of a plan goes through the extension', () => {
+  for (const skill of ['execute-plan/SKILL.md', '../backlog-herdr/skills/execute-plan/SKILL.md', '../backlog-tools/skills/run-plan-item/SKILL.md', '../backlog-tools/skills/catch-up/SKILL.md']) {
+    assert.match(read(skill), /resources\/plan-extension\.md/, skill);
+  }
+});
+
+test('no plugin names a removed plan skill or its grammar page', () => {
+  const plugins = fileURLToPath(new URL('../../', import.meta.url));
+  const texts = readdirSync(plugins, { recursive: true })
+    .filter((path) => /\.(md|json|mjs|js|tsx?|html)$/.test(path) && !/node_modules|[\\/]tests[\\/]/.test(path));
+  assert.ok(texts.length > 50);
+  for (const path of texts) {
+    assert.doesNotMatch(readFileSync(join(plugins, path), 'utf8'), /\bimport-plan\b|\bfinal-check\b|backlog-import-grammar/, path);
+  }
 });
