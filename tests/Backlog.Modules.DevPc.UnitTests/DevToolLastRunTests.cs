@@ -2,7 +2,7 @@ namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
 /// The last tool run, kept per machine beside the per-PC tool choices so the
-/// System tools pane's Last run card survives a restart. Only the most recent
+/// Overview's last run survives a restart. Only the most recent
 /// run is kept: each finished run overwrites the one before it.
 /// </summary>
 public sealed class DevToolLastRunTests : IDisposable

@@ -953,9 +953,9 @@ public sealed record DevToolCatalog(
     /// catalog's entries are switched on and off in. Empty from a host that has
     /// no such file.
     ///
-    /// <para>Init-only for the same reason as <see cref="Commands"/>: the pane
-    /// names the file in its footer, and a host that cannot write one still
-    /// constructs this without saying where it would be.</para></summary>
+    /// <para>Init-only for the same reason as <see cref="Commands"/>: a host
+    /// that cannot write the file still constructs this without saying where it
+    /// would be.</para></summary>
     public string PcConfigPath { get; init; } = "";
 }
 

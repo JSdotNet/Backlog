@@ -8,8 +8,8 @@ namespace Backlog.Modules.DevPc.Contracts;
 /// <remarks>Optional: a host that composes none holds both choices for the life of the pane.</remarks>
 public interface IToolsViewPreferences
 {
-    /// <summary>The tab the pane was last on, by its id — <c>overview</c>, <c>plugins</c>,
-    /// <c>marketplaces</c>, <c>mcp-servers</c>, <c>applications</c> or <c>checklist</c>.
+    /// <summary>The tab the pane was last on, by its id, such as <c>plugins</c> or
+    /// <c>mcp-servers</c>. An id the pane does not know opens its first tab.
     /// Null until one was chosen on this device.</summary>
     string? Tab { get; }
 

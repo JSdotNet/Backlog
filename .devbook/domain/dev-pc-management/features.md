@@ -146,50 +146,6 @@ and carries its needs, script and check for a [setup run](#setup-run), and
 [other ids it installs as](requirements.md#requirement-a-program-installed-another-way-is-not-missing).
 The list also holds Claude's rules and a marketplace's earlier names.
 
-### System tools pane
-
-```meta
-type: sub-feature
-depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
-related: [.devbook/domain/dev-pc-management/requirements.md#system-tools-pane]
-```
-
-```mermaid
-flowchart TD
-    Pane[System tools pane] --> Headline[Headline: what is outstanding]
-    Pane --> Checked[Line: last check and counts]
-    Pane --> Filter[Host filter]
-    Pane --> Strip[Tab strip]
-    Strip --> Overview[Overview]
-    Strip --> Kinds[Kind tabs]
-    Kinds --> Toolbar[Toolbar]
-    Kinds --> Groups[Catalog groups]
-```
-
-No app shows this pane whole: Dev PCs shows [its tool list alone](#tool-list-page).
-
-Read the catalog against this machine one kind at a time, on an Overview and
-a tab per kind. A
-[headline](requirements.md#requirement-the-headline-counts-each-kind-of-outstanding-in-order) says what
-is outstanding, and a [host filter](requirements.md#requirement-the-host-filter-narrows-every-tab-and-every-count)
-and a toolbar narrow to one host, to what needs action or to a name.
-
-### Overview tab
-
-```meta
-type: sub-feature
-depends-on: [.devbook/domain/dev-pc-management/features.md#system-tools-pane, .devbook/domain/dev-pc-management/features.md#last-run-record]
-related: [.devbook/domain/dev-pc-management/requirements.md#overview-tab]
-```
-
-No app shows this tab. It gives the whole machine at once: the
-[headline figures](requirements.md#requirement-the-headline-figures-count-the-entries-this-machine-wants),
-[Needs you](requirements.md#requirement-needs-you-lists-every-action-in-a-fixed-order), a bar per kind,
-the [last run](requirements.md#requirement-last-run-shows-the-last-finished-run) and where the setup comes
-from. A machine with no catalog yet is
-[offered a start](requirements.md#requirement-a-machine-with-no-catalog-is-offered-three-ways-to-start):
-built from what its hosts have installed, imported from the team, or empty.
-
 ## Remote tool updates
 
 ```meta
@@ -232,8 +188,8 @@ related: [.devbook/domain/dev-pc-management/requirements.md#local-tool-enablemen
 
 Act on the machine the person is sitting at: re-check the catalog for newer
 versions, update one tool or every updatable one at once, and switch a tool on
-or off for this machine alone. A run of every tool shows its progress tool by
-tool beside its transcript as it is written.
+or off for this machine alone. While every tool updates, the other
+[update buttons wait](requirements.md#requirement-a-running-update-all-locks-update-all-and-the-row-buttons).
 
 ### Last run record
 
@@ -345,23 +301,28 @@ flowchart LR
 Keep the list in Dev PCs on [a page of its Settings](requirements.md#requirement-settings-holds-the-tool-list-page):
 one tab per kind, a name filter,
 [a host filter where entries name hosts](requirements.md#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts), and per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
-can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
-updates this PC.
+can be edited, Remove; [Add and Import](requirements.md#requirement-the-tool-list-page-offers-add-tool-and-import-only-where-the-host-can-write)
+sit beside it. It reopens on
+[the tab and host it was left on](requirements.md#requirement-the-tab-and-the-host-filter-are-remembered-on-this-machine).
+A machine with no list yet is offered
+[three ways to start](requirements.md#requirement-a-machine-with-no-catalog-is-offered-three-ways-to-start).
+Nothing on it checks, installs or updates this PC.
 
 ### Overview list
 
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
-related: [.devbook/domain/dev-pc-management/requirements.md#overview-list, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
+related: [.devbook/domain/dev-pc-management/requirements.md#overview-list, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates, .devbook/domain/dev-pc-management/features.md#last-run-record]
 ```
 
-See on Dev PCs' Overview [what needs the person or the whole list](requirements.md#requirement-the-overview-shows-what-needs-the-person-or-the-whole-list),
+See [what needs the person or the whole list](requirements.md#requirement-the-overview-shows-what-needs-the-person-or-the-whole-list),
 [one type at a time](requirements.md#requirement-the-overview-filters-on-type) if they want, each row with
-[what to do about it](requirements.md#requirement-every-row-on-the-overview-says-what-to-do). Plugins show
-[by repository, on or off](requirements.md#requirement-plugins-show-by-repository-with-what-is-on-and-off),
-and [one Update per repository](requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them)
-installs, updates and removes them to match the list.
+[what to do about it](requirements.md#requirement-every-row-on-the-overview-says-what-to-do), and
+[when this PC was last checked](requirements.md#requirement-the-overview-says-when-this-pc-was-last-checked).
+[A type's count](requirements.md#requirement-the-overviews-count-of-a-type-opens-its-tab) opens its tab. Plugins show
+[by repository](requirements.md#requirement-plugins-show-by-repository-with-what-is-on-and-off), with
+[one Update each](requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them) to match the list.
 
 ## Settings
 
@@ -382,7 +343,8 @@ Set what is this PC's own, beside where the list comes from, the disk limits and
   whether Dev PCs is up to date and checks again when asked. Windows offers the update when Dev
   PCs starts.
 - [Backlog](requirements.md#requirement-settings-opens-backlog-when-it-is-installed) says whether
-  Backlog is on this PC and opens it.
+  Backlog is on this PC and opens it. Backlog's header
+  [links back](requirements.md#requirement-backlogs-header-links-to-dev-pcs).
 
 ## Disk space
 

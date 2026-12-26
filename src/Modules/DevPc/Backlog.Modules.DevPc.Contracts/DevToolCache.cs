@@ -9,7 +9,7 @@ namespace Backlog.Modules.DevPc.Contracts;
 /// One version of a plugin sitting in Claude's plugin cache,
 /// <c>~/.claude/plugins/cache/&lt;marketplace&gt;/&lt;plugin&gt;/&lt;version&gt;/</c>, which an
 /// update never removes. <see cref="Installs"/> is how many installs, at any scope, point at it;
-/// zero is stale (.devbook/domain/dev-pc-management/requirements.md#requirement-the-stale-cache-figure-counts-what-nothing-loads).
+/// zero is stale (.devbook/domain/dev-pc-management/requirements.md#requirement-the-overview-clears-the-stale-cache-after-asking).
 /// </summary>
 public sealed record DevToolCachedVersion(string Version, string Path, int Installs)
 {

@@ -105,7 +105,7 @@ public sealed class DevToolMachineFolderTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(ToolFolder, DevToolConfigurationPaths.CatalogFileName), """{"plugins":[],"mcpServers":[]}""", Ct);
         await File.WriteAllTextAsync(Path.Combine(LegacyFolder, DevToolConfigurationPaths.CatalogFileName), """{"plugins":[]}""", Ct);
 
-        var catalog = await DevToolService.CatalogOnly(Path.Combine(ToolFolder, DevToolConfigurationPaths.CatalogFileName), Tower).ListAsync(Ct);
+        var catalog = await new CatalogOnlyDevTools(Path.Combine(ToolFolder, DevToolConfigurationPaths.CatalogFileName), Tower).ListAsync(Ct);
 
         Assert.Equal(Path.Combine(MachineFolder, DevToolConfigurationPaths.CatalogFileName), catalog.PcConfigPath);
         Assert.True(File.Exists(catalog.PcConfigPath));
