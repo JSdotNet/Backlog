@@ -279,7 +279,7 @@ public sealed class DevbookPaneBrainModeTests
     /// sync verdict, a scenario mark or its legend — is drawn, and the
     /// repository source behind them is not even asked. Search is drawn: it asks
     /// the Brain and every repository at once, so it is the same search on either
-    /// side. The atlas is offered, as the Brain's own map. Drawing either toggle
+    /// side. The atlas is offered, which maps the Brain. Drawing either toggle
     /// asks the repositories nothing.</summary>
     [Fact]
     public async Task The_repository_only_chrome_is_absent_and_its_services_are_not_asked()

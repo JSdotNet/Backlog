@@ -218,12 +218,120 @@ public sealed class DevbookWindowTests
         var shown = Assert.Single(host.MainWindowRequests);
         Assert.Equal(("tasks", task), (shown.SurfaceId, shown.Value("entry")));
 
-        host.TurnOnLobesAtlas();
-        await window.InvokeAsync(() => window.FindComponent<DevbookPane>().Instance.OnOpenLobesAtlas.InvokeAsync());
+        host.TurnLobesAtlas(on: true);
+        await window.ClickAsync(AtlasButton);
         window.WaitForAssertion(() => Assert.Equal(["atlas"], host.Windows.FocusedAny), Patience);
 
         Assert.NotEmpty(window.FindAll("[data-testid='brain-surface'] [data-testid='brain-repo-link']"));
         Assert.Equal(("brain", "chapter=work/plan.md"), host.Windows.LastShowing);
+    }
+
+    private const string AtlasButton = "[data-testid='devbook-atlas-toggle']";
+
+    /// <summary>Pressed twice: the second press asks for the open window, and the Brain stays on
+    /// its note both times.</summary>
+    [Fact]
+    public async Task Flag_off()
+    {
+        await using var host = new Host();
+        host.WriteNote("work/plan.md", "# Plan\n\nThe plan.\n");
+        var brain = host.Render("brain", "?chapter=work/plan.md");
+        brain.WaitForElement(AtlasButton, Patience);
+
+        await brain.ClickAsync(AtlasButton);
+        await brain.ClickAsync(AtlasButton);
+
+        brain.WaitForAssertion(() => Assert.Equal(["atlas", "atlas"], host.Windows.FocusedAny), Patience);
+        Assert.Empty(brain.FindAll("[data-testid='devbook-atlas']"));
+        Assert.Contains("The plan.", brain.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal);
+        Assert.Equal(("brain", "chapter=work/plan.md"), host.Windows.LastShowing);
+
+        var (surface, query) = host.Windows.Opened[0];
+        var atlas = host.Render(surface, "?" + string.Join('&', query.Select(pair => $"{pair.Key}={pair.Value}")));
+
+        atlas.WaitForAssertion(() => Assert.Equal("Brain atlas", atlas.Find("[data-testid='atlas-surface'] [data-testid='devbook-atlas']").GetAttribute("aria-label")), Patience);
+        Assert.Empty(atlas.FindAll("[data-testid='surface-window-scope-option']"));
+        Assert.Empty(atlas.FindAll("[data-testid='surface-window-brain-scope-option']"));
+        Assert.Empty(atlas.FindAll("[data-testid='surface-window-show-in-main']"));
+    }
+
+    [Fact]
+    public async Task A_link_followed_out_of_the_Brains_own_atlas_opens_its_own_window_and_the_atlas_stays()
+    {
+        await using var host = new Host();
+        var atlas = host.Render("atlas", "?scope=brain");
+        var map = atlas.FindComponent<DevbookAtlasView>().Instance;
+
+        await atlas.InvokeAsync(() => map.OnNavigateToNote.InvokeAsync("work/plan.md"));
+        atlas.WaitForAssertion(() => Assert.Equal(["brain"], host.Windows.Focused), Patience);
+        await atlas.InvokeAsync(() => map.OnOpenRepositoryChapter.InvokeAsync(new DevbookRepositoryChapter("backlog", BuildingBlocks)));
+        atlas.WaitForAssertion(() => Assert.Equal(["brain", "devbook"], host.Windows.Opened.Select(opened => opened.SurfaceId)), Patience);
+
+        Assert.Equal([new("chapter", "work/plan.md")], host.Windows.Opened[0].Query);
+        Assert.Equal(("backlog", BuildingBlocks), (host.Windows.Opened[1].Query["scope"], host.Windows.Opened[1].Query["chapter"]));
+        Assert.NotEmpty(atlas.FindAll("[data-testid='atlas-surface'] [data-testid='devbook-atlas']"));
+    }
+
+    /// <summary>What the window reports is what a remembered one reopens on.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_atlas_window_opened_from_the_Brain_reports_the_Brain(bool lobesAtlas)
+    {
+        await using var host = new Host();
+        host.Navigation.SetRepositoryScope(["docs"]);
+        host.TurnLobesAtlas(lobesAtlas);
+
+        host.Render("atlas", "?scope=brain");
+
+        Assert.Equal(("atlas", "scope=brain"), host.Windows.LastShowing);
+        Assert.Equal([BrainScope.Value], host.Context.Services.GetRequiredService<TasksDesktopState>().SelectedRepositoryAliases);
+    }
+
+    /// <summary>A row of the Lobes atlas moves the window's scope without a chip; several
+    /// repositories have no name in a query.</summary>
+    [Fact]
+    public async Task A_scope_the_atlas_itself_moves_is_what_the_window_reports()
+    {
+        await using var host = new Host();
+        host.TurnLobesAtlas(on: true);
+        var atlas = host.Render("atlas", "?scope=brain");
+        var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
+
+        await atlas.InvokeAsync(() => host.Context.Services.GetRequiredService<AtlasSurfaceWiring>().ScopeTo!("docs"));
+        Assert.Equal(("atlas", "scope=docs"), host.Windows.LastShowing);
+
+        await atlas.InvokeAsync(() => state.ToggleRepositoryInScope("backlog"));
+        Assert.Equal(("atlas", ""), host.Windows.LastShowing);
+    }
+
+    /// <summary>What Register repository on a ghost's card asks, before it leaves for Settings.</summary>
+    [Fact]
+    public async Task An_atlas_asked_for_again_in_its_own_window_keeps_the_windows_scope()
+    {
+        await using var host = new Host();
+        host.TurnLobesAtlas(on: true);
+        var atlas = host.Render("atlas", "?scope=brain");
+
+        await atlas.InvokeAsync(() => host.Navigator.Show("atlas", Query(("layout", "ghost:elsewhere"))));
+
+        atlas.WaitForAssertion(() => Assert.Equal(("atlas", "layout=ghost:elsewhere;scope=brain"), host.Windows.LastShowing), Patience);
+    }
+
+    [Fact]
+    public async Task An_open_atlas_window_turns_with_the_flag_and_keeps_its_scope()
+    {
+        await using var host = new Host();
+        var atlas = host.Render("atlas", "?scope=brain");
+        Assert.NotEmpty(atlas.FindComponents<DevbookAtlasView>());
+
+        host.TurnLobesAtlas(on: true);
+        atlas.WaitForAssertion(() => Assert.NotEmpty(atlas.FindComponents<LobesAtlasTakeover>()), Patience);
+        Assert.Empty(atlas.FindComponents<DevbookAtlasView>());
+
+        host.TurnLobesAtlas(on: false);
+        atlas.WaitForAssertion(() => Assert.NotEmpty(atlas.FindComponents<DevbookAtlasView>()), Patience);
+        Assert.Equal(("atlas", "scope=brain"), host.Windows.LastShowing);
     }
 
     /// <summary>The main window's layout, on a page that has no shell, brings the shell's page
@@ -614,8 +722,8 @@ public sealed class DevbookWindowTests
 
         public void WriteNote(string path, string content) => _harness.WriteNote(path, content);
 
-        public void TurnOnLobesAtlas() =>
-            ((AppFeatureSettingsStore)Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, true);
+        public void TurnLobesAtlas(bool on) =>
+            ((AppFeatureSettingsStore)Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, on);
 
         /// <summary>The calls the windows' lists make; a write made elsewhere is not among them.</summary>
         public TaskStoreCalls StoreCalls { get; } = new();

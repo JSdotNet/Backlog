@@ -21,7 +21,7 @@
              OnOpenRepositoryChapter="OpenRepositoryChapter"
              TaskTitleFor="@(_taskTitles is null ? null : _taskTitles.TitleFor)"
              OnOpenTask="OpenTask"
-             OnOpenLobesAtlas="OpenAtlas" />
+             OnOpenAtlas="OpenAtlas" />
 
 @code {
     /// <summary>The surface's id in the catalog.</summary>
@@ -93,7 +93,7 @@
             [DevbookSurfaceQuery.Chapter] = reference,
         });
 
-    /// <summary>The Brain's Atlas button, while the Lobes atlas is offered.</summary>
+    /// <summary>The Brain's Atlas button.</summary>
     private void OpenAtlas() => Navigator.Show(Extensions.AtlasSurfaceRegistration.SurfaceId);
 
     /// <summary>A task followed out of a Brain note: the Tasks surface, at that entry.</summary>

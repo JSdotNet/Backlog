@@ -5,9 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>The Atlas button of the Devbook pane: the Brain's alone
-/// (<c>.devbook/domain/brain/features.md#atlas-edges</c>). It opens the Lobes atlas where the
-/// host offers it (<c>.devbook/domain/brain/context.md#lobes-atlas</c>), else the pane's own
-/// map.</summary>
+/// (<c>.devbook/domain/brain/features.md#atlas-edges</c>). It asks the shell for the
+/// atlas, whichever the flag picks (<c>.devbook/domain/brain/context.md#lobes-atlas</c>).</summary>
 public sealed class DevbookPaneAtlasTests
 {
     private const string Toggle = "[data-testid='devbook-atlas-toggle']";
@@ -43,70 +42,23 @@ public sealed class DevbookPaneAtlasTests
         Assert.Empty(component.FindAll("[aria-label='Close the Brain']"));
     }
 
-    [Fact]
-    public async Task On_the_brain_the_atlas_button_opens_the_lobes_atlas()
+    /// <summary>Whichever atlas the flag picks, the shell opens it: the pane asks and draws
+    /// none itself.</summary>
+    [Theory]
+    [InlineData(true, "Open the Brain in the atlas, beside every devbook")]
+    [InlineData(false, "See how the Brain links together, and into your repositories")]
+    public async Task On_the_brain_the_atlas_button_asks_the_shell_for_the_atlas(bool lobesAtlas, string title)
     {
-        await using var harness = CreateHarness(lobesAtlas: true);
+        await using var harness = CreateHarness(lobesAtlas);
         var asked = 0;
 
         var component = RenderBrain(harness, () => asked++);
-        Assert.Equal("Open the Brain in the atlas, beside every devbook", component.Find(Toggle).GetAttribute("title"));
+        Assert.Equal(title, component.Find(Toggle).GetAttribute("title"));
 
-        component.Find(Toggle).Click();
+        await component.ClickAsync(Toggle);
 
         component.WaitForAssertion(() => Assert.Equal(1, asked));
-        Assert.Empty(component.FindAll("[data-testid='devbook-atlas']"));
         Assert.Equal("Atlas", component.Find(Toggle).TextContent.Trim());
-    }
-
-    /// <summary>With the flag off, the same button opens the Brain's own map in the pane and
-    /// asks the host for nothing, even when the host would answer; pressed again, it closes
-    /// it.</summary>
-    [Fact]
-    public async Task With_the_lobes_flag_off_the_atlas_button_opens_the_map_in_the_pane()
-    {
-        await using var harness = CreateHarness();
-        var asked = 0;
-
-        var component = RenderBrain(harness, () => asked++);
-        component.Find(Toggle).Click();
-
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas']")));
-        Assert.Equal("Hide atlas", component.Find(Toggle).TextContent.Trim());
-        Assert.Equal(0, asked);
-
-        component.Find(Toggle).Click();
-
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-atlas']")));
-    }
-
-    /// <summary>A host that answers nothing keeps the pane's own atlas, flag or not: there is
-    /// nowhere else for the button to go.</summary>
-    [Fact]
-    public async Task A_host_without_the_lobes_atlas_keeps_the_panes_own_atlas()
-    {
-        await using var harness = CreateHarness(lobesAtlas: true);
-
-        var component = RenderBrain(harness);
-        component.Find(Toggle).Click();
-
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas']")));
-    }
-
-    /// <summary>The two readings of the same panel body are mutually exclusive: opening one
-    /// puts the other away rather than stacking over it.</summary>
-    [Fact]
-    public async Task Opening_search_closes_the_atlas()
-    {
-        await using var harness = CreateHarness();
-
-        var component = RenderBrain(harness);
-        component.Find(Toggle).Click();
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas']")));
-
-        component.Find("[data-testid='devbook-search-toggle']").Click();
-
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search']")));
         Assert.Empty(component.FindAll("[data-testid='devbook-atlas']"));
     }
 
@@ -119,17 +71,17 @@ public sealed class DevbookPaneAtlasTests
         return harness;
     }
 
-    private static IRenderedComponent<DevbookPane> RenderBrain(DevbookPaneBrainHarness harness, Action? onOpenLobesAtlas = null)
+    private static IRenderedComponent<DevbookPane> RenderBrain(DevbookPaneBrainHarness harness, Action? onOpenAtlas = null)
     {
-        var component = Render(harness, string.Empty, onOpenLobesAtlas);
+        var component = Render(harness, string.Empty, onOpenAtlas);
         component.WaitForAssertion(() => Assert.Contains("Projects", DevbookPaneBrainHarness.Tabs(component)));
         return component;
     }
 
-    private static IRenderedComponent<DevbookPane> Render(DevbookPaneBrainHarness harness, string alias, Action? onOpenLobesAtlas) =>
+    private static IRenderedComponent<DevbookPane> Render(DevbookPaneBrainHarness harness, string alias, Action? onOpenAtlas) =>
         harness.Context.Render<DevbookPane>(parameters =>
         {
             parameters.Add(pane => pane.RepositoryAlias, alias);
-            if (onOpenLobesAtlas is not null) parameters.Add(pane => pane.OnOpenLobesAtlas, onOpenLobesAtlas);
+            if (onOpenAtlas is not null) parameters.Add(pane => pane.OnOpenAtlas, onOpenAtlas);
         });
 }

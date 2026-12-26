@@ -55,7 +55,6 @@ public sealed class ShellWindowJumpsTests
     [InlineData("brain", "brain")]
     [InlineData("tasks", "roadmap")]
     [InlineData("devbook", "tasks")]
-    [InlineData("devbook", "atlas")]
     public async Task Any_other_jump_stays_in_its_window(string from, string surface)
     {
         await using var host = new Host();
@@ -173,16 +172,37 @@ public sealed class ShellWindowJumpsTests
         Assert.Equal((said, ShellWindowJumps.OpenFailedTestId), host.Said);
     }
 
-    [Fact]
-    public async Task The_brains_atlas_opens_in_one_window_on_the_brain()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_brains_atlas_opens_in_one_window_on_the_brain(bool lobesAtlas)
     {
         await using var host = new Host();
-        _ = host.Features.SetEnabled(DevbookFeatures.LobesAtlas, true);
+        _ = host.Features.SetEnabled(DevbookFeatures.LobesAtlas, lobesAtlas);
 
         Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("brain", "atlas"));
 
         Assert.Equal(["atlas"], host.Windows.FocusedAny);
         Assert.Equal([new("scope", "brain")], Assert.Single(host.Windows.Opened).Query);
+    }
+
+    /// <summary>A link to the atlas followed elsewhere: the Lobes atlas takes the window it was
+    /// followed in, and the Brain's own is only ever in its one window.</summary>
+    [Theory]
+    [InlineData(true, ShellWindowJump.Here)]
+    [InlineData(false, ShellWindowJump.Elsewhere)]
+    public async Task An_atlas_asked_for_outside_the_brain_follows_the_flag(bool lobesAtlas, ShellWindowJump lands)
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled(DevbookFeatures.LobesAtlas, lobesAtlas);
+
+        foreach (var from in new[] { null, "devbook" })
+        {
+            Assert.Equal(lands, await host.FollowAsync(from, "atlas"));
+        }
+
+        Assert.Equal(lobesAtlas ? [] : ["atlas", "atlas"], host.Windows.FocusedAny);
+        Assert.All(host.Windows.Opened, opened => Assert.Equal([new("scope", "brain")], opened.Query));
     }
 
     [Fact]

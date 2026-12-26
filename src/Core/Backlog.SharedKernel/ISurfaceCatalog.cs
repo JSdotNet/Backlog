@@ -5,7 +5,7 @@ namespace Backlog.SharedKernel;
 /// <summary>
 /// Every <see cref="ShellSurface"/> registered in the container, as the shell offers
 /// them (local ADR 0098 §2): ordered by group, then by <see cref="ShellSurface.Order"/>,
-/// and without a surface whose feature is switched off.
+/// and, for a surface whose feature is switched off, <see cref="ShellSurface.WhileOff"/> or nothing.
 /// </summary>
 public interface ISurfaceCatalog
 {
@@ -15,9 +15,10 @@ public interface ISurfaceCatalog
     IReadOnlyList<ShellSurface> Surfaces { get; }
 
     /// <summary>
-    /// The surface with this id, when it is registered and its feature is on.
+    /// The surface with this id, when it is registered and its feature is on, or what it is
+    /// while that is off (<see cref="ShellSurface.WhileOff"/>).
     /// Answers false — not available — for an id nothing registered, for a surface
-    /// whose feature is off, and for <see cref="ShellSurface.ProposalsId"/> until the
+    /// whose feature is off and that is nothing then, and for <see cref="ShellSurface.ProposalsId"/> until the
     /// pane it is reserved for registers.
     /// </summary>
     bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface);
@@ -86,12 +87,13 @@ public sealed class SurfaceCatalog : ISurfaceCatalog
         _features = features;
     }
 
-    public IReadOnlyList<ShellSurface> Surfaces => [.. _registered.Where(IsOffered)];
+    public IReadOnlyList<ShellSurface> Surfaces => [.. _registered.Select(Offered).OfType<ShellSurface>()];
 
     public bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface)
     {
-        surface = _registered.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, surfaceId, StringComparison.Ordinal) && IsOffered(candidate));
+        surface = _registered.FirstOrDefault(candidate => string.Equals(candidate.Id, surfaceId, StringComparison.Ordinal)) is { } registered
+            ? Offered(registered)
+            : null;
         return surface is not null;
     }
 
@@ -114,7 +116,7 @@ public sealed class SurfaceCatalog : ISurfaceCatalog
         return request;
     }
 
-    private bool IsOffered(ShellSurface surface) => IsOn(surface.FeatureKey);
+    private ShellSurface? Offered(ShellSurface surface) => IsOn(surface.FeatureKey) ? surface : surface.WhileOff;
 
     private bool IsOn(string? featureKey) => featureKey is null || _features.IsEnabled(featureKey);
 }

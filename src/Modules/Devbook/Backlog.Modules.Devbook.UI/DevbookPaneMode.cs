@@ -93,7 +93,7 @@ public sealed record DevbookPaneModeContext(bool Readable, Func<string, string, 
     /// reader and editor, outside every tab — a file no tab lists, such as one in
     /// a folder the mode keeps out of the tabs. The tab strip keeps its tab, the
     /// tree beside it selects nothing, and pressing a tab or a tree row goes back.
-    /// Closes search, the atlas and the review, and re-renders the pane. Null where
+    /// Closes search and the review, and re-renders the pane. Null where
     /// the pane offers no such view.</summary>
     public Func<string, Task>? OpenFileAsync { get; init; }
 }

@@ -4,8 +4,8 @@
 @*
     The Brain as a map: its notes and the repository chapters they link into (local
     ADR 0092 §10), read from the pane mode and arranged here. Nothing here parses
-    Markdown. A repository's own window has no map; the Atlas in the main window's
-    header draws every devbook at once.
+    Markdown. DevbookAtlasSurface draws it, in the one Atlas window, while the Lobes
+    atlas is off.
 *@
 
 <section class="devbook-atlas" data-testid="devbook-atlas" aria-label="Brain atlas">
@@ -82,7 +82,7 @@
                             @* A repository chapter opens that
                                repository's devbook the way a chip in a note does,
                                and says why not where it cannot (local ADR 0092
-                               §10); a Brain note opens in the pane. *@
+                               §10); a Brain note opens in the Brain window. *@
                             @if (node.RepositoryLink is { } repository)
                             {
                                 <div class="devbook-atlas-open">
@@ -157,7 +157,7 @@
     private string? _loadedRoot;
     private bool _loaded;
 
-    /// <summary>The pane's other devbook (local ADR 0092 §8), whose atlas this is.</summary>
+    /// <summary>The devbook whose atlas this is (local ADR 0092 §8).</summary>
     [Parameter]
     public IDevbookPaneMode? Mode { get; set; }
 
@@ -233,7 +233,7 @@
     }
 
     /// <summary>What the atlas says in a host that supplied no mode to
-    /// read; the pane never asks for one there.</summary>
+    /// read.</summary>
     private const string NothingToMap = "Nothing to map here.";
 
     private async Task LoadAsync()
