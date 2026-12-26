@@ -59,6 +59,10 @@ flowchart LR
     outstanding["Establish the item is still outstanding"] --> after["Check its after: items have landed"] --> gate["Run the instructions through the gate"]
 ```
 
+A session `execute-plan` starts gets the same entry in its brief, with the lines Backlog adds to a
+plan put in where the step carries none. A step without those lines runs as well: the skill takes
+its plan and its `after:` items from the entry's metadata or over MCP.
+
 The skill reads the entry's status over MCP and falls back to git when it cannot. The gate
 treats the instructions like any other request, once the `after:` items have landed.
 
@@ -67,7 +71,8 @@ treats the instructions like any other request, once the `after:` items have lan
 - **Evidence** — the `devbook-adoption` plan's items, each linked to the session and pull
   request that ran it.
 - **Limits** — it refuses a `plan`, `task`, or `test` entry. It never redoes an item the
-  evidence says has landed, and pasting twice is expected.
+  evidence says has landed, and pasting twice is expected. Without the app, a copied step that
+  carries none of those lines names neither its plan nor what it waits on; the report says so.
 
 ## Roles bound to specialist agents
 

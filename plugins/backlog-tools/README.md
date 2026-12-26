@@ -61,7 +61,9 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   every entry it copies — `/backlog-tools:run-plan-item entry `<id>`:`, the entry
   under it — so the paste runs the skill outright; it is also model-invoked on the marker
   line every generated `prompt` entry opens with (`Backlog plan item `…``). Both shapes are
-  defined in `skills/import-plan/assets/backlog-import-grammar.md`. It checks the
+  defined in `resources/plan-extension.md`. A step without that line, as devbook's `plan-write`
+  writes it, runs too, copied from the app or given to the skill by name: its plan and what it waits on come from its metadata line or from the app,
+  and with neither the report says they are unknown. It checks the
   item is still outstanding before doing anything — pasting the same item twice is expected
   and must not redo finished work, and declines a `plan` entry in one line, since only
   Import acts on one — and then carries out the instructions the way the
@@ -290,6 +292,11 @@ run with nobody present, so they do not.
 plan lands under — the keys of a repository's `.devbook/backlog-tools.json` — read by
 `final-check`, `close-merged` and `backlog-desktop`'s `execute-plan` alike.
 
+`resources/plan-extension.md` is the one statement of what Backlog adds to a plan in devbook's
+format (`devbook.plan@1`): the plan item, session title, ticket and Brain notes lines, the app's
+entry line, `#brain:` addresses and the tokens only Backlog reads. Both hosts' `execute-plan` add the
+lines a step lacks to its brief, never to the stored step, and `run-plan-item` reads them.
+
 `resources/dispatch/assets/` holds the dispatcher of local ADR 0094 §4 without its host. A
 dispatcher acts on sessions only through the **session-host port**, `session-host-port.mjs`:
 five operations — start a session in a new worktree with the fixed brief, report its id, list
@@ -358,7 +365,7 @@ units `units.mjs` resolves to `report`; it does not read Backlog's map yet, so o
 repository's chapters state no `sync` it reports on every unit, the swept ones included. Read
 its report beside the sweep's rather than as a second verdict.
 
-The plan-item marker exists because a plan is written before the app has given its entries
+The plan item line exists because a plan is written before the app has given its entries
 an id, so it restates the `id:`, `+tag`, `repo:` and `after:` the metadata line carries. The
 entry line carries what only the app knows — the stored id — and is what makes any copied
 entry a runnable paste.

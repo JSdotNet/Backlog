@@ -9,9 +9,8 @@ Backlog product repository. A plan is not a file format of its own — it is the
 Backlog Entry text grammar, with more than one entry in the document, at up to two levels:
 `plan` entries that become Roadmap Items and the step entries that become tasks
 (§3 to §5 of the same record). The one thing this
-file adds on top of that grammar is the [plan item marker](#plan-item-marker): a body-prose
-convention of these two skills, not a token Backlog parses. The [entry marker](#entry-marker)
-beside it is the app's own, documented here because the run skill reads both.
+file adds on top of that grammar is body prose Backlog does not parse, such as the
+[plan item marker](#plan-item-marker), whose shapes are `../../../resources/plan-extension.md`'s.
 
 ## Document shape
 
@@ -103,18 +102,8 @@ Backlog holds, not one a plan emits.
 
 ### Reading a pasted entry's kind
 
-How `run-plan-item` tells what a pasted or stored entry is:
-
-- **The entry's metadata line** is only a backtick line directly under the title. One under a
-  `##`/`###` heading is that step's status line, and its `task` word says nothing about the
-  entry — the app's copy drops the entry's line, so an older paste can end on a step's.
-- **`plan`**, on the metadata line or from `read_item`, is a roadmap item, never run: it is
-  brought in by Import, and its steps are what to paste.
-- **`prompt`**: a body with the plan item marker or the session-name line, or a `prompt` type
-  from `read_item` without either — a follow-up filed from a Personal Validation answer has
-  neither line.
-- **The user's own work**: a `task` or `test` type, or, short of a `prompt` type, a body with
-  neither line.
+How `run-plan-item` tells what a pasted or stored entry is: `../../../resources/plan-extension.md`,
+`## Reading a pasted step's kind`.
 
 ## Two levels
 
@@ -171,15 +160,8 @@ is never numbered. The number is part of the title Backlog stores, so it survive
 button, and it is what a person says out loud ("step 3") — it is not an identity: `(tag, id:)`
 matches an entry across plan versions, and a regenerated plan renumbers freely.
 
-The session-name line of a prompt is built from it:
-
-```
-Title this session `<tag>:<n> - <Title>` before you start.
-```
-
-— the bare plan tag, a colon, then the entry's title exactly as written, number included.
-Plans written before numbering carry ``Add the plan name `<tag>` to this session's title
-before you start.`` instead; `run-plan-item` still recognizes that line.
+The session-name line of a prompt is built from it, per `../../../resources/plan-extension.md`,
+`## Session title line`.
 
 ## Worked example
 
@@ -266,30 +248,10 @@ A roadmap-level document is `plan` entries alone, one per feature, ordered by `a
 ## Plan item marker
 
 The first body line of every `prompt` entry — a `task` entry has none, because nobody
-pastes it into a session to run. It exists because of what Backlog's copy button hands
-over: its own [entry marker](#entry-marker), then the entry's title, a blank line, and
-its body — never the metadata line, which Backlog treats as its own bookkeeping. An entry
-copied out of the app and pasted into a chat has therefore lost its `id:`, `+tag`, `repo:`
-and `after:` unless the body restates them, and the marker is that restatement — the
-plan's own slugs, which the app's marker does not carry — in a shape
-`run-plan-item` recognizes:
-
-```
-Backlog plan item `<id>` of plan `<tag>` for `<repo>`[, `<repo>`…][, after `<id>`[, `<id>`…]] — run it with the `run-plan-item` skill.
-```
-
-- Clauses in exactly that order; the `after` clause is omitted when the entry waits on
-  nothing. Every value is the same slug the metadata line carries, so `(tag, id)` in the
-  marker is the pair Backlog itself matches an entry by across plan versions.
-- The tag is written bare, not as `+tag` or `#tag`: a sigil in body prose is scanned as a
-  tag by the parser, and the entry already carries the plan tag on its metadata line.
-- The line is prose with backtick values in it, never backtick tokens alone. A body line
-  made only of backtick tokens would be read as a metadata line the moment a copied entry
-  — title, blank, body — is pasted back into Backlog.
-- It goes before the session-name line, which stays: the marker is what a tool keys on,
-  the session-name line is an instruction a person can follow without one.
-- Plans written before the skill dropped its prefix name `backlog-run-plan-item` here;
-  that spelling is still recognized.
+pastes it into a session to run. Its shape, and why it exists, is `../../../resources/plan-extension.md`,
+`## Plan item line`; every value is the same slug the metadata line carries. It goes before the
+session-name line, which stays: the marker is what a tool keys on, the session-name line is an
+instruction a person can follow without one.
 
 ## Read-first line
 
@@ -322,29 +284,8 @@ Read first: `<path>[#anchor]`[, `<path>[#anchor]`…][, <url>…].
 
 ## Brain note address
 
-A note in the person's Brain (local ADR 0092 §1) is no repository file, so it has an address of
-its own (local ADR 0092 §13, `.devbook/domain/brain/features.md#mcp-brain-scope` in the Backlog
-product repository):
-
-```
-#brain:<path from the Brain's root>[#anchor]
-```
-
-- The path runs from the Brain's root — `#brain:projects/sync.md` — never under a dot-folder
-  and never out of the folder. The prefix is matched without regard to case. Write it
-  lower-case, the spelling a task's Devbook reference is stored in.
-- It is `#brain:`, never a bare `brain:`, which a repository could be called; no repository
-  name holds a `#`, so the address never matches one.
-- It goes where a chapter goes: `devbook:#brain:<path>` on a step's metadata line becomes one
-  of the task's Devbook references, on a `plan` entry the item's Knowledge Ref; in a
-  [read-first line](#read-first-line) it is `` `#brain:<path>` ``.
-- In body prose it is always in backticks. Bare, after a space, `#brain` is scanned as a
-  general tag.
-- It resolves only for the Brain's owner, from their own Brain; for anyone else, and where no
-  Brain is set, it reads as unresolved, never as an error. An assistant reads the note with
-  the knowledge read tool, `repository` `#brain` and the path without its prefix.
-- Import never writes into the note. The plan's Roadmap Tag reaches the note's `roadmap` list
-  only when the person writes it there (local ADR 0092 §11).
+A note in the person's Brain is addressed `#brain:<path>[#anchor]`, by the rules of
+`../../../resources/plan-extension.md`, `## Brain note address`.
 
 A plan made from a project note, its `plan` entry and a step:
 
@@ -370,42 +311,14 @@ Send the replica's pending changes as one batch per push.
 
 ## Ticket line
 
-Optional, and only when the source states a ticket; a plan never makes one up. One body line of
-its own, after any read-first line, on the `plan` entry for the whole plan or on a step to
-override it:
-
-```
-Ticket: <value>
-```
-
-It is prose, not a token: Backlog stores it as text and knows no tracker. `execute-plan` fills
-`{ticket}` with it, per `../../../resources/repository-conventions.md`.
+Optional, and only when the source states a ticket. Its shape and place are
+`../../../resources/plan-extension.md`, `## Ticket line`; on a step it follows any read-first line.
 
 ## Entry marker
 
-The line the Backlog app itself puts ahead of every entry its copy button hands over —
-`task` entries included, since the app copies what it has and the skill is what declines to
-run one. `import-plan` never writes it: it exists only once an entry is stored, and
-a plan is written before that. It is a slash command rather than prose, so a paste that
-opens with it invokes `run-plan-item` directly, with everything under it — the
-title on the very next line, then the body — as the command's content:
-
-```
-/backlog-tools:run-plan-item entry `<id>`:
-<Title>
-
-<body>
-```
-
-- `<id>` is the entry's **stored** id — the one a `backlog` MCP server is asked for — never
-  the local `id:` slug, and it is the only value the line carries. The plan, the
-  repositories and the dependencies are the connector's to answer; without one, an
-  imported prompt still has them in its plan-item marker, which is body prose and comes
-  along under the title.
-- Entries copied before the skill dropped its prefix open with
-  `/backlog-tools:backlog-run-plan-item`; the hook and the run reader still recognize it.
-- The colon closes the command; the title follows on the next line with no blank line
-  between, so the command and its content paste as one message.
+The line the Backlog app itself puts ahead of every entry its copy button hands over, per
+`../../../resources/plan-extension.md`, `## Entry line`. `import-plan` never writes it: it exists only once
+an entry is stored, and a plan is written before that.
 
 ## Sub-item conventions
 
