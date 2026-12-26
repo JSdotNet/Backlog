@@ -24,7 +24,8 @@ Claude Desktop has those tools: `dispatch-sessions` follows it, and `backlog-too
 
 A skill here names a file of the shared plugin as `backlog-tools/<path>` —
 `resources/standing-session.md`, `resources/chat-reports.md`,
-`resources/repository-conventions.md`, `skills/import-plan/assets/backlog-import-grammar.md`:
+`resources/repository-conventions.md`, `resources/plan-extension.md`,
+`skills/import-plan/assets/backlog-import-grammar.md`:
 `../../../backlog-tools/` in this repository's checkout, the installed `backlog-tools` version
 folder otherwise. `hooks/backlog-grant.mjs` and `tests/fake-backlog-app.mjs` are byte-identical
 copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.

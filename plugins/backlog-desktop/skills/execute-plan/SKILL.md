@@ -29,7 +29,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
    - *Done*: Done/Archived, or its pull request merged (into `<integration>` counts in branch mode). *Ready*: a `prompt` of this checkout's repository, not done, running, blocked or **Upkeep**, its `after:` edges met per the landing mode.
    - Check every entry's sources per **Sources** in `assets/plan-checks.md`. Show the graph, the mode, the branch names, any build warning and the first frontier; then go.
 2. **Resume.** When an earlier run left pull requests, held or In progress entries, act on them first per **Resume** in `assets/plan-checks.md`.
-3. **Dispatch.** Per ready entry: re-read its status and skip it when no longer ready; `transition` it to In progress and start its session per `assets/item-brief.md` (the session links itself).
+3. **Dispatch.** Per ready entry: re-read its status and skip it when no longer ready; `transition` it to In progress and start its session per `assets/item-brief.md` (the session links itself), the plan item line, session title, ticket and `#brain:` references the step lacks added to the brief per **Backlog's lines** there, never to the stored step.
    - The host starts a session only on a turn the person typed or one chained to it by sessions finishing; a refused start goes to a sub-agent per **Fallback** there.
    - An entry ready but for its repository goes per **Handoff** in `assets/handoff.md`.
 4. **Gate.** None reaches this session: an entry session parks at the first gate that applies, or runs through when Personal Validation is skipped (`landing-modes.md` **Gates**), and ends with `pr <url>`, a draft whose body is the review handoff. Message one only per **Talking to an entry session** in `assets/item-brief.md`.

@@ -11,8 +11,16 @@ a new entry branch, or `git switch <entry-branch>` when **Names** there finds ea
 default branch unless the run names another, filled in in the replaced step 3 below too; `<stacked-on>` is, in branch mode, the one line
 `Landed by its caller: execute-plan, plan <tag>.`; in stacked mode, the two lines **Record
 the cut** in `landing-modes.md` names, or nothing for an entry cut from `<base>`; `<pr-title>` is `prTitle`
-there with its `{ticket}` filled in and `{title}` left for the session. The plan-progress band
+there with its `{ticket}` filled in and `{title}` left for the session. `<entry text>` is the step as
+`read_item` or the plan file gives it, with the lines it lacks added per **Backlog's lines** below. The plan-progress band
 knows each session's entry by the brief's first line, so that line keeps its shape.
+
+**Backlog's lines.** A plan from devbook's `plan-write` carries none of the lines Backlog adds, so
+the brief does. Per `## Lines execute-plan adds` in `backlog-tools/resources/plan-extension.md`, put
+under the entry text's metadata line whichever of these its body does not already carry: the plan item
+line, the `Title this session` line, the `Ticket:` line when the entry has a ticket, and a
+`Brain notes:` line for the `#brain:` references of the step and its roadmap item. They go into the
+brief only: never write them back to the stored step or the plan file.
 
 **Talking to an entry session.** Every message to one — a fix pass, a resume —
 goes by `SendMessage` to its `local_…` id, or a fallback's agent id. `notify_when_idle` is
@@ -126,4 +134,4 @@ You run one entry of the Backlog plan `<tag>`: `<n> - <Title>` (id `<id>`) in `<
 Entry:
 
 /backlog-tools:run-plan-item entry `<id>`:
-<entry text, exactly as `read_item` or the plan file gives it>
+<entry text>

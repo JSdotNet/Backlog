@@ -11,7 +11,7 @@ Open and shape the reply per `../../resources/skill-reply.md`.
 A one-shot handoff: read the agreed material, write one import plan, publish its review view, and stop.
 Its only call to the Backlog app is the knowledge read of a Brain note source; it runs no generated prompt, touches no GitHub, and changes no file but a plan file the user names or the view's fallback.
 
-Read `assets/backlog-import-grammar.md` before writing: use only the syntax it defines. Write the entries per `resources/entries.md`.
+Read `assets/backlog-import-grammar.md` before writing, and `../../resources/plan-extension.md` for the shapes of the lines it names there: use only the syntax the two define. Write the entries per `resources/entries.md`.
 
 ## Inputs
 
