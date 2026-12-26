@@ -201,11 +201,13 @@ public sealed class ImportPlanHandler(
         // having rewritten, rather than simply dropped. Read before pass 1 so
         // the counts can tell a replacement from a create — ImportPlan.Response
         // says why that distinction is worth keeping. Keyed by plan as well, since
-        // two plans in one document may each own a step of the same id.
-        var clearedItemIds = cleared
+        // the store may hold a step of the same id under two plans. The value is the
+        // status the replacement keeps when its text states none; where the store holds
+        // two copies of one step, one held at draft is enough to keep it held.
+        var clearedStatuses = cleared
             .Where(entry => !string.IsNullOrWhiteSpace(entry.ImportItemId))
-            .Select(entry => (entry.ImportPlanId, entry.ImportItemId!))
-            .ToHashSet();
+            .GroupBy(entry => (entry.ImportPlanId, entry.ImportItemId!))
+            .ToDictionary(copies => copies.Key, copies => copies.Any(copy => copy.Status is EntryStatus.Draft) ? EntryStatus.Draft : EntryStatus.Ready);
 
         // Pass 1: resolve each parsed entry's identity against what is left
         // standing, before anything about the batch is written. None of the
@@ -229,7 +231,9 @@ public sealed class ImportPlanHandler(
             {
                 // The prompt as this version of the plan writes it: either new,
                 // or written again in place of the copy just cleared.
-                outcomes.Add(Outcome.ForCreate(parsed, CreateEntry(parsed, nextOrder++, SourceOf(parsed))));
+                EntryStatus? replacedStatus =
+                    parsed.ImportItemId is { } id && clearedStatuses.TryGetValue((planId, id), out var status) ? status : null;
+                outcomes.Add(Outcome.ForCreate(parsed, CreateEntry(parsed, nextOrder++, SourceOf(parsed), replacedStatus)));
             }
             else if (match.IsCompleted || match.Status is EntryStatus.Done or EntryStatus.Archived)
             {
@@ -305,7 +309,7 @@ public sealed class ImportPlanHandler(
                 await entries.SaveAsync(entry, cancellationToken);
                 resultEntries.Add(entry.ToView());
 
-                if (outcome.Parsed.ImportItemId is { } itemId && clearedItemIds.Contains((planId, itemId))) replaced++;
+                if (outcome.Parsed.ImportItemId is { } itemId && clearedStatuses.ContainsKey((planId, itemId))) replaced++;
                 else created++;
             }
             else
@@ -647,20 +651,23 @@ public sealed class ImportPlanHandler(
 
     /// <summary>Constructs a new entry from a parsed segment the way every
     /// text-save does, then sets Import's default status: Draft for an entry drafted
-    /// from an inbox item whatever its text says, else Ready when its text states none.
+    /// from an inbox item whatever its text says; else, when its text states none,
+    /// <paramref name="replacedStatus"/>, or Ready where that is null because the entry
+    /// replaces no stored copy.
     /// <para>
     /// Kept here rather than in <see cref="TaskEntryFields.CreateFrom"/> because that helper is
     /// shared with the hand-typed path, whose default stays Draft. The inbox rule keys on
     /// <paramref name="sourceInboxId"/>, never on the text, so a model's plan cannot lift it.
     /// </para></summary>
     /// <remarks>Rules: .devbook/domain/work/requirements.task.md#requirement-an-entry-stating-no-status-arrives-ready,
+    /// .devbook/domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status,
     /// .devbook/domain/work/requirements.task.md#requirement-an-entry-drafted-from-an-inbox-item-arrives-as-a-draft</remarks>
-    private TaskItem CreateEntry(EntryTextParser.ParsedEntry parsed, int order, string? sourceInboxId)
+    private TaskItem CreateEntry(EntryTextParser.ParsedEntry parsed, int order, string? sourceInboxId, EntryStatus? replacedStatus)
     {
         var entry = TaskEntryFields.CreateFrom(parsed, order, _clock, sourceInboxId);
 
         if (sourceInboxId is not null) entry.OverrideStatus(EntryStatus.Draft, TaskEntryFields.LocalToday(_clock));
-        else if (parsed.Status is null) entry.OverrideStatus(EntryStatus.Ready, TaskEntryFields.LocalToday(_clock));
+        else if (parsed.Status is null) entry.OverrideStatus(replacedStatus ?? EntryStatus.Ready, TaskEntryFields.LocalToday(_clock));
 
         return entry;
     }

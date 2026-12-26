@@ -641,8 +641,10 @@ related: [.devbook/domain/work/requirements.task.md#import, .devbook/domain/work
 ```
 
 Bring in a later version of a plan already imported, and have it replace that plan
-rather than add to it. Tasks nobody started are written afresh, tasks under way are
-brought up to date, and settled ones stay as the record, as
+rather than add to it. Tasks nobody started are written afresh, and one held at draft
+[stays held](requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status)
+unless told otherwise. Tasks under way are brought up to date and settled
+ones stay, as
 [its requirements](requirements.task.md#requirement-re-import-replaces-the-plans-unstarted-tasks)
 set. Each entry keeps its id across versions.
 

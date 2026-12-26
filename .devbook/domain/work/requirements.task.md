@@ -1769,15 +1769,21 @@ The system SHALL create an imported task at the status its entry states, a settl
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.An_entry_with_no_status]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.An_entry_with_no_status, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_held_entry_under_a_changed_id]
 ```
 
-The system SHALL create the task of an entry that states no status, and was not drafted from an inbox item, at ready.
+The system SHALL create the task of an entry that states no status, replaces no task of its plan and was not drafted from an inbox item, at ready.
 
 #### Scenario: An entry with no status
 
 - **Given** an entry with no status word
 - **When** the plan is imported
+- **Then** its task is at ready
+
+#### Scenario: A held entry under a changed id
+
+- **Given** a plan imported once with an entry held at draft
+- **When** a new version lists it under another id with no status
 - **Then** its task is at ready
 
 ### Requirement: An entry stating no type arrives as a task
@@ -1917,6 +1923,28 @@ The system SHALL delete a re-imported plan's draft and ready tasks, those the ne
 - **Given** a plan imported once with a ready entry the new version no longer lists
 - **When** the new version is imported
 - **Then** that task is gone
+
+### Requirement: A replaced entry stating no status keeps its task's status
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_held_entry_imported_again, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_held_entry_the_new_version_releases]
+```
+
+When a re-imported entry replaces an unstarted task of the same plan and id, states no status and was not drafted from an inbox item, the system SHALL create its task at the status of the task it replaces.
+
+#### Scenario: A held entry imported again
+
+- **Given** a plan imported once with an entry held at draft
+- **When** a new version states no status for that entry
+- **Then** its task is still at draft
+
+#### Scenario: A held entry the new version releases
+
+- **Given** a plan imported once with an entry held at draft
+- **When** a new version states ready for that entry
+- **Then** its task is at ready
 
 ### Requirement: Re-import updates a task under way
 
