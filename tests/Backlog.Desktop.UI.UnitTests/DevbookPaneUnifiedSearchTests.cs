@@ -130,6 +130,26 @@ public sealed class DevbookPaneUnifiedSearchTests
         Assert.Equal(".arc42/02-retro.md#retro", search.Find(".devbook-search__address").TextContent.Trim());
     }
 
+    /// <summary>.devbook/domain/devbook/requirements.md#requirement-a-search-stays-in-the-repository-on-screen: only the
+    /// Brain asks every devbook, so a search with no repository asks none of them.</summary>
+    [Fact]
+    public async Task A_missing_repository_searches_nothing()
+    {
+        await using var harness = CreateWithDatabases();
+
+        var search = harness.Context.Render<DevbookSearchView>();
+        search.Find("[data-testid='devbook-search-input'] input").Input(Word);
+
+        Assert.NotNull(search.Find("[data-testid='devbook-search-no-repository']"));
+        Assert.Empty(search.FindAll("[data-testid='devbook-search-group'], [data-testid='devbook-search-unavailable'], [data-testid='devbook-search-scopes']"));
+
+        search.Render(parameters => parameters.Add(view => view.Repository, BrainScope.Value));
+
+        search.WaitForAssertion(() => Assert.Equal(
+            ["brain", harness.RepositoryAlias],
+            search.FindAll("[data-testid='devbook-search-group']").Select(group => group.GetAttribute("data-source"))));
+    }
+
     /// <summary>A Brain note found on the Brain opens in place, and the search
     /// closes on it.</summary>
     [Fact]

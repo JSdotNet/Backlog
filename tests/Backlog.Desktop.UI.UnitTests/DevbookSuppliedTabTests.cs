@@ -100,14 +100,13 @@ public sealed class DevbookSuppliedTabTests
         Assert.NotEmpty(pane.FindAll(SearchToggle));
     }
 
-    /// <summary>Opened on a <c>scope</c> in a window scoped to another repository.</summary>
+    /// <summary>Opened on one repository's <c>scope</c>, then on another's.</summary>
     [Fact]
     public async Task The_page_follows_the_panes_repository()
     {
         await using var harness = CreateHarness();
         harness.Context.Services.AddDevbookSurface();
         harness.Context.Services.AddScoped<ISurfaceNavigator, SurfaceNavigator>();
-        harness.Context.Services.AddSingleton<IDevbookWindowScope>(new FixedWindowScope(harness.RepositoryAlias));
         harness.Context.Services.SetFactory(true);
         var other = AddRepository(harness, "JSdotNet/lets-bbq");
 

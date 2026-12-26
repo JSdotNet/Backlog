@@ -400,7 +400,7 @@
                         }
                         else if (_searchOpen)
                         {
-                            <DevbookSearchView OnOpen="OpenSearchResultAsync" Repository="@(BrainMode ? null : ActiveRepositoryAlias)" />
+                            <DevbookSearchView OnOpen="OpenSearchResultAsync" Repository="@(BrainMode ? BrainScope.Value : ActiveRepositoryAlias)" />
                         }
                         else if (BrainMode && _atlasOpen)
                         {
@@ -479,10 +479,10 @@
     private bool _updateBusy;
     private string? _checkedRepositoryAlias;
 
-    /// <summary>The repository scope to read knowledge for. Empty or null is the
-    /// Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>) — both "the Brain is the anchor" and "nothing is
-    /// pressed" arrive as the empty string — in a host that composes one; in a host
-    /// that composes no Brain it is no scope, and the pane has nothing to read.</summary>
+    /// <summary>What to read: a repository by its alias, or <see cref="BrainScope.Value"/>
+    /// for the Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>) in
+    /// a host that composes one. Null is no repository, and the pane has nothing to
+    /// read.</summary>
     [Parameter]
     public string? RepositoryAlias { get; set; }
 
@@ -552,7 +552,7 @@
     private (bool Brain, string? Root) BrainReadFingerprint => BrainMode ? (true, PersonalSource?.Root) : (false, null);
 
     /// <summary>Whether the pane shows the Brain rather than a repository.</summary>
-    private bool BrainMode => _mode is not null && string.IsNullOrEmpty(RepositoryAlias) && Scope.BrainOffered;
+    private bool BrainMode => _mode is not null && BrainScope.Is(RepositoryAlias) && Scope.BrainOffered;
 
     /// <summary>The conflict copies, as one sentence naming every file, or null
     /// when there are none.</summary>

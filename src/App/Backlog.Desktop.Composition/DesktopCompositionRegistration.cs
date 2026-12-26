@@ -542,11 +542,6 @@ public static partial class DesktopCompositionRegistration
             typeof(IDevbookTaskTitles),
             sp => new ShellBrainTaskTitles(sp.GetRequiredService<TasksDesktopState>()),
             options.WindowStateLifetime));
-        // The window's repository scope, for a Devbook opened with no scope of its own (§6).
-        services.Add(new ServiceDescriptor(
-            typeof(IDevbookWindowScope),
-            sp => new ShellDevbookWindowScope(sp.GetRequiredService<TasksDesktopState>()),
-            options.WindowStateLifetime));
         // A demo's New window (local ADR 0098 §6): the head's windows where it has any.
         services.Add(new ServiceDescriptor(
             typeof(IDevbookDemoWindows),

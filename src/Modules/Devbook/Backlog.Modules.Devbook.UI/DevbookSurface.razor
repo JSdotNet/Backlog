@@ -39,15 +39,10 @@
     public EventCallback OnClose { get; set; }
 
     private IDevbookTaskTitles? _taskTitles;
-    private IDevbookWindowScope? _windowScope;
     private DevbookOpenRequest? _openRequest;
     private DevbookTabRequest? _tabRequest;
 
-    protected override void OnInitialized()
-    {
-        _taskTitles = Services.GetService<IDevbookTaskTitles>();
-        _windowScope = Services.GetService<IDevbookWindowScope>();
-    }
+    protected override void OnInitialized() => _taskTitles = Services.GetService<IDevbookTaskTitles>();
 
     // A chapter asked with no press token — a popped-out window opened on
     // /window/devbook?chapter=…, or a jump inside one (local ADR 0098 §9) — is a
@@ -67,12 +62,10 @@
     /// <summary>
     /// What the Devbook reads (local ADR 0098 §9): <c>scope=brain</c> the Brain, a
     /// <c>scope</c> naming a repository — by <c>owner/name</c> or by its alias — that
-    /// repository, and no <c>scope</c> the window's own repository scope. A repository
+    /// repository. Null with no <c>scope</c>: the pane has nothing to read. A repository
     /// not configured is handed on as named, and the pane says it has nothing.
     /// </summary>
-    private string? RepositoryAlias => Value(DevbookSurfaceQuery.Scope) is { } scope
-        ? AliasForScope(scope)
-        : _windowScope?.RepositoryAlias;
+    private string? RepositoryAlias => Value(DevbookSurfaceQuery.Scope) is { } scope ? AliasForScope(scope) : null;
 
     private string AliasForScope(string scope)
     {
