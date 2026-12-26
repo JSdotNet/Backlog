@@ -30,21 +30,20 @@ public sealed class BrainAtlas(IDevbookFolderSource repositories)
         ArgumentNullException.ThrowIfNull(brain);
         ArgumentNullException.ThrowIfNull(databaseFor);
 
-        var scope = DevbookAtlasScope.Brain;
         if (brain.BrainRoot is not { Length: > 0 } root)
         {
-            return Task.FromResult(DevbookAtlasGraph.Unavailable(scope, NoBrainFolder));
+            return Task.FromResult(DevbookAtlasGraph.Unavailable(NoBrainFolder));
         }
 
-        return Task.Run(() => ReadBrain(scope, root, databaseFor), cancellationToken);
+        return Task.Run(() => ReadBrain(root, databaseFor), cancellationToken);
     }
 
-    private DevbookAtlasGraph ReadBrain(DevbookAtlasScope scope, string root, Func<string, string?> databaseFor)
+    private DevbookAtlasGraph ReadBrain(string root, Func<string, string?> databaseFor)
     {
         try
         {
             using var database = DevbookDatabase.TryOpen(databaseFor(root));
-            if (database is null) return DevbookAtlasGraph.Unavailable(scope, BrainIndexMissing);
+            if (database is null) return DevbookAtlasGraph.Unavailable(BrainIndexMissing);
 
             var nodes = database.Nodes()
                 .Select(node => new DevbookAtlasSourceNode(
@@ -62,13 +61,13 @@ public sealed class BrainAtlas(IDevbookFolderSource repositories)
                 .ToList();
 
             var resolver = new BrainRepoLinkResolver(repositories);
-            return BrainAtlasReader.ReadBrain(scope, nodes, edges, resolver.Resolve);
+            return BrainAtlasReader.ReadBrain(nodes, edges, resolver.Resolve);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {
             // Busy, or replaced by a rebuild under the read. The next change asks
             // again.
-            return DevbookAtlasGraph.Unavailable(scope, $"The Brain atlas could not be read: {ex.Message}");
+            return DevbookAtlasGraph.Unavailable($"The Brain atlas could not be read: {ex.Message}");
         }
     }
 

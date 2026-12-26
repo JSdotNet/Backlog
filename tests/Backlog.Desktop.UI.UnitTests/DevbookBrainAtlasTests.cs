@@ -144,19 +144,13 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         Assert.Equal(["Projects", "Work"], graph.Nodes.Select(node => node.Group).Order());
     }
 
-    /// <summary>The repository atlas never sees a <c>repo-link</c> edge — a
-    /// repository's database stores none — so what it draws is unchanged: no label
-    /// and no dash on any edge.</summary>
     [Fact]
-    public void The_repository_atlas_draws_no_label_and_no_dash()
+    public void A_link_between_two_notes_carries_no_label_and_no_dash()
     {
-        var graph = DevbookAtlasReader.Read(
-            DevbookAtlasScope.All,
-            [
-                new DevbookAtlasSourceNode(".domain/a.md", "A", "domain", "file", "active", ".domain/a.md", false),
-                new DevbookAtlasSourceNode(".domain/b.md", "B", "domain", "file", "active", ".domain/b.md", false)
-            ],
-            [new DevbookAtlasSourceEdge("related", ".domain/a.md", ".domain/b.md")]);
+        var graph = ReadBrain(
+            [Note("projects/plan.md", "Plan", "projects"), Note("work/standup.md", "Standup", "work")],
+            [new DevbookAtlasSourceEdge("related", "projects/plan.md", "work/standup.md")],
+            Resolves("backlog"));
 
         var edge = Assert.Single(graph.Edges);
         Assert.Null(edge.Label);
@@ -176,7 +170,6 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         var graph = await service.ReadBrainAsync(new FixedBrain(brain), TestContext.Current.CancellationToken);
 
         Assert.True(graph.Available);
-        Assert.True(graph.Scope.IsBrain);
 
         var solid = Assert.Single(graph.Edges, edge => edge.Label is "backlog" or "Backlog");
         Assert.Equal("projects/plan.md", solid.Source);
@@ -431,7 +424,7 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         IReadOnlyList<DevbookAtlasSourceNode> nodes,
         IReadOnlyList<DevbookAtlasSourceEdge> edges,
         Func<BrainRepoLink, BrainRepoLinkResolution> resolve) =>
-        BrainAtlasReader.ReadBrain(DevbookAtlasScope.Brain, nodes, edges, resolve);
+        BrainAtlasReader.ReadBrain(nodes, edges, resolve);
 
     private static DevbookAtlasSourceNode Note(string path, string label, string folder) =>
         new(path, label, folder, "file", string.Empty, path, false);

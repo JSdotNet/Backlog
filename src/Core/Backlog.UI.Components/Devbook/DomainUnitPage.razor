@@ -559,7 +559,7 @@
                                                   DomainName="@DomainName"
                                                   OnOpenRule="OpenRuleAsync"
                                                   TitleEnd="@AddRemark(unit)"
-                                                  HeroFooter="@Notes(unit)" />
+                                                  HeroFooter="@RemarkThread(unit)" />
                             <DomainChapterFlows Unit="@unit.Chapter"
                                                 DocumentPath="@File.Path"
                                                 ModelPath="@ModelPath"
@@ -579,7 +579,7 @@
                         @AddRemark(unit)
                     </div>
                     <DomainAlwaysTrue Groups="@RulesOf(unit)" UnitTitle="@unit.Label" Shared="true" FocusRule="@_focusOf.GetValueOrDefault(unit.Key)" OnNavigate="NavigateAsync" />
-                    @Notes(unit)
+                    @RemarkThread(unit)
                     break;
                 case DomainUnitKind.DomainService:
                     <DomainServiceAbout Chapter="@unit.Chapter"
@@ -591,7 +591,7 @@
                                         Model="@ModelLink("Contracts on Model", "domain-unit-link-model-events", DomainModelTabs.Events)"
                                         DomainName="@DomainName"
                                         TitleEnd="@AddRemark(unit)"
-                                        HeroFooter="@Notes(unit)"
+                                        HeroFooter="@RemarkThread(unit)"
                                         OnNavigate="NavigateAsync" />
                     <DomainChapterFlows Unit="@unit.Chapter"
                                         DocumentPath="@File.Path"
@@ -606,7 +606,7 @@
                         @AddRemark(unit)
                     </div>
                     <DomainGlossary Chapter="@unit.Chapter" Files="@EventFiles" DocumentPath="@File.Path" ModelPaths="@GlossaryModels" OnNavigate="NavigateAsync" RulesAbout="@Catalog.About" OnOpenRule="OpenRuleAsync" />
-                    @Notes(unit)
+                    @RemarkThread(unit)
                     break;
             }
         </section>;
@@ -621,14 +621,10 @@
     private static RenderFragment AddRemark(DomainUnit unit) =>
         @<DomainCardRemarks Reference="@unit.Reference" Shape="DomainCardRemarksShape.Add" />;
 
-    // The notes linking to the unit or to a chapter inside it, then the remarks on
-    // its chapter. The Glossary's own terms each carry theirs, so its notes and its
-    // remarks are the grouping's alone.
-    private RenderFragment Notes(DomainUnit unit) =>
-        @<text>
-            <DomainChapterNotes References="@(unit.Kind == DomainUnitKind.Glossary ? [unit.Reference] : DomainChapterLinks.Covering(unit.Reference, unit.Chapter))" />
-            <DomainCardRemarks Reference="@unit.Reference" Shape="DomainCardRemarksShape.Thread" Excluding="@TermsOf(unit)" />
-        </text>;
+    // The remarks on the unit's chapter. The Glossary's own terms each carry theirs,
+    // so its remarks are the grouping's alone.
+    private RenderFragment RemarkThread(DomainUnit unit) =>
+        @<DomainCardRemarks Reference="@unit.Reference" Shape="DomainCardRemarksShape.Thread" Excluding="@TermsOf(unit)" />;
 
     /// <summary>The rows the Glossary draws, each with its own thread, so the unit's
     /// thread keeps exactly the rest; none for any other unit, whose members carry a

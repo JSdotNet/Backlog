@@ -36,7 +36,7 @@ The system SHALL say that the repository a Devbook window shows is not searchabl
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_result_shows_the_chapter_address_it_came_from, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.Opening_a_result_closes_the_search]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_word_the_Brain_holds_too, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_result_shows_the_chapter_address_it_came_from, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.Opening_a_result_closes_the_search]
 ```
 
 The system SHALL search only the devbook of the repository the Devbook window shows, name each result by its chapter address, and open a result in that same window.
@@ -2899,7 +2899,7 @@ related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/arc4
 > The requirements of the Domain area read by unit (local ADR 0090 §4), the only
 > Domain view since the [New domain view](context.md#new-domain-view) switch was retired: the
 > Context map, a context's page with its neighbours and its Overview, Domain,
-> Features, Requirements, Model, the Glossary and the Brain and task links.
+> Features, Requirements, Model and the Glossary.
 
 ### Requirement: The menu lists the files in reading order
 

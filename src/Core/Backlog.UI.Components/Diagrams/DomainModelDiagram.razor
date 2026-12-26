@@ -147,8 +147,7 @@ else
     public string? TestId { get; set; } = "domain-model-diagram";
 
     /// <summary>The domain chapter each class is, by the name the model gives it.
-    /// A class found here carries a badge counting the Brain notes linking to its
-    /// chapter.</summary>
+    /// A class found here carries the mark of the remarks on its chapter.</summary>
     [Parameter]
     public IReadOnlyDictionary<string, string>? ChapterReferences { get; set; }
 
@@ -186,14 +185,8 @@ else
     [Parameter]
     public EventCallback OnAllFields { get; set; }
 
-    [CascadingParameter]
-    public DomainChapterLinks? Links { get; set; }
-
-    private IReadOnlyList<BrainNoteLink> NotesOf(DomainModelClass element) =>
-        Links is { } links && ChapterReferences?.GetValueOrDefault(element.Name) is { } reference ? links.NotesOn(reference) : [];
-
-    /// <summary>The remark mark of the chapter a part is drawn from, beside its notes
-    /// badge; nothing for a part with no chapter.</summary>
+    /// <summary>The remark mark of the chapter a part is drawn from;
+    /// nothing for a part with no chapter.</summary>
     private RenderFragment RemarkMark(DomainModelClass element) => __builder =>
     {
         if (ChapterReferences?.GetValueOrDefault(element.Name) is { } reference)
@@ -328,7 +321,6 @@ else
             <span class="domain-model__element-title">
                 <span class="domain-model__element-name">@element.Name</span>
                 @RemarkMark(element)
-                <BrainNotesBadge Notes="@NotesOf(element)" OnOpen="@(Links?.OnOpenNote ?? default)" TestId="domain-model-notes" />
             </span>
             @if (part.Label is not null)
             {
@@ -391,7 +383,6 @@ else
                                OnClick="@(() => OnAllFields.InvokeAsync())">All fields →</AppButton>
                 }
                 @RemarkMark(root)
-                <BrainNotesBadge Notes="@NotesOf(root)" OnOpen="@(Links?.OnOpenNote ?? default)" TestId="domain-model-notes" />
             </span>
         </span>
         @if (below)

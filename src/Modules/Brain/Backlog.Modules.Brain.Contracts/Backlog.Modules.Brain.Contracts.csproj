@@ -13,8 +13,8 @@
                               To Brain and the assistant tools
       BrainNoteDestinations where a new note may go: the areas and the
                               project folders To Brain's picker lists
-      IBrainBacklinks,      what the Brain's database answers about repository
-      IBrainTaskLinks         chapters and tasks its notes name
+      IBrainTaskLinks       what the Brain's database answers about the tasks
+                              its notes name
 
     It references the shared kernel only. The Brain conforms to Devbook as its
     supplier, but a module never references another module's .Abstractions here:

@@ -218,7 +218,7 @@ related: [.devbook/domain/brain/requirements.md#repo-links-and-backlinks, .devbo
 
 Point a Brain note at the repository chapter it is about. A [repo link](domain.md#repo-link) renders as a chip naming the repository and the chapter. A gold chip opens that chapter in a new Devbook window, and the note stays on screen; a dashed one says the repository is not on this machine, or the chapter is not in its devbook. An unresolved link is no error, since one Brain is read on machines with different repositories.
 
-The link reads from the Brain's end only. A repository chapter lists no notes linking to it, so personal notes stay out of a shared devbook ([Repo links and backlinks](requirements.md#repo-links-and-backlinks)). Not built yet: a chapter still lists them for the Brain's owner.
+The link reads from the Brain's end only. A repository chapter lists no notes linking to it, so personal notes stay out of a shared devbook ([Repo links and backlinks](requirements.md#repo-links-and-backlinks)).
 
 ## Atlas edges
 

@@ -518,9 +518,7 @@ repository's devbook*.
 | A Brain note's **Tasks** section, and the **◆ n note** badge on a task row | the band painting: 4px `color-band-2` leading border, its 24% surface, `color-text-primary` ink |
 | A task chip in a note's `tasks` row | gold, the `live` tone, when this backlog holds the task; otherwise the `quiet` tone |
 
-- **The Devbook shows no teal:** it lists neither Brain notes nor tasks. Not
-  built: today its toggle, its **From your Brain** boxes and its Domain view's
-  note badges are teal while the Devbook still shows them.
+- **The Devbook shows no teal:** it lists neither Brain notes nor tasks.
 - **Followable chips:** a resolved `repo:` chip opens a repository devbook, and a
   gold task chip opens the task. A `quiet` task chip sits inside a dashed
   `color-border-strong` edge, with *not in this backlog* in words. The **◆ n

@@ -2,24 +2,17 @@
 @inject DevbookAtlasService DevbookAtlas
 
 @*
-    The devbook as a map, for any one folder or for all of it at once.
-
-    Technology is not drawn here: a stack of choices *is* a graph, so the
-    Technology section reads `.tech` through views of its own, and no scope of
-    this map includes it. Every other area is a set of documents you read, so the
-    map is the second way of looking at them rather than the first, and it is
-    opened on request.
-
-    Nothing here parses Markdown. The generator already writes a graph per folder
-    and one for the repository, so this reads those and arranges them; see
-    DevbookAtlasService for why that is the only honest source.
+    The Brain as a map: its notes and the repository chapters they link into (local
+    ADR 0092 §10), read from the pane mode and arranged here. Nothing here parses
+    Markdown. A repository's own window has no map; the Atlas in the main window's
+    header draws every devbook at once.
 *@
 
-<section class="devbook-atlas" data-testid="devbook-atlas" aria-label="@($"{Scope.Label} atlas")">
+<section class="devbook-atlas" data-testid="devbook-atlas" aria-label="Brain atlas">
     <header class="devbook-atlas__header">
         <div class="devbook-atlas__heading">
             <p class="devbook-atlas__kicker">Atlas</p>
-            <h3>@Scope.Label</h3>
+            <h3>Brain</h3>
             @if (_view is { Available: true })
             {
                 <p class="devbook-atlas__summary">
@@ -34,7 +27,7 @@
         @* A graph has no layout to preview before it is read, so the spinner —
            never a sentence (.devbook/design/interaction-guidelines.md, Loading
            States). *@
-        <Spinner Label="@($"Reading the {Scope.Label} atlas")" TestId="devbook-atlas-loading" />
+        <Spinner Label="Reading the Brain atlas" TestId="devbook-atlas-loading" />
     }
     else if (!_view.Available)
     {
@@ -46,9 +39,9 @@
                     Data="@_model"
                     Nodes="@AtlasNodes"
                     JsFunction="backlogDiagrams.renderDevbookAtlas"
-                    StatusText="@($"Rendering the {Scope.Label} atlas...")"
-                    AriaLabel="@($"{Scope.Label} devbook atlas")"
-                    IndexLabel="@($"{Scope.Label}, grouped")"
+                    StatusText="Rendering the Brain atlas..."
+                    AriaLabel="Brain devbook atlas"
+                    IndexLabel="Brain, grouped"
                     SelectedId="@_selectedId"
                     SelectedIdChanged="SelectAsync"
                     Announcement="@Announcement"
@@ -86,7 +79,7 @@
                                 </p>
                             }
 
-                            @* A repository chapter in the Brain atlas opens that
+                            @* A repository chapter opens that
                                repository's devbook the way a chip in a note does,
                                and says why not where it cannot (local ADR 0092
                                §10); a Brain note opens in the pane. *@
@@ -102,26 +95,15 @@
                                                   OnOpen="OpenRepositoryChapterAsync" />
                                 </div>
                             }
-                            else if (Scope.IsBrain)
-                            {
-                                @if (node.Path is { Length: > 0 } notePath)
-                                {
-                                    <div class="devbook-atlas-open">
-                                        <AppButton BaseClass="devbook-atlas-open__note"
-                                                   Variant="ButtonVariant.None"
-                                                   TestId="devbook-atlas-open-note"
-                                                   OnClick="() => OnNavigateToNote.InvokeAsync(notePath)">
-                                            Open @node.Label
-                                        </AppButton>
-                                    </div>
-                                }
-                            }
-                            else if (DevbookReference.Parse(node.Id) is { } reference)
+                            else if (node.Path is { Length: > 0 } notePath)
                             {
                                 <div class="devbook-atlas-open">
-                                    <DevbookReferenceLink Reference="@reference"
-                                                            Text="@($"Open {node.Label}")"
-                                                            OnNavigate="NavigateAsync" />
+                                    <AppButton BaseClass="devbook-atlas-open__note"
+                                               Variant="ButtonVariant.None"
+                                               TestId="devbook-atlas-open-note"
+                                               OnClick="() => OnNavigateToNote.InvokeAsync(notePath)">
+                                        Open @node.Label
+                                    </AppButton>
                                 </div>
                             }
 
@@ -172,24 +154,15 @@
     private object _model = new();
     private IReadOnlyList<GraphAtlasNode> _atlasNodes = [];
     private string? _selectedId;
-    private string? _loadedKey;
+    private string? _loadedRoot;
+    private bool _loaded;
 
-    [Parameter, EditorRequired]
-    public DevbookAtlasScope Scope { get; set; } = DevbookAtlasScope.All;
-
-    [Parameter]
-    public string? RepositoryAlias { get; set; }
-
-    [Parameter]
-    public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
-
-    /// <summary>The pane's other devbook (local ADR 0092 §8), whose atlas is read
-    /// when <see cref="Scope"/> is <see cref="DevbookAtlasScope.Brain"/>.</summary>
+    /// <summary>The pane's other devbook (local ADR 0092 §8), whose atlas this is.</summary>
     [Parameter]
     public IDevbookPaneMode? Mode { get; set; }
 
     /// <summary>Raised with a Brain note's path, relative to the Brain's root,
-    /// when the reader opens it out of the Brain atlas.</summary>
+    /// when the reader opens it.</summary>
     [Parameter]
     public EventCallback<string> OnNavigateToNote { get; set; }
 
@@ -245,7 +218,7 @@
     {
         // The Brain announces a moved setting and a rebuilt index on its own
         // source, not on the repository one.
-        var brain = Scope.IsBrain ? Mode?.Source : null;
+        var brain = Mode?.Source;
         if (!ReferenceEquals(brain, _subscribedBrain))
         {
             if (_subscribedBrain is not null) _subscribedBrain.Changed -= OnDevbookChanged;
@@ -253,24 +226,19 @@
             if (brain is not null) brain.Changed += OnDevbookChanged;
         }
 
-        var key = $"{Scope.Key}|{RepositoryAlias}|{brain?.Root}";
-        if (string.Equals(_loadedKey, key, StringComparison.Ordinal)) return;
+        if (_loaded && string.Equals(_loadedRoot, brain?.Root, StringComparison.Ordinal)) return;
 
-        _loadedKey = key;
+        (_loaded, _loadedRoot) = (true, brain?.Root);
         await LoadAsync();
     }
 
-    /// <summary>What a Brain-scoped atlas says in a host that supplied no mode to
+    /// <summary>What the atlas says in a host that supplied no mode to
     /// read; the pane never asks for one there.</summary>
     private const string NothingToMap = "Nothing to map here.";
 
     private async Task LoadAsync()
     {
-        _view = Scope.IsBrain
-            ? Mode is { } mode
-                ? await mode.ReadAtlasAsync()
-                : DevbookAtlasGraph.Unavailable(Scope, NothingToMap)
-            : await DevbookAtlas.ReadAsync(Scope, RepositoryAlias);
+        _view = Mode is { } mode ? await mode.ReadAtlasAsync() : DevbookAtlasGraph.Unavailable(NothingToMap);
 
         // A reread keeps the node the reader has open while it is still there:
         // the Brain rebuilds its index on every save, and a sheet closing under
@@ -326,11 +294,11 @@
                 outDegree = node.OutDegree,
                 isBoundary = node.OutOfScope
             }).ToArray(),
-            // The label and the dash are a repo: link's, in the Brain atlas: the
+            // The label and the dash are a repo: link's: the
             // alias drawn on the edge, and dashed where this machine cannot
             // follow it.
             edges = _view.Edges.Select(edge => new { source = edge.Source, target = edge.Target, label = edge.Label, dashed = edge.Dashed }).ToArray(),
-            emptyMessage = Scope.IsBrain ? "The Brain has nothing linked yet." : "This part of the devbook has nothing linked yet."
+            emptyMessage = "The Brain has nothing linked yet."
         };
     }
 
@@ -349,9 +317,6 @@
         var next = Math.Clamp(SelectedIndex + delta, 0, _atlasNodes.Count - 1);
         return SelectAsync(_atlasNodes[next].Id);
     }
-
-    private Task NavigateAsync(DevbookReference reference) =>
-        DevbookChapterLink.From(reference) is { } target ? OnNavigateToChapter.InvokeAsync(target) : Task.CompletedTask;
 
     /// <summary>The folder moved or its index was rewritten, so the atlas is read
     /// again. Inside <c>InvokeAsync</c> because a pull raises it off the dispatcher;

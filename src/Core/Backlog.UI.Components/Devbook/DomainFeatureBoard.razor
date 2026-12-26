@@ -8,10 +8,8 @@
     feature's heading, then one line of facts — how many sub-features it has, the
     flag or setting it hangs on, led by its kind's glyph, and "n req · m tested"
     when it has requirements — and, past the first column, what it comes after.
-    Beside a card, at its corner, the teal "◆ n note" badge counts the Brain notes
-    linking to the feature or a chapter inside it, the same notes its detail's
-    From your Brain box lists; it sits outside the card's button, since a button
-    holds no other. A proposed feature is dashed and says so; the deprecated ones
+    Beside a card, at its corner, a mark says its chapter carries remarks; it sits
+    outside the card's button, since a button holds no other. A proposed feature is dashed and says so; the deprecated ones
     are gathered, struck through, in one box at the end of the last column.
     Picking a card opens its detail under the board: what it builds on, its flag
     or setting with that chapter's scope and default, the decision records its
@@ -62,9 +60,8 @@
                             @foreach (var feature in cards)
                             {
                                 var selected = feature.Key == Active?.Key;
-                                var notes = Links.NotesOn(DomainChapterLinks.Covering(feature.Reference, feature.Chapter));
                                 var remarked = Remarks?.On(feature.Reference) is { Open: > 0 } or { Resolved: > 0 };
-                                <li class="@(notes.Count > 0 || remarked ? "domain-features__card-item domain-features__card-item--notes" : "domain-features__card-item")">
+                                <li class="@(remarked ? "domain-features__card-item domain-features__card-item--remarked" : "domain-features__card-item")">
                                     <button type="button"
                                             class="@CardClass(feature, selected)"
                                             data-testid="domain-feature-card"
@@ -99,11 +96,10 @@
                                             <span class="domain-feature-card__after" data-testid="domain-feature-after">after @string.Join(", ", feature.BuildsOn.Select(chapter => chapter.Title))</span>
                                         }
                                     </button>
-                                    @if (notes.Count > 0 || remarked)
+                                    @if (remarked)
                                     {
-                                        <span class="domain-features__card-notes">
+                                        <span class="domain-features__card-remarks">
                                             <DomainCardRemarks Reference="@feature.Reference" />
-                                            <BrainNotesBadge Notes="@notes" OnOpen="Links.OnOpenNote" TestId="domain-feature-card-notes" />
                                         </span>
                                     }
                                 </li>
@@ -196,9 +192,6 @@
                             </div>
                         }
                     </dl>
-                    @{ var covering = DomainChapterLinks.Covering(active.Reference, active.Chapter); }
-                    <DomainChapterTasks References="@covering" TestId="domain-feature-tasks" />
-                    <DomainChapterNotes References="@covering" />
                     <DomainCardRemarks Reference="@active.Reference" Shape="DomainCardRemarksShape.Thread" />
                 </div>
                 <div class="domain-feature-detail__promises" data-testid="domain-feature-promises">
@@ -270,11 +263,6 @@
     [Parameter]
     public EventCallback<DomainAlwaysTrueLink> OnOpenAlwaysTrue { get; set; }
 
-    /// <summary>The Brain notes and tasks the host read once for the repository;
-    /// unset — the storybook, a test, no Brain — a card carries no badge.</summary>
-    [CascadingParameter]
-    public DomainChapterLinks? Cascaded { get; set; }
-
     /// <summary>The person's remarks the host read; a card's mark beside it says
     /// whether its chapter has any. Unset, a card carries no mark.</summary>
     [CascadingParameter]
@@ -339,9 +327,6 @@
 
     private bool HasFacts(DomainFeature feature) =>
         feature.SubFeatures.Count > 0 || feature.Gate is not null || feature.Requirements.Count > 0 || (feature.IsProposed && StatusShown);
-
-    private DomainChapterLinks Links => Cascaded ?? DomainChapterLinks.None;
-
 
     /// <summary>A flag gates a feature; a setting configures it. A feature with
     /// neither reads Gated by: Always on.</summary>

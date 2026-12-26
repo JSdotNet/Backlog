@@ -7,7 +7,6 @@
     as links to follow, and each chapter beneath with its heading, its markdown
     and its own `related` where it states one. A typed sub-chapter is a section
     of its own under its parent; an untyped one is part of its parent's prose.
-    The owner's Brain notes on the file or any chapter in it show under the title.
 
     Pure: the host hands over the file it read, so the storybook draws the same
     page from a sample string.
@@ -24,7 +23,6 @@
             </div>
         }
         @RelatedRow(File.Related, $"Related to {_title}", "domain-file-related")
-        <DomainChapterNotes References="@_covered" />
     </section>
 
     @if (File.Chapters.Count == 0 && File.Lead.Length == 0)
@@ -74,7 +72,6 @@
     private bool _readShown;
     private string _title = string.Empty;
     private string _kicker = string.Empty;
-    private IReadOnlyList<string> _covered = [];
 
     protected override void OnParametersSet()
     {
@@ -86,7 +83,6 @@
         var stem = FileStem(File.Path);
         _title = File.Title.Length > 0 ? File.Title : stem;
         _kicker = Kicker(File, stem, StatusShown);
-        _covered = [File.Path, .. File.AllChapters().Select(File.ReferenceTo)];
     }
 
     /// <summary>The file's kind and status, as a unit page's kicker reads: its

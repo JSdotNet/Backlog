@@ -21,9 +21,6 @@ in the records they come from, and this record takes them over as built. They ar
 switches `c4-diagrams`, `c4-zoom` and `devbook-domain-view` are retired. A **local** decision; every
 bare ADR number below means the local one.
 
-One part is not built: the Domain view that lists no tasks and no Brain notes (§4), decided on
-2026-12-25 in plan `devbook-brain-windows`. Today it still lists both.
-
 ## Context
 
 ```meta
@@ -181,7 +178,7 @@ Which row, tab or button a file becomes is the feature's:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-25 | §4: the Domain view no longer lists the tasks naming a feature or requirement, nor the Brain notes linking to a chapter. Not built. | The Devbook opens in its own window and links to nothing outside it (plan `devbook-brain-windows`). |
+| 2026-12-25 | §4: the Domain view no longer lists the tasks naming a feature or requirement, nor the Brain notes linking to a chapter. Built. | The Devbook opens in its own window and links to nothing outside it (plan `devbook-brain-windows`). |
 | 2026-12-20 | One record for the devbook views, merging ADRs 0046 and 0047. | Plan `backlog-solution-refactor`. |
 | 2026-11-18 | The surface replaces the C4 tab, always on. | The owner compared the two and chose the surface. |
 | 2026-11-12 | `_c4/references.json` leaves this repository. | The chapters' embeds carry every entry it held. |

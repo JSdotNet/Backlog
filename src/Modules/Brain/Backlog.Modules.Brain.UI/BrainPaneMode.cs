@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Brain.UI;
 
 /// <summary>The Brain as a mode of the Devbook pane (local ADR 0092 §8): Devbook draws the pane, and this draws the note panel, Capture, Show hidden,
-/// the status bodies, the From your Brain box and the Brain's atlas.</summary>
+/// the status bodies and the Brain's atlas.</summary>
 /// <remarks>The optional Brain ports, all singletons, are resolved on every ask rather than injected: a host that composes no writer offers no Capture,
 /// one with no Show hidden draws no switch.</remarks>
 internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalSource source) : IDevbookPaneMode
@@ -365,41 +365,10 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         builder.CloseComponent();
     };
 
-    /// <summary>The Brain notes linking to the chapter on screen, for this reader
-    /// only (local ADR 0092 §10).</summary>
-    public RenderFragment? BelowRepositoryChapter(string repositoryAlias, string chapterPath, EventCallback<string> onOpenNote) => builder =>
-    {
-        builder.OpenComponent<BrainBacklinksBox>(0);
-        builder.AddComponentParameter(1, nameof(BrainBacklinksBox.RepositoryAlias), repositoryAlias);
-        builder.AddComponentParameter(2, nameof(BrainBacklinksBox.ChapterPath), chapterPath);
-        builder.AddComponentParameter(3, nameof(BrainBacklinksBox.OnOpenNote), onOpenNote);
-        builder.CloseComponent();
-    };
-
-    /// <summary>Every link the Brain holds into the repository, for the Domain
-    /// view's badges and boxes (local ADR 0090 §4), in Devbook's own words.</summary>
-    public async Task<IReadOnlyList<DevbookChapterNote>> ChapterNotesAsync(string repositoryAlias, CancellationToken cancellationToken = default)
-    {
-        if (services.GetService<IBrainBacklinks>() is not { } backlinks) return [];
-
-        var links = await backlinks.ChapterLinksAsync(repositoryAlias, cancellationToken);
-        return [.. links.Select(link => new DevbookChapterNote(link.ChapterPath, link.Slug, new DevbookNote(link.Note.NotePath, link.Note.Title, link.Note.Heading)))];
-    }
-
-    /// <summary>The From your Brain box over notes the Domain view already read.</summary>
-    public RenderFragment? NotesBox(string repositoryAlias, IReadOnlyList<DevbookNote> notes, EventCallback<string> onOpenNote) => builder =>
-    {
-        builder.OpenComponent<BrainBacklinksBox>(0);
-        builder.AddComponentParameter(1, nameof(BrainBacklinksBox.RepositoryAlias), repositoryAlias);
-        builder.AddComponentParameter(2, nameof(BrainBacklinksBox.Links), (IReadOnlyList<BrainBacklink>)[.. notes.Select(note => new BrainBacklink(note.NotePath, note.Title, note.Heading))]);
-        builder.AddComponentParameter(3, nameof(BrainBacklinksBox.OnOpenNote), onOpenNote);
-        builder.CloseComponent();
-    };
-
     public Task<DevbookAtlasGraph> ReadAtlasAsync(CancellationToken cancellationToken = default) =>
         Brain is { } brain
             ? Atlas.ReadBrainAsync(brain, cancellationToken)
-            : Task.FromResult(DevbookAtlasGraph.Unavailable(DevbookAtlasScope.Brain, BrainAtlas.NoBrainFolder));
+            : Task.FromResult(DevbookAtlasGraph.Unavailable(BrainAtlas.NoBrainFolder));
 
     public DevbookRepositoryChapter? RepositoryChapterFor(string raw) =>
         BrainRepoLink.Parse(raw) is { } link ? new DevbookRepositoryChapter(link.Alias, link.Reference) : null;

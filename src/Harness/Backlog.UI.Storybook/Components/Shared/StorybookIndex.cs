@@ -396,7 +396,7 @@ internal static class StorybookIndex
             // After Remark marks, whose mark it stands beside a card: it draws that
             // DevbookRemarkMark and MarkdownView from Content, both introduced above,
             // and its own control and selection scope.
-            new("devbook/domain-card-remarks", "Card remarks", "DomainCardRemarks: the person's own remarks on a Domain view card's chapter — the open count and the comment icon beside its heading, and the remarked passages with their threads where the card's From your Brain box goes, read only on an archive. DomainRemarkSelection starts one on the words selected."),
+            new("devbook/domain-card-remarks", "Card remarks", "DomainCardRemarks: the person's own remarks on a Domain view card's chapter — the open count and the comment icon beside its heading, and the remarked passages with their threads under what the card says, read only on an archive. DomainRemarkSelection starts one on the words selected."),
 
             // After Review notes, last in the chapter: the Brain is a devbook of the
             // person's own (local ADR 0092 §1), and this is where its folder is chosen.

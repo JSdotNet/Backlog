@@ -541,11 +541,6 @@ public static partial class DesktopCompositionRegistration
             typeof(IDevbookTaskTitles),
             sp => new ShellBrainTaskTitles(sp.GetRequiredService<TasksDesktopState>()),
             options.WindowStateLifetime));
-        // The Devbook references the Domain view shows on its features and requirements.
-        services.Add(new ServiceDescriptor(
-            typeof(IDevbookTaskReferences),
-            sp => new ShellDevbookTaskReferences(sp.GetRequiredService<TasksDesktopState>()),
-            options.WindowStateLifetime));
         // The window's repository scope, for a Devbook opened with no scope of its own (§6).
         services.Add(new ServiceDescriptor(
             typeof(IDevbookWindowScope),
