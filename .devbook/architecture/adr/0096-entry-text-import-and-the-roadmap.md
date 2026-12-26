@@ -1,15 +1,16 @@
 # ADR 0096: Entry text, import and the roadmap
 
 ```meta
-date: 2026-12-20
+date: 2026-12-26
 related: [".devbook/domain/work/context.md", ".devbook/domain/work/domain.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.task.md#source-ref", ".devbook/domain/work/domain.task.md#projection-ref", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/domain.md#linked-task", ".devbook/domain/work/domain.md#task-connector", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#repository-resolution-on-import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/requirements.task.md#linked-tasks", ".devbook/domain/work/features.plan.md#laying-out-imported-plans", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/features.plan.md#reading-the-near-term-closely", ".devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.plan.md#setting-days-off-in-a-list", ".devbook/domain/work/requirements.plan.md", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours", ".devbook/domain/sessions/domain.session-log.md#activity-window", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0088-what-rides-the-task-feed.md", ".devbook/architecture/adr/0100-inbox-capture-and-clarify.md", ".devbook/architecture/adr/guidelines/0005-persistence.md"]
 c4: [backlog.desktop.work, github]
 c4-touches: [backlog.desktop.devbook, backlog.desktop.insights, backlog.desktop.sessions, backlog.taskStore, backlog.cloud]
 ```
 
-An entry is its Markdown, and Work owns that text format, its parser and every use case over
-it. A plan is the same text with more than one entry, imported by one path that clears what
-nobody started and writes the new version. On the roadmap an imported plan is one Roadmap Item
+An entry is its Markdown, and Work owns its parser and every use case over it. devbook owns the
+plan format; Backlog implements it and extends it with tokens of its own, in one grammar. A plan
+is entry text with more than one entry, imported by one path that clears what nobody started and
+writes the new version. On the roadmap an imported plan is one Roadmap Item
 joined to its tasks by the plan tag; the importer places its window from the effort the tasks
 registered, the person's pace and the person's working week. Items from GitHub and spec-manager
 arrive as linked tasks through one connector contract.
@@ -35,6 +36,9 @@ Work's and Insights' chapters this record links; it keeps the architecture.
 **The rules of a task lived wherever a screen needed them.** The desktop UI held the 980-line
 parser, created aggregates and called their mutators by hand. A second client would have had to
 reimplement the format, and an invariant added to the task could be bypassed by any caller.
+
+**A plan is written outside Backlog.** devbook's skills write one and its checker checks it, so
+the format belongs to devbook. Two readers of one format drift unless both run the same cases.
 
 **A plan is a fact an entry can already hold.** A prompt is a `prompt` entry, its order is
 `after:`, a setup step is a sub-item. A dedicated plan file would be a second grammar for the
@@ -76,7 +80,8 @@ flowchart LR
 **The module owns the entry, its text format and every use case over it. A host dispatches use
 cases and holds DTOs.**
 
-- **The text format is Work's published language.** `EntryTextParser` sits in
+- **The entry text is Work's published language.** The part a plan uses is devbook's format, and
+  the rest is Backlog's extension (§2). `EntryTextParser` is the one reader of both. It sits in
   `Backlog.Modules.Work.Contracts/Tasks`, beside the vocabulary (`TaskType`, `Priority`,
   `TaskStatus`) and the DTOs a caller gets instead of the aggregate. It is text in, text out,
   with no aggregate in reach; the half that touches the aggregate lives in the module.
@@ -94,7 +99,32 @@ cases and holds DTOs.**
 ```meta
 ```
 
-**A plan is not a file format. It is entry text with more than one `#`-titled entry.** Import
+**devbook owns the plan format, `devbook.plan@1`, first published in devbook 1.51.0. Backlog
+implements it and extends it.** There is still one grammar, because the extension only adds
+tokens: every devbook plan is valid entry text, and it means the same in both.
+
+| Part | Owner |
+| --- | --- |
+| Entries, their type words `plan`, `prompt`, `task` and `test`, sub-items | devbook |
+| `!status`, `*priority`, `+plan`, `id:`, `after:`, `repo:`, `effort:`, `devbook:` | devbook |
+| `idea`, `@area`, `#tag`, `due:`, the scheduling tokens, `#brain:` addresses | Backlog |
+
+[Structured metadata sigils](../../design/content-editing.md#structured-metadata-sigils) and
+[Scheduling and dependency tokens](../../design/content-editing.md#scheduling-and-dependency-tokens)
+name the owner of every token.
+
+- **The shared cases hold the two together.** `devbook:init` keeps devbook's cases in this
+  repository, and `PlanFormatVectorTests` runs each one through the parser and through Import. A
+  change to them runs the .NET tests. A token devbook adds is met there first.
+- **The extension adds, and never redefines.** A new Backlog token takes a name devbook does not
+  use, and devbook's reader ignores a token it does not know.
+- **Backlog reads more than devbook allows.** devbook's checker reports a broken plan. The parser
+  leaves an unreadable value unset and reads the rest. Import refuses an empty document, two
+  steps with one `id:`, a cycle between plans, and a `devbook:` value that is no address.
+- **Another application's address is left out.** A `devbook:` value opening with `#` is an
+  application's own. Import keeps `#brain:` and drops any other without a report.
+
+A plan needs no reader of its own: it is entry text with more than one `#`-titled entry. Import
 splits it with `SplitSegments`, parses each segment and creates or updates tasks. An uploaded
 file and a paste feed the one path ([Import](../../domain/work/features.task.md#import)).
 
@@ -104,6 +134,9 @@ file and a paste feed the one path ([Import](../../domain/work/features.task.md#
   plan's, then a plan the entry is tagged with, then any stored entry when exactly one carries
   it — and only then a real task id. An ambiguous id is left alone. The parser reads `after:` as
   opaque strings and stays unchanged.
+- **Each level waits on its own.** A step's `after:` naming a `plan` entry, or a `plan` entry's
+  naming a step, is dropped and reported. A plan's tag matches in any case, with or without its
+  `+`; an `id:` matches exactly.
 - **`repo:` may register a repository in Import alone.** Import asks Repositories' registration
   for an unknown name; the token stays strict everywhere else
   ([Repository resolution on import](../../domain/work/features.task.md#repository-resolution-on-import)).
@@ -398,6 +431,8 @@ failure until the next success, and Settings lists disconnected targets whose ta
   and an invariant on the task holds, because the only way in is a use case.
 - **Every token added to the grammar works inside an imported plan** and on a `plan` entry the day
   it lands.
+- **A devbook release can fail Backlog's tests**, when it changes the plan format. The parser
+  follows in the pull request that installs the release.
 - **A re-import cannot duplicate** whatever the plan wrote, and states plainly that the plan is
   its latest version. An `after:` elsewhere naming a replaced entry dangles, and hand edits to a
   not-yet-started imported entry are lost; both are accepted.
@@ -421,7 +456,9 @@ failure until the next success, and Settings lists disconnected targets whose ta
 
 | Option | Why not |
 | --- | --- |
-| A dedicated plan file format | A second grammar that drifts from the entry's |
+| A plan file format of Backlog's own | A second grammar that drifts from the entry's, and from the plans devbook writes |
+| A reader for devbook's plans beside `EntryTextParser` | Two readers of one text, and an entry's tokens would be lost in one of them |
+| A copy of devbook's contract in this repository | It drifts; the shared cases fail instead |
 | A plain upsert on re-import | An entry with no `id:` matched nothing and arrived again on every import |
 | Keeping the raw imported text | A second copy of a fact nothing reads |
 | Dropping the sigil from `import_plan_id` | Rewrites a persisted identifier, and merges two plans brought in apart |

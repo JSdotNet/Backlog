@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md"]
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-26 | devbook owns the plan format; Backlog implements it and extends it with tokens of its own. | devbook 1.51.0 writes and checks plans, and one format needs one owner. |
 | 2026-12-20 | One record for the entry text, import and the roadmap, merging ADRs 0002, 0007, 0013, 0019 and 0020. | Plan `backlog-solution-refactor`. |
 | 2026-12-17 | The source also feeds the blocked mark, the dependencies and the devbook references (was ADR 0020). | The sync already did. |
 | 2026-12-03 | The import, placement and axis rules a person meets moved to Work's and Insights' chapters. | A local record keeps the architecture only. |
