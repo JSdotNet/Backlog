@@ -25,10 +25,9 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// <summary>
     /// Stand-ins for the dozen processes the desktop head runs to answer a
     /// check. This fake starts none, so nothing real could be reported here —
-    /// but the pane's command log is a browser-testable surface and this harness
+    /// but the output of a run is a browser-testable surface and this harness
     /// is the only place a browser can reach it, so it gets two entries that say
-    /// out loud what they are. One of them failed, because the failing one is
-    /// the entire reason the log exists.
+    /// out loud what they are, one of them failed.
     /// </summary>
     private static readonly DevToolCommand[] SampleCommands =
     [
@@ -424,8 +423,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// <summary>The entry's <c>cachedVersions</c> — <c>{ "version", "installs" }</c>
     /// objects, or bare version strings for one nothing uses — less whatever this
     /// session removed. Sample data, like the two versions beside it: the harness
-    /// has no Claude cache to walk, and the pane's cache chips are a browser
-    /// surface this is the only way to reach.</summary>
+    /// has no Claude cache to walk, and the Overview's stale cache count is a
+    /// browser surface this is the only way to reach.</summary>
     private IReadOnlyList<DevToolCachedVersion> CachedVersions(JsonNode plugin, string key)
     {
         var versions = new List<DevToolCachedVersion>();

@@ -156,7 +156,7 @@ public sealed class ScriptStepTests : IDisposable
     }
 
     private WindowsSetupStepRunner Runner(RecordingProcesses processes, string? thisPcPath = null) =>
-        new(DevToolService.CatalogOnly(CatalogPath, new PcFolder("pc-1", "DEV-PC")), () => CatalogPath, new ElevatedStepRunner(_temp.Combine("elevated")), processes, new ProcessPath(_ => null, _ => { })) { ThisPcPath = thisPcPath };
+        new(DevToolService.CatalogOnly(CatalogPath, new PcFolder("pc-1", "DEV-PC"), _temp.Combine("DevPCs", "this-pc.json")), () => CatalogPath, new ElevatedStepRunner(_temp.Combine("elevated")), processes, new ProcessPath(_ => null, _ => { })) { ThisPcPath = thisPcPath };
 
     private DevPcsToolService Service(bool aiToolsStepEnabled)
     {

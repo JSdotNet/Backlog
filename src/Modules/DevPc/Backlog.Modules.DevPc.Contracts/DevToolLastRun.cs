@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Backlog.Modules.DevPc.Contracts;
 
-/// <summary>Which of the pane's runs a <see cref="DevToolLastRun"/> records.
+/// <summary>Which kind of run a <see cref="DevToolLastRun"/> records.
 /// Only the acts that change the machine and leave a transcript behind: a
 /// switch-off, a tick or a catalog edit is a statement, not a run.</summary>
 public enum DevToolRunKind
@@ -60,7 +60,7 @@ public sealed record DevToolRunStep(
 }
 
 /// <summary>
-/// The most recent finished run of the System tools pane, with every tool it touched and the
+/// The most recent finished run on this PC, with every tool it touched and the
 /// whole transcript it left (.devbook/domain/dev-pc-management/domain.md#last-tool-run).
 /// </summary>
 public sealed record DevToolLastRun(
@@ -127,8 +127,7 @@ public sealed record DevToolLastRun(
     }
 
     /// <summary>
-    /// The transcript of a run: every command in the order it ran, as the pane's
-    /// command log draws it, then the run's own closing message.
+    /// The transcript of a run: every command in the order it ran, then the run's own closing message.
     /// </summary>
     public static string TranscriptOf(DevToolActionResult result)
     {

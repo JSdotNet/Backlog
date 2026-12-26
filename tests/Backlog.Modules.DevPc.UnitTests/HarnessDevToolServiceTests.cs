@@ -622,6 +622,6 @@ public sealed class HarnessDevToolServiceTests : IDisposable
             catalog);
 
         var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
-        return (DevToolService.CatalogOnly(paths.CatalogPath, TestMachine.DevPc), paths);
+        return (DevToolService.CatalogOnly(paths.CatalogPath, TestMachine.DevPc, paths.PcConfigPath), paths);
     }
 }

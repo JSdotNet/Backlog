@@ -549,7 +549,7 @@ body {
 
 /* The tool list as a page of Settings: the tools pane without its own frame and accent, its
    groups as this app's cards. */
-.devpcs-app .tools-panel--list {
+.devpcs-app .tools-panel {
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -557,34 +557,34 @@ body {
     box-shadow: none;
 }
 
-.devpcs-app .tools-panel--list .tools-panel__title {
+.devpcs-app .tools-panel .tools-panel__title {
     color: var(--color-text-primary);
     font-size: var(--font-size-xl);
     font-weight: 600;
 }
 
-.devpcs-app .tools-panel--list .tools-group {
+.devpcs-app .tools-panel .tools-group {
     border: 0;
     border-radius: 16px;
     background: var(--color-background-alt);
 }
 
-.devpcs-app .tools-panel--list .data-table__scroll {
+.devpcs-app .tools-panel .data-table__scroll {
     border: 0;
     border-radius: 0;
 }
 
-.devpcs-app .tools-panel--list .data-table__table thead th {
+.devpcs-app .tools-panel .data-table__table thead th {
     background: transparent;
     color: var(--color-text-secondary);
     font-weight: 400;
 }
 
-.devpcs-app .tools-panel--list .data-table__table td {
+.devpcs-app .tools-panel .data-table__table td {
     border-bottom-color: var(--color-border);
 }
 
-.devpcs-app .tools-panel--list .data-table__row {
+.devpcs-app .tools-panel .data-table__row {
     border-bottom-color: var(--color-border);
     background: transparent;
 }

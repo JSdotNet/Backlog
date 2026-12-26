@@ -15,8 +15,7 @@
 
     The pane's own rules ship here too, in wwwroot/devpc.css, served at
     _content/Backlog.Modules.DevPc.UI/devpc.css; every host that renders the
-    pane links it after the library's components.css and the Dashboard's
-    dashboard.css, whose overview parts the pane reuses, and before the host's app.css, where it has one.
+    pane links it after the library's components.css, and before the host's app.css, where it has one.
   -->
   <PropertyGroup>
     <!--

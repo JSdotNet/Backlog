@@ -165,14 +165,7 @@ public class StylesheetDuplicateSelectorTests
             new(".dashboard-panel__eyebrow", 2, SharedWithSiblings),
             new(".dashboard-panel__title", 2, SharedWithSiblings),
         ],
-        // Moved out of the desktop stylesheet with the tools pane's rules (issue #759).
-        [DevPc] =
-        [
-            new(".tools-panel__eyebrow", 2, SharedWithSiblings),
-            new(".tools-panel__subtitle", 2, SharedWithSiblings),
-            new(".tools-panel__message", 2, SharedWithSiblings),
-            new(".tools-inventory__meta", 2, SharedWithSiblings),
-        ],
+        [DevPc] = [],
         // Moved out of the desktop stylesheet with the Inbox pane's rules (issue #759).
         [Inbox] =
         [
@@ -303,7 +296,6 @@ public class StylesheetDuplicateSelectorTests
     [InlineData(App, ".shell--wide", "margin: 0; max-width: none")]
     [InlineData(App, ".backlog-workspace", "display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; padding-bottom: var(--spacing-sm); padding-right: var(--spacing-sm)")]
     [InlineData(DevPc, ".tools-panel__title", "color: var(--color-primary); font-size: var(--font-size-lg); margin: 0")]
-    [InlineData(DevPc, ".tools-panel__eyebrow", "color: var(--color-primary); font-size: var(--font-size-xs); font-weight: 700; letter-spacing: 0.08em; margin: 0; overflow-wrap: anywhere; text-transform: uppercase")]
     [InlineData(DevPc, ".tools-panel__subtitle", "color: var(--color-text-secondary); font-size: var(--font-size-sm); margin: 0; overflow-wrap: anywhere")]
     [InlineData(DevPc, ".tools-panel__message", "color: var(--color-text-secondary); font-size: var(--font-size-sm); margin: 0; overflow-wrap: anywhere")]
     [InlineData(Devbook, ".design-token", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); padding: var(--spacing-md)")]

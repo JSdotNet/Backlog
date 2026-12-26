@@ -1,7 +1,6 @@
 ﻿using Backlog.Modules.DevPc.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 
@@ -13,154 +12,9 @@ namespace Backlog.Modules.DevPc.UnitTests;
 /// <para>The pane is rendered directly rather than through Home: what it draws is
 /// decided entirely by the <see cref="DevToolCatalog"/> it is handed, and going
 /// through the shell would mean standing up a workspace to change a boolean.</para>
-///
-/// <para>The command log is tested here for the same reason: it is the pane's
-/// answer to the host no longer flashing a console window per child process, and
-/// suppressing those windows without putting the output somewhere would have
-/// deleted the only place a refused install could be read.</para>
-///
-/// <para>The action tests are about a different silence: the cell had one button
-/// and one note, so every row it could not offer an update for was announced as
-/// up to date — including the ones the machine did not have and the ones nothing
-/// had managed to look up.</para>
 /// </summary>
 public sealed class ToolsPaneTests
 {
-    [Fact]
-    public void A_finished_update_is_kept_as_the_last_run()
-    {
-        var tools = FakeDevToolService.With(Tool(enabled: true, installed: true, "1.0.0", "1.1.0")) with
-        {
-            Commands = [new DevToolCommand("claude plugin update architecture", 0, "Updated.")]
-        };
-        using var context = Context(tools);
-        var pane = context.Render<ToolsPane>();
-
-        RowButton(pane, "Update").Click();
-
-        pane.WaitForAssertion(() => Assert.Single(tools.SavedRuns));
-        var run = tools.SavedRuns.Single();
-        Assert.Equal(DevToolRunKind.Update, run.Kind);
-        Assert.Equal(DevToolRunOutcome.Succeeded, run.Outcome);
-        Assert.True(run.FinishedAt >= run.StartedAt);
-        Assert.Equal([new DevToolRunStep("architecture", "1.0.0", "1.1.0", DevToolRunOutcome.Succeeded, run.Steps[0].Duration)], run.Steps);
-        Assert.EndsWith("Done.", run.Transcript, StringComparison.Ordinal);
-    }
-
-    /// <summary>A run's start and finish are read from the injected clock (app-defaults
-    /// ADR 0007), so a pinned clock gives a pinned run.</summary>
-    [Fact]
-    public void A_run_is_stamped_from_the_injected_clock()
-    {
-        var now = new DateTimeOffset(2026, 10, 5, 9, 30, 0, TimeSpan.Zero);
-        var tools = FakeDevToolService.With(Tool(enabled: true, installed: true, "1.0.0", "1.1.0"));
-        using var context = Context(tools);
-        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
-        var pane = context.Render<ToolsPane>();
-
-        RowButton(pane, "Update").Click();
-
-        pane.WaitForAssertion(() => Assert.Single(tools.SavedRuns));
-        var run = tools.SavedRuns.Single();
-        Assert.Equal(now, run.StartedAt);
-        Assert.Equal(now, run.FinishedAt);
-    }
-
-    [Fact]
-    public void A_failed_install_is_kept_as_a_failed_install()
-    {
-        var tools = FakeDevToolService.With(Tool(enabled: true, installed: false, "not installed", "1.1.0")) with { Succeeds = false };
-        using var context = Context(tools);
-        var pane = context.Render<ToolsPane>();
-
-        RowButton(pane, "Install").Click();
-
-        pane.WaitForAssertion(() => Assert.Single(tools.SavedRuns));
-        var run = tools.SavedRuns.Single();
-        Assert.Equal(DevToolRunKind.Install, run.Kind);
-        Assert.Equal(DevToolRunOutcome.Failed, run.Outcome);
-        Assert.Null(run.Steps.Single().FromVersion);
-        Assert.Contains(FakeDevToolService.RefusalMessage, run.Transcript, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Update_all_is_kept_as_the_last_run()
-    {
-        var tools = FakeDevToolService.With(Tool(enabled: true, installed: true, "1.0.0", "1.1.0"));
-        using var context = Context(tools);
-        var pane = context.Render<ToolsPane>();
-
-        pane.Find("[data-testid='tools-update-all']").Click();
-
-        pane.WaitForAssertion(() => Assert.Equal(DevToolRunKind.UpdateAll, Assert.Single(tools.SavedRuns).Kind));
-    }
-
-    [Fact]
-    public void Checking_for_updates_is_not_a_run()
-    {
-        var tools = FakeDevToolService.With(Tool(enabled: true, installed: true, "1.0.0", "1.0.0"));
-        using var context = Context(tools);
-        var pane = context.Render<ToolsPane>();
-
-        pane.Find("[data-testid='tools-refresh']").Click();
-
-        pane.WaitForAssertion(() => Assert.True(tools.Reads >= 2));
-        Assert.Empty(tools.SavedRuns);
-    }
-
-    private static AngleSharp.Dom.IElement RowButton(IRenderedComponent<ToolsPane> pane, string label) =>
-        pane.FindAll(".tools-inventory__action button").Single(button => button.TextContent.Trim() == label);
-
-    /// <summary>
-    /// The affordance this wave exists for. A registration that points at last
-    /// week's port is the one defect the pane could see and could not repair: the
-    /// row said "pointing elsewhere" in its status and then offered a note.
-    /// </summary>
-    [Fact]
-    public void A_drifted_registration_offers_re_registering()
-    {
-        using var context = Context(FakeDevToolService.With(EndpointServer(drifted: true)));
-
-        var button = context.Render<ToolsPane>().Find("[data-testid='tools-row-reregister']");
-
-        Assert.Equal("Re-register", button.TextContent.Trim());
-    }
-
-    /// <summary>The other direction, which is the half that makes the first one
-    /// mean anything: a button that is always there is not a finding, and a row
-    /// whose registration is correct has nothing to press.</summary>
-    [Fact]
-    public void A_matching_registration_offers_no_re_registration()
-    {
-        using var context = Context(FakeDevToolService.With(EndpointServer(drifted: false)));
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Empty(pane.FindAll("[data-testid='tools-row-reregister']"));
-        Assert.NotEmpty(pane.FindAll(".tools-inventory__action-note"));
-    }
-
-    /// <summary>
-    /// Re-register is a label, not a fourth verb.
-    ///
-    /// <para>The port has one word for "make this machine match the config", and
-    /// behind it the host already removes and re-adds a registration whose target
-    /// differs. A new <c>DevToolAction</c> member would have been a second path to
-    /// the same call with its own chance to diverge — so what is pinned is that
-    /// pressing this names the row through <c>UpdateAsync</c>.</para>
-    /// </summary>
-    [Fact]
-    public void Re_registering_goes_through_the_update_verb()
-    {
-        var tools = FakeDevToolService.With(EndpointServer(drifted: true));
-        using var context = Context(tools);
-        var pane = context.Render<ToolsPane>();
-
-        pane.Find("[data-testid='tools-row-reregister']").Click();
-
-        pane.WaitForAssertion(() => Assert.Equal(["mcp:backlog"], tools.Updated));
-    }
-
     /// <summary>
     /// The port said something outside this pane changed what a listing would
     /// answer, so the listing is taken again.
@@ -233,8 +87,7 @@ public sealed class ToolsPaneTests
     /// <para>The server does not move to another port when it cannot bind — local
     /// ADR 0093 §1 is explicit that every registration names the port — so the
     /// collision is carried as a note and the registration is still judged on its
-    /// own merits. The row that is both colliding and pointing elsewhere says both
-    /// and still offers the repair.</para>
+    /// own merits.</para>
     /// </summary>
     [Fact]
     public void A_port_collision_is_a_note_rather_than_a_drift()
@@ -246,7 +99,6 @@ public sealed class ToolsPaneTests
         var pane = context.Render<ToolsPane>();
 
         Assert.Equal(note, pane.Find("[data-testid='tools-row-note']").TextContent.Trim());
-        Assert.NotEmpty(pane.FindAll("[data-testid='tools-row-reregister']"));
     }
 
     [Fact]
@@ -261,11 +113,9 @@ public sealed class ToolsPaneTests
         Assert.NotNull(pane.Find("[data-testid='tools-create-catalog']"));
         Assert.NotNull(pane.Find("[data-testid='tools-import-open']"));
 
-        // The other two states, and the two acts that read a catalog there is not.
+        // The other two states.
         Assert.Empty(pane.FindAll("[data-testid='tools-empty-no-entries']"));
         Assert.Empty(pane.FindAll(".tools-inventory"));
-        Assert.True(pane.Find("[data-testid='tools-refresh']").HasAttribute("disabled"));
-        Assert.True(pane.Find("[data-testid='tools-update-all']").HasAttribute("disabled"));
     }
 
     [Fact]
@@ -296,7 +146,7 @@ public sealed class ToolsPaneTests
         Assert.NotEmpty(loading.QuerySelectorAll(".skeleton"));
 
         // In the shape of the thing that is coming: the pane's own kind sections
-        // and its own four-column rows, not a placeholder layout of its own.
+        // and its own table rows, not a placeholder layout of its own.
         Assert.NotEmpty(loading.QuerySelectorAll(".tools-kind"));
         Assert.NotEmpty(loading.QuerySelectorAll(".data-table__row"));
 
@@ -305,15 +155,14 @@ public sealed class ToolsPaneTests
         Assert.Empty(pane.FindAll("[data-testid='tools-empty-no-catalog']"));
         Assert.Empty(pane.FindAll("[data-testid='tools-empty-no-entries']"));
 
-        // And the badge does not answer a question the pane has not asked yet.
-        // _catalogExists starts false, so this used to open on "No catalog" -
-        // a verdict, beside a placeholder promising rows were on their way.
-        Assert.Equal("Checking the catalog", pane.Find("[data-testid='tools-checked']").TextContent.Trim());
+        // And the header does not answer a question the pane has not asked yet:
+        // no line about the catalog until the read has said whether there is one.
+        Assert.Empty(pane.FindAll("[data-testid='tools-checked']"));
 
         reading.SetResult();
         pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='tools-loading']")));
         Assert.NotNull(pane.Find("[data-testid='tools-empty-no-entries']"));
-        Assert.Contains("0 entries", pane.Find("[data-testid='tools-checked']").TextContent, StringComparison.Ordinal);
+        Assert.Equal("The catalog is empty", pane.Find("#installed-tools-title").TextContent.Trim());
     }
 
     [Fact]
@@ -329,13 +178,13 @@ public sealed class ToolsPaneTests
         Assert.Equal("true", pane.Find("[data-testid='tools-loading']").GetAttribute("aria-hidden"));
         var status = pane.Find(".tools-panel__message");
         Assert.Equal("status", status.GetAttribute("role"));
-        Assert.Contains("Checking configured tools", status.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Reading the tool list", status.TextContent, StringComparison.Ordinal);
 
         reading.SetResult();
     }
 
     [Fact]
-    public void Re_checking_a_populated_pane_keeps_the_rows_and_says_so_in_the_header()
+    public void Re_reading_a_populated_pane_keeps_the_rows_and_says_so_in_the_header()
     {
         var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture"));
         using var context = Context(service);
@@ -345,9 +194,9 @@ public sealed class ToolsPaneTests
 
         var reading = new TaskCompletionSource();
         service.Reading = reading;
-        pane.Find("[data-testid='tools-refresh']").Click();
+        pane.Find("[data-tool-key='plugin:architecture'] [role='switch']").Click();
 
-        // A re-check over versions already on screen must not blank them: what is
+        // A press reads the list again, over rows already on screen. It must not blank them: what is
         // there is still true until a newer answer arrives, so the rows stay and
         // the header carries the only sign that anything is running.
         pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='tools-refreshing']")));
@@ -512,71 +361,6 @@ public sealed class ToolsPaneTests
         Assert.Empty(pane.FindAll("[data-testid='tools-remove-dialog']"));
     }
 
-    [Fact]
-    public void The_commands_the_host_ran_are_on_screen_behind_a_fold()
-    {
-        var service = FakeDevToolService.With() with
-        {
-            Commands =
-            [
-                new("copilot --version", 0, "GitHub Copilot CLI 1.2.3"),
-                new("dotnet tool search JSdotNet.MCP.Guidelines --exact-match", 1, "No packages found.")
-            ]
-        };
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-
-        // The trigger says how much there is to read, so a reader can tell an
-        // empty check from a busy one without opening it.
-        Assert.Contains("Command output (2)", pane.Find("[data-testid='tools-command-log']").TextContent, StringComparison.Ordinal);
-
-        var transcript = pane.Find("[data-testid='tools-command-log-output']").TextContent;
-
-        Assert.Contains("$ copilot --version", transcript, StringComparison.Ordinal);
-        Assert.Contains("GitHub Copilot CLI 1.2.3", transcript, StringComparison.Ordinal);
-        Assert.Contains("$ dotnet tool search JSdotNet.MCP.Guidelines --exact-match", transcript, StringComparison.Ordinal);
-        Assert.Contains("No packages found.", transcript, StringComparison.Ordinal);
-
-        // The failure carries its exit code and the success does not: a column of
-        // zeroes would bury the one line worth finding.
-        Assert.Contains("exit code 1", transcript, StringComparison.Ordinal);
-        Assert.DoesNotContain("exit code 0", transcript, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// The transcript is a rail beside the inventory rather than the last block
-    /// under it: it sits in its own element outside the column the tools are in,
-    /// so the stylesheet can put it down the side at the widths that have room.
-    /// <para>A plain element and not a landmark: an aside with a name of its own
-    /// would file a complementary region inside the app's main one and announce it
-    /// as a word nothing on screen says. FoldControl already gives the transcript a
-    /// labelled region, and its trigger already names it.</para>
-    /// </summary>
-    [Fact]
-    public void The_transcript_sits_beside_the_inventory_and_not_inside_it()
-    {
-        var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture")) with
-        {
-            Commands = [new("copilot --version", 0, "GitHub Copilot CLI 1.2.3")]
-        };
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-
-        var rail = pane.Find(".tools-panel__side");
-        Assert.NotNull(rail.QuerySelector("[data-testid='tools-command-log']"));
-
-        // No landmark and no name of its own: the disclosure inside it is both.
-        Assert.Null(rail.GetAttribute("aria-label"));
-        Assert.Empty(pane.FindAll("aside"));
-
-        // Two children of the content grid, and the tools are in the other one.
-        var main = pane.Find(".tools-panel__main");
-        Assert.Null(main.QuerySelector(".tools-panel__side"));
-        Assert.NotNull(main.QuerySelector("[data-testid='tools-kind']"));
-    }
-
     /// <summary>
     /// The inventory is the shared library's table, so what a reader on a screen
     /// reader is handed is a table: a real heading row over real cells, rather
@@ -600,7 +384,7 @@ public sealed class ToolsPaneTests
         var table = pane.Find(".tools-inventory table");
         var headings = table.QuerySelectorAll("thead th");
 
-        Assert.Equal(["Tool", "Installed", "Available", "Status", "Actions"], headings.Select(heading => heading.TextContent.Trim()));
+        Assert.Equal(["Tool", "On this PC"], headings.Select(heading => heading.TextContent.Trim()));
         Assert.All(headings, heading => Assert.Equal("col", heading.GetAttribute("scope")));
 
         // One cell per heading, in the same order. Nothing in the component can
@@ -635,30 +419,9 @@ public sealed class ToolsPaneTests
         Assert.Contains("tools-inventory__row--disabled", row.ClassList);
     }
 
-    /// <summary>A row that is up to date says so in words; the one that is behind
-    /// is the only place a version is worth looking at, so the newer number is
-    /// marked in the cell that reports it and nowhere else.</summary>
-    [Fact]
-    public void The_newer_version_is_marked_in_the_cell_that_reports_it()
-    {
-        using var context = Context(FakeDevToolService.With(
-            Tool(enabled: true, installed: true, "0.4.0", "0.5.0")));
-
-        var pane = context.Render<ToolsPane>();
-        var marked = pane.Find(".tools-inventory__version--new");
-
-        Assert.Equal("TD", marked.TagName);
-        Assert.Contains("0.5.0", marked.TextContent, StringComparison.Ordinal);
-
-        // The installed column is not news, whichever way the two numbers read.
-        Assert.Single(pane.FindAll(".tools-inventory__version--new"));
-        Assert.DoesNotContain("0.4.0", marked.TextContent, StringComparison.Ordinal);
-    }
-
     /// <summary>
-    /// Three slots, so the stylesheet can give each one a column of its own and
-    /// line them up down the group. They were three loose children of a wrapping
-    /// row, which put the toggle and Remove wherever the status happened to end.
+    /// Two slots, so the stylesheet can give each one a column of its own and
+    /// line them up down the group.
     /// </summary>
     [Fact]
     public void Each_thing_a_row_lets_you_do_is_in_a_slot_of_its_own()
@@ -667,7 +430,6 @@ public sealed class ToolsPaneTests
 
         var actions = context.Render<ToolsPane>().Find(".tools-inventory__actions");
 
-        Assert.NotNull(actions.QuerySelector(".tools-inventory__action"));
         Assert.NotNull(actions.QuerySelector(".tools-inventory__toggle"));
 
         var remove = actions.QuerySelector(".tools-inventory__remove");
@@ -705,104 +467,18 @@ public sealed class ToolsPaneTests
     /// The slot a row does not offer is absent rather than empty — and the row
     /// that proves it is the marketplace, which has no Enable or Disable at all.
     /// <para>This is the case the stylesheet's explicit columns exist for. The
-    /// track stays reserved so the status slot ends where it does in every other
-    /// row, but nothing is drawn in it: a row that offers two things must not
-    /// carry an element for the third.</para>
+    /// track stays reserved so Remove sits where it does in every other row, but
+    /// nothing is drawn in it.</para>
     /// </summary>
     [Fact]
     public void A_row_with_nothing_to_toggle_carries_no_toggle_slot()
     {
-        using var context = Context(FakeDevToolService.With(Marketplace(known: true)));
+        using var context = Context(FakeDevToolService.With(Marketplace()));
 
         var actions = context.Render<ToolsPane>().Find(".tools-inventory__actions");
 
         Assert.Null(actions.QuerySelector(".tools-inventory__toggle"));
-        Assert.NotNull(actions.QuerySelector(".tools-inventory__action"));
         Assert.NotNull(actions.QuerySelector(".tools-inventory__remove"));
-    }
-
-    /// <summary>A host that starts no processes — the browser's unsupported
-    /// service, or a check that failed before it ran anything — has nothing to
-    /// show, and an empty disclosure is worse than none.</summary>
-    [Fact]
-    public void A_host_that_ran_nothing_shows_no_fold()
-    {
-        using var context = Context(FakeDevToolService.With());
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Empty(pane.FindAll("[data-testid='tools-command-log']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-command-log-output']"));
-    }
-
-    /// <summary>The contradiction this pane was reported for: a plugin that is
-    /// enabled in the catalog and absent from the machine was labelled "up to
-    /// date" beside its own "not installed" version, because the only action the
-    /// cell knew how to offer was an update.</summary>
-    [Fact]
-    public void An_enabled_tool_that_is_absent_offers_to_install_it()
-    {
-        var actions = ActionsFor(Tool(enabled: true, installed: false, "not installed", "0.4.0"));
-
-        Assert.Contains("Install", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Up to date", actions, StringComparison.Ordinal);
-    }
-
-    /// <summary>A failed version lookup is not agreement. The cell says which of
-    /// the two it is rather than reporting the tool as current.</summary>
-    [Fact]
-    public void A_tool_whose_available_version_is_unknown_says_so()
-    {
-        var actions = ActionsFor(Tool(enabled: true, installed: true, "0.4.0", "unknown"));
-
-        Assert.Contains("Version unknown", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Up to date", actions, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_tool_the_machine_already_has_at_the_published_version_is_up_to_date()
-    {
-        var actions = ActionsFor(Tool(enabled: true, installed: true, "0.4.0", "0.4.0"));
-
-        Assert.Contains("Up to date", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Install", actions, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_tool_switched_off_in_the_config_still_reads_as_disabled()
-    {
-        var actions = ActionsFor(Tool(enabled: false, installed: false, "not installed", "0.4.0"));
-
-        Assert.Contains("Disabled", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Install", actions, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// Each version cell carries its own label, because the heading row is not
-    /// always there to carry it. Narrow enough and the four columns stack — the pane
-    /// can be 338px wide while the row's tracks need 504px — and a stack under a
-    /// hidden heading row leaves two bare version strings with nothing saying which
-    /// is installed and which is available. The labels are in the markup at every
-    /// width and the stylesheet decides when they show; see
-    /// <see cref="ToolsInventoryLayoutTests"/> for the other half.
-    /// </summary>
-    [Fact]
-    public void Every_version_cell_says_which_version_it_is()
-    {
-        using var context = Context(FakeDevToolService.With(
-            Tool(enabled: true, installed: true, "0.4.0", "0.5.0")));
-
-        var row = context.Render<ToolsPane>().Find("[data-tool-key]");
-        var cells = row.QuerySelectorAll(".tools-inventory__version");
-
-        Assert.Equal(2, cells.Length);
-        Assert.Equal(["Installed", "Available"], cells
-            .Select(cell => cell.QuerySelector(".tools-inventory__cell-label")!.TextContent)
-            .ToArray());
-
-        // The label sits beside the version rather than replacing it.
-        Assert.Contains("0.4.0", cells[0].TextContent, StringComparison.Ordinal);
-        Assert.Contains("0.5.0", cells[1].TextContent, StringComparison.Ordinal);
     }
 
     /// <summary>Which hosts a row is for decides what its Update actually does.
@@ -870,106 +546,15 @@ public sealed class ToolsPaneTests
         Assert.Contains("Claude: Not installed", badge.GetAttribute("title"), StringComparison.Ordinal);
     }
 
-    /// <summary>A plugin Copilot already has and Claude has never heard of is
-    /// still a plugin this machine is short of, and one press acts on both.</summary>
-    [Fact]
-    public void A_plugin_missing_on_only_one_host_still_offers_to_install_it()
-    {
-        var actions = ActionsFor(Tool("plugin:architecture", "architecture") with
-        {
-            HostStates =
-            [
-                new(DevToolHosts.Copilot, true, "1.2.0", "1.2.0", "Enabled plugin"),
-                new(DevToolHosts.Claude, false, "not installed", "1.2.0", "Not installed")
-            ]
-        });
-
-        Assert.Contains("Install", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Up to date", actions, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// AC6. An MCP server registered by the command it declares has no package,
-    /// so there is nothing for an Install to install and no version for an Update
-    /// to move to — and the note that replaces them says which of the pane's
-    /// no-mechanism states this is.
-    ///
-    /// <para>"Install by hand", which is what every other row with no mechanism
-    /// reads, would be the wrong afternoon entirely: nobody is going to install
-    /// anything, because the catalog registers this one by its command.</para>
-    /// </summary>
-    [Fact]
-    public void A_command_registered_mcp_row_offers_no_install()
-    {
-        var actions = ActionsFor(CommandRegisteredServer());
-
-        Assert.Contains("No .NET tool to install", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Install by hand", actions, StringComparison.Ordinal);
-
-        // Capitalised, which is what the two buttons would read. The note beside
-        // them says "to install" in lower case.
-        Assert.DoesNotContain("Install<", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Update", actions, StringComparison.Ordinal);
-
-        // What the row does keep: the machine can still say it does not want it.
-        using var context = Context(FakeDevToolService.With(CommandRegisteredServer()));
-        var enabled = context.Render<ToolsPane>().Find("[data-tool-key='mcp:aspire'] [data-testid='tools-row-enabled'] [role='switch']");
-        Assert.Equal("true", enabled.GetAttribute("aria-checked"));
-    }
-
-    /// <summary>AC4 through the column the reader actually looks at: the command
-    /// line stands in for the installed version, and nothing opposite it claims a
-    /// version was looked up.</summary>
-    [Fact]
-    public void A_command_registered_mcp_row_reports_its_command_where_a_version_goes()
-    {
-        using var context = Context(FakeDevToolService.With(CommandRegisteredServer()));
-
-        var row = context.Render<ToolsPane>().Find("[data-tool-key='mcp:aspire']");
-
-        Assert.Contains("aspire agent mcp", row.TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("Up to date", row.TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("Version unknown", row.TextContent, StringComparison.Ordinal);
-    }
-
-    /// <summary>A marketplace has no version to be behind, so it never earns an
-    /// Update the way a tool does. What it has is two states and one verb for
-    /// each.</summary>
-    [Theory]
-    [InlineData(true, "Update")]
-    [InlineData(false, "Add")]
-    public void A_marketplace_row_offers_adding_or_refreshing_it(bool known, string expected)
-    {
-        var actions = ActionsFor(Marketplace(known));
-
-        Assert.Contains(expected, actions, StringComparison.Ordinal);
-    }
-
     /// <summary>It is not a tool this machine opts into — it is where the Claude
     /// plugins that do come from — so the only way to stop wanting one is to
     /// remove it.</summary>
     [Fact]
     public void A_marketplace_row_cannot_be_disabled()
     {
-        using var context = Context(FakeDevToolService.With(Marketplace(known: true)));
+        using var context = Context(FakeDevToolService.With(Marketplace()));
 
         Assert.Empty(context.Render<ToolsPane>().FindAll("[role='switch']"));
-    }
-
-    /// <summary>A marketplace Claude has never been told about is the one gap that
-    /// fails a whole block of rows for a single reason, so "Update all" is offered
-    /// for it even though a marketplace has no version to be behind.</summary>
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public void Update_all_is_offered_while_a_marketplace_is_still_missing(bool known, bool expectDisabled)
-    {
-        using var context = Context(FakeDevToolService.With(Marketplace(known)));
-
-        var pane = context.Render<ToolsPane>();
-        var updateAll = pane.Find("[data-testid='tools-update-all']");
-
-        Assert.Equal(expectDisabled, updateAll.HasAttribute("disabled"));
     }
 
     [Fact]
@@ -1269,22 +854,6 @@ public sealed class ToolsPaneTests
         Assert.Contains("2 applications", git.QuerySelector("[data-testid='tools-group-toggle']")!.TextContent, StringComparison.Ordinal);
     }
 
-    /// <summary>A machine that is set up correctly should open this pane to
-    /// headings and no rows. The fifty-odd rows behind them are worth having and
-    /// are not worth scrolling past every time.</summary>
-    [Fact]
-    public void A_group_with_nothing_outstanding_starts_folded_and_one_with_work_does_not()
-    {
-        using var context = Context(FakeDevToolService.With(
-            Application("Microsoft.VisualStudioCode", "Visual Studio Code", group: "Baseline"),
-            Application("Microsoft.PowerToys", "PowerToys", group: "Team tools", installed: false, installedVersion: "not installed", availableVersion: "0.96.1")));
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.True(pane.Find("[data-tool-group='Application:Baseline'] .tools-inventory").HasAttribute("hidden"));
-        Assert.False(pane.Find("[data-tool-group='Application:Team tools'] .tools-inventory").HasAttribute("hidden"));
-    }
-
     /// <summary>
     /// The disclosure and the thing it discloses still point at each other now
     /// that the table is a component. The id and the hidden state ride the
@@ -1314,144 +883,10 @@ public sealed class ToolsPaneTests
 
         var pane = context.Render<ToolsPane>();
         pane.Find("[data-testid='tools-group-toggle']").Click();
+        Assert.True(pane.Find("[data-tool-group='Application:Baseline'] .tools-inventory").HasAttribute("hidden"));
 
+        pane.Find("[data-testid='tools-group-toggle']").Click();
         Assert.False(pane.Find("[data-tool-group='Application:Baseline'] .tools-inventory").HasAttribute("hidden"));
-    }
-
-    /// <summary>The package manager knows it and cannot install it unattended —
-    /// an IDE whose workloads need an hour and an override, a suite whose
-    /// activation is a sign-in. The row still reports what is installed; it just
-    /// has no button, and it says where the reason is.</summary>
-    [Fact]
-    public void A_package_that_has_to_be_installed_by_hand_is_offered_no_button()
-    {
-        var tool = Application(
-            "Microsoft.Office",
-            "Microsoft 365 apps",
-            installed: false,
-            installable: false,
-            installedVersion: "not installed",
-            availableVersion: "16.0.18827.20164",
-            status: "Not installed · Click-to-Run activation is interactive.");
-
-        using var context = Context(FakeDevToolService.With(tool));
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Equal("Install by hand — see the note", pane.Find(".tools-inventory__action-note").TextContent);
-        Assert.DoesNotContain(
-            pane.FindAll(".tools-inventory__actions button"),
-            button => button.TextContent.Trim() == "Install");
-
-        // The reason is on the row rather than in a status line that scrolls away.
-        Assert.Equal("Click-to-Run activation is interactive.", pane.Find("[data-testid='tools-row-note']").TextContent);
-    }
-
-    /// <summary>A checklist row has no version on either side, so every
-    /// version-shaped answer is a claim about nothing. "Version unknown" was true
-    /// and useless: the row never had one to look up.</summary>
-    [Theory]
-    [InlineData(true, "Detected")]
-    [InlineData(false, "Not detected")]
-    public void A_checklist_row_reports_detection_rather_than_a_version(bool detected, string expected)
-    {
-        var tool = Application(
-            "dev-drive",
-            "Dev Drive configured",
-            installed: detected,
-            installable: false,
-            installedVersion: DevToolOutput.NoVersion,
-            availableVersion: DevToolOutput.NoVersion,
-            status: detected ? "Checklist item: done" : "Checklist item: not done yet");
-
-        using var context = Context(FakeDevToolService.With(tool));
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Equal(expected, InstalledValue(pane));
-        Assert.Equal(expected, pane.Find(".tools-inventory__action-note").TextContent);
-        Assert.DoesNotContain("Version unknown", pane.Markup, StringComparison.Ordinal);
-        // The status chip may say the row matches the catalog; the version-shaped
-        // cells may not claim a version nobody looked up.
-        Assert.DoesNotContain("Up to date", pane.Find(".tools-inventory__actions").TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("Up to date", InstalledValue(pane), StringComparison.Ordinal);
-    }
-
-    /// <summary>Two of the checklist rows declare an install of their own — a git
-    /// config that can set itself. Those are checklist items that can fix
-    /// themselves, and they keep the button the others do not have.</summary>
-    [Fact]
-    public void A_checklist_row_that_can_fix_itself_still_offers_the_fix()
-    {
-        var actions = ActionsFor(Application(
-            "git-pull-rebase",
-            "git pull.rebase is true",
-            installed: false,
-            installedVersion: DevToolOutput.NoVersion,
-            availableVersion: DevToolOutput.NoVersion,
-            status: "Not configured"));
-
-        Assert.Contains("Install", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Not detected", actions, StringComparison.Ordinal);
-    }
-
-    /// <summary>Nothing checked this machine; somebody ticked a box on it. The row
-    /// says so in the Installed column too, because a manual row drawn as a found
-    /// state is what would make the other fifty worth less.</summary>
-    [Theory]
-    [InlineData(false, "Not confirmed")]
-    [InlineData(true, "Confirmed by hand")]
-    public void A_row_nothing_can_check_never_reads_as_verified(bool acknowledged, string expected)
-    {
-        using var context = Context(FakeDevToolService.With(ManualApplication(acknowledged)));
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Equal(expected, InstalledValue(pane));
-        Assert.Empty(pane.FindAll(".tools-inventory__action-note"));
-    }
-
-    /// <summary>The defect the acknowledgement port method exists for: ticking the
-    /// box used to go through Update, which was the row's only control — so the
-    /// tick removed the only way to take it back.</summary>
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void A_manual_row_can_be_ticked_and_unticked(bool acknowledged, bool expected)
-    {
-        var service = FakeDevToolService.With(ManualApplication(acknowledged));
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-        pane.Find("[data-testid='tools-row-acknowledge'] input").Change(expected);
-
-        Assert.Equal(("app:office-signed-in", expected), Assert.Single(service.Acknowledgements));
-    }
-
-    /// <summary>A manual row is never offered an install: there is nothing to run
-    /// and nothing that could report having run it.</summary>
-    [Fact]
-    public void A_manual_row_is_offered_a_box_and_not_a_button()
-    {
-        using var context = Context(FakeDevToolService.With(ManualApplication(acknowledged: false)));
-        var pane = context.Render<ToolsPane>();
-
-        Assert.NotNull(pane.Find("[data-testid='tools-row-acknowledge']"));
-        Assert.DoesNotContain(
-            pane.FindAll(".tools-inventory__actions button"),
-            button => button.TextContent.Trim() is "Install" or "Update");
-    }
-
-    /// <summary>A row this machine has switched off has nothing to confirm, and a
-    /// tick on one would be a statement about something it has said it is not
-    /// doing.</summary>
-    [Fact]
-    public void A_manual_row_this_machine_has_switched_off_is_offered_no_box()
-    {
-        var tool = ManualApplication(acknowledged: false) with { ConfiguredEnabled = false };
-        using var context = Context(FakeDevToolService.With(tool));
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Empty(pane.FindAll("[data-testid='tools-row-acknowledge']"));
-        Assert.Equal("Disabled", pane.Find(".tools-inventory__action-note").TextContent);
     }
 
     /// <summary>The add form's kind chain is binary-exhaustive and falls through
@@ -1617,48 +1052,6 @@ public sealed class ToolsPaneTests
             ConfirmedByHand = true
         };
 
-    // ------------------------------------------------------------ stale versions
-
-    /// <summary>AC3. The reported <c>claude-desktop</c> row, once its Available
-    /// column comes from the same marketplace its Installed column does: nothing
-    /// to press, no highlight on the version, and the plain word for it.</summary>
-    [Fact]
-    public void A_claude_plugin_at_its_marketplace_version_is_up_to_date_with_no_update_offered()
-    {
-        var tool = HostedTool("0.8.0", "0.8.0", DevToolVersionAuthority.ClaudeMarketplace, DevToolVersionAuthority.ClaudeMarketplace);
-
-        using var context = Context(FakeDevToolService.With(tool));
-        var pane = context.Render<ToolsPane>();
-
-        var actions = pane.Find(".tools-inventory__actions").TextContent;
-        Assert.Contains("Up to date", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Update", actions, StringComparison.Ordinal);
-        Assert.Empty(pane.FindAll(".tools-inventory__version--new"));
-
-        // And nothing for "Update all" to act on either, which is the toolbar's
-        // half of the same claim.
-        var updateAll = pane.Find("[data-testid='tools-update-all']");
-        Assert.True(updateAll.HasAttribute("disabled"));
-    }
-
-    /// <summary>AC2 and AC9. Two numbers that never came from the same authority
-    /// are not an update the row may offer, and not an agreement either: the cell
-    /// says nothing looked it up rather than badging an update that pressing
-    /// Update could not possibly clear.</summary>
-    [Fact]
-    public void A_row_whose_two_columns_came_from_two_authorities_offers_nothing_to_press()
-    {
-        var tool = HostedTool("0.7.0", "0.8.0", DevToolVersionAuthority.ClaudeMarketplace, DevToolVersionAuthority.CopilotSource);
-
-        using var context = Context(FakeDevToolService.With(tool));
-        var pane = context.Render<ToolsPane>();
-
-        var actions = pane.Find(".tools-inventory__actions").TextContent;
-        Assert.Contains("Version unknown", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("Up to date", actions, StringComparison.Ordinal);
-        Assert.Empty(pane.FindAll(".tools-inventory__version--new"));
-    }
-
     /// <summary>AC4. A repository-backed row reports the local mirror rather than
     /// the artifacts copied out of it, and says so on its own line instead of
     /// letting the version columns imply an install it never inspected.</summary>
@@ -1666,24 +1059,17 @@ public sealed class ToolsPaneTests
     public void A_repository_row_says_on_the_row_that_it_reports_the_mirror()
     {
         var note = DevToolRefresh.MirrorNote(@"plugins\copilot-app\extensions");
-        var tool = HostedTool(
-            "c4652f3",
-            "c4652f3",
-            DevToolVersionAuthority.RepositoryMirror,
-            DevToolVersionAuthority.RepositoryMirror,
-            $"Configured plugin \u00b7 {note}");
+        var tool = Tool("plugin:claude-desktop", "claude-desktop") with { Status = $"Configured plugin \u00b7 {note}" };
 
         using var context = Context(FakeDevToolService.With(tool));
         var pane = context.Render<ToolsPane>();
 
         Assert.Equal(note, pane.Find("[data-testid='tools-row-note']").TextContent);
-        Assert.Contains("Up to date", pane.Find(".tools-inventory__actions").TextContent, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// The pane header is the same library component the kind sub-headings below
-    /// it already rendered, wearing this pane's own class names - and the count
-    /// badge and the close control are still in the pane's own actions wrapper.
+    /// The pane header is the library's section header, wearing this pane's own
+    /// class names and naming the pane's section.
     /// </summary>
     [Fact]
     public void The_header_is_the_shared_component_wearing_this_panes_classes()
@@ -1693,160 +1079,13 @@ public sealed class ToolsPaneTests
         var pane = context.Render<ToolsPane>();
         var header = pane.Find(".tools-panel__header");
 
-        PaneHeaderAssertions.AssertPaneHeader(header, "tools-panel", "installed-tools-title");
-        PaneHeaderAssertions.AssertPaneHeaderActions(header, "tools-panel");
-        Assert.NotNull(header.QuerySelector(".tools-panel__header-actions [data-testid='tools-host-filter']"));
-        Assert.Equal("No catalog on this machine", header.QuerySelector("[data-testid='tools-checked']")!.TextContent.Trim());
+        var title = header.QuerySelector(".tools-panel__title");
+        Assert.NotNull(title);
+        Assert.Equal("installed-tools-title", title!.Id);
+        Assert.Equal("No tool catalog on this machine yet", title.TextContent.Trim());
+        Assert.Equal("No catalog on this machine", header.QuerySelector(".tools-panel__subtitle")!.TextContent.Trim());
+        Assert.NotNull(header.QuerySelector(".tools-panel__header-actions"));
     }
-
-    /// <summary>
-    /// What a plugin row says about Claude's cache: every version, which of them
-    /// something still loads, and a Remove on exactly the ones nothing does.
-    ///
-    /// <para>The in-use chip having no button is the point. A person clearing
-    /// "old versions" by hand deletes the folder a project scope still points
-    /// at, and that does not move the project on — it breaks it.</para>
-    /// </summary>
-    [Fact]
-    public void A_plugin_row_lists_its_cached_versions_and_offers_remove_only_on_the_stale_ones()
-    {
-        var service = FakeDevToolService.With(CachedPlugin(
-            new DevToolCachedVersion("1.0.0", @"C:\Users\me\.claude\plugins\cache\jsdotnet-devbook\devbook\1.0.0", Installs: 17),
-            new DevToolCachedVersion("1.0.1", @"C:\Users\me\.claude\plugins\cache\jsdotnet-devbook\devbook\1.0.1", Installs: 1),
-            new DevToolCachedVersion("1.1.0", @"C:\Users\me\.claude\plugins\cache\jsdotnet-devbook\devbook\1.1.0", Installs: 0)));
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-
-        var chips = pane.FindAll("[data-testid='tools-row-cache-version']");
-        Assert.Equal(["1.0.0", "1.0.1", "1.1.0"], chips.Select(chip => chip.GetAttribute("data-version")));
-        Assert.Equal(["true", "true", "false"], chips.Select(chip => chip.GetAttribute("data-in-use")));
-        Assert.Contains("in use by 17 installs", chips[0].TextContent, StringComparison.Ordinal);
-        Assert.Contains("in use", chips[1].TextContent, StringComparison.Ordinal);
-        Assert.Contains("stale", chips[2].TextContent, StringComparison.Ordinal);
-
-        var remove = Assert.Single(pane.FindAll("[data-testid='tools-row-cache-remove']"));
-        Assert.Equal("Remove cached 1.1.0 of devbook", remove.GetAttribute("aria-label"));
-
-        // The toolbar's clear is a kind tab's; on the Overview it is a Needs you card.
-        pane.Find("[data-testid='tools-tab-plugins']").Click();
-        Assert.Contains("Clear stale cache (1)", pane.Find("[data-testid='tools-cache-clear']").TextContent, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_row_with_nothing_cached_draws_no_cache_line_and_no_clear_button()
-    {
-        using var context = Context(FakeDevToolService.With(Tool("plugin:architecture", "architecture")));
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.Empty(pane.FindAll("[data-testid='tools-row-cache']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-cache-clear']"));
-    }
-
-    [Fact]
-    public void A_cache_with_nothing_stale_is_listed_but_offers_nothing_to_clear()
-    {
-        using var context = Context(FakeDevToolService.With(CachedPlugin(
-            new DevToolCachedVersion("1.0.1", @"C:\cache\devbook\1.0.1", Installs: 1))));
-
-        var pane = context.Render<ToolsPane>();
-
-        Assert.NotNull(pane.Find("[data-testid='tools-row-cache']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-row-cache-remove']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-cache-clear']"));
-    }
-
-    [Fact]
-    public void Removing_a_cached_version_names_the_row_and_the_version_and_re_reads()
-    {
-        var service = FakeDevToolService.With(CachedPlugin(
-            new DevToolCachedVersion("1.0.0", @"C:\cache\devbook\1.0.0", Installs: 0),
-            new DevToolCachedVersion("1.0.1", @"C:\cache\devbook\1.0.1", Installs: 1)));
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-        var readsBefore = service.Reads;
-        pane.Find("[data-testid='tools-row-cache-remove']").Click();
-
-        // Asked first. The delete is a recursive one under the person's profile,
-        // and until the dialog is answered nothing has left the disk.
-        Assert.Empty(service.CacheRemovals);
-        Assert.Contains("1.0.0 of devbook", pane.Find("[data-testid='tools-cache-remove-dialog']").TextContent, StringComparison.Ordinal);
-        pane.Find("[data-testid='tools-cache-remove-confirm']").Click();
-
-        pane.WaitForAssertion(() =>
-        {
-            Assert.Equal(("plugin:devbook", "1.0.0"), Assert.Single(service.CacheRemovals));
-            Assert.Equal(readsBefore + 1, service.Reads);
-        });
-    }
-
-    [Fact]
-    public void Cancelling_the_cache_removal_dialog_removes_nothing()
-    {
-        var service = FakeDevToolService.With(CachedPlugin(
-            new DevToolCachedVersion("1.0.0", @"C:\cache\devbook\1.0.0", Installs: 0),
-            new DevToolCachedVersion("1.0.1", @"C:\cache\devbook\1.0.1", Installs: 1)));
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-        pane.Find("[data-testid='tools-row-cache-remove']").Click();
-        pane.Find("[data-testid='tools-cache-remove-cancel']").Click();
-
-        Assert.Empty(service.CacheRemovals);
-        Assert.Empty(pane.FindAll("[data-testid='tools-cache-remove-dialog']"));
-    }
-
-    [Fact]
-    public void Clearing_the_stale_cache_calls_the_port_once_and_re_reads()
-    {
-        var service = FakeDevToolService.With(CachedPlugin(
-            new DevToolCachedVersion("1.0.0", @"C:\cache\devbook\1.0.0", Installs: 0),
-            new DevToolCachedVersion("1.0.1", @"C:\cache\devbook\1.0.1", Installs: 0)));
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-        var readsBefore = service.Reads;
-        pane.Find("[data-testid='tools-tab-plugins']").Click();
-        pane.Find("[data-testid='tools-cache-clear']").Click();
-
-        Assert.Equal(0, service.StaleCacheClears);
-        Assert.Contains("2 cached versions", pane.Find("[data-testid='tools-cache-remove-dialog']").TextContent, StringComparison.Ordinal);
-        pane.Find("[data-testid='tools-cache-remove-confirm']").Click();
-
-        pane.WaitForAssertion(() =>
-        {
-            Assert.Equal(1, service.StaleCacheClears);
-            Assert.Equal(readsBefore + 1, service.Reads);
-        });
-    }
-
-    /// <summary>A refused delete keeps the port's reason on the status line and
-    /// does not re-read — the same rule every catalog edit keeps, because a
-    /// refresh would replace the reason with "showing tools from".</summary>
-    [Fact]
-    public void A_refused_cache_removal_keeps_the_reason_and_does_not_re_read()
-    {
-        var service = FakeDevToolService.With(CachedPlugin(
-            new DevToolCachedVersion("1.0.0", @"C:\cache\devbook\1.0.0", Installs: 0))) with { Succeeds = false };
-        using var context = Context(service);
-
-        var pane = context.Render<ToolsPane>();
-        var readsBefore = service.Reads;
-        pane.Find("[data-testid='tools-row-cache-remove']").Click();
-        pane.Find("[data-testid='tools-cache-remove-confirm']").Click();
-
-        pane.WaitForAssertion(() =>
-        {
-            Assert.Single(service.CacheRemovals);
-            Assert.Contains(FakeDevToolService.RefusalMessage, pane.Find(".tools-panel__message").TextContent, StringComparison.Ordinal);
-        });
-        Assert.Equal(readsBefore, service.Reads);
-    }
-
-    private static DevToolInfo CachedPlugin(params DevToolCachedVersion[] cached) =>
-        Tool("plugin:devbook", "devbook") with { CachedVersions = cached };
 
     /// <summary>
     /// The shape a server reached over HTTP arrives in: nothing to install,
@@ -1917,61 +1156,17 @@ public sealed class ToolsPaneTests
         "1.0.0",
         "Enabled plugin");
 
-    /// <summary>The row this repository's own catalog produces for the Aspire CLI
-    /// server: registered by the command it declares, so no package, no published
-    /// version, and nothing to install.</summary>
-    private static DevToolInfo CommandRegisteredServer() => new(
-        "mcp:aspire",
-        DevToolKind.McpServer,
-        "aspire",
-        "aspire agent mcp",
-        ConfiguredEnabled: true,
-        Installed: true,
-        "aspire agent mcp",
-        DevToolOutput.NoVersion,
-        "Registered by the command it declares")
-    {
-        Installable = false
-    };
-
-    /// <summary>The one row's action cell, as text. The pane is rendered with a
-    /// single tool so the cell is unambiguous without reaching for an index.</summary>
-    private static string ActionsFor(DevToolInfo tool)
-    {
-        using var context = Context(FakeDevToolService.With(tool));
-
-        return context.Render<ToolsPane>().Find(".tools-inventory__actions").TextContent;
-    }
-
-    /// <summary>What the Installed cell reports, without the column label in front
-    /// of it.
-    ///
-    /// <para>The label is in the markup at every width — the narrow layout hides the
-    /// heading row, so each version cell has to name itself, see
-    /// <see cref="Every_version_cell_says_which_version_it_is"/>. A test about what
-    /// a row <em>says</em> is not a test about that label, so it reads past it
-    /// rather than pinning both to one string.</para></summary>
-    private static string InstalledValue(IRenderedComponent<ToolsPane> pane)
-    {
-        var cell = pane.Find("[data-testid='tools-row-installed']");
-        var label = cell.QuerySelector(".tools-inventory__cell-label")?.TextContent ?? string.Empty;
-
-        return cell.TextContent[label.Length..].Trim();
-    }
-
-    /// <summary>A Claude marketplace row, either already known to Claude or not
-    /// yet added. Its Available column is honest rather than empty: there is no
-    /// published version to compare a marketplace against.</summary>
-    private static DevToolInfo Marketplace(bool known) => new(
+    /// <summary>A marketplace row Claude already knows.</summary>
+    private static DevToolInfo Marketplace() => new(
         "marketplace:jsdotnet-copilot",
         DevToolKind.Marketplace,
         "jsdotnet-copilot",
         "JSdotNet/Copilot",
         ConfiguredEnabled: true,
-        Installed: known,
-        known ? "configured" : "not installed",
+        Installed: true,
+        "configured",
         DevToolOutput.NoVersion,
-        known ? "Configured marketplace" : "Not added to Claude yet")
+        "Configured marketplace")
     {
         Hosts = DevToolHosts.Claude
     };
@@ -1988,38 +1183,6 @@ public sealed class ToolsPaneTests
             availableVersion,
             "Configured plugin");
 
-    /// <summary>A plugin row with one host's answer behind it, so a test can say
-    /// which mechanism each version column came from — the thing the row's own
-    /// two columns cannot carry.</summary>
-    private static DevToolInfo HostedTool(
-        string installedVersion,
-        string availableVersion,
-        DevToolVersionAuthority installedAuthority,
-        DevToolVersionAuthority availableAuthority,
-        string status = "Configured plugin")
-    {
-        var state = new DevToolHostState(DevToolHosts.Claude, Installed: true, installedVersion, availableVersion, status)
-        {
-            InstalledAuthority = installedAuthority,
-            AvailableAuthority = availableAuthority
-        };
-
-        return new DevToolInfo(
-            "plugin:claude-desktop",
-            DevToolKind.Plugin,
-            "claude-desktop",
-            "JSdotNet/Copilot:plugins/claude-desktop",
-            ConfiguredEnabled: true,
-            Installed: true,
-            installedVersion,
-            availableVersion,
-            status)
-        {
-            Hosts = DevToolHosts.Claude,
-            HostStates = [state]
-        };
-    }
-
     /// <summary>A port that records what it was asked and answers from a fixed
     /// catalog. A record so a test can vary one field of it without a builder.</summary>
     internal sealed record FakeDevToolService : IDevToolService
@@ -2032,7 +1195,7 @@ public sealed class ToolsPaneTests
 
         public string CatalogPath { get; init; } = @"C:\tools\ai-tools.json";
 
-        /// <summary>This machine's choices file, which the Overview footer names.</summary>
+        /// <summary>This machine's choices file.</summary>
         public string PcConfigPath { get; init; } = @"C:\tools\this-pc\ai-tools.json";
 
         public bool CanEdit { get; init; } = true;
@@ -2041,7 +1204,7 @@ public sealed class ToolsPaneTests
 
         /// <summary>What the host would have run. Init-only like the flags beside
         /// it, so a test that does not care about the transcript never mentions
-        /// one and the fold stays off its screen.</summary>
+        /// one.</summary>
         public IReadOnlyList<DevToolCommand> Commands { get; init; } = [];
 
         public int Reads { get; private set; }
@@ -2101,9 +1264,8 @@ public sealed class ToolsPaneTests
         }
 
         /// <summary>Every key the pane asked to update, in order. The key matters
-        /// as much as the count: Re-register and Update are deliberately one verb
-        /// on this port, so the only evidence that the new button is wired to the
-        /// right row is which row it named.</summary>
+        /// as much as the count: it is the only evidence that a button is wired to
+        /// the right row.</summary>
         public List<string> Updated { get; } = [];
 
         public Task<DevToolActionResult> UpdateAsync(string key, CancellationToken ct = default)
@@ -2143,7 +1305,7 @@ public sealed class ToolsPaneTests
         public Task<DevToolActionResult> UpdateAllAsync(CancellationToken ct = default) => Answer();
 
         /// <summary>What an Update all does when a test drives it step by step:
-        /// handed the pane's progress, it reports what it likes and answers when it
+        /// handed the caller's progress, it reports what it likes and answers when it
         /// likes. Null for every test that only wants the run to finish.</summary>
         public Func<IProgress<DevToolRunProgress>?, Task<DevToolActionResult>>? UpdateAllRun { get; init; }
 
@@ -2235,13 +1397,8 @@ public sealed class ToolsPaneTests
         /// them.</summary>
         public List<DevToolLastRun> SavedRuns { get; } = [];
 
-        /// <summary>Makes reading the last run throw, as a broken record file
-        /// would.</summary>
-        public bool LastRunReadFails { get; init; }
-
-        public Task<DevToolLastRun?> ReadLastRunAsync(CancellationToken ct = default) => LastRunReadFails
-            ? Task.FromException<DevToolLastRun?>(new IOException("The last-run file could not be read."))
-            : Task.FromResult(SavedRuns.LastOrDefault());
+        public Task<DevToolLastRun?> ReadLastRunAsync(CancellationToken ct = default) =>
+            Task.FromResult(SavedRuns.LastOrDefault());
 
         public Task SaveLastRunAsync(DevToolLastRun run, CancellationToken ct = default)
         {
