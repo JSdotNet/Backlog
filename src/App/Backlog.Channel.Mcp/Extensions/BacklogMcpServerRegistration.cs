@@ -147,7 +147,7 @@ public static class BacklogMcpServerRegistration
     /// call filter that refuses it, together: a client caches its list, so a missing tool that
     /// still answered would only be undocumented. Both read the flags per request.
     /// </summary>
-    /// <remarks>Decision: local ADR 0093 §7; Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
+    /// <remarks>Decision: local ADR 0093 §7; Rule: .devbook/architecture/08-crosscutting-concepts.md#feature-enablement</remarks>
     private static void ApplyFeatureGates(IMcpRequestFilterBuilder filters)
     {
         filters.AddListToolsFilter(next => async (request, cancellationToken) =>

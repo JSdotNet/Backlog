@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/07-deployment-view.md#local-deployment-desktop"]
 ```
 
 > The canonical, local-first Windows client. It owns the data and runs capture
@@ -13,7 +13,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/07-deployment-vie
 ```meta
 rating: adopted
 type: platform
-related: [".devbook/arc42/07-deployment-view.md#local-deployment-desktop"]
+related: [".devbook/architecture/07-deployment-view.md#local-deployment-desktop"]
 ```
 
 The target operating system for the desktop client.
@@ -46,7 +46,7 @@ The modern Windows application platform underneath the UI framework.
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/desktop.md#windows-app-sdk", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 ```
 
 The native Windows head that `.devbook/tech/shared.md#net-maui` uses on this platform.
@@ -55,7 +55,7 @@ The native Windows head that `.devbook/tech/shared.md#net-maui` uses on this pla
   integration, and the WebView2 surface that renders the UI
   (`.devbook/tech/shared.md#blazor-hybrid`).
 - **Why** — it is MAUI's Windows head, and
-  [ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) chose a MAUI shell.
+  [ADR 0098 §1](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) chose a MAUI shell.
 
 ## WebView2
 
@@ -63,7 +63,7 @@ The native Windows head that `.devbook/tech/shared.md#net-maui` uses on this pla
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/desktop.md#windows-app-sdk"]
-related: [".devbook/tech/shared.md#blazor-hybrid", ".devbook/tech/testing.md#playwright", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
+related: [".devbook/tech/shared.md#blazor-hybrid", ".devbook/tech/testing.md#playwright", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 ```
 
 The Chromium-based embedded browser the desktop UI renders in.
@@ -72,7 +72,7 @@ The Chromium-based embedded browser the desktop UI renders in.
   exposes a Chrome DevTools Protocol (CDP) debugging port, so Playwright can
   attach to the running desktop app, not only the web harness.
 - **Why** — its CDP port is a decisive reason for Blazor Hybrid
-  ([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)).
+  ([ADR 0098 §1](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)).
 
 ## Leaflet
 
@@ -80,7 +80,7 @@ The Chromium-based embedded browser the desktop UI renders in.
 rating: candidate
 type: library
 depends-on: [".devbook/tech/desktop.md#webview2"]
-related: [".devbook/tech/cloud.md#azure-maps", ".devbook/tech/shared.md#mermaid", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
+related: [".devbook/tech/cloud.md#azure-maps", ".devbook/tech/shared.md#mermaid", ".devbook/architecture/adr/0101-events-its-own-context-and-its-map.md"]
 alternatives: ["MapLibre GL JS"]
 ```
 
@@ -91,7 +91,7 @@ The JavaScript map library behind the Events map, vendored at 1.9.4; the map is 
   It is vendored under `Backlog.UI.Components/wwwroot/lib/leaflet/`, as Mermaid is,
   so it loads with the network down.
 - **Why** — small, BSD-licensed, and needs no WebGL for raster tiles
-  ([local ADR 0101](../arc42/adr/0101-events-its-own-context-and-its-map.md)).
+  ([local ADR 0101](../architecture/adr/0101-events-its-own-context-and-its-map.md)).
 
 ## System.Security.Cryptography.ProtectedData
 
@@ -100,7 +100,7 @@ rating: adopted
 type: package
 version: "11.0.0"
 depends-on: [".devbook/tech/desktop.md#windows", ".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/domain/sync/domain.md#registration-credential", ".devbook/domain/sync/domain.md#device-key"]
+related: [".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/domain/sync/domain.md#registration-credential", ".devbook/domain/sync/domain.md#device-key"]
 ```
 
 The .NET wrapper over the Windows Data Protection API (DPAPI).
@@ -122,7 +122,7 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
     it, and the Claude, Sync and spec-manager adapters compile it
     in, since they share no project it could live in.
 - **Why** — it is the OS-protected envelope every stored credential goes through
-  ([local ADR 0102 §7](../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md)).
+  ([local ADR 0102 §7](../architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md)).
 
 ## Model Context Protocol C# SDK
 
@@ -131,7 +131,7 @@ rating: adopted
 type: package
 version: "2.4.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
+related: [".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
 ```
 
 The `ModelContextProtocol` packages behind the desktop app's own MCP server.
@@ -143,7 +143,7 @@ The `ModelContextProtocol` packages behind the desktop app's own MCP server.
   `ModelContextProtocol.AspNetCore` in the desktop head and its web harness hosts
   the Streamable HTTP endpoint that agents reach as the `backlog` server.
 - **Why** — the server lives inside the running app
-  ([local ADR 0093 §1](../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback)),
+  ([local ADR 0093 §1](../architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback)),
   and the official SDK carries the protocol, so the repository writes only tools.
 
 ## Microsoft.CodeAnalysis.CSharp
@@ -153,7 +153,7 @@ rating: adopted
 type: package
 version: "5.12.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only", ".devbook/arc42/05-building-block-view.md"]
+related: [".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only", ".devbook/architecture/05-building-block-view.md"]
 ```
 
 Roslyn's C# parser, used for syntax trees and nothing else.
@@ -165,7 +165,7 @@ Roslyn's C# parser, used for syntax trees and nothing else.
   timestamps. The package reaches only the desktop side: the mobile head does
   not reference the Devbook adapter.
 - **Why** — the Code level is syntax trees only
-  ([local ADR 0090 §3](../arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only)).
+  ([local ADR 0090 §3](../architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only)).
   Because nothing is compiled, the package version need not follow the SDK's
   compiler.
 
@@ -175,7 +175,7 @@ Roslyn's C# parser, used for syntax trees and nothing else.
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/shared.md#github-platform"]
-related: [".devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop"]
+related: [".devbook/architecture/04-solution-strategy.md#thin-cloud-rich-desktop"]
 alternatives: ["Octokit.NET", "raw REST calls"]
 ```
 
@@ -212,12 +212,12 @@ sequenceDiagram
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/desktop.md#windows-app-sdk"]
-related: [".devbook/arc42/07-deployment-view.md#installation-and-updates", ".devbook/tech/tooling.md#powershell"]
+related: [".devbook/architecture/07-deployment-view.md#installation-and-updates", ".devbook/tech/tooling.md#powershell"]
 ```
 
 The packaging and update format for the Windows client: a signed MSIX sideloaded
 from GitHub Releases, whose package, trust and data folder are
-[Installation and Updates](../arc42/07-deployment-view.md#installation-and-updates).
+[Installation and Updates](../architecture/07-deployment-view.md#installation-and-updates).
 
 - **Why** — the standard distribution model for Windows App SDK applications.
 - **Checking a manifest change** — only a packaged Release build runs MakeAppx
@@ -230,12 +230,12 @@ from GitHub Releases, whose package, trust and data folder are
 rating: adopted
 type: format
 depends-on: [".devbook/tech/desktop.md#msix-packaging"]
-related: [".devbook/arc42/07-deployment-view.md#installation-and-updates"]
+related: [".devbook/architecture/07-deployment-view.md#installation-and-updates"]
 ```
 
 The XML manifest that turns a bare MSIX into an updatable install; its update
 checks and how it is generated are
-[Installation and Updates](../arc42/07-deployment-view.md#installation-and-updates).
+[Installation and Updates](../architecture/07-deployment-view.md#installation-and-updates).
 
 - **Why** — App Installer's `UpdateSettings` gives launch-time and background
   update checks without a custom update server.

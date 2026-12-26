@@ -14,7 +14,7 @@ public sealed record RecordingFile(Guid NoteId, Guid AttachmentId, int Part, str
 /// it belongs to: <c>&lt;noteId:N&gt;_&lt;attachmentId:N&gt;.aac</c>, a later part <c>…_p2.aac</c>,
 /// <c>.m4a</c> where the host records MPEG-4. A file leaves once its note names it.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording</remarks>
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#meeting-recording</remarks>
 public sealed class RecordingFiles
 {
     private const string PartMarker = "_p";

@@ -1,7 +1,7 @@
 # Interaction Guidelines
 
 ```meta
-related: [".devbook/design/design-principles.md#no-save-buttons--auto-save-everywhere", ".devbook/design/accessibility.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/design/design-principles.md#no-save-buttons--auto-save-everywhere", ".devbook/design/accessibility.md", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 ```
 
 > Binding interaction rules for the Backlog product:
@@ -16,13 +16,13 @@ related: [".devbook/design/design-principles.md#no-save-buttons--auto-save-every
 >
 > Motion tokens and interaction patterns were adapted from the JSdotNet design style guide (`04-motion-and-interaction`,
 > `09-interaction-patterns`). Conflict handling follows the last-write-wins rule in
-> `.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync`. Token names are
+> `.devbook/architecture/08-crosscutting-concepts.md#storage-and-sync`. Token names are
 > declared in `color-scheme.md` and `typography-and-layout.md`.
 
 ## Auto-Save (No Save Buttons)
 
 ```meta
-related: [".devbook/design/design-principles.md#no-save-buttons--auto-save-everywhere", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/design/design-principles.md#no-save-buttons--auto-save-everywhere", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 ```
 
 ```mermaid
@@ -42,7 +42,7 @@ the product has no save affordance.
 ### Save Timing and Debounce
 
 ```meta
-related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
+related: [".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 ```
 
 | Rule | Requirement |
@@ -130,14 +130,14 @@ Rules:
   it adds no state to the ones TDR 0005 counts.
 
 The shared `SaveIndicator` falls short of this vocabulary: see
-[TDR 0005](../arc42/tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md),
-[TDR 0006](../arc42/tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md) and
-[TDR 0007](../arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md).
+[TDR 0005](../architecture/tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md),
+[TDR 0006](../architecture/tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md) and
+[TDR 0007](../architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md).
 
 ### Undo and History
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#content-editing", ".devbook/arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
+related: [".devbook/architecture/05-building-block-view.md#content-editing", ".devbook/architecture/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
 ```
 
 | Rule | Requirement |
@@ -145,8 +145,8 @@ related: [".devbook/arc42/05-building-block-view.md#content-editing", ".devbook/
 | Undo always available | With no save gate, **undo/redo** (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z) MUST cover content edits and reorder actions. |
 | Reorder is undoable | A drag-and-drop or keyboard reorder MUST be a single undoable step that restores the previous order. |
 | History granularity | Undo history SHOULD be per-document and coalesce keystrokes into steps of about one word, as listed below. |
-| AI edits reversible | AI-applied changes MUST be undoable like any other edit (see `design-principles.md#ai-first-surfaces`). The person restores an agent's change set ([ADR 0086 §9](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)). |
-| Version history | Each change set's prior documents are kept 90 days ([ADR 0086 §11](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)); at minimum session-level undo MUST exist. |
+| AI edits reversible | AI-applied changes MUST be undoable like any other edit (see `design-principles.md#ai-first-surfaces`). The person restores an agent's change set ([ADR 0086 §9](../architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)). |
+| Version history | Each change set's prior documents are kept 90 days ([ADR 0086 §11](../architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)); at minimum session-level undo MUST exist. |
 
 In the live Markdown editor, one step lasts while the person keeps doing the same thing in
 the same place. A new step MUST start:
@@ -169,7 +169,7 @@ typed fast, while one undo is expected to take back about a word.
 ```
 
 This section follows the architectural rule that **new items always create and edits
-are last-write-wins** (`.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync`).
+are last-write-wins** (`.devbook/architecture/08-crosscutting-concepts.md#storage-and-sync`).
 
 | Rule | Requirement |
 |---|---|
@@ -771,7 +771,7 @@ Review surface: storybook → *Task list*, and *Task list* → **Prompt tasks**.
 ### Quiet Rows
 
 ```meta
-related: [".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/design/interaction-guidelines.md#board-cards", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/design/accessibility.md#target-sizes-and-text"]
+related: [".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/design/interaction-guidelines.md#board-cards", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/design/accessibility.md#target-sizes-and-text"]
 ```
 
 The Tasks pane lists more rows than any other screen, so its rows end in two
@@ -891,14 +891,14 @@ Review surface: storybook → *Task list* → **Task card**.
 ## Shell Header
 
 ```meta
-related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/color-scheme.md#the-brains-accent", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/interaction-guidelines.md#popover-button", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/component-libraries.md"]
+related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/color-scheme.md#the-brains-accent", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/interaction-guidelines.md#popover-button", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/component-libraries.md"]
 ```
 
 The desktop shell's header is two regions in reading order, each answering one
 question. Below it the workspace shows one **main view** or a **takeover**, as
-local [ADR 0098 §3](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)
+local [ADR 0098 §3](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)
 decides; any surface can also open in its own window, as local
-[ADR 0098](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
+[ADR 0098](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
 
 | Region | Answers | Holds |
 |---|---|---|
@@ -944,7 +944,7 @@ control, and each MUST look and act as its kind:
   switch in the loose shape and acts as a view option does. A session's
   **Changes** action in the Sessions list opens it narrowed to that session.
 - **Inbox toggle:** Escape stays the Inbox's own key
-  ([ADR 0098 §3, Amendment](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
+  ([ADR 0098 §3, Amendment](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 - **Devbook toggle:** see `#workspace-panes`. The toggle is named for what the
   Devbook shows. It reads **Brain**, in the Brain's accent
   (`color-scheme.md#the-brains-accent`), while the Devbook reads or would open
@@ -1130,12 +1130,12 @@ Review surface: storybook → *App shell* → **Desktop header navigation**.
 ## Workspace Panes
 
 ```meta
-related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/design-principles.md#low-chrome-content-first"]
+related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/design-principles.md#low-chrome-content-first"]
 ```
 
 The desktop shell has no side panes: the Inbox and the Devbook take the screen
 as takeovers, and a link or the Brain badge opens the Devbook the same way
-([ADR 0098 §3, Amendment](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
+([ADR 0098 §3, Amendment](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 
 | Rule | Requirement |
 |---|---|
@@ -1589,7 +1589,7 @@ Where the idle turn starts, stops and pauses is the recorded deviation in
 ## Collapsible Side Panel
 
 ```meta
-related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository"]
+related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository"]
 ```
 
 A panel beside a map or diagram may fold away so the picture takes the full width. The
@@ -1606,7 +1606,7 @@ Factory map's settings panel is the first.
 ## Factory Map
 
 ```meta
-related: [".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/color-scheme.md#domain-view-element-tones"]
+related: [".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/color-scheme.md#domain-view-element-tones"]
 ```
 
 The Factory map edits a repository's `.devbook/factory.json` (ADR 0094 §23). An
@@ -1636,7 +1636,7 @@ lane's name inside, steps top to bottom.
 | Part | Rule |
 |---|---|
 | Orientation | A Horizontal / Vertical radio group beside Map / Grid, shown only in the Map view |
-| Defaults | Map and Horizontal; the device remembers both ([ADR 0094 §23](../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository)) |
+| Defaults | Map and Horizontal; the device remembers both ([ADR 0094 §23](../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository)) |
 | Start | Queue and the start steps flow in the lanes' direction into Which lane? |
 | Branches | One pill per lane names its route; its title holds the whole label |
 | Slots | Every lane lays its steps on the same slots, one per role, in run order |
@@ -1818,8 +1818,8 @@ and the mark and thread only read.
 ## Materialization
 
 ```meta
-related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/accessibility.md", ".devbook/arc42/05-building-block-view.md#interaction", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
+related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/accessibility.md", ".devbook/architecture/05-building-block-view.md#interaction", ".devbook/architecture/11-risks-and-technical-debt.md#technical-debt"]
 ```
 
-Where these rules live in code is the [building block view](../arc42/05-building-block-view.md#interaction).
-Where the code falls short is debt records 0005 to 0012 ([list](../arc42/11-risks-and-technical-debt.md#technical-debt)).
+Where these rules live in code is the [building block view](../architecture/05-building-block-view.md#interaction).
+Where the code falls short is debt records 0005 to 0012 ([list](../architecture/11-risks-and-technical-debt.md#technical-debt)).

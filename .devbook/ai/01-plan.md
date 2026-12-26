@@ -57,17 +57,17 @@ substage: [specify/break-down]
 feeds: [".devbook/ai/02-code.md#plan-items-pasted-into-a-session: prompt entries"]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin"]
-related: [".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md"]
+related: [".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md"]
 date: 2026-09-25
 ```
 
 `import-plan` turns an agreed specification into a Backlog import plan, written in the entry
-grammar [local ADR 0096](../arc42/adr/0096-entry-text-import-and-the-roadmap.md#decision)
-and [local ADR 0096](../arc42/adr/0096-entry-text-import-and-the-roadmap.md#decision)
+grammar [local ADR 0096](../architecture/adr/0096-entry-text-import-and-the-roadmap.md#decision)
+and [local ADR 0096](../architecture/adr/0096-entry-text-import-and-the-roadmap.md#decision)
 define. An agent session runs its `prompt` steps; a person does the rest. The specification
 may be a project note in the person's Brain, which the skill reads over the Backlog MCP
 server and the plan names by its address
-([local ADR 0092 §13](../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md)).
+([local ADR 0092 §13](../architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md)).
 
 - **Used for** — breaking a multi-session feature into roadmap items and the prompts that
   deliver them, with a review page beside the raw plan.
@@ -113,7 +113,7 @@ substage: [specify/specify]
 feeds: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec: chapter fixes an answer needs"]
 evidence: partial
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-09-26
 ```
 

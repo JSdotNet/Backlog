@@ -12,7 +12,7 @@ type: features
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#factory-map, .devbook/domain/factory/domain.md#factory-configuration, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
+related: [.devbook/domain/factory/requirements.md#factory-map, .devbook/domain/factory/domain.md#factory-configuration, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
 ```
 
 The person opens the Factory tab on one repository and sees the lanes its delivery
@@ -26,7 +26,7 @@ against their limits.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/factory/requirements.md#factory-map, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/design/interaction-guidelines.md#map-keys]
+related: [.devbook/domain/factory/requirements.md#factory-map, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository, .devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/design/interaction-guidelines.md#map-keys]
 ```
 
 ```mermaid
@@ -65,7 +65,7 @@ this device remembers the choice.
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#editing-the-configuration, .devbook/domain/factory/domain.md#pending-pull-request, .devbook/domain/factory/domain.md#draft, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record]
+related: [.devbook/domain/factory/requirements.md#editing-the-configuration, .devbook/domain/factory/domain.md#pending-pull-request, .devbook/domain/factory/domain.md#draft, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record]
 ```
 
 ```mermaid
@@ -113,7 +113,7 @@ person merges it.
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#autonomy, .devbook/domain/factory/domain.md#autonomy-record, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it]
+related: [.devbook/domain/factory/requirements.md#autonomy, .devbook/domain/factory/domain.md#autonomy-record, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it]
 ```
 
 The person sets how much of a run a repository hands over, from Manual to Dark.
@@ -145,7 +145,7 @@ stays on their own devices, beside the level.
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#pause-and-resume, .devbook/domain/factory/domain.md#repository-pause, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
+related: [.devbook/domain/factory/requirements.md#pause-and-resume, .devbook/domain/factory/domain.md#repository-pause, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
 ```
 
 A repository pauses when its runs end blocked too often in a row, or when a merge
@@ -159,7 +159,7 @@ the target is green again.
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#sequencing-delivery-runs, .devbook/domain/factory/domain.md#sequencer, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-a-run-reaches-the-sequencer-through-backlog-herdrsequencer]
+related: [.devbook/domain/factory/requirements.md#sequencing-delivery-runs, .devbook/domain/factory/domain.md#sequencer, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-a-run-reaches-the-sequencer-through-backlog-herdrsequencer]
 ```
 
 A delivery run asks Backlog which step comes next, and reports each step's outcome.
@@ -193,7 +193,7 @@ work the person queued.
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#shipping-to-merged, .devbook/domain/factory/domain.md#ship-flow, .devbook/domain/factory/domain.md#merge-queue, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
+related: [.devbook/domain/factory/requirements.md#shipping-to-merged, .devbook/domain/factory/domain.md#ship-flow, .devbook/domain/factory/domain.md#merge-queue, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
 ```
 
 At Dark, Backlog watches a run's pull request once it opens. A failing check, a branch

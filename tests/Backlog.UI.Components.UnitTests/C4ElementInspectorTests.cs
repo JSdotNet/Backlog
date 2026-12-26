@@ -29,8 +29,8 @@ public sealed class C4ElementInspectorTests : IDisposable
     /// a proposed decision, and one debt.</summary>
     private static readonly C4ElementRecords DesktopRecords = new(
         [
-            new C4InspectorChapter(".devbook/arc42/03-context-and-scope.md#access-channels", "03", "Context and Scope › Access channels"),
-            new C4InspectorChapter(".devbook/arc42/05-building-block-view.md", "05", "Building Block View"),
+            new C4InspectorChapter(".devbook/architecture/03-context-and-scope.md#access-channels", "03", "Context and Scope › Access channels"),
+            new C4InspectorChapter(".devbook/architecture/05-building-block-view.md", "05", "Building Block View"),
         ],
         [
             new C4InspectorRecord(".devbook/arc42/adr/0001-desktop.md", "0001", "Desktop channel uses .NET MAUI Blazor Hybrid", C4InspectorRecordKind.Decision),
@@ -126,7 +126,7 @@ public sealed class C4ElementInspectorTests : IDisposable
 
         chapters[0].Click();
 
-        Assert.Equal([".devbook/arc42/03-context-and-scope.md#access-channels"], opened);
+        Assert.Equal([".devbook/architecture/03-context-and-scope.md#access-channels"], opened);
     }
 
     [Fact]

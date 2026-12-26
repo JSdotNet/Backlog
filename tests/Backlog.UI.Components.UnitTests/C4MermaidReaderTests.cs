@@ -15,8 +15,8 @@ namespace Backlog.UI.Components.UnitTests;
 /// </summary>
 public sealed class C4MermaidReaderTests
 {
-    private const string ContextChapter = ".devbook/arc42/03-context-and-scope.md";
-    private const string BuildingBlockChapter = ".devbook/arc42/05-building-block-view.md";
+    private const string ContextChapter = ".devbook/architecture/03-context-and-scope.md";
+    private const string BuildingBlockChapter = ".devbook/architecture/05-building-block-view.md";
 
     /// <summary>The finance repository's own context fence, copied as it stands —
     /// the real case this fallback exists for: one fence, no <c>_c4/</c>.</summary>

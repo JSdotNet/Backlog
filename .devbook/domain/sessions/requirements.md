@@ -835,7 +835,7 @@ The system SHALL keep handing out answer deliveries, accepting a held claim's re
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.A_plan_entry_s_row, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.An_unplanned_prompt]
 ```
 
@@ -888,7 +888,7 @@ The system SHALL name the unfinished entries an entry waits on in the accessible
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_ready_prompt_of_a_queued_plan_is_queued_with_the_plan, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_prompt_the_plan_session_runs_is_in_the_plan_session_with_its_stage, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_prompt_in_progress_with_a_linked_session_is_in_the_plan_session_without_a_stage, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_prompt_the_run_held_for_an_unreadable_source_is_held_for_you, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.An_entry_whose_pull_request_merged_into_the_plan_branch_has_landed, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_pull_request_merged_into_the_default_branch_is_not_a_landing_on_the_plan_branch, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.While_its_plan_is_queued_a_plan_entry_s_row_says_so_and_its_refused_icon_is_lit, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.A_plan_entry_in_a_plan_session_says_so_on_its_row, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.A_plan_entry_in_a_plan_session_names_the_stage_its_run_reports_on_its_row]
 ```
 
@@ -923,7 +923,7 @@ The system SHALL show a queued plan's entry as Queued with plan while ready, In 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_prompt_waiting_on_another_entry_of_an_unqueued_plan_is_waiting, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_prompt_waiting_on_nothing_in_an_unqueued_plan_is_ready, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_prompt_that_is_not_ready_and_in_no_session_waits_even_in_a_queued_plan, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.The_tasks_state_reads_waiting_from_its_own_dependency_chain, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_plan_nobody_queued, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_finished_entry_that_landed]
 ```
 
@@ -946,7 +946,7 @@ The system SHALL show a plan entry as Done once Done or Archived, as Waiting whi
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_held_prompt_stays_held_while_the_run_reports_a_stage_for_it, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.A_held_entry_the_run_reports_on]
 ```
 
@@ -962,7 +962,7 @@ The system SHALL give a plan entry the first state that holds, in the order Done
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SessionQueueColumnTests.A_wide_pane, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SessionQueueColumnTests.A_narrow_pane]
 ```
 
@@ -986,7 +986,7 @@ The session queue SHALL dock beside the Tasks list, grouped as Needs you, Runnin
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SessionQueueColumnTests.Selecting_a_plan_request_selects_that_plan_on_the_rail, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SessionQueueColumnTests.Selecting_a_plan_entry_from_Without_plan_selects_its_plan_on_the_rail_and_opens_the_entry]
 ```
 
@@ -1016,7 +1016,7 @@ The system SHALL filter the Tasks list to a queue item's entry, or to its plan f
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SessionQueueColumnTests.Folded_the_queue_keeps_the_entry_it_filtered_the_list_to_with_Show_all_on_the_bar]
 ```
 
@@ -1067,7 +1067,7 @@ The system SHALL disable an entry's queue icon, naming the reason, when no repos
 
 ```meta
 type: requirements
-related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/sessions/domain.md#question-relay, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
+related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/sessions/domain.md#question-relay, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 > Local ADR 0094 §8 decides these requirements, and local ADR 0094 §14 the question on a Waiting
@@ -1101,7 +1101,7 @@ The system SHALL publish as a notification, once [no project manager holds it](#
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first]
+related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first]
 tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.With_a_project_manager_checked_in_the_question_is_held_from_the_person_for_its_tick, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.Unanswered_after_the_tick_it_routes_by_presence_and_reaches_the_person]
 ```
 

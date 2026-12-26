@@ -533,7 +533,7 @@ error. A delta may name a chapter its own change adds, by the path it lands at.
   "[Sync direction](#sync-direction)", which also says how a unit resolves it.
   Omit it to inherit.
 - **c4** (optional, `arc42/`, `domain/`) — the C4 model elements this chapter or
-  file is about, as bare identifiers of `.devbook/arc42/workspace.dsl`:
+  file is about, as bare identifiers of `.devbook/architecture/workspace.dsl`:
   `c4: [backlog.cloud.api]`. Each must name an element the workspace defines.
   Like `tests`, the entries are not `<path>#<heading-slug>` references; each one
   is an edge to an element, and an element's chapters, records, and code are
@@ -628,7 +628,7 @@ under it that states nothing:
 
 | Level | The block that carries it |
 |---|---|
-| Folder | the file-level block of `domain/context-map.md`, `arc42/05-building-block-view.md`, or `design/component-libraries.md` |
+| Folder | the file-level block of `domain/context-map.md`, `architecture/05-building-block-view.md`, or `design/component-libraries.md` |
 | Context | the file-level block of `domain/<context>/context.md` |
 | Page | the file-level block of a context page: `domain.md` and its splits, `features.md`, `skills.md`, and theirs, `actors.md` |
 | Unit | the unit's root chapter: an `aggregate`, `domain-service`, `feature`, `feature-flag`, `setting`, `user`, or `technical` chapter, a building block file, a component chapter |

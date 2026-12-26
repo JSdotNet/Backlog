@@ -9,7 +9,7 @@
 // written in one language and read in another drifting silently, is answered by
 // there being nothing to restate.
 //
-// Read `.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md`
+// Read `.devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md`
 // before changing anything here. Two rules govern this file:
 //
 //   * There is no migration machinery. The database is a build output, rebuilt

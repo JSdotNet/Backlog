@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Observability;
 /// <see cref="Meter"/>, named for the module rather than the host. Static because an
 /// <see cref="ActivitySource"/> is inert until a host names <see cref="Name"/> in its providers.
 /// Its attribute prefix and the owner and device ids kept off metric tags:
-/// .devbook/arc42/adr/guidelines/0012-observability.md#how-backlog-applies-it
+/// .devbook/architecture/adr/guidelines/0012-observability.md#how-backlog-applies-it
 /// </summary>
 public static class SyncTelemetry
 {

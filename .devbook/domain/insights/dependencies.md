@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/architecture/05-building-block-view.md#desktop-app]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or modules, and
@@ -15,16 +15,16 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 |---|---|---|---|---|
 | [Work](../work/domain.task.md#task) | OHS + Published Language (Work = supplier) | Published event | `.devbook/domain/work/domain.md#aiworklogged` | AI-assisted activity evidence linked to a task. |
 | [Sessions](../sessions/domain.session-log.md#session-log) | Customer/Supplier (Sessions = supplier) | Infrastructure adapter and port | `.devbook/domain/sessions/domain.session-log.md#session-log`; for Hours worked, each session's [human turns](../sessions/domain.md#human-turn) and its runs | What the agents did, and how long the person worked. |
-| [Work](../work/domain.md#day-override) | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md` | The day overrides that give each date its [office hours](domain.md#office-hours); not built. |
+| [Work](../work/domain.md#day-override) | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md` | The day overrides that give each date its [office hours](domain.md#office-hours); not built. |
 | [Work](../work/context.md#working-week), the working week | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/domain/work/context.md#working-week` | Seven independent days, each worked or not with its own start and end. |
 | [Work](../work/domain.plan.md#roadmap-item) | Customer/Supplier (Work = supplier) | Infrastructure adapter | `.devbook/domain/work/domain.plan.md#roadmap-item` | Each plan's done and planned effort and the pace in use. |
 | [Devbook](../devbook/domain.md#sync-verdict) | Customer/Supplier (Devbook = supplier) | Infrastructure adapter | `.devbook/domain/devbook/domain.md#sync-verdict` | The sync units that drifted. |
-| [Repositories](../repositories/domain.md#repository-registry) | Customer/Supplier (Repositories = supplier) | Infrastructure adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/repositories/domain.md#repository-registry` | The registered repositories, archived ones skipped. |
+| [Repositories](../repositories/domain.md#repository-registry) | Customer/Supplier (Repositories = supplier) | Infrastructure adapter ([Desktop App](../../architecture/05-building-block-view.md#desktop-app)) | `.devbook/domain/repositories/domain.md#repository-registry` | The registered repositories, archived ones skipped. |
 | [Sessions](../sessions/domain.md#machine-registry), the machine list | Customer/Supplier (Sessions = supplier) | In-process read of a published port | `.devbook/domain/sessions/domain.md#machine-registry` | The machines the machine filter offers. |
 | Anthropic Claude (external) | Conformist (Insights accepts Anthropic's report shape) | Vendor report read | `.devbook/domain/insights/features.md#ai-vendor-usage-import` | Measured token and cost evidence. |
 | GitHub Copilot (external) | Conformist (Insights accepts GitHub's report shape) | Vendor report read | `.devbook/domain/insights/features.md#ai-vendor-usage-import` | Copilot activity evidence. |
 
-- **Sessions, the integration:** An adapter maps Sessions' session source onto this context's own port, and another, for Hours worked, its agent-activity source. Every source adapter of this context is in [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
+- **Sessions, the integration:** An adapter maps Sessions' session source onto this context's own port, and another, for Hours worked, its agent-activity source. Every source adapter of this context is in [Brain, Inbox, Insights and Dev PC adapters](../../architecture/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 - **Sessions, the Sessions part:** To show what the agents have been doing, the part reads session facts synchronously instead of subscribing to an event. It reads since a horizon, not as the capped list, so a count is never the session limit. It needs machine id and name, assistant, started-at and last activity, the sources it could not read, and whether the read reached the horizon.
 - **Sessions, the Hours worked part:** The part reads the person's [working stretches](../work/domain.md#working-stretch) from each session's human turns and runs, on this machine and the paired ones. It splits the [actual hours](../work/domain.md#actual-hours) by [office hours](domain.md#office-hours). It counts stretches as Work's plan side defines them, so Insights and the roadmap axis agree. Proposed, not built yet.
 - **Work, the day overrides:** The roadmap sets the overrides and carries them in its synced `planning-pace` document. A blocked date has no office hours, and an unblocked date has its weekday's stored times. The hour grids do not read the overrides.

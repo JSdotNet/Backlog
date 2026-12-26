@@ -10,7 +10,7 @@ namespace Backlog.Mobile.UI.Outbox;
 /// it. <see cref="ResumeAsync"/> drops the backoff and gives a parked entry its attempts back.
 /// </summary>
 /// <remarks>One per device, a singleton in both hosts: two flushes over the one file would
-/// send an entry twice. Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync</remarks>
+/// send an entry twice. Runtime: .devbook/architecture/06-runtime-view.md#mobile-capture-and-sync</remarks>
 public sealed partial class DeviceOutbox : IDisposable
 {
     /// <summary>Attempts the outbox makes on its own before it parks an entry.</summary>

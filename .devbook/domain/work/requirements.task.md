@@ -12,7 +12,7 @@ related: [.devbook/domain/work/features.task.md]
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 > A carried task is defined under [My Day](domain.md#my-day).
@@ -327,7 +327,7 @@ A device that never set Clear My Day overnight SHALL read it as on and send noth
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.With_Clear_My_Day_overnight_on_a_plan_picked_yesterday_has_left_My_Day, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not, integration:dotnet:Backlog.Modules.Work.UnitTests.Plans.Storage.SqliteRoadmapPlanReplicaTests.A_plans_my_day_date_travels_with_the_copy_and_a_copy_without_it_reads_as_on_none, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.A_plan_is_in_by_the_task_rule, seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.With_the_switch_off_a_plan_picked_yesterday_carries_over_until_it_is_finished]
 ```
 
@@ -390,7 +390,7 @@ The desktop's My Day SHALL show a plan in it with its progress and run state and
 
 ```meta
 type: requirement
-related: [.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push]
+related: [.devbook/architecture/06-runtime-view.md#mobile-my-day-and-task-push]
 tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_plan_on_today_is_one_line_heading_the_open_list_without_its_entries, seam:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_day_with_only_a_plan_shows_the_plan_and_not_the_empty_state, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.The_run_state_reads_off_the_open_entries, seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.The_roadmap_plan_is_kept_with_its_page_and_puts_its_plans_on_Today]
 ```
 
@@ -473,7 +473,7 @@ The system SHALL offer Focus on the phone only for a task with an agenda time to
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#source-state, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#source-state, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 > ADR 0096 §14 and §18 say why the map and the repository are per target, and §15 says when a deleted task is restored.
@@ -874,7 +874,7 @@ A sync SHALL make only an item's first `+` label the linked task's plan tag, and
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.SyncLinkedTasksTests.The_sync_is_given_nothing_that_can_create_a_roadmap_item, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.SyncLinkedTasksTests.A_plan_label_files_the_task_under_its_plan_and_a_task_without_one_under_none]
 ```
 
@@ -1081,7 +1081,7 @@ related: [.devbook/domain/work/features.task.md#projection]
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
+related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_merge_into_the_default_branch, seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_task_entry]
 ```
 
@@ -1242,7 +1242,7 @@ The system SHALL keep the next occurrence of a repeating task when the occurrenc
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#plans-view, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.task.md#plans-view, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 > Local ADR 0097 decides these requirements.
@@ -1316,7 +1316,7 @@ The plan rail SHALL show on each plan how many of its open entries the person ca
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Moving_a_plan_from_the_keyboard, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Dragging_a_plan_shows_where_it_lands_and_keeps_it_only_on_a_drop, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Selecting_a_plan, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.The_arranged_plans_are_read_back_at_the_next_start_and_none_arranged_writes_no_key]
 ```
 
@@ -1716,7 +1716,7 @@ The system SHALL refuse to save entry text of the plan [Entry Kind](domain.md#en
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/domain.task.md#task, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanRoadmapIntakeTests.Reimporting_a_document_of_several_plans_replaces_each_plans_steps]
 ```
 
@@ -2443,7 +2443,7 @@ When both sides rewrote a task's title, or both its metadata line, the system SH
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: A part passes only on the journey as it stands
@@ -2792,7 +2792,7 @@ The system SHALL draw a recurring task on the Calendar on its due date only, and
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The scope narrows to one on the roadmap and Tools
@@ -2943,7 +2943,7 @@ A tag chip SHALL show a general tag with a `#` and a person or plan tag with its
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
+related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
 ```
 
 ### Requirement: A backup with nothing new is skipped

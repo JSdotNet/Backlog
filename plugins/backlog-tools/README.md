@@ -21,7 +21,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
 `devbook_read_chapter`, which need a Backlog app newer than v0.1.172.
 
 - **`import-plan`** — turns an agreed specification into a Backlog import plan
-  (ADR 0096 §2: `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`). Every entry is
+  (ADR 0096 §2: `.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`). Every entry is
   a `prompt` an AI session runs, or a `task` or `test` only the user does — never both in one
   entry. Prompts are the default: while it writes the plan it interviews you — the open
   decisions, the values and access the work needs, what a pass looks like — and writes the
@@ -40,7 +40,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   through the knowledge read tool under `#brain` — the plan then names the note on its `plan`
   entry and its steps as a `devbook:#brain:` token, and Import never writes into the note.
   A plan imports at two levels (ADR 0096 §3:
-  `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`): it opens with
+  `.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`): it opens with
   one `plan` entry, which Import turns into the Roadmap Item, and the step entries under it
   share its `+tag`, so the item gathers them:
 
@@ -119,7 +119,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   `execute-plan`'s Resume. Model-invoked; it writes nothing to the repository or to GitHub.
 - **`import-inbox`** — turns an export from another to-do tool into an inbox import
   manifest (ADR 0100:
-  `.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`).
+  `.devbook/architecture/adr/0100-inbox-capture-and-clarify.md`).
   The manifest is Markdown with front matter, one `#` item per open task, each with a `meta`
   fence of capture facts. The Inbox's Sources panel imports it through **Import file…**.
   Completed tasks are dropped. The person chooses which labels become tags and which lists
@@ -147,7 +147,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   ADR 0102 §2), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
   short form of the same procedure for the notes an item it just ran leaves answerable.
 - **`tend-brain`** — tends a person's Brain, the personal notes folder of local ADR 0092 §1
-  (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`). Run
+  (`.devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`). Run
   from that folder as `/loop /backlog-tools:tend-brain` (or pass its path). It brings no
   layout of its own: every tick it reads the Brain's root rules — `AGENTS.md`, else
   `CLAUDE.md`, plus `CONVENTIONS.md` and the templates they point at. The person's words are
@@ -190,7 +190,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   or log into the folder. Model-invoked as well — "tend my second brain" runs one tick — and no
   flow.
 - **`weekly-review`** — the GTD weekly review of local ADR 0100 §8
-  (`.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`), over the
+  (`.devbook/architecture/adr/0100-inbox-capture-and-clarify.md`), over the
   three homes: the Inbox, the Brain and the backlog. It reads them through the `backlog` MCP
   server — `list_inbox_items` (unprocessed and deferred), `list_entries`, `get_planned_work` and
   `get_plan_items`, `list_goals`, `list_brain_reviews`, and `devbook_read_chapter` under
@@ -236,7 +236,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   it is the target of the routine below, and run by hand the same way.
 - **`track-goals`** — keeps a person's goals current, so the stand-up and the weekly update
   read correct facts and each goal says what to do next (local ADR 0097:
-  `.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md`). Run once ("update my
+  `.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md`). Run once ("update my
   goals") or as `/loop /backlog-tools:track-goals`. Each tick reads the last and next
   iteration, each goal's standing and the open impediments through `read_iterations`, and what
   each goal holds through `list_goals`. It finds the work no goal holds yet: tasks in progress

@@ -155,7 +155,7 @@ internal sealed class HcProcess : IHcCommand
 /// JSON throws, for the source to name the reader unreadable. The process id is remembered per
 /// terminal while its marker stands, so a steady reading costs one <c>hc ls</c>.
 /// </summary>
-/// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
+/// <remarks>Adapter: .devbook/architecture/05-building-block-view.md#sessions-adapters</remarks>
 internal sealed class HerdrSessionReader
 {
     private const string ClaudeCode = "claude-code";

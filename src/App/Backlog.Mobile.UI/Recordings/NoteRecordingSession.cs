@@ -12,7 +12,7 @@ namespace Backlog.Mobile.UI.Recordings;
 /// what was written. A silenced capture is a <see cref="Notice"/>. When the note was deleted
 /// meanwhile, its parts go to a new note, which <see cref="LastMoved"/> names.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording</remarks>
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#meeting-recording</remarks>
 public sealed class NoteRecordingSession : IAsyncDisposable, IDisposable
 {
     public const string AlreadyRecording = "Another note is recording. Stop it first.";

@@ -12,7 +12,7 @@ namespace Backlog.Infrastructure.Sqlite.Mcp;
 /// workspace and should not carry this machine's call history. Each append deletes the
 /// rows older than <see cref="McpAudit.Retention"/> in the same transaction.
 /// </summary>
-/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization</remarks>
+/// <remarks>Rule: .devbook/architecture/08-crosscutting-concepts.md#authentication-and-authorization</remarks>
 public sealed class SqliteMcpAuditLog : IMcpAuditLog
 {
     private readonly string _databasePath;

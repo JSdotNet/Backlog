@@ -3,7 +3,7 @@
 Reference for `skills/import-plan`, which writes plans, and
 `skills/run-plan-item`, which runs one entry of a plan pasted back out of Backlog.
 Restates the grammar a generated plan must match — nothing here is invented; it mirrors
-Backlog's own decision (`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`, §2) and its
+Backlog's own decision (`.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`, §2) and its
 entry-text rules (`.devbook/design/content-editing.md#scheduling-and-dependency-tokens`) in the
 Backlog product repository. A plan is not a file format of its own — it is the same
 Backlog Entry text grammar, with more than one entry in the document, at up to two levels:

@@ -33,7 +33,7 @@ public interface IApkInstaller
 /// A build without an update channel reports <see cref="IsSupported"/> false and answers
 /// with <see cref="ApkUpdateChannel.DevelopmentBuildMessage"/>. Installing checks again
 /// rather than reusing the last answer, so a release withdrawn since is not installed.
-/// Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
+/// Decision: .devbook/architecture/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed partial class ApkAppUpdateService(
     ApkUpdateChannel channel,

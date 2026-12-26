@@ -24,7 +24,7 @@ Both entries resolve here, because that is what a reading surface with a route t
 
 An entry that will not parse as an address does not vanish either — it lands under Extra, on the relation it was written on."
            Code="@ReferenceCode">
-        @Field("related", "related: [\".devbook/tech/shared.md#markdown\", \".devbook/arc42/02-constraints.md\"]",
+        @Field("related", "related: [\".devbook/tech/shared.md#markdown\", \".devbook/architecture/02-constraints.md\"]",
             "Every folder.", "MetadataReferenceList",
             @<MetadataReferenceList References="@RelatedReferences" HrefFor="@ResolveAll" />)
         <div class="sb-stack" data-testid="devbook-fields-related-unresolved">
@@ -164,7 +164,7 @@ A scalar, because it is a count and not a label; the row keeps its name because 
     </Story>
 
     <Story Name="c4"
-           Description="The C4 workspace elements a chapter or file is about, as bare identifiers of `.devbook/arc42/workspace.dsl` — and on a context's `context.md` file block, the element that hosts the context: a container for one that ships as a service, a component of one for a module. Devbook contract 39 retired the `deployment` field this replaces; a block still stating it is an error naming the `039-context-map-joins-c4` migration. `c4-touches` is the same list for what a decision's consequences name. `arc42/` and `domain/` only."
+           Description="The C4 workspace elements a chapter or file is about, as bare identifiers of `.devbook/architecture/workspace.dsl` — and on a context's `context.md` file block, the element that hosts the context: a container for one that ships as a service, a component of one for a module. Devbook contract 39 retired the `deployment` field this replaces; a block still stating it is an error naming the `039-context-map-joins-c4` migration. `c4-touches` is the same list for what a decision's consequences name. `arc42/` and `domain/` only."
            Code="@ValueListCode">
         @Field("c4", "c4: [backlog.desktop.devbook]", "arc42/ and domain/: any chapter, and a file block such as context.md's.", "MetadataValueList",
             @<MetadataValueList Values="@(new[] { "backlog.desktop.devbook" })" />)
@@ -252,7 +252,7 @@ A key the reader recognises and deliberately drops never arrives here. `order` a
     private static readonly IReadOnlyList<DevbookReference> RelatedReferences =
     [
         DevbookReference.Parse(".devbook/tech/shared.md#markdown")!,
-        DevbookReference.Parse(".devbook/arc42/02-constraints.md")!
+        DevbookReference.Parse(".devbook/architecture/02-constraints.md")!
     ];
 
     private static readonly IReadOnlyList<DevbookReference> DependsOnReferences =

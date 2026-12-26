@@ -172,7 +172,7 @@ stage: [decide]
 feeds: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec: what you pick"]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-09-25
 ```
 
@@ -290,7 +290,7 @@ Agents once read the organization's architecture and design guidance from the
 
 - **Used for** — nothing since 2026-08-27.
 - **Adopted by** — nobody.
-- **Evidence** — the imported guidance under `.devbook/arc42/adr/guidelines/` and
+- **Evidence** — the imported guidance under `.devbook/architecture/adr/guidelines/` and
   `.devbook/design/`, each guideline ending with where Backlog deviates.
 - **Limits** — none left to state: the servers are no longer read.
 - **Why:** guidance a server serves cannot be diffed, reviewed, or corrected where this
