@@ -1021,6 +1021,38 @@ public sealed class SessionsPaneTests
     }
 
     /// <summary>
+    /// The plan tag chip is drawn over the end of a row's first line, so the slot kept for
+    /// it has to stay on that line: only the slot stands beside the lead, and everything
+    /// that can wrap — the badge, the title and the state — is inside it.
+    /// </summary>
+    [Theory]
+    [InlineData("bots:1 - a first step whose title is longer than the row it is drawn in")]
+    [InlineData("+bots:execute-plan @demo/orchard")]
+    public void A_tagged_rows_title_and_state_wrap_apart_from_the_slot_under_the_plan_chip(string title)
+    {
+        using var context = Context([Sample[0] with { DesktopTitle = title }]);
+
+        var pane = context.Render<SessionsPane>();
+
+        ShowAll(pane);
+
+        pane.WaitForAssertion(() =>
+        {
+            var head = pane.Find("[data-testid='sessions-row'] .sessions-row__head");
+
+            Assert.Equal(
+                ["sessions-row__line sessions-row__lead", "sessions-row__tag-slot"],
+                head.Children.Select(child => child.ClassName));
+
+            var lead = head.Children[0];
+
+            Assert.NotNull(lead.QuerySelector("[data-testid='sessions-purpose']"));
+            Assert.NotNull(lead.QuerySelector("[data-testid='sessions-title']"));
+            Assert.Contains("Running", lead.TextContent);
+        });
+    }
+
+    /// <summary>
     /// Each purpose option carries how many rows it would keep under the other filters,
     /// and pressing one narrows the list before it is grouped.
     /// </summary>
