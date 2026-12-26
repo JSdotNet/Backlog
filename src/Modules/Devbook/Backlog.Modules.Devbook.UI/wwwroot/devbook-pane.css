@@ -800,7 +800,7 @@
     }
 }
 
-.devbook-stack__section--atlas {
+.devbook-stack__section--reading {
     overflow: hidden;
     scrollbar-gutter: auto;
 }
@@ -866,8 +866,7 @@
 
 .devbook-stack__review-toggle[aria-expanded="true"],
 .devbook-stack__setup-toggle[aria-expanded="true"],
-.devbook-stack__search-toggle[aria-expanded="true"],
-.devbook-stack__atlas-toggle[aria-expanded="true"] {
+.devbook-stack__search-toggle[aria-expanded="true"] {
     color: var(--color-text-primary);
     border-color: var(--color-border-focus);
 }

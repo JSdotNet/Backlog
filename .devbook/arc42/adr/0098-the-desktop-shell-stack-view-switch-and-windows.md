@@ -24,8 +24,6 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the t
 `devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). A **local**
 decision; every bare ADR number below means the local one.
 
-Not built: with `atlas-lobes` off the Brain's **Atlas** button still opens inside the Brain window (§6).
-
 ## Context
 
 ```meta
@@ -96,7 +94,7 @@ workers and offline use hold as they would in plain WinUI 3. Interactive element
 
 A module's `.UI` project registers a `ShellSurface` (`Backlog.SharedKernel`) in the container, as
 it registers a `SettingsSection`. `ISurfaceCatalog` holds them, views first and each group by
-`Order`, and leaves out a surface whose feature is off.
+`Order`, and leaves out a surface whose feature is off unless its `WhileOff` says what it is then.
 
 | Field | Holds |
 | --- | --- |
@@ -106,6 +104,7 @@ it registers a `SettingsSection`. `ISurfaceCatalog` holds them, views first and 
 | `Order` | Its place within its group, lowest first. |
 | `Component` | The component that renders it. |
 | `FeatureKey` | The feature it is offered behind, or none. |
+| `WhileOff` | What the id opens while that feature is off, or none. Only the Atlas has one: the Brain's own atlas, in one window (§6). |
 | `QueryKeys` | The query keys it accepts (§9). |
 | `EscapeCloses` | Whether Escape closes it, false for a surface that keeps Escape for its own keys. |
 | `Window` | What its window is: only one or many (§6), with or without repository chips and **Show in main window**, and whether it shows one repository of its own and reads no tasks. |
@@ -208,8 +207,10 @@ popped-out window's slim header are the
 - **The Devbook** opens another window at each press too, but only ever in windows. A window opened
   without a repository asks for one, and shows one repository at a time.
 - **The Brain has one window.** Every way in opens it, or brings it forward when it is open.
-- **The Atlas opened from the Brain has one window,** opened or brought forward the same way.
-- **Show in main window** is not offered in a Devbook or a Brain window.
+- **The Atlas opened from the Brain has one window,** opened or brought forward the same way. While
+  `atlas-lobes` is off it draws the Brain alone, and the header offers no Atlas.
+- **Show in main window** is not offered in a Devbook or a Brain window, nor in the Atlas's while
+  `atlas-lobes` is off.
 
 The desktop head draws two icon-only toggles as native controls in the trailing content of MAUI's
 `Window.TitleBar`, left of the caption buttons, which the system still draws: **Keep on top**, and
@@ -277,6 +278,7 @@ registered. Among them:
 | `chapter=<path>`, optional `scope=<owner/name>` | Devbook | That chapter in that repository. |
 | `tab=<id>`, optional `scope=<owner/name>` | Devbook | The tab another context supplies under that id, such as `factory`, in that repository. An id no context supplies there opens the Devbook as it would open without the key. |
 | `chapter=<path>` | Brain (`brain`) | That Brain note (ADR 0092 §9), in the one Brain window. |
+| `scope=<owner/name>` or `scope=brain` | Atlas (`atlas`) | On that repository or the Brain alone. |
 | `repo=<owner/name>` or `repo=brain`, `page=<path>`, `demo=<path>`, optional `place=<address>` | Devbook demo (`devbook-demo`) | The demo `demo` names, only when it is one the Domain page `page` offers in that repository, at `place` when the demo names it, else at its first place. The repository key is `repo`, not `scope`: the window's scope chips rewrite a surface's `scope`, and a demo belongs to its page, not to the window's scope. |
 
 A Devbook window opened without `scope` asks for a repository, then shows the chapter or tab in it.
@@ -386,6 +388,7 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-26 | §2, §6: a surface may be another while its feature is off, and the Atlas is: the Brain's own atlas, in one window. §9: the Atlas takes a `scope` key, so a remembered one reopens on its scope. Built. | With `atlas-lobes` off, the Brain's **Atlas** still opened over the note. |
 | 2026-12-26 | §2: an older name is a registration of its own, which the catalog reads for every way in, not a field of the surface it opens. §4, §9: a `factory` address opens a Devbook window, which asks for a repository when it names none. Built. | Two readers of older names met in one catalog, and the Factory opens where the Devbook now does. |
 | 2026-12-25 | §2, §3, §6: the Devbook and the Brain open only in windows of their own: a new Devbook window at each press, one Brain window, one Atlas window from the Brain. §4: a stored `devbook` or `factory` last screen opens the last main view, and `factory` elsewhere opens a new Devbook window on that tab. §5: jumps to a chapter, a note, and out of the Brain cross windows. §7, §9, §10: the `brain` surface and its keys; a Devbook window without a repository asks for one. Built, but for the Brain's one Atlas window while `atlas-lobes` is off. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
 | 2026-12-25 | Status: §4, §7, §9 and §10 are built for the Factory page's move. No decision changes. | The page is now a tab of the Devbook, and older links, files and windows open it. |

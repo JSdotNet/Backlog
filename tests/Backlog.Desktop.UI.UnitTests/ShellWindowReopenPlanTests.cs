@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -72,6 +74,24 @@ public sealed class ShellWindowReopenPlanTests
         Assert.Equal(["brain", "devbook"], plan.Open.Select(open => open.Request.SurfaceId));
         Assert.Equal(new Dictionary<string, string> { ["chapter"] = "work/plan.md" }, plan.Open[0].Request.Query);
         Assert.Equal(("brain", bounds), (plan.Open[0].Window.Key, plan.Open[0].Window.Bounds));
+        Assert.Empty(plan.Drop);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Remembered_on_the_Brain(bool lobesAtlas)
+    {
+        using var services = new ServiceCollection().AddAtlasSurface().BuildServiceProvider();
+        var catalog = new SurfaceCatalog(services.GetServices<ShellSurface>(), new StubFeatureSettings(lobesAtlas));
+        RememberedShellWindow[] remembered = [new("atlas", "atlas", new Dictionary<string, string> { ["scope"] = "brain" }, null)];
+
+        var plan = ShellWindowReopenPlan.For(remembered, catalog);
+
+        var request = Assert.Single(plan.Open).Request;
+        Assert.Equal(("atlas", "brain"), (request.SurfaceId, request.Value("scope")));
+        Assert.True(catalog.TryGet(request.SurfaceId, out var atlas));
+        Assert.Contains("scope", atlas.QueryKeys ?? []);
         Assert.Empty(plan.Drop);
     }
 

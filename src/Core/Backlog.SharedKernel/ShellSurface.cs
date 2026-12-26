@@ -20,7 +20,7 @@ namespace Backlog.SharedKernel;
 /// <param name="Component">The Razor component that renders it.</param>
 /// <param name="FeatureKey">The feature the surface is offered behind, or null for
 /// one that is always offered. While it is off the catalog leaves the surface out
-/// everywhere it is read.</param>
+/// everywhere it is read, or offers <see cref="WhileOff"/> in its place.</param>
 /// <param name="QueryKeys">The query keys the surface accepts, such as
 /// <c>chapter</c> and <c>scope</c> (local ADR 0098 §9), or null for none.</param>
 /// <param name="EscapeCloses">Whether Escape closes the surface, as it closes a
@@ -45,6 +45,10 @@ public sealed record ShellSurface(
 
     /// <summary>What the surface's own window offers.</summary>
     public ShellSurfaceWindow Window { get; init; } = new();
+
+    /// <summary>What the catalog offers under this id while the surface's feature is off;
+    /// null for nothing. It has the same id.</summary>
+    public ShellSurface? WhileOff { get; init; }
 
     /// <summary>The name of the component parameter the query is handed in.</summary>
     public const string QueryParameter = "Query";

@@ -160,6 +160,7 @@
     private ShellWindowJumps _jumps = default!;
     private MainWindowSurfaces? _mainWindow;
     private IShownRepositories? _repositories;
+    private IAppFeatureSettings? _features;
     private string? _routedId;
 
     /// <summary>The load of the list this window started last; it never fails.</summary>
@@ -202,6 +203,8 @@
         _mainWindow = Services.GetService<MainWindowSurfaces>();
         _repositories = Services.GetService<IShownRepositories>();
         if (_repositories is not null) _repositories.Changed += HandleRepositoriesChanged;
+        _features = Services.GetService<IAppFeatureSettings>();
+        if (_features is not null) _features.Changed += HandleFeaturesChanged;
         Navigator.ShowRequested += HandleShowRequested;
         _devbook = Services.GetService<Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests>();
         if (_devbook is not null) _devbook.SuppliedTabShown += HandleTabShown;
@@ -283,6 +286,7 @@
 
         if (OneRepository) ScopeToPicked();
         else if (opens || unpicked) RestoreScope(opens ? request.Value(ScopeKey) : null);
+        else if (request.Value(ScopeKey) is null) FollowScope(keepChapter: true);
 
         return true;
     }
@@ -476,12 +480,19 @@
             ? new Dictionary<string, string>(_query, StringComparer.Ordinal)
             : TabOnly();
 
-        if (_state.SelectedRepositoryAliases.Count == 0) query.Remove(ScopeKey);
-        else query[ScopeKey] = BrainScope.Is(_state.AnchorRepositoryAlias) ? BrainScopeValue : _state.AnchorRepositoryAlias;
+        if (ScopedAlone(_state) is { } scope) query[ScopeKey] = scope;
+        else query.Remove(ScopeKey);
 
         _query = query;
         ReportShowing();
     }
+
+    /// <summary>The one member the window is scoped to, as a query's scope names it; null for
+    /// several, which no query can name, and for every repository.</summary>
+    private static string? ScopedAlone(TasksDesktopState state) =>
+        state.SelectedRepositoryAliases is not [var only] ? null
+        : BrainScope.Is(only) ? BrainScopeValue
+        : only;
 
     /// <summary>What stays of the query when the repository changes: the tab, any repository's.</summary>
     private Dictionary<string, string> TabOnly() =>
@@ -526,10 +537,32 @@
     }
 
     /// <summary>Draws the window again for its list, unless it shows one repository: nothing
-    /// there reads the list, and it is read again before the window leaves.</summary>
+    /// there reads the list, and it is read again before the window leaves. A scope the surface
+    /// itself moved, as the Atlas does, is followed as a chip's is.</summary>
     private void HandleStateChanged() => _ = InvokeAsync(() =>
     {
-        if (!OneRepository) StateHasChanged();
+        if (_state is not { } state) return;
+
+        var scope = ScopedAlone(state);
+        // An unreadable registry drops a scope nobody left.
+        var moved = state.RepositoryRegistryReadable && scope != _seenScope;
+        if (moved) _seenScope = scope;
+        if (OneRepository) return;
+
+        if (moved) FollowScope(keepChapter: true);
+        StateHasChanged();
+    });
+
+    /// <summary>What <see cref="ScopedAlone"/> last answered to a change of the list.</summary>
+    private string? _seenScope;
+
+    /// <summary>A surface that is another while its feature is off turns into it in place. One
+    /// that is nothing then stays as it is until the window goes.</summary>
+    private void HandleFeaturesChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_surface is not { } shown || !Catalog.TryGet(shown.Id, out var now) || ReferenceEquals(now, shown)) return;
+
+        if (await ShowAsync(new SurfaceRequest(shown.Id, _query))) StateHasChanged();
     });
 
     private void HandleRepositoriesChanged() => _ = InvokeAsync(() =>
@@ -602,6 +635,7 @@
         _asks++;
         _attached?.Dispose();
         if (_repositories is not null) _repositories.Changed -= HandleRepositoriesChanged;
+        if (_features is not null) _features.Changed -= HandleFeaturesChanged;
         Navigator.ShowRequested -= HandleShowRequested;
         if (_devbook is not null) _devbook.SuppliedTabShown -= HandleTabShown;
         if (_state is not null)

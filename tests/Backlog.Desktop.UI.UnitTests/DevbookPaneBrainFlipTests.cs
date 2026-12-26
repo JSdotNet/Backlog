@@ -84,7 +84,7 @@ public sealed class DevbookPaneBrainFlipTests
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
 
         await component.InvokeAsync(() => component.Find("[data-testid='devbook-search-toggle']").Click());
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-stack__section--atlas")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-stack__section--reading")));
 
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, string.Empty));
 
@@ -92,12 +92,12 @@ public sealed class DevbookPaneBrainFlipTests
         {
             Assert.Contains("Today.", component.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal);
             Assert.NotEmpty(component.FindAll("[data-testid='devbook-menu-heading']"));
-            Assert.Empty(component.FindAll(".devbook-stack__section--atlas"));
+            Assert.Empty(component.FindAll(".devbook-stack__section--reading"));
         });
 
         // And back on the repository, the reading is not waiting there either.
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
-        Assert.Empty(component.FindAll(".devbook-stack__section--atlas"));
+        Assert.Empty(component.FindAll(".devbook-stack__section--reading"));
     }
 }

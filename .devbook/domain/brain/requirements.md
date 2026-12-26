@@ -1002,7 +1002,7 @@ related: [.devbook/domain/brain/features.md#atlas-edges]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.One_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Two_spellings_of_one_chapter]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.One_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Two_spellings_of_one_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBrainAtlasTests.Following_the_chapter]
 ```
 
 The system SHALL draw each resolved repo link in the Brain's atlas as an edge to a node for the repository chapter, labelled with the repository alias.
@@ -1516,7 +1516,7 @@ The system SHALL open a mark's details when the reader selects it, and open from
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_opens_the_lobes_atlas, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_brains_atlas_opens_in_one_window_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_asks_the_shell_for_the_atlas, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_brains_atlas_opens_in_one_window_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Flag_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.An_atlas_window_opened_from_the_Brain_reports_the_Brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Remembered_on_the_Brain]
 ```
 
 The system SHALL open from the Brain window's Atlas button the one Atlas window on the Brain, or bring it forward, with the Lobes atlas while `atlas-lobes` is on and today's atlas otherwise.
@@ -1537,11 +1537,16 @@ The system SHALL open from the Brain window's Atlas button the one Atlas window 
 
 #### Scenario: Flag off
 
-> **Not built yet:** today's atlas still opens over the note, in the Brain window.
-
 - **Given** `atlas-lobes` is off
 - **When** the reader presses Atlas in the Brain window
 - **Then** today's atlas of the Brain opens in a window of its own
+- **And** the Brain window stays on its note
+
+#### Scenario: Remembered on the Brain
+
+- **Given** an Atlas window opened from the Brain window and remembered
+- **When** the app starts again
+- **Then** that Atlas window reopens on the Brain
 
 ### Requirement: A drag turns the brains like a globe in the hand
 

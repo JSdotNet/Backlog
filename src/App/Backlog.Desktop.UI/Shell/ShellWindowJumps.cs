@@ -56,12 +56,17 @@ public sealed class ShellWindowJumps(IServiceProvider services)
         var request = _catalog.Read(asked.SurfaceId, asked.Query);
         if (request.SurfaceId == DevbookSurfaceQuery.SurfaceId) return await OpenDevbookAsync(request);
         if (request.SurfaceId == from) return ShellWindowJump.Here;
+        if (request.SurfaceId == AtlasSurfaceRegistration.SurfaceId
+            && _catalog.TryGet(request.SurfaceId, out var atlas)
+            && (atlas.Window.Single || (from is not null && HasOneWindow(from))))
+        {
+            return await OpenAtlasAsync(atlas, from);
+        }
+
         if (HasOneWindow(request.SurfaceId) || request.SurfaceId == BrainSurfaceRegistration.SurfaceId) return await OpenOneWindowAsync(request);
         if (from is null || !HasOneWindow(from)) return ShellWindowJump.Here;
 
-        return request.SurfaceId == AtlasSurfaceRegistration.SurfaceId && _catalog.TryGet(request.SurfaceId, out var atlas)
-            ? await OpenAtlasAsync(atlas, from)
-            : await ShowInMainWindowAsync(request);
+        return await ShowInMainWindowAsync(request);
     }
 
     /// <summary>Shows <paramref name="request"/> in the main window and brings that window
@@ -141,11 +146,12 @@ public sealed class ShellWindowJumps(IServiceProvider services)
     }
 
     /// <summary>One Atlas for the presses in a window that has no scope chips, which opens on
-    /// what that window shows. The header's own press still opens as many as asked.</summary>
-    private async Task<ShellWindowJump> OpenAtlasAsync(ShellSurface atlas, string from) =>
+    /// what that window shows, and for every press while the Atlas has one window, which draws
+    /// the Brain. The header's own press still opens as many as asked.</summary>
+    private async Task<ShellWindowJump> OpenAtlasAsync(ShellSurface atlas, string? from) =>
         Opened(atlas, _windows is not null && await _windows.FocusAnyOrOpenAsync(
             atlas.Id,
-            from == BrainSurfaceRegistration.SurfaceId
+            atlas.Window.Single || from == BrainSurfaceRegistration.SurfaceId
                 ? new Dictionary<string, string>(StringComparer.Ordinal) { [SurfaceWindowRoute.ScopeKey] = SurfaceWindowRoute.BrainScopeValue }
                 : new Dictionary<string, string>(StringComparer.Ordinal)));
 

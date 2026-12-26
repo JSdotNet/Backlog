@@ -38,7 +38,7 @@ public sealed class TakeoverSurfaceRegistrationTests
         { "insights", "Insights", null, ["tab"] },
         { "notifications", "Notifications", NotificationsFeatures.Notifications, ["notification"] },
         { "tools", "Tools", DevPcFeatures.SystemTools, [] },
-        { "atlas", "Atlas", DevbookFeatures.LobesAtlas, ["layout"] },
+        { "atlas", "Atlas", DevbookFeatures.LobesAtlas, ["layout", "scope"] },
     };
 
     [Theory]

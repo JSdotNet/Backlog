@@ -29,6 +29,25 @@ public class SurfaceCatalogTests
     }
 
     [Fact]
+    public void ASurfaceThatIsAnotherWhileItsFeatureIsOff_IsOfferedAsThatOneUntilTheFeatureIsOnAgain()
+    {
+        var features = new Features("atlas-flag");
+        var catalog = new SurfaceCatalog(
+            [Surface("atlas", ShellSurfaceGroup.Takeover, 10, "atlas-flag") with { WhileOff = Surface("atlas", ShellSurfaceGroup.Takeover, 10) with { Title = "Off" } }],
+            features);
+
+        Assert.Equal("Off", Assert.Single(catalog.Surfaces).Title);
+        Assert.True(catalog.TryGet("atlas", out var off));
+        Assert.Equal("Off", off.Title);
+
+        features.Disabled.Clear();
+
+        Assert.True(catalog.TryGet("atlas", out var on));
+        Assert.NotEqual("Off", on.Title);
+        Assert.Same(on, Assert.Single(catalog.Surfaces));
+    }
+
+    [Fact]
     public void ASurfaceWhoseFeatureIsOff_IsLeftOutAndNotAvailable_UntilTheFeatureIsOnAgain()
     {
         var features = new Features("devbook-flag");
