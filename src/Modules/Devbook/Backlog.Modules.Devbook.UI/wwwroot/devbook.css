@@ -2958,7 +2958,7 @@
 /* --------------------------------------------------------------------------
    Devbook atlas
    --------------------------------------------------------------------------
-   The map over a devbook folder, or over all of them. It takes the section
+   The map over the Brain. It takes the section
    body when it is open, so it is a column that fills the room and clips: the
    map fits and the list inside it scrolls.
    -------------------------------------------------------------------------- */

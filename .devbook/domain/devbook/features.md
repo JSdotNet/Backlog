@@ -15,8 +15,6 @@ depends-on: [.devbook/domain/devbook/features.md#devbook-retrieval]
 related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/domain/devbook/context.md]
 ```
 
-> **Not built yet:** the search still asks the Brain and every repository at once.
-
 Ask one question of the whole devbook on screen, every area at once. The search reads
 [the repository the window shows](requirements.md#requirement-a-search-stays-in-the-repository-on-screen)
 and nothing else: another repository is searched in a window of its own, and the
@@ -310,7 +308,7 @@ and overview, its domain units with the rules that hold for them, its features, 
 requirements with their proof, and its model. A reader who wants to know what a
 context does reads its functional pages in the chapters' own words; a reader who
 wants field types reads Model. The pages list no tasks or
-Brain notes (not built yet), and each card carries [its chapter's
+Brain notes, and each card carries [its chapter's
 remarks](requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
 
 ### Behaviour view

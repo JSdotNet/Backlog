@@ -1,66 +1,44 @@
-using System.Text.Json;
-
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Devbook atlas reads the graphs the metadata generator writes rather than
-/// the Markdown behind them, so what is worth pinning is the arranging: which
-/// edges are drawn, which are only used to work out where a chapter belongs, and
-/// how a folder shaped like <c>.domain</c> and one shaped like <c>.design</c> both
-/// come out as a readable handful of clusters.
+/// An atlas is drawn from graph rows rather than from the Markdown behind them, so what
+/// is worth pinning is the arranging: which edges are drawn, and how the documents come
+/// out as a readable handful of clusters.
 /// </summary>
 public sealed class DevbookAtlasReaderTests
 {
-    private static readonly DevbookAtlasScope DomainScope = new("domain", "Domain", ".domain");
+    /// <summary>Two folders, and one link of each kind the generator writes.</summary>
+    private static DevbookAtlasGraph Read() => DevbookAtlasReader.Read(
+        [
+            Node(".domain/tasks/domain.md", "Tasks Domain", "domain", "file", "active", ".domain/tasks/domain.md"),
+            Node(".domain/tasks/domain.md#entries", "Entries", "domain", "chapter", "draft", ".domain/tasks/domain.md"),
+            Node(".domain/tasks/model.md", "Tasks Model", "domain", "file", "draft", ".domain/tasks/model.md"),
+            Node(".domain/inbox/domain.md", "Inbox Domain", "domain", "file", "active", ".domain/inbox/domain.md"),
+            Node(".domain/inbox/domain.md#capture", "Capture", "domain", "chapter", "proposed", ".domain/inbox/domain.md"),
+            Node(".domain/context-map.md", "Context Map", "domain", "file", "active", ".domain/context-map.md"),
+            Node(".arc42/05-building-block-view.md#backlog", "Backlog Building Block", "arc42", "chapter", "active", ".arc42/05-building-block-view.md", outOfScope: true)
+        ],
+        [
+            new("contains", ".domain/tasks/domain.md", ".domain/tasks/domain.md#entries"),
+            new("contains", ".domain/inbox/domain.md", ".domain/inbox/domain.md#capture"),
+            new("related", ".domain/tasks/domain.md", ".domain/inbox/domain.md"),
+            new("related", ".domain/inbox/domain.md", ".domain/tasks/domain.md"),
+            new("depends-on", ".domain/tasks/model.md", ".domain/context-map.md"),
+            new("implements", ".domain/tasks/domain.md", ".arc42/05-building-block-view.md#backlog"),
+            new("related", ".domain/context-map.md", ".domain/nowhere.md")
+        ]);
 
-    /// <summary>Two contexts of two files, one flat file, and one link of each
-    /// kind the generator writes.</summary>
-    private static string Graph() => Json(new
-    {
-        elements = new
-        {
-            nodes = new object[]
-            {
-                Node(".domain/tasks/domain.md", "Tasks Domain", "domain", "file", "active", ".domain/tasks/domain.md"),
-                Node(".domain/tasks/domain.md#entries", "Entries", "domain", "chapter", "draft", ".domain/tasks/domain.md"),
-                Node(".domain/tasks/model.md", "Tasks Model", "domain", "file", "draft", ".domain/tasks/model.md"),
-                Node(".domain/inbox/domain.md", "Inbox Domain", "domain", "file", "active", ".domain/inbox/domain.md"),
-                Node(".domain/inbox/domain.md#capture", "Capture", "domain", "chapter", "proposed", ".domain/inbox/domain.md"),
-                Node(".domain/context-map.md", "Context Map", "domain", "file", "active", ".domain/context-map.md"),
-                Node(".arc42/05-building-block-view.md#backlog", "Backlog Building Block", "arc42", "chapter", "active", ".arc42/05-building-block-view.md", outOfScope: true)
-            },
-            edges = new object[]
-            {
-                Edge("contains", ".domain/tasks/domain.md", ".domain/tasks/domain.md#entries"),
-                Edge("contains", ".domain/inbox/domain.md", ".domain/inbox/domain.md#capture"),
-                Edge("related", ".domain/tasks/domain.md", ".domain/inbox/domain.md"),
-                Edge("related", ".domain/inbox/domain.md", ".domain/tasks/domain.md"),
-                Edge("depends-on", ".domain/tasks/model.md", ".domain/context-map.md"),
-                Edge("implements", ".domain/tasks/domain.md", ".arc42/05-building-block-view.md#backlog"),
-                Edge("related", ".domain/context-map.md", ".domain/nowhere.md")
-            }
-        }
-    });
-
-    private static object Node(string id, string label, string folder, string type, string status, string path, bool outOfScope = false) =>
-        new { data = new { id, label, folder, type, status, path, outOfScope } };
-
-    private static object Edge(string type, string source, string target) =>
-        new { data = new { id = $"{type}:{source}->{target}", source, target, type } };
-
-    private static string Json(object value) => JsonSerializer.Serialize(value);
-
-    private static DevbookAtlasGraph Read(DevbookAtlasScope? scope = null) =>
-        DevbookAtlasReader.Read(scope ?? DomainScope, Graph());
+    private static DevbookAtlasSourceNode Node(string id, string label, string folder, string type, string status, string path, bool outOfScope = false) =>
+        new(id, label, folder, type, status, path, outOfScope);
 
     /// <summary><c>contains</c> is the hierarchy, not a relationship. Drawing it
     /// would put an edge between every chapter and its own file — most of the
     /// graph, saying what the clustering already says.</summary>
     [Fact]
-    public void The_hierarchy_is_used_for_grouping_and_never_drawn()
+    public void The_hierarchy_is_never_drawn()
     {
         var graph = Read();
 
@@ -105,31 +83,12 @@ public sealed class DevbookAtlasReaderTests
         Assert.DoesNotContain(graph.Edges, edge => edge.Target == ".domain/nowhere.md");
     }
 
-    /// <summary>A file inside a directory groups by the directory — a bounded
-    /// context — and a file sitting directly in the folder is its own group. One
-    /// rule, and it gives a comparable handful of clusters for folders shaped very
-    /// differently.</summary>
+    /// <summary>The folders are the clusters — grouping by document would be hundreds
+    /// of them.</summary>
     [Fact]
-    public void A_folder_scope_groups_by_context_and_falls_back_to_the_document()
+    public void The_nodes_group_by_folder()
     {
         var graph = Read();
-
-        Assert.Equal("Tasks", NodeFor(graph, ".domain/tasks/domain.md").Group);
-
-        // A chapter takes its file's group, not one of its own.
-        Assert.Equal("Tasks", NodeFor(graph, ".domain/tasks/domain.md#entries").Group);
-        Assert.Equal("Inbox", NodeFor(graph, ".domain/inbox/domain.md#capture").Group);
-
-        // Flat in the folder, so the document names the group.
-        Assert.Equal("Context Map", NodeFor(graph, ".domain/context-map.md").Group);
-    }
-
-    /// <summary>Reading everything at once, the five knowledge areas are the
-    /// clusters — grouping by document there would be hundreds of them.</summary>
-    [Fact]
-    public void The_whole_repository_groups_by_folder()
-    {
-        var graph = DevbookAtlasReader.Read(DevbookAtlasScope.All, Graph());
 
         Assert.Equal("Domain", NodeFor(graph, ".domain/tasks/domain.md").Group);
         Assert.Equal("Architecture", NodeFor(graph, ".arc42/05-building-block-view.md#backlog").Group);
@@ -170,14 +129,14 @@ public sealed class DevbookAtlasReaderTests
         Assert.Equal(1, NodeFor(graph, ".domain/context-map.md").InDegree);
     }
 
-    /// <summary>In the whole-repository reading the folders' vocabularies sit side
+    /// <summary>The folders' vocabularies sit side
     /// by side, and one shared list would have to be wrong about one of them:
     /// <c>proposed</c> is a real status in <c>.domain</c> and no status at all in
     /// <c>.tech</c>.</summary>
     [Fact]
     public void Each_node_wears_the_tone_its_own_folders_vocabulary_gives_it()
     {
-        var graph = DevbookAtlasReader.Read(DevbookAtlasScope.All, Graph());
+        var graph = Read();
 
         Assert.Equal(
             DevbookStatus.Vocabulary(DevbookFolder.Domain).SlugFor("proposed"),
@@ -202,79 +161,12 @@ public sealed class DevbookAtlasReaderTests
     }
 
     [Fact]
-    public void An_index_with_no_graph_in_it_says_so_rather_than_drawing_nothing()
-    {
-        var graph = DevbookAtlasReader.Read(DomainScope, Json(new { stats = new { nodes = 0 } }));
-
-        Assert.False(graph.Available);
-        Assert.NotNull(graph.Message);
-        Assert.Empty(graph.Nodes);
-    }
-
-    [Fact]
     public void An_index_that_names_no_documents_says_so()
     {
-        var graph = DevbookAtlasReader.Read(DomainScope, Json(new
-        {
-            elements = new { nodes = Array.Empty<object>(), edges = Array.Empty<object>() }
-        }));
+        var graph = DevbookAtlasReader.Read([], []);
 
         Assert.False(graph.Available);
         Assert.NotNull(graph.Message);
-    }
-
-    /// <summary>The canvas atlas no longer draws the technology stack: the
-    /// Technology section has views of its own. So no repository reading carries a
-    /// <c>.tech</c> node — not the whole devbook, and not a folder scope's boundary
-    /// node — nor an edge to one.</summary>
-    [Theory]
-    [InlineData("all")]
-    [InlineData("domain")]
-    public void No_repository_reading_draws_a_technology(string scopeKey)
-    {
-        var json = Json(new
-        {
-            elements = new
-            {
-                nodes = new object[]
-                {
-                    Node(".domain/context-map.md", "Context Map", "domain", "file", "active", ".domain/context-map.md"),
-                    Node(".devbook/tech/shared.md#net", ".NET", "tech", "chapter", "adopted", ".devbook/tech/shared.md", outOfScope: scopeKey == "domain"),
-                    Node(".tech/desktop.md", "Desktop Stack", "tech", "file", "adopted", ".tech/desktop.md", outOfScope: scopeKey == "domain")
-                },
-                edges = new object[]
-                {
-                    Edge("depends-on", ".domain/context-map.md", ".devbook/tech/shared.md#net"),
-                    Edge("related", ".tech/desktop.md", ".domain/context-map.md")
-                }
-            }
-        });
-
-        var graph = DevbookAtlasReader.Read(scopeKey == "all" ? DevbookAtlasScope.All : DomainScope, json);
-
-        var only = Assert.Single(graph.Nodes);
-        Assert.Equal(".domain/context-map.md", only.Id);
-        Assert.Empty(graph.Edges);
-        Assert.Equal(0, only.InDegree);
-        Assert.Equal(0, only.OutDegree);
-    }
-
-    /// <summary>A repository holding nothing but its technology stack has nothing
-    /// for the atlas to draw, and says so rather than drawing it.</summary>
-    [Fact]
-    public void A_devbook_of_technologies_alone_has_nothing_to_map()
-    {
-        var graph = DevbookAtlasReader.Read(DevbookAtlasScope.All, Json(new
-        {
-            elements = new
-            {
-                nodes = new object[] { Node(".tech/shared.md", "Shared Technologies", "tech", "file", "adopted", ".tech/shared.md") },
-                edges = Array.Empty<object>()
-            }
-        }));
-
-        Assert.False(graph.Available);
-        Assert.Equal(DevbookAtlasReader.TechnologyOnly, graph.Message);
         Assert.Empty(graph.Nodes);
     }
 

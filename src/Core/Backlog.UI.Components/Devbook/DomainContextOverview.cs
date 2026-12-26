@@ -143,7 +143,7 @@ public sealed partial record DomainContextOverview(
     public IReadOnlyList<DomainContextLens> Lenses { get; init; } = [];
 
     /// <summary><c>context.md</c> and each of its chapters, by reference: what the
-    /// From your Brain box covers. Empty when read without paths.</summary>
+    /// page's remarks are read for. Empty when read without paths.</summary>
     public IReadOnlyList<string> Chapters { get; init; } = [];
 
     /// <summary>The kinds a tile counts, in reading order, each in plain words,

@@ -70,14 +70,11 @@ public sealed class DevbookPaneBrainFlipTests
         });
     }
 
-    /// <summary>The atlas or the search, opened on the repository, does not follow
-    /// the pane onto the Brain: the Brain draws no atlas, and a flip is the reader
-    /// choosing what to read, so the flip closes them and the Brain opens on its
-    /// note menu.</summary>
-    [Theory]
-    [InlineData("devbook-atlas-toggle")]
-    [InlineData("devbook-search-toggle")]
-    public async Task A_reading_open_on_the_repository_is_closed_by_the_flip_to_the_brain(string toggle)
+    /// <summary>The search, opened on the repository, does not follow the pane onto the
+    /// Brain: a flip is the reader choosing what to read, so it closes the search and the
+    /// Brain opens on its note menu.</summary>
+    [Fact]
+    public async Task A_search_open_on_the_repository_is_closed_by_the_flip_to_the_brain()
     {
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
@@ -86,7 +83,7 @@ public sealed class DevbookPaneBrainFlipTests
         var component = harness.Render(harness.RepositoryAlias);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
 
-        await component.InvokeAsync(() => component.Find($"[data-testid='{toggle}']").Click());
+        await component.InvokeAsync(() => component.Find("[data-testid='devbook-search-toggle']").Click());
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-stack__section--atlas")));
 
         component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, string.Empty));

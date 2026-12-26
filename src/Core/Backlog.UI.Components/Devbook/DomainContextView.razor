@@ -5,7 +5,7 @@
     dependency tables drawn by DomainNeighboursView (board Dependencies.dc.html),
     and its Overview follows below, drawn after its board (Context.dc.html): the
     context's subdomain, host element and status, its name and the lead of its
-    boundary, the From your Brain box, the boundary as an Inside and an Outside
+    boundary, the boundary as an Inside and an Outside
     card, what its files hold as tiles in their kind's tone, how well it is proved
     as a Requirements and an Invariants card, how settled it is as one stacked bar
     (only where its chapters still state a rating or a status, which a devbook
@@ -56,7 +56,6 @@
             }
             @if (Overview.Chapters.Count > 0)
             {
-                <DomainChapterNotes References="@Overview.Chapters" />
                 @* context.md itself comes first: its thread holds the remarks no chapter below it does. *@
                 @foreach (var chapter in Overview.Chapters)
                 {

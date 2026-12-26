@@ -59,7 +59,6 @@ public sealed partial class BrainModuleBoundaryTests
         { "BrainMode", $"{DevbookUi}/DevbookPane.razor" },
         { "OnOpenRepositoryChapter", $"{DevbookUi}/DevbookPane.razor" },
         { "BrainOffered", $"{DevbookUi}/DevbookScope.cs" },
-        { "IsBrain", $"{DevbookUi}/DevbookAtlas.cs" },
         { "IsBrain", $"{DevbookUi}/DevbookSearchMerge.cs" },
         { "ForBrainNote", $"{DevbookUi}/DevbookChapterLink.cs" },
         { "LoadBrainAsync", $"{DevbookUi}/DevbookMenu.cs" },

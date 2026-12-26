@@ -219,7 +219,7 @@ public sealed class DevbookWindowTests
         Assert.Equal(("tasks", task), (shown.SurfaceId, shown.Value("entry")));
 
         host.TurnOnLobesAtlas();
-        await window.InvokeAsync(() => window.FindComponent<DevbookPane>().Instance.OnOpenLobesAtlas.InvokeAsync("brain"));
+        await window.InvokeAsync(() => window.FindComponent<DevbookPane>().Instance.OnOpenLobesAtlas.InvokeAsync());
         window.WaitForAssertion(() => Assert.Equal(["atlas"], host.Windows.FocusedAny), Patience);
 
         Assert.NotEmpty(window.FindAll("[data-testid='brain-surface'] [data-testid='brain-repo-link']"));
@@ -348,14 +348,11 @@ public sealed class DevbookWindowTests
         await host.WriteElsewhereAsync("# Points at the feature\n`task` `!ready` `repo:docs`\n", Capture);
         var window = host.Render("rows");
         window.WaitForAssertion(() => Assert.Equal(["Points at the feature"], Rows(window)), Patience);
-        var references = new ShellDevbookTaskReferences(host.Context.Services.GetRequiredService<TasksDesktopState>());
-        Assert.Equal([Capture], Assert.Single(references.For("docs")).References);
 
         await AskAsync(host, Query(("scope", "docs"), ("chapter", Capture)));
 
-        // What the Domain view draws on a feature or a requirement is what it is handed here.
         window.WaitForAssertion(() => Assert.Single(window.FindComponents<DomainView>()), Patience);
-        Assert.Empty(window.FindComponent<DomainView>().Instance.TaskReferencesFor!("docs"));
+        Assert.DoesNotContain("Points at the feature", window.Markup, StringComparison.Ordinal);
     }
 
     /// <summary>The list's state is the tab's in the web harness, where the main window can come

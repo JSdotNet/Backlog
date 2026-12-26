@@ -777,7 +777,7 @@ related: [.devbook/domain/brain/features.md#repo-links-and-backlinks]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_repository_chapter_opens_one_more_devbook_window_every_time, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_chapter_found_on_the_Brain, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainRepoLinkTests.A_repo_link_reads_as_alias_path_and_slug, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_repository_chapter_opens_one_more_devbook_window_every_time, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_chapter_found_on_the_Brain, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note]
 ```
 
 The system SHALL open the named chapter in a new Devbook window when the reader follows a `repo:<alias>/<devbook path>#slug` link whose alias is configured.
@@ -820,7 +820,7 @@ The system SHALL render a repo link whose alias is not configured on this machin
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.Reading_backlinks_writes_nothing_into_the_brain, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.The_reader_asks_the_brain_s_own_database]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_linked_chapter]
 ```
 
 The system SHALL read which Brain notes link to a repository chapter from the owner's own Brain database only, list them nowhere in the Devbook, and write nothing into the repository.
@@ -1516,7 +1516,7 @@ The system SHALL open a mark's details when the reader selects it, and open from
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_opens_the_lobes_atlas_at_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_brains_atlas_opens_in_one_window_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_opens_the_lobes_atlas, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_brains_atlas_opens_in_one_window_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it]
 ```
 
 The system SHALL open from the Brain window's Atlas button the one Atlas window on the Brain, or bring it forward, with the Lobes atlas while `atlas-lobes` is on and today's atlas otherwise.

@@ -37,7 +37,6 @@ internal static partial class ReadShape
     {
         [typeof(IAgentSessionRecordStore)] = [nameof(IAgentSessionRecordStore.All), nameof(IAgentSessionRecordStore.AmendedSince)],
         [typeof(IBacklogTagSource)] = [nameof(IBacklogTagSource.TagsInUseAsync)],
-        [typeof(IBrainBacklinks)] = [nameof(IBrainBacklinks.ChapterLinksAsync), nameof(IBrainBacklinks.LinksToAsync)],
         [typeof(IBrainFolderSource)] = [nameof(IBrainFolderSource.Areas), nameof(IBrainFolderSource.BrainFolderPresent)],
         [typeof(IBrainJournal)] = [nameof(IBrainJournal.Days)],
         [typeof(IBrainLives)] = [nameof(IBrainLives.LifeOf)],

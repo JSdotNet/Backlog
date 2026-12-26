@@ -235,33 +235,6 @@ public sealed class DevbookLayoutReadingTests : IDisposable
     }
 
     [Fact]
-    public void A_devbook_layout_atlas_groups_by_the_directory_under_its_folder()
-    {
-        static object Node(string id, string label, string type, string path) =>
-            new { data = new { id, label, folder = "arc42", type, status = "active", path, outOfScope = false } };
-
-        var json = System.Text.Json.JsonSerializer.Serialize(new
-        {
-            elements = new
-            {
-                nodes = new object[]
-                {
-                    Node(".devbook/arc42/adr/0001-x.md", "ADR 1", "file", ".devbook/arc42/adr/0001-x.md"),
-                    Node(".devbook/arc42/tdr/0001-y.md", "TDR 1", "file", ".devbook/arc42/tdr/0001-y.md"),
-                    Node(".devbook/arc42/05-building-block-view.md", "Building Block View", "file", ".devbook/arc42/05-building-block-view.md")
-                },
-                edges = Array.Empty<object>()
-            }
-        });
-
-        var graph = DevbookAtlasReader.Read(new DevbookAtlasScope("arc42", "Architecture", ".arc42"), json);
-
-        Assert.Equal("Adr", graph.Nodes.Single(node => node.Id == ".devbook/arc42/adr/0001-x.md").Group);
-        Assert.Equal("Tdr", graph.Nodes.Single(node => node.Id == ".devbook/arc42/tdr/0001-y.md").Group);
-        Assert.Equal("Building Block View", graph.Nodes.Single(node => node.Id == ".devbook/arc42/05-building-block-view.md").Group);
-    }
-
-    [Fact]
     public void A_status_change_in_the_ai_folder_lands_in_the_devbook_layout_file()
     {
         // The AI and Design views name their documents .ai/… whichever layout the

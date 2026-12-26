@@ -298,7 +298,6 @@ public sealed class DevbookPaneBrainModeTests
         Assert.Empty(component.FindAll("[data-testid='devbook-update-status']"));
         Assert.NotEmpty(component.FindAll("[data-testid='devbook-search-toggle']"));
         Assert.Single(component.FindAll("[data-testid='devbook-atlas-toggle']"));
-        Assert.Empty(component.FindAll("[data-testid='devbook-atlas-all']"));
         Assert.Empty(component.FindAll("[data-testid='devbook-scenario-mark']"));
         Assert.Empty(component.FindAll("[data-testid='devbook-scenario-legend']"));
         Assert.Empty(component.FindComponents<DevbookSyncVerdictBadges>());

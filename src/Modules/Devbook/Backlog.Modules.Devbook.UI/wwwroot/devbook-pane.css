@@ -805,7 +805,7 @@
     scrollbar-gutter: auto;
 }
 
-/* The toggle and the "Whole devbook" button sit at the end of the section
+/* The toggles sit at the end of the section
    strip and are deliberately quiet: text and a hairline, no fill. The map is
    offered, not advertised. The search toggle wears the same pill for the reason
    the version control does: three differently shaped buttons on one line would
@@ -814,8 +814,7 @@
 .devbook-stack__setup-toggle,
 .devbook-stack__review-toggle,
 .devbook-stack__search-toggle,
-.devbook-stack__atlas-toggle,
-.devbook-stack__atlas-all {
+.devbook-stack__atlas-toggle {
     flex: 0 0 auto;
     align-self: center;
     padding: var(--spacing-2xs) var(--spacing-sm);
@@ -832,8 +831,7 @@
 .devbook-stack__setup-toggle:hover,
 .devbook-stack__review-toggle:hover,
 .devbook-stack__search-toggle:hover,
-.devbook-stack__atlas-toggle:hover,
-.devbook-stack__atlas-all:hover {
+.devbook-stack__atlas-toggle:hover {
     color: var(--color-text-primary);
     border-color: var(--color-border-strong);
 }
@@ -842,8 +840,7 @@
 .devbook-stack__setup-toggle:focus-visible,
 .devbook-stack__review-toggle:focus-visible,
 .devbook-stack__search-toggle:focus-visible,
-.devbook-stack__atlas-toggle:focus-visible,
-.devbook-stack__atlas-all:focus-visible {
+.devbook-stack__atlas-toggle:focus-visible {
     outline: var(--border-width-2) solid var(--color-border-focus);
     outline-offset: var(--border-width);
 }

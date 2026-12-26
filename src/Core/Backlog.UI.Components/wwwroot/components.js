@@ -8314,7 +8314,7 @@
         // What a chapter's card draws beside its words: threads and marks, badges,
         // controls, and what is only for the eye or only for a listener. A devbook
         // reference is a button inside a sentence, so its words are the sentence's.
-        const NOT_WORDS = '.domain-card-remarks, .devbook-remark-mark, .brain-notes-badge, .badge, button:not(.devbook-ref), .md-fnref, .sr-only, [aria-hidden="true"], textarea, style, script';
+        const NOT_WORDS = '.domain-card-remarks, .devbook-remark-mark, .badge, button:not(.devbook-ref), .md-fnref, .sr-only, [aria-hidden="true"], textarea, style, script';
 
         let button = null;
         let current = null;
