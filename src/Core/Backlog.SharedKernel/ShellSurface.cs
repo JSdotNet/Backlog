@@ -46,12 +46,6 @@ public sealed record ShellSurface(
     /// <summary>What the surface's own window offers.</summary>
     public ShellSurfaceWindow Window { get; init; } = new();
 
-    /// <summary>Reads a request made under an older name as one for this surface, or
-    /// answers null for a request that is not one. Null when no older name is read as
-    /// this surface.</summary>
-    /// <remarks>Decision: local ADR 0098 §4</remarks>
-    public Func<SurfaceRequest, SurfaceRequest?>? ReadsOlder { get; init; }
-
     /// <summary>The name of the component parameter the query is handed in.</summary>
     public const string QueryParameter = "Query";
 

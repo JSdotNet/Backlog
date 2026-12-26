@@ -20,7 +20,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.Open("devbook", new Dictionary<string, string> { ["chapter"] = "arc42/adr/0040.md", ["scope"] = "JSdotNet/Backlog" });
 
@@ -38,7 +38,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.open", _ => true).SetResult(opened);
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         Assert.Equal(opened, await windows.OpenAsync("tasks"));
     }
@@ -54,7 +54,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
         var query = new Dictionary<string, string>();
         if (chapter is not null) query["chapter"] = chapter;
         if (surfaceId == "devbook") query["scope"] = "brain";
@@ -71,7 +71,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.SetTitle("tab", "Devbook");
         windows.Close("tab");
@@ -88,7 +88,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.open", _ => true).SetException(new JSDisconnectedException("The circuit went."));
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.Open("devbook");
 
@@ -100,7 +100,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.open", _ => true).SetException(new JSDisconnectedException("The circuit went."));
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         Assert.False(await windows.OpenAsync("devbook"));
     }
@@ -111,7 +111,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
-        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         Assert.True(await windows.FocusAnyOrOpenAsync("atlas", new Dictionary<string, string> { ["scope"] = "brain" }));
 
@@ -125,7 +125,7 @@ public sealed class BrowserTabShellWindowsTests
     public void A_tab_cannot_be_remembered()
     {
         using var context = new BunitContext();
-        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new Catalog());
+        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.SetRemembered("window-1", true);
 
@@ -143,19 +143,4 @@ public sealed class BrowserTabShellWindowsTests
     [InlineData("settings", "")]
     public void The_page_reads_its_surface_off_the_address(string baseRelativePath, string surfaceId) =>
         Assert.Equal(surfaceId, SurfaceWindowHost.SurfaceIdOf(baseRelativePath));
-
-    /// <summary>The Devbook and the Brain, as the shell registers them.</summary>
-    private sealed class Catalog : ISurfaceCatalog
-    {
-        public IReadOnlyList<ShellSurface> Surfaces { get; } =
-            [.. new ServiceCollection().AddDevbookSurface().AddBrainSurface()
-                .Select(descriptor => descriptor.ImplementationInstance)
-                .OfType<ShellSurface>()];
-
-        public bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface)
-        {
-            surface = Surfaces.FirstOrDefault(candidate => candidate.Id == surfaceId);
-            return surface is not null;
-        }
-    }
 }

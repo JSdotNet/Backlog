@@ -253,6 +253,7 @@ role of its own, so two dialogs never nest.
 
 ```meta
 related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#factory-map"]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.BotIconTests, unit:dotnet:Backlog.UI.Components.UnitTests.PuzzleIconTests, unit:dotnet:Backlog.UI.Components.UnitTests.FactoryIconTests]
 ```
 
 Icon library: **Lucide** (outline, 2 px stroke, 24×24 base grid). Substitutions
@@ -307,9 +308,6 @@ Rules:
 
   The section tabs stay in view above the map, so a step card never borrows a
   glyph from a tab.
-
-  > **Not built yet:** the Factory is still a takeover of its own, with no tab
-  > glyph, and its cards still draw `cpu` and `sparkles`.
 - Standard status icons: `check-circle` (success), `alert-triangle` (warning),
   `x-circle` (error), `info` (info), `loader-2` (loading). The drag grip is the
   `⠿` text glyph, not an icon (`interaction-guidelines.md#drag-affordances`).

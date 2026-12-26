@@ -137,6 +137,13 @@
     private const string ScopeKey = SurfaceWindowRoute.ScopeKey;
     private const string BrainScopeValue = SurfaceWindowRoute.BrainScopeValue;
 
+    /// <summary>The query key a surface reads the tab it opens on from.</summary>
+    private const string TabKey = "tab";
+
+    /// <summary>The query key a surface reads the chapter it opens on from. It wins over a
+    /// tab.</summary>
+    private const string ChapterKey = "chapter";
+
     /// <summary>The surface id in the route.</summary>
     [Parameter]
     public string SurfaceId { get; set; } = string.Empty;
@@ -165,6 +172,11 @@
     /// <summary>This page's offer to show what the head is asked for while it is open.</summary>
     private IDisposable? _attached;
 
+    /// <summary>The Devbook's own word on the supplied tab it has open; not told until it
+    /// has settled on one.</summary>
+    private Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests? _devbook;
+    private (bool Told, string? Id) _shownTab;
+
     private string Title => _surface?.Title ?? "Not available";
 
     private bool CanShowInMainWindow => _mainWindow is not null;
@@ -191,6 +203,8 @@
         _repositories = Services.GetService<IShownRepositories>();
         if (_repositories is not null) _repositories.Changed += HandleRepositoriesChanged;
         Navigator.ShowRequested += HandleShowRequested;
+        _devbook = Services.GetService<Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests>();
+        if (_devbook is not null) _devbook.SuppliedTabShown += HandleTabShown;
         if (_state is not null)
         {
             _state.Changed += HandleStateChanged;
@@ -306,7 +320,26 @@
     /// reopens on what it showed last rather than on what it opened on (§5).</summary>
     private void ReportShowing()
     {
-        if (WindowKey is { } key && _surface is { } surface) _windows?.ReportShowing(key, surface.Id, _query);
+        if (WindowKey is { } key && _surface is { } surface) _windows?.ReportShowing(key, surface.Id, ShownQuery());
+    }
+
+    private void HandleTabShown(string? tab)
+    {
+        _shownTab = (true, tab);
+        ReportShowing();
+    }
+
+    /// <summary>The query that opens what the window shows now: the one it was asked with, on
+    /// the tab the reader has open since. A chapter it was asked for stays the place, whatever
+    /// was read after it.</summary>
+    private Dictionary<string, string> ShownQuery()
+    {
+        if (!_shownTab.Told || _query.ContainsKey(ChapterKey)) return _query;
+
+        var shown = new Dictionary<string, string>(_query, StringComparer.Ordinal);
+        if (_shownTab.Id is { } tab) shown[TabKey] = tab;
+        else shown.Remove(TabKey);
+        return shown;
     }
 
     /// <summary>
@@ -326,6 +359,7 @@
         }
 
         var keys = surface.QueryKeys ?? [];
+        if (_surface?.Id != surface.Id) _shownTab = default;
         _surface = surface;
         _query = query
             .Where(pair => keys.Contains(pair.Key, StringComparer.Ordinal))
@@ -334,6 +368,8 @@
 
         // An empty scope is read as the Brain further down.
         if (OneRepository && _query.TryGetValue(ScopeKey, out var scope) && string.IsNullOrWhiteSpace(scope)) _query.Remove(ScopeKey);
+        // Dropped here, or the chip press that lets go of the chapter would open the tab.
+        if (_query.ContainsKey(ChapterKey)) _query.Remove(TabKey);
         WriteTitle();
         ReportShowing();
     }
@@ -369,7 +405,8 @@
     }
 
     /// <summary>Shows <paramref name="alias"/> in a window of one repository. The rest of the
-    /// address stays for the first pick, which it was waiting for, and goes with a later one.</summary>
+    /// address stays for the first pick, which it was waiting for, and goes with a later one, but
+    /// for the tab.</summary>
     private void PickRepository(string alias)
     {
         if (string.Equals(alias, PickedAlias, StringComparison.Ordinal)) return;
@@ -380,7 +417,7 @@
 
         _query = AsksForRepository
             ? new Dictionary<string, string>(_query, StringComparer.Ordinal)
-            : new Dictionary<string, string>(StringComparer.Ordinal);
+            : TabOnly();
         _query[ScopeKey] = alias;
         ScopeToPicked();
         ReportShowing();
@@ -427,8 +464,9 @@
     }
 
     /// <summary>
-    /// Hands the scope the chips hold to a surface that reads one: its anchor. A chip pressed is a new place to read, so the
-    /// chapter it was reading — which belonged to the scope before — is let go.
+    /// Hands the scope the chips hold to a surface that reads one: its anchor. A chip pressed is
+    /// a new place to read, so the chapter it was reading, which belonged to the scope before, is
+    /// let go.
     /// </summary>
     private void FollowScope(bool keepChapter)
     {
@@ -436,7 +474,7 @@
 
         var query = keepChapter
             ? new Dictionary<string, string>(_query, StringComparer.Ordinal)
-            : new Dictionary<string, string>(StringComparer.Ordinal);
+            : TabOnly();
 
         if (_state.SelectedRepositoryAliases.Count == 0) query.Remove(ScopeKey);
         else query[ScopeKey] = BrainScope.Is(_state.AnchorRepositoryAlias) ? BrainScopeValue : _state.AnchorRepositoryAlias;
@@ -444,6 +482,10 @@
         _query = query;
         ReportShowing();
     }
+
+    /// <summary>What stays of the query when the repository changes: the tab, any repository's.</summary>
+    private Dictionary<string, string> TabOnly() =>
+        _query.Where(pair => pair.Key == TabKey).ToDictionary(StringComparer.Ordinal);
 
     /// <summary>What the surface's component is handed: its query, and no callback
     /// to close it. In a window of its own the OS close button closes it, so a close
@@ -561,6 +603,7 @@
         _attached?.Dispose();
         if (_repositories is not null) _repositories.Changed -= HandleRepositoriesChanged;
         Navigator.ShowRequested -= HandleShowRequested;
+        if (_devbook is not null) _devbook.SuppliedTabShown -= HandleTabShown;
         if (_state is not null)
         {
             _state.Changed -= HandleStateChanged;

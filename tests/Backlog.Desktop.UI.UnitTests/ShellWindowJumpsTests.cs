@@ -65,6 +65,73 @@ public sealed class ShellWindowJumpsTests
         Assert.Empty(host.Windows.Calls);
     }
 
+    /// <summary>local ADR 0098 §4</summary>
+    [Theory]
+    [InlineData("factory")]
+    [InlineData("devbook", "tab=factory")]
+    [InlineData("factory", "scope=BACKLOG")]
+    public async Task A_tab_asked_for_opens_one_more_devbook_window_on_it(string surface, params string[] asked)
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("factory", true);
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("devbook", surface, [.. asked.Select(pair => (pair.Split('=')[0], pair.Split('=')[1]))]));
+
+        var opened = Assert.Single(host.Windows.Opened);
+        Assert.Equal(("devbook", "factory"), (opened.SurfaceId, opened.Query["tab"]));
+        Assert.Equal(asked is ["scope=BACKLOG"] ? host.Alias : null, opened.Query.GetValueOrDefault("scope"));
+    }
+
+    [Fact]
+    public async Task A_chapter_asked_for_with_a_tab_wins()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("factory", true);
+
+        await host.FollowAsync("tasks", "devbook", ("scope", "BACKLOG"), ("chapter", Chapter), ("tab", "factory"));
+
+        Assert.Equal(["chapter", "scope"], Assert.Single(host.Windows.Opened).Query.Keys.Order());
+    }
+
+    /// <summary>.devbook/domain/devbook/requirements.md#requirement-a-repository-with-only-a-supplied-tab-opens-in-a-devbook-window</summary>
+    [Fact]
+    public async Task A_repository_with_only_a_supplied_tab_opens()
+    {
+        await using var host = new Host();
+        host.Services.LeaveNoDevbookFolder();
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("tasks", "devbook", ("scope", host.Alias)));
+        _ = host.Features.SetEnabled("factory", true);
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("tasks", "devbook", ("scope", host.Alias)));
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("tasks", "factory", ("scope", host.Alias)));
+
+        Assert.Equal([null, "factory"], host.Windows.Opened.Select(opened => opened.Query.GetValueOrDefault("tab")));
+    }
+
+    [Fact]
+    public async Task A_chapter_of_a_repository_with_only_a_supplied_tab_is_refused()
+    {
+        await using var host = new Host();
+        host.Services.LeaveNoDevbookFolder();
+        _ = host.Features.SetEnabled("factory", true);
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("tasks", "devbook", ("scope", host.Alias), ("chapter", Chapter)));
+
+        Assert.Empty(host.Windows.Opened);
+    }
+
+    [Fact]
+    public async Task The_factory_asked_for_on_the_brain_is_the_brain()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("factory", true);
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("tasks", "factory", ("scope", "brain")));
+
+        Assert.Equal(["brain"], host.Windows.Focused);
+        Assert.Empty(Assert.Single(host.Windows.Opened).Query);
+    }
+
     /// <summary>Asked with nothing named, as the header's two buttons ask.</summary>
     [Theory]
     [InlineData(null)]
@@ -244,6 +311,8 @@ public sealed class ShellWindowJumpsTests
         public List<SurfaceRequest> Asked { get; } = [];
 
         public string Alias => _harness.RepositoryAlias;
+
+        public IServiceProvider Services => _harness.Context.Services;
 
         public AppFeatureSettingsStore Features => (AppFeatureSettingsStore)_harness.Context.Services.GetRequiredService<IAppFeatureSettings>();
 

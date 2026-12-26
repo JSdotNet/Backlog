@@ -59,5 +59,8 @@ public sealed class SessionAgentSpendLimitsTests
     private sealed class FixedLimits(AgentLimitsReading reading) : IAgentLimitsReader
     {
         public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(reading);
+
+        public Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(reading.Settings);
     }
 }

@@ -1,8 +1,8 @@
 # ADR 0098: The desktop shell: stack, view switch and windows
 
 ```meta
-date: 2026-12-25
-related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/04-solution-strategy.md", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/arc42/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md#deviations-and-gaps"]
+date: 2026-12-26
+related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/04-solution-strategy.md", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/arc42/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/factory/requirements.md#factory-map", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md#deviations-and-gaps"]
 c4: [backlog.desktop, backlog.desktop.shell]
 c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory]
 ```
@@ -19,17 +19,12 @@ Closing the main window hides the app in the notification area.
 ```meta
 ```
 
-Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except two decisions of
-2026-12-25. A **local** decision; every bare ADR number below means the local one.
+Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the two decisions of
+2026-12-25: the Devbook and the Brain in their own windows (§2 to §7, §9, §10), in plan
+`devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). A **local**
+decision; every bare ADR number below means the local one.
 
-- **The Devbook and the Brain in their own windows** (§2 to §7, §9, §10), in plan
-  `devbook-brain-windows`. Built: the surface `brain`, its one window or browser tab, `devbook`
-  with `scope=brain` read as it (§4), and the Devbook window that asks for a repository and shows one
-  at a time (§6, §9), the jumps of §5, and the header's two buttons, with the main window showing
-  neither (§3) and a stored `devbook` last screen read as none (§4). Not built: with `atlas-lobes` off
-  the Brain's **Atlas** button still opens inside the Brain window (§6).
-- **The Factory page's move into the Devbook.** Today `factory` is still a surface of its own, nothing
-  reads it as an older name (§4, §7), and the `tab` key does not exist (§9, §10).
+Not built: with `atlas-lobes` off the Brain's **Atlas** button still opens inside the Brain window (§6).
 
 ## Context
 
@@ -114,7 +109,10 @@ it registers a `SettingsSection`. `ISurfaceCatalog` holds them, views first and 
 | `QueryKeys` | The query keys it accepts (§9). |
 | `EscapeCloses` | Whether Escape closes it, false for a surface that keeps Escape for its own keys. |
 | `Window` | What its window is: only one or many (§6), with or without repository chips and **Show in main window**, and whether it shows one repository of its own and reads no tasks. |
-| `ReadsOlder` | How it reads an older name of itself (§4), or none. |
+
+A module that renamed or moved a surface registers an `OlderSurfaceId` beside it: the retired id, the
+query a request must carry to be read that way when the id is still in use, and what it opens now. The
+catalog reads it only while the surface is offered and its feature is on.
 
 `Home`, `SurfaceWindow`, the loopback pages, `open_window` and `backlog://` activation all read
 this one catalog, so a module's new screen needs no shell edit. The id `proposals` is reserved for
@@ -388,7 +386,9 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-25 | §2, §3, §6: the Devbook and the Brain open only in windows of their own: a new Devbook window at each press, one Brain window, one Atlas window from the Brain. §4: a stored `devbook` or `factory` last screen opens the last main view, and `factory` elsewhere opens a new Devbook window on that tab. §5: jumps to a chapter, a note, and out of the Brain cross windows. §7, §9, §10: the `brain` surface and its keys; a Devbook window without a repository asks for one. Built, but for the Brain's one Atlas window while `atlas-lobes` is off, and for `factory`, which the row below holds. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
+| 2026-12-26 | §2: an older name is a registration of its own, which the catalog reads for every way in, not a field of the surface it opens. §4, §9: a `factory` address opens a Devbook window, which asks for a repository when it names none. Built. | Two readers of older names met in one catalog, and the Factory opens where the Devbook now does. |
+| 2026-12-25 | §2, §3, §6: the Devbook and the Brain open only in windows of their own: a new Devbook window at each press, one Brain window, one Atlas window from the Brain. §4: a stored `devbook` or `factory` last screen opens the last main view, and `factory` elsewhere opens a new Devbook window on that tab. §5: jumps to a chapter, a note, and out of the Brain cross windows. §7, §9, §10: the `brain` surface and its keys; a Devbook window without a repository asks for one. Built, but for the Brain's one Atlas window while `atlas-lobes` is off. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
+| 2026-12-25 | Status: §4, §7, §9 and §10 are built for the Factory page's move. No decision changes. | The page is now a tab of the Devbook, and older links, files and windows open it. |
 | 2026-12-25 | §4, §7: the id `factory` reads as the Devbook's Factory tab, and its per-surface bounds and kept-on-top entry are dropped. §9, §10: the Devbook takes a `tab` key, `open_window` a `tab` parameter, and `scope` goes with `chapter` or `tab`. Not built. | The Factory page moves into the Devbook (ADR 0094 §23), and older links, files and windows must still open it. |
 | 2026-12-23 | Carried from ADR 0043 as amended on `main` (`3571e4e7c`, PR #2843, for the code of PR #2842, landed by `25b511199`). §2: a surface opened only from content, the click demo's window and the agent request window, is not offered in the header. §6: a surface may title its window, the demo's file name. §9: the `devbook-demo` surface's `repo`, `page`, `demo` and `place` keys. | The repository owner wants a demo beside its chapter in a window of its own, told apart by its file name; the record lagged the code. |
 | 2026-12-20 | One record for the desktop shell, merging ADRs 0001, 0022 and 0043. Dropped: the side panes and their `lastEnabledPanes` migrations, removed since; the Roadmap's feature switch, which no longer gates it; Playwright attaching to the head over CDP, since the tests drive the web harness. Kept: routing an Inbox item reloads the task list in place (§3), and a startup task Windows disabled locks the switch (§8). | Plan `backlog-solution-refactor`. |

@@ -132,7 +132,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Events/Backlog.Modules.Events.UI` | Events' screens — the Events pane, its list, editor and map, and `EventsDesktopState` over the handlers |
 | `src/Modules/Factory/Backlog.Modules.Factory` | Factory module (local ADR 0094 §22) — the factory contract's checker (`FactoryChecker`, every refusal by code, over devbook's embedded `factory.schema.json` and delivery's blocks), the default lanes a repository without the file follows, `FactoryConfigurations`, which reads each repository's `.devbook/factory.json`, proposes an edit that passes as a pull request and keeps a refused edit as a draft on this device, and its ports `IFactoryConfigurationFiles`, `IFactoryProposals` and `IFactoryLocalStore`; its use cases, one file each, the ones its screens send published in its Contracts with their `<UseCase>Handler` here (local ADR 0085 §6); and, folded in under `FileSystem/`, `Git/`, `GitHub/`, `Sync/`, `Sessions/`, `Work/`, `Gates/`, `Repositories/`, `Notifications/` and `Mcp/` (local ADR 0085 §8), the readers of `.devbook/factory.json` from the clone and from GitHub's default branch, the pull-request proposals through Repository Management, this device's draft and pending state under `factory-configurations/state` in the storage folder, and its half of the exchange that replicates the autonomy record (`IFactoryConfigurationReplication`) |
 | `src/Modules/Factory/Backlog.Modules.Factory.Contracts` | The Factory module's published surface — `IFactoryConfigurations` and the `FactoryConfigurationRead` it answers (the file, its source and commit, the draft, the pending pull request, the export), `FactoryRefusal` and its codes, and `FactoryConfigurationIds` |
-| `src/Modules/Factory/Backlog.Modules.Factory.UI` | The Factory tab (local ADR 0094 §23) — the Factory map of the selected repository as a takeover `ShellSurface` behind the `factory` flag: the shared start, Which lane?, the lanes with their steps and gates, the panel, the Grid and the validity chip, every edit proposed as a pull request through `IFactoryConfigurations`, or kept as a draft |
+| `src/Modules/Factory/Backlog.Modules.Factory.UI` | The Factory tab, the Devbook's last (local ADR 0094 §23) — the Factory map of the repository the pane reads, supplied to the Devbook as a `DevbookSuppliedTab` behind the `factory` flag: the shared start, Which lane?, the lanes with their steps and gates, the panel, the Grid and the validity chip, every edit proposed as a pull request through `IFactoryConfigurations`, or kept as a draft |
 | `src/Modules/Calendar/Backlog.Modules.Calendar` | Calendar module (local ADR 0099) — it owns no data; `AddCalendarModule()` and the layers' read policies, `CalendarPlansLayer`, `CalendarEventsLayer` and `CalendarTasksLayer`, read through its use cases — `GetCalendarPlans`, `GetCalendarTasks`, `GetCalendarEvents` over the `ICalendarPlanReads`, `ICalendarTaskReads` and `ICalendarEventReads` ports, and the handlers of the writes its Contracts publish, `StartShelfPlan`, `MoveTaskDue` and `SetDayHours` — and in `FileSystem/` the joins that answer its read ports over Work's and Events' published surfaces (local ADR 0085 §8): `TasksCalendarTasks`, `RoadmapCalendarPlans`, `RoadmapCalendarCapacity`, `EventsCalendarEvents`; `AddCalendarAdapters()` |
 | `src/Modules/Calendar/Backlog.Modules.Calendar.Contracts` | The Calendar's published surface — the writes its surface sends (`StartShelfPlan`, `MoveTaskDue`, `SetDayHours`), the layers it reads (`ICalendarPlansLayer`, `ICalendarEventsLayer`, `ICalendarTasksLayer`), the ports a host answers (`ICalendarCapacity`, `ICalendarWindowScope`) and the shapes they answer in |
 | `src/Modules/Calendar/Backlog.Modules.Calendar.UI` | The Calendar view (`CalendarSurface`), which hosts the Tasks part and hands it the Plans layer, the Events layer, the hours worked a day and its range, and its view choices — range, Show plans and Show events (`ICalendarViewPreferences`) |
@@ -297,12 +297,16 @@ references one. See [`src/Harness/README.md`](src/Harness/README.md).
 ## Build and test
 
 ```powershell
-dotnet build Backlog.slnx
-dotnet test Backlog.slnx
+dotnet build Backlog.WithoutAppHeads.slnf
+dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build
 ```
 
-Build the solution rather than a project: only the solution build builds the mobile head,
-so a green test run can sit on a red build. Read the error and warning counts, not only the
+Build after every edit: `--no-build` tests whatever was built last. Name no configuration, so the
+tests and `aspire start` share one Debug build.
+
+The filter leaves out the MAUI heads, so a green run says nothing about them. With the MAUI
+workloads installed, `dotnet build Backlog.slnx` builds them too; without them it stops at
+NETSDK1147. CI's `app-heads` job builds them on a pull request that touches them. Read the error and warning counts, not only the
 exit code.
 
 Do not trust `dotnet test`'s exit code either. In this repository it can report

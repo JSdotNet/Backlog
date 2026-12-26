@@ -48,7 +48,7 @@ internal static class ShellSurfaceTestServices
         services.AddBrainSurface();
         services.AddDevbookDemoSurface();
         services.AddInboxSurface();
-        services.AddFactorySurface();
+        services.AddFactoryTab();
         services.AddEventsSurface();
         services.AddWeeklyReviewSurface();
         services.AddSessionsSurface();

@@ -41,8 +41,8 @@ public enum C4RecordKind
 /// <param name="Kind">What sort of record it is, read from where it sits.</param>
 /// <param name="Severity">A debt record's severity; null for every other kind.</param>
 /// <param name="Lifecycle">A debt record's rung on the debt ladder; null for every other kind.</param>
-/// <param name="History">A decision record's <c>## History</c> rows, newest first;
-/// empty for every other kind.</param>
+/// <param name="History">A decision record's history rows, newest first, as
+/// <see cref="DevbookDocument.History"/> has them; empty for every other kind.</param>
 public sealed record C4LinkedRecord(
     string Path,
     string Title,
@@ -133,8 +133,19 @@ internal static class C4RecordLinks
         var code = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var problems = new List<C4WorkspaceProblem>();
 
-        foreach (var chapter in chapters)
+        // A record sorts before its history file, so the histories are found before any
+        // record is read.
+        var files = chapters.ToList();
+        var histories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var chapter in files)
         {
+            if (chapter.Text is { } rows && DevbookDecisionHistory.IsHistoryPath(chapter.Path)) histories[chapter.Path] = rows;
+        }
+
+        foreach (var chapter in files)
+        {
+            if (histories.ContainsKey(chapter.Path)) continue;
+
             var path = chapter.FilePath;
             if (chapter.Text is not { } text)
             {
@@ -147,7 +158,7 @@ internal static class C4RecordLinks
             // Most chapters name no element; only those are worth a full parse.
             if (!headings.Any(heading => heading.Metadata.C4.Count > 0 || heading.Metadata.C4Touches.Count > 0)) continue;
 
-            var record = Record(chapter.Path, text, headings, chapter.IsDomain) with { StoredAs = chapter.OnDisk };
+            var record = Record(chapter.Path, text, headings, chapter.IsDomain, histories) with { StoredAs = chapter.OnDisk };
             var title = headings.FirstOrDefault(heading => heading.Level == 1);
 
             foreach (var heading in headings)
@@ -193,7 +204,7 @@ internal static class C4RecordLinks
             problems);
     }
 
-    private static C4LinkedRecord Record(string path, string text, IReadOnlyList<DevbookHeadingSummary> headings, bool isDomain)
+    private static C4LinkedRecord Record(string path, string text, IReadOnlyList<DevbookHeadingSummary> headings, bool isDomain, IReadOnlyDictionary<string, string> histories)
     {
         var kind = isDomain ? C4RecordKind.Domain
             : Arc42DevbookCatalog.IsDebtRecord(path) ? C4RecordKind.Debt
@@ -204,11 +215,11 @@ internal static class C4RecordLinks
         var title = headings.FirstOrDefault(heading => heading.Level == 1);
         var meta = title?.Metadata ?? DevbookMeta.Empty;
 
-        // Only a decision record's history is read, and it takes the full parse: the
+        // Only a decision record's history is read, and its own takes the full parse: the
         // table is body, not a field.
-        var history = kind == C4RecordKind.Decision
-            ? DevbookMarkdownParser.Parse(path, text).History
-            : [];
+        var history = kind != C4RecordKind.Decision ? []
+            : DevbookDecisionHistory.HistoryPathOf(path) is { } historyPath && histories.TryGetValue(historyPath, out var rows) ? DevbookHistoryRows.OfFile(rows)
+            : DevbookMarkdownParser.Parse(path, text).History;
 
         return new C4LinkedRecord(
             path,

@@ -45,9 +45,9 @@ found — an earlier run's fallback sub-agent, gone with that run — and the wo
 its branch pushed → `git worktree remove` it and start the entry again; otherwise report the
 entry waiting on the person.
 
-An entry's later passes — `delivery:update-pr-branch`, `delivery:fix-pr-checks` — are messages
-to its own session, per **Talking to an entry session** in `item-brief.md`. Refresh and Restack
-run git in an entry's worktree, its session's `cwd`, and only while that session is idle — it
+An entry's later passes on its own pull request — `delivery:update-pr-branch`,
+`delivery:fix-pr-checks` — are messages to its own session, per **Talking to an entry session** in
+`item-brief.md`. Refresh and Restack run git in an entry's worktree, its session's `cwd`, and only while that session is idle — it
 has returned its line and has had no message since.
 
 ## Landing
@@ -95,6 +95,8 @@ the dependents it unblocks would wait on the person.
     line, with a link to its pull request;
   - every entry whose Personal Validation was skipped or is pending, by link;
   - every review finding an entry's body leaves open, with its link;
+  - every fix **Upkeep** pushed, by commit, with what it changed: no entry's pull request holds it, so
+    carry these over from the body this one replaces;
   - every entry whose body has neither a decision nor such a line, as *not stated*: never drop one.
 
   Merging the closing pull request accepts them, and the section says so. The body's first line is
@@ -113,6 +115,34 @@ the dependents it unblocks would wait on the person.
   links, so that comment is the record that the link exists. One per repository the plan
   touched. Once every one has merged into `<base>`, Resume moves the sign-off to Done with
   the rest. A plan without a sign-off entry (a feature-level plan) links nothing.
+
+### Upkeep
+
+Keeping `<integration>` level with `<base>`, resolving its conflicts and making the closing pull
+request's checks pass is this session's own work, also when the person asks for it: never an
+entry session, a sub-agent, a new plan entry or a pull request into `<integration>`. An open
+entry that asks for nothing else is never *ready*: it is done here too, and is Done once its
+result is pushed.
+
+- **When.** The closing pull request is behind `<base>`, in conflict with it or settled red: at
+  Resume, on any wake with no entry running, after opening it at Stop, or when the person asks.
+  Go back over it once per Stop, never on a timer.
+- **Where.** Never in the main checkout. A linked worktree already on `<integration>` is used when
+  it is clean and no session works in it; one that is not stops the upkeep, listed at Stop, never
+  forced past. With none, `git switch <integration>` in this session's own worktree, or, when this
+  session runs in the main checkout, add a worktree on it. Do this as soon as the closing pull
+  request is open, level or not, and stay on it: the branch checked out here is how a dispatcher
+  sees this session keeps the pull request level. First `git pull --ff-only origin <integration>`.
+- **How.** Behind or in conflict: `delivery:update-pr-branch`, always by merge. Red checks:
+  `delivery:fix-pr-checks`. Where the repository's instructions send a change through its delivery
+  gate, run that flow in this session for a check's fix; the closing pull request stands in for
+  the one it would open, and the flow's gate parks on it as `pending`, per **Gates**, never waited
+  on. A closing pull request already out of draft goes back to draft (`gh pr ready --undo`) before
+  such a fix is pushed, unless the person asked for that fix. Validate, then
+  `git push origin <integration>`, never forced; this rule is the confirmation either skill asks for.
+  Then list the fix under **For you to accept**.
+- **Not solved here.** A conflict that needs a decision, a refused push, or checks still red after
+  `delivery:fix-pr-checks` gives up: Stop lists it as waiting on the person, with the reason.
 
 ### Stacked
 

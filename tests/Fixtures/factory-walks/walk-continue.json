@@ -1,0 +1,237 @@
+{
+  "description": "Every continue: Scope in Update Base's session; Build & Test red hands back to Implement and Verify never starts, then green and Verify continues it on its model; the chain Create Pull Request, Report Back, Summary each continuing the step before, on the model set on its first step.",
+  "from": "conformance/valid-continue.json",
+  "start": {
+    "flow": "flow-code",
+    "target": "main",
+    "defaultBranch": "main"
+  },
+  "steps": [
+    {
+      "expect": {
+        "step": "update-base",
+        "phase": "phase-update-base",
+        "budgetLeft": null,
+        "fields": {}
+      }
+    },
+    {
+      "complete": {
+        "step": "update-base",
+        "outcome": "updated"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "continues": "update-base",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "feature"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": [
+          {
+            "step": "plan",
+            "when": {
+              "kinds": [
+                "create"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 3,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "clean"
+      },
+      "expect": {
+        "step": "build-test",
+        "phase": "phase-build-test",
+        "budgetLeft": null,
+        "fields": {
+          "model": "sonnet"
+        },
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "build-test",
+        "outcome": "red"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 3,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "clean"
+      },
+      "expect": {
+        "step": "build-test",
+        "phase": "phase-build-test",
+        "budgetLeft": null,
+        "fields": {
+          "model": "sonnet"
+        },
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "build-test",
+        "outcome": "green"
+      },
+      "expect": {
+        "step": "verify",
+        "phase": "phase-verify",
+        "budgetLeft": null,
+        "fields": {
+          "model": "sonnet"
+        },
+        "continues": "build-test",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "verify",
+        "outcome": "passed"
+      },
+      "expect": {
+        "step": "spec-check",
+        "phase": "phase-spec-check",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "spec-check",
+        "outcome": "aligned"
+      },
+      "expect": {
+        "step": "ready",
+        "phase": "phase-ready",
+        "budgetLeft": 2,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "ready",
+        "outcome": "ready"
+      },
+      "expect": {
+        "gate": {
+          "id": "personal-validation",
+          "kind": "personal-validation"
+        },
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "personal-validation",
+        "outcome": "approve"
+      },
+      "expect": {
+        "step": "create-pr",
+        "phase": "phase-create-pr",
+        "budgetLeft": null,
+        "fields": {
+          "model": "haiku"
+        },
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "create-pr",
+        "outcome": "opened"
+      },
+      "expect": {
+        "step": "report-back",
+        "phase": "phase-report-back",
+        "budgetLeft": null,
+        "fields": {
+          "model": "haiku"
+        },
+        "continues": "create-pr",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "report-back",
+        "outcome": "reported"
+      },
+      "expect": {
+        "step": "summary",
+        "phase": "phase-summary",
+        "budgetLeft": null,
+        "fields": {
+          "model": "haiku"
+        },
+        "continues": "report-back",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "summary",
+        "outcome": "summarized"
+      },
+      "expect": {
+        "done": true,
+        "skipped": []
+      }
+    }
+  ]
+}

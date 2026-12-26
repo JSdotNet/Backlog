@@ -1,3 +1,4 @@
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Desktop.Composition;
 using Backlog.Modules.Repositories.GitHub;
 using AngleSharp.Dom;
@@ -680,17 +681,18 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>requirements.task.md#requirement-a-remembered-devbook-screen-opens-the-last-main-view,
-    /// both spellings an earlier build wrote.</summary>
+    /// both spellings an earlier build wrote, and the Factory from when it was a screen.</summary>
     [Theory]
     [InlineData("Devbook")]
     [InlineData("devbook")]
+    [InlineData("factory")]
     public void The_Devbook_was_on_screen_last(string stored)
     {
         // Given: an earlier Backlog closed with the Devbook over the Board.
         using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
         var path = temp.Combine("shell", "shell-navigation.json");
         WriteShellNavigation(path, $$"""{ "lastSurface": "{{stored}}", "lastView": "board" }""");
-        using var harness = CreateHarness(shellNavigation: new ShellNavigationStore(path));
+        using var harness = CreateHarness(features => features.SetEnabled(FactoryFeatures.Factory, true), new ShellNavigationStore(path));
 
         // When: the app reopens.
         var component = Render(harness);
@@ -2863,6 +2865,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Theory]
     [InlineData("Dashboard", "Back to Insights")]
     [InlineData("Devbook", "Back to Tasks")]
+    [InlineData("factory", "Back to Tasks")]
     public void Back_from_registering_the_ghosts_alias_scopes_the_shell_to_it_and_the_atlas_follows(string openedOver, string back)
     {
         using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
@@ -2872,7 +2875,14 @@ public sealed class HomeWorkspaceSurfaceTests
         shellNavigation.SetLastSurface("Atlas");
         shellNavigation.SetAtlasPlace(openedOver, "ghost:backlog");
 
-        using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), shellNavigation, configureServices: AddLobes);
+        using var harness = CreateHarness(
+            features =>
+            {
+                features.SetEnabled(DevbookFeatures.LobesAtlas, true);
+                features.SetEnabled(FactoryFeatures.Factory, true);
+            },
+            shellNavigation,
+            configureServices: AddLobes);
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
 

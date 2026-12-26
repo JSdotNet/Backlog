@@ -94,11 +94,12 @@ public sealed class ShellWindowJumps(IServiceProvider services)
     private async Task<ShellWindowJump> OpenDevbookAsync(SurfaceRequest request)
     {
         var chapter = request.Value(DevbookSurfaceQuery.Chapter) is { Length: > 0 } given ? given : null;
+        var tab = chapter is null && request.Value(DevbookSurfaceQuery.Tab) is { Length: > 0 } asked ? asked : null;
         var named = request.Value(DevbookSurfaceQuery.Scope) is { Length: > 0 } scope ? scope : null;
         var alias = named is null ? null : _devbook?.ConfiguredAlias(named) ?? named;
 
         if (!_catalog.TryGet(DevbookSurfaceQuery.SurfaceId, out var devbook)
-            || (alias is not null && _devbook?.VisibleAreas(alias).Count == 0))
+            || (alias is not null && _devbook is { } reads && !HasSomethingToShow(reads, alias, chapter)))
         {
             return Unavailable(
                 alias is null ? "The Devbook is not available here"
@@ -109,9 +110,15 @@ public sealed class ShellWindowJumps(IServiceProvider services)
         var query = new Dictionary<string, string>(StringComparer.Ordinal);
         if (alias is not null) query[DevbookSurfaceQuery.Scope] = alias;
         if (chapter is not null) query[DevbookSurfaceQuery.Chapter] = chapter;
+        if (tab is not null) query[DevbookSurfaceQuery.Tab] = tab;
 
         return Opened(devbook, _windows is not null && await _windows.OpenAsync(devbook.Id, query));
     }
+
+    /// <summary>A chapter needs a folder to be in; without one, a repository still has the tabs
+    /// other contexts supply for it.</summary>
+    private static bool HasSomethingToShow(DevbookScope devbook, string alias, string? chapter) =>
+        devbook.VisibleAreas(alias).Count > 0 || (chapter is null && devbook.SuppliedTabs(alias).Count > 0);
 
     private async Task<ShellWindowJump> OpenOneWindowAsync(SurfaceRequest request)
     {

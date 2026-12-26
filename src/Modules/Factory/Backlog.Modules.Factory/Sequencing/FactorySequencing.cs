@@ -423,7 +423,7 @@ public sealed class FactorySequencing(
             }
 
             var changed = await workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken).ConfigureAwait(false);
-            var facts = new GateFacts(run.TargetBranch, run.DefaultBranch, changed);
+            var facts = new GateFacts(run.TargetBranch, run.DefaultBranch, changed) { Size = await SmallSizeAsync(run, cancellationToken).ConfigureAwait(false) };
 
             var informedBefore = run.Informed.Count;
             var skipped = LaneWalker.Complete(run, configuration, step, outcome, kind, facts, _clock.GetUtcNow());
@@ -506,9 +506,14 @@ public sealed class FactorySequencing(
 
         var deadline = _clock.GetUtcNow() + _wait.MaxWait;
 
+        // One watch per call, since each new one scans every run file at its first read. Opened at
+        // the first look that needs it, which has read the run and so knows its worktree.
+        IRunRecordWatch? watch = null;
+        IRunRecordWatch Watching(SequencerRun run) => watch ??= records.Watch(run.Worktree, run.RunId);
+
         while (true)
         {
-            if (await TryAnswerGateAsync(runId, gate, cancellationToken).ConfigureAwait(false) is { } answer) return answer;
+            if (await TryAnswerGateAsync(runId, gate, Watching, cancellationToken).ConfigureAwait(false) is { } answer) return answer;
 
             var left = deadline - _clock.GetUtcNow();
             if (left <= TimeSpan.Zero)
@@ -1016,8 +1021,9 @@ public sealed class FactorySequencing(
         }
     }
 
-    /// <summary>One look at the gate's answers; null when none has come.</summary>
-    private async Task<JsonObject?> TryAnswerGateAsync(string runId, string gate, CancellationToken cancellationToken)
+    /// <summary>One look at the gate's answers; null when none has come.
+    /// <paramref name="watching"/> answers the waiting call's one watch on the run's record.</summary>
+    private async Task<JsonObject?> TryAnswerGateAsync(string runId, string gate, Func<SequencerRun, IRunRecordWatch> watching, CancellationToken cancellationToken)
     {
         if (gate == SequencerSteps.Pause) return PauseOf(Require(runId)) is null ? PauseCleared() : null;
 
@@ -1068,16 +1074,21 @@ public sealed class FactorySequencing(
         if (kind == SequencerSteps.NotificationAsk) return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);
         if (FactGates.Is(kind)) return await FactAnswerAsync(run, gate, gateObject, kind, byWatch: false, cancellationToken).ConfigureAwait(false);
 
+        // The run's record is files on disk, so it is read outside the lock too, and the run is
+        // checked again under it.
+        var record = await watching(run).ReadAsync(cancellationToken).ConfigureAwait(false);
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            run = Require(runId);
-            if (run.Done || run.Current != gate) return null;
-            if (run.Decisions.TryGetValue(gate, out var answered)) return DecisionAnswer(gate, answered);
+            var current = Require(runId);
+            if (!StillAt(current, run, gate)) return null;
+            if (current.Decisions.TryGetValue(gate, out var answered)) return DecisionAnswer(gate, answered);
+
+            run = current;
 
             // Both decision gates take the person's answer on the run's record (§26); only
             // Personal Validation has a stand-in.
-            var record = await records.ReadAsync(run.Worktree, run.RunId, cancellationToken).ConfigureAwait(false);
             if (PersonAnswer(record?.Approval, run.GateReachedAt) is { } person) return Record(run, gate, person);
 
             if (kind != SequencerSteps.PersonalValidation || EffectiveLevel(run) < AutonomyLevel.Factory) return null;
@@ -1094,15 +1105,19 @@ public sealed class FactorySequencing(
         // the lock every other run's step waits on.
         if (await StandInAnswerAsync(run, cancellationToken).ConfigureAwait(false) is not { } standIn) return null;
 
+        // Read whole once more before the stand-in's answer counts: the watch may have missed a
+        // report of the run, and a person's answer in it came first.
+        var latest = await records.ReadAsync(run.Worktree, run.RunId, cancellationToken).ConfigureAwait(false);
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             // The run may have moved, or been answered, while the stand-in was asked.
             var current = Require(runId);
-            if (current.Done || current.Current != gate || current.GateReachedAt != run.GateReachedAt) return null;
+            if (!StillAt(current, run, gate)) return null;
             if (current.Decisions.TryGetValue(gate, out var held)) return DecisionAnswer(gate, held);
 
-            return Record(current, gate, standIn);
+            return Record(current, gate, PersonAnswer(latest?.Approval, current.GateReachedAt) ?? standIn);
         }
         finally
         {
@@ -1555,6 +1570,19 @@ public sealed class FactorySequencing(
     {
         var pinned = AutonomyLevels.Parse(run.Level) ?? AutonomyLevels.DefaultCeiling;
         return AutonomyLevels.InFlight(pinned, autonomy.Get(run.RepositoryAlias).Level);
+    }
+
+    /// <summary>The change's size where the run may pass Personal Validation as a small change,
+    /// or null, which holds the gate: at Manual, where the configuration sets no
+    /// <c>unlessSmall</c>, and for a change touching a path the repository's record protects.</summary>
+    private async Task<ChangeSize?> SmallSizeAsync(SequencerRun run, CancellationToken cancellationToken)
+    {
+        if (!run.Configuration.Contains($"\"{SmallChange.Key}\"", StringComparison.Ordinal) || EffectiveLevel(run) < AutonomyLevel.Assisted) return null;
+
+        var size = await workspace.ReadChangeSizeAsync(run.Worktree, run.TargetBranch, cancellationToken).ConfigureAwait(false);
+        var guarded = autonomy.Get(run.RepositoryAlias).ProtectedPaths;
+
+        return size is null || size.Paths.Any(path => guarded.Any(glob => GateConditions.Matches(glob, path))) ? null : size;
     }
 
     private async Task<GateDecision?> StandInAnswerAsync(SequencerRun run, CancellationToken cancellationToken)

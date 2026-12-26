@@ -824,4 +824,21 @@ public class DevbookAnnotationStoreTests : IDisposable
     }
 
     public void Dispose() => _temp.Dispose();
+
+    /// <summary>A remark written while the folder was <c>arc42</c> is on the same chapter once
+    /// the repository has <c>architecture</c>, and one written after the move is filed beside it.</summary>
+    [Fact]
+    public void A_remark_outlives_the_rename()
+    {
+        const string before = ".devbook/arc42/adr/0001-decision.md";
+        const string after = ".devbook/architecture/adr/0001-decision.md";
+        var written = Store(new StubFolderSource(DevbookFolderSetting.Defaults())).Add(Repository, before, 0, "DEV-TOWER");
+
+        var store = Store(new StubFolderSource(DevbookFolderSetting.Defaults()));
+        var later = store.Add(Repository, after, 1, "DEV-TOWER");
+
+        Assert.Equal(new HashSet<Guid> { written.Id, later.Id }, store.List(Repository, after).Select(remark => remark.Id).ToHashSet());
+        Assert.Equal(2, store.List(Repository, before).Count);
+        Assert.Equal(Decision, later.ChapterPath);
+    }
 }

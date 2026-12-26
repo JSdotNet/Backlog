@@ -815,6 +815,37 @@ public sealed class EntryDevbookReferencesTests
         Assert.Equal([".domain/tasks/domain.md#task"], row.DevbookReferences);
     }
 
+    /// <summary>A path typed under the architecture folder's earlier name is the page the
+    /// repository lists under its own.</summary>
+    [Fact]
+    public async Task A_typed_arc42_path_is_stored_as_the_architecture_page_the_repository_has()
+    {
+        var devbook = new FakeDevbookReferenceResolver();
+        devbook.Targets["backlog"] = [new DevbookReferenceTarget(".devbook/architecture/09-decisions.md", "Decisions", "arc42", 0, null)];
+        using var host = await TasksPaneHost.CreateAsync(devbook, Repositories);
+        var row = await host.WriteEntryAsync(Entry);
+        Assert.Single(host.State.DevbookTargetsFor(row));
+
+        await host.State.AddDevbookReferenceAsync(row, "arc42/09-decisions.md");
+
+        Assert.Equal([".devbook/architecture/09-decisions.md"], row.DevbookReferences);
+    }
+
+    /// <summary>A reference stored before the folder was renamed names the same page, so
+    /// adding that page again leaves one chip.</summary>
+    [Fact]
+    public async Task A_page_held_under_the_folder_s_earlier_name_is_not_added_twice()
+    {
+        var devbook = new FakeDevbookReferenceResolver();
+        using var host = await TasksPaneHost.CreateAsync(devbook, Repositories);
+        var row = await host.WriteEntryAsync(Entry);
+        await host.State.AddDevbookReferenceAsync(row, ".devbook/arc42/09-decisions.md");
+
+        await host.State.AddDevbookReferenceAsync(row, ".devbook/architecture/09-decisions.md");
+
+        Assert.Equal([".devbook/arc42/09-decisions.md"], row.DevbookReferences);
+    }
+
     /// <summary>With nothing listed — a devbook still being read — the screen
     /// leaves the typed path alone, and the module's own rule stores a path whose
     /// first folder is a devbook area under <c>.devbook/</c>; one that is not is

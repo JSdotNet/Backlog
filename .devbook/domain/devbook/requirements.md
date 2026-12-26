@@ -36,10 +36,10 @@ The system SHALL say that the repository a Devbook window shows is not searchabl
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_word_the_Brain_holds_too, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_result_shows_the_chapter_address_it_came_from, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.Opening_a_result_closes_the_search]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_word_the_Brain_holds_too, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_result_shows_the_chapter_address_it_came_from, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.Opening_a_result_closes_the_search, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.A_hit_in_a_history_file]
 ```
 
-The system SHALL search only the devbook of the repository the Devbook window shows, name each result by its chapter address, and open a result in that same window.
+The system SHALL search only the devbook of the repository the Devbook window shows, name each result by its chapter address, and open a result, a history file as its decision record, in that same window.
 
 #### Scenario: A word the Brain holds too
 
@@ -55,6 +55,12 @@ The system SHALL search only the devbook of the repository the Devbook window sh
 - **Then** the search closes
 - **And** the same window shows the chapter
 
+#### Scenario: A hit in a history file
+
+- **Given** a search lists a decision record's history file
+- **When** the reader opens that result
+- **Then** the pane shows the decision record
+
 ## Repository devbook areas
 
 ```meta
@@ -62,7 +68,7 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
-> What a Devbook window and a [review folder](domain.md#review-folder) promise. An archived
+> What a Devbook window, its areas, a [review folder](domain.md#review-folder) and a tab another context supplies promise. An archived
 > repository's review folders follow [its devbook's rules](../repositories/requirements.md#archiving-a-repository).
 
 ### Requirement: The Devbook button opens a new window every time
@@ -168,6 +174,47 @@ The system SHALL neither read the task list for a Devbook window nor show a task
 - **Given** a window that lists a task naming a feature of `docs`
 - **When** that window turns to the feature in the Devbook
 - **Then** the feature shows no task
+
+### Requirement: The architecture area is read under either folder name
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#2-the-folders-follow-the-devbook-convention-and-names-give-the-order]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLayoutTests.With_both_folders_architecture_is_read, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_record_s_state_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_task_reference_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsTests.A_chapter_asked_for_by_the_other_name]
+```
+
+The system SHALL read the architecture area from `.devbook/architecture`, or without it `.devbook/arc42`, keep one key for both, and show the path the repository has.
+
+#### Scenario: With both folders architecture is read
+
+- **Given** a repository holding `.devbook/architecture` and `.devbook/arc42`
+- **When** the reader opens the architecture area
+- **Then** it lists the chapters of `.devbook/architecture` alone
+
+#### Scenario: A remark outlives the rename
+
+- **Given** a remark on `.devbook/arc42/adr/0001-decision.md`
+- **When** the repository renames the folder to `.devbook/architecture`
+- **Then** the remark shows on `.devbook/architecture/adr/0001-decision.md`
+
+#### Scenario: A record's state outlives the rename
+
+- **Given** the debt record `.devbook/arc42/tdr/0001-almanac.md` is `planned`
+- **When** the repository renames the folder to `.devbook/architecture`
+- **Then** the record still reads `planned`
+
+#### Scenario: A task reference outlives the rename
+
+- **Given** a task that references `.devbook/arc42/05-building-block-view.md#level-1`
+- **When** the repository renames the folder to `.devbook/architecture`
+- **Then** the reference opens that chapter
+- **And** it shows the path under `.devbook/architecture`
+
+#### Scenario: A chapter asked for by the other name
+
+- **Given** a repository whose folder is `.devbook/architecture`
+- **When** an agent reads `.devbook/arc42/05-building-block-view.md`
+- **Then** the answer is the chapter with its path under `.devbook/architecture`
 
 ### Requirement: A review folder is a path inside the repository
 
@@ -290,7 +337,7 @@ The system SHALL open a review folder page's relative link at its heading, in th
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#devbook-subject]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_decision_record_in_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_decision_record_in_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_history_file]
 ```
 
 While [Devbook status](context.md#devbook-status) is on, the system SHALL show a decision record's state on a Markdown file directly in a review folder's `adr/` folder, offer a debt record's state directly in `tdr/`, and show no state elsewhere.
@@ -309,6 +356,13 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 - **When** the reader opens `defaults/guides/setup.md`
 - **Then** remarks are offered
 - **And** no state is shown or offered
+
+#### Scenario: A history file
+
+- **Given** Devbook status is on
+- **And** `app-defaults` lists the review folder `defaults`
+- **When** the reader opens `defaults/arc42/adr/history/0001-tokens.md`
+- **Then** no state is shown or offered
 
 ### Requirement: Review folders follow the repository to every device
 
@@ -330,7 +384,7 @@ The system SHALL carry a repository's review folders to every device the person'
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Nothing_switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Only_a_review_folder]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Nothing_switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Only_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.Only_a_supplied_tab]
 ```
 
 The system SHALL say there is nothing to browse for a repository with no area switched on, no review folder listed and no tab another context supplies, and show each listed review folder's tab even when no area is on.
@@ -346,6 +400,184 @@ The system SHALL say there is nothing to browse for a repository with no area sw
 - **Given** a repository with every area switched off and the review folder `defaults` listed
 - **When** the reader opens its devbook
 - **Then** the `defaults` tab is shown
+
+#### Scenario: Only a supplied tab
+
+- **Given** a repository with no devbook folder
+- **And** a context supplies a tab for it
+- **When** the reader opens its devbook
+- **Then** the supplied tab is shown alone
+
+### Requirement: A repository with only a supplied tab opens in a Devbook window
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_repository_with_only_a_supplied_tab_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_chapter_of_a_repository_with_only_a_supplied_tab_is_refused]
+```
+
+The system SHALL open a Devbook window on a repository with nothing of its own to browse while another context supplies it a tab, and refuse a chapter asked for there.
+
+#### Scenario: A repository with only a supplied tab opens
+
+- **Given** a repository with no devbook folder
+- **And** a context supplies a tab for it
+- **When** a jump asks for its Devbook
+- **Then** a Devbook window opens on that repository
+
+#### Scenario: A chapter of a repository with only a supplied tab is refused
+
+- **Given** a repository with no devbook folder
+- **And** a context supplies a tab for it
+- **When** a jump asks for a chapter of it
+- **Then** no window opens
+
+### Requirement: The Brain shows no supplied tab
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.The_Brain_shows_no_supplied_tab]
+```
+
+The system SHALL show no tab another context supplies in the Brain window.
+
+#### Scenario: The Brain shows no supplied tab
+
+- **Given** a context supplies a tab for repositories
+- **When** the Brain window opens
+- **Then** its tabs are the Brain's own
+
+### Requirement: A supplied tab draws whole
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.A_supplied_tab_draws_whole]
+```
+
+The system SHALL draw a supplied tab with no chapter menu.
+
+#### Scenario: A supplied tab draws whole
+
+- **Given** an area open with its chapter menu
+- **When** the reader opens the supplied tab
+- **Then** the menu is gone
+- **And** search is still offered
+
+### Requirement: A link opens a supplied tab by its id
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_opens_in_the_scope_given, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_nothing_supplies_is_ignored, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_without_a_repository_asks_for_one_and_then_shows_the_tab, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.A_tab_travels_with_an_optional_scope]
+```
+
+The system SHALL open the supplied tab a `tab` key names, in the scope given or in the repository picked when none is, and open the Devbook as without the key when nothing supplies that tab there.
+
+#### Scenario: A tab opens in the scope given
+
+- **Given** a supplied tab of a repository
+- **When** a link names the tab with that repository as scope
+- **Then** a new Devbook window opens on the tab, on that repository
+
+#### Scenario: A tab nothing supplies is ignored
+
+- **Given** no context supplies a tab `nowhere`
+- **When** a link names it
+- **Then** the Devbook opens as it would without the key
+
+#### Scenario: A tab travels with an optional scope
+
+- **Given** a tab another context supplies
+- **When** an agent calls `open_window` with that tab
+- **Then** the opened window and its link name it, with the scope where one was given
+
+### Requirement: A request for a tab is followed once
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSurfaceQueryTests.A_tab_request_is_followed_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSurfaceQueryTests.A_tab_asked_for_from_the_Brain_opens_and_leaves_the_Brains_own_tab]
+```
+
+The system SHALL follow each request for a tab or a chapter once, and leave the tab the reader picks afterwards.
+
+#### Scenario: A tab request is followed once
+
+- **Given** a link opened a supplied tab
+- **And** the reader picked another
+- **When** the Devbook is drawn again
+- **Then** the reader's tab stays
+
+#### Scenario: A tab asked for from the Brain opens and leaves the Brains own tab
+
+- **Given** the Brain is open on its Home tab
+- **When** a link names a supplied tab of a repository
+- **Then** that tab opens
+- **And** the Brain still opens on Home
+
+### Requirement: A chapter wins over a tab in an address
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSurfaceQueryTests.A_chapter_asked_with_a_tab_wins, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_in_a_window_opened_on_a_chapter_and_a_tab_opens_no_tab]
+```
+
+The system SHALL open the chapter, and ignore the tab, for an address that names both.
+
+#### Scenario: A chapter asked with a tab wins
+
+- **Given** an address naming a chapter and a supplied tab
+- **When** it opens
+- **Then** the chapter shows
+
+#### Scenario: A scope press in a window opened on a chapter and a tab opens no tab
+
+- **Given** a window opened on such an address
+- **When** the reader picks another repository in its header
+- **Then** the supplied tab does not open
+
+### Requirement: Asking for a chapter and a tab together is refused
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog]
+tests: [seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.A_chapter_with_a_tab_is_refused]
+```
+
+The system SHALL refuse an `open_window` call that names both a chapter and a tab, as `window.tab_with_chapter`.
+
+#### Scenario: A chapter with a tab is refused
+
+- **Given** an agent wants to show the Devbook
+- **When** it calls `open_window` with a chapter and a tab
+- **Then** the call is refused with no window opened
+
+### Requirement: A window remembers the supplied tab it has open
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_left_is_not_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_picked_is_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_opened_on_a_chapter_keeps_it_when_the_reader_picks_a_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_keeps_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_picked_by_hand_stays_when_another_repository_is_picked]
+```
+
+The system SHALL remember for a popped-out Devbook window the supplied tab it has open, not the one it was opened with, except that a window opened on a chapter keeps that chapter until another repository is picked.
+
+#### Scenario: A tab the reader left is not what the window shows
+
+- **Given** a window opened on a supplied tab
+- **When** the reader picks another tab
+- **Then** the remembered window does not name the supplied tab
+
+#### Scenario: A tab the reader picked is what the window shows
+
+- **Given** a window opened on the Devbook with neither a chapter nor a tab
+- **When** the reader picks a supplied tab
+- **Then** the window is remembered on it
+
+#### Scenario: A scope press keeps the tab
+
+- **Given** a window open on a supplied tab
+- **When** the reader picks another repository in its header
+- **Then** the tab stays open on that repository
 
 ### Requirement: A review folder is not searched
 
@@ -434,7 +666,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/requirements.md#requirement-records-and-chapters-show-where-they-land-in-the-model, .devbook/domain/devbook/requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_chapter_that_is_no_decision_record_reads_as_before, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_debt_record_reads_as_before, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_record_in_the_new_shape_reads_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_legacy_record_reads_its_decision_as_the_choice_and_its_context_as_why, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Why_wins_over_context_and_the_context_stays_reachable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_alternatives_section_fills_rejected_when_there_is_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_open_proposal_is_read_with_its_candidate, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Every_other_section_stays_reachable_in_order, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_guideline_and_a_legacy_layout_record_read_as_parts]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_chapter_that_is_no_decision_record_reads_as_before, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_debt_record_reads_as_before, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_record_in_the_new_shape_reads_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_legacy_record_reads_its_decision_as_the_choice_and_its_context_as_why, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Why_wins_over_context_and_the_context_stays_reachable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_alternatives_section_fills_rejected_when_there_is_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_open_proposal_is_read_with_its_candidate, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Every_other_section_stays_reachable_in_order, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_guideline_and_a_legacy_layout_record_read_as_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_record_with_a_history_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_record_without_a_history_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_link_in_a_history_file_s_row]
 ```
 
 The system SHALL open a decision record in an `adr/` folder as its parts: the standing choice as the headline, Why, Rejected folded, Consequences, History newest first, an open proposal as a banner, and every other section folded.
@@ -487,6 +719,25 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 - **Given** a record under `arc42/adr/guidelines/`
 - **When** the reader opens it
 - **Then** it opens as its parts
+
+#### Scenario: A record with a history file
+
+- **Given** a decision record with its own History section and a file under `arc42/adr/history/`
+- **When** the reader opens the record
+- **Then** History lists the file's rows, newest first
+- **And** the section's rows are not shown
+
+#### Scenario: A link in a history file's row
+
+- **Given** a row of a history file links a chapter relative to that file
+- **When** the reader follows the link from the record
+- **Then** that chapter opens
+
+#### Scenario: A record without a history file
+
+- **Given** a decision record with its own History section and no history file
+- **When** the reader opens it
+- **Then** History lists the section's rows
 
 #### Scenario: A chapter that is no decision record reads as before
 
@@ -598,10 +849,10 @@ The system SHALL show each remark on a decision record in a Remarks part of its 
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.The_first_remark_on_a_record, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Words_selected_in_a_constraint, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Two_passages_with_the_same_text, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_passage_that_cannot_be_placed_in_the_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.An_archived_repository_s_record, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Each_block_a_record_s_parts_draw_has_one_comment_button, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Each_passage_is_stored_under_its_own_place_in_the_file]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.The_first_remark_on_a_record, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Words_selected_in_a_constraint, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Two_passages_with_the_same_text, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_passage_that_cannot_be_placed_in_the_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.An_archived_repository_s_record, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Each_block_a_record_s_parts_draw_has_one_comment_button, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Each_passage_is_stored_under_its_own_place_in_the_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_row_from_a_history_file]
 ```
 
-While its repository is not archived, the system SHALL offer a new remark on each passage a decision record's parts draw, and store it against that passage of the file.
+While its repository is not archived, the system SHALL offer a new remark on each passage a decision record's parts draw from the record's own file, and store it against that passage of the file.
 
 #### Scenario: The first remark on a record
 
@@ -640,6 +891,12 @@ While its repository is not archived, the system SHALL offer a new remark on eac
 - **Given** a passage whose place in the file is unknown
 - **When** the reader opens the record
 - **Then** that passage offers no remark
+
+#### Scenario: A row from a history file
+
+- **Given** a decision record whose History lists its history file's rows
+- **When** the reader opens it
+- **Then** those rows offer no remark
 
 #### Scenario: An archived repository's record
 

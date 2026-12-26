@@ -130,6 +130,21 @@ public class WindowToolsTests
         Assert.Equal("brain", Assert.Single(host.Opened).SurfaceId);
     }
 
+    /// <summary>local ADR 0098 §4: the tab the older id adds is dropped, one the caller gave
+    /// is refused.</summary>
+    [Fact]
+    public async Task An_older_factory_link_on_the_Brain_opens_the_Brain()
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var answer = await tools.OpenAsync("factory", "desktop", scope: "brain");
+        await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync("devbook", "desktop", tab: "factory", scope: "brain"));
+
+        Assert.Equal("backlog://window/brain", answer.BacklogLink);
+        Assert.Equal("brain", Assert.Single(host.Opened).SurfaceId);
+    }
+
     [Theory]
     [InlineData("brain", "notes/today.md")]
     [InlineData("brain", null)]
@@ -216,6 +231,60 @@ public class WindowToolsTests
         var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
 
         await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync("devbook", "desktop", chapter: chapter, scope: scope));
+        Assert.Empty(host.Opened);
+    }
+
+    [Theory]
+    [InlineData(null, "backlog://window/devbook?tab=factory")]
+    [InlineData("JSdotNet/Backlog", "backlog://window/devbook?tab=factory&scope=JSdotNet%2FBacklog")]
+    public async Task A_tab_travels_with_an_optional_scope(string? scope, string link)
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var answer = await tools.OpenAsync("devbook", "desktop", tab: " factory ", scope: scope);
+
+        Assert.Equal(link, answer.BacklogLink);
+        Assert.Equal("factory", Assert.Single(host.Opened).Query["tab"]);
+    }
+
+    [Fact]
+    public async Task A_chapter_with_a_tab_is_refused()
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync("devbook", "desktop", chapter: "a.md", tab: "factory"));
+
+        Assert.Contains("chapter or tab", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(host.Opened);
+    }
+
+    /// <summary>local ADR 0098 §4</summary>
+    [Fact]
+    public async Task The_older_factory_id_answers_the_devbook_link()
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var answer = await tools.OpenAsync("factory", "desktop", scope: "JSdotNet/Backlog");
+
+        Assert.Equal("devbook", answer.Surface);
+        Assert.Equal("backlog://window/devbook?tab=factory&scope=JSdotNet%2FBacklog", answer.BacklogLink);
+        Assert.Equal("devbook", Assert.Single(host.Opened).SurfaceId);
+    }
+
+    [Fact]
+    public async Task The_older_factory_id_is_not_available_while_its_flag_is_off()
+    {
+        var features = new FakeAppFeatureSettings(FakeSurfaceWindows.RoadmapFeature, FakeSurfaceWindows.FactoryFeature);
+        features.SetEnabled(FakeSurfaceWindows.FactoryFeature, enabled: false);
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(features), host);
+
+        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync("factory", "desktop"));
+
+        Assert.Contains("The surface 'factory' is not available. Available: tasks, roadmap, board, devbook", refusal.Message, StringComparison.Ordinal);
         Assert.Empty(host.Opened);
     }
 

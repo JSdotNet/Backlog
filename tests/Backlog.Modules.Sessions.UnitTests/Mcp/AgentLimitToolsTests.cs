@@ -131,6 +131,9 @@ public sealed class AgentLimitToolsTests
     {
         public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default) =>
             Task.FromException<AgentLimitsReading>(new InvalidOperationException("The database is locked."));
+
+        public Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromException<AgentLimitSettings>(new InvalidOperationException("The database is locked."));
     }
 
     [Fact]

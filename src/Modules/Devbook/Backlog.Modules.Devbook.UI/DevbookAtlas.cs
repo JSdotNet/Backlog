@@ -284,7 +284,7 @@ public static class DevbookAtlasReader
     {
         // A repository chapter in the Brain atlas: the alias as the note wrote it.
         { } key when key.StartsWith(RepositoryFolderPrefix, StringComparison.Ordinal) => folder![RepositoryFolderPrefix.Length..],
-        "arc42" => "Architecture",
+        DevbookPaths.ArchitectureArea or DevbookPaths.ArchitectureFolder => "Architecture",
         "domain" => "Domain",
         "design" => "Design",
         "backlog" => "Backlog",

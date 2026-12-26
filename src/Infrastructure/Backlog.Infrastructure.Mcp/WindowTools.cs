@@ -31,6 +31,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     internal const string PlanKey = "plan";
     internal const string EntryKey = "entry";
     internal const string ChapterKey = "chapter";
+    internal const string TabKey = "tab";
     internal const string ScopeKey = "scope";
 
     /// <summary>The <c>scope</c> that names the Brain rather than a repository.</summary>
@@ -45,7 +46,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         OpenWorld = false)]
     [Description(
         "Shows the person a Backlog surface — tasks, board, roadmap, devbook, brain and the rest the app offers — on a plan, "
-        + "an entry, a chapter or a Brain note. The Brain has one window, which asking again brings forward. "
+        + "an entry, a chapter, a tab of the Devbook or a Brain note. The Brain has one window, which asking again brings forward. "
         + "With target \"web\" it opens nothing: it answers a link to the surface's page, valid "
         + "for one load within 10 minutes, for the person or a browser pane to open. Only with target \"desktop\" does "
         + "it open a window on the person's screen; use that only when the person asked for a window. Both answers "
@@ -63,16 +64,24 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         string? entry = null,
         [Description("Optional. With devbook, a chapter's path, repository-relative; with brain, a note's path in the Brain.")]
         string? chapter = null,
-        [Description("Optional, with devbook and chapter. The repository, owner/name, that chapter is read in. Left out, the window asks for one.")]
+        [Description("Optional, with devbook, instead of chapter. The id of a tab another part of the app adds to the Devbook, such as factory, to open the Devbook on.")]
+        string? tab = null,
+        [Description("Optional, with devbook and chapter or tab. The repository, owner/name, that chapter or tab is read in. Left out, the window asks for one.")]
         string? scope = null,
         [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
         string? sessionId = null,
         McpServer? server = null)
     {
-        var request = Read(surface, chapter, scope);
+        // An older id answers as the surface it opens now, its link included.
+        var given = Given(plan, entry, chapter, tab, scope);
+        var request = catalog.Read(surface?.Trim() ?? string.Empty, given);
         var shown = Surface(request.SurfaceId);
         var kind = Target(target);
-        var query = Query(shown, plan, entry, request.Value(ChapterKey), request.Value(ScopeKey));
+        // A key the older id added and this surface does not take is dropped, as a link drops
+        // it; only a key the caller gave is refused.
+        var query = Query(shown, request.Query
+            .Where(pair => given.ContainsKey(pair.Key) || shown.QueryKeys?.Contains(pair.Key, StringComparer.Ordinal) == true)
+            .ToDictionary(StringComparer.Ordinal));
         var backlogLink = SurfaceLink.Protocol(shown.Id, query);
 
         if (kind == Desktop)
@@ -132,17 +141,6 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     private static bool IsLineBreak(char character) =>
         char.GetUnicodeCategory(character) is System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator;
 
-    /// <summary>What was asked for, an older surface name read as the surface it names now
-    /// (local ADR 0098 §4). A blank chapter or scope is one not given.</summary>
-    private SurfaceRequest Read(string? surface, string? chapter, string? scope)
-    {
-        var query = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (!string.IsNullOrWhiteSpace(chapter)) query[ChapterKey] = chapter.Trim().Replace('\\', '/');
-        if (!string.IsNullOrWhiteSpace(scope)) query[ScopeKey] = scope.Trim();
-
-        return catalog.Read(surface?.Trim() ?? string.Empty, query);
-    }
-
     /// <summary>The surface the catalog offers under <paramref name="id"/>, or the refusal
     /// that names the ids it does offer.</summary>
     private ShellSurface Surface(string id)
@@ -165,20 +163,31 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
             $"target must be \"{Desktop}\" or \"{Web}\"; it was '{target}'."))
     };
 
+    /// <summary>The query as the caller gave it, a key left out where a blank or nothing was
+    /// given.</summary>
+    private static Dictionary<string, string> Given(string? plan, string? entry, string? chapter, string? tab, string? scope)
+    {
+        var given = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, value) in new[] { (PlanKey, plan), (EntryKey, entry), (ChapterKey, chapter?.Replace('\\', '/')), (TabKey, tab), (ScopeKey, scope) })
+        {
+            if (!string.IsNullOrWhiteSpace(value)) given[key] = value.Trim();
+        }
+
+        return given;
+    }
+
     /// <summary>The query a link carries, in local ADR 0098 §9's order, each key one the
     /// surface registered. A plan tag loses its <c>+</c>, which the surface reads either
     /// way, so one plan has one link.</summary>
     private static Dictionary<string, string> Query(
         ShellSurface surface,
-        string? plan,
-        string? entry,
-        string? chapter,
-        string? scope)
+        IReadOnlyDictionary<string, string> given)
     {
         var query = new Dictionary<string, string>(StringComparer.Ordinal);
 
+        var plan = given.GetValueOrDefault(PlanKey);
         var tag = plan?.Trim().TrimStart('+');
-        if (!string.IsNullOrWhiteSpace(plan) && string.IsNullOrWhiteSpace(tag))
+        if (plan is not null && string.IsNullOrWhiteSpace(tag))
         {
             throw McpFailure.From(Error.Validation(
                 "window.plan_empty",
@@ -186,19 +195,27 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         }
 
         Add(surface, query, PlanKey, tag);
-        Add(surface, query, EntryKey, entry);
-        Add(surface, query, ChapterKey, chapter);
+        Add(surface, query, EntryKey, given.GetValueOrDefault(EntryKey));
+        Add(surface, query, ChapterKey, given.GetValueOrDefault(ChapterKey));
+        Add(surface, query, TabKey, given.GetValueOrDefault(TabKey));
 
-        if (scope is not null)
+        if (query.ContainsKey(ChapterKey) && query.ContainsKey(TabKey))
+        {
+            throw McpFailure.From(Error.Validation(
+                "window.tab_with_chapter",
+                "A window opens on a chapter or tab, not on both; give one of them."));
+        }
+
+        if (given.GetValueOrDefault(ScopeKey) is { } scope)
         {
             // Before the checks on its value: a surface that takes no scope says that.
             Accept(surface, ScopeKey);
 
-            if (!query.ContainsKey(ChapterKey))
+            if (!query.ContainsKey(ChapterKey) && !query.ContainsKey(TabKey))
             {
                 throw McpFailure.From(Error.Validation(
                     "window.scope_without_chapter",
-                    "scope names where chapter is read, so it is given with chapter or not at all."));
+                    "scope names where chapter or tab is read, so it is given with one of them or not at all."));
             }
 
             if (!IsScope(scope))

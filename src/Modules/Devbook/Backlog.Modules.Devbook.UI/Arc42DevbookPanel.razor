@@ -34,12 +34,12 @@
     else if (_catalog is null || !_catalog.Exists)
     {
         <EmptyState BaseClass="devbook-empty"
-                    Title="No arc42 folder here yet"
+                    Title="No architecture folder here yet"
                     TitleCssClass="devbook-empty__title"
                     DescriptionCssClass="@(null)"
                     role="status">
             <DescriptionContent>
-                Point storage at a repository root that contains <code>.arc42</code> to browse architecture chapters beside the backlog.
+                Point storage at a repository root that contains <code>.devbook/@DevbookPaths.ArchitectureFolder</code> or <code>.devbook/@DevbookPaths.ArchitectureArea</code> to browse architecture chapters beside the backlog.
             </DescriptionContent>
         </EmptyState>
     }
@@ -51,7 +51,7 @@
                     DescriptionCssClass="@(null)"
                     role="status">
             <DescriptionContent>
-                The <code>.arc42</code> folder exists, but it does not contain readable Markdown chapters.
+                The architecture folder exists, but it does not contain readable Markdown chapters.
             </DescriptionContent>
         </EmptyState>
     }
@@ -773,13 +773,13 @@
     private DevbookDecisionParts? _decisionParts;
     private DevbookDocument? _decisionDocument;
     private IReadOnlyList<MdBlock> _decisionFileBlocks = [];
-    private (string? Text, string? Path) _decisionPartsFor;
+    private (string? Text, string? Path, DevbookDocument? Selected) _decisionPartsFor;
 
     /// <summary>The open record's parts, read from the text the panel already holds
     /// under the path the surface classifies by — so a folder pointed somewhere other
     /// than <c>.arc42</c> reads as a record too, and an edit shows on the next render
-    /// without waiting for the folder to reload. Null for anything but a readable
-    /// decision record.</summary>
+    /// without waiting for the folder to reload. Rows of a history file are the catalog's:
+    /// that text does not hold them. Null for anything but a readable decision record.</summary>
     private DevbookDocument? DecisionDocument
     {
         get
@@ -789,10 +789,17 @@
             var path = SurfacePath(_selected.Path);
             if (!DevbookDocument.IsArchitectureDecisionPath(path)) return null;
 
-            if (!ReferenceEquals(_decisionPartsFor.Text, text) || !string.Equals(_decisionPartsFor.Path, path, StringComparison.Ordinal))
+            if (!ReferenceEquals(_decisionPartsFor.Text, text)
+                || !string.Equals(_decisionPartsFor.Path, path, StringComparison.Ordinal)
+                || !ReferenceEquals(_decisionPartsFor.Selected, _selected))
             {
-                _decisionPartsFor = (text, path);
+                _decisionPartsFor = (text, path, _selected);
                 _decisionDocument = DevbookMarkdownParser.Parse(path, text);
+                if (_selected.HistoryPath is { } historyPath)
+                {
+                    _decisionDocument = _decisionDocument.WithHistoryFrom(historyPath, _selected.History);
+                }
+
                 _decisionParts = _decisionDocument.Decision;
                 // The list a remark's block index counts in: the whole file, parsed
                 // as the file view parses its body.
@@ -832,6 +839,7 @@
                                     HistoryBlockIndex="@document.HistoryBlockIndex"
                                     DebtBadge="@DebtBadgeFor"
                                     InlineTarget="@DevbookInlineTargets.For(DocumentPath(selected), null, EventCallback.Factory.Create<DevbookReference>(this, NavigateDevbookReferenceAsync))"
+                                    HistoryInlineTarget="@(document.HistoryPath is { } historyPath ? DevbookInlineTargets.For(SurfacePath(historyPath), null, EventCallback.Factory.Create<DevbookReference>(this, NavigateDevbookReferenceAsync)) : null)"
                                     OnDevbookNavigate="NavigateDevbookReferenceAsync"
                                     ShowStatus="@StatusShown"
                                     FileBlocks="@_decisionFileBlocks"
@@ -1619,7 +1627,7 @@
                 };
 
             case DevbookSubjectKind.Decision:
-                var key = DevbookChapterKey.Normalize(path);
+                var key = DevbookPaths.RecordKeyPath(DevbookChapterKey.Normalize(path));
                 var latest = _subjects.List(RepositoryAlias)
                     .Where(state => state.Subject.Kind == DevbookSubjectKind.Decision
                         && string.Equals(state.Subject.Key, key, StringComparison.Ordinal))

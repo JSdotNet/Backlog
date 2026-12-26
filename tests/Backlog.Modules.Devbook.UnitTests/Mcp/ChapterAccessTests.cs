@@ -263,7 +263,7 @@ public sealed class ChapterAccessTests : IDisposable
 
         await tools.ReadChapterAsync("JSdotNet/Backlog", "defaults/arc42/adr/0001-tokens.md", review: false, TestContext.Current.CancellationToken);
 
-        Assert.Equal((".arc42", "adr/0001-tokens.md"), Assert.Single(folders.Prepared));
+        Assert.Equal([(".arc42", "adr/0001-tokens.md"), (".arc42", "adr/history/0001-tokens.md")], folders.Prepared);
     }
 
     private DevbookToolsUnderTest ReviewTools() =>

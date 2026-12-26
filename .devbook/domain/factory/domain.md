@@ -42,7 +42,9 @@ aliases: [FactoryLane, lanes]
 One path through delivery's blocks, keyed by its id. A lane names its flow,
 `flow-code` or `flow-spec`, the kinds it claims, its `first` step and its
 [steps](#step). Scope derives a run's kind, and the one lane that claims that kind is
-the lane the run follows.
+the lane the run follows. devbook's architecture folder is one kind under either of
+[its names](../devbook/requirements.md#requirement-the-architecture-area-is-read-under-either-folder-name),
+`arc42` and `architecture`.
 
 ### Step
 
@@ -58,6 +60,9 @@ follows.
 - A `budget` bounds how often a hand-back returns to the step.
 - `withPrevious` set to `together` or `sliced` pairs a phase step with the one before
   it, so the two run as one pair.
+- `withPrevious` set to `continue` runs a phase step after the one before it, in that
+  step's session and on its agent, model and effort. Scope may continue Update Base.
+  Reached any other way, the step takes its turn in a session of its own.
 - A `when` skips the step for kinds it does not name.
 - A phase step may name its agent, skill, model, effort, MCP servers, and the skills
   run before and after it.
@@ -447,7 +452,8 @@ vectors.
 It takes each edge. After Scope it enters the lane that claims the kind. A hand-back
 to an earlier step spends that step's budget, and once the budget is spent it takes
 the block's first outcome instead. It passes over every step whose `when` skips the
-kind and every gate whose condition does not match, and records why.
+kind and every gate whose condition does not match, and records why. A change small enough
+for the lane passes Personal Validation the same way, with its measured size.
 
 One difference is Backlog's own: an `inform` gate whose condition holds is sent as the
 run passes it, so the run never stands at it.

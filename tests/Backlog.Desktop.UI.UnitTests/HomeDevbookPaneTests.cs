@@ -7,6 +7,7 @@ using Bunit;
 using Backlog.Infrastructure.GitHub;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
@@ -217,6 +218,23 @@ public sealed class HomeDevbookPaneTests
     }
 
     private const string Reference = ".devbook/domain/tasks/domain.md#task";
+
+    /// <summary>local ADR 0098 §4: read by its older id anywhere but in the stored last screen,
+    /// the Factory is a new Devbook window on its tab, which asks for a repository.</summary>
+    [Fact]
+    public async Task The_older_factory_id_opens_a_devbook_window_on_the_tab_and_leaves_the_board()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        harness.Context.Services.SetFactory(true);
+
+        await component.InvokeAsync(() => harness.Context.Services.GetRequiredService<ISurfaceNavigator>().Show("factory"));
+
+        component.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(windows.Opened).SurfaceId));
+        Assert.Equal(new Dictionary<string, string> { ["tab"] = "factory" }, windows.Opened[0].Query);
+        AssertTheBoardStays(component);
+    }
 
     private const string ReferenceChip = "[data-testid='entry-devbook-reference'] button.devbook-chip__label";
 

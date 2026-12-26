@@ -37,9 +37,7 @@ public sealed class BacklogLinkActivationTests
     [Fact]
     public void An_older_brain_link_opens_the_brain_on_its_note()
     {
-        ShellSurface[] surfaces = [.. new Microsoft.Extensions.DependencyInjection.ServiceCollection().AddBrainSurface()
-            .Select(descriptor => descriptor.ImplementationInstance).OfType<ShellSurface>()];
-        var activation = new BacklogLinkActivation(_windows, new Catalog(["devbook"], surfaces), _logger);
+        var activation = new BacklogLinkActivation(_windows, DevbookAndBrainCatalog.With(factoryOn: false), _logger);
         activation.Started();
 
         activation.Activate("backlog://window/devbook?chapter=work%2Fplan.md&scope=brain");
@@ -171,10 +169,37 @@ public sealed class BacklogLinkActivationTests
         Assert.Single(_logger.Warnings);
     }
 
-    private sealed class Catalog(string[] offered, ShellSurface[]? registered = null) : ISurfaceCatalog
+    /// <summary>local ADR 0098 §4</summary>
+    [Fact]
+    public void An_older_factory_link_opens_the_devbook_tab()
+    {
+        var activation = new BacklogLinkActivation(_windows, DevbookAndBrainCatalog.With(factoryOn: true), _logger);
+        activation.Started();
+
+        activation.Activate("backlog://window/factory?scope=JSdotNet%2FBacklog");
+
+        var opened = Assert.Single(_windows.Opened);
+        Assert.Equal("devbook", opened.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["scope"] = "JSdotNet/Backlog", ["tab"] = "factory" }, opened.Query);
+        Assert.Empty(_logger.Warnings);
+    }
+
+    [Fact]
+    public void An_older_factory_link_opens_nothing_and_warns_while_its_flag_is_off()
+    {
+        var activation = new BacklogLinkActivation(_windows, DevbookAndBrainCatalog.With(factoryOn: false), _logger);
+        activation.Started();
+
+        activation.Activate("backlog://window/factory");
+
+        Assert.Empty(_windows.Calls);
+        Assert.Contains("'factory'", Assert.Single(_logger.Warnings), StringComparison.Ordinal);
+    }
+
+    private sealed class Catalog(string[] offered) : ISurfaceCatalog
     {
         public IReadOnlyList<ShellSurface> Surfaces =>
-            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.View, index, typeof(Component))), .. registered ?? []];
+            [.. offered.Select((id, index) => new ShellSurface(id, id, ShellSurfaceGroup.View, index, typeof(Component)))];
 
         public bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface)
         {

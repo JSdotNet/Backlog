@@ -503,7 +503,10 @@ public sealed class NotificationCentreScreenTests : IDisposable
         SurfaceRequest? shown = null;
         navigator.ShowRequested += request => shown = request;
         _context.Services.AddSingleton<ISurfaceNavigator>(navigator);
-        _context.Services.AddSingleton<ISurfaceCatalog>(new OlderNameCatalog());
+        _context.Services.AddSingleton<ISurfaceCatalog>(new SurfaceCatalog(
+            [new ShellSurface("newer", "Newer", ShellSurfaceGroup.Takeover, 10, typeof(NotificationCentrePane))],
+            new StubFeatureSettings(true),
+            [new OlderSurfaceId("older", "newer", new Dictionary<string, string>())]));
         await PublishAsync(Alert() with { Actions = [new NotificationAction("Open the note", "backlog://window/older?chapter=note.md")] });
 
         var pane = _context.Render<NotificationCentrePane>();
@@ -514,24 +517,6 @@ public sealed class NotificationCentreScreenTests : IDisposable
         Assert.NotNull(shown);
         Assert.Equal("newer", shown.SurfaceId);
         Assert.Equal("note.md", shown.Value("chapter"));
-    }
-
-    /// <summary>One surface, <c>newer</c>, that reads the name <c>older</c>.</summary>
-    private sealed class OlderNameCatalog : ISurfaceCatalog
-    {
-        public IReadOnlyList<ShellSurface> Surfaces { get; } =
-        [
-            new("newer", "Newer", ShellSurfaceGroup.Takeover, 10, typeof(NotificationCentrePane))
-            {
-                ReadsOlder = request => request.SurfaceId == "older" ? new SurfaceRequest("newer", request.Query) : null,
-            },
-        ];
-
-        public bool TryGet(string surfaceId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ShellSurface? surface)
-        {
-            surface = Surfaces.FirstOrDefault(candidate => candidate.Id == surfaceId);
-            return surface is not null;
-        }
     }
 
     [Fact]

@@ -402,6 +402,10 @@ public interface IDeliverySurfaceLifecycle
     /// run.</summary>
     Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 
+    /// <summary>One run to read again and again, for a caller waiting on it. Opening the watch
+    /// reads nothing; each caller opens its own and reads it one read at a time.</summary>
+    IDeliveryRunWatch GetRunWatch(string worktree, string runId);
+
     /// <summary>Asks the person the run's Personal Validation question its stage report held
     /// back while the gate was held for the project manager, now that the hold ended undecided
     /// (local ADR 0094 §17), with the handoff and links that report carried. Asks nothing when no
@@ -410,4 +414,15 @@ public interface IDeliverySurfaceLifecycle
     /// while it is still held, as after a publish that failed, so the caller asks again later.</returns>
     /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
     Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>One run read repeatedly: the first read finds the run's files, and every later one
+/// reads only those files again, and whatever the first could not read.</summary>
+public interface IDeliveryRunWatch
+{
+    /// <summary>The run as its files say now, or null while none is found. A file that cannot be
+    /// read keeps its last good reading, or joins once it can be read. A file that did not belong
+    /// to the run at the first read — it did not exist yet, or did not name the run's session or
+    /// start yet — is seen only by a new watch.</summary>
+    Task<DeliveryRun?> ReadAsync(CancellationToken cancellationToken = default);
 }
