@@ -274,8 +274,7 @@ public sealed class DevbookPaneSourceStatusTests
         Assert.Equal(0, harness.Catalog.Listings);
     }
 
-    /// <summary>Escape on a closed list empties the field; leaving it then must
-    /// not read as choosing the default branch.</summary>
+    /// <summary>Leaving an emptied field must not read as choosing the default branch.</summary>
     [Fact]
     public async Task Leaving_an_emptied_field_switches_nothing()
     {
@@ -284,7 +283,7 @@ public sealed class DevbookPaneSourceStatusTests
         var component = harness.Render();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
 
-        SourceInput(component).KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        SourceInput(component).Input(string.Empty);
         component.WaitForAssertion(() => Assert.Equal(string.Empty, SourceInput(component).GetAttribute("value") ?? string.Empty));
         SourceInput(component).Change(string.Empty);
 
@@ -292,6 +291,26 @@ public sealed class DevbookPaneSourceStatusTests
             Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value")));
         Assert.Empty(component.FindAll("[data-testid='devbook-source-error']"));
         Assert.Equal(DevbookSourceKind.LocalFolder, harness.Settings.Current.Find(harness.RepositoryAlias)!.DevbookSource);
+    }
+
+    [Fact]
+    public async Task Escape_abandons_a_search_and_the_list_offers_every_source_again()
+    {
+        await using var harness = CreateHarness();
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
+
+        SourceInput(component).Input("no such branch");
+        SourceInput(component).KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        component.WaitForAssertion(() =>
+            Assert.Equal(DevbookSourceSelection.LocalFolderLabel, SourceInput(component).GetAttribute("value")));
+
+        SourceInput(component).Click();
+
+        component.WaitForAssertion(() => Assert.Equal(
+            [DevbookSourceSelection.DefaultBranchLabel, DevbookSourceSelection.LocalFolderLabel, DevbookSourceSelection.RefreshBranchesLabel],
+            OptionNames(component)));
     }
 
     [Fact]

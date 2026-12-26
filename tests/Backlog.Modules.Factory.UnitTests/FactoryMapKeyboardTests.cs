@@ -354,6 +354,30 @@ public sealed class FactoryMapKeyboardTests : IDisposable
         Assert.Equal(0, closed);
     }
 
+    /// <summary>.devbook/design/interaction-guidelines.md#combobox</summary>
+    [Theory]
+    [InlineData("agent")]
+    [InlineData("model")]
+    public async Task Escape_twice_in_a_suggestion_field_edits_nothing(string name)
+    {
+        var field = $"[data-testid='factory-field-{name}'] input";
+        var cut = RenderTab();
+        Pick(cut, "bug-review");
+        cut.WaitForElement(field).Input("kept-value");
+        await cut.Find(field).ChangeAsync(new ChangeEventArgs { Value = "kept-value" });
+        cut.WaitForAssertion(() => Assert.Contains("kept-value", Kept, StringComparison.Ordinal));
+        var kept = Kept;
+
+        cut.Find(field).Click();
+        cut.WaitForElement($"[data-testid='factory-field-{name}'] [role='listbox']");
+        await cut.Find(field).KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        await cut.Find(field).KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        await cut.Find(field).FocusOutAsync(new FocusEventArgs());
+
+        Assert.Equal("kept-value", cut.Find(field).GetAttribute("value"));
+        Assert.Equal(kept, Kept);
+    }
+
     [Fact]
     public async Task Escape_on_a_panel_button_is_the_shell_s()
     {

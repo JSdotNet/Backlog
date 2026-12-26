@@ -989,7 +989,7 @@ public sealed class HomeRepositoryScopeTests
 
     /// <summary>
     /// An Escape a field inside the Devbook handles stays there: the source field's
-    /// Escape clears the field and leaves the Devbook on screen. An Escape on the
+    /// Escape abandons a search and leaves the Devbook on screen. An Escape on the
     /// surface itself is the way back.
     /// </summary>
     [Fact]

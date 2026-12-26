@@ -1343,6 +1343,7 @@ is the pressed state's to say, not the shape's.
 
 ```meta
 related: [".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/domain/calendar/features.md#planned-hours"]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.ComboboxTests.Escape_with_the_list_closed_restores_the_last_committed_value, seam:dotnet:Backlog.UI.Components.UnitTests.ComboboxTests.Escape_in_an_unedited_field_is_not_an_edit, seam:dotnet:Backlog.UI.Components.UnitTests.ComboboxTests.With_escape_clears_a_find_field_is_emptied, seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapKeyboardTests.Escape_twice_in_a_suggestion_field_edits_nothing]
 ```
 
 A combobox is a text field with a list of suggestions under it. The reader may
@@ -1356,7 +1357,8 @@ planned-hours figure is its first use.
 | Opening the list | Down, Up and Alt+Down MUST open the list, and so does a click in the field. |
 | Moving through it | While the list is open, Down and Up MUST move the active suggestion and wrap at either end. |
 | Taking a suggestion | Enter on the active suggestion, or a click on one, MUST take it and close the list. |
-| Escape | Escape MUST close an open list and keep the text; on a closed list it clears. |
+| Escape | Escape MUST close an open list and keep the text; on a closed list it MUST restore the last standing value. |
+| Escape in a find field | On a closed list, Escape MUST clear a field whose text is a search. |
 | A key the list used is not the host's | A surrounding Escape or Enter host MUST NOT hear the key that closed or took from the list. |
 | Tab | Tab MUST close the list without taking anything and move the focus on as usual. |
 | One commit per value | A value MUST be committed once: by a pick, Enter, or leaving the field. |
@@ -1371,8 +1373,13 @@ planned-hours figure is its first use.
   the first. Up opens on the matching one, else the last. Alt+Down opens with
   none active.
 - **Taking a suggestion:** Enter with none active MUST commit the typed text.
-- **Escape:** with the list closed, a host listening around the field hears the
-  Escape too.
+- **Escape:** the last standing value is the last one committed and kept, or set by
+  the host. With no edit to abandon, Escape changes nothing, so a field that saves
+  as you type saves nothing. With the list closed, a host listening around the
+  field hears the Escape too.
+- **Escape in a find field:** the architecture surface's find field and an event's
+  note picker are find fields. The Devbook's source field is not: its text names
+  the source being read.
 - **A key the list used is not the host's:** an example host is an editor that
   cancels on Escape.
 - **One commit per value:** the browser's change event after an Enter is not a

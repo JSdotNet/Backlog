@@ -107,7 +107,7 @@
     </Story>
 
     <Story Name="Combobox — empty"
-           Description="A text field with a list of suggestions under it. Down, Alt+Down or a click opens the list; Up and Down walk it and wrap; Enter takes the active option; Escape closes the list, and with the list closed clears the field; Tab closes it without taking anything. What is typed is free — the options suggest and filter nothing."
+           Description="A text field with a list of suggestions under it. Down, Alt+Down or a click opens the list; Up and Down walk it and wrap; Enter takes the active option; Escape closes the list, and with the list closed puts back the last committed text; Tab closes it without taking anything. What is typed is free — the options suggest and filter nothing."
            Code="@ComboboxEmptyCode">
         <div class="sb-row">
             <Combobox Options="@HourPresets"
@@ -139,7 +139,7 @@
     </Story>
 
     <Story Name="Combobox — a figure typed"
-           Description="A figure no option offers. Enter with no option active commits it as Entered; leaving a changed field commits it as Changed; the change a browser raises right after Enter carries the same text and is not reported twice."
+           Description="A figure no option offers. Enter with no option active commits it as Entered; leaving a changed field commits it as Changed; the change a browser raises right after Enter carries the same text and is not reported twice. Type a figure and press Escape instead: the field goes back to the last one committed and nothing is committed."
            Code="@ComboboxTypedCode">
         <div class="sb-row">
             <Combobox Options="@HourPresets"
@@ -155,7 +155,7 @@
     </Story>
 
     <Story Name="Combobox — a find field"
-           Description="OpenOnInput: typing opens the list, for a field whose suggestions are the point. The host narrows the options to what was typed — the architecture surface's find field does this over elements, chapters, ADRs and TDRs. Type *de*."
+           Description="OpenOnInput: typing opens the list, for a field whose suggestions are the point. The host narrows the options to what was typed — the architecture surface's find field does this over elements, chapters, ADRs and TDRs. EscapeClears: its text is a search and not a value, so Escape on a closed list empties it. Type *de*."
            Code="@ComboboxFindCode">
         <div class="sb-row">
             <Combobox Options="@FindOptions"
@@ -163,6 +163,7 @@
                       Placeholder="Find element, chapter, ADR, TDR"
                       Compact="true"
                       OpenOnInput="true"
+                      EscapeClears="true"
                       Value="@_comboFind"
                       ValueChanged="v => _comboFind = v"
                       OnCommit="c => _comboFindCommit = Describe(c)"
@@ -720,6 +721,7 @@ It exists because two panels had each written a private class to get here, which
                   AriaLabel="Find an element, chapter or record"
                   Placeholder="Find element, chapter, ADR, TDR"
                   OpenOnInput="true"
+                  EscapeClears="true"
                   @bind-Value="_query"
                   OnCommit="Open" />
         """;
