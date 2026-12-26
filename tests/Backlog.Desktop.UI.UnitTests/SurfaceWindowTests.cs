@@ -236,6 +236,55 @@ public sealed class SurfaceWindowTests
         Assert.Equal(("beta", string.Empty), host.Windows.LastShowing);
     }
 
+    [Theory]
+    [InlineData("settings", "settings")]
+    [InlineData("settings/storage#brain-folder", "settings/storage#brain-folder")]
+    [InlineData("settings/repositories", "settings/repositories")]
+    [InlineData("/Settings?from=window#top", "Settings?from=window#top")]
+    [InlineData("http://localhost/settings/storage#brain-folder", "settings/storage#brain-folder")]
+    public async Task Settings_followed_in_a_window_opens_in_the_main_window_and_leaves_this_one(string target, string opened)
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha", "?note=kept");
+        var address = host.Address;
+
+        await window.InvokeAsync(() => host.Navigation.NavigateTo(target));
+
+        window.WaitForAssertion(() => Assert.Equal([opened], host.MainWindowAddresses));
+        Assert.Equal(1, host.Windows.Activations);
+        Assert.Equal(address, host.Address);
+        Assert.Equal("note=kept", QueryOf(window, "alpha"));
+    }
+
+    [Theory]
+    [InlineData("settingsx")]
+    [InlineData("window/settings")]
+    [InlineData("window/beta?item=7")]
+    [InlineData("https://example.com/settings")]
+    public async Task Any_other_address_followed_in_a_window_is_left_alone(string target)
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha");
+
+        await window.InvokeAsync(() => host.Navigation.NavigateTo(target));
+
+        Assert.Equal(host.Navigation.ToAbsoluteUri(target).ToString(), host.Address);
+        Assert.Empty(host.MainWindowAddresses);
+    }
+
+    [Fact]
+    public async Task A_closed_window_no_longer_sends_settings_to_the_main_window()
+    {
+        using var host = await CreateHostAsync();
+        host.Render("alpha");
+        await host.Pane.Context.DisposeComponentsAsync();
+
+        host.Navigation.NavigateTo("settings");
+
+        Assert.EndsWith("/settings", host.Address, StringComparison.Ordinal);
+        Assert.Empty(host.MainWindowAddresses);
+    }
+
     private static string? QueryOf(IRenderedComponent<SurfaceWindow> window, string surfaceId) =>
         window.Find($"[data-testid='{surfaceId}-surface'] [data-testid='{surfaceId}-body']").GetAttribute("data-query");
 
@@ -942,6 +991,12 @@ public sealed class SurfaceWindowTests
             taskWrites: taskWrites);
         var windows = new RecordingShellWindows(Task.FromResult(windowsOpen)) { CanRemember = canRemember, CanKeepOnTop = canKeepOnTop };
         var main = new MainWindowSurfaces();
+        var addresses = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        main.AttachPage(address =>
+        {
+            addresses.Enqueue(address);
+            return Task.CompletedTask;
+        });
         var requests = new List<SurfaceRequest>();
         main.Attach(request =>
         {
@@ -967,10 +1022,10 @@ public sealed class SurfaceWindowTests
         services.AddSingleton<IShellWindows>(windows);
         services.AddSingleton(main);
 
-        return new Host(pane, windows, requests);
+        return new Host(pane, windows, requests, addresses);
     }
 
-    private sealed class Host(TasksPaneHost pane, RecordingShellWindows windows, List<SurfaceRequest> requests) : IDisposable
+    private sealed class Host(TasksPaneHost pane, RecordingShellWindows windows, List<SurfaceRequest> requests, System.Collections.Concurrent.ConcurrentQueue<string> addresses) : IDisposable
     {
         public TasksPaneHost Pane { get; } = pane;
 
@@ -986,9 +1041,17 @@ public sealed class SurfaceWindowTests
             }
         }
 
+        /// <summary>The addresses the main window was sent to.</summary>
+        public IReadOnlyList<string> MainWindowAddresses => [.. addresses];
+
+        public NavigationManager Navigation => Pane.Context.Services.GetRequiredService<NavigationManager>();
+
+        /// <summary>The address of the window itself.</summary>
+        public string Address => Navigation.Uri;
+
         public IRenderedComponent<SurfaceWindow> Render(string surfaceId, string query = "", string? windowKey = WindowKey)
         {
-            Pane.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"window/{surfaceId}{query}");
+            Navigation.NavigateTo($"window/{surfaceId}{query}");
             return Pane.Context.Render<SurfaceWindow>(parameters =>
             {
                 parameters.Add(window => window.SurfaceId, surfaceId);

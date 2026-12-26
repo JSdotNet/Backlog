@@ -397,6 +397,38 @@ The system SHALL show the Brain's set-up screen in the Brain window while no Bra
 - **When** the Brain window opens
 - **Then** it asks the person to set up the Brain's folder
 
+### Requirement: Setting up the Brain leaves its window open
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#5-a-jump-goes-through-the-navigator-of-its-window]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_set_up_from_its_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_registered_from_the_Atlas, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_Brain_set_up_in_a_browser, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.Settings_followed_from_a_window_opens_in_the_main_window_and_brings_it_forward, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.In_a_browser_tab_the_main_window_opens_settings_and_the_pressed_tab_says_so, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_main_window_that_has_drawn_nothing_yet_is_shown_first_and_then_opens_settings]
+```
+
+The system SHALL open Settings in the main window when the person follows a link to it in the Brain or the Atlas window, and show in that window, without a reload, what they set there.
+
+#### Scenario: The Brain set up from its window
+
+- **Given** the Brain window asks for a folder
+- **When** the person presses **Set up your Brain**
+- **Then** the main window comes forward on the Brain card in Settings
+- **When** they set a folder there
+- **Then** the Brain window shows its areas
+
+#### Scenario: The Brain set up in a browser
+
+- **Given** the Brain and the main window each open in a browser tab
+- **When** the person presses **Set up your Brain** in the Brain's tab
+- **Then** the main window's tab shows the Brain card
+- **And** the Brain's tab says so
+
+#### Scenario: A repository registered from the Atlas
+
+- **Given** the Atlas window shows the card of an unregistered repository
+- **When** the person presses **Register repository**
+- **Then** the main window comes forward on Settings › Repositories
+- **And** the Atlas window still shows that card
+
 ### Requirement: The areas are the declared ones, then the discovered ones
 
 ```meta

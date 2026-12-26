@@ -10,6 +10,7 @@ using Backlog.Modules.Work.Tasks.Services;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -354,6 +355,145 @@ public sealed class DevbookWindowTests
         Assert.Equal(after, navigation.ToBaseRelativePath(navigation.Uri));
     }
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("settings/ai", true)]
+    [InlineData("window/devbook", false)]
+    public async Task Only_a_main_windows_layout_goes_to_the_address_another_window_asks_for(string address, bool goes)
+    {
+        await using var host = new Host();
+        host.RenderInLayout(address, windowKey: null, _ => { });
+        var main = host.Context.Services.GetRequiredService<MainWindowSurfaces>();
+
+        Assert.Equal(goes, await main.GoToAsync(BrainCard));
+
+        Assert.Equal(goes ? BrainCard : address, host.Address);
+    }
+
+    private const string BrainCard = "settings/storage#brain-folder";
+
+    [Fact]
+    public async Task The_Brain_set_up_from_its_window()
+    {
+        await using var host = new Host(brainSet: false);
+        var wentTo = host.AttachMainPage();
+        var window = host.Render("brain");
+        var setUp = window.WaitForElement("[data-testid='devbook-brain-set-up']", Patience);
+
+        await window.InvokeAsync(() => host.Address = setUp.GetAttribute("href")!);
+
+        window.WaitForAssertion(() => Assert.Equal([BrainCard], wentTo), Patience);
+        Assert.Equal(1, host.Windows.Activations);
+        Assert.Equal("window/brain", host.Address);
+        Assert.NotEmpty(window.FindAll("[data-testid='devbook-brain-first-use']"));
+
+        host.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
+        await Task.Run(host.SetBrain, TestContext.Current.CancellationToken);
+
+        window.WaitForAssertion(() => Assert.Contains("Work", window.FindAll(".devbook-stack__nav-item").Select(tab => tab.TextContent.Trim())), Patience);
+        Assert.Empty(window.FindAll("[data-testid='devbook-brain-first-use']"));
+        Assert.Equal("window/brain", host.Address);
+    }
+
+    [Fact]
+    public async Task Repository_settings_from_a_Devbook_window()
+    {
+        const string link = "[data-testid='devbook-surface'] a[href='settings']";
+        await using var host = new Host();
+        var wentTo = host.AttachMainPage();
+        var window = host.Render("devbook", "?scope=docs");
+        window.WaitForElement("#tab-tech", Patience);
+        await window.ClickAsync("#tab-tech");
+        var settings = window.WaitForElement(link, Patience);
+        Assert.Equal("Open repository settings", settings.TextContent);
+        var address = host.Address;
+
+        await window.InvokeAsync(() => host.Address = settings.GetAttribute("href")!);
+
+        window.WaitForAssertion(() => Assert.Equal(["settings"], wentTo), Patience);
+        Assert.Equal(1, host.Windows.Activations);
+        Assert.Equal(address, host.Address);
+        Assert.Equal("true", window.Find("#tab-tech").GetAttribute("aria-selected"));
+        Assert.NotEmpty(window.FindAll(link));
+    }
+
+    [Fact]
+    public async Task A_repository_registered_from_the_Atlas()
+    {
+        await using var host = new Host(lobes: LobesAtlasTakeoverTests.Sample());
+        host.TurnLobesAtlas(on: true);
+        var wentTo = host.AttachMainPage();
+        var atlas = host.Render("atlas", "?layout=ghost:devbook-stack");
+        atlas.WaitForAssertion(() => Assert.Equal("Register repository", atlas.Find("[data-testid='lobes-atlas-card-action']").TextContent.Trim()), Patience);
+        var address = host.Address;
+
+        await atlas.ClickAsync("[data-testid='lobes-atlas-card-action']");
+
+        atlas.WaitForAssertion(() => Assert.Equal(["settings/repositories"], wentTo), Patience);
+        Assert.Equal(address, host.Address);
+        Assert.NotEmpty(atlas.FindComponents<LobesAtlasTakeover>());
+    }
+
+    [Theory]
+    [InlineData("devbook/elsewhere", new[] { "devbook/elsewhere" }, new string[0])]
+    [InlineData(BrainCard, new string[0], new[] { BrainCard })]
+    public async Task A_link_followed_on_the_loopback_page_is_loaded_unless_it_is_settings(string link, string[] loaded, string[] openedInMain)
+    {
+        await using var host = new Host();
+        var navigation = new LinkNavigation("window/rows");
+        var interception = new CountingInterception();
+        host.Context.Services.AddSingleton<NavigationManager>(navigation);
+        host.Context.Services.AddSingleton<INavigationInterception>(interception);
+        var wentTo = host.AttachMainPage();
+        var page = host.Context.Render<SurfaceWindowHost>();
+
+        await page.InvokeAsync(() => navigation.FollowLinkAsync(link));
+
+        page.WaitForAssertion(() => Assert.Equal(openedInMain, wentTo), Patience);
+        Assert.Equal(1, interception.Enabled);
+        Assert.Equal(loaded, navigation.Loaded);
+        Assert.NotEmpty(page.FindAll("[data-testid='rows-surface']"));
+    }
+
+    /// <summary>A browser's navigation as the framework hears it once interception is on: a link
+    /// press is asked about first and then announced as intercepted.</summary>
+    private sealed class LinkNavigation : NavigationManager
+    {
+        public LinkNavigation(string address) => Initialize("http://localhost/", "http://localhost/" + address);
+
+        /// <summary>The addresses loaded as a new page, relative to the base.</summary>
+        public List<string> Loaded { get; } = [];
+
+        public async Task FollowLinkAsync(string address)
+        {
+            var target = ToAbsoluteUri(address).ToString();
+            if (!await NotifyLocationChangingAsync(target, state: null, isNavigationIntercepted: true)) return;
+
+            Uri = target;
+            NotifyLocationChanged(isInterceptedLink: true);
+        }
+
+        protected override void NavigateToCore(string uri, NavigationOptions options)
+        {
+            if (options.ForceLoad) Loaded.Add(ToBaseRelativePath(ToAbsoluteUri(uri).ToString()));
+        }
+
+        protected override void SetNavigationLockState(bool value)
+        {
+        }
+    }
+
+    private sealed class CountingInterception : INavigationInterception
+    {
+        public int Enabled { get; private set; }
+
+        public Task EnableNavigationInterceptionAsync()
+        {
+            Enabled++;
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task A_repository_added_archived_or_removed_changes_the_chips_of_an_open_window()
     {
@@ -676,17 +816,19 @@ public sealed class DevbookWindowTests
     /// task store whose every read by a window is counted.</summary>
     private sealed class Host : IAsyncDisposable
     {
-        private readonly DevbookPaneBrainHarness _harness = DevbookPaneBrainHarness.Create();
+        private readonly DevbookPaneBrainHarness _harness;
         private readonly TaskChangeNotice _written = new();
         private readonly WorkspaceSettingsStore _workspace;
 
-        public Host(string[]? repositories = null, bool unreadableRegistry = false)
+        public Host(string[]? repositories = null, bool unreadableRegistry = false, bool brainSet = true, DevbookLobesGraph? lobes = null)
         {
+            _harness = brainSet ? DevbookPaneBrainHarness.Create() : DevbookPaneBrainHarness.Create(brainFolder: null);
             _workspace = Registered<WorkspaceSettingsStore>();
             Settings = unreadableRegistry ? UnreadableRegistry() : Registered<GitHubSettingsStore>();
             if (!unreadableRegistry) Register(repositories ?? ["web = JSdotNet/Web", "backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs"]);
 
             var services = Context.Services;
+            if (lobes is not null) services.AddSingleton<IDevbookLobesSource>(new LobesAtlasTakeoverTests.FixedLobes(lobes));
             if (unreadableRegistry) services.AddSingleton(Settings);
             services.AddShellSurfaces();
             services.AddSingleton(new ShellSurface("rows", "Rows", ShellSurfaceGroup.Takeover, 90, typeof(RowsSurface), QueryKeys: ["scope"]));
@@ -700,6 +842,7 @@ public sealed class DevbookWindowTests
             services.AddSingleton(main);
             services.AddSingleton<IShellNavigation>(Navigation = new ShellNavigationStore(Path.Combine(_harness.Root, "shell", "shell-navigation.json")));
             services.AddScoped(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
+            services.AddSingleton<TechnologyDevbookService>();
             TasksTestHost.AddToastChannel(services);
             var gitHub = new GitHubIntegration(Settings, new StubGitHubClient(), new StubProbe());
             services.AddScoped(_ => TasksTestHost.StateFor(_workspace, gitHub, storeCalls: StoreCalls, taskWrites: _written));
@@ -719,6 +862,37 @@ public sealed class DevbookWindowTests
 
         /// <summary>What the main window was asked to show.</summary>
         public List<SurfaceRequest> MainWindowRequests { get; } = [];
+
+        /// <summary>The window's own address, relative to the base. Set as a press on a link sets it.</summary>
+        public string Address
+        {
+            get
+            {
+                var navigation = Context.Services.GetRequiredService<NavigationManager>();
+                return navigation.ToBaseRelativePath(navigation.Uri);
+            }
+            set => Context.Services.GetRequiredService<NavigationManager>().NavigateTo(value);
+        }
+
+        /// <summary>Attaches a main window's page.</summary>
+        /// <returns>The addresses it is sent to.</returns>
+        public IReadOnlyCollection<string> AttachMainPage()
+        {
+            var wentTo = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            Context.Services.GetRequiredService<MainWindowSurfaces>().AttachPage(address =>
+            {
+                wentTo.Enqueue(address);
+                return Task.CompletedTask;
+            });
+            return wentTo;
+        }
+
+        /// <summary>Sets the Brain folder, as Settings in the main window does.</summary>
+        public void SetBrain()
+        {
+            _harness.Settings.TrySetBrainFolder(_harness.BrainFolder);
+            _harness.Brain.NotifyContentChanged();
+        }
 
         public void WriteNote(string path, string content) => _harness.WriteNote(path, content);
 

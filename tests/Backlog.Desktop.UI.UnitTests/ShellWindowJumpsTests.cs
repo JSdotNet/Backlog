@@ -292,7 +292,7 @@ public sealed class ShellWindowJumpsTests
         }
 
         var wentBack = 0;
-        using var settings = host.MainWindow.AttachWayBack(() =>
+        using var settings = host.MainWindow.AttachPage(_ =>
         {
             wentBack++;
             host.AttachMainWindow();
@@ -304,6 +304,89 @@ public sealed class ShellWindowJumpsTests
         Assert.Equal((1, 0), (wentBack, shownByTheOldPage));
         Assert.Equal("42", Assert.Single(host.Asked).Value("entry"));
     }
+
+    [Fact]
+    public async Task Settings_followed_from_a_window_opens_in_the_main_window_and_brings_it_forward()
+    {
+        await using var host = new Host();
+        host.AttachMainPage();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.ShowSettingsAsync(BrainCard));
+
+        Assert.Equal([BrainCard], host.WentTo);
+        Assert.Equal(["main"], host.Windows.Calls);
+        Assert.Null(host.Said);
+    }
+
+    [Fact]
+    public async Task In_a_browser_tab_the_main_window_opens_settings_and_the_pressed_tab_says_so()
+    {
+        await using var host = new Host(browser: true);
+        host.AttachMainPage();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.ShowSettingsAsync(BrainCard));
+
+        Assert.Equal([BrainCard], host.WentTo);
+        Assert.Empty(host.Windows.Calls);
+        Assert.Equal(("Settings opened in the main window. Switch to it to see it.", ShellWindowJumps.MainWindowTestId), host.Said);
+    }
+
+    /// <param name="closed">Whether a main window was there and its page is gone, rather than none
+    /// having been there.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task With_no_main_window_the_pressed_tab_says_settings_could_not_open(bool closed)
+    {
+        await using var host = new Host(browser: true);
+        if (closed) host.MainWindow.AttachPage(_ => throw new ObjectDisposedException("page"));
+
+        Assert.Equal(ShellWindowJump.Refused, await host.ShowSettingsAsync(BrainCard));
+
+        Assert.Equal(("The main window could not open Settings.", ShellWindowJumps.MainWindowTestId), host.Said);
+    }
+
+    [Fact]
+    public async Task A_main_window_that_has_drawn_nothing_yet_is_shown_first_and_then_opens_settings()
+    {
+        await using var host = new Host();
+
+        var first = host.ShowSettingsAsync("settings");
+        var second = host.ShowSettingsAsync(BrainCard);
+        Assert.Equal(["main", "main"], host.Windows.Calls);
+        host.AttachMainPage();
+
+        Assert.Equal(
+            [ShellWindowJump.Elsewhere, ShellWindowJump.Elsewhere],
+            await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        Assert.Equal([BrainCard], host.WentTo);
+        Assert.Equal(["main", "main"], host.Windows.Calls);
+        Assert.Null(host.Said);
+    }
+
+    /// <summary>A reloaded tab leaves its old page attached for a while, and a page's shell attaches
+    /// after the page.</summary>
+    [Fact]
+    public async Task The_main_page_attached_last_opens_settings()
+    {
+        await using var host = new Host();
+        var old = new List<string>();
+        host.MainWindow.AttachPage(address =>
+        {
+            old.Add(address);
+            return Task.CompletedTask;
+        });
+        host.AttachMainPage();
+        host.AttachMainWindow();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.ShowSettingsAsync(BrainCard));
+
+        Assert.Equal([BrainCard], host.WentTo);
+        Assert.Empty(old);
+        Assert.Empty(host.Asked);
+    }
+
+    private const string BrainCard = "settings/storage#brain-folder";
 
     private sealed class Host : IAsyncDisposable
     {
@@ -344,6 +427,18 @@ public sealed class ShellWindowJumpsTests
             Asked.Add(request);
             return Task.FromResult(true);
         });
+
+        /// <summary>The addresses the main window's page was sent to.</summary>
+        public List<string> WentTo { get; } = [];
+
+        public void AttachMainPage() => MainWindow.AttachPage(address =>
+        {
+            WentTo.Add(address);
+            return Task.CompletedTask;
+        });
+
+        public Task<ShellWindowJump> ShowSettingsAsync(string address) =>
+            new ShellWindowJumps(_harness.Context.Services).ShowSettingsAsync(address);
 
         public Task<ShellWindowJump> FollowAsync(string? from, string surfaceId, params (string Key, string Value)[] query) =>
             new ShellWindowJumps(_harness.Context.Services).FollowAsync(

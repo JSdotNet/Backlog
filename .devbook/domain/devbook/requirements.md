@@ -175,6 +175,23 @@ The system SHALL neither read the task list for a Devbook window nor show a task
 - **When** that window turns to the feature in the Devbook
 - **Then** the feature shows no task
 
+### Requirement: Settings followed from a Devbook window opens in the main window
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#5-a-jump-goes-through-the-navigator-of-its-window]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Repository_settings_from_a_Devbook_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Settings_followed_in_a_window_opens_in_the_main_window_and_leaves_this_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_link_followed_on_the_loopback_page_is_loaded_unless_it_is_settings, integration:dotnet:Backlog.HostComposition.UnitTests.SurfaceWindowPagesTests.A_link_to_settings_opens_in_the_main_window_and_leaves_the_page]
+```
+
+The system SHALL open Settings in the main window, and leave the Devbook window as it was, when the reader follows a link to it there.
+
+#### Scenario: Repository settings from a Devbook window
+
+- **Given** a Devbook window whose tab offers **Open repository settings**
+- **When** the reader follows it
+- **Then** the main window comes forward on Settings
+- **And** the Devbook window still shows that tab
+
 ### Requirement: The architecture area is read under either folder name
 
 ```meta

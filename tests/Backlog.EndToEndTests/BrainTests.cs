@@ -72,6 +72,57 @@ public sealed class BrainTests
     }
 
     /// <summary>
+    /// The Brain set up from its own tab, with the main window in another: Settings opens in
+    /// the main window's tab, the Brain's tab goes on asking and says where Settings is, and the
+    /// folder set there shows in it without a reload.
+    /// </summary>
+    [Fact(Timeout = 10 * 60 * 1000)]
+    public async Task The_Brain_set_up_in_a_browser()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scenario = await BrainScenario.OpenAsync("set-up-from-its-tab", cancellationToken);
+        var main = scenario.Desktop;
+        await main.OpenBrainCardAsync();
+        await main.SetBrainFolderAsync("");
+        await main.ShowTasksAsync();
+
+        var brain = main.InTab(await main.Page.Context.NewPageAsync());
+        await brain.ShowBrainAsync();
+        var firstUse = brain.Page.GetByTestId("devbook-brain-first-use");
+        var toast = brain.Page.GetByTestId("surface-window-main-window");
+        await Expect(firstUse).ToBeVisibleAsync();
+        await brain.WaitUntilInteractiveAsync();
+        await brain.Page.EvaluateAsync("() => { window.__sameLoad = true; }");
+        await brain.Page.GetByTestId("devbook-brain-set-up").ClickAsync();
+
+        await Expect(toast).ToContainTextAsync("Settings opened in the main window.");
+        await Expect(firstUse).ToBeVisibleAsync();
+        await AssertStillTheBrainWindowAsync();
+        await scenario.Evidence.ScreenshotAsync(brain.Page, "brain-says-where-settings-is");
+
+        await Expect(main.SettingsMenuLink("storage")).ToHaveAttributeAsync("aria-current", "page", new() { Timeout = 30_000 });
+        await Expect(main.Page.GetByTestId("brain-folder-card")).ToBeVisibleAsync();
+        Assert.Equal("settings/storage#brain-folder", main.Address);
+        await scenario.Evidence.ScreenshotAsync(main.Page, "main-window-on-the-brain-card");
+
+        await main.SetBrainFolderAsync(scenario.Folder);
+        await main.CreateConventionsAsync();
+
+        await Expect(brain.BrainAreaTabs.First).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await Expect(firstUse).ToHaveCountAsync(0);
+        await AssertStillTheBrainWindowAsync();
+        await scenario.Evidence.ScreenshotAsync(brain.Page, "brain-shows-its-areas");
+
+        async Task AssertStillTheBrainWindowAsync()
+        {
+            Assert.Equal("window/brain", brain.Address);
+            Assert.True(await brain.Page.EvaluateAsync<bool>("() => window.__sameLoad === true"), "The Brain's tab was loaded again.");
+            await Expect(brain.Page.Locator(".shell--settings")).ToHaveCountAsync(0);
+            await Expect(brain.Page.GetByTestId("workspace-navigation")).ToHaveCountAsync(0);
+        }
+    }
+
+    /// <summary>
     /// The Brain chip leads the scope behind a divider. Pressed alone it lists only
     /// rows no listed repository claims; Ctrl-pressed beside <c>backlog</c> it keeps
     /// both, with <c>backlog</c> the anchor; pressed without a modifier it is alone

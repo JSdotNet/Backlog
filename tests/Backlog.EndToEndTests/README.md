@@ -62,6 +62,7 @@ requirement group, each listed under its requirement's `tests:` in
 | Test | Proves |
 | --- | --- |
 | `First_use_asks_for_a_folder_and_create_conventions_scaffolds_it` | With no folder the chip reads *Set up your Brain*, still scopes, and the Brain window asks for a folder; a typed folder stays empty; Create conventions writes `README.md` (`index: root`), `CONVENTIONS.md` and the seven PARA folders. |
+| `The_Brain_set_up_in_a_browser` | *Set up your Brain* pressed in the Brain's tab opens the Brain card in the main window's tab; the Brain's tab stays on the prompt, says so, and shows its areas without a reload once the folder is set there. |
 | `The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository` | The chip leads the scope behind its divider; Brain alone and `backlog` alone list disjoint rows; Ctrl beside `backlog` keeps both with `backlog` the anchor; a plain press leaves Brain alone. |
 | `The_pane_shows_the_declared_areas_and_the_journal_newest_first` | The Brain window shows the Brain with its badge and path; the tabs are the declared areas in order; the journal lists and opens its newest entry first; `backlog` picked in a Devbook window shows its devbook. |
 | `Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text` | Capture writes the note into `_inbox` with one `meta` block, opens it, and a typed fence stays text. |
