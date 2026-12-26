@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "branch": "claude/recursing-cray-5c0764",
+  "commit": "87f706e816c0f5afd9335641c50d1f57c2e1d546",
+  "ranAt": "2026-12-26T03:10:21.631Z",
+  "depth": "targeted",
+  "items": [
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/01-before-list-1500w.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/02-after-list-1500w.png",
+      "outcome": "captured"
+    },
+    {
+      "kind": "screenshot",
+      "path": "capture/screenshots/03-after-list-390w.png",
+      "outcome": "captured"
+    }
+  ]
+}
