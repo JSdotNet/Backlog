@@ -25,6 +25,7 @@ Those assets are shared with Claude Desktop's `execute-plan`; where they name a 
 
 ## Inputs
 
+- Before reading the plan, run `node <this skill>/../../hooks/backlog-present.mjs delivery`: any `answer` but `present` → say its `sentence` and stop, with nothing started.
 - The plan: a `+tag` (`get_plan_items`, `includeBody: true` on this first read) or a plan file (statuses by `read_item`); neither → stop. `ticket:<value>` per **Repository conventions**.
   After each read, save the answer outside the checkout — for a plan file, `{ planId, entries }` with their statuses — and run `node <this skill>/assets/write-plan-file.mjs @<that file> --title <title>` (herdr's plan file), the title the plan file's `plan` entry's, else the `get_planned_work` item's with the plan's tag.
 - **Landing** *branch* (default) or *stacked*; `attended` or *per item* stops the run. At most 3 children working at once unless the person names another number.
