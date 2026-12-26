@@ -16,6 +16,11 @@ task-scoped context, never baseline context: load the chapters a task names, wal
 | `.devbook/design/` | Design principles, tokens, and component guidelines | `devbook-design.md` |
 | `.devbook/ai/` | How the team works with AI, stage by stage; it records a way of working and never instructs one | `devbook-ai.md` |
 
+Never edit a `devbook-*` rule, its wrappers in `.claude/rules/` and `.github/instructions/`, or
+anything under `.devbook/_tools/`: `devbook:init` installs them, and the check fails on an edited
+one. Put a rule of this repository's own in its own file under `.agents/rules/`, and a fix every
+repository needs in the devbook plugin.
+
 Every chapter carries a fenced `meta` block; write it in the same change as the content,
 per `devbook-chapter-metadata.md`.
 
