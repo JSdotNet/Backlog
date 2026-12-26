@@ -487,6 +487,21 @@ public static class AgentSessionViews
         state is AgentSessionState.Running or AgentSessionState.Stalled or AgentSessionState.Waiting;
 
     /// <summary>
+    /// Whether the session counts as an agent working: Running or Stalled, and, in a herdr
+    /// terminal, only while herdr says <see cref="HerdrAgentState.Working"/>. An idle herdr
+    /// terminal stays open with its turn over, where the desktop app would have ended the
+    /// process.
+    /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#capacity-reading</remarks>
+    public static bool IsWorking(AgentSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        return session.State is AgentSessionState.Running or AgentSessionState.Stalled
+            && session.Herdr is null or { State: HerdrAgentState.Working };
+    }
+
+    /// <summary>
     /// Whether the Claude desktop app holds this session open: its desktop record says
     /// it is not archived. Null — no record — is not open, so a surface asking here
     /// never reads an unknown as an answer.

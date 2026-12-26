@@ -1,7 +1,7 @@
 # ADR 0094: Agent sessions: requests, dispatch, questions, loops and limits
 
 ```meta
-date: 2026-12-25
+date: 2026-12-26
 related: [".devbook/arc42/adr/0104-the-herdr-ide-moves-to-its-own-repository.md", ".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/interaction-guidelines.md#factory-map", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
 c4: [backlog.desktop.sessions, backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -823,8 +823,8 @@ header option of its own. The Factory supplies the tab
 `factory` link still reads (ADR 0098 §4).
 
 The tab shows its repository's lanes as a map or a grid, an edit's pending pull request, the editor
-for lanes, steps, gates and autonomy, and four figures against their limits: tokens today, runs under way,
-blocked runs in a row and open pull requests.
+for lanes, steps, gates and autonomy, and four figures against their limits: tokens today, sessions
+working on a run under way, blocked runs in a row and open pull requests.
 
 Its settings panel collapses to a rail, remembered per device, and beside it the Map or Grid view and
 the map's orientation, Horizontal or Vertical:
@@ -1188,6 +1188,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-26 | §23: the figure held against the agents at once counts the sessions working on a run under way, not the runs marked in progress. No decision changes, and §23 stays proposed. | A run nobody closed stays in progress for good, so the figure read 70 of 5. |
 | 2026-12-25 | Status: the Factory page is built as the last tab of the Devbook, so its row goes. No decision changes, and §23 stays proposed. | Status names only what is not built, and being built accepts nothing. |
 | 2026-12-25 | §17: accepted that the project manager approves Personal Validation for queued work, and checks still running no longer send a gate to the person. §26: accepted the delegated answer, and a lane may let a small change pass Personal Validation into `main`. | The person asked for fewer stops. The project manager had judged 14 gates and passed on every one, 6 of them with checks still running. |
 | 2026-12-25 | §23: the whole Factory page becomes the last tab of the Devbook, with no header option of its own. Status names it as not built. A person decided where the page sits, not the rest of the section, so §23 stays proposed. | The page edits `.devbook/factory.json`, which is part of the repository's devbook. |

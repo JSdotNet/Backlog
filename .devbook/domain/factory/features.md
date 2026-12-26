@@ -19,7 +19,7 @@ The person opens the Factory tab on one repository and sees the lanes its delive
 runs follow, as a map or as a grid, with the gates between the steps. The header says
 where the configuration was read from and at which commit, whether it passes the
 factory contract, and the repository's autonomy level. Four figures show today's
-tokens, the runs under way, the blocked runs in a row and the open pull requests
+tokens, the sessions working on a run, the blocked runs in a row and the open pull requests
 against their limits.
 
 ### In the Devbook

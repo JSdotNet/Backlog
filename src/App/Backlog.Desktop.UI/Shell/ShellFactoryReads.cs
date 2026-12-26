@@ -15,6 +15,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// <param name="fullNameOf">The <c>owner/name</c> of a repository named by its alias, or null.</param>
 /// <param name="runs">The delivery runs on this machine, or null.</param>
 /// <param name="worktrees">Which registered clone a run's worktree lies in, or null.</param>
+/// <param name="sessions">The agent sessions, or null.</param>
 /// <param name="pullRequests">The open pull requests, or null.</param>
 /// <param name="clock">Where today comes from.</param>
 public sealed class ShellFactoryReads(
@@ -22,6 +23,7 @@ public sealed class ShellFactoryReads(
     Func<string?, string?> fullNameOf,
     IDeliveryRunSource? runs,
     ISessionRepositoryResolver? worktrees,
+    IAgentSessionSource? sessions,
     IPullRequests? pullRequests,
     TimeProvider? clock = null)
 {
@@ -74,7 +76,7 @@ public sealed class ShellFactoryReads(
         var spent = mine
             .Where(run => TimeZoneInfo.ConvertTime(run.UpdatedAt, _clock.LocalTimeZone).Date == today && run.TokenUsage is not null)
             .Sum(run => run.TokenUsage!.Total.InputTokens + run.TokenUsage.Total.OutputTokens + run.TokenUsage.Total.ReasoningTokens);
-        var working = mine.Count(run => run.InProgress);
+        var working = await WorkingAsync(mine, cancellationToken).ConfigureAwait(true);
         var failures = mine
             .Where(run => !run.InProgress)
             .OrderByDescending(run => run.UpdatedAt)
@@ -82,6 +84,27 @@ public sealed class ShellFactoryReads(
             .Count();
 
         return (spent, working, failures);
+    }
+
+    /// <summary>How many agents work on <paramref name="mine"/>; null when any session source
+    /// cannot be read.</summary>
+    private async Task<int?> WorkingAsync(IReadOnlyList<DeliveryRun> mine, CancellationToken cancellationToken)
+    {
+        if (sessions is null) return null;
+
+        try
+        {
+            // On the pool: a warm cache answers synchronously off the disk, and the page asks
+            // on every tick.
+            var catalog = await Task.Run(() => sessions.GetSessionsAsync(AgentSessionQuery.Newest, cancellationToken), cancellationToken).ConfigureAwait(true);
+            return catalog.Unreadable.Count > 0 ? null : WorkingAgents.On(mine, catalog.Sessions).Count;
+        }
+#pragma warning disable CA1031 // Sessions that cannot be read leave their figure unknown.
+        catch (Exception exception) when (exception is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            return null;
+        }
     }
 
     private string? RepositoryOf(DeliveryRun run) =>
