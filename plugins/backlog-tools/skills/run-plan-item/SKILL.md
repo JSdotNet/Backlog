@@ -1,6 +1,6 @@
 ---
 name: run-plan-item
-description: Run one item of a Backlog import plan that the user pasted into the chat. Invoked directly by the line the Backlog app puts on every entry it copies — "/backlog-tools:run-plan-item entry `<id>`:" with the entry under it — and otherwise whenever a message contains a line beginning "Backlog plan item `", the marker import-plan writes into every prompt entry, or a plan entry that opens with "Title this session `…`" (or the older "Add the plan name `…` to this session's title"), even when the paste comes with no request attached. Establishes first whether the item is still outstanding, so pasting the same item twice never redoes finished work.
+description: Run one item of a Backlog import plan that the user pasted into the chat. Invoked directly by the line the Backlog app puts on every entry it copies — "/backlog-tools:run-plan-item entry `<id>`:" with the entry under it — and otherwise whenever a message contains a line beginning "Backlog plan item `", the plan item line execute-plan and older plans put in a prompt entry, or a plan entry that opens with "Title this session `…`" (or the older "Add the plan name `…` to this session's title"), even when the paste comes with no request attached. Establishes first whether the item is still outstanding, so pasting the same item twice never redoes finished work.
 ---
 
 # Run a Backlog plan item
@@ -10,7 +10,7 @@ Open and shape the reply per `../../resources/skill-reply.md`.
 The user pasted an entry out of the Backlog app or a plan document: recognize it, establish whether it still needs doing, then do only what remains.
 With a `backlog` MCP server in the live tool list (the connector), the entry's status is read from it and reported to it; without one, the paste is the whole input and nothing is reported.
 
-Read `../../resources/plan-extension.md` — the lines Backlog adds to a step, and how to read a pasted step's kind — and `## Sub-item conventions` of `../import-plan/assets/backlog-import-grammar.md` (the item's `##` headings).
+Read `../../resources/plan-extension.md` — where the plan format is, the lines Backlog adds to a step, a prompt's `##` sub-items, and how to read a pasted step's kind.
 
 ## Workflow
 
@@ -18,7 +18,7 @@ Read `../../resources/plan-extension.md` — the lines Backlog adds to a step, a
    - Invoked as `entry `<id>`:`, the argument is the entry's stored id, the one the connector is asked for, and the text under it is the entry: title on its first line (`# ` optional), kind per the extension's `## Reading a pasted step's kind`.
    - `id:`, the plan tag (`+tag`; a legacy plan may write `#tag`), `repo:` and `after:` come from the metadata line when present, else from `read_item` by the entry line's id, else from the plan item line. A step needs neither a plan item line nor a session title line to run.
    - Without the connector, a step with no metadata line and no plan item line tells neither its plan nor what it waits on; a session title line alone tells the plan. Run it all the same: step 4 has nothing to check, and the report says what is unknown, the kind included when it was assumed.
-   - A `Read first:` line (`## Read-first line` of the grammar) names the source material; the body is the instructions; `## Setup:`, the devbook reminder and `- [ ]` lines are its steps.
+   - A `Read first:` line (the plan format's `## Read first`) names the source material; the body is the instructions; `## Setup:`, the devbook reminder and `- [ ]` lines are its steps.
    - A `plan` entry, or the user's own work: say so in one line and stop.
 2. **Session and place.**
    - Title the session `<tag>:<n> - <Title>` where the host allows: the session title line's value, else the tag, a colon and the title as pasted (`<n> - ` included); an unnumbered older entry gets `<tag> - <Title>`, and one whose plan is unknown its title alone.

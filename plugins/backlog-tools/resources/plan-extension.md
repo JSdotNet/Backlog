@@ -1,23 +1,74 @@
 ---
 name: plan-extension
-description: What Backlog adds to a plan written in devbook's format — the plan item line, session title line, ticket line, Brain notes line and entry line, `#brain:` addresses, and the tokens only Backlog reads. Read by execute-plan, which writes the lines into a step's brief, import-plan, which writes some into the stored step, and run-plan-item, which reads them.
+description: Where a skill reads devbook's plan format, and what Backlog adds to it — what Import does with a plan, the plan item line, session title line, ticket line, Brain notes line and entry line, `#brain:` addresses, and the tokens only Backlog reads. Read by execute-plan, which writes the lines into a step's brief, by run-plan-item, which reads them, and by catch-up.
 ---
 
 # Backlog's extension of a plan
 
-The plan format is `devbook.plan@1`, the `devbook` plugin's `resources/plan.md` from release 1.51.0
-on: entries, metadata line, order, identity, `Read first:`, sub-items. This file holds only what
-Backlog adds to it, and nothing here changes how that format reads a plan.
+The plan format is `devbook.plan@1`: entries, metadata line, order, identity, `Read first:`,
+sub-items. This file holds only what Backlog adds to it, and nothing here changes how that format
+reads a plan. The `devbook` plugin's `plan-write` writes a plan and its `plan-check` checks a
+finished one; Backlog has no skill of its own for either.
+
+## The plan format
+
+It is the `devbook` plugin's `resources/plan.md`, from release 1.51.0 on. Read it at the first of:
+
+1. `../../../../jsdotnet-devbook/devbook/<version>/resources/plan.md` from this file's folder, the
+   newest version folder, where the host installed both plugins.
+2. `resources/plan.md` of the `devbook` plugin wherever else the host keeps its plugins.
+
+A repository that adopted devbook 1.51.0 also holds the reader:
+`node .devbook/_tools/devbook-meta/plan.mjs <file> --json` answers a plan file's entries.
+
+With neither the page nor the reader, a plan from the `backlog` MCP server still runs, since the app
+has read its metadata lines, and so does a single pasted step. A plan file does not: say to install
+`devbook` 1.51.0 or newer, and stop.
 
 | Addition | Where it stands | Who writes it |
 | --- | --- | --- |
-| [Plan item line](#plan-item-line), [session title line](#session-title-line) | A `prompt` step's body | `import-plan` in the stored step, else `execute-plan` in the brief |
+| [Plan item line](#plan-item-line), [session title line](#session-title-line) | A `prompt` step's body | `execute-plan` in the brief; an older plan's stored step already carries them |
 | [Ticket line](#ticket-line) | A step's or `plan` entry's body | The plan's writer; `execute-plan` in the brief |
 | [Brain notes line](#brain-notes-line) | A step's brief | `execute-plan` alone |
 | [Entry line](#entry-line) | Above a copied step | The Backlog app; `execute-plan` in the brief |
 
 A plan from devbook's `plan-write` carries none of the lines, which is a complete plan: a step runs
 without them.
+
+## What Import does with a plan
+
+The app's side, which the format leaves to its reader:
+
+- **A step** becomes a task. A `repo:` name Backlog does not know is registered. Its `devbook:`
+  tokens become the task's Devbook references and leave the text, so a copied step names its chapters
+  only on its `Read first:` line.
+- **A `plan` entry** becomes the Roadmap Item with its tag, never a task, and the item gathers the
+  steps that carry the tag. Without exactly one `+tag` it is skipped and reported. An unknown
+  `repo:` is held as written, `due:` is the item's end, the body its notes, and each `devbook:` a
+  Knowledge Ref, set only when Import creates the item.
+- **An `after:`** that names nothing in the document is read as a stored entry; one that names only
+  the other level is dropped and reported. A circle among `plan` entries refuses every
+  `plan` entry of the document; the steps are still written.
+- **Refused whole:** a document with two steps of one `id:`, or with a `devbook:` value that names no
+  page. Another application's `#` address is left out instead.
+- **A new version** of a plan, the same tag brought in again, replaces its `draft` and `ready` steps,
+  the ones it no longer lists included. A replaced step that states no status arrives `ready`, even
+  one held at `draft`: write `!draft` again to keep it held. An `in-progress` step is updated in place, matched by its
+  `id:`, and keeps its Devbook references unless the new version names some; a `done` or `archived`
+  one stays as it is. A Roadmap Item is updated by its tag and never deleted.
+- **A legacy plan** may write its tag `#tag`; `+tag` is what a plan writes now.
+
+## Sub-items of a prompt
+
+The format makes a `##` heading a sub-item and gives no title a meaning. In a `prompt`, `plan-write`
+and older plans write two that `run-plan-item` acts on:
+
+- `## Setup: <what>`, ahead of every other sub-item: what the repository needs before the
+  instructions make sense, done first.
+- `## Update <repository>'s own devbook once this prompt lands`, last: the devbook reminder.
+
+A `task` or `test` has neither, and work only a person can do is a step of its own, never a sub-item
+of a `prompt`.
 
 ## Lines execute-plan adds
 
@@ -171,6 +222,11 @@ A note in the person's Brain is no repository file, so it has an address of its 
 - It resolves only for the Brain's owner, from their own Brain; for anyone else, and where no Brain
   is set, it reads as unresolved, never as an error. An assistant reads the note with the knowledge
   read tool, `repository` `#brain` and the path without its prefix.
+- A plan made from a note carries `devbook:#brain:<path>` on its `plan` entry and on every step built
+  on the note, and names the address on those steps' `Read first:` lines. Whoever writes it reads the
+  note as above, or takes its text from the person where no Brain answers. It copies from the note only
+  what a step needs: the note is the person's own, and a plan's text reaches every reader of the
+  backlog.
 - Import never writes into the note. The plan's Roadmap Tag reaches the note's `roadmap` list only
   when the person writes it there (local ADR 0092 §11).
 

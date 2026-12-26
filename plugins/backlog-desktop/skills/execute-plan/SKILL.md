@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a whole Backlog import plan, always unattended — each prompt entry runs through run-plan-item in its own nested session, worktree and draft pull request, entries that wait on nothing in parallel and dependents once their parents land, on one integration branch or as stacked pull requests. Takes the plan by +tag from the Backlog MCP server or from a plan file import-plan wrote; stops at task and test entries with the app started for the person, and hands entries of another repository to a session there. Invoke it only when the person, or the prompt this session was started with, gives `/backlog-desktop:execute-plan` as the command to run, not where a message only mentions or quotes it; never on your own initiative.
+description: Execute a whole Backlog import plan, always unattended — each prompt entry runs through run-plan-item in its own nested session, worktree and draft pull request, entries that wait on nothing in parallel and dependents once their parents land, on one integration branch or as stacked pull requests. Takes the plan by +tag from the Backlog MCP server or from a plan file in devbook's plan format; stops at task and test entries with the app started for the person, and hands entries of another repository to a session there. Invoke it only when the person, or the prompt this session was started with, gives `/backlog-desktop:execute-plan` as the command to run, not where a message only mentions or quotes it; never on your own initiative.
 ---
 
 # Execute a Backlog plan
@@ -10,7 +10,7 @@ Open and shape the reply per `backlog-tools/resources/skill-reply.md`; `backlog-
 
 The layer above a flow: it orders the plan and hands out entries, and changes no file itself, except the integration branch's **Upkeep** (`assets/landing-modes.md`).
 Each entry is one flow, run by one nested session per `assets/item-brief.md`.
-Read `backlog-tools/skills/import-plan/assets/backlog-import-grammar.md` (`## Metadata line`, `## Entry kinds`, `## Two levels`),
+Read `backlog-tools/resources/plan-extension.md` and the plan format its `## The plan format` finds (`## The metadata line`, `## Two levels`, `## Order`),
 `assets/landing-modes.md` (modes, branch names, every merge) and `assets/handoff.md` (names, other repositories).
 A run is always unattended: it asks the person nothing, from the first step to the report.
 

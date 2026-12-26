@@ -1,6 +1,6 @@
 ---
 name: repository-conventions
-description: The branch and pull request names a Backlog plan lands under in one repository — the keys of its committed .devbook/backlog-tools.json, their defaults, placeholders and ticket rule — read by execute-plan, final-check and close-merged alike.
+description: The branch and pull request names a Backlog plan lands under in one repository — the keys of its committed .devbook/backlog-tools.json, their defaults, placeholders and ticket rule — read by execute-plan and close-merged alike.
 ---
 
 # Repository conventions

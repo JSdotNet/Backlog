@@ -5,8 +5,8 @@ read, and what an earlier run left.
 
 ## Sources
 
-After `git fetch origin`, check every entry not done: each `Read first:` reference (the grammar's
-`## Read-first line`) and each Devbook chapter `read_item` lists.
+After `git fetch origin`, check every entry not done: each `Read first:` reference (the plan
+format's `## Read first`) and each Devbook chapter `read_item` lists.
 
 | Reference | Check |
 | --- | --- |
