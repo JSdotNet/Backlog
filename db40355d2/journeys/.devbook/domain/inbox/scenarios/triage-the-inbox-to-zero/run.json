@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero",
+  "signature": "d20a54e2",
+  "ranAt": "2026-12-26T10:12:07.486Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "A thought typed at the desk lands in the queue",
+      "anchor": "a-thought-typed-at-the-desk-lands-in-the-queue",
+      "outcome": "passed",
+      "durationMs": 297
+    },
+    {
+      "title": "Triage opens on the first item",
+      "anchor": "triage-opens-on-the-first-item",
+      "outcome": "passed",
+      "durationMs": 1203
+    },
+    {
+      "title": "An archived item gives way to the next",
+      "anchor": "an-archived-item-gives-way-to-the-next",
+      "outcome": "passed",
+      "durationMs": 105
+    },
+    {
+      "title": "An archive is taken back",
+      "anchor": "an-archive-is-taken-back",
+      "outcome": "passed",
+      "durationMs": 84
+    },
+    {
+      "title": "An item becomes a task due on Friday",
+      "anchor": "an-item-becomes-a-task-due-on-friday",
+      "outcome": "passed",
+      "durationMs": 2494
+    },
+    {
+      "title": "The emptied Inbox reports the session",
+      "anchor": "the-emptied-inbox-reports-the-session",
+      "outcome": "passed",
+      "durationMs": 95
+    }
+  ],
+  "shots": {
+    "thought-in-queue": {
+      "file": "thought-in-queue.png",
+      "part": "a-thought-typed-at-the-desk-lands-in-the-queue",
+      "ranAt": "2026-12-26T10:12:07.486Z",
+      "signature": "d20a54e2"
+    },
+    "triage-opened": {
+      "file": "triage-opened.png",
+      "part": "triage-opens-on-the-first-item",
+      "ranAt": "2026-12-26T10:12:07.486Z",
+      "signature": "d20a54e2"
+    },
+    "archived-moves-on": {
+      "file": "archived-moves-on.png",
+      "part": "an-archived-item-gives-way-to-the-next",
+      "ranAt": "2026-12-26T10:12:07.486Z",
+      "signature": "d20a54e2"
+    },
+    "archive-undone": {
+      "file": "archive-undone.png",
+      "part": "an-archive-is-taken-back",
+      "ranAt": "2026-12-26T10:12:07.486Z",
+      "signature": "d20a54e2"
+    },
+    "task-due-friday": {
+      "file": "task-due-friday.png",
+      "part": "an-item-becomes-a-task-due-on-friday",
+      "ranAt": "2026-12-26T10:12:07.486Z",
+      "signature": "d20a54e2"
+    },
+    "inbox-zero": {
+      "file": "inbox-zero.png",
+      "part": "the-emptied-inbox-reports-the-session",
+      "ranAt": "2026-12-26T10:12:07.486Z",
+      "signature": "d20a54e2"
+    }
+  }
+}

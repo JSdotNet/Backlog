@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it",
+  "signature": "cae6d18b",
+  "ranAt": "2026-12-26T10:29:56.395Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The Brain asks for a folder on first use",
+      "anchor": "the-brain-asks-for-a-folder-on-first-use",
+      "outcome": "passed",
+      "durationMs": 2373
+    },
+    {
+      "title": "Create conventions scaffolds the folder",
+      "anchor": "create-conventions-scaffolds-the-folder",
+      "outcome": "passed",
+      "durationMs": 2344
+    },
+    {
+      "title": "A capture filed To Brain is a note in the inbox area",
+      "anchor": "a-capture-filed-to-brain-is-a-note-in-the-inbox-area",
+      "outcome": "passed",
+      "durationMs": 2150
+    },
+    {
+      "title": "A repo link opens the repository chapter",
+      "anchor": "a-repo-link-opens-the-repository-chapter",
+      "outcome": "passed",
+      "durationMs": 2732
+    },
+    {
+      "title": "The Brain chip brings the Brain back",
+      "anchor": "the-brain-chip-brings-the-brain-back",
+      "outcome": "passed",
+      "durationMs": 143
+    }
+  ],
+  "shots": {
+    "brain-asks-for-folder": {
+      "file": "brain-asks-for-folder.png",
+      "part": "the-brain-asks-for-a-folder-on-first-use",
+      "ranAt": "2026-12-26T10:29:56.395Z",
+      "signature": "cae6d18b"
+    },
+    "conventions-created": {
+      "file": "conventions-created.png",
+      "part": "create-conventions-scaffolds-the-folder",
+      "ranAt": "2026-12-26T10:29:56.395Z",
+      "signature": "cae6d18b"
+    },
+    "filed-to-brain": {
+      "file": "filed-to-brain.png",
+      "part": "a-capture-filed-to-brain-is-a-note-in-the-inbox-area",
+      "ranAt": "2026-12-26T10:29:56.395Z",
+      "signature": "cae6d18b"
+    },
+    "repo-link-opened": {
+      "file": "repo-link-opened.png",
+      "part": "a-repo-link-opens-the-repository-chapter",
+      "ranAt": "2026-12-26T10:29:56.395Z",
+      "signature": "cae6d18b"
+    },
+    "brain-back": {
+      "file": "brain-back.png",
+      "part": "the-brain-chip-brings-the-brain-back",
+      "ranAt": "2026-12-26T10:29:56.395Z",
+      "signature": "cae6d18b"
+    }
+  }
+}

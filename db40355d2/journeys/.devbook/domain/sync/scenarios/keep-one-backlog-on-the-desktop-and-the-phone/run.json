@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone",
+  "signature": "4a037558",
+  "ranAt": "2026-12-26T10:14:30.723Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The phone joins the desktop's backlog",
+      "anchor": "the-phone-joins-the-desktops-backlog",
+      "outcome": "passed",
+      "durationMs": 1643
+    },
+    {
+      "title": "A step added on the desktop is on the phone",
+      "anchor": "a-step-added-on-the-desktop-is-on-the-phone",
+      "outcome": "failed",
+      "durationMs": 33298,
+      "failureShot": "fail.a-step-added-on-the-desktop-is-on-the-phone.png",
+      "failure": {
+        "step": 2,
+        "message": "Timed out waiting for the step Charge the clicker 1226-101430 in the open entry's body."
+      }
+    },
+    {
+      "title": "A step ticked on the phone is done on the desktop",
+      "anchor": "a-step-ticked-on-the-phone-is-done-on-the-desktop",
+      "outcome": "failed",
+      "durationMs": 30002,
+      "failureShot": "fail.a-step-ticked-on-the-phone-is-done-on-the-desktop.png",
+      "failure": {
+        "step": 1,
+        "message": "Timeout 30000ms exceeded.\nCall log:\n  - waiting for GetByTestId(\"task-detail-step\").Filter(new() { HasText = \"Charge the clicker 1226-101430\" })"
+      }
+    },
+    {
+      "title": "Two edits made apart end on the later one",
+      "anchor": "two-edits-made-apart-end-on-the-later-one",
+      "outcome": "failed",
+      "durationMs": 68939,
+      "failureShot": "fail.two-edits-made-apart-end-on-the-later-one.png",
+      "failure": {
+        "step": 2,
+        "message": "Timed out waiting for the desktop's edit to be saved."
+      }
+    }
+  ],
+  "shots": {
+    "phone-paired": {
+      "file": "phone-paired.png",
+      "part": "the-phone-joins-the-desktops-backlog",
+      "ranAt": "2026-12-26T10:14:30.723Z",
+      "signature": "4a037558"
+    }
+  }
+}

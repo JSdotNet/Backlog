@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop",
+  "signature": "604cba96",
+  "ranAt": "2026-12-26T10:17:18.451Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "A thought saved to the Inbox reaches the desktop",
+      "anchor": "a-thought-saved-to-the-inbox-reaches-the-desktop",
+      "outcome": "passed",
+      "durationMs": 3098
+    },
+    {
+      "title": "A thought saved as a note reaches the desktop as a note",
+      "anchor": "a-thought-saved-as-a-note-reaches-the-desktop-as-a-note",
+      "outcome": "passed",
+      "durationMs": 1580
+    },
+    {
+      "title": "A thought saved for today is in My Day",
+      "anchor": "a-thought-saved-for-today-is-in-my-day",
+      "outcome": "passed",
+      "durationMs": 3946
+    },
+    {
+      "title": "Captures made offline arrive once the phone is back",
+      "anchor": "captures-made-offline-arrive-once-the-phone-is-back",
+      "outcome": "passed",
+      "durationMs": 38174
+    }
+  ],
+  "shots": {
+    "inbox-capture-on-desktop": {
+      "file": "inbox-capture-on-desktop.png",
+      "part": "a-thought-saved-to-the-inbox-reaches-the-desktop",
+      "ranAt": "2026-12-26T10:17:18.451Z",
+      "signature": "604cba96"
+    },
+    "note-on-phone": {
+      "file": "note-on-phone.png",
+      "part": "a-thought-saved-as-a-note-reaches-the-desktop-as-a-note",
+      "ranAt": "2026-12-26T10:17:18.451Z",
+      "signature": "604cba96"
+    },
+    "today-in-my-day": {
+      "file": "today-in-my-day.png",
+      "part": "a-thought-saved-for-today-is-in-my-day",
+      "ranAt": "2026-12-26T10:17:18.451Z",
+      "signature": "604cba96"
+    },
+    "offline-captures-arrived": {
+      "file": "offline-captures-arrived.png",
+      "part": "captures-made-offline-arrive-once-the-phone-is-back",
+      "ranAt": "2026-12-26T10:17:18.451Z",
+      "signature": "604cba96"
+    }
+  }
+}

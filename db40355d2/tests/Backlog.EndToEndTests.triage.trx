@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="95c0e4dc-d119-4ca7-9c9b-ad74b6439297" name="@runnervmee2he 2026-12-26 10:12:13.9202458" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-26T10:09:57.2009071Z" queuing="2026-12-26T10:09:57.2009071Z" start="2026-12-26T10:09:57.2009071Z" finish="2026-12-26T10:12:13.9205672Z" />
+  <TestSettings name="default" id="057ec9a6-111d-4233-8c1b-4d6782ecf266">
+    <Deployment runDeploymentRoot="_runnervmee2he_2026-12-26_10_12_13.9202458" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="f7cb550b-7341-4c6d-831e-d2caadb934e3" testId="1480a658-1091-4eae-8c62-28986e31731d" testName="Backlog.EndToEndTests.Journeys.TriageTheInboxToZeroJourney.Triage_the_inbox_to_zero" computerName="runnervmee2he" duration="00:00:09.8640000" startTime="2026-12-26T10:12:01.9941383+00:00" endTime="2026-12-26T10:12:11.8659831+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="f7cb550b-7341-4c6d-831e-d2caadb934e3" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Backlog.EndToEndTests.Journeys.TriageTheInboxToZeroJourney.Triage_the_inbox_to_zero" storage="/home/runner/work/backlog/backlog/tests/backlog.endtoendtests/bin/release/net11.0/backlog.endtoendtests.dll" id="1480a658-1091-4eae-8c62-28986e31731d">
+      <Execution id="f7cb550b-7341-4c6d-831e-d2caadb934e3" />
+      <TestMethod codeBase="/home/runner/work/Backlog/Backlog/tests/Backlog.EndToEndTests/bin/Release/net11.0/Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.Journeys.TriageTheInboxToZeroJourney" name="Triage_the_inbox_to_zero" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="1480a658-1091-4eae-8c62-28986e31731d" executionId="f7cb550b-7341-4c6d-831e-d2caadb934e3" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+  </ResultSummary>
+</TestRun>

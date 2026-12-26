@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/sessions/scenarios.md#start-a-session-on-an-entry",
+  "signature": "d4857120",
+  "ranAt": "2026-12-26T10:21:20.661Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {
+      "session-requests": true
+    },
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The entry's request waits in the session queue",
+      "anchor": "the-entrys-request-waits-in-the-session-queue",
+      "outcome": "passed",
+      "durationMs": 2139
+    },
+    {
+      "title": "A dispatcher receives the request without the entry's text",
+      "anchor": "a-dispatcher-receives-the-request-without-the-entrys-text",
+      "outcome": "passed",
+      "durationMs": 63
+    },
+    {
+      "title": "The started session picks the entry up",
+      "anchor": "the-started-session-picks-the-entry-up",
+      "outcome": "passed",
+      "durationMs": 3915
+    },
+    {
+      "title": "A cancelled request leaves the queue",
+      "anchor": "a-cancelled-request-leaves-the-queue",
+      "outcome": "passed",
+      "durationMs": 592
+    }
+  ],
+  "shots": {
+    "request-queued": {
+      "file": "request-queued.png",
+      "part": "the-entrys-request-waits-in-the-session-queue",
+      "ranAt": "2026-12-26T10:21:20.661Z",
+      "signature": "d4857120"
+    },
+    "request-at-top": {
+      "file": "request-at-top.png",
+      "part": "a-dispatcher-receives-the-request-without-the-entrys-text",
+      "ranAt": "2026-12-26T10:21:20.661Z",
+      "signature": "d4857120"
+    },
+    "session-linked": {
+      "file": "session-linked.png",
+      "part": "the-started-session-picks-the-entry-up",
+      "ranAt": "2026-12-26T10:21:20.661Z",
+      "signature": "d4857120"
+    },
+    "request-cancelled": {
+      "file": "request-cancelled.png",
+      "part": "a-cancelled-request-leaves-the-queue",
+      "ranAt": "2026-12-26T10:21:20.661Z",
+      "signature": "d4857120"
+    }
+  }
+}

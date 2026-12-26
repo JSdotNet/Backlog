@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card",
+  "signature": "1907c3eb",
+  "ranAt": "2026-12-26T10:20:52.423Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The card counts the remark left on it",
+      "anchor": "the-card-counts-the-remark-left-on-it",
+      "outcome": "passed",
+      "durationMs": 3986
+    },
+    {
+      "title": "As written shows the remark beside the chapter's heading",
+      "anchor": "as-written-shows-the-remark-beside-the-chapters-heading",
+      "outcome": "passed",
+      "durationMs": 507
+    },
+    {
+      "title": "Resolving it from the card leaves the resolved ring",
+      "anchor": "resolving-it-from-the-card-leaves-the-resolved-ring",
+      "outcome": "passed",
+      "durationMs": 827
+    }
+  ],
+  "shots": {
+    "card-remark-left": {
+      "file": "card-remark-left.png",
+      "part": "the-card-counts-the-remark-left-on-it",
+      "ranAt": "2026-12-26T10:20:52.423Z",
+      "signature": "1907c3eb"
+    },
+    "card-remark-as-written": {
+      "file": "card-remark-as-written.png",
+      "part": "as-written-shows-the-remark-beside-the-chapters-heading",
+      "ranAt": "2026-12-26T10:20:52.423Z",
+      "signature": "1907c3eb"
+    },
+    "card-remark-resolved": {
+      "file": "card-remark-resolved.png",
+      "part": "resolving-it-from-the-card-leaves-the-resolved-ring",
+      "ranAt": "2026-12-26T10:20:52.423Z",
+      "signature": "1907c3eb"
+    }
+  }
+}

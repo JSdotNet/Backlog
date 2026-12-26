@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone",
+  "signature": "720b91e4",
+  "ranAt": "2026-12-26T10:18:37.761Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The run asks to be approved",
+      "anchor": "the-run-asks-to-be-approved",
+      "outcome": "passed",
+      "durationMs": 2780
+    },
+    {
+      "title": "The phone shows the run's screenshots",
+      "anchor": "the-phone-shows-the-runs-screenshots",
+      "outcome": "passed",
+      "durationMs": 11262
+    },
+    {
+      "title": "An approval from the phone is the run's decision",
+      "anchor": "an-approval-from-the-phone-is-the-runs-decision",
+      "outcome": "passed",
+      "durationMs": 117694
+    }
+  ],
+  "shots": {
+    "run-asks-approval": {
+      "file": "run-asks-approval.png",
+      "part": "the-run-asks-to-be-approved",
+      "ranAt": "2026-12-26T10:18:37.761Z",
+      "signature": "720b91e4"
+    },
+    "phone-shows-screenshots": {
+      "file": "phone-shows-screenshots.png",
+      "part": "the-phone-shows-the-runs-screenshots",
+      "ranAt": "2026-12-26T10:18:37.761Z",
+      "signature": "720b91e4"
+    },
+    "approved-from-phone": {
+      "file": "approved-from-phone.png",
+      "part": "an-approval-from-the-phone-is-the-runs-decision",
+      "ranAt": "2026-12-26T10:18:37.761Z",
+      "signature": "720b91e4"
+    }
+  }
+}
