@@ -11,9 +11,9 @@ internal static class ScriptProcess
     /// <summary>How long one script may take; the slowest needs a few seconds.</summary>
     public static readonly TimeSpan Deadline = TimeSpan.FromMinutes(2);
 
-    private static readonly TimeSpan ProbeDeadline = TimeSpan.FromSeconds(30);
-
     private static readonly Lazy<string?> Problem = new(Probe);
+
+    private static bool OnGitHubActions => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
 
     /// <summary>Whether the setup scripts can run here.</summary>
     public static bool CanRunScripts => OperatingSystem.IsWindows() && Problem.Value is null;
@@ -27,7 +27,7 @@ internal static class ScriptProcess
         Assert.SkipUnless(OperatingSystem.IsWindows(), "The setup scripts are Windows-only.");
         if (Problem.Value is not { } problem) return;
 
-        Assert.False(Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true", problem);
+        Assert.False(OnGitHubActions, problem);
         Assert.Skip(problem);
     }
 
@@ -59,20 +59,27 @@ internal static class ScriptProcess
     public static TimeoutException TimedOut(string fileName, IEnumerable<string> arguments, TimeSpan limit) =>
         new($"'{fileName} {string.Join(' ', arguments).Trim()}' did not finish within {limit.TotalSeconds:0} seconds and was stopped.");
 
+    /// <summary>How long Windows PowerShell may take to show that it can run the setup scripts.</summary>
+    /// <remarks>Longer on GitHub Actions: tests may start in parallel there, and a first start has taken
+    /// over 100 seconds.</remarks>
+    public static TimeSpan ProbeDeadline(bool onGitHubActions) =>
+        onGitHubActions ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
+
     // Reading and writing one property, because an empty object passes where the scripts' own JSON hangs.
     private static string? Probe()
     {
+        var limit = ProbeDeadline(OnGitHubActions);
         try
         {
             var (exit, output) = Finish(
                 new ProcessStartInfo("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "'{\"a\":1}' | ConvertFrom-Json | ConvertTo-Json"]),
-                ProbeDeadline);
+                limit);
 
             return exit == 0 ? null : $"Windows PowerShell cannot read JSON on this PC: {output}";
         }
         catch (TimeoutException)
         {
-            return $"Windows PowerShell hangs on ConvertFrom-Json on this PC (no answer in {ProbeDeadline.TotalSeconds:0} seconds), so no setup script can run.";
+            return $"Windows PowerShell did not answer on this PC within {limit.TotalSeconds:0} seconds, so no setup script can run.";
         }
     }
 }
