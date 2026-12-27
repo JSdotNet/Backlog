@@ -150,7 +150,7 @@ public sealed class EventsStepTests
         if (withUnitOfWork) services.AddSingleton<IUnitOfWorkFactory>(factory);
         services.AddSingleton(factory).AddSingleton(seen);
         services.AddEventHandlers(events);
-        services.AddHandlers(handlers => handlers.AddSingleton<ICommandHandler<Touch, Result<string>>>(handler));
+        services.AddHandlers(handlers => handlers.AddScoped<ICommandHandler<Touch, Result<string>>>(_ => handler));
         return (services.BuildServiceProvider(), handler, seen, factory);
     }
 
@@ -178,6 +178,26 @@ public sealed class EventsStepTests
 
         Assert.Equal([(new Touched(handler.Thing.Id), false, 0)], seen.Calls);
         Assert.Equal(1, seen.AfterCommit);
+    }
+
+    /// <summary>A window has a scope of its own (local ADR 0098 §7), and its state writes the last edit while that
+    /// scope is being disposed, so the scope the command came from may already be gone.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_command_sent_while_its_scope_is_disposed_still_has_its_events_handled(bool withUnitOfWork)
+    {
+        var (provider, handler, seen, factory) = Compose(withUnitOfWork, events => events.AddScoped<IDomainEventHandler<Touched>, Reacts>());
+        await using var _ = provider;
+        var scope = provider.CreateAsyncScope();
+        var touch = scope.ServiceProvider.GetRequiredService<ICommandHandler<Touch, Result<string>>>();
+        await scope.DisposeAsync();
+
+        var answer = await touch.Handle(new Touch(), Token);
+
+        Assert.Equal("touched", Assert.IsType<Ok<string>>(answer.Value).Value);
+        Assert.Equal([(new Touched(handler.Thing.Id), withUnitOfWork, 0)], seen.Calls);
+        Assert.Equal((withUnitOfWork ? 1 : 0, 1), (factory.Commits, seen.AfterCommit));
     }
 
     [Fact]
