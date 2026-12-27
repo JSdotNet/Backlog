@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-27 | §6: event handlers are resolved from a scope of the events step's own. | A save made as a window closed was rolled back, because the window's scope had already ended. Plan `devbook-brain-windows`, entry `save-on-disconnect`. |
 | 2026-12-24 | §5: a Brain note is written before the database write that depends on it, not after the commit. | A person decided it: a note that fails after the commit leaves a record of a note that does not exist (ADR 0085 §12). |
 | 2026-12-23 | §5 widened: `[OutsideUnitOfWork]` also covers a command whose store is not `backlog.db` and one that sends other commands. The pipeline keeps saving the unit of work, not the handler. Status §6 and §12 follow ADR 0085. | A person decided both on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): the code already marks those commands, and a handler cannot forget a save it does not make. |
 | 2026-12-23 | Status §5 names the kinds of command marked `[OutsideUnitOfWork]`, two of them beyond what §5 allows, where it counted seven commands. §5 names its difference from inherited ADR 0007. Inherited ADRs are cited by their new numbers. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the module steps marked the commands, and app-defaults changed and renumbered its records. |
