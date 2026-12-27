@@ -23,6 +23,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Windows PowerShell can hang on its first JSON call, where System.Web starts its performance counters;
+# with webengine4.dll loaded first it does not.
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+    Add-Type -Namespace JsonHang -Name Kernel32 -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibrary(string path);'
+    [void][JsonHang.Kernel32]::LoadLibrary((Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'webengine4.dll'))
+}
+
 # One sample a second until -Seconds have passed: a CIM call itself takes up to a second, so the
 # pause only fills what is left of each second and the window stays -Seconds long.
 $clock = [System.Diagnostics.Stopwatch]::StartNew()

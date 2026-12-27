@@ -130,6 +130,7 @@ public static class ShellSurfaceWiring
                     state.RegisteredRepository,
                     sp.GetService<IDeliveryRunSource>(),
                     sp.GetService<ISessionRepositoryResolver>(),
+                    sp.GetService<IAgentSessionSource>(),
                     sp.GetService<IPullRequests>(),
                     sp.GetService<TimeProvider>());
                 return reads.Fill(new FactorySurfaceWiring());

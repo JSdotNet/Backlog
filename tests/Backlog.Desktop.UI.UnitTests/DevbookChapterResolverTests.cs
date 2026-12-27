@@ -220,7 +220,7 @@ public sealed class DevbookChapterResolverTests : IDisposable
         var root = Area(".arc42", "08-crosscutting-concepts.md");
 
         Assert.Equal("08-crosscutting-concepts.md", DevbookChapterResolver.TryResolve("arc42", root, ".arc42/08-crosscutting-concepts.md", ".arc42")?.RelativePath);
-        Assert.Equal("08-crosscutting-concepts.md", DevbookChapterResolver.TryResolve("arc42", root, "arc42/08-crosscutting-concepts.md", ".arc42")?.RelativePath);
+        Assert.Equal("08-crosscutting-concepts.md", DevbookChapterResolver.TryResolve("arc42", root, "architecture/08-crosscutting-concepts.md", ".arc42")?.RelativePath);
         Assert.Equal("08-crosscutting-concepts.md", DevbookChapterResolver.TryResolve("arc42", root, "08-crosscutting-concepts.md", ".arc42")?.RelativePath);
     }
 

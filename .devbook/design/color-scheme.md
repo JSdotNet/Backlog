@@ -1,7 +1,7 @@
 # Color Scheme
 
 ```meta
-related: [".devbook/design/design-principles.md#dark-mode-only", ".devbook/design/accessibility.md#contrast", ".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/design/design-principles.md#dark-mode-only", ".devbook/design/accessibility.md#contrast", ".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 ```mermaid
@@ -240,7 +240,7 @@ values above. Ratios are as reported by the Foundations page of
 
 Every pair improved on the guide's own values.
 
-`color-border` misses 3:1, as it did under the guide's values; [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+`color-border` misses 3:1, as it did under the guide's values; [TDR 0020](../architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
 records the gap.
 
 ## Full Token Reference
@@ -493,7 +493,7 @@ is dark only and every value in the set is one this file already carries.
 ### The Brain's accent
 
 ```meta
-related: [".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
+related: [".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
 ```
 
 The person's [Brain](../domain/brain/domain.md#brain) sits in the repository
@@ -549,7 +549,7 @@ Rules:
 ## Domain View Element Tones
 
 ```meta
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/design/accessibility.md#contrast", ".devbook/design/interaction-guidelines.md#map-layout"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/design/accessibility.md#contrast", ".devbook/design/interaction-guidelines.md#map-layout"]
 ```
 
 The [Domain view by unit](../domain/devbook/features.md#domain-view-by-unit)
@@ -780,7 +780,7 @@ Review surface: storybook → *Chapter and file*.
 ### Impediment state tones
 
 ```meta
-related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md"]
+related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md"]
 ```
 
 An [impediment](../domain/work/domain.impediment.md#impediment-state) wears one badge
@@ -928,7 +928,7 @@ neither is followable.
 
 Review surface: the Calendar in the desktop web harness, with Show events ticked. Its
 grid is the Calendar module's, so it has no story (local
-[ADR 0099](../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md) §1).
+[ADR 0099](../architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md) §1).
 
 ### Events map marks
 
@@ -1140,7 +1140,7 @@ Rules:
   tokens are backgrounds, as this file requires.
 - `integration-edge` misses the 3:1 a component boundary owes its surface. That
   is the inherited `color-border` gap recorded in
-  [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md). It is acceptable
+  [TDR 0020](../architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md). It is acceptable
   in this family only because an edge is never a sole carrier. Every chip also
   has a stroked icon at or above 3:1 and a text label.
 - `integration-ai-edge` is the tint that says a machine wrote something. It is a
@@ -1213,7 +1213,7 @@ Rules:
 ## Per-Stack Token Mapping
 
 ```meta
-related: [".devbook/design/component-libraries.md", ".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/design/component-libraries.md", ".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 The **same logical token set** is the shared layer across all channels. Each
@@ -1239,7 +1239,7 @@ Rules:
 - A build-time token pipeline (e.g. a shared JSON/Style Dictionary source
   emitting XAML + CSS) is the recommended mechanism to keep the two stacks in
   sync. Only the web stack has tokens today;
-  [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md) records the gap.
+  [TDR 0023](../architecture/tdr/0023-the-per-stack-token-mapping-is-web-only.md) records the gap.
 
 ## Materialization
 
@@ -1248,6 +1248,6 @@ related: [".devbook/design/README.md#living-reference-the-ui-storybook"]
 ```
 
 Where these tokens are declared and what checks them is in
-[Colour tokens](../arc42/05-building-block-view.md#colour-tokens). The gaps are
-debt records [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
-and [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md).
+[Colour tokens](../architecture/05-building-block-view.md#colour-tokens). The gaps are
+debt records [TDR 0020](../architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+and [TDR 0023](../architecture/tdr/0023-the-per-stack-token-mapping-is-web-only.md).

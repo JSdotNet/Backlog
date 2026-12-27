@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 
 /// <summary>
-/// A note as it crosses the replica (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>): an Inbox Item of
+/// A note as it crosses the replica (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>): an Inbox Item of
 /// kind <c>note</c>, reduced to what the phone and the desktop share. <paramref name="Id"/> is the note's id on every
 /// device; <paramref name="UpdatedAt"/> its last-write-wins stamp; <paramref name="DeletedAt"/> is set on a tombstone.
 /// <paramref name="Channel"/> is the capture source it was made through, <c>mobile</c> on the phone.

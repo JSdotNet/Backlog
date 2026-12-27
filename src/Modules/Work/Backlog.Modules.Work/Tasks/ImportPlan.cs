@@ -62,6 +62,7 @@ public sealed class ImportPlanHandler(
         var parsedAll = EntryTextParser.SplitSegments(command.RawText)
             .Select(EntryTextParser.Parse)
             .Where(parsed => !string.IsNullOrWhiteSpace(parsed.Title))
+            .Select(WithoutForeignAddresses)
             .ToList();
 
         // One document, two kinds (ADR 0096 §5). Import is the one door a
@@ -200,11 +201,13 @@ public sealed class ImportPlanHandler(
         // having rewritten, rather than simply dropped. Read before pass 1 so
         // the counts can tell a replacement from a create — ImportPlan.Response
         // says why that distinction is worth keeping. Keyed by plan as well, since
-        // two plans in one document may each own a step of the same id.
-        var clearedItemIds = cleared
+        // the store may hold a step of the same id under two plans. The value is the
+        // status the replacement keeps when its text states none; where the store holds
+        // two copies of one step, one held at draft is enough to keep it held.
+        var clearedStatuses = cleared
             .Where(entry => !string.IsNullOrWhiteSpace(entry.ImportItemId))
-            .Select(entry => (entry.ImportPlanId, entry.ImportItemId!))
-            .ToHashSet();
+            .GroupBy(entry => (entry.ImportPlanId, entry.ImportItemId!))
+            .ToDictionary(copies => copies.Key, copies => copies.Any(copy => copy.Status is EntryStatus.Draft) ? EntryStatus.Draft : EntryStatus.Ready);
 
         // Pass 1: resolve each parsed entry's identity against what is left
         // standing, before anything about the batch is written. None of the
@@ -228,7 +231,9 @@ public sealed class ImportPlanHandler(
             {
                 // The prompt as this version of the plan writes it: either new,
                 // or written again in place of the copy just cleared.
-                outcomes.Add(Outcome.ForCreate(parsed, CreateEntry(parsed, nextOrder++, SourceOf(parsed))));
+                EntryStatus? replacedStatus =
+                    parsed.ImportItemId is { } id && clearedStatuses.TryGetValue((planId, id), out var status) ? status : null;
+                outcomes.Add(Outcome.ForCreate(parsed, CreateEntry(parsed, nextOrder++, SourceOf(parsed), replacedStatus)));
             }
             else if (match.IsCompleted || match.Status is EntryStatus.Done or EntryStatus.Archived)
             {
@@ -304,7 +309,7 @@ public sealed class ImportPlanHandler(
                 await entries.SaveAsync(entry, cancellationToken);
                 resultEntries.Add(entry.ToView());
 
-                if (outcome.Parsed.ImportItemId is { } itemId && clearedItemIds.Contains((planId, itemId))) replaced++;
+                if (outcome.Parsed.ImportItemId is { } itemId && clearedStatuses.ContainsKey((planId, itemId))) replaced++;
                 else created++;
             }
             else
@@ -567,13 +572,14 @@ public sealed class ImportPlanHandler(
 
     /// <summary>
     /// The names each level of the document answers to in <c>after:</c>: a task entry
-    /// by its <c>id:</c>; a <c>plan</c> entry by its <c>id:</c> and by its tag, which is
-    /// what its id defaults to. Ordinal, as every id comparison in Import is.
+    /// by its <c>id:</c>; a <c>plan</c> entry by its <c>id:</c> and by its tag. An id compares
+    /// ordinally, as every id in Import does; a tag in any case, with or without its sigil.
     /// </summary>
     private sealed class LocalIds
     {
         private readonly HashSet<string> _tasks = new(StringComparer.Ordinal);
         private readonly HashSet<string> _plans = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _planTags = new(StringComparer.OrdinalIgnoreCase);
 
         public static LocalIds Of(
             IEnumerable<EntryTextParser.ParsedEntry> taskEntries,
@@ -589,15 +595,17 @@ public sealed class ImportPlanHandler(
             foreach (var plan in planEntries)
             {
                 if (!string.IsNullOrWhiteSpace(plan.ImportItemId)) ids._plans.Add(plan.ImportItemId);
-                foreach (var tag in PlanTags(plan.Tags)) ids._plans.Add(Bare(tag));
+                foreach (var tag in PlanTags(plan.Tags)) ids._planTags.Add(Bare(tag));
             }
 
             return ids;
         }
 
-        public bool IsPlanOnly(string value) => _plans.Contains(value.Trim()) && !_tasks.Contains(value.Trim());
+        public bool IsPlanOnly(string value) => NamesPlan(value.Trim()) && !_tasks.Contains(value.Trim());
 
-        public bool IsTaskOnly(string value) => _tasks.Contains(value.Trim()) && !_plans.Contains(value.Trim());
+        public bool IsTaskOnly(string value) => _tasks.Contains(value.Trim()) && !NamesPlan(value.Trim());
+
+        private bool NamesPlan(string value) => _plans.Contains(value) || _planTags.Contains(Bare(value));
     }
 
     /// <summary>What the task half wrote, as the five counts the result reports.</summary>
@@ -643,20 +651,23 @@ public sealed class ImportPlanHandler(
 
     /// <summary>Constructs a new entry from a parsed segment the way every
     /// text-save does, then sets Import's default status: Draft for an entry drafted
-    /// from an inbox item whatever its text says, else Ready when its text states none.
+    /// from an inbox item whatever its text says; else, when its text states none,
+    /// <paramref name="replacedStatus"/>, or Ready where that is null because the entry
+    /// replaces no stored copy.
     /// <para>
     /// Kept here rather than in <see cref="TaskEntryFields.CreateFrom"/> because that helper is
     /// shared with the hand-typed path, whose default stays Draft. The inbox rule keys on
     /// <paramref name="sourceInboxId"/>, never on the text, so a model's plan cannot lift it.
     /// </para></summary>
     /// <remarks>Rules: .devbook/domain/work/requirements.task.md#requirement-an-entry-stating-no-status-arrives-ready,
+    /// .devbook/domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status,
     /// .devbook/domain/work/requirements.task.md#requirement-an-entry-drafted-from-an-inbox-item-arrives-as-a-draft</remarks>
-    private TaskItem CreateEntry(EntryTextParser.ParsedEntry parsed, int order, string? sourceInboxId)
+    private TaskItem CreateEntry(EntryTextParser.ParsedEntry parsed, int order, string? sourceInboxId, EntryStatus? replacedStatus)
     {
         var entry = TaskEntryFields.CreateFrom(parsed, order, _clock, sourceInboxId);
 
         if (sourceInboxId is not null) entry.OverrideStatus(EntryStatus.Draft, TaskEntryFields.LocalToday(_clock));
-        else if (parsed.Status is null) entry.OverrideStatus(EntryStatus.Ready, TaskEntryFields.LocalToday(_clock));
+        else if (parsed.Status is null) entry.OverrideStatus(replacedStatus ?? EntryStatus.Ready, TaskEntryFields.LocalToday(_clock));
 
         return entry;
     }
@@ -760,6 +771,17 @@ public sealed class ImportPlanHandler(
 
         return planTags.Count == 1 ? planTags[0] : null;
     }
+
+    /// <summary>
+    /// Leaves out each <c>devbook:</c> value opening with <c>#</c> that is not a Brain address:
+    /// it is another application's own, names no repository file, and is no mistake of the plan's.
+    /// </summary>
+    /// <remarks>Decision: local ADR 0096 §2</remarks>
+    private static EntryTextParser.ParsedEntry WithoutForeignAddresses(EntryTextParser.ParsedEntry parsed) =>
+        parsed with
+        {
+            DevbookReferences = [.. (parsed.DevbookReferences ?? []).Where(reference => !reference.StartsWith('#') || BrainNoteAddress.Is(reference))]
+        };
 
     /// <summary>Applies the dialog's default repository to a parsed entry that
     /// named none of its own. The <c>repo:</c> token in the entry's own text is

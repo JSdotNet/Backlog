@@ -8,7 +8,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class DecisionDebtBadgeTests
 {
-    private const string DebtPath = ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md";
+    private const string DebtPath = ".devbook/architecture/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md";
 
     [Fact]
     public void A_linked_debt_shows_its_severity_and_its_file_lifecycle()
@@ -55,7 +55,7 @@ public sealed class DecisionDebtBadgeTests
 
     [Theory]
     [InlineData(".devbook/arc42/tdr/0999-missing.md")]
-    [InlineData(".devbook/arc42/05-building-block-view.md")]
+    [InlineData(".devbook/architecture/05-building-block-view.md")]
     public void A_link_that_resolves_to_no_debt_record_has_no_badge(string path) =>
         Assert.Null(DecisionDebtBadge.For(path, Catalog(), C4RecordStates.None, statusShown: true));
 
@@ -69,6 +69,6 @@ public sealed class DecisionDebtBadgeTests
             DevbookMarkdownParser.Parse(
                 DebtPath,
                 File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "decision-records", Path.GetFileName(DebtPath)))),
-            DevbookMarkdownParser.Parse(".devbook/arc42/05-building-block-view.md", "# Building blocks\n"),
+            DevbookMarkdownParser.Parse(".devbook/architecture/05-building-block-view.md", "# Building blocks\n"),
         ]);
 }

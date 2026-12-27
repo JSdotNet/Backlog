@@ -8,7 +8,7 @@ namespace Backlog.Modules.Inbox;
 public static class ListPendingNotes
 {
     /// <summary>Every live note this desktop changed and has not pushed yet: what the
-    /// sync client pushes next (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>).</summary>
+    /// sync client pushes next (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>).</summary>
     public sealed record Query;
 
     /// <summary>

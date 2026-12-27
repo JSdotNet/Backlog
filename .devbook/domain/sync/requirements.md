@@ -18,7 +18,7 @@ related: [.devbook/domain/sync/features.md#pairing-a-device]
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#ownerid, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.OwnerPinTests.A_pinned_owner_id_is_the_owner_ahead_of_the_derived_one, unit:dotnet:Backlog.Modules.Sync.UnitTests.OwnerPinTests.An_unpinned_deployed_owner_with_devices_under_another_owner_refuses_enrolment_and_changes_nothing, integration:dotnet:Backlog.Sync.Api.UnitTests.OwnerEnrolmentEndpointTests.A_pinned_owner_id_is_the_owner_a_signed_in_enrolment_joins, integration:dotnet:Backlog.Sync.Api.UnitTests.OwnerEnrolmentEndpointTests.Recovery_under_a_pinned_owner_id_keeps_that_owner_and_revokes_the_rest, integration:dotnet:Backlog.Sync.Api.UnitTests.OwnerEnrolmentEndpointTests.An_unpinned_owner_with_devices_under_another_owner_refuses_enrolment, unit:dotnet:Backlog.Sync.Api.UnitTests.OwnerEnrolmentRegistrationTests.A_deployed_service_without_a_pinned_owner_warns_at_startup]
 ```
 
@@ -77,7 +77,7 @@ Proved by: scenarios.md#the-phone-joins-the-desktops-backlog
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#pairing-code, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#12-every-anonymous-route-gets-a-rate-limit]
+related: [.devbook/domain/sync/domain.md#pairing-code, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#12-every-anonymous-route-gets-a-rate-limit]
 tests: [seam:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_well_formed_code_nobody_issued_is_not_found, integration:dotnet:Backlog.Sync.Api.UnitTests.DevicePairingEndpointTests.A_code_nobody_issued_is_not_found]
 ```
 
@@ -148,7 +148,7 @@ The sync service SHALL hand a device registering or pairing without a [Device ke
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#device-key, .devbook/domain/sync/domain.md#registration-credential, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
+related: [.devbook/domain/sync/domain.md#device-key, .devbook/domain/sync/domain.md#registration-credential, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
 tests: [seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DeviceKeyClientTests.Registering_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DeviceKeyClientTests.Pairing_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DeviceKeyClientTests.Pairing_again_once_the_key_opens_binds_the_key]
 ```
 
@@ -165,7 +165,7 @@ A device with a key store whose [Device key](domain.md#device-key) cannot be ope
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#device-assertion, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
+related: [.devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#device-assertion, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
 tests: [integration:dotnet:Backlog.Sync.Api.UnitTests.DeviceKeyEndpointTests.A_key_bound_device_signs_for_a_thirty_minute_token_that_syncs, integration:dotnet:Backlog.Sync.Api.UnitTests.DeviceKeyEndpointTests.A_key_bound_device_has_no_credential_path, integration:dotnet:Backlog.Sync.Api.UnitTests.DeviceKeyEndpointTests.A_replayed_assertion_is_unauthorized, integration:dotnet:Backlog.Sync.Api.UnitTests.DeviceKeyEndpointTests.An_assertion_signed_by_another_key_is_unauthorized, integration:dotnet:Backlog.Sync.Api.UnitTests.DeviceKeyRoundTripTests.A_device_registered_with_its_key_signs_for_a_token_that_syncs_and_keeps_no_secret, integration:dotnet:Backlog.Sync.Api.UnitTests.DeviceKeyRoundTripTests.A_bound_device_sending_its_secret_alone_is_refused]
 ```
 
@@ -323,7 +323,7 @@ A desktop paired again under the same owner SHALL keep its notification progress
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SyncCompatibilityHandlerTests.A_newer_service_is_sent_nothing_and_the_answer_asks_for_an_update, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SyncCompatibilityRegistrationTests.A_sync_client_sends_nothing_to_a_newer_service, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SyncCompatibilityRegistrationTests.The_token_request_is_held_too, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncWorkerTests.A_service_newer_than_the_app_is_sent_nothing_and_the_progress_stays, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncWorkerTests.A_service_newer_than_the_app_is_sent_nothing_and_the_progress_stays]
 ```
 
@@ -347,7 +347,7 @@ A device SHALL send no sync request, its token request included, while the sync 
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox, .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync]
+related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox, .devbook/architecture/06-runtime-view.md#mobile-capture-and-sync]
 tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.Entries_for_a_service_newer_than_the_app_wait_rather_than_being_refused, seam:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.Waiting_entries_go_once_the_service_is_no_newer_than_the_app]
 ```
 
@@ -439,7 +439,7 @@ The authorization server SHALL issue an authorization code only to the `claude-c
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#connector-token, .devbook/domain/sync/domain.md#device-token, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service]
+related: [.devbook/domain/sync/domain.md#connector-token, .devbook/domain/sync/domain.md#device-token, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service]
 tests: [integration:dotnet:Backlog.Sync.Api.UnitTests.ConnectorAuthorizationEndpointTests.The_access_token_is_for_the_mcp_resource_for_fifteen_minutes_and_not_cached, integration:dotnet:Backlog.Sync.Api.UnitTests.ConnectorAuthorizationEndpointTests.The_sync_API_refuses_a_connector_token, integration:dotnet:Backlog.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_device_token_is_not_a_connector_token, integration:dotnet:Backlog.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_connector_token_is_not_a_device_token, integration:dotnet:Backlog.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_token_for_another_audience_is_refused_as_an_invalid_token, integration:dotnet:Backlog.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_token_without_inbox_capture_is_refused_as_insufficient_scope, integration:dotnet:Backlog.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_call_without_a_token_is_challenged_with_the_metadata_address]
 ```
 
@@ -512,7 +512,7 @@ When the owner revokes or replaces the connector secret, the sync service SHALL 
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [integration:dotnet:Backlog.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_capture_lands_on_the_replica_where_the_owners_desktop_reads_it, integration:dotnet:Backlog.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_capture_the_bounds_refuse_is_a_tool_error_and_writes_nothing]
 ```
 

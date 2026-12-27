@@ -164,7 +164,7 @@ public static class MobileShellServiceCollectionExtensions
         // Tasks tab's screens call. Stateless over the projection and the outbox.
         services.AddSingleton<TaskEdits>();
 
-        // The notes the phone keeps and edits (.devbook/arc42/06-runtime-view.md#mobile-note-sync):
+        // The notes the phone keeps and edits (.devbook/architecture/06-runtime-view.md#mobile-note-sync):
         // their own view and cursor over the task feed, and their own outbox kind,
         // whose files wait in the talk notes' outbox folder.
         services.AddSingleton<INoteViewStore>(_ => new SqliteNoteViewStore(databasePath));
@@ -177,7 +177,7 @@ public static class MobileShellServiceCollectionExtensions
 
         // A meeting recording is written into notes/recordings beside the database while it
         // runs, and whatever a killed app left there is attached at the next start, once per
-        // process, before anything can record (.devbook/arc42/06-runtime-view.md#meeting-recording).
+        // process, before anything can record (.devbook/architecture/06-runtime-view.md#meeting-recording).
         services.AddSingleton(_ => new RecordingFiles(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "notes", "recordings")));
         services.AddSingleton<RecordingRecovery>();
 

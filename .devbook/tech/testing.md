@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/10-quality-requirements.md"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/10-quality-requirements.md"]
 ```
 
 > This layer is fully `adopted`: every technology here runs on every pull
@@ -184,7 +184,7 @@ rating: adopted
 type: tool
 version: "1.65.2"
 depends-on: [".devbook/tech/shared.md#blazor-server", ".devbook/tech/desktop.md#webview2"]
-related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
+related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
 ```
 
 Browser automation for end-to-end validation.

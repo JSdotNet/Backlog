@@ -2708,7 +2708,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [InlineData("lobes-atlas-repo-link", true)]
     public void A_heading_chapter_followed_out_of_the_atlas_opens_a_devbook_window_at_that_heading(string control, bool linkedFromTheBrain)
     {
-        const string chapter = ".devbook/arc42/01-introduction-and-goals.md#quality-goals";
+        const string chapter = ".devbook/architecture/01-introduction-and-goals.md#quality-goals";
         var heading = new DevbookLobesNode(
             $"repo:backlog|{chapter}", "Quality Goals", "repo:backlog", DevbookLobe.Frontal, DevbookLobesNodeKind.Chapter, chapter,
             RepositoryLink: linkedFromTheBrain ? new DevbookAtlasRepositoryLink("backlog", $"repo:backlog/{chapter}", true, null) : null);

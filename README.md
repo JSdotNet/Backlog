@@ -53,7 +53,7 @@ The system also tracks repository health, pull requests and each repository's na
 
 ## Domains and channels
 
-Bounded contexts ([local ADR 0085 §1](.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md), [local ADR 0097](.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md)):
+Bounded contexts ([local ADR 0085 §1](.devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md), [local ADR 0097](.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md)):
 - Core: Capture, Inbox, Work, Devbook, Brain
 - Supporting: Sessions, Insights, Repositories, Dev PC Management, Events
 - Generic: Sync, Notifications
@@ -67,8 +67,8 @@ Access channels:
 - Phone app
 - MCP server — where agents enter; each tool group passes a call to one context
 
-See the bounded contexts in the C4 workspace, [`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl), with their published languages
-and strategic rules in [chapter 8](.devbook/arc42/08-crosscutting-concepts.md#published-languages), for functional boundaries and
+See the bounded contexts in the C4 workspace, [`.devbook/architecture/workspace.dsl`](.devbook/architecture/workspace.dsl), with their published languages
+and strategic rules in [chapter 8](.devbook/architecture/08-crosscutting-concepts.md#published-languages), for functional boundaries and
 [`.devbook/arc42/`](.devbook/arc42/) for technical design.
 
 ## Solution structure
@@ -89,7 +89,7 @@ projects — `src/Modules/Inbox/Backlog.Modules.Inbox.UI` and its siblings — s
 context's screens ship with the context instead of inside the shell.
 
 `Sync` is the Sync bounded context in
-[`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl), described in
+[`.devbook/architecture/workspace.dsl`](.devbook/architecture/workspace.dsl), described in
 [`.devbook/domain/sync/context.md`](.devbook/domain/sync/context.md). It owns the devices,
 their pairing and the owner-scoped replicas, and carries between devices the documents
 other contexts sync: tasks, session records, devbook annotations, and Inbox captures with
@@ -112,7 +112,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Capture/Backlog.Modules.Capture` | Capture module — `RunCaptureHandler`, the capture run over the monitored sources, the `ICaptureSourceAdapter` and `ICaptureDelivery` ports, and the deterministic capture ids that keep a rerun from capturing twice; and, folded in from its adapters (local ADR 0085 §8), the YouTube channel, website, event page and import-file sources over `Backlog.Infrastructure.Web` under `YouTube/`, `Website/`, `EventPages/`, `Import/` and `Feeds/`, the named client's resilience pipeline, the delivery into the Inbox over `IInboxIntake` under `Inbox/`, the Events-flag source availability under `Events/`, and the capture-sources settings, run log and target ledger files under `FileSystem/` |
 | `src/Modules/Capture/Backlog.Modules.Capture.Contracts` | The Capture module's contracts (local ADR 0085 §7) — the `RunCapture` use case with its `Command` and `Response`, the source settings and run log DTOs, `ICaptureRunLog` and `ICaptureSourceSettings` |
 | `src/Modules/Capture/Backlog.Modules.Capture.UI` | Capture's screens — the sources panel behind the Inbox's Capture button, and the phone's quick capture sheet and row |
-| `src/Modules/Devbook/Backlog.Modules.Devbook` | The Devbook module — the chapter format, its parser and write guard, the sync reading and the remark alert rules ([ADR 0085 §10](.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md)); one file per use case at its root, the twelve devbook tools and the pane's writes, none in the Backlog unit of work; and, folded in, its adapters — `Storage/`: the generated devbook database, built by the app one per repository path into its own storage, whose every read degrades to the Markdown ([ADR 0089 §6 to §8](.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md)); `Roslyn/`: the C4 Code level's reader; `FileSystem/`: chapter readers and writers, instruction sources, fingerprints and scenarios, the folder source, branch snapshot cache and the remarks, subject-state, import-ledger, sync-direction and view-preference stores; `Sync/`: the answers to the remark and subject-state exchanges; `Mcp/`: the tools' shared wire records; `Remarks/`: the remark join to Notifications |
+| `src/Modules/Devbook/Backlog.Modules.Devbook` | The Devbook module — the chapter format, its parser and write guard, the sync reading and the remark alert rules ([ADR 0085 §10](.devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md)); one file per use case at its root, the twelve devbook tools and the pane's writes, none in the Backlog unit of work; and, folded in, its adapters — `Storage/`: the generated devbook database, built by the app one per repository path into its own storage, whose every read degrades to the Markdown ([ADR 0089 §6 to §8](.devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md)); `Roslyn/`: the C4 Code level's reader; `FileSystem/`: chapter readers and writers, instruction sources, fingerprints and scenarios, the folder source, branch snapshot cache and the remarks, subject-state, import-ledger, sync-direction and view-preference stores; `Sync/`: the answers to the remark and subject-state exchanges; `Mcp/`: the tools' shared wire records; `Remarks/`: the remark join to Notifications |
 | `src/Modules/Devbook/Backlog.Modules.Devbook.Contracts` | Devbook's one contract project — `IDevbookFolderSource`, the configured-folder format, the location a folder resolves to, the remark and subject-state records and their rules, the use cases other code sends, and under `Database/` the read surface of the generated devbook database: the read-only `DevbookDatabase` and its rows, the schema, the location registry, and `IDevbookDatabaseRefresher`, the watch and rebuild the Brain asks |
 | `src/Modules/Devbook/Backlog.Modules.Devbook.UI` | Devbook's desktop face — the Devbook menu and the arc42, domain, design, technology, and instruction panels — and the pane's extension point a mode from another context conforms to: the mode, the atlas and Lobes, the scope, and the chapter content, editor and parser |
 | `src/Modules/Brain/Backlog.Modules.Brain` | The Brain module (local ADR 0085 §10) — its use cases, one file each (a write the pane, To Brain or a harvested Talk note sends is published in its Contracts with its `<UseCase>Handler` here; `capture_note` and `list_brain_reviews` are its own), the pickup that makes a note into a task or a plan and links it back, and the Inbox's To Brain routing; and, folded in from its adapters (local ADR 0085 §8), its folder stores under `FileSystem/` — the settings file, folder source, note writer, folder watch, journal, inbox, shelf, meetings and people — its readers over the Brain's database under `Storage/` — the corpus profile, task-link, review-date and roadmap note readers and Events' note reads — and its tool groups under `Mcp/`, registered through `AddBrainAdapters` and `AddBrainUseCases`, which `AddBrainModule` calls |
@@ -145,21 +145,21 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Insights/Backlog.Modules.Insights` | Insights module — the derivations behind Insights: productivity scoring, weekly bucketing, churn rates, month-to-date spend, and the session cache in front of the providers; its use cases, one file each, the ones its screens send published in its Contracts with their `<UseCase>Handler` here (local ADR 0085 §6); and, folded in under `GitHub/`, `Claude/` and `FileSystem/` (local ADR 0085 §8), the GitHub and Claude sources behind its ports, registered through `AddInsightsAdapters`; the spend budget settings and usage read log files under `FileSystem/`, the log registered by `AddInsightsWorkspaceStores` |
 | `src/Modules/Insights/Backlog.Modules.Insights.Contracts` | The Insights module's published surface — the scope, the insight DTOs, `IProductivityInsights` and `ICostInsights`, and the four ports its adapters answer |
 | `src/Modules/Insights/Backlog.Modules.Insights.UI` | The Insights face — the full-screen surface and its seven independent parts |
-| `src/Infrastructure/Backlog.Infrastructure.Sqlite` | SQLite, the technology (local ADR 0085 §9) — the one `backlog.db` every context's tables share, the open and the per-owner schema stamp ([ADR 0086 §4](.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)), the bootstrap runner over every owner's registered setup, and the change journal and its restore. It references no module: each context's tables and repositories live in its own `.Adapters/Sqlite`. See [ADR 0086 §1](.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) |
+| `src/Infrastructure/Backlog.Infrastructure.Sqlite` | SQLite, the technology (local ADR 0085 §9) — the one `backlog.db` every context's tables share, the open and the per-owner schema stamp ([ADR 0086 §4](.devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)), the bootstrap runner over every owner's registered setup, and the change journal and its restore. It references no module: each context's tables and repositories live in its own `.Adapters/Sqlite`. See [ADR 0086 §1](.devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) |
 | `src/Infrastructure/Backlog.Infrastructure.FileSystem` | Cross-cutting file-system technology — the JSON on local disk that no context owns: the workspace settings, window, navigation, device identity, MCP grant and feature-flag files, all per-device and deliberately unsynced; the GitHub clients' caches; the editors, backup, checkpoints and logging; and the file-store primitives each context's `.Adapters/FileSystem` writes with. It references no module (local ADR 0085 §9) |
 | `src/Infrastructure/Backlog.Infrastructure.Claude` | Cross-cutting adapter — Claude usage and spend from the Anthropic organization APIs, and the Claude transcript readers that return Claude's own model |
 | `src/Infrastructure/Backlog.Infrastructure.Copilot` | Cross-cutting adapter — starting the GitHub Copilot CLI from a Backlog workflow, and reading a Copilot session's event stream |
 | `src/Modules/Events/Backlog.Modules.Events/AzureMaps` | Events adapter — the Azure Maps geocoder an event's address is sent to on save, the Events map's tile source, and the sealed map key (local ADR 0101) |
 | `src/Infrastructure/Backlog.Infrastructure.GitHub` | Cross-cutting adapter — GitHub issue projection, pull request and issue activity with review detail, Copilot seats, and AI-credit billing |
 | `src/Infrastructure/Backlog.Infrastructure.Web` | Technology project — fetching a page or feed through the named `capture-feeds` HTTP client, and reading what it says: Atom and RSS entries, a page's title, links and dates, its schema.org events, and a YouTube channel page's feed. Each reader returns its own model and knows no context (local ADR 0085 §9) |
-| `src/Infrastructure/Backlog.Infrastructure.Mcp` | Cross-cutting adapter — the read-only MCP tools the desktop app and its harness publish, with no transport under them. See [ADR 0093 §1](.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback) |
+| `src/Infrastructure/Backlog.Infrastructure.Mcp` | Cross-cutting adapter — the read-only MCP tools the desktop app and its harness publish, with no transport under them. See [ADR 0093 §1](.devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback) |
 | `src/Modules/Sync/Backlog.Modules.Sync.Adapters` | Cross-cutting adapter — the client side of sync: device pairing and credentials, and the task, session and annotation sync workers with their local sync state |
-| `src/App/Backlog.Sync.Api/Cosmos` | Sync's adapters on the service, folded into its host — the Cosmos DB replica stores behind the Sync module's ports: tasks, session records, annotations, devices, pairing codes, connector credentials and assertion replays. See [ADR 0087](.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) |
+| `src/App/Backlog.Sync.Api/Cosmos` | Sync's adapters on the service, folded into its host — the Cosmos DB replica stores behind the Sync module's ports: tasks, session records, annotations, devices, pairing codes, connector credentials and assertion replays. See [ADR 0087](.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) |
 | `src/Infrastructure/Backlog.Infrastructure.Cosmos` | Cosmos DB, the technology — the account's client and registration, the database and container names, the readiness gate, the container handle and the document JSON contract; no context |
-| `src/App/Backlog.Sync.Api/BlobStorage` | Sync adapter — the sync service's attachment store, one private blob container behind `IAttachmentStore`. See [ADR 0087 §9](.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) |
-| `src/App/Backlog.Sync.Api/WebPubSub` | Sync adapter — the sync service's realtime nudge to the desktops, an Azure Web PubSub hub behind `INotificationNudgeChannel` that mints each desktop's client URL and publishes "pull now". See [ADR 0039](.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md) |
-| `src/App/Backlog.Sync.Api/NotificationHubs` | Sync adapter — the sync service's Android push to the phones, an Azure Notification Hubs hub behind `INotificationPushChannel` that keeps each phone's FCM v1 installation and sends the data-only message FCM relays. See [ADR 0039](.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md) |
-| `src/Modules/Work/Backlog.Modules.Work/SpecManager` | Work adapter — the spec-manager connector for linked tasks: OAuth sign-in with PKCE on a loopback redirect, the refresh token kept under DPAPI, a thin REST client with its own resilience pipeline, and the mapping of a product's backlog items onto `SourceItem`. See [ADR 0096](.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md) |
+| `src/App/Backlog.Sync.Api/BlobStorage` | Sync adapter — the sync service's attachment store, one private blob container behind `IAttachmentStore`. See [ADR 0087 §9](.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) |
+| `src/App/Backlog.Sync.Api/WebPubSub` | Sync adapter — the sync service's realtime nudge to the desktops, an Azure Web PubSub hub behind `INotificationNudgeChannel` that mints each desktop's client URL and publishes "pull now". See [ADR 0039](.devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md) |
+| `src/App/Backlog.Sync.Api/NotificationHubs` | Sync adapter — the sync service's Android push to the phones, an Azure Notification Hubs hub behind `INotificationPushChannel` that keeps each phone's FCM v1 installation and sends the data-only message FCM relays. See [ADR 0039](.devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md) |
+| `src/Modules/Work/Backlog.Modules.Work/SpecManager` | Work adapter — the spec-manager connector for linked tasks: OAuth sign-in with PKCE on a loopback redirect, the refresh token kept under DPAPI, a thin REST client with its own resilience pipeline, and the mapping of a product's backlog items onto `SourceItem`. See [ADR 0096](.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md) |
 | `src/App/Backlog.Desktop.UI` | Desktop shell — layout, routes, settings, and the composition that decides which context panes are on screen |
 | `src/App/Backlog.Desktop.Composition` | What both desktop heads compose — every module, adapter and settings page behind one `AddDesktopComposition` call, with `DesktopCompositionOptions` for what the MAUI head and the web harness do differently |
 | `src/App/Backlog.Channel.Mcp` | MCP channel — the one tool list every module's `McpToolSet` joins, the server registration both MCP hosts call, the scopes, the access desk and the grant tokens; the shell reaches it through `Backlog.SharedKernel.Mcp` alone |
@@ -218,7 +218,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 
 The desktop client is several bounded contexts, and each one is its own project
 rather than a folder inside the shell. The split follows
-the bounded contexts of [`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl) rather than layers:
+the bounded contexts of [`.devbook/architecture/workspace.dsl`](.devbook/architecture/workspace.dsl) rather than layers:
 
 | Project | Bounded context / role |
 |---|---|
@@ -247,7 +247,7 @@ holding where the backlog lives, which repositories are configured and which
 features are on. Being readable by everyone made it the place two contexts could
 meet without either publishing anything: Devbook read the backlog root and
 the task screens read the knowledge-folder resolver, which is not the
-Partnership [chapter 8's strategic rules](.devbook/arc42/08-crosscutting-concepts.md#strategic-rules) describe. Those four types are now module
+Partnership [chapter 8's strategic rules](.devbook/architecture/08-crosscutting-concepts.md#strategic-rules) describe. Those four types are now module
 ports — `ITaskStore` in Work's Contracts,
 `IDevbookFolderSource` in Devbook's, `IAppFeatureSettings` in the shared
 kernel — with the adapters that answer them in each context's
@@ -261,7 +261,7 @@ is what keeps it that way.
 The client is a client: it dispatches use cases and holds DTOs. Deciding what a
 task is belongs to `Backlog.Modules.Work`, which the UI reaches only
 through its Abstractions project — see
-[ADR 0096](.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md).
+[ADR 0096](.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md).
 Anything the contexts genuinely share — the status, priority and repository
 selectors, the GitHub connection — lives in the shared component library, in the
 shared kernel, or in a cross-cutting adapter, never in whichever context happened
@@ -505,4 +505,4 @@ automatically, so they do not need to be on `PATH`.
 ## Language and conventions
 
 Term definitions and naming conventions are in each context's `naming.md` under
-[`.devbook/domain/`](.devbook/domain/), one folder per bounded context of [`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl).
+[`.devbook/domain/`](.devbook/domain/), one folder per bounded context of [`.devbook/architecture/workspace.dsl`](.devbook/architecture/workspace.dsl).

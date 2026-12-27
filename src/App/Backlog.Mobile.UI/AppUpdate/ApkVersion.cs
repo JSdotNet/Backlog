@@ -10,7 +10,7 @@ namespace Backlog.Mobile.UI.AppUpdate;
 /// <remarks>
 /// Packs exactly as <c>build/Get-NextReleaseVersion.ps1</c> does, limits included. A
 /// <see cref="long"/> because <c>PackageInfo.LongVersionCode</c> is and 214.99.99999 passes
-/// <see cref="int.MaxValue"/>. Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
+/// <see cref="int.MaxValue"/>. Decision: .devbook/architecture/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed partial record ApkVersion(string Display, long VersionCode)
 {

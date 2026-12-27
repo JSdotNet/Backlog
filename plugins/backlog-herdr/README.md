@@ -49,6 +49,15 @@ dispatch assets of `backlog-tools/resources/dispatch/assets/` from its own copie
 of the skill's steps, so a brief and an answer go from Backlog to herdr without passing through a
 model turn.
 
+It needs the Backlog app. Until a tick has found it, the tick opens with
+`hooks/backlog-present.mjs manager`, before the check-in:
+
+| `answer` | When | What the orchestrator does |
+| --- | --- | --- |
+| `present` | the app answers under the grant; one that refuses it is running too, and the `sentence` says so | carries on |
+| `not-running` | `settings.json` records the grant and nothing answers | says "Backlog is not running: start the Backlog app." once and waits for its next tick |
+| `not-installed` | no `settings.json`, or no such grant in it (`BACKLOG_MCP_TOKEN` does not stand in) | says "This needs the Backlog app, which is not set up on this machine." and ends the loop |
+
 | Port operation | herdr |
 | --- | --- |
 | Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `git config branch.herdr/<name>.gh-merge-base <default branch>`, the branch `origin/HEAD` names, which Backlog reads as the run's target (local ADR 0094 §22) and `gh pr create` as the base (a failed read or write is answered as `mergeBaseUnset`, and the start goes on), then `herdr-app do tab.new` with that folder, `argv` running `pwsh -NoExit -File start-claude.ps1 --backlog-unattended orchestrator --backlog-worktree <folder> --session-id <new id>` with the entry-session profile's flags ([Launch settings](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#launch-settings); `--permission-mode auto` when none is set) and the `--config-dir` of the account chosen for the clone's `origin` repository ([Accounts](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#accounts); none for Default), and the brief as `task` — a plan's brief, which the app writes for `/backlog-desktop:execute-plan`, as `/backlog-herdr:execute-plan` with the same tag and landing (`herdrBrief`), every other brief unchanged; the marker lets the session open its own pull request ([Pull requests](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#pull-requests)), and `-NoExit` keeps the launcher's own shell, marked and on the same account, once Claude ends |
@@ -207,7 +216,11 @@ repository (the verdict note), `notify` with a title that opens with its reposit
 `record_digest` and `list_digest` — each refused for any other repository — and nothing that
 starts, stops or edits: never `start_session`. `pm-call.mjs call <owner/name> <tool> @<args>` makes a
 read or a `notify` under it; only `list_run_usage`, which it does not reach, goes through the
-`backlog` MCP server. GitHub it only reads. An app that records no grant for the repository fails the tick with why.
+`backlog` MCP server. GitHub it only reads.
+
+It needs the Backlog app, and asks for it as [the orchestrator](#the-orchestrator) does, with the same
+sentences, but under its repository's own grant: `pm-call.mjs present <owner/name>`. A repository the
+app has no grant for, one not registered in it, reads `not-installed` too.
 
 ## execute-plan
 
@@ -216,7 +229,11 @@ read or a `notify` under it; only `list_run_usage`, which it does not reach, goe
 as a **child** of that tab's terminal, so the plan session owns its entry sessions. It never runs an entry
 in the plan session or as a sub-agent (Claude Desktop's **Fallback**): a failed start blocks that entry,
 and where no child can start at all the run stops and tells the person. A plan request the orchestrator
-starts runs this skill, not `backlog-desktop`'s, both installed in one `~/.claude`:
+starts runs this skill, not `backlog-desktop`'s, both installed in one `~/.claude`.
+
+It needs the Backlog app, for a plan file too. Before it reads the plan it runs
+`hooks/backlog-present.mjs delivery`; on any answer but `present` it says that answer's sentence, one of
+[the orchestrator's](#the-orchestrator), and stops with nothing started.
 
 | | herdr |
 | --- | --- |
@@ -252,6 +269,10 @@ of the same name and arguments to the app's loopback listener under its "Backlog
 `hooks/backlog-grant.mjs`, and prints Backlog's answer verbatim, plain JSON or server-sent events.
 `wait_gate` long-polls (Backlog waits up to 50 seconds), so it gets 90 seconds, the rest 30.
 `repository` is the argument when given, else the checkout's `origin`.
+
+It needs the Backlog app. Without it the `reason` is one of [the orchestrator's sentences](#the-orchestrator)
+— not set up, or not running — also where `get_configuration` or `start_run` finds no project manager:
+starting one would not help. The runner goes on by itself.
 
 | Case | Answer |
 | --- | --- |

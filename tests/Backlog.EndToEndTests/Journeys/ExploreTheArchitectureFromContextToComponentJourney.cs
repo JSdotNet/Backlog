@@ -44,7 +44,7 @@ public sealed class ExploreTheArchitectureFromContextToComponentJourney
             await run.StepAsync("Given `backlog`'s devbook has a C4 model", () =>
             {
                 Assert.True(
-                    Directory.Exists(RepositoryRoot.Directory(".devbook", "arc42", "c4", "generated")),
+                    Directory.Exists(RepositoryRoot.Directory(".devbook", "architecture", "c4", "generated")),
                     "This worktree's devbook carries no generated C4 model.");
                 return Task.CompletedTask;
             });

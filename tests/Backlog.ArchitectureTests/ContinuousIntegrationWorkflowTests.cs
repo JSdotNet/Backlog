@@ -269,7 +269,27 @@ public class ContinuousIntegrationWorkflowTests
         var workflow = Workflow(PullRequestWorkflow);
 
         Assert.Contains("""stack_config=$(printf '%s\n' "$files" | grep -c '^\.devbook/config\.json$' || true)""", workflow, StringComparison.Ordinal);
-        Assert.Matches("""if \[ "\$stack_config" -gt 0 \]; then\s+echo "code=true" >> "\$GITHUB_OUTPUT"\s+echo "scope=code" """.TrimEnd(), workflow);
+        Assert.Matches("""if \[ "\$stack_config" -gt 0 \] \|\| \[ "\$shared_cases" -gt 0 \]; then\s+echo "code=true" >> "\$GITHUB_OUTPUT"\s+echo "scope=code" """.TrimEnd(), workflow);
+    }
+
+    /// <summary>
+    /// A devbook update can change the shared cases under <c>.devbook/_tools/</c> with no other
+    /// code file beside them, and the .NET suite is what runs them, so each is code scope.
+    /// </summary>
+    [Fact]
+    public void A_shared_case_file_of_devbook_is_code_scope()
+    {
+        var pattern = Regex.Match(Workflow(PullRequestWorkflow), @"shared_cases=.*grep -c -E '([^']+)'");
+        Assert.True(pattern.Success, "pull-request.yml has no shared_cases pattern.");
+
+        var installed = Directory.EnumerateFiles(RepositoryRoot.Directory(".devbook", "_tools"), "*.vector.json", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(RepositoryRoot.Root.FullName, file).Replace('\\', '/'))
+            .ToArray();
+        Assert.Contains(".devbook/_tools/devbook-meta/plan.vector.json", installed);
+
+        Assert.All(installed, file => Assert.Matches(pattern.Groups[1].Value, file));
+        Assert.DoesNotMatch(pattern.Groups[1].Value, ".devbook/_tools/devbook-meta/plan.mjs");
+        Assert.DoesNotMatch(pattern.Groups[1].Value, ".devbook/architecture/adr/plan.vector.json");
     }
 
     /// <summary>

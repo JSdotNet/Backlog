@@ -1,7 +1,7 @@
 # ADR 0003: SQLite is the canonical local task store; markdown is the content
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/domain/work/domain.task.md#task"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/07-deployment-view.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 c4-touches: [backlog.desktop.work]
 ```
@@ -9,7 +9,7 @@ c4-touches: [backlog.desktop.work]
 ## Status
 
 Accepted. Supersedes the "markdown is the canonical format" constraint recorded in
-`.devbook/arc42/02-constraints.md` and restated in chapters 04, 06, 07 and 08, all of which
+`.devbook/architecture/02-constraints.md` and restated in chapters 04, 06, 07 and 08, all of which
 this ADR corrects. It does **not** supersede ADR 0002.
 
 Local ADR 0071, proposed, adds a change journal beside the tables in `backlog.db`: two

@@ -5,7 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.factory]
 code: [src/Modules/Factory]
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-a-run-reaches-the-sequencer-through-backlog-herdrsequencer, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
+related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-a-run-reaches-the-sequencer-through-backlog-herdrsequencer, .devbook/architecture/05-building-block-view.md#desktop-app, .devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 Factory sequences each repository's delivery runs by the
@@ -65,7 +65,7 @@ Factory and Dark Personal Validation waits for the person or a project manager.
 type: feature-flag
 key: factory
 default: off
-related: [.devbook/domain/factory/features.md#factory-map, .devbook/domain/factory/features.md#editing-the-configuration, .devbook/domain/factory/features.md#autonomy, .devbook/domain/factory/features.md#pause-and-resume, .devbook/domain/factory/features.md#sequencing-delivery-runs, .devbook/domain/factory/features.md#shipping-to-merged, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
+related: [.devbook/domain/factory/features.md#factory-map, .devbook/domain/factory/features.md#editing-the-configuration, .devbook/domain/factory/features.md#autonomy, .devbook/domain/factory/features.md#pause-and-resume, .devbook/domain/factory/features.md#sequencing-delivery-runs, .devbook/domain/factory/features.md#shipping-to-merged, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
 ```
 
 On, the Devbook offers the Factory tab ([when it shows](features.md#in-the-devbook)) and
@@ -75,13 +75,13 @@ configuration or the delivery engine's built-in order.
 
 It is off by default and marked `DEV` in `AppFeatures.cs`, the settings screen's mark
 for a feature still under construction
-([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
+([Feature Enablement](../../architecture/08-crosscutting-concepts.md#feature-enablement)).
 The key is `FactoryFeatures.Factory` in `Backlog.Modules.Factory.Contracts`.
 
 ## Over MCP
 
 Six use-case files at the module's root answer five of the six `delivery.sequencer@1`
-operations on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel):
+operations on the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel):
 `GetConfiguration`, `NextStep`, `CompleteStep`, `WaitGate` and `DecideGate`, plus
 `ListHeldGates`, each a `Tool` that sends its own handler.
 They sit behind the [`factory`](#factory) flag and need the `factory:sequence` scope,
@@ -130,4 +130,4 @@ context's screens, and Devbook never refers back.
 | Consumer | DDD pattern | What it relies on |
 | --- | --- | --- |
 | Desktop shell | OHS + Published Language | Whether the `factory` flag is on, and the page it hands the editor's name and today's figures |
-| [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language | The six sequencer use cases under `factory:sequence` |
+| [MCP channel](../../architecture/05-building-block-view.md#mcp-channel) | OHS + Published Language | The six sequencer use cases under `factory:sequence` |

@@ -20,7 +20,7 @@ internal sealed record RecordingAttachOutcome(IReadOnlyList<AttachmentMetadata> 
 /// </summary>
 /// <remarks>That order leaves a failed part in the folder for <see cref="RecordingRecovery"/>;
 /// attaching it again is harmless, as a note never names a file twice.
-/// Runtime: .devbook/arc42/06-runtime-view.md#talk-note-upload</remarks>
+/// Runtime: .devbook/architecture/06-runtime-view.md#talk-note-upload</remarks>
 internal static class RecordingAttachments
 {
     public const string PartKept = "Part of the recording could not be put on the note. It is kept, and added when the app next starts.";

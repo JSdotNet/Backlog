@@ -448,13 +448,13 @@ const DEVBOOK_LINK = /\.devbook\/[\p{L}\p{N}_.\/-]*(?:#[\p{L}\p{N}_-]+)?/gu;
 /** `local ADR 0038`, `local ADR 0038 §6`, and each number of `local ADRs 0004 and 0015`. */
 const LOCAL_ADR = /\blocal ADRs?\s+(\d{4}(?![\d-])(?:(?:\s*,\s*|,?\s+and\s+|\s+or\s+)\d{4}(?![\d-]))*)/gi;
 
-/** A decision record cited by its number as a path — `.devbook/arc42/adr/0005`,
- *  or a slug cut short as `.devbook/arc42/adr/0012-….md`: resolved as a `local
+/** A decision record cited by its number as a path — `.devbook/architecture/adr/0005`,
+ *  or a slug cut short as `.devbook/architecture/adr/0012-….md`: resolved as a `local
  *  ADR` citation rather than as a file name. */
-const ADR_BY_NUMBER = /^\.devbook\/arc42\/adr\/(\d{4})-?$/;
+const ADR_BY_NUMBER = /^\.devbook\/architecture\/adr\/(\d{4})-?$/;
 
 /** The same citation by its record's whole file name. */
-const ADR_FILE = /^\.devbook\/arc42\/adr\/(\d{4})-.+\.md$/;
+const ADR_FILE = /^\.devbook\/architecture\/adr\/(\d{4})-.+\.md$/;
 
 /** The first `§n` right after a decision record is named, over a shortened
  *  slug's `….md`, a closing `</c>` or backtick, and a comma. */
@@ -601,7 +601,7 @@ async function readFixtures(repoRoot) {
 /**
  * Check every devbook link in a comment under `src/` and `tests/`: each
  * `.devbook/<path>` exists, its `#anchor` is a heading the file renders, and
- * each `local ADR nnnn` has its `.devbook/arc42/adr/nnnn-*.md`, with a numbered
+ * each `local ADR nnnn` has its `.devbook/architecture/adr/nnnn-*.md`, with a numbered
  * heading for each `§n` cited after it on the same line. A path listed in
  * `comment-link-fixtures.json` is a test's deliberate fake and is skipped; a
  * listed path that exists, or that no comment cites, is itself a finding, so
@@ -622,9 +622,9 @@ export async function checkCommentLinks(root = DEFAULT_ROOT) {
     /** decision record number -> its path. */
     const adrFiles = new Map();
     try {
-        for (const name of await readdir(join(repoRoot, '.devbook', 'arc42', 'adr'))) {
+        for (const name of await readdir(join(repoRoot, '.devbook', 'architecture', 'adr'))) {
             const number = /^(\d{4})-.+\.md$/.exec(name)?.[1];
-            if (number) adrFiles.set(number, `.devbook/arc42/adr/${name}`);
+            if (number) adrFiles.set(number, `.devbook/architecture/adr/${name}`);
         }
     } catch {
         // No decision records: every `local ADR` citation is a finding.
@@ -668,7 +668,7 @@ export async function checkCommentLinks(root = DEFAULT_ROOT) {
                 if (link.kind === 'adr') {
                     const adrFile = adrFiles.get(link.number);
                     if (!adrFile) {
-                        result.blocking.push({ path: at, message: `"${link.target}" cites local ADR ${link.number}, and no .devbook/arc42/adr/${link.number}-*.md exists` });
+                        result.blocking.push({ path: at, message: `"${link.target}" cites local ADR ${link.number}, and no .devbook/architecture/adr/${link.number}-*.md exists` });
                         continue;
                     }
                     if (!link.sections.length) continue;

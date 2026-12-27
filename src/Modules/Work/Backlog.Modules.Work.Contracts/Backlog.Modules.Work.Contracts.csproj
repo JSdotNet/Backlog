@@ -2,7 +2,7 @@
 
   <!--
     The Work module's public surface — everything a host or another module is
-    allowed to see (.devbook/arc42/adr/guidelines/0004-solution-structure.md), one folder per aggregate:
+    allowed to see (.devbook/architecture/adr/guidelines/0004-solution-structure.md), one folder per aggregate:
       Tasks/   Backlog.Modules.Work.Contracts.Tasks
                <UseCase>.cs          the commands and queries callers send, each with its
                                      Response (local ADR 0085 §6, §7); the module holds

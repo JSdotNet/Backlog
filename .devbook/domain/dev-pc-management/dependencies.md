@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/08-crosscutting-concepts.md#published-languages, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/08-crosscutting-concepts.md#published-languages, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -24,7 +24,7 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#published-languages, .devbo
 ## Notes
 
 - This context depends on no other bounded context, so Dev PCs can run without Backlog
-  ([ADR 0103](../../arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)). An
+  ([ADR 0103](../../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)). An
   architecture test holds its module to its own contracts and the shared kernel.
 - The Backlog app names this PC's [PC folder](domain.md#pc-folder) from Sessions'
   [Machine](../sessions/domain.md#machine). That is the app's wiring, not a dependency of

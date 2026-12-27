@@ -65,7 +65,7 @@ The system SHALL search only the devbook of the repository the Devbook window sh
 
 ```meta
 type: requirements
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
 > What a Devbook window, its areas, a [review folder](domain.md#review-folder) and a tab another context supplies promise. An archived
@@ -92,7 +92,7 @@ The system SHALL offer a **Devbook** button in the main window's header, whateve
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_opened_on_no_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_chapter_named_without_its_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.No_repository_to_pick]
 ```
 
@@ -157,7 +157,7 @@ The system SHALL show the devbook of exactly one repository in a Devbook window 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_task_written_while_the_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_that_showed_the_work_before]
 ```
 
@@ -179,7 +179,7 @@ The system SHALL neither read the task list for a Devbook window nor show a task
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#5-a-jump-goes-through-the-navigator-of-its-window]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#5-a-jump-goes-through-the-navigator-of-its-window]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Repository_settings_from_a_Devbook_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Settings_followed_in_a_window_opens_in_the_main_window_and_leaves_this_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_link_followed_on_the_loopback_page_is_loaded_unless_it_is_settings, integration:dotnet:Backlog.HostComposition.UnitTests.SurfaceWindowPagesTests.A_link_to_settings_opens_in_the_main_window_and_leaves_the_page]
 ```
 
@@ -196,15 +196,15 @@ The system SHALL open Settings in the main window, and leave the Devbook window 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#2-the-folders-follow-the-devbook-convention-and-names-give-the-order]
+related: [.devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#2-the-folders-follow-the-devbook-convention-and-names-give-the-order]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLayoutTests.With_both_folders_architecture_is_read, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_record_s_state_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_task_reference_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsTests.A_chapter_asked_for_by_the_other_name]
 ```
 
-The system SHALL read the architecture area from `.devbook/architecture`, or without it `.devbook/arc42`, keep one key for both, and show the path the repository has.
+The system SHALL read the architecture area from `.devbook/architecture`, or without it `.devbook/architecture`, keep one key for both, and show the path the repository has.
 
 #### Scenario: With both folders architecture is read
 
-- **Given** a repository holding `.devbook/architecture` and `.devbook/arc42`
+- **Given** a repository holding `.devbook/architecture` and `.devbook/architecture`
 - **When** the reader opens the architecture area
 - **Then** it lists the chapters of `.devbook/architecture` alone
 
@@ -222,7 +222,7 @@ The system SHALL read the architecture area from `.devbook/architecture`, or wit
 
 #### Scenario: A task reference outlives the rename
 
-- **Given** a task that references `.devbook/arc42/05-building-block-view.md#level-1`
+- **Given** a task that references `.devbook/architecture/05-building-block-view.md#level-1`
 - **When** the repository renames the folder to `.devbook/architecture`
 - **Then** the reference opens that chapter
 - **And** it shows the path under `.devbook/architecture`
@@ -230,7 +230,7 @@ The system SHALL read the architecture area from `.devbook/architecture`, or wit
 #### Scenario: A chapter asked for by the other name
 
 - **Given** a repository whose folder is `.devbook/architecture`
-- **When** an agent reads `.devbook/arc42/05-building-block-view.md`
+- **When** an agent reads `.devbook/architecture/05-building-block-view.md`
 - **Then** the answer is the chapter with its path under `.devbook/architecture`
 
 ### Requirement: A review folder is a path inside the repository
@@ -258,7 +258,7 @@ The system SHALL save a review folder only as a forward-slash path inside the re
 #### Scenario: A folder inside the devbook
 
 - **Given** the repository `app-defaults`
-- **When** the person adds `.devbook/arc42`
+- **When** the person adds `.devbook/architecture`
 - **Then** the folder is refused, because it is already part of the devbook
 
 #### Scenario: The same folder twice
@@ -271,7 +271,7 @@ The system SHALL save a review folder only as a forward-slash path inside the re
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_section_points_into_the_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_record_s_state_from_either_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.No_section_reads_the_file]
 ```
 
@@ -353,7 +353,7 @@ The system SHALL open a review folder page's relative link at its heading, in th
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#devbook-subject]
+related: [.devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#devbook-subject]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_decision_record_in_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_history_file]
 ```
 
@@ -385,7 +385,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md]
+related: [.devbook/architecture/adr/0088-what-rides-the-task-feed.md]
 tests: [seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.ReviewFolderSettingsTests.A_device_with_no_clone, seam:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_device_with_no_clone]
 ```
 
@@ -483,7 +483,7 @@ The system SHALL draw a supplied tab with no chapter menu.
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_opens_in_the_scope_given, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_nothing_supplies_is_ignored, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_without_a_repository_asks_for_one_and_then_shows_the_tab, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.A_tab_travels_with_an_optional_scope]
 ```
 
@@ -534,7 +534,7 @@ The system SHALL follow each request for a tab or a chapter once, and leave the 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#9-a-windows-route-is-windowsurfaceid-with-the-keys-its-surface-registered]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSurfaceQueryTests.A_chapter_asked_with_a_tab_wins, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_in_a_window_opened_on_a_chapter_and_a_tab_opens_no_tab]
 ```
 
@@ -556,7 +556,7 @@ The system SHALL open the chapter, and ignore the tab, for an address that names
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog]
 tests: [seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.A_chapter_with_a_tab_is_refused]
 ```
 
@@ -572,7 +572,7 @@ The system SHALL refuse an `open_window` call that names both a chapter and a ta
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_left_is_not_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_picked_is_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_opened_on_a_chapter_keeps_it_when_the_reader_picks_a_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_keeps_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_picked_by_hand_stays_when_another_repository_is_picked]
 ```
 
@@ -647,7 +647,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_records_state_is_drawn_read_only_from_the_store, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_state_that_arrives_while_the_record_is_open_is_drawn, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.With_the_status_display_off_no_record_state_is_drawn, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.The_authored_status_reads_as_a_badge_and_nothing_writes_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPanelsReadOnlyBranchTests.The_arc42_panel_sets_a_debt_records_state_on_a_branch_and_writes_no_file, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.The_line_states_the_kind_who_and_when, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.A_subject_with_options_is_offered_where_the_status_cannot_be_edited, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.A_subject_with_no_options_is_shown_and_not_offered, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.With_the_status_hidden_the_subject_state_is_not_drawn]
 ```
 
@@ -656,7 +656,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 #### Scenario: A debt record on a branch
 
 - **Given** Devbook status is on
-- **And** a debt record under `arc42/tdr/` read from a branch snapshot
+- **And** a debt record under `architecture/tdr/` read from a branch snapshot
 - **When** the reader picks `planned` as its state
 - **Then** the record shows `planned` and *debt state set by You* on that day
 - **And** no file of the snapshot changes
@@ -733,13 +733,13 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 
 #### Scenario: A guideline and a legacy layout record read as parts
 
-- **Given** a record under `arc42/adr/guidelines/`
+- **Given** a record under `architecture/adr/guidelines/`
 - **When** the reader opens it
 - **Then** it opens as its parts
 
 #### Scenario: A record with a history file
 
-- **Given** a decision record with its own History section and a file under `arc42/adr/history/`
+- **Given** a decision record with its own History section and a file under `architecture/adr/history/`
 - **When** the reader opens the record
 - **Then** History lists the file's rows, newest first
 - **And** the section's rows are not shown
@@ -765,7 +765,7 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 
 #### Scenario: A debt record reads as before
 
-- **Given** a debt record under `arc42/tdr/`
+- **Given** a debt record under `architecture/tdr/`
 - **When** the reader opens it
 - **Then** it reads as before, not as parts
 - **And** no Markdown toggle is offered
@@ -774,7 +774,7 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_linked_debt_shows_its_severity_and_its_file_lifecycle, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.The_stored_state_wins_over_the_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.With_status_switched_off_no_state_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_link_that_resolves_to_no_debt_record_has_no_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_consequence_resolves_its_debt_link_to_a_repository_path]
 ```
 
@@ -1803,7 +1803,7 @@ The system SHALL show on each suggested branch the glyph of every devbook area i
 
 #### Scenario: A branch changing two areas
 
-- **Given** `claude/branch-picker` changes `.devbook/arc42/` and `.devbook/domain/`, is 3 commits ahead of `main` and 1 behind
+- **Given** `claude/branch-picker` changes `.devbook/architecture/` and `.devbook/domain/`, is 3 commits ahead of `main` and 1 behind
 - **When** the reader opens the source field
 - **Then** its row shows the Architecture and Domain glyphs and `↑3 ↓1`, read out as "Changes Architecture", "Changes Domain", "3 ahead, 1 behind"
 
@@ -2060,7 +2060,7 @@ The system SHALL show a chosen chapter's before and after compared section by se
 
 ```meta
 type: requirement
-related: [.devbook/arc42/05-building-block-view.md#content-editing]
+related: [.devbook/architecture/05-building-block-view.md#content-editing]
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareViewTests.A_renamed_heading_shows_both_texts_and_only_one_of_them_is_a_heading, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_renamed_heading_is_one_changed_section_and_its_body_stays_unchanged, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_renamed_heading_with_a_rewritten_body_is_still_one_changed_section, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.An_unrelated_heading_with_an_unrelated_body_is_a_removal_and_an_addition, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_heading_that_changed_level_is_a_removal_and_an_addition, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_rename_under_one_parent_does_not_match_a_heading_under_another, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.Two_empty_headings_in_the_same_slot_read_as_a_rename]
 ```
 
@@ -2331,7 +2331,7 @@ The system SHALL draw a component's Code level when opened, from the source in t
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Roots_that_share_a_name_are_titled_with_their_namespace, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Another_root_is_a_stub_drawn_by_name]
 ```
 
@@ -2355,7 +2355,7 @@ The Domain lens SHALL give each aggregate root a tab that draws what the root ho
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_domain_without_shared_or_unowned_types_has_neither_tab, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned]
 ```
 
@@ -2377,7 +2377,7 @@ The Domain lens SHALL draw types that two or more roots hold on a Shared tab, an
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_application_lens_has_a_tab_per_namespace, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_namespace_that_is_the_shared_one_is_titled_by_its_last_segment, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_application_lens_has_a_tab_per_namespace]
 ```
 
@@ -2399,7 +2399,7 @@ The Application lens SHALL draw the types the Domain lens leaves out in one tab 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Only_holds_and_inherits_are_arrows_and_none_ends_on_an_enum, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_not_drawn_is_counted_on_the_badge_with_the_names_it_stands_for, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_across_namespaces_is_counted_on_the_badge, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_badge_counts_only_the_types_the_detail_draws, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Everything_at_the_all_detail_is_every_type_and_every_use, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.A_badge_counts_the_uses_not_drawn_and_names_them, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Everything_is_opt_in_and_draws_every_use]
 ```
 
@@ -2856,7 +2856,7 @@ The system SHALL count another devbook folder's chapter that a technology's `dep
 
 #### Scenario: A depends-on into another folder
 
-- **Given** Blazor Server's `depends-on` names .NET Runtime and an `arc42/` chapter
+- **Given** Blazor Server's `depends-on` names .NET Runtime and an `architecture/` chapter
 - **And** .NET Runtime declares no `depends-on`
 - **When** the reader selects Blazor Server
 - **Then** Rests on reads 2
@@ -3167,7 +3167,7 @@ The system SHALL list beside the Complexity scatter the six technologies that re
 
 ```meta
 type: requirements
-related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
+related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
 ```
 
 > The requirements of the Domain area read by unit (local ADR 0090 §4), the only
@@ -4114,7 +4114,7 @@ The system SHALL draw each `stateDiagram-v2` a domain chapter opens with, unless
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
+related: [.devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.About_draws_the_lifecycle_and_the_members_flows_the_chapter_opens_with, seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.A_service_page_draws_the_process_its_chapter_opens_with, seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.A_unit_that_draws_nothing_has_no_flow_section, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.A_chapter_opens_with_its_flows_titled_by_their_bold_line, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.A_flow_with_no_bold_line_is_titled_by_its_chapter, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.Every_diagram_in_the_repository_domain_files_is_drawn_in_the_lifecycle_style]
 ```
 

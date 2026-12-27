@@ -99,7 +99,7 @@ Enforced at: `BrainConventions.IgnoredFolderIsNeverAnArea` (`brain.knowledge-not
 
 ```meta
 type: invariant
-related: [.devbook/domain/brain/domain.md#life, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/domain.md#life, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 rule: brain.knowledge-note.life-is-its-field-else-its-folder
 tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.Rules.BrainRuleProofs.The_life_field_wins_over_the_folder, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainLifeTests.The_field_wins_else_the_first_life_folder_decides, unit:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainCorpusProfileTests.A_files_life_is_its_field_else_its_folder_and_comes_last, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainLifeTests.The_database_carries_each_notes_life_and_the_reader_answers_it_by_path, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
 ```
@@ -151,7 +151,7 @@ Enforced at: `BrainConventions.OneAreaFolderIsOneTab` (`brain.knowledge-note.one
 
 ```meta
 type: invariants
-related: [.devbook/domain/brain/domain.md#cross-linking, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/domain.md#cross-linking, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 > The rules [Cross-Linking](domain.md#cross-linking) keeps when it writes a link

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Factory.UI;
 /// unknown, never as zero.
 /// </summary>
 /// <param name="SpentToday">Tokens the repository's delivery runs moved today.</param>
-/// <param name="AgentsWorking">Delivery runs under way.</param>
+/// <param name="AgentsWorking">Sessions working on a delivery run under way.</param>
 /// <param name="OpenPullRequests">Open and draft pull requests.</param>
 /// <param name="FailuresInARow">Finished runs that ended blocked, newest first, until one did
 /// not.</param>

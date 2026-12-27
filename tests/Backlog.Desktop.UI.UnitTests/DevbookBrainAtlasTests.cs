@@ -22,7 +22,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 [Collection(SqlitePoolClearingCollection.Name)]
 public sealed class DevbookBrainAtlasTests : IDisposable
 {
-    private const string BuildingBlocks = ".devbook/arc42/05-building-block-view.md";
+    private const string BuildingBlocks = ".devbook/architecture/05-building-block-view.md";
 
     private const string TwoAreas = "# Conventions\n\n## Areas\n\n| Area | Folder |\n|---|---|\n| Projects | projects |\n| Work | work |\n";
 
@@ -273,7 +273,7 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         await using var harness = DevbookPaneBrainHarness.Create();
         var lower = harness.RepositoryAlias.ToLowerInvariant();
         var capitalised = char.ToUpperInvariant(lower[0]) + lower[1..];
-        harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{lower}/.devbook/arc42/01-introduction-and-goals.md).\n");
+        harness.WriteNote("projects/plan.md", $"# Plan\n\nSee [the introduction](repo:{lower}/.devbook/architecture/01-introduction-and-goals.md).\n");
         harness.WriteNote("work/standup.md", $"# Standup\n\nRead [the introduction](repo:{capitalised}/.arc42/01-introduction-and-goals.md).\n");
 
         // When the Brain atlas opens

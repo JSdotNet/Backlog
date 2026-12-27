@@ -13,7 +13,7 @@ namespace Backlog.Mobile.UI.Outbox;
 /// checkpointed, so a retry starts at the first file still to go. The entry's own id is
 /// not the note's: a note edited twice offline is two entries.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-note-sync</remarks>
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#mobile-note-sync</remarks>
 public sealed class NoteOutboxKind(CloudSyncClient sync, TalkNoteFiles files) : IStagedOutboxKind
 {
     /// <summary>A stored value — the <c>kind</c> column of every queued note.</summary>

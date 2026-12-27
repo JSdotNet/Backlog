@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md#technical-constraints"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/02-constraints.md#technical-constraints"]
 ```
 
 > Every layer file points at these chapters with `depends-on` instead of
@@ -13,7 +13,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md
 ```meta
 rating: adopted
 type: format
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
 ```
 
 The language of a task's content and of this repository's devbook folders.
@@ -23,7 +23,7 @@ The language of a task's content and of this repository's devbook folders.
   - the documents in the five `.devbook/` folders;
   - the knowledge notes the product manages.
 - **Why** — plain text is durable and diffable, and anyone can edit it without
-  the app. [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)
+  the app. [ADR 0086 §1](../architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)
   draws the boundary: markdown is the *content* of a task, not its *storage
   format*.
 
@@ -32,7 +32,7 @@ The language of a task's content and of this repository's devbook folders.
 ```meta
 rating: adopted
 type: format
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 ```
 
 The derived-data and settings format sitting beside the canonical stores.
@@ -65,13 +65,13 @@ The structured-metadata format embedded in Markdown documents.
 rating: adopted
 type: format
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
+related: [".devbook/architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
 ```
 
 Diagram-as-text notation embedded directly in Markdown.
 
 - **Used for** — the technology graph, C4/deployment/sequence diagrams in
-  `.devbook/arc42`, and domain model/flow diagrams in `.devbook/domain`.
+  `.devbook/architecture`, and domain model/flow diagrams in `.devbook/domain`.
 - **Why** — diagrams stay reviewable in the same diff as their prose, and GitHub
   and the app's Devbook viewer render them natively. The Devbook pane draws every
   chapter diagram with Mermaid and offers no second renderer (local ADR 0091 §1).
@@ -82,7 +82,7 @@ Diagram-as-text notation embedded directly in Markdown.
 rating: adopted
 type: runtime
 version: "11.0"
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/09-architecture-decisions.md"]
 alternatives: ["Node.js only", "Rust + Tauri"]
 ```
 
@@ -101,7 +101,7 @@ rating: adopted
 type: language
 version: "latest"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 The main implementation language of the system.
@@ -148,7 +148,7 @@ rating: adopted
 type: framework
 version: "11.0.10"
 depends-on: [".devbook/tech/desktop.md#winui-3", ".devbook/tech/mobile.md#android", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 alternatives: ["Plain WinUI 3", "Blazor WebAssembly PWA", "Kotlin native"]
 ```
 
@@ -156,11 +156,11 @@ The native app shell for the desktop and mobile channels: a WinUI 3 head on
 Windows, native Android views on Android.
 
 - **Used for** — the desktop client's native shell (per
-  `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
+  `.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
   client's Android shell, platform integrations, and offline storage.
 - **Why** — ADR 0098 §1 accepts it for desktop, so the whole stack launches from one
   Aspire AppHost and Playwright can drive it.
-  [Technology choices](../arc42/04-solution-strategy.md#technology-choices)
+  [Technology choices](../architecture/04-solution-strategy.md#technology-choices)
   names it as the preferred mobile stack, which keeps both channels in C# with
   the cloud service. Mobile's choice has no ADR of its own yet.
 - **How** — one `$(MauiVersion)` property in the root `Directory.Build.props`
@@ -172,7 +172,7 @@ Windows, native Android views on Android.
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/shared.md#net-maui", ".devbook/tech/shared.md#razor-components"]
-related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/desktop.md#webview2"]
+related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/desktop.md#webview2"]
 alternatives: ["XAML-only MAUI UI", "Plain WinUI 3", "Blazor WebAssembly PWA"]
 ```
 
@@ -249,7 +249,7 @@ rating: adopted
 type: framework
 version: "17.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/tech/tooling.md#aspire-cli", ".devbook/tech/shared.md#opentelemetry", ".devbook/arc42/07-deployment-view.md"]
+related: [".devbook/tech/tooling.md#aspire-cli", ".devbook/tech/shared.md#opentelemetry", ".devbook/architecture/07-deployment-view.md"]
 alternatives: ["Docker Compose only", "no orchestration"]
 ```
 
@@ -318,7 +318,7 @@ rating: adopted
 type: library
 version: "1.21.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/tech/shared.md#net-aspire"]
+related: [".devbook/architecture/08-crosscutting-concepts.md", ".devbook/architecture/09-architecture-decisions.md", ".devbook/tech/shared.md#net-aspire"]
 ```
 
 The observability stack wired into every host through `ServiceDefaults`.
@@ -337,7 +337,7 @@ The observability stack wired into every host through `ServiceDefaults`.
 rating: adopted
 type: library
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 alternatives: ["Markdown files with YAML frontmatter", "LiteDB", "Azure Cosmos DB"]
 ```
 
@@ -356,7 +356,7 @@ The embedded database that is the canonical local store for tasks.
   The phone keeps its outbox and task view in its own SQLite file, and the
   generated devbook database is SQLite too.
 - **Why** — accepted by
-  [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md),
+  [ADR 0086 §1](../architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md),
   which retired three files that could disagree about one task. It supersedes
   "markdown is the canonical format" for storage, leaving markdown as the
   published entry language (ADR 0096).
@@ -423,7 +423,7 @@ rating: adopted
 type: package
 version: "11.1.0"
 depends-on: [".devbook/tech/shared.md#microsoftextensionshttp"]
-related: [".devbook/arc42/adr/guidelines/0013-resilience.md"]
+related: [".devbook/architecture/adr/guidelines/0013-resilience.md"]
 ```
 
 Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
@@ -505,7 +505,7 @@ rating: adopted
 type: package
 version: "1.0.32"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/building-blocks/jsdotnet-domain.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/tech/tooling.md#nuget"]
+related: [".devbook/architecture/building-blocks/jsdotnet-domain.md", ".devbook/architecture/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/tech/tooling.md#nuget"]
 ```
 
 Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared version:
@@ -517,7 +517,7 @@ Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared 
   `JSdotNet.Domain` and `JSdotNet.Results`, with their analyzers, on every project that does
   not opt out.
 - **Why** — domain rules are named and return a `Result`
-  ([local ADR 0079](../arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)).
+  ([local ADR 0079](../architecture/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)).
 
 ## YamlDotNet
 
@@ -526,7 +526,7 @@ rating: hold
 type: package
 version: "18.1.2"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0002-package-management.md"]
+related: [".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/guidelines/0002-package-management.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 
@@ -538,7 +538,7 @@ A YAML serializer that no project references, pinned only past an advisory.
   GHSA-r5w3-c3gf-w53h, and transitive pinning lifts it. Drop the pin once
   Aspire.Hosting asks for a patched version itself.
 - **Why `hold`** — it was the frontmatter serializer for the markdown task store
-  that `.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
+  that `.devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
   retired, which names its round-trip repair pass as a reason. Kept because the
   transitive dependency is still real; do not add new usage.
 
@@ -547,7 +547,7 @@ A YAML serializer that no project references, pinned only past an advisory.
 ```meta
 rating: adopted
 type: service
-related: [".devbook/arc42/02-constraints.md#organizational--process-constraints"]
+related: [".devbook/architecture/02-constraints.md#organizational--process-constraints"]
 ```
 
 The external system of record for issues, repositories, and automation.

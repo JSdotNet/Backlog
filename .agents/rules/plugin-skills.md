@@ -11,14 +11,15 @@ paths:
 is `.agents/rules/context-loading.md`. A skill added to a plugin gets its path there and its
 relation to the gate here.
 
-None of the eighteen skills, nor the plugins' hooks, is a flow or adds an execution path beside the
+None of the sixteen skills, nor the plugins' hooks, is a flow or adds an execution path beside the
 gate. The plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`) only read the
 calls an `execute-plan` run makes.
 
 ## Plans
 
-- **`import-plan`**, **`import-inbox`** — user-invoked (`disable-model-invocation: true`) and
-  one-shot: each writes an import file for the Backlog app, so neither goes through the gate.
+- **`import-inbox`** — user-invoked (`disable-model-invocation: true`) and one-shot: it writes an
+  import file for the Backlog app, so it does not go through the gate. A plan is written and checked
+  by the `devbook` plugin's `plan-write` and `plan-check`, not by a skill of this repository.
 - **`run-plan-item`** — model-invoked when a plan item is pasted in; it checks the item is still
   outstanding, then runs its instructions *through* the gate, by the matching flow.
 - **`execute-plan`** (`backlog-desktop`) — started by the person, or by a session whose prompt is its
@@ -34,13 +35,8 @@ calls an `execute-plan` run makes.
   plan's herdr tab (`hc run --bg`) in its own worktree, briefed from the same shared assets;
   user-invoked, the integration branch's upkeep its own too. The one other file it writes is herdr's
   plan file under the herdr app home (local ADR 0080 §8), outside every repository.
-- **`final-check`** — user-invoked, once a plan has landed, in the session that wrote it: it reviews
-  what each entry implemented against the session's specification, reads the build and test results
-  from CI, running the suite locally only when the person accepts that offer, and, where
-  `test-evidence` is adopted, lists every spec the plan added or touched with its proof. That
-  review changes nothing; the gaps the person then accepts are fixed in that session through the gate.
 - **`catch-up`** — model- or user-invoked in a session that has already produced work: it brings the
-  branch level with its base, then re-checks that session's artifacts, import plans, branch and pull
+  branch level with its base, then re-checks that session's artifacts, plans, branch and pull
   requests against what landed and republishes a stale artifact or plan view to its same link. A
   merge conflict it resolves is part of updating the branch; any other repository change it makes
   runs through the gate.

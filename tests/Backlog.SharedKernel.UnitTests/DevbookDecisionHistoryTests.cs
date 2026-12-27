@@ -32,7 +32,7 @@ public sealed class DevbookDecisionHistoryTests
     [InlineData(".arc42/adr/guidelines/0001-build.md", true)]
     [InlineData(".arc42/adr/guidelines/history/0001-build.md", true)]
     [InlineData(".devbook/arc42/adr/history/README.md", false)]
-    [InlineData(".devbook/arc42/adr/README.md", false)]
+    [InlineData(".devbook/architecture/adr/README.md", false)]
     [InlineData(".devbook/arc42/tdr/history/0001-debt.md", false)]
     [InlineData(".devbook/arc42/tdr/0001-debt.md", false)]
     [InlineData(".devbook/arc42/history/0001-x.md", false)]
@@ -45,7 +45,7 @@ public sealed class DevbookDecisionHistoryTests
     }
 
     [Theory]
-    [InlineData(".devbook/arc42/adr/README.md")]
+    [InlineData(".devbook/architecture/adr/README.md")]
     [InlineData(".devbook/arc42/tdr/0001-debt.md")]
     [InlineData(".devbook/arc42/adr/diagram.png")]
     public void A_file_that_is_no_decision_record_has_no_history_file(string path) =>

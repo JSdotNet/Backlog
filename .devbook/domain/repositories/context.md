@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.repositories]
-related: [.devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 code: [src/Modules/Repositories]
 ```
 
@@ -22,11 +22,11 @@ It also owns the state of the registered repositories' pull requests:
 - the stack it sits in;
 - the [merge commands](domain.md#merge-command) that act on it.
 
-A pull request is a fact about a registered repository. This context already decides which repositories are read from GitHub, and with which account. Health counts the open pull requests of a repository; readiness says what each one waits on. Both come from the same reads. Local [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract) widens the subject this way.
+A pull request is a fact about a registered repository. This context already decides which repositories are read from GitHub, and with which account. Health counts the open pull requests of a repository; readiness says what each one waits on. Both come from the same reads. Local [ADR 0102](../../architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract) widens the subject this way.
 
 It reads each registered repository's technologies, their ratings and approved versions from that repository's devbook `tech/` folder, through [Devbook](../devbook/context.md)'s reader, for [portfolio technology adoption](features.md#portfolio-technology-adoption) (local ADR 0085 §1). The registry is built; scanning, health scoring and that read are planned.
 
-It holds each repository's named [environments](domain.md#environment), such as its local harness, development, staging, production and dashboards, each with a launch link. It also holds a [no-repository group](domain.md#no-repository-group) for a destination no repository owns ([Environment quick access](features.md#environment-quick-access)). Environment folded into this context, which was renamed Repositories from Repository Management (local [ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts)). Environments are built: the module keeps their rules, `environments.json` keeps them per device beside `github.json`, and Settings → Repositories shows each repository's on its card and the no-repository group's on a card of its own. This context stores no credential for one, only where it is kept.
+It holds each repository's named [environments](domain.md#environment), such as its local harness, development, staging, production and dashboards, each with a launch link. It also holds a [no-repository group](domain.md#no-repository-group) for a destination no repository owns ([Environment quick access](features.md#environment-quick-access)). Environment folded into this context, which was renamed Repositories from Repository Management (local [ADR 0085 §1](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts)). Environments are built: the module keeps their rules, `environments.json` keeps them per device beside `github.json`, and Settings → Repositories shows each repository's on its card and the no-repository group's on a card of its own. This context stores no credential for one, only where it is kept.
 
 Pull request state is built in this context's module, `Backlog.Modules.Repositories` (local ADR 0085 §1). Its `.Contracts` project holds the contract every reader uses, and the rules every screen shares:
 
@@ -58,17 +58,17 @@ Outside it:
 ```meta
 type: feature-flag
 key: pull-requests
-related: [".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md"]
+related: [".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md"]
 tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.RepositoriesFeaturesTests.The_pull_requests_key_keeps_the_value_it_was_stored_under]
 ```
 
 With the `pull-requests` flag on, the shell offers the pull requests pane, with its lanes, detail panel and acts. Off, the pane is not offered, and a task's side panel names only sessions under its linked work.
 
-The flag is marked `DEV` in the feature catalog in `AppFeatures.cs`, the settings screen's mark for a feature still under construction ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)). A person's choice is kept in `features.json` beside the app's other per-device choices. The key is declared as `RepositoriesFeatures.PullRequests` in this context's `.Contracts` project. Local [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract) moved the declaration here from `SessionFeatures` and kept the key, so a stored choice still applies. It is retired when the pane leaves `DEV`.
+The flag is marked `DEV` in the feature catalog in `AppFeatures.cs`, the settings screen's mark for a feature still under construction ([Feature Enablement](../../architecture/08-crosscutting-concepts.md#feature-enablement)). A person's choice is kept in `features.json` beside the app's other per-device choices. The key is declared as `RepositoriesFeatures.PullRequests` in this context's `.Contracts` project. Local [ADR 0102](../../architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract) moved the declaration here from `SessionFeatures` and kept the key, so a stored choice still applies. It is retired when the pane leaves `DEV`.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
+Agents reach this context through the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
 
 - `ListRepositories`, one use-case file with its nested `Tool`: `list_repositories`, always listed, under `work:read` (local ADR 0093 §11). It answers each configured repository's owner/name, alias, local clone folder and archived flag, in the registry's order, and never a token or an account.
 - A tool's `repository` argument is resolved against the registered repositories and never registers one (local ADR 0093 §4).
@@ -95,7 +95,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 | `Backlog.Modules.Repositories` | The use cases, the one cache, the environments' rules, and its adapters |
 
 Repositories takes the shape Work's Tasks pilot set
-([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
+([local ADR 0085 §6–§8](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
 as one area in the module's own namespace. A use case is one file at the module's root, a
 `public static class` holding its `Query` or `Command` and its `Handler`. The pull-request ones
 are built by the one `PullRequests` over its cache, not registered, so every reader shares one

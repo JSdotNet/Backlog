@@ -18,7 +18,7 @@ namespace Backlog.EndToEndTests;
 [Collection(BrainCollection.Name)]
 public sealed class BrainTests
 {
-    private const string ScopeAdr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
+    private const string ScopeAdr = ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
 
     /// <summary>A sentence of ADR 0092, so the pane is known to show that chapter.</summary>
     private const string ScopeAdrSentence = "Links run from the Brain into a repository, never back";

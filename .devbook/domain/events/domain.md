@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/events/domain.invariants.md#knowledge-event, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
+related: [.devbook/domain/events/domain.invariants.md#knowledge-event, .devbook/architecture/adr/0101-events-its-own-context-and-its-map.md]
 aliases: [KnowledgeEvent, Events]
 ```
 
@@ -92,7 +92,7 @@ Equality is by value.
 The point is found by geocoding: the app sends the address to an online
 geocoder [once, when the person saves it new or changed](requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved),
 and keeps the answer on the event as its Address Lookup. The venue name is never geocoded. Why the address leaves the machine, and to
-whom, is [the online map decision](../../arc42/adr/0101-events-its-own-context-and-its-map.md).
+whom, is [the online map decision](../../architecture/adr/0101-events-its-own-context-and-its-map.md).
 
 ### Address
 
@@ -319,7 +319,7 @@ request untouched until the flag is on.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/events/domain.invariants.md#harvest-task-policy, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/requirements.md#harvest-task, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/brain/domain.md#knowledge-note]
+related: [.devbook/domain/events/domain.invariants.md#harvest-task-policy, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/requirements.md#harvest-task, .devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/brain/domain.md#knowledge-note]
 ```
 
 ```mermaid

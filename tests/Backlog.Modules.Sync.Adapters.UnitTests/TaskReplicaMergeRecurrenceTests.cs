@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// A pulled copy that ticks off a repeating task runs Occurrence Spawning, as the
 /// desktop's own tick does, and runs it once
-/// (<c>.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push</c>).
+/// (<c>.devbook/architecture/06-runtime-view.md#mobile-my-day-and-task-push</c>).
 /// </summary>
 public sealed class TaskReplicaMergeRecurrenceTests
 {
