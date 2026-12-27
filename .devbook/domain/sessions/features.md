@@ -273,7 +273,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_cappe
 
 A list reads the most recent sessions per agent, up to the
 [Session Limit](domain.md#session-limit), plus every one still open in the Claude
-desktop app; its subtitle says how many exist, naming the older open ones apart. A
+desktop app. Its subtitle says how many exist, naming the older open ones apart. A
 count reads everything since a horizon, uncapped
 ([Session History](domain.md#session-history)), so no limit poses as a total.
 
@@ -498,10 +498,12 @@ type: sub-feature
 related: [.devbook/domain/sessions/features.md#session-grouping, .devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran, .devbook/design/effort-and-mode-chips.md#effort-chips, .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-row-shows-its-title-less-its-prefix]
 ```
 
-Each row reads in three lines: what the session is (agent, purpose, title, state, plan
-tag); where and how it ran (repository, machine, time, model and effort, output
-tokens), since model and effort most change cost and quality; and how far its last run
-got, as a stage strip.
+Each row reads in three lines:
+
+- what the session is: agent, purpose, title, state, plan tag
+- where and how it ran: repository, machine, time, output tokens, and the model and
+  effort, which most change cost and quality
+- how far its last run got, as a stage strip
 
 ### The detail of one session
 
@@ -763,9 +765,9 @@ flowchart LR
 ```
 
 A phase's panel draws a lesson card comparing two configurations on phase and whole-run
-cost, with their quality measures, sample sizes and a confidence line, since a lesson
-from three runs reads as confidently as one from forty. Its button copies a request the
-person pastes into a session to change their own overlay.
+cost, with their quality measures and sample sizes. It adds a confidence line, since a
+lesson from three runs reads as confidently as one from forty. Its button copies a
+request the person pastes into a session to change their own overlay.
 
 ## Session activity enrichment
 
@@ -934,7 +936,7 @@ related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loo
 ```
 
 When a Claude session waits on the person and they are away from the keyboard, its
-question becomes a Backlog notification they can answer from the phone or another
+question becomes a Backlog notification. They can answer it from the phone or another
 desktop, and the answer gets back into the session. At the keyboard, the session asks
 there, and the question leaves it only if still unanswered after a while.
 
@@ -996,7 +998,7 @@ related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loo
 
 The Sessions list says whether each loop session is still doing its job. A loop session
 is one a person keeps running on a repeating prompt, such as the Manager that dispatches
-session requests or the Brain tender; when one stops or hangs, the work waiting for it
+session requests or the Brain tender. When one stops or hangs, the work waiting for it
 waits silently.
 
 A loop checks in with Backlog on every tick, and the answer tells it whether the person
