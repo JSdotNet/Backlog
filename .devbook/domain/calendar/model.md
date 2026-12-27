@@ -139,10 +139,11 @@ classDiagram
 - The Calendar stores only its range and its layer choices, on this device
   (`ICalendarViewPreferences`, kept in `shell-navigation.json`). Every other box is
   read fresh from its source; a layer's DTO is a copy, never kept.
-- A due date and planned
-  hours go through the Calendar's `MoveTaskDue` and `SetDayHours` ([ADR 0099 §2](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md#2-every-layer-is-a-port-the-calendar-owns)) to Tasks' `SetTaskDue` and `SetPlannedHours`, and a shelf plan's start goes through `StartShelfPlan` to
-  Work's `ImportPlanItems`, which decides whether to take it and where the window ends. The
-  Events layer writes nothing.
+- A due date and planned hours go through the Calendar's `MoveTaskDue` and `SetDayHours`
+  ([ADR 0099 §2](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md#2-every-layer-is-a-port-the-calendar-owns))
+  to Tasks' `SetTaskDue` and `SetPlannedHours`. A shelf plan's start goes through
+  `StartShelfPlan` to Work's `ImportPlanItems`, which decides whether to take it and where
+  the window ends. The Events layer writes nothing.
 - The read and change ports live at the root of `Backlog.Modules.Calendar` and belong to the
   Calendar; its three writes are published in `Backlog.Modules.Calendar.Contracts`. Joins under
   the module's `FileSystem/` answer the ports: `TasksCalendarTasks`
