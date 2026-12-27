@@ -23,6 +23,9 @@ public sealed class BrainTests
     /// <summary>A sentence of ADR 0092, so the pane is known to show that chapter.</summary>
     private const string ScopeAdrSentence = "Links run from the Brain into a repository, never back";
 
+    /// <summary>The repository behind the <c>backlog</c> chip.</summary>
+    private const string BacklogRepository = "JSdotNet/Backlog";
+
     private static readonly string[] ParaFolders = ["_inbox", "projects", "areas", "resources", "someday", "archive"];
 
     /// <summary>
@@ -133,6 +136,8 @@ public sealed class BrainTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scenario = await BrainScenario.OpenAsync("scope", cancellationToken);
+        await scenario.FileTasksAsync(1, repository: null, cancellationToken);
+        await scenario.FileTasksAsync(1, BacklogRepository, cancellationToken);
         var desktop = scenario.Desktop;
         await scenario.UseFolderAsync();
         await desktop.CreateConventionsAsync();
@@ -337,6 +342,7 @@ public sealed class BrainTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scenario = await BrainScenario.OpenAsync("task-link", cancellationToken);
+        await scenario.FileTasksAsync(1, repository: null, cancellationToken);
         var main = scenario.Desktop;
         await scenario.UseFolderAsync();
         await main.ShowAllTasksAsync();
@@ -421,6 +427,7 @@ public sealed class BrainTests
         // Given: the Tasks view scoped to a repository, an entry open and the list scrolled.
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scenario = await BrainScenario.OpenAsync("work-stays", cancellationToken);
+        await scenario.FileTasksAsync(30, BacklogRepository, cancellationToken); // more rows than the 900 px viewport shows
         scenario.Write("CONVENTIONS.md", "# Conventions\n\n## Areas\n\n| Area | Folder | Holds |\n|---|---|---|\n| Work | `work` | The work. |\n");
         scenario.Write("work/plan.md", "# Plan\n\nThe plan.\n");
         var main = scenario.Desktop;
