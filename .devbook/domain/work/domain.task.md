@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/inbox/domain.md#inbox-item, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/domain.task.invariants.md#task]
+related: [.devbook/domain/inbox/domain.md#inbox-item, .devbook/architecture/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/sync/context.md, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/domain.task.invariants.md#task]
 aliases: [TaskItem, task_id, BacklogEntry, backlog_entry_id, backlog_item_id]
 ```
 
@@ -187,7 +187,7 @@ reuse the mechanism of filing against a
 [the plan id keeps its sigil](domain.task.invariants.md#invariant-a-plan-id-keeps-its-sigil).
 A plan written under a general `#slug` before the sigil existed is a
 different plan from one written under `+slug`
-(`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
+(`.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`).
 
 A task filed as a
 [follow-up after an entry](features.task.md#filing-a-follow-up-after-an-entry) carries
@@ -225,7 +225,7 @@ problem in sharper form, which is why it leaves a [Tombstone](domain.md#tombston
 Devices reconcile with each other. The cloud
 holds a replica that carries changes between them and is never the
 authority; see
-`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`.
+`.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`.
 
 ### Sub-Item
 
@@ -263,7 +263,7 @@ that nothing creates yet. Equality is by value. It points outward, where the
 ```meta
 type: value-object
 aliases: [SourceRef, source_ref]
-related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#task-connector, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#task-connector, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Where a [Linked Task](domain.md#linked-task) came from. Equality is by value. A task has at
@@ -371,7 +371,7 @@ folder a person already keeps them in. A second place is not a second attachment
 or a different task.
 
 **A path and not a copy.** Task attachments are machine-local
-(`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`):
+(`.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`):
 nothing is imported or stored beside the task, and the material stays
 where its owner put it.
 

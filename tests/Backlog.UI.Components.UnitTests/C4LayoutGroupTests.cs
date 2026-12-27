@@ -5,7 +5,7 @@ namespace Backlog.UI.Components.UnitTests;
 /// <c>group</c> block gathered, kept together and drawn as one labelled band, as the
 /// design's landscape screen draws them.
 /// <para>
-/// The model is the slice of <c>.devbook/arc42/workspace.dsl</c> the bands are about —
+/// The model is the slice of <c>.devbook/architecture/workspace.dsl</c> the bands are about —
 /// its three groups, <c>Capture sources</c>, <c>Work tracking</c> and
 /// <c>Operations</c>, with the members and relationships they hold there — so the
 /// tests pin the picture the landscape actually draws without reading the devbook,

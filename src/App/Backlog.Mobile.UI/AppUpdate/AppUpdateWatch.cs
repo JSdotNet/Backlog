@@ -24,7 +24,7 @@ public sealed class InMemoryAppUpdateCheckStamp : IAppUpdateCheckStamp
 /// </summary>
 /// <remarks>
 /// Never starts an install. Only an answer is stamped, so a failed quiet check retries on
-/// the next launch. Rule: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
+/// the next launch. Rule: .devbook/architecture/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed class AppUpdateWatch(IAppUpdateService updates, IAppUpdateCheckStamp stamp, TimeProvider time)
 {

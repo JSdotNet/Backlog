@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/architecture/05-building-block-view.md#desktop-app]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -13,12 +13,12 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Capture = customer of Inbox intake) | Async handoff ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/capture/domain.md#itemcaptured` | The Inbox accepting a normalized capture into its [incoming queue](../inbox/features.md#incoming-queue). |
+| [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Capture = customer of Inbox intake) | Async handoff ([Desktop App](../../architecture/05-building-block-view.md#desktop-app)) | `.devbook/domain/capture/domain.md#itemcaptured` | The Inbox accepting a normalized capture into its [incoming queue](../inbox/features.md#incoming-queue). |
 | External sources (listed below) | ACL | Polling and event intake | `.devbook/domain/capture/domain.md#source-adapter` | Third-party content to normalize. |
 
 - **Inbox:** From another device a capture travels through the sync replica. On
   the desktop, a source monitor hands a new entry to the Inbox in-process
-  ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)).
+  ([Desktop App](../../architecture/05-building-block-view.md#desktop-app)).
 - **External sources:**
   - YouTube;
   - websites/RSS;

@@ -4,7 +4,7 @@ namespace Backlog.Mobile.UI.Notes;
 
 /// <summary>
 /// The task feed's note documents, folded into one row per note
-/// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>). The fold
+/// (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>). The fold
 /// <see cref="Tasks.TaskFold"/> keeps for tasks, over the one kind it skips: the
 /// later <see cref="TaskChange.UpdatedAt"/> wins, an equal stamp goes to the
 /// higher <see cref="TaskChangeRecord.ServerTimestamp"/> and then to the

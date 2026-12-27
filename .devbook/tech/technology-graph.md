@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/07-deployment-view.md", ".devbook/architecture/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md"]
 ```
 
 > The root view of `.devbook/tech`: which technologies this project is built with,
@@ -417,7 +417,7 @@ devbook for its
   list, in `<path>#<heading-slug>` references, is its outgoing edges.
 - A technology is documented **once**, in the layer that owns it. Anything used
   by two or more channels moves to `shared.md`.
-- Rationale lives in `.devbook/arc42`. Chapters here link to it with `related`.
+- Rationale lives in `.devbook/architecture`. Chapters here link to it with `related`.
 - When a node or edge changes, update the Mermaid graph in the same change and
   run `node .devbook/_tools/devbook-meta/build.mjs --check`.
 - The Technology view needs no editing of its own. The app reads the technologies
@@ -430,7 +430,7 @@ Full authoring rules: `.agents/rules/devbook-tech.md`.
 
 - Mobile's shape has no ADR. `Backlog.Mobile` is .NET MAUI with Blazor Hybrid: its
   `MainPage` hosts a `BlazorWebView` over `Backlog.Mobile.UI`. Desktop's shape is
-  in [ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md).
+  in [ADR 0098 §1](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md).
 - `YamlDotNet` is pinned only past an advisory: no project references it, and
   it arrives transitively through the Aspire AppHost, so its central entry exists
   to let transitive pinning

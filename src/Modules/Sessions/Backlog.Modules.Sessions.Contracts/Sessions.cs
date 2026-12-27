@@ -487,6 +487,21 @@ public static class AgentSessionViews
         state is AgentSessionState.Running or AgentSessionState.Stalled or AgentSessionState.Waiting;
 
     /// <summary>
+    /// Whether the session counts as an agent working: Running or Stalled, and, in a herdr
+    /// terminal, only while herdr says <see cref="HerdrAgentState.Working"/>. An idle herdr
+    /// terminal stays open with its turn over, where the desktop app would have ended the
+    /// process.
+    /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#capacity-reading</remarks>
+    public static bool IsWorking(AgentSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        return session.State is AgentSessionState.Running or AgentSessionState.Stalled
+            && session.Herdr is null or { State: HerdrAgentState.Working };
+    }
+
+    /// <summary>
     /// Whether the Claude desktop app holds this session open: its desktop record says
     /// it is not archived. Null — no record — is not open, so a surface asking here
     /// never reads an unknown as an answer.
@@ -650,7 +665,7 @@ public static class AgentSessionGroups
     /// Sections in a stable order, never by size — machines by name, assistants in the
     /// order <see cref="AgentSessionKind"/> declares — each most recently active first.
     /// The moment and zone <see cref="AgentSessionGrouping.When"/> reads come from
-    /// <paramref name="clock"/> (.devbook/arc42/adr/guidelines/0007-application-layer.md), the system's when not given.
+    /// <paramref name="clock"/> (.devbook/architecture/adr/guidelines/0007-application-layer.md), the system's when not given.
     /// </summary>
     public static IReadOnlyList<AgentSessionGroup> Of(
         IReadOnlyList<SessionRow> rows,

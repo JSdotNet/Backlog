@@ -36,17 +36,17 @@ public sealed class C4WorkspaceTests
     /// <summary>A reference to a workspace as a chapter would spell one. Present in a
     /// chapter it is a problem rather than a feature — see the test that says why.</summary>
     private static readonly Regex WorkspaceReferencePattern =
-        new(@"(?:\.devbook/arc42|\.arc42)/(?:_c4/|c4/)?[A-Za-z0-9._-]+\.dsl", RegexOptions.Compiled);
+        new(@"(?:\.devbook/(?:architecture|arc42)|\.arc42)/(?:_c4/|c4/)?[A-Za-z0-9._-]+\.dsl", RegexOptions.Compiled);
 
     /// <summary>How a chapter shows a view under contract 33: <c>![…](c4:&lt;view key&gt;)</c>.</summary>
     private static readonly Regex EmbedPattern =
         new(@"!\[[^\]]*\]\(c4:(?<key>[A-Za-z0-9._-]+)\)", RegexOptions.Compiled);
 
-    private static string Arc42Folder => Path.Combine(RepositoryRoot.Root.FullName, ".devbook", "arc42");
+    private static string ArchitectureFolder => Path.Combine(RepositoryRoot.Root.FullName, ".devbook", "architecture");
 
     private static IReadOnlyList<FileInfo> Workspaces()
     {
-        var file = new FileInfo(Path.Combine(Arc42Folder, WorkspaceFile));
+        var file = new FileInfo(Path.Combine(ArchitectureFolder, WorkspaceFile));
         return file.Exists ? [file] : [];
     }
 
@@ -71,7 +71,7 @@ public sealed class C4WorkspaceTests
 
     private static IEnumerable<FileInfo> Chapters()
     {
-        foreach (var knowledge in new[] { ".devbook/arc42", ".devbook/domain" })
+        foreach (var knowledge in new[] { ".devbook/architecture", ".devbook/domain" })
         {
             var folder = new DirectoryInfo(Path.Combine([RepositoryRoot.Root.FullName, .. knowledge.Split('/')]));
             if (!folder.Exists) continue;
@@ -252,7 +252,7 @@ public sealed class C4WorkspaceTests
     /// <para>
     /// A <c>related:</c> entry in a chapter is the natural home and the devbook-meta
     /// checker refuses it: it resolves references against nodes built from <c>.md</c>
-    /// files only, and treats an unresolvable target under <c>.devbook/arc42/</c> as an error
+    /// files only, and treats an unresolvable target under <c>.devbook/architecture/</c> as an error
     /// rather than a warning. A <c>properties</c> block in the workspace or on a view
     /// keeps the link with the model and c4hero deletes it — its parser skips both and
     /// never writes them back, so the reference would vanish on the first save in the
@@ -322,7 +322,7 @@ public sealed class C4WorkspaceTests
     {
         var documented = Embeds().Values.SelectMany(chapters => chapters).ToList();
 
-        Assert.Contains(documented, chapter => chapter.StartsWith(".devbook/arc42/", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(documented, chapter => chapter.StartsWith(".devbook/architecture/", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(documented, chapter => chapter.StartsWith(".devbook/domain/", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -356,10 +356,10 @@ public sealed class C4WorkspaceTests
     [Fact]
     public void Every_dsl_under_the_architecture_folder_is_the_workspace_or_one_it_includes_from_c4()
     {
-        var workspace = Path.Combine(Arc42Folder, WorkspaceFile);
-        var includes = Path.Combine(Arc42Folder, IncludeFolder) + Path.DirectorySeparatorChar;
+        var workspace = Path.Combine(ArchitectureFolder, WorkspaceFile);
+        var includes = Path.Combine(ArchitectureFolder, IncludeFolder) + Path.DirectorySeparatorChar;
 
-        var stray = new DirectoryInfo(Arc42Folder)
+        var stray = new DirectoryInfo(ArchitectureFolder)
             .EnumerateFiles("*.dsl", SearchOption.AllDirectories)
             .Where(file => !string.Equals(file.FullName, workspace, StringComparison.OrdinalIgnoreCase))
             .Where(file => !file.FullName.StartsWith(includes, StringComparison.OrdinalIgnoreCase))
@@ -375,9 +375,9 @@ public sealed class C4WorkspaceTests
     /// test because the pairing is the feature.
     /// </summary>
     [Theory]
-    [InlineData(".devbook/arc42/03-context-and-scope.md")]
-    [InlineData(".devbook/arc42/05-building-block-view.md")]
-    [InlineData(".devbook/arc42/07-deployment-view.md")]
+    [InlineData(".devbook/architecture/03-context-and-scope.md")]
+    [InlineData(".devbook/architecture/05-building-block-view.md")]
+    [InlineData(".devbook/architecture/07-deployment-view.md")]
     public void The_architecture_chapters_with_C4_content_are_documented_by_a_view(string chapter)
     {
         var documented = Embeds().Values.SelectMany(chapters => chapters).ToList();
@@ -391,8 +391,8 @@ public sealed class C4WorkspaceTests
     /// Losing either embed would leave the chapter with no picture at all.
     /// </summary>
     [Theory]
-    [InlineData(".devbook/arc42/03-context-and-scope.md", "business-context")]
-    [InlineData(".devbook/arc42/05-building-block-view.md", "container-view")]
+    [InlineData(".devbook/architecture/03-context-and-scope.md", "business-context")]
+    [InlineData(".devbook/architecture/05-building-block-view.md", "container-view")]
     public void The_migrated_chapters_embed_the_view_their_fence_became(string chapter, string viewKey)
     {
         var text = File.ReadAllText(Path.Combine(RepositoryRoot.Root.FullName, chapter.Replace('/', Path.DirectorySeparatorChar)));

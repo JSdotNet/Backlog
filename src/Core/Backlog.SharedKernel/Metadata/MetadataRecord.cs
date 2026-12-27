@@ -118,7 +118,7 @@ public sealed record MetadataRecord
     public string? Date { get; init; }
 
     /// <summary>The C4 workspace elements this chapter or file is about, as bare
-    /// identifiers of <c>.devbook/arc42/workspace.dsl</c>, as authored. On a
+    /// identifiers of <c>.devbook/architecture/workspace.dsl</c>, as authored. On a
     /// <c>domain/</c> <c>context.md</c>'s file block it is the element that hosts the
     /// context — a container for one that ships as a service, a component of one for
     /// a module (devbook contract 39).</summary>

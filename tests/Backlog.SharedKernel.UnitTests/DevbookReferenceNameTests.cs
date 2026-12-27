@@ -4,15 +4,15 @@ namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>
 /// The words a reference reads as in prose, where the path alone was all a reader
-/// saw: <c>.devbook/arc42/12-glossary.md#terms</c> is mostly punctuation, and
+/// saw: <c>.devbook/architecture/12-glossary.md#terms</c> is mostly punctuation, and
 /// what it says is "the Terms section of the Glossary". The path stays the
 /// reference's <see cref="DevbookReference.Raw"/>, which is the tooltip.
 /// </summary>
 public class DevbookReferenceNameTests
 {
     [Theory]
-    [InlineData(".devbook/arc42/12-glossary.md#terms", "Glossary › Terms")]
-    [InlineData(".devbook/arc42/01-introduction-and-goals.md#quality-goals", "Introduction and goals › Quality goals")]
+    [InlineData(".devbook/architecture/12-glossary.md#terms", "Glossary › Terms")]
+    [InlineData(".devbook/architecture/01-introduction-and-goals.md#quality-goals", "Introduction and goals › Quality goals")]
     [InlineData(".arc42/03-context-and-scope.md", "Context and scope")]
     [InlineData(".devbook/design/typography-and-layout.md#spacing-scale", "Typography and layout › Spacing scale")]
     public void A_reference_reads_as_its_file_and_section_in_words(string raw, string expected) =>
@@ -46,8 +46,8 @@ public class DevbookReferenceNameTests
     [Fact]
     public void The_path_stays_whole_for_the_tooltip()
     {
-        var reference = DevbookReference.ParseDevbookPath(".devbook/arc42/12-glossary.md#terms")!;
+        var reference = DevbookReference.ParseDevbookPath(".devbook/architecture/12-glossary.md#terms")!;
 
-        Assert.Equal(".devbook/arc42/12-glossary.md#terms", reference.Raw);
+        Assert.Equal(".devbook/architecture/12-glossary.md#terms", reference.Raw);
     }
 }

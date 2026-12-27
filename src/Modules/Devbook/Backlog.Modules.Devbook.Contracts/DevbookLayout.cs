@@ -19,7 +19,7 @@ public static class DevbookLayout
     public const string RenderedArtifactsDirectory = DevbookPaths.RenderedArtifactsDirectory;
 
     /// <summary>
-    /// A path in the root layout's spelling: <c>.devbook/arc42/05-building-block-view.md</c> and
+    /// A path in the root layout's spelling: <c>.devbook/architecture/05-building-block-view.md</c> and
     /// <c>.devbook/architecture/05-building-block-view.md</c> become
     /// <c>.arc42/05-building-block-view.md</c>; anything else comes back with forward slashes and no
     /// leading <c>./</c> or <c>/</c>, otherwise unchanged. The spelling stored keys

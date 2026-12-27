@@ -160,7 +160,8 @@ public sealed class DevbookSyncTests
         Assert.Equal(pages, DevbookSync.PageBases);
     }
 
-    private static string Prefix(DevbookFolder folder) => $"{folder.ToString().ToLowerInvariant()}/";
+    private static string Prefix(DevbookFolder folder) =>
+        $"{(folder is DevbookFolder.Arc42 ? DevbookPaths.ArchitectureFolder : folder.ToString().ToLowerInvariant())}/";
 
     private static bool Sync(DevbookMetadataFinding finding) => finding.Field == "sync";
 

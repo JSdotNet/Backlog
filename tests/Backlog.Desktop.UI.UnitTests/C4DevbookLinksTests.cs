@@ -207,7 +207,7 @@ public sealed class C4DevbookLinksTests : IDisposable
     [Fact]
     public async Task Code_named_outside_a_building_block_is_not_read_as_its_elements_code()
     {
-        var catalog = await LoadAsync(new() { ["arc42/05-building-block-view.md"] = BuildingBlock });
+        var catalog = await LoadAsync(new() { ["architecture/05-building-block-view.md"] = BuildingBlock });
 
         Assert.Empty(catalog.CodeOf("backlog.desktop.devbook"));
     }

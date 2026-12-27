@@ -121,7 +121,7 @@ public sealed class AttachmentStoreHandlerTests
 
     /// <summary>A note's tombstone, which the desktop pushes when it archives or
     /// deletes the note, releases the files the note named, as a capture's does
-    /// (.devbook/arc42/06-runtime-view.md#mobile-note-sync). A live edit of the note
+    /// (.devbook/architecture/06-runtime-view.md#mobile-note-sync). A live edit of the note
     /// releases nothing.</summary>
     [Fact]
     public async Task A_notes_tombstone_releases_its_attachments_and_an_edit_does_not()

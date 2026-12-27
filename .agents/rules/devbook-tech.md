@@ -13,12 +13,12 @@ that models technologies as a domain concept keeps that model in `domain/`.
 ## Where a fact lives
 
 Which folder keeps a fact, and how a task loads one, is "One folder keeps a fact" in
-`devbook-writing.md`. `tech/` ranks third: it links to `arc42/` and `design/`. Load the
+`devbook-writing.md`. `tech/` ranks third: it links to `architecture/` and `design/`. Load the
 relevant layer files for stack, dependency, upgrade, or technology-selection work.
 
 - A **Why** an ADR backs is one clause and a link to it. Which choice is an ADR's
   and which a `tech/` chapter's is the test under "Decision records" in
-  `devbook-arc42.md`. `alternatives` stays on the chapter either way.
+  `devbook-architecture.md`. `alternatives` stays on the chapter either way.
 - An AI tool's chapter holds its version and rating only and states no usage;
   `ai/` keeps how it is used and points here with `depends-on`.
 - A UI component library's chapter holds its version and rating and links to
@@ -75,7 +75,7 @@ rating: candidate
 type: framework
 version: "9.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices"]
 \`\`\`
 
 One or two sentences: what it is used for in this project.
@@ -148,7 +148,7 @@ Omit every optional field that has no value (no `related: []`, no
   layers use the same technology, document it in `shared.md` and point at it
   with `depends-on` from the layer chapters.
 - `depends-on` must reference an existing `tech/` chapter; the check warns on one that
-  points elsewhere. Do not point it at `arc42/`/`domain/` — use `related` for those.
+  points elsewhere. Do not point it at `architecture/`/`domain/` — use `related` for those.
 - Keep `technology-graph.md`'s Mermaid diagram in sync with the `depends-on`
   edges in the layer files whenever a node or edge is added, removed, or
   renamed, and run the check in the same change:

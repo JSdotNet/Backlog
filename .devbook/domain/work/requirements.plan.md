@@ -583,7 +583,7 @@ The system SHALL widen every column by one factor until the chart from last week
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.RoadmapNearTermAxisTests.A_weekend_column]
 ```
 
@@ -1423,7 +1423,7 @@ The system SHALL move work that waits on a moved plan to start the day after it 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md#7-placed_by_import-says-which-rule-placed-a-window]
+related: [.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md#7-placed_by_import-says-which-rule-placed-a-window]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.A_renamed_plan]
 ```
 
@@ -1941,7 +1941,7 @@ The system SHALL draw each arrow that doubles back within one row returning unde
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Escape_in_the_roadmap, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Closing_the_Inbox]
 ```
 
@@ -1986,7 +1986,7 @@ The system SHALL always draw the band for work under no configured repository, u
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.plan.md#the-goals-band, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md#11-the-roadmap-draws-a-goals-band]
+related: [.devbook/domain/work/features.plan.md#the-goals-band, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md#11-the-roadmap-draws-a-goals-band]
 tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.A_span_runs_from_the_earliest_plan_start_to_the_due_day_and_says_title_and_done_of_total, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.A_goal_holding_no_plan_starts_on_its_first_attachment_day_and_at_risk_is_drawn_in_the_warning_colour, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.Nothing_is_placed_on_a_goals_row, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.A_stand_up_read_that_lands_after_the_plan_is_drawn_draws_the_band, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapGoalsBandTests.With_no_milestones_the_band_comes_first]
 ```
 

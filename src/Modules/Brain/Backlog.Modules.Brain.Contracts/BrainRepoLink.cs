@@ -5,7 +5,7 @@ namespace Backlog.Modules.Brain.Contracts;
 /// The alias is everything before the first <c>/</c>: an alias never holds one, while the devbook path after it always does.</remarks>
 /// <param name="Raw">The link as it was written, scheme included.</param>
 /// <param name="Alias">The repository alias, as written.</param>
-/// <param name="Path">The repository-relative devbook path, with forward slashes — <c>.devbook/arc42/05-building-block-view.md</c>.</param>
+/// <param name="Path">The repository-relative devbook path, with forward slashes — <c>.devbook/architecture/05-building-block-view.md</c>.</param>
 /// <param name="Slug">The heading slug, or null for the whole file.</param>
 public sealed record BrainRepoLink(string Raw, string Alias, string Path, string? Slug)
 {

@@ -129,7 +129,7 @@ recorded shows nothing rather than a zero.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/requirements.md#sessions-from-another-machine, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/domain/sessions/requirements.md#sessions-from-another-machine, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 [With sync on](requirements.md#requirement-no-session-from-another-machine-shows-while-sync-is-off),
@@ -211,7 +211,7 @@ Research, Hold, Plan run, Entry, Scheduled, Other.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#environment, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/domain/sessions/domain.md#environment, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 A section per machine that has reported, with its own count: a session sits under the
@@ -387,7 +387,7 @@ run, and an unreadable dashboard folder is named beside the unreadable agents.
 ```meta
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions]
-related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/requirements.md#record-a-run-as-it-happens]
+related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/requirements.md#record-a-run-as-it-happens]
 ```
 
 Let a session report its delivery run to this product while it runs, so the pane shows
@@ -451,7 +451,7 @@ run lacks them ([requirements](requirements.md#what-a-run-cost-reported-by-the-s
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
+related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
 tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.The_default_window_is_the_last_seven_days_by_start, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.A_run_carries_its_totals_and_its_uncached_figure, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.Models_are_read_from_the_requests_claude_code_reported_while_the_run_was_open, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.A_request_belongs_to_one_run_and_an_abandoned_run_ends_where_the_next_began, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.Runs_are_placed_in_a_repository_by_what_named_one]
 ```
 
@@ -591,7 +591,7 @@ zero.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
+related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
 tests: [unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests]
 ```
 
@@ -775,7 +775,7 @@ depends-on: [.devbook/domain/sessions/features.md#session-inventory]
 related: [.devbook/domain/sessions/domain.md#session-activity-publishing, .devbook/domain/sessions/domain.md#session-activity-enrichment]
 ```
 
-> **Not built yet:** neither the reporting path nor the enrichment exists; TDRs [0024](../../arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md), [0025](../../arc42/tdr/0025-the-session-activity-stream-is-unbuilt.md) and [0026](../../arc42/tdr/0026-session-activity-enrichment-is-unbuilt.md) record the debt.
+> **Not built yet:** neither the reporting path nor the enrichment exists; TDRs [0024](../../architecture/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md), [0025](../../architecture/tdr/0025-the-session-activity-stream-is-unbuilt.md) and [0026](../../architecture/tdr/0026-session-activity-enrichment-is-unbuilt.md) record the debt.
 
 Layer externally reported session activity onto the same session list, so a reader can
 see what a session has been doing, without replacing the locally read record that says
@@ -831,7 +831,7 @@ A broken path is a fact worth surfacing, separate from the session's own
 
 ```meta
 type: feature
-related: [.devbook/domain/work/features.goals.md#the-goals-view, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/sessions/features.md#open-on-the-session-a-task-names, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+related: [.devbook/domain/work/features.goals.md#the-goals-view, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/sessions/features.md#open-on-the-session-a-task-names, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_leads_the_view_switch, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_stored_in_progress_view_reopens_on_goals]
 ```
 
@@ -910,7 +910,7 @@ The area has one switch, because "should this product show me sessions at all" i
 ```meta
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#session-requests
-related: [.devbook/domain/sessions/scenarios.md#start-a-session-on-an-entry, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#popover-button, .devbook/design/interaction-guidelines.md#drag-and-drop-reordering, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/features.task.md#plans-view, .devbook/domain/sessions/context.md]
+related: [.devbook/domain/sessions/scenarios.md#start-a-session-on-an-entry, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#popover-button, .devbook/design/interaction-guidelines.md#drag-and-drop-reordering, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/features.task.md#plans-view, .devbook/domain/sessions/context.md]
 ```
 
 Press the queue icon on a prompt entry, or on a plan, to have a coding session start in
@@ -930,7 +930,7 @@ in the person's order, and can be paused ([requirements](requirements.md#start-a
 
 ```meta
 type: feature
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#question-relay, .devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/features.md#answering-from-another-device]
+related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#question-relay, .devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/features.md#answering-from-another-device]
 ```
 
 When a Claude session waits on the person and they are away from the keyboard, its
@@ -950,7 +950,7 @@ that opens in the session while the person is away is not built yet.
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#sessions-area
 depends-on: [.devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions]
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#schedule-register, .devbook/domain/sessions/requirements.md#schedules-and-their-runs, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/sessions/domain.md#scheduled-run-state]
+related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#schedule-register, .devbook/domain/sessions/requirements.md#schedules-and-their-runs, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/sessions/domain.md#scheduled-run-state]
 ```
 
 A page in the Sessions takeover lists every schedule this machine runs, with the state
@@ -991,7 +991,7 @@ cadence, what holds it and its recent runs beside the table.
 ```meta
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#sessions-area
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#loop-register, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/domain.md#loop-state]
+related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#loop-register, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/domain.md#loop-state]
 ```
 
 The Sessions list says whether each loop session is still doing its job. A loop session

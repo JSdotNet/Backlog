@@ -66,7 +66,7 @@ Proved by: scenarios.md#a-thought-saved-for-today-is-in-my-day
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#speech-to-text-capture, .devbook/arc42/adr/0095-model-calls-and-audio.md]
+related: [.devbook/domain/capture/features.md#speech-to-text-capture, .devbook/architecture/adr/0095-model-calls-and-audio.md]
 ```
 
 > What dictation on the phone promises. No journey walks dictation yet.
@@ -439,7 +439,7 @@ The system SHALL neither list nor run the event page source while the `events` f
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#import-manifest, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/capture/features.md#import-manifest, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 ### Requirement: An import adds only the items not already there

@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/factory/domain.invariants.md#factory-configuration, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record]
+related: [.devbook/domain/factory/domain.invariants.md#factory-configuration, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record]
 aliases: [FactoryConfigurationRead, FactoryConfigurationVersion, FactoryConfigurationFile, factory.json, configuration]
 ```
 
@@ -87,7 +87,7 @@ aliases: [gate kind]
 ```
 
 A step that holds a run until it has an answer. Its kind decides who answers
-([ADR 0094 §26](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches)):
+([ADR 0094 §26](../../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches)):
 
 | Kind | Answers |
 | --- | --- |
@@ -174,7 +174,7 @@ Where the configuration was read from:
 
 ```meta
 type: aggregate
-related: [.devbook/domain/factory/domain.invariants.md#autonomy-record, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it]
+related: [.devbook/domain/factory/domain.invariants.md#autonomy-record, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it]
 aliases: [AutonomyRecord]
 ```
 
@@ -290,7 +290,7 @@ What raising to a target needs, read from the repository's default branch on Git
 
 ```meta
 type: aggregate
-related: [.devbook/domain/factory/domain.invariants.md#sequencer-run, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record]
+related: [.devbook/domain/factory/domain.invariants.md#sequencer-run, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record]
 aliases: [SequencerRun]
 ```
 
@@ -347,7 +347,7 @@ A step the run passed over, with why: its `when` skips the run's kind, or a gate
 
 ```meta
 type: aggregate
-related: [.devbook/domain/factory/domain.invariants.md#ship-watch, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
+related: [.devbook/domain/factory/domain.invariants.md#ship-watch, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
 aliases: [ShipWatch, ShipLimits]
 ```
 
@@ -398,7 +398,7 @@ in the person's share. It counts against the day it merged on.
 
 ```meta
 type: aggregate
-related: [.devbook/domain/factory/domain.invariants.md#repository-pause, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
+related: [.devbook/domain/factory/domain.invariants.md#repository-pause, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
 aliases: [RepositoryPause, FactoryPause, pause]
 ```
 
@@ -465,7 +465,7 @@ the run it is handed.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/factory/domain.invariants.md#stand-in, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches]
+related: [.devbook/domain/factory/domain.invariants.md#stand-in, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches]
 aliases: [StandIn, stand-in reviewer, AutonomyReviewer]
 ```
 
@@ -498,7 +498,7 @@ facts and hand them over.
 
 ```meta
 type: domain-service
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches]
+related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches]
 aliases: [FactorySequencing, delivery.sequencer@1]
 ```
 
@@ -520,7 +520,7 @@ one call for at most 50 seconds, and the runner calls again.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/factory/domain.md#ship-watch, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
+related: [.devbook/domain/factory/domain.md#ship-watch, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
 aliases: [ShipFlow]
 ```
 
@@ -539,7 +539,7 @@ ship block's `next_step` and `complete_step`.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/factory/domain.invariants.md#merge-queue, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
+related: [.devbook/domain/factory/domain.invariants.md#merge-queue, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
 aliases: [MergeQueue]
 ```
 
@@ -587,7 +587,7 @@ parks the run and asks the person whether to continue.
 
 ```meta
 type: term
-related: [.devbook/domain/factory/domain.md#gate-decision, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches]
+related: [.devbook/domain/factory/domain.md#gate-decision, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches]
 ```
 
 A checked-in session that may decide Personal Validation for work the person queued,

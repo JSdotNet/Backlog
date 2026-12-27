@@ -152,15 +152,10 @@ public static class CapacityReadings
             limits);
     }
 
-    /// <summary>The distinct sessions of Started or Linked requests that read Running or
-    /// Stalled, or that a herdr terminal runs and herdr reports working. Waiting is read in
-    /// upstream, so it is not counted here.
-    /// <para>
-    /// A desktop app session is matched on its desktop id, the id its dispatcher reports. A
-    /// herdr agent is matched on its transcript id, the id it links itself with, and counts
-    /// only while herdr says <see cref="HerdrAgentState.Working"/>: an idle herdr terminal
-    /// stays open with its turn over, where the desktop app would have ended the process.
-    /// </para></summary>
+    /// <summary>The distinct sessions of Started or Linked requests that are working
+    /// (<see cref="AgentSessionViews.IsWorking"/>). A desktop app session is matched on its
+    /// desktop id, the id its dispatcher reports, and a herdr agent on its transcript id, the id
+    /// it links itself with.</summary>
     private static int? Working(IReadOnlyList<SessionRequest>? requests, IReadOnlyList<AgentSession>? sessions, string? dispatcher)
     {
         if (requests is null || sessions is null) return null;
@@ -172,18 +167,9 @@ public static class CapacityReadings
             .OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var desktop = sessions
-            .Where(session => session.Herdr is null)
-            .Where(session => session.State is AgentSessionState.Running or AgentSessionState.Stalled)
-            .Select(session => session.DesktopSessionId);
-
-        var herdr = sessions
-            .Where(session => session.Herdr?.State is HerdrAgentState.Working)
-            .Where(session => session.State is AgentSessionState.Running or AgentSessionState.Stalled)
-            .Select(session => session.Id);
-
-        return desktop
-            .Concat(herdr)
+        return sessions
+            .Where(AgentSessionViews.IsWorking)
+            .Select(session => session.Herdr is null ? session.DesktopSessionId : session.Id)
             .OfType<string>()
             .Where(dispatched.Contains)
             .Distinct(StringComparer.OrdinalIgnoreCase)

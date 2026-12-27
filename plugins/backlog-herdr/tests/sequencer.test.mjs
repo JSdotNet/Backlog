@@ -11,7 +11,8 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { answerOf, OPERATIONS, relay, timeoutOf } from "../skills/sequencer/assets/sequencer-call.mjs";
+import { NOT_INSTALLED, NOT_RUNNING } from "../hooks/backlog-present.mjs";
+import { answerOf, OPERATIONS, relay, STARTING_OPERATIONS, timeoutOf } from "../skills/sequencer/assets/sequencer-call.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, "..", "skills", "sequencer", "assets", "sequencer-call.mjs");
@@ -88,7 +89,7 @@ const stale = [
     [{ repository: "other/repo", at: new Date(NOW).toISOString() }],
 ];
 
-test("no heartbeat, or one older than its declared pace (30 when it names none) plus 10 minutes, makes get_configuration and start_run unavailable without calling Backlog", async () => {
+test("no heartbeat, or one older than its declared pace (30 when it names none) plus 10 minutes, makes get_configuration and start_run unavailable without relaying them", async () => {
     const b = await backlog();
     try {
         for (const heartbeats of stale) {
@@ -100,9 +101,30 @@ test("no heartbeat, or one older than its declared pace (30 when it names none) 
                 assert.match(answer.reason, /project manager/);
             }
         }
-        assert.equal(b.requests.length, 0);
+        // Backlog is asked whether it is there, and nothing else.
+        assert.deepEqual([...new Set(b.requests.map((request) => request.message.method))], ["ping"]);
     } finally {
         await b.close();
+    }
+});
+
+test("without Backlog, get_configuration and start_run give its sentence, heartbeat or not", async () => {
+    const missing = await backlog(undefined, { grant: null });
+    const stopped = await backlog();
+    await stopped.stop();
+    try {
+        for (const [b, sentence] of [[missing, NOT_INSTALLED], [stopped, NOT_RUNNING]]) {
+            for (const operation of STARTING_OPERATIONS) {
+                for (const heartbeats of [[], fresh]) {
+                    const out = await relay(operation, { repository: REPO }, { env: b.env, heartbeats, now: NOW });
+                    assert.equal(out.code, 0);
+                    assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: sentence });
+                }
+            }
+        }
+    } finally {
+        await missing.close();
+        await stopped.close();
     }
 });
 
@@ -137,8 +159,7 @@ test("an operation on a run is still unavailable when Backlog does not answer, h
     try {
         const out = await relay("wait_gate", { runId: "r1", gate: "personal-validation", repository: REPO }, { env: b.env, heartbeats: [], now: NOW });
         assert.equal(out.code, 0);
-        assert.equal(JSON.parse(out.stdout).unavailable, true);
-        assert.match(JSON.parse(out.stdout).reason, /did not answer/);
+        assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: NOT_RUNNING });
     } finally {
         await b.close();
     }
@@ -150,7 +171,7 @@ test("no grant recorded is unavailable, even with the BACKLOG_MCP_TOKEN escape h
         const out = await relay("next_step", { runId: "r1", repository: REPO }, { env: { ...b.env, BACKLOG_MCP_TOKEN: "dev" }, heartbeats: fresh, now: NOW });
         assert.equal(b.requests.length, 0);
         assert.equal(out.code, 0);
-        assert.match(JSON.parse(out.stdout).reason, /No Backlog delivery grant/);
+        assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: NOT_INSTALLED });
     } finally {
         await b.close();
     }
@@ -162,7 +183,7 @@ test("Backlog not listening is unavailable", async () => {
     try {
         const out = await relay("next_step", { runId: "r1", repository: REPO }, { env: b.env, heartbeats: fresh, now: NOW });
         assert.equal(out.code, 0);
-        assert.match(JSON.parse(out.stdout).reason, /did not answer/);
+        assert.equal(JSON.parse(out.stdout).reason, NOT_RUNNING);
     } finally {
         await b.close();
     }

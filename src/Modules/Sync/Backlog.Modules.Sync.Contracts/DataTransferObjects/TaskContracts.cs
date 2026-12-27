@@ -99,7 +99,7 @@ public sealed record TaskPayload(
     // Only a note document carries this: the Inbox content kind of the item it
     // syncs when that is not `note` itself — `meeting` for a meeting, which
     // travels as a note does under the `note` type
-    // (.devbook/arc42/06-runtime-view.md#mobile-note-sync). An opaque token the
+    // (.devbook/architecture/06-runtime-view.md#mobile-note-sync). An opaque token the
     // service never reads. Last and defaulted for the reason StartedOn is: an
     // older document carries none and reads as a plain note, and a service built
     // before it passes it through in Unrecognised. Null on every task and every

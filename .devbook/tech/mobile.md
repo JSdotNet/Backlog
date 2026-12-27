@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 > The phone channel: quick capture and read-mostly access. It is sync-dependent
@@ -31,7 +31,7 @@ uses on this channel.
 The mobile app shell is documented once, in
 [.NET MAUI](shared.md#net-maui) and [Blazor Hybrid](shared.md#blazor-hybrid),
 because the desktop channel uses the same framework
-([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)).
+([ADR 0098 §1](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)).
 
 ## SkiaSharp
 
@@ -40,7 +40,7 @@ rating: adopted
 type: library
 version: "4.158.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/capture/features.md#talk-note", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
+related: [".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/capture/features.md#talk-note", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["ImageSharp", "Android Bitmap plus a browser canvas"]
 ```
 
@@ -62,7 +62,7 @@ enter the outbox. It serves the Notes editor and the capture sheet's photo.
 rating: adopted
 type: library
 depends-on: [".devbook/tech/mobile.md#android"]
-related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0095-model-calls-and-audio.md"]
+related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/architecture/06-runtime-view.md#meeting-recording", ".devbook/architecture/adr/0095-model-calls-and-audio.md"]
 alternatives: ["AudioRecord with an encoder of our own", "Plugin.Maui.Audio"]
 ```
 
@@ -76,7 +76,7 @@ foreground service of type microphone for a meeting recording.
   `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` and the service.
 - **Why** — the platform API writes the AAC ADTS file itself inside a microphone
   foreground service
-  ([local ADR 0095 §4](../arc42/adr/0095-model-calls-and-audio.md)).
+  ([local ADR 0095 §4](../architecture/adr/0095-model-calls-and-audio.md)).
 - **Rating** — `adopted` for meeting recording.
   `AndroidMeetingRecorder` writes the ADTS stream through a pipe into 24 MiB part
   files, and `RecordingService` holds the microphone in the background.
@@ -88,7 +88,7 @@ rating: candidate
 type: library
 version: "125.1.3"
 depends-on: [".devbook/tech/mobile.md#android", ".devbook/tech/cloud.md#firebase-cloud-messaging"]
-related: [".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/07-deployment-view.md#local-deployment-mobile", ".devbook/tech/cloud.md#azure-notification-hubs"]
+related: [".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/07-deployment-view.md#local-deployment-mobile", ".devbook/tech/cloud.md#azure-notification-hubs"]
 alternatives: ["Plugin.Firebase"]
 ```
 
@@ -146,12 +146,12 @@ The runtime the Android toolchain itself needs.
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/mobile.md#android", ".devbook/tech/mobile.md#android-sdk-build-tools"]
-related: [".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/05-building-block-view.md#mobile-app"]
+related: [".devbook/architecture/07-deployment-view.md#installation-and-updates-mobile", ".devbook/architecture/07-deployment-view.md#release", ".devbook/architecture/05-building-block-view.md#mobile-app"]
 ```
 
 The packaging and release format for the Android client: a signed APK sideloaded
 from GitHub Releases, whose signing, versioning, trust and update channel are
-[Installation and Updates (Mobile)](../arc42/07-deployment-view.md#installation-and-updates-mobile).
+[Installation and Updates (Mobile)](../architecture/07-deployment-view.md#installation-and-updates-mobile).
 
 - **Why** — sideloading needs an `.apk`; only the Play Store consumes an `.aab`.
 - **How** — `dotnet publish` targets `net11.0-android` with

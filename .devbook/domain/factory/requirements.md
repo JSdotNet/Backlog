@@ -21,7 +21,7 @@ related: [.devbook/domain/factory/features.md#factory-map]
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
+related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.Factory_is_the_last_tab_while_its_flag_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSuppliedTabTests.Switching_the_flag_off_removes_the_tab]
 ```
 
@@ -95,7 +95,7 @@ The system SHALL read the configuration from the clone, else the default branch,
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_opens_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_without_a_repository_asks_for_one_and_then_shows_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_older_factory_id_opens_a_devbook_window_on_the_tab_and_leaves_the_board, seam:dotnet:Backlog.Desktop.UI.UnitTests.BacklogLinkActivationTests.An_older_factory_link_opens_the_devbook_tab, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.The_older_factory_id_answers_the_devbook_link]
 ```
 
@@ -137,7 +137,7 @@ The system SHALL, while the `factory` flag is on, open a new Devbook window on t
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_older_factory_link_on_the_Brain_opens_the_Brain, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.An_older_factory_link_on_the_Brain_opens_the_Brain]
 ```
 
@@ -153,7 +153,7 @@ The system SHALL open the Brain, without a Factory tab, for an older Factory lin
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/work/requirements.task.md#requirement-a-remembered-devbook-screen-opens-the-last-main-view]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/domain/work/requirements.task.md#requirement-a-remembered-devbook-screen-opens-the-last-main-view]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_Devbook_was_on_screen_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Back_from_registering_the_ghosts_alias_scopes_the_shell_to_it_and_the_atlas_follows]
 ```
 
@@ -169,7 +169,7 @@ The system SHALL open the main window on its last main view where it was left on
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read, .devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_reopens_on_the_tab]
 ```
 
@@ -185,7 +185,7 @@ The system SHALL reopen a remembered window left on the older Factory page as a 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_is_not_available_while_its_flag_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.A_window_remembered_as_factory_is_dropped_while_its_flag_is_off]
 ```
 
@@ -207,7 +207,7 @@ The system SHALL treat `factory` as an id no surface offers while the `factory` 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
 tests: [integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.Older_factory_entries_are_dropped_and_the_window_is_kept, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.A_factory_window_is_given_no_bounds_and_no_pin_again]
 ```
 
@@ -295,16 +295,23 @@ The system SHALL mark Skipped every gate whose condition does not match the targ
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapPanelsTests.The_four_figures_read_against_their_limits_and_an_unread_one_is_unknown]
+tests: [seam:dotnet:Backlog.Modules.Factory.UnitTests.FactoryMapPanelsTests.The_four_figures_read_against_their_limits_and_an_unread_one_is_unknown, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellFactoryReadsTests.A_run_nobody_closed_is_no_agent_working]
+related: [.devbook/domain/sessions/domain.md#capacity-reading, .devbook/domain/sessions/domain.md#run-attachment]
 ```
 
-The system SHALL show today's tokens, the runs under way, the blocked runs in a row and the open pull requests against their limits, and a figure it cannot read as unknown.
+The system SHALL show today's tokens, the sessions working on a run under way, the blocked runs in a row and the open pull requests against their limits, and a figure it cannot read as unknown.
 
 #### Scenario: The four figures read against their limits and an unread one is unknown
 
 - **Given** a repository whose open pull requests cannot be counted
 - **When** the map shows its figures
 - **Then** that figure reads unknown beside the three it read
+
+#### Scenario: A run nobody closed is no agent working
+
+- **Given** a working session's run and three runs left in progress by sessions no longer working
+- **When** the map shows its figures
+- **Then** one agent is working
 
 ### Requirement: The settings panel stays as the person left it
 

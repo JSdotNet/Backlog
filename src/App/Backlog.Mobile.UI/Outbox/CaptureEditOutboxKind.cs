@@ -18,7 +18,7 @@ public sealed record CaptureEdit(Guid CaptureId, string Title, string? BodyMd);
 /// only exists for one the service already holds — or is being sent right now.
 /// The capture's id travels in the payload, so two edits are two entries in order.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#mobile-capture-and-sync
 /// (<see cref="Token"/> is a stored value and never changes).</remarks>
 public sealed class CaptureEditOutboxKind(CloudSyncClient sync, CaptureDealtWithNotices notices) : IOutboxKind
 {
@@ -65,7 +65,7 @@ public sealed class CaptureEditOutboxKind(CloudSyncClient sync, CaptureDealtWith
     /// <paramref name="notices"/>; a bare 404 or 405 is <paramref name="bareRefusal"/>, never
     /// delivered; anything else as <see cref="OutboxDelivery.FromAnswer"/> counts it.
     /// </summary>
-    /// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync</remarks>
+    /// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#mobile-capture-and-sync</remarks>
     internal static async Task<OutboxDelivery> AttemptAsync(
         Guid captureId,
         CaptureDealtWithNotices notices,
