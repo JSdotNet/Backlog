@@ -358,6 +358,46 @@ public sealed class EventsStepTests
         Assert.Equal((1, 1), (factory.Commits, seen.AfterCommit));
     }
 
+    /// <summary>Answers once the test lets it, after the write: a command still running when its window closes.</summary>
+    private sealed class TouchesWhenLet(TouchHandler inner, Task let) : ICommandHandler<Touch, Result<string>>
+    {
+        public async Task<Result<string>> Handle(Touch command, CancellationToken cancellationToken = default)
+        {
+            var answer = await inner.Handle(command, cancellationToken);
+            await let;
+            return answer;
+        }
+    }
+
+    /// <summary>A window's scope can end before a command resolved from it is sent, as the state's last save
+    /// is, or while one is running. Either way the command commits and its events are handled.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_command_outlives_the_scope_it_was_resolved_from(bool sentBeforeTheScopeEnds)
+    {
+        var services = new ServiceCollection();
+        var factory = new Factory();
+        var seen = new Seen();
+        var let = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        services.AddSingleton<IUnitOfWorkFactory>(factory).AddSingleton(factory).AddSingleton(seen);
+        services.AddEventHandlers(events => events.AddScoped<IDomainEventHandler<Touched>, Reacts>());
+        services.AddHandlers(handlers => handlers
+            .AddScoped<ICommandHandler<Touch, Result<string>>>(_ => new TouchesWhenLet(new TouchHandler(), let.Task)));
+        await using var provider = services.BuildServiceProvider();
+
+        var window = provider.CreateAsyncScope();
+        var touch = window.ServiceProvider.GetRequiredService<ICommandHandler<Touch, Result<string>>>();
+        var running = sentBeforeTheScopeEnds ? touch.Handle(new Touch(), Token) : null;
+        await window.DisposeAsync();
+        running ??= touch.Handle(new Touch(), Token);
+        let.SetResult();
+
+        Assert.Equal("touched", Assert.IsType<Ok<string>>((await running).Value).Value);
+        Assert.Single(seen.Calls);
+        Assert.Equal((1, 0, 1), (factory.Commits, factory.Rollbacks, seen.AfterCommit));
+    }
+
     [Fact]
     public void Only_a_durable_handler_is_registered_for_the_outbox()
     {

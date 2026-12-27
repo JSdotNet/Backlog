@@ -1,7 +1,7 @@
 # ADR 0086: Local persistence: SQLite, units of work and the change journal
 
 ```meta
-date: 2026-12-24
+date: 2026-12-27
 related: [".devbook/arc42/adr/guidelines/0005-persistence.md", ".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0008-messaging.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 c4-touches: [backlog.desktop, backlog.desktop.mcp, backlog.desktop.work, backlog.mobile, backlog.cloud, backlog.cloudDb, github]
@@ -257,6 +257,9 @@ the command tracked with `UnitOfWork.Track(aggregate, kind, id)`, and hands each
   reads the committed state.
 - **A command in no unit of work** (a host without one, or `[OutsideUnitOfWork]`) still has its
   events handled, after its writes.
+- **Event handlers are resolved from a scope of the step's own**, not the one the command was
+  resolved from. A closing window ends its scope while its last save still runs, and that save
+  must commit.
 - **A `[Durable]` handler** is not run but written as a row of `outbox` in `backlog.db`, through the
   shared `OutboxWriter` of `Backlog.Infrastructure.Sqlite`, in the command's transaction. Once the
   command commits it wakes the `OutboxDispatcher` through a channel. The dispatcher runs each
@@ -543,6 +546,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-27 | §6: event handlers are resolved from a scope of the events step's own. | A save made as a window closed was rolled back, because the window's scope had already ended. Plan `devbook-brain-windows`, entry `save-on-disconnect`. |
 | 2026-12-24 | §5: a Brain note is written before the database write that depends on it, not after the commit. | A person decided it: a note that fails after the commit leaves a record of a note that does not exist (ADR 0085 §12). |
 | 2026-12-23 | §5 widened: `[OutsideUnitOfWork]` also covers a command whose store is not `backlog.db` and one that sends other commands. The pipeline keeps saving the unit of work, not the handler. Status §6 and §12 follow ADR 0085. | A person decided both on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): the code already marks those commands, and a handler cannot forget a save it does not make. |
 | 2026-12-23 | Status §5 names the kinds of command marked `[OutsideUnitOfWork]`, two of them beyond what §5 allows, where it counted seven commands. §5 names its difference from inherited ADR 0007. Inherited ADRs are cited by their new numbers. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the module steps marked the commands, and app-defaults changed and renumbered its records. |
