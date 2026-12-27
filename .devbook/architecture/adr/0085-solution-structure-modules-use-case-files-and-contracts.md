@@ -1,7 +1,7 @@
 # ADR 0085: Solution structure: modules, use-case files and contracts
 
 ```meta
-date: 2026-12-25
+date: 2026-12-27
 related: [".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md", ".devbook/architecture/adr/guidelines/0005-persistence.md", ".devbook/architecture/adr/guidelines/0007-application-layer.md", ".devbook/architecture/adr/guidelines/0010-frontend.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc, backlog.desktop.sync]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.factory, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
@@ -557,8 +557,9 @@ no scanning library. An expected outcome stays a `Result` (ADR 0079 §3).
 
 `HandlerPipeline` in `Backlog.SharedKernel.Handlers` lists each kind's steps. A module registers
 its handlers inside `services.AddHandlers(handlers => …)`, which wraps only those registrations
-and keeps each one's lifetime. The steps work over Backlog's own handler interfaces, whose
-result is not always a `Result`:
+and keeps each one's lifetime. A step that resolves a service during a call opens a scope of its
+own for it, since the scope the handler came from can end before the call does. The steps work
+over Backlog's own handler interfaces, whose result is not always a `Result`:
 
 - **Tracing** starts an activity on the `Backlog.SharedKernel.Handlers` source, named after the
   use case, and opens a log scope. A failure adds its error codes to the span and the log; a

@@ -74,8 +74,7 @@ public static class NotificationsModuleRegistration
 
         // What every committed command that stored a notification raises, once per notification, after the
         // commit (local ADR 0086 §6). A singleton: the screens subscribe once, and the writers send from
-        // scopes of their own and from none. The event handler is transient, as the sync loop sends from
-        // the root provider and its replies raise one.
+        // scopes of their own and from none.
         services.TryAddSingleton<NotificationChangeNotice>();
         services.TryAddSingleton<INotificationChangeNotice>(sp => sp.GetRequiredService<NotificationChangeNotice>());
         services.AddEventHandlers(handlers =>

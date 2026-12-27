@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0085-solution-structure-modules-use-case-fi
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-27 | §12: a step that resolves a service during a call does so from a scope of its own. | A window's scope ended while its last save still ran, and the save was lost (ADR 0086 §6). Plan `devbook-brain-windows`, entry `save-on-disconnect`. |
 | 2026-12-25 | Status: §3's extension point for a tab is built, as `DevbookSuppliedTab`, so its row goes. No decision changes. | `Backlog.Modules.Factory.UI` supplies its page through it (ADR 0094 §23). |
 | 2026-12-25 | §3: the Factory supplies its page to the Devbook as a tab, through a second extension point in `Backlog.Modules.Devbook.UI`. Not built. §3 also counts the reference §5 already gives Repositories' card, where it called the Brain's the only one. | The Factory page moves into the Devbook (ADR 0094 §23), and Devbook stays free of its customers. |
 | 2026-12-24 | §12: To Brain writes its note before it routes the item, tried three times, and runs in no unit of work. A write that still fails leaves the item unrouted and says why. The harvest writes its Talk notes the same way. `WriteNote` no longer writes after another command's commit and is refused inside one. §13 names the port guard. | A person decided both. A note that failed after the commit left an item routed to a note that did not exist, and only the log said so. |
