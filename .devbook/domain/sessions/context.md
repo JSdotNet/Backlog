@@ -109,9 +109,9 @@ default: off
 related: [".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md"]
 ```
 
-Turning it on offers a queue icon on an entry and on a plan's roadmap item, marks each
-plan chip on the Tasks filter bar whose plan waits for a session, and shows the filter
-bar's session queue. It also opens the dispatchers' wait route, which records each wait
+Turning it on offers a queue icon on an entry and on a plan's roadmap item, and shows
+the session queue on the Tasks filter bar. There it marks each plan chip whose plan
+waits for a session. It also opens the dispatchers' wait route, which records each wait
 as contact, and the tools a dispatcher claims and reports with. Off, the action, the
 marks and the queue are not shown, and the route and the tools are gone (local
 [ADR 0094 §5](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#5-session-requests-sit-behind-the-flag-session-requests)).
@@ -123,7 +123,7 @@ has shipped and the feature leaves `DEV`.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Each tool is one use-case file at the module's root — `ListSessions`, `StartRun`, `CheckIn` — whose nested `Tool` sends its own handler through the pipeline (local ADR 0085 §6); the classes under `Mcp/` keep the names, the payloads and the checks the handlers share.
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Each tool is one use-case file at the module's root, such as `ListSessions`, `StartRun` or `CheckIn`, whose nested `Tool` sends its own handler through the pipeline (local ADR 0085 §6). The classes under `Mcp/` keep the names, the payloads and the checks the handlers share.
 
 - The sessions: `list_sessions`.
 - The delivery surface: `start_run`, `update_stage`, `set_run_context`, `record_prompt`, `get_run`, `list_runs`, `finish_run` and `open_dashboard`.
@@ -134,7 +134,14 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 Every other tool is behind the [`sessions`](#sessions-area) flag.
 
-No use case is published: only an agent sends them. The other contexts reach Sessions through the ports `Backlog.Modules.Sessions.Contracts` publishes — `IDeliverySurfaceLifecycle`, the `delivery.surface.lifecycle@1` capability Factory and the validation answers write runs through; `IQuestionRelay`, which holds a session's open waits in memory; `ISessionRequestStore`, which Work's queue actions and `link_session` write through; and the session and question read ports Work and Insights read — written exceptions to "no façade" (local ADR 0085 §7). Every command runs in no unit of work, since each port commits its own write. `link_session`, a [Work](../work/context.md#over-mcp) tool, composes the two contexts: it tells this context's request queue that a session picked an entry up.
+No use case is published: only an agent sends them. The other contexts reach Sessions through the ports `Backlog.Modules.Sessions.Contracts` publishes, written exceptions to "no façade" (local ADR 0085 §7):
+
+- `IDeliverySurfaceLifecycle`, the `delivery.surface.lifecycle@1` capability Factory and the validation answers write runs through
+- `IQuestionRelay`, which holds a session's open waits in memory
+- `ISessionRequestStore`, which Work's queue actions and `link_session` write through
+- the session and question read ports Work and Insights read
+
+Every command runs in no unit of work, since each port commits its own write. `link_session`, a [Work](../work/context.md#over-mcp) tool, composes the two contexts: it tells this context's request queue that a session picked an entry up.
 
 **Reading an environment.**
 
@@ -148,11 +155,11 @@ No use case is published: only an agent sends them. The other contexts reach Ses
 
 **Claude Code telemetry.**
 
-Claude Code sends its OpenTelemetry logs to `/v1/logs` on the MCP listener's port (local
-ADR 0093 §8). Settings' **Claude Code** page shows the `env` block to merge into the user-level
-`~/.claude/settings.json`: telemetry on, the OTLP logs exporter and endpoint, an
-`otelHeadersHelper` that fetches a short-lived token for the Telemetry grant, and
-`OTEL_LOG_TOOL_DETAILS=1` so a request names its sub-agent and skill. Prompt and response
+Claude Code sends its OpenTelemetry logs to `/v1/logs` on the MCP listener's port (local ADR
+0093 §8). Settings' **Claude Code** page shows the `env` block to merge into the user-level
+`~/.claude/settings.json`. It turns telemetry on and sets the OTLP logs exporter and endpoint.
+Its `otelHeadersHelper` fetches a short-lived token for the Telemetry grant, and
+`OTEL_LOG_TOOL_DETAILS=1` makes a request name its sub-agent and skill. Prompt and response
 events stay off. `.claude/skills/run-backlog/SKILL.md` has the exact keys and the check.
 
 **Run usage for reports.**
@@ -164,20 +171,20 @@ delivery surface. The `backlog-tools` weekly cost analysis reads it.
 
 **Scheduled runs.**
 
-A `backlog-tools` hook reports a scheduled run's start through `report_schedule_run`, and
-another its finish with its verdict and any Needs-you lines, a failure with its error line, or a
+A `backlog-tools` hook reports a scheduled run's start through `report_schedule_run`. Another
+reports its finish with its verdict and any Needs-you lines, a failure with its error line, or a
 skip naming the run that holds it (local ADR 0094 §11).
 
 **The session queue.**
 
-While the `session-requests` flag is on the app reads the queue every five seconds, because a
-dispatcher moves a request without telling it; the same read keeps the count, the ages and the
+While the `session-requests` flag is on, the app reads the queue every five seconds, because a
+dispatcher moves a request without telling it. The same read keeps the count, the ages and the
 no-dispatcher warning current. The pause and the order are kept on this machine. The warning
 names `/loop /backlog-tools:dispatch-sessions` in a pinned Claude Desktop session as the remedy.
 
 **Linked work in a task's side panel.**
 
 Linking from the side panel writes the same record as the `link_session` and `link_change`
-tools. A linked pull request the open read did not list is read by number, at most
-twenty-five numbers a query: a merged one once, kept on this device; a closed or open one again
-at most once a minute. The side panel starts no read of its own.
+tools. A linked pull request the open read did not list is read by number, at most twenty-five
+numbers a query. A merged one is read once and kept on this device; a closed or open one is
+read again at most once a minute. The side panel starts no read of its own.
