@@ -32,9 +32,9 @@ equivalent guidelines MCP, **read the matching document under `.devbook/arc42/ad
 and do not report the absent server as a blocked precondition.
 
 `.mcp.json` does configure `jsdotnet-app-defaults` (`dnx JSdotNet.AppDefaults.Mcp --yes`, org
-ADR 0018): the organization's own defaults, the `JSdotNet/app-defaults` decisions that the
-checked-in guideline records are trimmed copies of, under the same numbers. Read it for an
-org default a checked-in record names; where the two differ, the checked-in record above wins.
+ADR 0018): the organization's own defaults, under the same numbers as the checked-in
+guideline records. Read it for an org default a checked-in record names; where the two
+differ, the checked-in record wins.
 
 The MCP servers that remain in use are runtime and tooling servers, not guidance servers: the
 delivery surfaces, and `backlog` — the running desktop app's own server, bound as the
