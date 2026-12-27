@@ -34,4 +34,17 @@ public sealed class ApkUpdateChannel(string? repository)
     public Uri ReleasesUri => IsConfigured
         ? new Uri($"https://api.github.com/repos/{Repository}/releases?per_page=100")
         : throw new InvalidOperationException("A build without an update channel has no releases to list.");
+
+    /// <summary>
+    /// The channel's public release feed: the ten newest releases by tag, without their
+    /// assets. Served by github.com, so the API's rate limit does not cover it.
+    /// </summary>
+    public Uri ReleaseFeedUri => IsConfigured
+        ? new Uri($"https://github.com/{Repository}/releases.atom")
+        : throw new InvalidOperationException("A build without an update channel has no release feed.");
+
+    /// <summary>Where a release's APK is downloaded, by the name the release workflow gives it.</summary>
+    public Uri ApkUri(ReleaseTag tag) => IsConfigured
+        ? new Uri($"https://github.com/{Repository}/releases/download/{tag.Name}/Backlog.Mobile_{tag.Version.Display}.apk")
+        : throw new InvalidOperationException("A build without an update channel has no APK to download.");
 }

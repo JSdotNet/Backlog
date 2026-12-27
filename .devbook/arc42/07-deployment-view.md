@@ -148,6 +148,9 @@ sequenceDiagram
     participant PI as Android PackageInstaller
     App->>GH: GET /repos/{channel}/releases?per_page=100
     GH-->>App: every release, v* and mobile-v*
+    opt the API refuses for its rate limit
+        App->>GH: read releases.atom, then ask the newest APK's size
+    end
     App->>App: highest Backlog.Mobile_x.y.z.apk above the installed versionCode
     App-->>Person: dot on the version control
     Person->>App: Install update
@@ -158,6 +161,7 @@ sequenceDiagram
 ```
 
 - **Which APK** — the check reads the release list, not `/releases/latest`, which Release All keeps for the desktop's App Installer. Older `v*` releases carry no APK. The asset `Backlog.Mobile_x.y.z.apk` with the highest packed versionCode wins, whichever tag it sits under. Only an uploaded asset with an https `github.com` download URL and a stated size is offered.
+- **When the API refuses** — GitHub limits anonymous API calls per network address, so another machine on the same network can spend the phone's share. On a 403 or 429 the check reads the repository's public `releases.atom`, which that limit does not cover. It takes the highest version tag above the installed one that carries `Backlog.Mobile_x.y.z.apk`, and reads the size from the download itself. The feed names only the ten newest releases, so it stands in for the list and does not replace it. The app carries no GitHub token.
 - **When it checks** — quietly once the app is on screen, at most every eight hours. A failed quiet check says nothing and retries on the next launch; a find only puts a dot on the version control. A check the person asks for always runs and reports failures.
 - **Installing** — the install checks again, then downloads from the fresh URL, bounded by the asset's recorded size. Android asks for `REQUEST_INSTALL_PACKAGES` and the person's "install unknown apps" allowance for Backlog. When that is missing, the app opens Settings and the person taps Install again.
 - **Integrity** — Android's signature check is the integrity check. An APK signed with another key is refused, worded as a key mismatch. An update keeps the package, so the outbox, the pairing and the cached inbox survive.
