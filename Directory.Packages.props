@@ -117,11 +117,11 @@
       root Directory.Build.props references JSdotNet.Domain and JSdotNet.Results on
       every project that does not opt out.
     -->
-    <PackageVersion Include="JSdotNet.Domain" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Domain.Testing" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Results" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Validation" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Validation.Blazor" Version="1.0.32" />
+    <PackageVersion Include="JSdotNet.Domain" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Domain.Testing" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Results" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Validation" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Validation.Blazor" Version="1.0.35" />
 
     <!--
       Pinned to the version Aspire.Azure.Storage.Blobs above resolves
