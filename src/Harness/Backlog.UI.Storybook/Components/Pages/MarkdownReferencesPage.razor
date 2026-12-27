@@ -319,7 +319,7 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
         The `.devbook/domain/work/domain.task.md` chapter owns the task aggregate, and
         [the roadmap feature](backlog/features.md#feature-roadmap-planning) is
         planned against it. The convention itself is written down in
-        [the crosscutting concepts](.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync).
+        [the crosscutting concepts](.devbook/architecture/08-crosscutting-concepts.md#storage-and-sync).
 
         A `Guid` is not a path and neither is `MarkdownPreview.ParseInlines`, so both
         stay code spans. An [ordinary web link](https://learn.microsoft.com/aspnet/core/blazor)
@@ -328,7 +328,7 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
         """;
 
     /// <summary>The one entry the shapes story renders four ways.</summary>
-    private const string ChapterBlock = "related: [\".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync\"]";
+    private const string ChapterBlock = "related: [\".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync\"]";
 
     /// <summary>Read out of the block above rather than parsed from a second copy
     /// of the same string, so the source shown beside the four shapes is the source
@@ -363,7 +363,7 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
 
         ```meta
         status: draft
-        related: [".devbook/arc42/09-architecture-decisions.md"]
+        related: [".devbook/architecture/09-architecture-decisions.md"]
         ```
 
         ## Add roadmap planning to the backlog
@@ -377,14 +377,14 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
         A roadmap view over selected backlog entries, organised by planning horizon
         while the entries stay the source of truth for status and priority. The
         feature is specified in `.devbook/domain/work/features.plan.md`, and the decision it
-        rests on is `.devbook/arc42/09-architecture-decisions.md` — the same two addresses
+        rests on is `.devbook/architecture/09-architecture-decisions.md` — the same two addresses
         the records above carry, written the way an author writes them in a
         sentence.
         """;
 
     private static readonly IReadOnlyList<ReferenceSample> Samples =
     [
-        new("A chapter of a file", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", "chapter",
+        new("A chapter of a file", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", "chapter",
             "The common form: a file, and one addressable heading inside it."),
 
         new("A whole file", ".devbook/tech/technology-graph.md", "file",

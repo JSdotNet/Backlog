@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.DevPc.UnitTests.Setup;
 
@@ -45,4 +46,25 @@ public sealed class ScriptProcessTests
     [InlineData(false, 30)]
     public void Windows_PowerShell_gets_longer_to_answer_on_GitHub_Actions(bool onGitHubActions, int seconds) =>
         Assert.Equal(TimeSpan.FromSeconds(seconds), ScriptProcess.ProbeDeadline(onGitHubActions));
+
+    [Fact]
+    public void Every_setup_script_prepares_Windows_PowerShell_before_its_first_JSON_call()
+    {
+        // merge-claudepermissions.ps1 starts itself again in PowerShell 7 before it reads any.
+        var scripts = Directory.GetFiles(Path.GetDirectoryName(RepositoryRoot.File(".tools", "scripts", "install-herdr.ps1"))!, "*.ps1")
+            .Where(path => Path.GetFileName(path) is not "merge-claudepermissions.ps1")
+            .Select(path => (Name: Path.GetFileName(path), Text: Unindented(File.ReadAllText(path))))
+            .Where(script => FirstJsonCall(script.Text) >= 0)
+            .ToList();
+
+        Assert.NotEmpty(scripts);
+        Assert.All(scripts, script => Assert.InRange(
+            script.Text.IndexOf(Unindented(ScriptProcess.BeforeJson), StringComparison.Ordinal), 0, FirstJsonCall(script.Text)));
+    }
+
+    private static int FirstJsonCall(string script) =>
+        Regex.Match(script, @"^[^#\n]*\bConvert(From|To)-Json\b", RegexOptions.Multiline) is { Success: true } call ? call.Index : -1;
+
+    private static string Unindented(string script) =>
+        string.Join('\n', script.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()));
 }

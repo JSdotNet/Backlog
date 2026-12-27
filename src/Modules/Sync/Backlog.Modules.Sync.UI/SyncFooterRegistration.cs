@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.UI;
 /// <remarks>
 /// Whether a host's footer carries it is the host's decision; the shell knows it only as the
 /// <see cref="ShellFooterItem"/> this adds, and the component draws nothing on a head that
-/// composes no sync loop. Spec: .devbook/arc42/05-building-block-view.md.
+/// composes no sync loop. Spec: .devbook/architecture/05-building-block-view.md.
 /// </remarks>
 public static class SyncFooterRegistration
 {

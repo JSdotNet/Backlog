@@ -11,6 +11,14 @@ internal static class ScriptProcess
     /// <summary>How long one script may take; the slowest needs a few seconds.</summary>
     public static readonly TimeSpan Deadline = TimeSpan.FromMinutes(2);
 
+    /// <summary>What a script runs before its first JSON call, or Windows PowerShell can hang on it.</summary>
+    public const string BeforeJson = """
+        if ($PSVersionTable.PSVersion.Major -lt 6) {
+          Add-Type -Namespace JsonHang -Name Kernel32 -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibrary(string path);'
+          [void][JsonHang.Kernel32]::LoadLibrary((Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'webengine4.dll'))
+        }
+        """;
+
     private static readonly Lazy<string?> Problem = new(Probe);
 
     private static bool OnGitHubActions => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
@@ -65,14 +73,15 @@ internal static class ScriptProcess
     public static TimeSpan ProbeDeadline(bool onGitHubActions) =>
         onGitHubActions ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
 
-    // Reading and writing one property, because an empty object passes where the scripts' own JSON hangs.
+    // Prepared as the scripts are, then reading and writing one property, because an empty object
+    // passes where the scripts' own JSON hangs.
     private static string? Probe()
     {
         var limit = ProbeDeadline(OnGitHubActions);
         try
         {
             var (exit, output) = Finish(
-                new ProcessStartInfo("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "'{\"a\":1}' | ConvertFrom-Json | ConvertTo-Json"]),
+                new ProcessStartInfo("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", $"{BeforeJson}\n'{{\"a\":1}}' | ConvertFrom-Json | ConvertTo-Json"]),
                 limit);
 
             return exit == 0 ? null : $"Windows PowerShell cannot read JSON on this PC: {output}";

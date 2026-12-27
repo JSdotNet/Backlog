@@ -4,13 +4,13 @@
 index: root
 type: context
 c4: [backlog.desktop.devPc]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/05-building-block-view.md#desktop-app, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 code: [src/Modules/DevPc]
 ```
 
 Dev PC Management sets up the PC it runs on and keeps it up to date. It is the context of
 **Dev PCs**, a second app in this repository beside Backlog
-([ADR 0103](../../arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)), and runs
+([ADR 0103](../../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)), and runs
 without Backlog. Inside it:
 
 - the [tool catalog](features.md#copilot-tool-catalog): the plugins, marketplaces, MCP
@@ -88,6 +88,6 @@ The pane and its flag leave together, once the condition in local ADR 0103 §9 i
 
 ## Over MCP
 
-Today this context has no tool group on Backlog's [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). The tools pane checks the MCP servers the [tool catalog](features.md#copilot-tool-catalog) names for this machine.
+Today this context has no tool group on Backlog's [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). The tools pane checks the MCP servers the [tool catalog](features.md#copilot-tool-catalog) names for this machine.
 
 Dev PCs runs an MCP server of its own while it is open, on its own port and without Backlog (ADR 0103 §6). An AI session can list the entries per kind and per host, read this PC's status and a step's output, and add, change or remove a list entry under the rules the screens follow. Starting an install, an update or a setup step stays a click in the app. Dev PCs registers this server with Claude from its own settings. Not built yet.

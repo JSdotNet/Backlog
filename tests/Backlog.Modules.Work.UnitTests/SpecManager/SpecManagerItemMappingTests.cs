@@ -305,7 +305,7 @@ public sealed class SpecManagerItemMappingTests
     [Fact]
     public async Task The_references_are_the_items_own()
     {
-        Assert.Equal(["arc42/05-building-block-view.md#tasks", "domain/tasks/domain.md"], (await ItemAsync(1)).References);
+        Assert.Equal(["architecture/05-building-block-view.md#tasks", "domain/tasks/domain.md"], (await ItemAsync(1)).References);
         Assert.Empty((await ItemAsync(2)).References!);
     }
 

@@ -8,7 +8,7 @@ namespace Backlog.UI.Components.Compare;
 /// host has already computed; no component in this folder reads a repository or a file.
 /// <para>
 /// Named <em>compare</em>, never <em>diff</em>: it aligns sections by heading, never
-/// lines (.devbook/arc42/05-building-block-view.md#content-editing).
+/// lines (.devbook/architecture/05-building-block-view.md#content-editing).
 /// </para>
 /// </summary>
 public enum ChangeKind

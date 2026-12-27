@@ -15,7 +15,7 @@ using SkiaSharp;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// A note's outbox entry (.devbook/arc42/06-runtime-view.md#mobile-note-sync): the
+/// A note's outbox entry (.devbook/architecture/06-runtime-view.md#mobile-note-sync): the
 /// files the edit added go up first, then the whole note document is pushed to the
 /// task feed; a file the note already named is not sent again; and the payload reads
 /// back as it was written.

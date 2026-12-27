@@ -3,7 +3,7 @@
 Reference for `skills/import-inbox`, which writes manifests, and for
 `inbox-import-review.html`, whose checks mirror this file rule for rule. The decision behind
 it is local ADR 0100
-(`.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`), and
+(`.devbook/architecture/adr/0100-inbox-capture-and-clarify.md`), and
 the reader is the Capture module's import adapter. The manifest is **not** Backlog's entry
 text: it shares that grammar's shape (a title, metadata, a body) and none of its tokens. So
 `+tag`, `id:`, `after:`, `!status` and a type word mean nothing here.

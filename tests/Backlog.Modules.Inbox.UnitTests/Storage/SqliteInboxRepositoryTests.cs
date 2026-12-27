@@ -336,7 +336,7 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
 
     /// <summary>A note's own stamp survives the store, apart from the item's, and
     /// a deleted note's acknowledgement remembers it was a note, so its tombstone
-    /// goes out as one (.devbook/arc42/06-runtime-view.md#mobile-note-sync).</summary>
+    /// goes out as one (.devbook/architecture/06-runtime-view.md#mobile-note-sync).</summary>
     [Fact]
     public async Task A_notes_text_and_own_stamp_round_trip_and_its_deletion_remembers_the_kind()
     {

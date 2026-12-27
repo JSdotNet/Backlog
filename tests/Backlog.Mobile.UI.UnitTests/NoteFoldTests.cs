@@ -6,7 +6,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// The task feed's note documents folded into one row per note, the way tasks are
-/// folded into <c>task_view</c> (.devbook/arc42/06-runtime-view.md#mobile-note-sync):
+/// folded into <c>task_view</c> (.devbook/architecture/06-runtime-view.md#mobile-note-sync):
 /// the later stamp wins, a tombstone hides the note, page order does not matter,
 /// and the two folds never take each other's documents.
 /// </summary>

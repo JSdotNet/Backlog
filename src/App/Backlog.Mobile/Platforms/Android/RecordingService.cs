@@ -21,7 +21,7 @@ namespace Backlog.Mobile;
 /// Pause or Resume, and Stop — that drives the same <see cref="NoteRecordingSession"/> the note
 /// page does. It records nothing itself.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording. Started and stopped by
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#meeting-recording. Started and stopped by
 /// <see cref="Services.AndroidMeetingRecorder"/>. Redrawn on state or note changes, not per level
 /// tick: the timer is Android's chronometer.</remarks>
 [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMicrophone)]

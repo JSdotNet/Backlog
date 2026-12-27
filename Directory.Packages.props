@@ -117,11 +117,11 @@
       root Directory.Build.props references JSdotNet.Domain and JSdotNet.Results on
       every project that does not opt out.
     -->
-    <PackageVersion Include="JSdotNet.Domain" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Domain.Testing" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Results" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Validation" Version="1.0.32" />
-    <PackageVersion Include="JSdotNet.Validation.Blazor" Version="1.0.32" />
+    <PackageVersion Include="JSdotNet.Domain" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Domain.Testing" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Results" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Validation" Version="1.0.35" />
+    <PackageVersion Include="JSdotNet.Validation.Blazor" Version="1.0.35" />
 
     <!--
       Pinned to the version Aspire.Azure.Storage.Blobs above resolves
@@ -131,7 +131,7 @@
       of one assembly. Bump the two together or not at all.
     -->
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
-    <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
     <!--
       Named explicitly so the lock files stop depending on which SDK restored them.
       A Microsoft.NET.Sdk.Web project with .razor content gets an implicit

@@ -13,7 +13,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// again, and a chapter or a trace that moved is read anew. Counted at the store's seam,
 /// over a clone on disk and an evidence folder.
 /// </summary>
-/// <remarks>Rule: .devbook/arc42/10-quality-requirements.md#the-quality-tab-reopens-without-reading-its-claims</remarks>
+/// <remarks>Rule: .devbook/architecture/10-quality-requirements.md#the-quality-tab-reopens-without-reading-its-claims</remarks>
 public sealed class DevbookQualityStoreTests : IDisposable
 {
     private readonly List<TemporaryDirectory> _temps = [];

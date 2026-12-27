@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <c>context-map.md</c> is read instead — so the view stands on either side of the
 /// migration, and while it runs with the app open. Once <c>context-map.md</c> is gone,
 /// the published languages and the strategic rules are read from the chapter the
-/// migration moved them to, <c>arc42/08-crosscutting-concepts.md</c>.
+/// migration moved them to, <c>architecture/08-crosscutting-concepts.md</c>.
 /// </summary>
 internal static class DomainContextMapSource
 {

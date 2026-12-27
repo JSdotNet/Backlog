@@ -13,7 +13,7 @@ namespace Backlog.Mobile.UI.Outbox;
 /// upload is checkpointed and hands the attempts back. A file the service refuses (409,
 /// 413, 415) refuses the entry, naming the file.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#talk-note-upload</remarks>
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#talk-note-upload</remarks>
 public sealed class TalkNoteOutboxKind(CloudSyncClient sync, TalkNoteFiles files) : IStagedOutboxKind
 {
     /// <summary>A stored value — the <c>kind</c> column of every queued talk note.</summary>
