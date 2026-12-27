@@ -148,7 +148,7 @@ type: feature
 related: [.devbook/domain/repositories/requirements.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/domain/work/features.goals.md#pull-request-status, .devbook/design/color-scheme.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
-See whether a pull request can merge without opening it. Repositories publishes one [pull request status](domain.md#pull-request-status) per pull request it reads, and every screen showing one draws from it: the [pull requests pane](#pull-request-readiness), a goal's rows in the [Goals view](../work/features.goals.md#pull-request-status), and the open pull requests among a task's linked work.
+See whether a pull request can merge without opening it. Repositories publishes one [pull request status](domain.md#pull-request-status) per pull request it reads. Every screen showing one draws from it: the [pull requests pane](#pull-request-readiness), a goal's rows in the [Goals view](../work/features.goals.md#pull-request-status), and the open pull requests among a task's linked work.
 
 Beside the number sit two marks, checks passed over total and approvals over required, then a "your review" label [when the pull request asks for yours](requirements.md#requirement-a-pull-request-asking-for-your-review-says-so). [Its requirements](requirements.md#pull-request-status) say what each mark reads and when it is left out.
 
