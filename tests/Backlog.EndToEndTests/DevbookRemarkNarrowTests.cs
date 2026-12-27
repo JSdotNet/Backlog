@@ -24,6 +24,10 @@ public sealed class DevbookRemarkNarrowTests
     /// <summary>The paragraph the two remarks are left on.</summary>
     private const int Block = 3;
 
+    /// <summary>A window, in px, whose file view stays wider than the breakpoint beside the
+    /// Architecture page's two side columns at their starting widths.</summary>
+    private const int WideWindow = 1920;
+
     [Fact(Timeout = 10 * 60 * 1000)]
     public async Task A_narrow_window()
     {
@@ -36,7 +40,7 @@ public sealed class DevbookRemarkNarrowTests
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await E2EBrowser.LaunchAsync(playwright);
 
-        var desktop = await DesktopHarness.OpenAsync(browser, appHost, new ViewportSize { Width = 1440, Height = 900 }, cancellationToken);
+        var desktop = await DesktopHarness.OpenAsync(browser, appHost, new ViewportSize { Width = WideWindow, Height = 900 }, cancellationToken);
         var evidence = Evidence.For("devbook-remarks-narrow-window");
         var created = new HashSet<string>(StringComparer.Ordinal);
         IReadOnlySet<string>? before = null;
@@ -79,7 +83,7 @@ public sealed class DevbookRemarkNarrowTests
             foreach (var id in created)
             {
                 // At the wide window each stands in the margin, to the right of the block.
-                Assert.True((await BoxAsync(desktop.Remark(id))).X >= wide.X + wide.Width - 1, $"remark {id} is not in the margin at 1440px");
+                Assert.True((await BoxAsync(desktop.Remark(id))).X >= wide.X + wide.Width - 1, $"remark {id} is not in the margin at {WideWindow}px");
             }
             await block.ScrollIntoViewIfNeededAsync();
             await evidence.ScreenshotAsync(desktop.Page, "wide-margin");
