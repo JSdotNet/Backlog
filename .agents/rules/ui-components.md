@@ -51,9 +51,6 @@ screen's classes. It almost always can:
   `ListCssClass`, …) hand over the inner class names, and passing `null` drops
   that element's class entirely.
 
-Between them, a component can usually emit the exact markup the screen was
-hand-rolling — same element, same classes, no stylesheet change.
-
 Classes are the usual obstacle, but not the only one: sometimes the screen needs
 to put something *inside* the component and there is nowhere for it to go. That
 is a content slot rather than a class hook — `TextField`'s `Suffix`, which the
@@ -68,10 +65,8 @@ too: `StorybookCoverageTests` requires every component to be rendered there.
 
 ## When there is nothing to adopt
 
-Sometimes the answer really is that the library has no component for the job, or
-that adopting the one it has is separate work with its own visual consequences.
-That is a legitimate answer, and it is recorded in one place rather than left
-implicit: the exception lists in
+When the library has no component for the job, or adopting the one it has is
+separate work with its own visual consequences, record it in the exception lists in
 `tests/Backlog.ArchitectureTests/SharedControlAdoptionTests.cs`. Each entry is
 keyed on a class the element carries and carries a written reason. A companion
 test deletes exceptions that stop matching anything, so the list cannot quietly
@@ -84,8 +79,7 @@ become a loophole.
 1. a raw `button`, `input`, `select`, or `textarea` in an application screen;
 2. an element wearing a class that a library component renders. The list of
    those classes is derived from the library on every run — the intersection of
-   what the components' sources name and what `components.css` styles — so it
-   tracks the library instead of being a copy of it;
+   what the components' sources name and what `components.css` styles;
 3. a `p`, `div`, or `span` wearing an **app-owned** class whose BEM element or
    modifier reads as a feedback shape — `__empty`, `__status`, `--error`,
    `__count`, and the rest of `FeedbackWords`. Rules 1 and 2 both ask whether a
