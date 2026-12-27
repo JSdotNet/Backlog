@@ -34,7 +34,7 @@ public sealed class KnowledgeEventChangeNotice : IKnowledgeEventChangeNotice
 /// <summary>An event a command changed is announced: <see cref="KnowledgeEventChanged"/> raises the
 /// <see cref="KnowledgeEventChangeNotice"/> after the commit, once per command however many events or series
 /// it saved (<see cref="KnowledgeEventChangeNotice.RaiseOncePerCommand"/>). Transient, as the notice it raises
-/// is a singleton: the sync loop resolves from the root provider.</summary>
+/// is a singleton.</summary>
 internal sealed class AnnounceKnowledgeEventChange(KnowledgeEventChangeNotice notice) : IDomainEventHandler<KnowledgeEventChanged>
 {
     public Task<Result> Handle(KnowledgeEventChanged domainEvent, CancellationToken cancellationToken) => notice.RaiseOncePerCommand();

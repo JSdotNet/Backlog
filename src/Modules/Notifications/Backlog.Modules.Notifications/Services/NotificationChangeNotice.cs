@@ -92,8 +92,7 @@ public sealed class NotificationChangeNotice : INotificationChangeNotice
 }
 
 /// <summary>A notification a command stored is announced: <see cref="NotificationUpdated"/> reaches the
-/// <see cref="NotificationChangeNotice"/>. Transient, as the notice it hands to is a singleton: the sync loop
-/// and the startup pass send from the root provider.</summary>
+/// <see cref="NotificationChangeNotice"/>. Transient, as the notice it hands to is a singleton.</summary>
 internal sealed class AnnounceNotificationChange(NotificationChangeNotice notice) : IDomainEventHandler<NotificationUpdated>
 {
     public Task<Result> Handle(NotificationUpdated domainEvent, CancellationToken cancellationToken)

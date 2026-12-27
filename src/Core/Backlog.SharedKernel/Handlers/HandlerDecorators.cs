@@ -239,6 +239,8 @@ internal sealed class UnitOfWorkDecorator<TCommand>(object inner, IServiceProvid
 internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceProvider services)
     : HandlerStep<TRequest, TResult>(inner)
 {
+    private readonly IServiceScopeFactory _scopes = services.GetRequiredService<IServiceScopeFactory>();
+
     public override async Task<TResult> Handle(TRequest request, CancellationToken cancellationToken = default)
     {
         if (HandlerEvents.IsDraining) return await Next(request, cancellationToken).ConfigureAwait(false);
@@ -252,17 +254,17 @@ internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceP
         }
         catch (Exception) when (committedAsItGoes)
         {
-            await HandlerEvents.HandOnCommittedAsync(tracked, services).ConfigureAwait(false);
+            await HandlerEvents.HandOnCommittedAsync(tracked, _scopes).ConfigureAwait(false);
             throw;
         }
 
         if (ResultShape<TResult>.FailureOf(result) is not null)
         {
-            if (committedAsItGoes) await HandlerEvents.HandOnCommittedAsync(tracked, services).ConfigureAwait(false);
+            if (committedAsItGoes) await HandlerEvents.HandOnCommittedAsync(tracked, _scopes).ConfigureAwait(false);
             return result;
         }
 
-        if (await DomainEventDispatcher.DispatchAsync(tracked, services, cancellationToken).ConfigureAwait(false) is not { } refused)
+        if (await HandlerEvents.HandOnAsync(tracked, _scopes, cancellationToken).ConfigureAwait(false) is not { } refused)
         {
             return result;
         }
@@ -277,6 +279,8 @@ internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceP
 internal sealed class EventsDecorator<TCommand>(object inner, IServiceProvider services)
     : HandlerStep<TCommand>(inner)
 {
+    private readonly IServiceScopeFactory _scopes = services.GetRequiredService<IServiceScopeFactory>();
+
     public override async Task Handle(TCommand command, CancellationToken cancellationToken = default)
     {
         if (HandlerEvents.IsDraining)
@@ -293,11 +297,11 @@ internal sealed class EventsDecorator<TCommand>(object inner, IServiceProvider s
         }
         catch (Exception) when (committedAsItGoes)
         {
-            await HandlerEvents.HandOnCommittedAsync(tracked, services).ConfigureAwait(false);
+            await HandlerEvents.HandOnCommittedAsync(tracked, _scopes).ConfigureAwait(false);
             throw;
         }
 
-        if (await DomainEventDispatcher.DispatchAsync(tracked, services, cancellationToken).ConfigureAwait(false) is { } refused)
+        if (await HandlerEvents.HandOnAsync(tracked, _scopes, cancellationToken).ConfigureAwait(false) is { } refused)
         {
             throw new DomainEventRefusedException(typeof(TCommand), refused);
         }
@@ -330,17 +334,32 @@ internal static class HandlerEvents
     /// command makes.</summary>
     public static TrackedAggregates BeginOwn() => s_draining.Value = TrackedAggregates.BeginWithoutUnitOfWork();
 
+    /// <summary>Hands the events on to handlers resolved from a scope of their own: a window's last edit is
+    /// written while the window's scope, which the command came from, is being disposed.</summary>
+    /// <returns>Null, or the first handler's refusal.</returns>
+    public static async Task<Failure?> HandOnAsync(
+        TrackedAggregates tracked,
+        IServiceScopeFactory scopes,
+        CancellationToken cancellationToken)
+    {
+        var scope = scopes.CreateAsyncScope();
+        await using (scope.ConfigureAwait(false))
+        {
+            return await DomainEventDispatcher.DispatchAsync(tracked, scope.ServiceProvider, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>
     /// Hands on the events of a command that ran in no unit of work and ended in a failure or an
     /// exception: its writes are stored as it made them, so what they raised is still handed on, as a
     /// success's would be. Nothing here may change how the command ended, so a refusal or an exception
     /// of an event handler is dropped, and the caller's cancellation does not stop it.
     /// </summary>
-    public static async Task HandOnCommittedAsync(TrackedAggregates tracked, IServiceProvider services)
+    public static async Task HandOnCommittedAsync(TrackedAggregates tracked, IServiceScopeFactory scopes)
     {
         try
         {
-            _ = await DomainEventDispatcher.DispatchAsync(tracked, services, CancellationToken.None).ConfigureAwait(false);
+            _ = await HandOnAsync(tracked, scopes, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
