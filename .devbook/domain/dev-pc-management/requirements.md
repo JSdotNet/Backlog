@@ -8,686 +8,6 @@ related: [.devbook/domain/dev-pc-management/features.md]
 > What this context's features guarantee, one chapter per feature. Each
 > requirement is one SHALL sentence with the scenarios that prove it.
 
-## System tools pane
-
-```meta
-type: requirements
-related: [.devbook/domain/dev-pc-management/features.md#system-tools-pane]
-```
-
-> The requirements of Backlog's link to Dev PCs, and of the pane's header and kind tabs. What an
-> app shows of the pane is in [the feature](features.md#system-tools-pane).
-
-### Requirement: Backlog's header links to Dev PCs
-
-```meta
-type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInitialLoadTests.Every_optional_feature_is_off]
-```
-
-Backlog SHALL show the link to Dev PCs in its header, whichever optional features are on.
-
-#### Scenario: Every optional feature is off
-
-- **Given** a device where every optional feature is off
-- **When** Backlog opens
-- **Then** the header shows the Dev PCs link
-
-### Requirement: The host filter narrows every tab and every count
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_claude_filter_shows_claude_code_and_claude_desktop_rows_and_no_hostless_ones, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_copilot_filter_shows_only_copilot_rows, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.All_hosts_is_the_default_and_shows_every_row, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_host_filter_scopes_every_count]
-```
-
-The system tools pane SHALL show only Claude Code and Claude Desktop entries under Claude, only Copilot entries under Copilot, and entries for no host only under All hosts, with every tab count following it.
-
-#### Scenario: Claude
-
-- **Given** a catalog with plugins for Copilot, for Claude and for both, an MCP server for Claude Desktop, an application and a checklist item
-- **When** the reader chooses the Claude filter
-- **Then** the plugins for Claude and for both and the Claude Desktop server show
-
-#### Scenario: Claude leaves out the rest
-
-- **Given** the same catalog
-- **When** the reader chooses the Claude filter
-- **Then** the Copilot plugin, the application and the checklist item do not show
-
-#### Scenario: Counts follow the filter
-
-- **Given** two plugins that are behind, one for Copilot and one for Claude
-- **When** the reader chooses the Copilot filter
-- **Then** the Plugins tab counts one entry needing action
-
-### Requirement: Each kind tab counts the entries that need action
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.Each_kind_tab_counts_its_rows_needing_action_in_the_tone_of_the_worst
-```
-
-The system tools pane SHALL mark each kind tab with its count of entries behind, missing or unconfirmed: error tone if any is missing, warning if any is behind, else neutral, and none at zero.
-
-#### Scenario: A missing server
-
-- **Given** one MCP server that is missing and one that is behind
-- **When** the pane opens
-- **Then** the MCP servers tab reads two in the error tone
-
-#### Scenario: Nothing outstanding
-
-- **Given** applications that are all up to date
-- **When** the pane opens
-- **Then** the Applications tab carries no count
-
-### Requirement: Entries confirmed by hand are the checklist
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_rows_confirmed_by_hand_are_the_checklist_and_the_rest_are_applications
-```
-
-The system tools pane SHALL list the applications confirmed by hand under the Checklist tab and every other application under the Applications tab, or PC settings when it [sets up the PC](#requirement-a-row-that-sets-up-the-pc-is-not-an-application).
-
-#### Scenario: Split
-
-- **Given** an installed application and an item nothing can check
-- **When** the reader opens each tab
-- **Then** the application is under Applications only
-
-#### Scenario: Split checklist item
-
-- **Given** an installed application and an item nothing can check
-- **When** the reader opens each tab
-- **Then** the item is under Checklist only
-
-### Requirement: A group with nothing outstanding starts folded
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.A_group_with_nothing_outstanding_starts_folded_and_says_all_up_to_date, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.A_group_with_nothing_outstanding_starts_folded_and_one_with_work_does_not]
-```
-
-The system tools pane SHALL draw a catalog group with no entry needing action folded and saying all up to date, and a group with one open.
-
-#### Scenario: Two groups
-
-- **Given** a Baseline group that is up to date and a Team tools group with a missing application
-- **When** the pane opens on Applications
-- **Then** Baseline is folded and reads All up to date
-
-#### Scenario: A group with work
-
-- **Given** a Team tools group with a missing application
-- **When** the pane opens on Applications
-- **Then** Team tools is open
-
-### Requirement: A group's fold counts its entries
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_fold_names_its_rows_in_the_tabs_noun_and_how_many_need_action
-```
-
-The system tools pane SHALL name on each group's fold its title, how many entries of the tab's kind it holds and, when any do, how many need action.
-
-#### Scenario: Fold label
-
-- **Given** a Plugins group of three plugins with one behind
-- **When** the pane opens
-- **Then** its fold reads "Plugins · 3 plugins · 1 needs action"
-
-### Requirement: The headline counts each kind of outstanding in order
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_overview_headline_counts_each_kind_of_outstanding_in_order, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_kind_tab_headline_with_two_kinds_uses_the_tabs_noun, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_headline_names_missing_rows_and_mixed_ones]
-```
-
-With several kinds outstanding on the open tab, the system tools pane SHALL count those behind, missing and to confirm, separately and in that order.
-
-#### Scenario: Mixed Overview
-
-- **Given** three plugins behind, two applications missing and one unconfirmed checklist item
-- **When** the pane opens on the Overview
-- **Then** the headline reads "Three updates waiting, two tools missing and one item to confirm"
-
-#### Scenario: Kind tab
-
-- **Given** two plugins behind and one missing
-- **When** the reader opens Plugins
-- **Then** the headline reads "Two plugins behind and one missing"
-
-### Requirement: A headline with one kind outstanding keeps n of m
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_single_kind_of_outstanding_keeps_the_n_of_m_sentence
-```
-
-With one kind outstanding on the open tab, the system tools pane SHALL say in its headline how many of the tab's entries are that kind.
-
-#### Scenario: Only behind
-
-- **Given** three plugins of which two are behind
-- **When** the reader opens Plugins
-- **Then** the headline reads "Two of three plugins are behind"
-
-### Requirement: An open group shows its work before what matches
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.An_open_group_lists_its_work_and_holds_the_rest_behind_a_reveal, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_group_with_only_work_or_only_matches_has_nothing_to_reveal]
-```
-
-Under All, the system tools pane SHALL list an open group's entries needing action first, holding its matching entries behind one counting control until it is pressed.
-
-#### Scenario: Reveal
-
-- **Given** a Plugins group with two plugins behind and three that match
-- **When** the reader opens Plugins
-- **Then** the two behind show with "3 more up to date — show"
-
-#### Scenario: Pressing the reveal
-
-- **Given** that Plugins group
-- **When** the reader presses "3 more up to date — show"
-- **Then** the three that match show under the two behind
-
-### Requirement: A revealed group stays revealed across a check
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_revealed_group_stays_revealed_across_a_refresh
-```
-
-The system tools pane SHALL keep a revealed group's matching entries on show when the catalog is checked again.
-
-#### Scenario: Check again
-
-- **Given** a Plugins group whose matching entries the reader revealed
-- **When** the reader checks for updates
-- **Then** the matching entries still show
-
-### Requirement: The tab and the host filter are remembered on this machine
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_tab_and_the_host_filter_are_remembered_on_this_machine, integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.The_tab_and_the_host_filter_survive_a_new_instance_on_the_same_file]
-```
-
-The system tools pane SHALL reopen on the tab and the host filter it was last left on, on the same machine.
-
-#### Scenario: Reopen
-
-- **Given** the reader left the pane on the Checklist tab with the Copilot filter
-- **When** the pane is opened again on this machine
-- **Then** it opens on the Checklist tab with the Copilot filter
-
-### Requirement: A settings file the pane cannot read is left as it is
-
-```meta
-type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.A_file_it_cannot_read_is_left_byte_for_byte_and_the_choice_is_kept_for_this_run, integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.A_locked_file_is_left_as_it_is_and_the_choice_is_kept_for_this_run]
-```
-
-When this machine's settings file cannot be read, the system tools pane SHALL leave the file unchanged and keep the chosen tab and host filter only until the app closes.
-
-#### Scenario: Text that is not JSON
-
-- **Given** a settings file holding text that is not JSON
-- **When** the reader opens another tab
-- **Then** the file is unchanged
-
-#### Scenario: A locked file
-
-- **Given** a settings file another program holds locked
-- **When** the reader opens another tab
-- **Then** the file is unchanged with the choice kept until the app closes
-
-### Requirement: The check line says when the catalog was last checked
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_checked_line_says_when_against_what_and_how_many_already_match, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_checked_line_ages_on_the_next_render]
-```
-
-Under the headline the system tools pane SHALL say how long ago the catalog was checked and how many of the tab's entries match, changing only when the pane redraws.
-
-#### Scenario: Minutes ago
-
-- **Given** a catalog checked twelve minutes ago with five of eight plugins matching
-- **When** the reader opens Plugins
-- **Then** the line says twelve minutes ago with five of eight matching
-
-#### Scenario: No timer
-
-- **Given** the pane open on a catalog checked just now
-- **When** ten minutes pass without a redraw
-- **Then** the line still says just now
-
-### Requirement: The pane does not scroll sideways at phone width
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Tab_strip, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Long_note]
-```
-
-At phone width the system tools pane SHALL fit its width, scrolling the tab strip on its own row and wrapping group labels, row actions and long notes inside their cards.
-
-#### Scenario: Tab strip
-
-- **Given** a phone-width window
-- **When** the pane opens
-- **Then** the tab strip scrolls on its own row
-
-#### Scenario: Long note
-
-- **Given** a row whose note holds a long registry path
-- **When** the pane opens at phone width
-- **Then** the path breaks inside the card
-
-### Requirement: The keyboard reaches every control
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Along_the_strip
-```
-
-The system tools pane SHALL reach every control from the keyboard in reading order, with the arrow keys moving along the host filter and the tab strip.
-
-#### Scenario: Along the strip
-
-- **Given** the keyboard focus on the Plugins tab
-- **When** the reader presses the right arrow
-- **Then** the focus moves to the Marketplaces tab
-
-### Requirement: Escape closes a dialog before the pane
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Dialog_open]
-```
-
-Escape in one of the system tools pane's dialogs SHALL close that dialog and leave the pane open.
-
-#### Scenario: Dialog open
-
-- **Given** the Add tool dialog open over the pane
-- **When** the reader presses Escape
-- **Then** the dialog closes with the pane still open
-
-## Overview tab
-
-```meta
-type: requirements
-related: [.devbook/domain/dev-pc-management/features.md#overview-tab]
-```
-
-> The requirements of the system tools pane's Overview tab.
-
-### Requirement: Overview is where a new machine opens
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_overview_is_the_default_tab, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.A_remembered_value_this_build_does_not_know_opens_on_the_defaults]
-```
-
-The system tools pane SHALL open on the Overview tab on a machine that has no remembered tab.
-
-#### Scenario: First open
-
-- **Given** a machine that has never been on a tab of the pane
-- **When** the pane opens
-- **Then** the Overview tab is on show
-
-### Requirement: The headline figures count the entries this machine wants
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_matches_tile_counts_matches_of_the_rows_the_machine_wants, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.A_row_whose_version_is_unknown_is_not_counted]
-```
-
-The Overview SHALL show how many entries match the catalog out of the entries this machine wants and whose version was looked up, saying the matching, behind, missing and unconfirmed shares in words.
-
-#### Scenario: Mixed machine
-
-- **Given** three matching entries, a plugin behind on Claude, an application behind, a hand-installed application missing, an unconfirmed checklist item and a switched-off plugin
-- **When** the pane opens
-- **Then** Matches the catalog reads 3 of 7
-
-#### Scenario: Shares in words
-
-- **Given** the same machine
-- **When** the pane opens
-- **Then** the shares read "3 match, 2 updates, 1 missing, 1 unconfirmed"
-
-### Requirement: The Updates figure splits the entries behind by host
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_updates_tile_counts_updates_and_splits_them_by_host
-```
-
-The Overview SHALL count the entries behind as its Updates figure, split by the host each is behind on.
-
-#### Scenario: Behind on Claude and the machine
-
-- **Given** a plugin behind on Claude and an application behind
-- **When** the pane opens
-- **Then** Updates reads 2 with Claude 1 and Machine 1
-
-### Requirement: The Missing figure splits by who installs
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_missing_tile_splits_installs_from_here_and_by_hand
-```
-
-The Overview SHALL count the missing entries, split into those installable from here and those installed by hand.
-
-#### Scenario: One of each
-
-- **Given** a missing plugin and a missing application installed by hand
-- **When** the pane opens
-- **Then** Missing reads 2 with 1 from here and 1 by hand
-
-### Requirement: The Stale cache figure counts what nothing loads
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_stale_cache_tile_counts_cached_versions_nothing_loads
-```
-
-The Overview SHALL count the cached versions nothing loads.
-
-#### Scenario: Two stale
-
-- **Given** a plugin with two cached versions nothing loads and one in use
-- **When** the pane opens
-- **Then** Stale cache reads 2
-
-### Requirement: The Updates split adds up to the Updates figure
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_updates_split_counts_each_row_once_and_adds_up_to_the_tile, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_updates_split_under_a_host_filter_still_adds_up_to_the_tile]
-```
-
-The Overview SHALL count every entry behind on exactly one line of the Updates split, so the lines sum to the Updates figure under every host filter.
-
-#### Scenario: Behind on both hosts
-
-- **Given** a plugin for both hosts behind on both, a plugin for both hosts behind on Copilot only, a Claude plugin behind and an application behind
-- **When** the pane opens
-- **Then** Updates reads 4 with Copilot 1, Claude 1, Both 1 and Machine 1
-
-#### Scenario: Claude filter
-
-- **Given** the same machine
-- **When** the reader chooses the Claude filter
-- **Then** the plugin behind on Copilot only still counts once, under Copilot
-
-#### Scenario: Claude filter sum
-
-- **Given** the same machine
-- **When** the reader chooses the Claude filter
-- **Then** the lines sum to the Updates figure
-
-### Requirement: Needs you lists every action in a fixed order
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.Needs_you_orders_updates_missing_unconfirmed_and_the_stale_cache, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.Nothing_needing_action_says_everything_matches_the_catalog]
-```
-
-The Overview SHALL list one Needs you card per entry needing action: updates first, then missing entries, then unconfirmed checklist items, then the stale cache.
-
-#### Scenario: Order
-
-- **Given** a catalog listing an unconfirmed checklist item, a hand-installed application missing, a missing plugin, a plugin behind and a stale cached version
-- **When** the pane opens
-- **Then** Needs you reads Update, Install by hand, Install, Confirm, Clear the stale cache
-
-#### Scenario: Nothing to do
-
-- **Given** a catalog whose every entry matches
-- **When** the pane opens
-- **Then** Needs you says everything matches the catalog
-
-### Requirement: Each Needs you card carries one control
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.Each_card_carries_the_one_control_its_row_needs, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_cards_controls_act_on_their_row]
-```
-
-Each Needs you card SHALL carry exactly one control: Update, Install, a link to the download page for an entry installed by hand, Done here for a checklist item, or Clear for the stale cache.
-
-#### Scenario: One control each
-
-- **Given** a plugin behind, a missing plugin, a hand-installed application missing, an unconfirmed checklist item and a stale cached version
-- **When** the pane opens
-- **Then** every Needs you card carries exactly one control
-
-### Requirement: A Needs you card says why its step failed
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_failed_step_says_why_on_its_needs_you_card_until_the_next_run_starts
-```
-
-The Overview SHALL say under the detail of a Needs you card whose step failed in the last Update all why it failed, until the next run starts.
-
-#### Scenario: A failed step
-
-- **Given** an Update all whose step for one plugin failed with "network unreachable"
-- **When** the run ends
-- **Then** that plugin's card reads "Update all failed here: network unreachable"
-
-#### Scenario: The next run
-
-- **Given** that failed plugin's card
-- **When** the next run starts
-- **Then** the reason leaves the card
-
-### Requirement: The host filter narrows every Overview figure
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_host_filter_scopes_every_figure_on_the_overview
-```
-
-The Overview SHALL count only the entries the host filter shows, in every tile, in Needs you and in every kind bar.
-
-#### Scenario: Copilot
-
-- **Given** a mixed machine whose only Copilot entry is a matching plugin
-- **When** the reader chooses the Copilot filter
-- **Then** Matches the catalog reads 1 of 1
-
-#### Scenario: Copilot needs nothing
-
-- **Given** a mixed machine whose only Copilot entry is a matching plugin
-- **When** the reader chooses the Copilot filter
-- **Then** Needs you says everything matches the catalog
-
-### Requirement: Last run shows the last finished run
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.The_last_run_card_shows_the_record, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.A_finished_run_becomes_the_last_run_card, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.There_is_no_last_run_card_without_a_record]
-```
-
-The Overview SHALL show a Last run card for this machine's last finished run, with its outcome, kind, finish time, steps succeeded, duration, last transcript lines and whole transcript a click away.
-
-#### Scenario: Partly failed Update all
-
-- **Given** an Update all that updated one of two tools in 72 seconds
-- **When** the pane opens
-- **Then** Last run reads Partly failed, Update all, 1 of 2 steps succeeded and 1 min 12 s
-
-#### Scenario: No run yet
-
-- **Given** a machine that has never finished a run
-- **When** the pane opens
-- **Then** there is no Last run card
-
-### Requirement: The strip's transcript link opens the last run
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_transcript_link_opens_a_saved_run_with_no_commands_yet
-```
-
-The tab strip SHALL offer "Last run transcript" whenever this machine has a last finished run, opening that run's whole transcript as the Last run card does.
-
-#### Scenario: After a restart
-
-- **Given** an app just restarted on a machine with a last finished run
-- **When** the reader presses Last run transcript
-- **Then** that run's whole transcript opens
-
-### Requirement: Without a last run the transcript link opens the command output
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_transcript_link_opens_the_last_run_transcript, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.There_is_no_transcript_link_without_a_run_or_a_command]
-```
-
-While the pane has command output but no last run, the tab strip's "Last run transcript" SHALL open that output.
-
-#### Scenario: Command output only
-
-- **Given** a pane that has run a check on a machine with no last run
-- **When** the reader presses Last run transcript
-- **Then** the command output opens
-
-### Requirement: The footer names where the setup comes from
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.The_overview_footer_names_the_catalog_and_this_machines_choices_file, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_host_that_names_no_choices_file_gets_only_the_catalog_in_the_footer]
-```
-
-At its foot the Overview SHALL name the catalog this machine reads and, where named, the file of its own choices.
-
-#### Scenario: Catalog and choices file
-
-- **Given** a host that names this machine's choices file
-- **When** the pane opens
-- **Then** the footer names the catalog with the choices file
-
-### Requirement: The footer offers Add tool and Import only where the host can write
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_read_only_host_gets_the_footer_paths_and_no_catalog_acts, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_toolbar_exists_once_and_overview_keeps_the_catalog_acts_in_its_footer]
-```
-
-The Overview's footer SHALL offer Add tool and Import only where the host can write the catalog.
-
-#### Scenario: Read-only host
-
-- **Given** a host that only reads the catalog
-- **When** the pane opens
-- **Then** the footer offers neither Add tool nor Import
-
-### Requirement: A machine with no catalog is offered three ways to start
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.No_catalog_offers_two_option_cards_and_one_at_a_time, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.One_at_a_time_creates_the_catalog_then_opens_the_add_form]
-```
-
-On a machine with no catalog, the Overview SHALL offer to create it from this machine, import a team catalog or create an empty one.
-
-#### Scenario: Three choices
-
-- **Given** a machine with no catalog
-- **When** the pane opens
-- **Then** it offers Create from this machine, Import a team catalog and an empty catalog
-
-### Requirement: A machine with no catalog is told where it would go
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.No_catalog_offers_creating_one_and_names_where_it_goes
-```
-
-On a machine with no catalog, the Overview SHALL name the path the catalog would be written to.
-
-#### Scenario: Where it would go
-
-- **Given** a machine with no catalog
-- **When** the pane opens
-- **Then** the Overview names the path the catalog would be written to
-
-### Requirement: An empty catalog offers to add or import only where the host can write
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.An_empty_catalog_offers_adding_or_importing_as_cards, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.An_empty_catalog_on_a_read_only_host_offers_no_cards]
-```
-
-On a catalog with nothing in it, the Overview SHALL offer to add a tool or import a team catalog where the host can write the catalog and say it is read-only elsewhere.
-
-#### Scenario: Writable host
-
-- **Given** an empty catalog on a host that can write it
-- **When** the pane opens
-- **Then** the Overview offers Add tool and Import
-
-#### Scenario: Read-only host
-
-- **Given** an empty catalog on a host that only reads it
-- **When** the pane opens
-- **Then** the Overview says the catalog is read-only here
-
-### Requirement: A hand-installed entry links to its download page
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.An_install_by_hand_links_to_the_catalogs_download_page_when_it_names_one, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.An_install_by_hand_without_a_linkable_download_page_falls_back_to_the_derived_link, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.An_install_by_hand_with_no_download_page_links_to_its_tab]
-```
-
-The Overview SHALL link a hand-installed entry to its catalog's http or https download page, else to its winget id's winstall.app page or its VS Code extension's Marketplace page, else to its kind's tab.
-
-#### Scenario: Catalog page
-
-- **Given** a missing application installed by hand whose entry names https://example.com/tool
-- **When** the pane opens
-- **Then** its Needs you card links to https://example.com/tool
-
-#### Scenario: Winget id
-
-- **Given** a missing application installed by hand with the winget id Contoso.Tool and no download page
-- **When** the pane opens
-- **Then** its card links to the winstall.app page for Contoso.Tool
-
-#### Scenario: Neither
-
-- **Given** a missing entry installed by hand with no download page and no winget id or extension
-- **When** the pane opens
-- **Then** its card links to its kind's tab
-
-### Requirement: A kind bar opens its tab
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.By_kind_draws_one_bar_per_kind_tab_and_each_opens_its_tab, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneOverviewTests.A_by_kind_link_takes_focus_to_the_tab_it_opens]
-```
-
-The Overview SHALL show one bar per kind counting the entries that match, which when pressed opens that kind's tab with the keyboard focus on that tab in the strip.
-
-#### Scenario: Press a bar
-
-- **Given** the Overview with a Plugins bar reading four of five
-- **When** the reader presses that bar
-- **Then** the Plugins tab opens with the focus on it in the strip
-
 ## Catalog authoring
 
 ```meta
@@ -704,7 +24,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Importing_replaces_the_catalog_and_keeps_the_previous_one_beside_it, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Importing_invalid_json_leaves_the_previous_catalog_byte_identical]
 ```
 
-The system tools pane SHALL replace the whole catalog with a valid imported one, keeping the prior catalog as a backup, and leave the catalog untouched when the import is invalid.
+The tool list page SHALL replace the whole catalog with a valid imported one, keeping the prior catalog as a backup, and leave the catalog untouched when the import is invalid.
 
 #### Scenario: Valid import
 
@@ -725,7 +45,7 @@ type: requirement
 tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Removing_a_tool_drops_its_catalog_entry_and_its_pc_override
 ```
 
-The system tools pane SHALL clear every override this machine recorded against an entry when that entry is removed from the catalog.
+The tool list page SHALL clear every override this machine recorded against an entry when that entry is removed from the catalog.
 
 #### Scenario: Switched-off plugin
 
@@ -875,7 +195,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.Enabled_is_yes_no_or_the_hosts_it_names, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_whose_enabled_names_hosts_loads, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_row_on_only_for_a_host_it_is_not_for_offers_nothing_to_install, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_host_the_row_is_off_for_is_no_reason_to_install, integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneListFormatTests.A_host_the_list_leaves_off_reads_off_on_the_rows_chip]
 ```
 
-The system tools pane SHALL treat a row as on for every host it is for when its `enabled` is yes, for the hosts it names when `enabled` is a list of hosts, and for none when it is no.
+Dev PCs SHALL treat a row as on for every host it is for when its `enabled` is yes, for the hosts it names when `enabled` is a list of hosts, and for none when it is no.
 
 #### Scenario: A plugin on for Claude only
 
@@ -890,13 +210,13 @@ type: requirement
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_newer_format_is_refused_naming_both_numbers, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_newer_format_written_as_text_or_a_decimal_is_refused_too, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_newer_than_this_app_is_refused_naming_both_numbers]
 ```
 
-The system tools pane SHALL refuse a tool list whose format number is higher than the one the app reads, with a message naming both numbers; a list with no number is format 1.
+Dev PCs SHALL refuse a tool list whose format number is higher than the one the app reads, with a message naming both numbers; a list with no number is format 1.
 
 #### Scenario: A list from a newer app
 
 - **Given** a tool list stamped with a format this app does not know
 - **When** the reader checks the tools
-- **Then** the pane names the list's format and the app's
+- **Then** Dev PCs names the list's format and the app's
 
 ### Requirement: No list the app reads or writes holds a secret
 
@@ -905,13 +225,13 @@ type: requirement
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_secret_anywhere_in_a_list_is_found_by_its_path, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_secret_is_not_a_secret, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_name_that_only_contains_a_credential_word_is_not_a_credential, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_refusal_names_the_path_and_never_the_value, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_holding_a_secret_is_not_read]
 ```
 
-The system tools pane SHALL refuse to read, import or write a tool list that holds a literal secret, naming where it sits and never its value; a reference to an environment variable is not a secret.
+Dev PCs SHALL refuse to read, import or write a tool list that holds a literal secret, naming where it sits and never its value; a reference to an environment variable is not a secret.
 
 #### Scenario: A token in a server's environment
 
 - **Given** a tool list whose MCP server carries a literal API token in its environment
 - **When** the reader checks the tools
-- **Then** the pane names the server's environment entry and shows no part of the token
+- **Then** Dev PCs names the server's environment entry and shows no part of the token
 
 ### Requirement: A row's script stays in the list's scripts folder
 
@@ -920,13 +240,13 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_whose_script_climbs_out_of_its_folder_is_not_read, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_script_resolves_only_inside_the_lists_scripts_folder, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_list_whose_script_leaves_its_folder_is_refused]
 ```
 
-The system tools pane SHALL read a row's `script` as a path inside the `scripts` folder beside the list, and refuse a list whose script is rooted or leaves that folder.
+Dev PCs SHALL read a row's `script` as a path inside the `scripts` folder beside the list, and refuse a list whose script is rooted or leaves that folder.
 
 #### Scenario: A script that climbs out
 
 - **Given** a row whose script is `../escape.ps1`
 - **When** the reader checks the tools
-- **Then** the pane refuses the list, naming the row and the script
+- **Then** Dev PCs refuses the list, naming the row and the script
 
 ### Requirement: A write stops when the list changed since it was read
 
@@ -935,11 +255,11 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_write_stops_when_the_list_changed_since_it_was_loaded, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.An_import_stops_when_a_list_appeared_since_none_was_found]
 ```
 
-The system tools pane SHALL read the tool list again before writing it and stop, with a message, when it changed since the pane loaded it.
+Dev PCs SHALL read the tool list again before writing it and stop, with a message, when it changed since it was loaded.
 
 #### Scenario: Edited by hand meanwhile
 
-- **Given** a tool list edited by hand after the pane loaded it
+- **Given** a tool list edited by hand after Dev PCs loaded it
 - **When** the reader adds a tool
 - **Then** the add stops with a message to check again
 
@@ -950,7 +270,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_herdr_row_reads_the_account_folders_of_this_pc_and_never_those_of_the_list, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.Herdrs_account_folders_round_trip_through_this_pcs_file]
 ```
 
-The system tools pane SHALL read herdr's account folders from this machine's own settings and never from the tool list.
+Dev PCs SHALL read herdr's account folders from this machine's own settings and never from the tool list.
 
 #### Scenario: A list naming other folders
 
@@ -1237,13 +557,13 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_offers_no_check_update_or_overview, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_leaves_the_stale_cache_to_the_overview]
 ```
 
-The tool list page SHALL offer no check, update, install, Overview tab, run transcript, Needs action filter, attention count or stale cache.
+The tool list page SHALL offer nothing that checks, installs or updates this PC, and show neither a run nor the stale cache.
 
 #### Scenario: The list alone offers no check update or overview
 
 - **Given** a list with a plugin behind
 - **When** the tool list page opens
-- **Then** it shows no Check for updates, Update all, Overview tab, transcript link, Needs action filter or tab count
+- **Then** it shows no check, Update all, overview or run transcript
 
 #### Scenario: The list alone leaves the stale cache to the overview
 
@@ -1321,7 +641,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_row_that_sets_up_the_pc_is_a_pc_setting_and_not_an_application, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_overview_counts_a_pc_setting_apart_from_the_programs]
 ```
 
-The tools pane, the tool list page and the Overview SHALL file a row the list marks as a setting under PC settings and not under the applications.
+The tool list page and the Overview SHALL file a row the list marks as a setting under PC settings and not under the applications.
 
 #### Scenario: A row that sets up the PC is a PC setting and not an application
 
@@ -1339,7 +659,7 @@ The tools pane, the tool list page and the Overview SHALL file a row the list ma
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_opens_on_the_first_kind_with_every_group_open_and_counts_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_remembered_overview_opens_the_list_alone_on_the_first_kind]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_opens_on_the_first_kind_with_every_group_open_and_counts_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.A_remembered_value_this_build_does_not_know_opens_on_the_defaults]
 ```
 
 The tool list page SHALL open on the remembered kind, else the first, with every group open, say how many of the tab's kind the list holds, and how many are on for this PC and switched off here.
@@ -1350,11 +670,251 @@ The tool list page SHALL open on the remembered kind, else the first, with every
 - **When** the tool list page opens
 - **Then** it shows Plugins, all three rows, "Three plugins in the list" and "2 on for this PC · 1 switched off here"
 
-#### Scenario: A remembered overview opens the list alone on the first kind
+#### Scenario: A remembered value this build does not know opens on the defaults
 
-- **Given** a PC whose tools pane was last left on its Overview
+- **Given** a PC that remembers a tab and a host filter this version does not have
 - **When** the tool list page opens
-- **Then** it shows Plugins
+- **Then** it shows Plugins under All hosts
+
+### Requirement: The host filter narrows the rows and the headline count
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_claude_filter_shows_claude_code_and_claude_desktop_rows_and_leaves_the_hostless_kinds, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_copilot_filter_shows_only_copilot_rows_of_the_kinds_that_name_hosts, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.All_hosts_is_the_default_and_shows_every_row, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_host_filter_narrows_the_headline_count]
+```
+
+[Where it applies](#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts), the host filter SHALL narrow the rows and the headline's count to Claude Code and Claude Desktop entries under Claude, and to Copilot entries under Copilot.
+
+#### Scenario: The Claude filter shows Claude Code and Claude Desktop rows and leaves the hostless kinds
+
+- **Given** plugins for Copilot, for Claude and for both, an MCP server for Claude Desktop, an application and a checklist item
+- **When** the person chooses the Claude filter
+- **Then** only the plugin for Copilot is hidden
+
+#### Scenario: The Copilot filter shows only Copilot rows of the kinds that name hosts
+
+- **Given** the same list
+- **When** the person chooses the Copilot filter
+- **Then** Plugins and MCP servers hold only the plugins for Copilot and for both
+
+#### Scenario: All hosts is the default and shows every row
+
+- **Given** a PC with no remembered host filter
+- **When** the tool list page opens
+- **Then** All hosts is chosen with every entry on show
+
+#### Scenario: The host filter narrows the headline count
+
+- **Given** a list with one plugin for Copilot and two for Claude
+- **When** the person chooses the Copilot filter
+- **Then** the headline reads "One plugin in the list"
+
+### Requirement: Entries confirmed by hand are the checklist
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_rows_confirmed_by_hand_are_the_checklist_and_the_rest_are_applications]
+```
+
+The tool list page SHALL list the applications confirmed by hand under the Checklist tab and every other application under the Applications tab, or PC settings when it [sets up the PC](#requirement-a-row-that-sets-up-the-pc-is-not-an-application).
+
+#### Scenario: The rows confirmed by hand are the checklist and the rest are applications
+
+- **Given** an application and an item nothing can check
+- **When** the person opens each tab
+- **Then** the application is under Applications only and the item under Checklist only
+
+### Requirement: A group's fold counts its entries
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneDesignAlignmentTests.A_fold_names_its_rows_in_the_tabs_noun]
+```
+
+The tool list page SHALL name on each group's fold its title and how many entries of the tab's kind it holds.
+
+#### Scenario: A fold names its rows in the tabs noun
+
+- **Given** a list with three plugins and one MCP server
+- **When** the tool list page opens
+- **Then** the folds read "Plugins · 3 plugins" and "MCP servers · 1 MCP server"
+
+### Requirement: The tab and the host filter are remembered on this machine
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_tab_and_the_host_filter_are_remembered_on_this_machine, integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.The_tab_and_the_host_filter_survive_a_new_instance_on_the_same_file]
+```
+
+The tool list page SHALL reopen on the tab and the host filter it was last left on, on the same machine.
+
+#### Scenario: The tab and the host filter are remembered on this machine
+
+- **Given** the page was left on Checklist after Copilot was chosen on Plugins
+- **When** the page is opened again on this machine
+- **Then** it opens on Checklist with Copilot still chosen on Plugins
+
+#### Scenario: The tab and the host filter survive a new instance on the same file
+
+- **Given** a tab and a host filter kept in the settings file
+- **When** the app starts again
+- **Then** it reads the same tab and host filter
+
+### Requirement: A settings file the pane cannot read is left as it is
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.A_file_it_cannot_read_is_left_byte_for_byte_and_the_choice_is_kept_for_this_run, integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.A_locked_file_is_left_as_it_is_and_the_choice_is_kept_for_this_run]
+```
+
+When this machine's settings file cannot be read, the tool list page SHALL leave the file unchanged and keep the chosen tab and host filter only until the app closes.
+
+#### Scenario: A file it cannot read is left byte for byte and the choice is kept for this run
+
+- **Given** a settings file holding text that is not JSON
+- **When** the person opens another tab
+- **Then** the file is unchanged with the choice kept until the app closes
+
+#### Scenario: A locked file is left as it is and the choice is kept for this run
+
+- **Given** a settings file another program holds locked
+- **When** the person opens another tab
+- **Then** the file is unchanged with the choice kept until the app closes
+
+### Requirement: The tool list page offers Add tool and Import only where the host can write
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_toolbar_exists_once_on_the_tab_on_show, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.A_host_that_cannot_edit_the_catalog_is_offered_none_of_the_four_acts]
+```
+
+The tool list page SHALL offer Add tool and Import beside the filters of the open tab, and only where the host can write the list.
+
+#### Scenario: The toolbar exists once on the tab on show
+
+- **Given** a list this PC can edit
+- **When** the person opens MCP servers
+- **Then** Add tool and Import show once, on that tab
+
+#### Scenario: A host that cannot edit the catalog is offered none of the four acts
+
+- **Given** a host that only reads the list
+- **When** the tool list page opens
+- **Then** it offers no Create, Add tool, Import or Remove
+
+### Requirement: A machine with no catalog is offered three ways to start
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.No_catalog_offers_two_option_cards_and_one_at_a_time, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.One_at_a_time_creates_the_catalog_then_opens_the_add_form, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.No_catalog_on_a_read_only_host_offers_no_cards]
+```
+
+On a machine with no catalog, the tool list page SHALL offer, where the host can write one, to create it from this machine, import a team catalog or add tools one at a time.
+
+#### Scenario: No catalog offers two option cards and one at a time
+
+- **Given** a machine with no catalog
+- **When** the tool list page opens
+- **Then** it offers Create from this machine, Import a team catalog and adding tools one at a time
+
+#### Scenario: One at a time creates the catalog then opens the add form
+
+- **Given** a machine with no catalog
+- **When** the person presses add tools one at a time
+- **Then** an empty catalog is created with the Add tool form open
+
+#### Scenario: No catalog on a read only host offers no cards
+
+- **Given** a machine with no catalog and a host that only reads one
+- **When** the tool list page opens
+- **Then** it offers no way to start
+
+### Requirement: A machine with no catalog is told where it would go
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.No_catalog_offers_creating_one_and_names_where_it_goes]
+```
+
+Where a machine with no catalog can be given one, the tool list page SHALL name the path the catalog would be written to.
+
+#### Scenario: No catalog offers creating one and names where it goes
+
+- **Given** a machine with no catalog
+- **When** the tool list page opens
+- **Then** it names the path the catalog would be written to
+
+### Requirement: An empty catalog offers to add or import only where the host can write
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.An_empty_catalog_offers_adding_or_importing_as_cards, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.An_empty_catalog_on_a_read_only_host_offers_no_cards]
+```
+
+On a catalog with nothing in it, the tool list page SHALL offer to add a tool or import a team catalog where the host can write the catalog and say it is read-only elsewhere.
+
+#### Scenario: An empty catalog offers adding or importing as cards
+
+- **Given** an empty catalog on a host that can write it
+- **When** the tool list page opens
+- **Then** it offers Add tool and Import
+
+#### Scenario: An empty catalog on a read only host offers no cards
+
+- **Given** an empty catalog on a host that only reads it
+- **When** the tool list page opens
+- **Then** it says this host cannot add to the catalog
+
+### Requirement: The pane does not scroll sideways at phone width
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Tab_strip, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Long_note]
+```
+
+At phone width the tool list page SHALL fit its width, scrolling the tab strip on its own row and wrapping group labels, row actions and long notes inside their cards.
+
+#### Scenario: Tab strip
+
+- **Given** a phone-width window
+- **When** the tool list page opens
+- **Then** the tab strip scrolls on its own row
+
+#### Scenario: Long note
+
+- **Given** a row whose note holds a long registry path
+- **When** the tool list page opens at phone width
+- **Then** the path breaks inside the card
+
+### Requirement: The keyboard reaches every control
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Along_the_strip]
+```
+
+The tool list page SHALL reach every control from the keyboard in reading order, with the arrow keys moving along the host filter and the tab strip.
+
+#### Scenario: Along the strip
+
+- **Given** the keyboard focus on the Plugins tab
+- **When** the person presses the right arrow
+- **Then** the focus moves to the Marketplaces tab
+
+### Requirement: Escape closes a dialog before the pane
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Dialog_open]
+```
+
+Escape in one of the tool list page's dialogs SHALL close that dialog and leave the page open.
+
+#### Scenario: Dialog open
+
+- **Given** the Add tool dialog open over the page
+- **When** the person presses Escape
+- **Then** the dialog closes with the page still open
 
 ### Requirement: The Overview clears the stale cache after asking
 
@@ -1396,16 +956,28 @@ After Done here, the Overview SHALL offer Undo, which takes the confirmation bac
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Show_output_opens_the_last_run_on_the_overview
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Show_output_opens_the_last_run_on_the_overview, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.The_last_run_line_says_when_the_run_finished_and_how_it_ended, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.Without_a_record_the_overview_says_no_run_and_offers_no_output]
 ```
 
-The Overview SHALL show the last run's whole output in a dialog of its own, without leaving the Overview.
+The Overview SHALL say on which day the last run finished and how it ended, and show its whole output in a dialog of its own, without leaving the Overview.
 
 #### Scenario: Show output opens the last run on the overview
 
 - **Given** a last run with output
 - **When** the person presses Show output
 - **Then** a dialog shows the output and the Overview stays open
+
+#### Scenario: The last run line says when the run finished and how it ended
+
+- **Given** an Update all that updated one of two tools
+- **When** the Overview opens
+- **Then** its last run line gives the day and "1 of 2 updated"
+
+#### Scenario: Without a record the Overview says no run and offers no output
+
+- **Given** a PC that has never finished a run
+- **When** the Overview opens
+- **Then** it says there is no run on this PC yet and offers no Show output
 
 ## Settings
 
@@ -1415,7 +987,7 @@ related: [.devbook/domain/dev-pc-management/features.md#settings]
 ```
 
 > The requirements of the sections on Dev PCs' Settings page about this PC's own choices, app
-> updates and Backlog.
+> updates and Backlog, and of the link that leads from Backlog to Dev PCs.
 
 ### Requirement: Settings lists what this PC switched itself
 
@@ -1537,6 +1109,22 @@ Dev PCs SHALL say in its Settings whether Backlog is installed on this PC and th
 - **When** the person presses Open Backlog
 - **Then** Settings says Backlog could not be opened
 
+### Requirement: Backlog's header links to Dev PCs
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInitialLoadTests.Every_optional_feature_is_off]
+```
+
+Backlog SHALL show the link to Dev PCs in its header, whichever optional features are on.
+
+#### Scenario: Every optional feature is off
+
+- **Given** a device where every optional feature is off
+- **When** Backlog opens
+- **Then** the header shows the Dev PCs link
+
 ## Overview list
 
 ```meta
@@ -1560,6 +1148,42 @@ The Overview SHALL show either only the entries that need the person, which it o
 - **Given** a list with a program missing, one installed and one switched off
 - **When** the person presses Whole list
 - **Then** all three show, with the third switched off for this PC
+
+### Requirement: The Overview says when this PC was last checked
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.The_overview_says_when_this_pc_was_last_checked]
+```
+
+The Overview SHALL say when this PC was last checked against the list, as of the last time the Overview was redrawn.
+
+#### Scenario: The Overview says when this PC was last checked
+
+- **Given** an Overview that checked this PC twelve minutes ago
+- **When** the person presses Whole list
+- **Then** it reads "Checked 12 minutes ago"
+
+### Requirement: The Overview's count of a type opens its tab
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_overviews_link_opens_the_tool_list_in_settings, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_overviews_count_of_vs_code_extensions_opens_the_applications_tab]
+```
+
+The Overview SHALL count the list's entries per type and open the tool list page on the tab that holds a type when the person presses it.
+
+#### Scenario: The Overviews link opens the tool list in Settings
+
+- **Given** a list with a plugin
+- **When** the person presses Plugins in the count
+- **Then** the tool list page opens in Settings with the plugin on show
+
+#### Scenario: The Overviews count of VS Code extensions opens the Applications tab
+
+- **Given** a list with a VS Code extension
+- **When** the person presses VS Code extensions in the count
+- **Then** the tool list page opens on the Applications tab
 
 ### Requirement: The Overview filters on type
 
@@ -1694,38 +1318,44 @@ related: [.devbook/domain/dev-pc-management/features.md#local-tool-enablement-an
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.A_failed_update
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.A_failed_update, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_refused_switch_says_why]
 ```
 
-The system tools pane SHALL report whether each check, update, install and switch on or off succeeded.
+Dev PCs SHALL say whether an update or an install succeeded, and why switching a tool on or off failed.
 
 #### Scenario: A failed update
 
-- **Given** a plugin whose update fails
-- **When** the reader presses Update on its row
-- **Then** the pane says the update failed
+- **Given** a program whose update fails
+- **When** the person presses Update on its row
+- **Then** the Overview says why with a last run that failed
+
+#### Scenario: A refused switch says why
+
+- **Given** a plugin this PC cannot switch off
+- **When** the person switches it off on the tool list page
+- **Then** the page says why
 
 ### Requirement: A tool is not called up to date without a version to compare
 
 ```meta
 type: requirement
 related: [.devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority]
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.A_tool_whose_available_version_is_unknown_says_so, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.A_row_whose_two_columns_came_from_two_authorities_offers_nothing_to_press]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_version_with_no_newest_to_compare_says_the_newest_is_not_known, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_row_without_an_installed_version_says_only_what_is_known]
 ```
 
-For an installed tool it can update, other than a marketplace, the system tools pane SHALL note "Version unknown" instead of "Up to date" when no host has an available version to compare with the installed one.
+For an installed entry other than a plugin, marketplace or MCP server, the Overview SHALL say only what it knows when it has no newest version to compare with the installed one.
 
-#### Scenario: A tool whose available version is unknown says so
+#### Scenario: A version with no newest to compare says the newest is not known
 
-- **Given** an installed plugin whose available version could not be looked up
-- **When** the pane shows its row
-- **Then** the row's note reads "Version unknown"
+- **Given** a program at version 1.0.0 whose newest version could not be looked up
+- **When** the Overview shows its row
+- **Then** the row reads "Version 1.0.0. The newest version is not known."
 
-#### Scenario: A row whose two columns came from two authorities offers nothing to press
+#### Scenario: A row without an installed version says only what is known
 
-- **Given** a plugin whose installed and available versions come from different sources
-- **When** the pane shows its row
-- **Then** the row's note reads "Version unknown" with no Update offered
+- **Given** a program whose check found it without a version
+- **When** the Overview shows its row
+- **Then** the row reads "On this PC."
 
 ### Requirement: A program installed another way is not missing
 
@@ -1868,86 +1498,35 @@ Dev PCs SHALL report a command-line tool install that failed with its reason, an
 - **When** the script ends well and the command is still not found
 - **Then** the message asks to restart Dev PCs
 
-### Requirement: A running Update all shows its progress
+### Requirement: A running Update all locks Update all and the row buttons
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_run_in_progress_takes_over_the_header_and_disables_both_acts
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_running_update_all_locks_update_all_and_the_row_buttons]
 ```
 
-While an Update all runs, the system tools pane SHALL show how many tools it takes, how many are done and how many are running.
+While an Update all runs, the Overview SHALL keep Update all and the buttons on the list's rows unavailable until it ends.
 
-#### Scenario: Progress
-
-- **Given** an Update all of three tools with one done and one running
-- **When** the pane redraws
-- **Then** the header reads Updating with three tools, one done and one running
-
-### Requirement: A running Update all locks Check and Update
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_run_in_progress_takes_over_the_header_and_disables_both_acts
-```
-
-While an Update all runs, the system tools pane SHALL offer no check or update until it ends.
-
-#### Scenario: Locked
+#### Scenario: A running Update all locks Update all and the row buttons
 
 - **Given** an Update all still running
-- **When** the reader looks at the toolbar
-- **Then** Check and Update are unavailable
-
-### Requirement: This run lists every tool the run takes
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.The_queue_names_every_step_with_its_state_versions_and_time, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.Before_the_first_report_every_step_the_run_will_take_is_queued]
-```
-
-While an Update all runs, the system tools pane SHALL list every tool it takes in order, each with its state, the versions it goes from and to and, once finished, its duration.
-
-#### Scenario: Mid-run
-
-- **Given** an Update all of two plugins whose first finished in eight seconds
-- **When** the pane redraws
-- **Then** This run reads the first done in 8 s with the second running
-
-### Requirement: A failed step returns its tool to needing action
-
-```meta
-type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRunStatesTests.A_failed_step_returns_to_its_row_with_the_error_and_keeps_its_transcript
-```
-
-The system tools pane SHALL show a tool whose step failed in the last run as needing action, with the reason under its row, until the next run starts.
-
-#### Scenario: Failed step
-
-- **Given** an Update all whose step for one plugin failed with "network unreachable"
-- **When** the run ends
-- **Then** the plugin's row needs action with "network unreachable" under it
-
-#### Scenario: Next run
-
-- **Given** that failed plugin
-- **When** the next run starts
-- **Then** the reason leaves its row
+- **When** the person looks at the Overview
+- **Then** Update all and the rows' buttons are unavailable
 
 ### Requirement: A read-only host's Update all is kept as a failed run
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Read_only_host
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.Read_only_host]
 ```
 
-On a host that only reads the catalog, the system tools pane SHALL refuse an Update all before any tool is touched and keep it as a failed last run with no tool steps, the refusal as its transcript.
+On a host that only reads the catalog, the Overview SHALL refuse an Update all before any tool is touched and keep it as a failed last run with no tool steps, the refusal as its transcript.
 
 #### Scenario: Read-only host
 
 - **Given** a host that only reads the catalog
-- **When** the reader starts Update all
-- **Then** Last run reads Failed with no tool steps
+- **When** the person starts Update all
+- **Then** the last run says it failed with no tool steps
 
 ## Docker data
 

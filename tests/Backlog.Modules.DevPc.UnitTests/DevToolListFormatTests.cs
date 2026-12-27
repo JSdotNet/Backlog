@@ -181,11 +181,12 @@ public sealed class DevToolListFormatTests : IDisposable
 
     private (DevToolService Service, string Path) WithoutList(bool catalogOnly)
     {
-        var path = DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc).CatalogPath;
+        var paths = DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc);
+        var path = paths.CatalogPath;
         var home = _temp.Combine("home");
 
         return (catalogOnly
-            ? DevToolService.CatalogOnly(path, TestMachine.DevPc)
+            ? DevToolService.CatalogOnly(path, TestMachine.DevPc, paths.PcConfigPath)
             : new DevToolService(path, new NoProcessRunner(), DevToolService.DefaultConcurrency, claudeDesktopConfigPaths: [])
             {
                 Pc = TestMachine.DevPc,

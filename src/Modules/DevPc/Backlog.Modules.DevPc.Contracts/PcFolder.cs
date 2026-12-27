@@ -1,7 +1,7 @@
 namespace Backlog.Modules.DevPc.Contracts;
 
 /// <summary>
-/// The PC whose choices and last run the tools pane keeps, as the host names it to Dev PC
+/// The PC whose choices and last run Dev PCs keeps, as the host names it to Dev PC
 /// (local ADR 0085 §3, local ADR 0103): the module keys the per-PC folder by
 /// <see cref="Key"/> and never learns what identity the host built it from.
 /// </summary>

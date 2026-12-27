@@ -185,14 +185,8 @@ public sealed partial class DevToolService : IDevToolService
 
     /// <summary>
     /// The composition the web harness uses: the shared tool list at
-    /// <paramref name="catalogPath"/>, read and edited for real, and nothing run for it.
-    /// </summary>
-    public static DevToolService CatalogOnly(string catalogPath, PcFolder pc) =>
-        new(new CatalogOnlyDevTools(catalogPath, pc), catalogPath) { Pc = pc };
-
-    /// <summary>
-    /// The catalog-only configuration with this PC's choices in <paramref name="pcConfigPath"/>,
-    /// apart from the list: the Dev PCs harness's (local ADR 0103 §5).
+    /// <paramref name="catalogPath"/>, read and edited for real, and nothing run for it. This PC's
+    /// choices are in <paramref name="pcConfigPath"/>, apart from the list (local ADR 0103 §5).
     /// </summary>
     public static DevToolService CatalogOnly(string catalogPath, PcFolder pc, string pcConfigPath)
     {

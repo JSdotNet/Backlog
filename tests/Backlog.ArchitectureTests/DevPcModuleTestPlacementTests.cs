@@ -26,8 +26,6 @@ public class DevPcModuleTestPlacementTests
     [
         "ToolsPaneTests.cs",
         "ToolsPaneDesignAlignmentTests.cs",
-        "ToolsPaneOverviewTests.cs",
-        "ToolsPaneRailLayoutTests.cs",
         "ToolsPaneRunStatesTests.cs",
         "ToolsPaneTabsTests.cs",
         "DevToolOutputTests.cs",

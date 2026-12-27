@@ -157,7 +157,7 @@ install), `to_version` (the version the run was taking it to), `outcome`
 ```meta
 type: value-object
 aliases: [DevToolApplication, DevToolMcpServer, DevToolCliTool, catalog entry]
-related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/dev-pc-management/features.md#overview-tab, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
+related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/dev-pc-management/features.md#tool-list-page, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
 ```
 
 One tool the repository's catalog declares. It holds:
@@ -187,7 +187,7 @@ Its invariants are:
 - A property the entry leaves out means its default, so a catalog written before
   `download` existed reads as naming no page.
 - The Add tool path writes `download` only as an http or https address. A
-  hand-edited value is kept as written and only ever linked when it is one.
+  hand-edited value is kept as written.
 
 ### Version Authority
 

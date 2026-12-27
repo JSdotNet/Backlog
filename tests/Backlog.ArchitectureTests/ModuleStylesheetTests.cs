@@ -448,8 +448,6 @@ public class ModuleStylesheetTests
     [InlineData("Insights", ".dashboard-timeline__fill", "background: var(--dashboard-timeline-tone); display: block; height: 100%")]
     [InlineData("DevPc", ".tools-panel__header-actions", "align-items: center; display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-sm); justify-content: flex-end; min-width: 0")]
     [InlineData("DevPc", ".tools-panel__content", "display: grid; gap: var(--spacing-md); min-width: 0")]
-    [InlineData("DevPc", ".tools-panel__side", "border-top: var(--border-width) solid color-mix(in srgb, var(--color-primary) 22%, transparent); min-width: 0; padding-top: var(--spacing-sm)")]
-    [InlineData("DevPc", ".tools-panel__log .code-view__body", "max-height: 22rem")]
     [InlineData("Inbox", ".inbox-pane__sources", "display: flex; flex: 1 1 0; flex-direction: column; gap: var(--spacing-sm); min-height: 0; min-width: 0; overflow-y: auto")]
     [InlineData("Inbox", ".inbox-pane__split", "min-height: 0; min-width: 0")]
     [InlineData("Inbox", ".inbox-triage", "display: flex; flex: 1 1 0; flex-direction: column; gap: var(--spacing-md); min-height: 0; min-width: 0; overflow: auto")]
@@ -514,12 +512,9 @@ public class ModuleStylesheetTests
             "The narrow-card step sits between the timeline's scroll and grid rules, as it did in app.css.");
     }
 
-    /// <summary>The tools pane's width steps move with it: the five
-    /// <c>@container</c> blocks that answer to the pane and to its inventory,
-    /// whose names the moved <c>.tools-panel</c> and <c>.tools-inventory</c>
-    /// rules declare, and the reduced-motion block that stills its progress
-    /// bar. The rail's two-column gate is checked as the desktop declared it;
-    /// <see cref="The_desktop_stylesheet_no_longer_declares_the_module_classes"/>
+    /// <summary>The tools pane's one width step ships with it: the block that stacks the
+    /// inventory's rows, whose container name the module's <c>.tools-inventory</c> rule
+    /// declares. <see cref="The_desktop_stylesheet_no_longer_declares_the_module_classes"/>
     /// cannot see a container name, so none may be left in <c>app.css</c>.</summary>
     [Fact]
     public void The_tools_pane_width_steps_move_with_the_pane()
@@ -527,23 +522,8 @@ public class ModuleStylesheetTests
         var css = File.ReadAllText(Path.Combine(Repository.Root.FullName, Find("DevPc").File));
         var desktop = File.ReadAllText(Path.Combine(Repository.Root.FullName, App));
 
-        string[] blocks =
-        [
-            "@container tools-panel (min-width: 74rem) {",
-            "@container tools-panel (max-width: 56.25rem) {",
-            "@container tools-panel (max-width: 36rem) {",
-            "@container tools-panel (max-width: 32rem) {",
-            "@container tools-inventory (max-width: 46rem) {",
-        ];
-
-        Assert.All(blocks, block => Assert.Contains(block, css, StringComparison.Ordinal));
+        Assert.Contains("@container tools-inventory (max-width: 46rem) {", css, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"@container tools-", desktop);
-        Assert.Matches(@"@media \(prefers-reduced-motion: reduce\) \{\s*\.tools-run__progress-fill \{", css);
-
-        Assert.Equal(
-            "border-inline-start: var(--border-width) solid color-mix(in srgb, var(--color-primary) 22%, transparent); border-top: 0; "
-            + "padding-inline-start: var(--spacing-md); padding-top: 0; position: sticky; top: var(--spacing-sm)",
-            Canonical(CssRules.Effective(Body(css, blocks[0]), ".tools-panel__side")));
     }
 
     /// <summary>The Inbox pane's narrow step moves with it: the

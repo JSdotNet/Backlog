@@ -68,7 +68,7 @@ public sealed class DevToolPcConfigPathTests : IDisposable
     [Fact]
     public void The_catalog_only_composition_is_keyed_by_the_catalog_it_was_given()
     {
-        Assert.Throws<ArgumentException>(() => DevToolService.CatalogOnly(" ", TestMachine.DevPc));
+        Assert.Throws<ArgumentException>(() => DevToolService.CatalogOnly(" ", TestMachine.DevPc, ExpectedPcConfigPath));
     }
 
     private string CatalogPath => Path.Combine(ToolFolder, "ai-tools.json");

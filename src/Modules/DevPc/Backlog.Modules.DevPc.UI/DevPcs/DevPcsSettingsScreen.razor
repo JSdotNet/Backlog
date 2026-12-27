@@ -5,7 +5,7 @@
 
 @*
     Dev PCs' Settings (the design's Settings artboard), two pages beside a menu. Tool list is the
-    tools pane with the list alone: .devbook/domain/dev-pc-management/features.md#tool-list-page
+    tools pane: .devbook/domain/dev-pc-management/features.md#tool-list-page
     General holds where the list comes from, and what is
     different on this PC — the entries it switched itself, and its herdr account folders, which never
     go into the list (local ADR 0103 §4, §5) — the limit below which a drive counts as low (§7),
@@ -35,7 +35,7 @@
         <div class="devpcs-settings__page">
             @if (Page is DevPcsSettingsPage.ToolList)
             {
-                <ToolsPane ListOnly="true" />
+                <ToolsPane />
             }
             else
             {

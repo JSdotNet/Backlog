@@ -15,9 +15,9 @@ public enum DevToolState
     Unknown
 }
 
-/// <summary>The one reading of a row's <see cref="DevToolState"/>, shared by the tools pane and the
-/// Dev PCs overview so both count the same rows.</summary>
-/// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-each-kind-tab-counts-the-entries-that-need-action</remarks>
+/// <summary>The one reading of a row's <see cref="DevToolState"/>, which the Overview counts,
+/// lists and words its rows by.</summary>
+/// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-the-overview-shows-what-needs-the-person-or-the-whole-list</remarks>
 public static class DevToolStates
 {
     /// <summary>Switched off first, whatever it reports; then a row confirmed by hand and a
@@ -44,10 +44,6 @@ public static class DevToolStates
     /// <summary>Whether a row in <paramref name="state"/> still wants something done.</summary>
     public static bool IsOutstanding(DevToolState state) =>
         state is DevToolState.Update or DevToolState.Missing or DevToolState.NotConfirmed;
-
-    /// <summary>Whether a row in <paramref name="state"/> counts in the figures: one switched off here
-    /// wants nothing, and one whose lookup did not answer cannot be said to match.</summary>
-    public static bool IsCounted(DevToolState state) => state is not (DevToolState.Off or DevToolState.Unknown);
 
     /// <summary>Whether this row answers "is it there" rather than "which version": an application
     /// whose installed column holds <see cref="DevToolOutput.NoVersion"/>.</summary>

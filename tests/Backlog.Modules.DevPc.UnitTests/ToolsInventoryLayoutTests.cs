@@ -1,24 +1,9 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-
 namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
 /// The tools inventory is the shared <c>DataTable</c> wearing this pane's names,
-/// and what this fixture holds is the half of it the library does not: the widths
-/// its four columns are drawn at, and the fact that below them it stops being four
-/// columns.
-/// <para>
-/// The row was a hand-rolled four-track grid whose <c>minmax()</c> floors add up to
-/// 38.5rem — plus three 8px gaps and 16px of row padding, so 656px before a single
-/// character is drawn — inside <c>overflow: hidden</c>. At a 375px window the pane
-/// has about 338px to give it, so the Available column and the whole Actions column
-/// were clipped away: no scrollbar, no wrapping, no page scroll, and every row's
-/// Update, Install, Enable, Disable and Remove out of reach. The grid is gone and
-/// the library's table is in its place, but the arithmetic that governs it is the
-/// same arithmetic, which is why it is still pinned here rather than left to the
-/// eye.
-/// </para>
+/// and what this fixture holds is the half of it the library does not: where a row's
+/// controls land, and the width below which the row stops being columns and stacks.
 /// <para>
 /// A container query, for the reason <c>FilterBarLayoutTests</c> gives: the
 /// pane is not the window. It can be narrow in a wide window, and a viewport
@@ -35,16 +20,7 @@ namespace Backlog.Modules.DevPc.UnitTests;
 /// </summary>
 public sealed class ToolsInventoryLayoutTests
 {
-    /// <summary>
-    /// The step is derived from the column floors and from nothing else:
-    /// 10 + 5.5 + 5.5 + 7.5 + 17.5 = 46rem, so the restack has to be in force at
-    /// 46rem, the first round rem step that still covers it.
-    /// <para>The library's <c>--spacing-sm</c> of cell padding is not added on top.
-    /// Both sheets set <c>box-sizing: border-box</c> on everything, so a floor
-    /// declared as <c>min-width</c> on a cell already contains that padding —
-    /// counting it again is what put the step 4rem past the width the columns need,
-    /// and restacked a table that still fitted.</para>
-    /// </summary>
+    /// <summary>The width of the pane at which a row stacks.</summary>
     private const string RestackStep = "@container tools-inventory (max-width: 46rem) {";
 
     [Fact]
@@ -74,46 +50,23 @@ public sealed class ToolsInventoryLayoutTests
     }
 
     [Fact]
-    public void A_pane_too_narrow_for_four_columns_stacks_the_row_instead()
+    public void A_pane_too_narrow_for_the_columns_stacks_the_row_instead()
     {
         var restack = Block(Css(), RestackStep);
 
         // Every part of a table that makes a row a row of cells, turned back into
-        // blocks: after the restack a row is one column of labelled values.
+        // blocks.
         Assert.Contains("display: block;", restack, StringComparison.Ordinal);
         Assert.Contains(".tools-inventory .data-table__row", restack, StringComparison.Ordinal);
 
         // The heading row is the one part of a stack that cannot mean anything: it
-        // names four columns that are no longer beside each other.
+        // names columns that are not beside each other there.
         Assert.Contains(".tools-inventory thead", restack, StringComparison.Ordinal);
-        Assert.Contains(".tools-inventory__cell-label", restack, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// Exactly one of the two ways a cell can be labelled is live at any width. Wide,
-    /// the heading row says which column is which and the in-cell labels are gone;
-    /// narrow, the labels say it and the heading row is gone. Both at once reads the
-    /// same word twice.
-    /// </summary>
-    [Fact]
-    public void The_in_cell_labels_are_only_there_when_the_heading_row_is_not()
-    {
-        var css = Css();
-
-        Assert.Contains("display: none;", Block(css, ".tools-inventory__cell-label {"), StringComparison.Ordinal);
-
-        var restack = Block(css, RestackStep);
-        var headRow = restack.IndexOf(".tools-inventory thead", StringComparison.Ordinal);
-        var labels = restack.IndexOf(".tools-inventory__cell-label", StringComparison.Ordinal);
-
-        Assert.True(headRow >= 0 && labels >= 0, "The restack should govern both the heading row and the in-cell labels.");
-        Assert.Contains("display: none;", BlockAt(restack, headRow), StringComparison.Ordinal);
-        Assert.Contains("display: inline;", BlockAt(restack, labels), StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// The cells this pane writes hold four lines of text between them — a name, a
-    /// host badge, a meta line and the catalog's own note — and the library's cells
+    /// The cells this pane writes hold several lines of text — a name, its host
+    /// chips, the list's fields and the catalog's own note — and the library's cells
     /// do not wrap, because a table of paths and branch names is unreadable when
     /// they do. So the pane says so for its own cells rather than leaving the note
     /// to run the row off the side of the table.
@@ -126,19 +79,10 @@ public sealed class ToolsInventoryLayoutTests
     }
 
     /// <summary>
-    /// The three things a row lets you do land in the same three places in every
-    /// row of the group.
-    /// <para>The cell was a wrapping flex row, so each item started wherever the
-    /// one before it ended: Update, Up to date and Disabled are three widths of
-    /// the same slot, and they carried the toggle and Remove along with them — a
-    /// column of controls that lined up nowhere. A status long enough to fill the
-    /// cell dropped both onto a second line as well.</para>
-    /// <para>Two reserved tracks at the end are what align them, and reserved is
-    /// the point: every cell is its own grid, so nothing synchronises a
-    /// content-sized track across rows. Three rows whose toggles happen to measure
-    /// the same are aligned by coincidence — and a marketplace row, which has no
-    /// toggle at all, would collapse that track to nothing and move the status
-    /// slot's edge 6rem with it.</para>
+    /// The switch and Remove land in the same two places in every row of the group.
+    /// <para>Two reserved tracks are what align them: every cell is its own grid, so
+    /// nothing synchronises a content-sized track across rows, and a marketplace row,
+    /// which has no switch, would collapse that track and move Remove with it.</para>
     /// </summary>
     [Fact]
     public void The_row_actions_land_in_the_same_places_in_every_row()
@@ -150,80 +94,18 @@ public sealed class ToolsInventoryLayoutTests
 
         // Reserved, not auto: an auto track is measured per row, and a row with no
         // toggle in it would collapse that track and take the alignment with it.
-        Assert.Contains("grid-template-columns: minmax(0, 1fr) 6rem 4rem;", actions, StringComparison.Ordinal);
+        Assert.Contains("grid-template-columns: 6rem 4rem;", actions, StringComparison.Ordinal);
 
-        // The wrap is what let them fall onto a second line under a long status.
         Assert.DoesNotContain("flex-wrap", actions, StringComparison.Ordinal);
 
         // A column each, stated rather than inherited from the order they arrive
         // in: a marketplace row has no toggle and a read-only host no Remove, and
         // under auto-placement the survivors would slide into the empty track.
-        Assert.Contains("grid-column: 1;", Block(css, ".tools-inventory__action {"), StringComparison.Ordinal);
-
-        Assert.Contains("grid-column: 2;", Block(css, ".tools-inventory__toggle {"), StringComparison.Ordinal);
+        Assert.Contains("grid-column: 1;", Block(css, ".tools-inventory__toggle {"), StringComparison.Ordinal);
 
         var remove = Block(css, ".tools-inventory__remove {");
-        Assert.Contains("grid-column: 3;", remove, StringComparison.Ordinal);
+        Assert.Contains("grid-column: 2;", remove, StringComparison.Ordinal);
         Assert.Contains("justify-self: end;", remove, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// The status slot is whatever is left of the actions column after the two
-    /// reserved ones, and it has to hold the widest thing that goes in it — an
-    /// Install button or the "Done here" checkbox, both around 5.5rem here.
-    /// <para>Pinned because the failure is silent. The first track is
-    /// <c>minmax(0, …)</c>, so a slot too narrow neither scrolls nor clips: the
-    /// button simply overlaps the toggle beside it. And the actions column sits at
-    /// its floor for every table width up to about 70rem, which is most of them,
-    /// so it is the common case and not an edge.</para>
-    /// </summary>
-    [Fact]
-    public void The_status_slot_has_room_left_after_the_reserved_tracks()
-    {
-        var css = Css();
-
-        var actionsFloor = Floor(css, ".tools-inventory__col-actions {");
-        var reserved = Regex.Matches(Block(css, ".tools-inventory__actions {"), RemLength)
-            .Select(match => double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
-            .Sum();
-
-        // The floor is a border-box width, so the cell's own inline padding comes
-        // out of it before the tracks do.
-        var status = actionsFloor - (2 * Spacing("sm")) - reserved - (2 * Spacing("xs"));
-
-        Assert.True(
-            status >= 6,
-            $"A {actionsFloor}rem actions column less its own padding, {reserved}rem of reserved "
-            + $"slots and two gaps leaves {status}rem for the status, which does not hold an "
-            + "Install button.");
-    }
-
-    /// <summary>
-    /// The step is arithmetic, not taste, so it is computed here rather than
-    /// restated: the four column floors, rounded up to the next rem. Their own cell
-    /// padding is inside them already — see <see cref="RestackStep"/>.
-    /// <para>Pinned because the two numbers have to move together and live a
-    /// hundred lines apart. Widening a column without moving the step leaves a band
-    /// where the row is wider than its box — which is the clipping this fixture
-    /// exists for, reintroduced by an edit that looked local.</para>
-    /// </summary>
-    [Fact]
-    public void The_restack_step_is_the_column_arithmetic_and_nothing_else()
-    {
-        var css = Css();
-
-        // The two version columns share one rule, because they are the same column
-        // asked twice — what is installed, and what is available.
-        var floors = Floor(css, ".tools-inventory__col-tool {")
-            + (2 * Floor(css, ".tools-inventory__col-version {"))
-            + Floor(css, ".tools-inventory__col-status {")
-            + Floor(css, ".tools-inventory__col-actions {");
-
-        // The floors are the whole sum: `box-sizing: border-box` puts the library's
-        // --spacing-sm either side of each cell inside the min-width, not beside it.
-        var step = Math.Ceiling(floors).ToString(CultureInfo.InvariantCulture);
-
-        Assert.Contains($"@container tools-inventory (max-width: {step}rem) {{", css, StringComparison.Ordinal);
     }
 
     /// <summary>The clipping was a fact about the pane's width, and a media query
@@ -289,37 +171,6 @@ public sealed class ToolsInventoryLayoutTests
         Assert.Contains("width: 2.75rem;", hitArea, StringComparison.Ordinal);
         Assert.Contains("height: 2.75rem;", hitArea, StringComparison.Ordinal);
         Assert.Contains("position: absolute;", hitArea, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_group_reveal_is_at_least_44px_tall()
-    {
-        Assert.Contains("min-block-size: 2.75rem;", Block(Css(), ".tools-group__reveal {"), StringComparison.Ordinal);
-    }
-
-    private const string RemLength = @"(\d+(?:\.\d+)?)rem";
-
-    /// <summary>A column's floor, as its own rule declares it.</summary>
-    private static double Floor(string css, string opening)
-    {
-        var match = Regex.Match(Block(css, opening), @"min-width:\s*" + RemLength);
-
-        Assert.True(match.Success, $"{opening} should declare the width its column needs.");
-
-        return double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>A spacing token, as the component library declares it. Read
-    /// rather than assumed: the gaps and padding in these arithmetic tests are
-    /// tokens, and a hard-coded 0.5rem would leave them green while the widths they
-    /// compute went quietly wrong.</summary>
-    private static double Spacing(string step)
-    {
-        var match = Regex.Match(Components(), $@"--spacing-{step}:\s*" + RemLength);
-
-        Assert.True(match.Success, $"--spacing-{step} should be declared in components.css.");
-
-        return double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
     }
 
     private static string Css() => File.ReadAllText(

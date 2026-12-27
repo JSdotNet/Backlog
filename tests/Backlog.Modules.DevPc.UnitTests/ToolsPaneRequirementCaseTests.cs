@@ -1,18 +1,20 @@
 using System.ComponentModel;
 using Backlog.Modules.DevPc.UI;
+using Backlog.Modules.DevPc.UI.DevPcs;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
+using static Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests;
 using static Backlog.Modules.DevPc.UnitTests.ToolsPaneTests;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
 /// The cases of <c>.devbook/domain/dev-pc-management/requirements.md</c> that had no
-/// test reaching the pane, one test each and named after its case.
+/// test reaching the screen, one test each and named after its case.
 /// <para>
-/// The keyboard, the phone width and a refused update drive the pane with its port
-/// faked. Creating the catalog from this machine and the read-only host's Update all
-/// put the pane over the real tools adapter on a temporary folder, because what they
+/// The keyboard and the phone width drive the tools pane, and a refused update the
+/// Overview, with the port faked. Creating the catalog from this machine and the
+/// read-only host's Update all put the screen over the real tools adapter on a temporary folder, because what they
 /// promise — which values reach the written file, what the adapter says it left out,
 /// what a catalog-only host refuses — is the adapter's half of the answer.
 /// </para>
@@ -113,51 +115,54 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
 
     // ------------------------------------------------ Each tool action reports its outcome
 
-    /// <summary>An Update the port refuses: the pane says why on its status line, and the
-    /// Overview's last run reads Failed.</summary>
+    /// <summary>An Update the port refuses: the Overview says why, and its last run says it
+    /// failed.</summary>
     [Fact]
     public void A_failed_update()
     {
         // Given a tool with an update available, and a port that refuses it
-        var service = FakeDevToolService.With(Tool("plugin:architecture", "architecture") with { AvailableVersion = "1.1.0" }) with { Succeeds = false };
-        using var context = Context(service);
-        var pane = context.Render<ToolsPane>();
+        var service = FakeDevToolService.With(Application("Git.Git", "Git", availableVersion: "1.1.0")) with { Succeeds = false };
+        using var context = OverviewContext(service);
+        var overview = context.Render<DevPcsOverviewScreen>();
 
         // When the person clicks its Update
-        pane.FindAll("[data-tool-key='plugin:architecture'] .tools-inventory__action button")
-            .Single(button => button.TextContent.Trim() == "Update")
-            .Click();
+        overview.Find("[data-testid='devpcs-need-app:Git.Git-act']").Click();
 
-        // Then the status line says why and the last run reads Failed
-        pane.WaitForAssertion(() => Assert.Contains(
-            FakeDevToolService.RefusalMessage,
-            pane.Find(".tools-panel__message").TextContent,
+        // Then the message says why and the last run says it failed
+        overview.WaitForAssertion(() => Assert.Contains(
+            "it failed.",
+            overview.Find("[data-testid='devpcs-overview-last-run']").TextContent,
             StringComparison.Ordinal));
-        Assert.Equal("Failed", pane.Find("[data-testid='tools-overview-run-outcome']").TextContent.Trim());
+        Assert.Contains(
+            FakeDevToolService.RefusalMessage,
+            overview.Find("[data-testid='devpcs-overview-message']").TextContent,
+            StringComparison.Ordinal);
     }
 
     // --------------------------------- A read-only host's Update all is kept as a failed run
 
     /// <summary>
     /// On the catalog-only host, the one the harness runs, Update all is refused before
-    /// a tool is touched: Last run reads Failed, it took no tool steps, and the refusal
-    /// is its transcript.
+    /// a tool is touched: the last run says it failed, it took no tool steps, and the
+    /// refusal is its transcript.
     /// </summary>
     [Fact]
     public async Task Read_only_host()
     {
-        // Given the Tools pane on the catalog-only host, Update all enabled
+        // Given the Overview on the catalog-only host, Update all enabled
         var tools = CatalogOnly("""{ "plugins": [], "mcpServers": [] }""");
-        using var context = Context(tools);
-        var pane = context.Render<ToolsPane>();
-        pane.WaitForAssertion(() => Assert.False(pane.Find("[data-testid='tools-update-all']").HasAttribute("disabled")));
+        using var context = OverviewContext(tools);
+        var overview = context.Render<DevPcsOverviewScreen>();
+        overview.WaitForAssertion(() => Assert.False(overview.Find("[data-testid='devpcs-overview-update-all']").HasAttribute("disabled")));
 
         // When the person clicks Update all
-        pane.Find("[data-testid='tools-update-all']").Click();
+        overview.Find("[data-testid='devpcs-overview-update-all']").Click();
 
         // Then the run is kept as Failed, with no tool steps and the refusal as its transcript
-        pane.WaitForAssertion(() =>
-            Assert.Equal("Failed", pane.Find("[data-testid='tools-overview-run-outcome']").TextContent.Trim()));
+        overview.WaitForAssertion(() => Assert.Contains(
+            "it failed.",
+            overview.Find("[data-testid='devpcs-overview-last-run']").TextContent,
+            StringComparison.Ordinal));
         var run = await tools.ReadLastRunAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(run);
         Assert.Equal(DevToolRunKind.UpdateAll, run.Kind);
@@ -251,7 +256,10 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, ".tools"));
         File.WriteAllText(Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName), catalog);
 
-        return DevToolService.CatalogOnly(Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName), DevPc);
+        return DevToolService.CatalogOnly(
+            Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
+            DevPc,
+            _temp.Combine("choices", "this-pc.json"));
     }
 
     /// <summary>
