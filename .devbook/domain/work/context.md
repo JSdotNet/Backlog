@@ -8,15 +8,15 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/a
 code: [src/Modules/Work]
 ```
 
-Work holds the person's work across projects and repositories as the person works it:
-a goal, the plans that reach it, the tasks that carry them out, and what holds them
-back. It is a core context. Tasks and Roadmap Planning merged into it under
+Work holds the person's work across projects and repositories as the person works it: a
+goal, the plans that reach it, the tasks that carry them out, and what holds them back.
+It is a core context. Tasks and Roadmap Planning merged into it under
 [local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts),
 and Goals under
-[local ADR 0097 §1](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired);
-its code is `Backlog.Modules.Work`, the task under `Backlog.Modules.Work.Tasks` and the
-plan under `Backlog.Modules.Work.Plans`; its screens are `Backlog.Modules.Work.UI`, the
-Tasks pane and the Roadmap view.
+[local ADR 0097 §1](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired).
+Its code is `Backlog.Modules.Work`, with the task under `Backlog.Modules.Work.Tasks`
+and the plan under `Backlog.Modules.Work.Plans`. Its screens are
+`Backlog.Modules.Work.UI`, the Tasks pane and the Roadmap view.
 
 Four aggregates, each the boundary of its own rules:
 
@@ -419,21 +419,21 @@ what serves one area sits in that area, what serves the module sits at its root,
 under a `Domain/` folder uses SQLite, MCP, HTTP or the file system.
 
 In each area a use case is one file, a `public static class` named after it that holds its
-`Command` or `Query`, its `Response`, its `Handler` and, where an agent calls it, the MCP
-`Tool` that only maps arguments to the command
+`Command` or `Query`, its `Response`, its `Handler` and, where an agent calls it, the MCP `Tool`
+that only maps arguments to the command
 ([local ADR 0085 §6](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)).
 A use case other code sends is split at the assembly line: its `Command` or `Query` and its
-`Response` in `Work.Contracts`, its `XHandler` in the module's file of the same name. No
-façade stands in front of a handler, and no use case answers another's DTO: the read records
-several contexts share — `TaskView`, `RoadmapPlanDto`, `GoalDto`, `ImpedimentDto` — sit in
-`Work.Contracts`, and a command's `Response` carries one. A query projects into its response:
-its handler takes its area's read port — `ITaskReads`, `IPlanReads`, `IGoalReads` or
-`IImpedimentReads` — which sits beside the area's repository port, and the SQLite reads in the
-area's `Storage/` select what that query answers, so no query loads an aggregate. The plan
-and the goal raise `PlanChanged` and `GoalChanged`, and a task raises `TaskChanged` or
-`TaskStatusChanged`; their handlers raise the notice the screens re-read on and hand the change to
-the sync loop, after the command commits. This is the shape every later
-module takes.
+`Response` in `Work.Contracts`, its `XHandler` in the module's file of the same name. No façade
+stands in front of a handler, and no use case answers another's DTO. The read records several
+contexts share (`TaskView`, `RoadmapPlanDto`, `GoalDto`, `ImpedimentDto`) sit in `Work.Contracts`,
+and a command's `Response` carries one.
+
+A query projects into its response. Its handler takes its area's read port, which sits beside the
+area's repository port: `ITaskReads`, `IPlanReads`, `IGoalReads` or `IImpedimentReads`. The SQLite
+reads in the area's `Storage/` select what that query answers, so no query loads an aggregate. The
+plan and the goal raise `PlanChanged` and `GoalChanged`, and a task raises `TaskChanged` or
+`TaskStatusChanged`. After the command commits, their handlers raise the notice the screens
+re-read on and hand the change to the sync loop. This is the shape every later module takes.
 
 ```text
 Backlog.Modules.Work/
