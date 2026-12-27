@@ -622,9 +622,11 @@ entries by step. Each part keeps most recently active first. Under When,
 [a standing session leaves Standing only while it runs](domain.invariants.md#invariant-a-standing-session-leaves-standing-only-while-it-runs).
 
 **An Agents section leads the list.** Before any grouping, every row whose
-Session Purpose is Agent is taken out of its section into one leading "Agents" section, the dispatcher before the Brain tender and each most recently active first. It drops no
-row and, with no Agent session in the view, draws no section. Every grouping applies it, None included
-(local [ADR 0094 §14](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#14-alerts-use-the-notification-centre-and-the-screens-sit-in-sessions)).
+Session Purpose is Agent is taken out of its section into one leading "Agents"
+section. The dispatcher comes before the Brain tender, each most recently active
+first. It drops no row and, with no Agent session in the view, draws no section.
+Every grouping applies it, None included (local
+[ADR 0094 §14](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#14-alerts-use-the-notification-centre-and-the-screens-sit-in-sessions)).
 
 **In the Open view, the scheduled runs close the list.** After any grouping,
 every row whose session is a run of a desktop scheduled task is taken out of its
@@ -946,9 +948,9 @@ stateDiagram-v2
 answer given in Backlog, to a Dialog or a Prose question on either route, returns
 through a **delivery**: the relay records it for the Manager to send to the session.
 A dialog still open in the session cannot take an answer from outside, so the
-delivery ends that dialog first, as the person's own interrupt does, and the message
-carrying the answer starts the session's next turn. How a host ends the dialog is
-[Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters).
+delivery ends that dialog first, as the person's own interrupt does. The message
+carrying the answer then starts the session's next turn. How a host ends the dialog
+is [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters).
 
 **Only a paired device answers.** An answer steers the agent, so
 [it counts only from a device paired now, or this desktop](domain.invariants.md#invariant-only-a-paired-devices-answer-reaches-the-session).
