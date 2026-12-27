@@ -21,9 +21,9 @@
 
     So the page is caught here instead, per the page-level row of
     .devbook/design/interaction-guidelines.md#error-states: the whole view is unusable, so
-    it is replaced by a full-page error state with a retry and a way home — and,
-    because this is the one moment a reader most wants to say something is wrong,
-    with the Report issue dialog opened on the exception's own text. The footer is
+    it is replaced by a full-page error state with a retry and, in the main window, a
+    way home — and, because this is the one moment a reader most wants to say something
+    is wrong, with the Report issue dialog opened on the exception's own text. The footer is
     outside this boundary, which is what keeps that dialog reachable.
 
     The page's content is not re-rendered while the error stands. That is the one
@@ -60,13 +60,21 @@ else
             <Action>
                 <AppButton Variant="ButtonVariant.Primary" TestId="app-error-retry" OnClick="Recover">Try again</AppButton>
                 <AppButton Variant="ButtonVariant.Secondary" TestId="app-error-report" OnClick="ReportIssue">Report issue</AppButton>
-                <AppButton Variant="ButtonVariant.Ghost" TestId="app-error-home" OnClick="GoHome">Go to Home</AppButton>
+                @if (OffersHome)
+                {
+                    <AppButton Variant="ButtonVariant.Ghost" TestId="app-error-home" OnClick="GoHome">Go to Home</AppButton>
+                }
             </Action>
         </EmptyState>
     </div>
 }
 
 @code {
+    /// <summary>Whether the error state offers a way home.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#error-states</remarks>
+    [Parameter, EditorRequired]
+    public bool OffersHome { get; set; }
+
     /// <summary>Where the page was when it threw, kept from the moment of the
     /// error rather than read when the report is written: a reader may have
     /// navigated by then, and the report is about where it broke.</summary>

@@ -656,6 +656,9 @@ Which region shows a loader, and when it appears, is `#scoped-loading`'s and
 | Action | A button/action fails | Error toast + restore control state so the user can retry. |
 | Field | Validation | Inline error below the field, linked via `aria-describedby`, color + text + icon. |
 
+- **Popped-out window:** its page-level state offers no way home, which would make it a second
+  main window. **Retry** opens the window's own address again.
+
 ### Offline
 
 ```meta

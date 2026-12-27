@@ -455,6 +455,44 @@ public sealed class DevbookWindowTests
         Assert.NotEmpty(page.FindAll("[data-testid='rows-surface']"));
     }
 
+    /// <summary>local ADR 0098 §5 and §10</summary>
+    [Fact]
+    public async Task A_surface_that_throws_on_the_loopback_page_is_tried_again_there()
+    {
+        await using var host = new Host();
+        host.Context.Services.AddSingleton(new ShellSurface("throws", "Throws", ShellSurfaceGroup.Takeover, 91, typeof(ThrowingSurface)));
+        host.Address = "window/throws";
+        var page = host.Context.Render<SurfaceWindowHost>();
+
+        await page.ClickAsync("[data-testid='throws-press']");
+
+        page.WaitForElement("[data-testid='app-error-state']", Patience);
+        Assert.Empty(page.FindAll("[data-testid='app-error-home']"));
+
+        await page.ClickAsync("[data-testid='app-error-retry']");
+
+        page.WaitForElement("[data-testid='throws-surface'] [data-testid='throws-press']", Patience);
+        Assert.Equal("window/throws", host.Address);
+    }
+
+    /// <summary>A surface whose one button throws.</summary>
+    private sealed class ThrowingSurface : ComponentBase
+    {
+        [Parameter]
+        public IReadOnlyDictionary<string, string>? Query { get; set; }
+
+        [Parameter]
+        public EventCallback OnClose { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "data-testid", "throws-press");
+            builder.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => throw new InvalidOperationException("The surface threw.")));
+            builder.CloseElement();
+        }
+    }
+
     /// <summary>A browser's navigation as the framework hears it once interception is on: a link
     /// press is asked about first and then announced as intercepted.</summary>
     private sealed class LinkNavigation : NavigationManager
