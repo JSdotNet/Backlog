@@ -240,6 +240,11 @@ the declared ones with the reason beside each.
   test set it. `The_scope_survives_a_restart_with_the_brain_as_its_anchor` stops and
   starts `desktop-web-harness` once. The class runs in a collection of its own with
   parallelization off, so no other test drives the harness meanwhile.
+- **Three `BrainTests` file their own tasks**, so they pass in an empty workspace: the
+  scope test two, the task-link test one, and the open-and-close test thirty, enough for
+  the list to scroll. `BrainScenario.FileTasksAsync` files them through `/mcp`
+  (`create_item`) as `Brain scenario <token> task <n>`, and the scenario deletes each one
+  with its own Delete afterwards, pass or fail.
 
 - **`ScenarioEvidenceTests` register a repository** in the shared registry, the way a
   person does: the alias `scenarios-e2e` for `JSdotNet/backlog-scenarios-e2e` is typed

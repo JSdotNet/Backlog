@@ -374,6 +374,23 @@ internal sealed partial class DesktopHarness
             Page.Locator($"#backlog-pane [data-task-id='{id}'] .task-item__title").First,
             Page.Locator($".task-item--selected[data-task-id='{id}']"));
 
+    /// <summary>Deletes the entry with this id from its detail panel. Done when its row is gone.</summary>
+    public async Task DeleteTaskByIdAsync(string id)
+    {
+        await OpenTaskByIdAsync(id);
+        var row = Page.Locator($"#backlog-pane [data-task-id='{id}']");
+        // This entry's own button, by its id, so a repeat never presses another entry's Delete.
+        var button = await Page.GetByTestId("delete-entry-button").GetAttributeAsync("id");
+        var delete = Page.Locator($"[id='{button}']");
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await delete.CountAsync() > 0) await delete.ClickAsync();
+            },
+            async () => await row.CountAsync() == 0,
+            $"deleting the entry {id}");
+    }
+
     /// <summary>Whether an entry's row is ticked off: its check carries the tick
     /// mark, as a button or as a picture.</summary>
     public static async Task<bool> IsTickedAsync(ILocator row) =>

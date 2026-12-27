@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Microsoft.Playwright;
 
 namespace Backlog.EndToEndTests;
@@ -20,6 +21,7 @@ internal sealed class BrainScenario : IAsyncDisposable
     private readonly IBrowser _browser;
     private readonly string _remembered;
     private readonly TemporaryDirectory _folder;
+    private readonly List<string> _filed = [];
 
     private BrainScenario(IPlaywright playwright, IBrowser browser, AspireAppHost appHost, DesktopHarness desktop, string remembered, TemporaryDirectory folder, Evidence evidence, string token)
     {
@@ -82,6 +84,23 @@ internal sealed class BrainScenario : IAsyncDisposable
         File.WriteAllText(path, content);
     }
 
+    /// <summary>Files <paramref name="count"/> tasks through the harness's <c>/mcp</c>, against
+    /// <paramref name="repository"/> (<c>owner/name</c>) or, when null, against none. Every one
+    /// is deleted again when the scenario is disposed.</summary>
+    public async Task FileTasksAsync(int count, string? repository, CancellationToken cancellationToken)
+    {
+        using var mcp = await HarnessMcp.ConnectAsync(AppHost, cancellationToken);
+        for (var filed = 0; filed < count; filed++)
+        {
+            var created = await mcp.CallAsync("create_item", new JsonObject
+            {
+                ["rawText"] = $"# Brain scenario {Token} task {_filed.Count + 1}\n`task`",
+                ["repository"] = repository
+            }, cancellationToken);
+            _filed.Add(created["id"]!.GetValue<string>());
+        }
+    }
+
     /// <summary>The Markdown files in one area folder of the scenario's Brain.</summary>
     public IReadOnlyList<string> NotesIn(string area) =>
         Directory.Exists(Path.Combine(Folder, area))
@@ -113,9 +132,47 @@ internal sealed class BrainScenario : IAsyncDisposable
                 $"Could not clear the repository scope, or set the Brain folder back to '{_remembered}': {exception.Message}. Type it into Settings › Storage by hand.");
         }
 
+        await DeleteFiledTasksAsync();
+
         await _browser.DisposeAsync();
         _playwright.Dispose();
 
         _folder.Dispose();
+    }
+
+    private async Task DeleteFiledTasksAsync()
+    {
+        if (_filed.Count == 0) return;
+
+        // A token of its own: a test that ran into its timeout has its own cancelled.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        try
+        {
+            var desktop = await DesktopHarness.OpenAsync(_browser, AppHost, deadline.Token);
+            await desktop.ShowAllTasksAsync();
+            await desktop.ClearScopeAsync();
+
+            // Last filed first: a delete ranks, and so saves, every entry after it again.
+            for (var last = _filed.Count - 1; last >= 0; last--) await TryDeleteAsync(desktop, _filed[last]);
+        }
+        catch (Exception exception)
+        {
+            TestContext.Current.SendDiagnosticMessage(
+                $"Could not delete this scenario's tasks: {exception.Message}. Delete every 'Brain scenario {Token} task <n>' by hand.");
+        }
+    }
+
+    /// <summary>Deletes one task; one that will not go does not keep the others.</summary>
+    private async Task TryDeleteAsync(DesktopHarness desktop, string id)
+    {
+        try
+        {
+            await desktop.DeleteTaskByIdAsync(id);
+        }
+        catch (Exception exception) when (exception is PlaywrightException or TimeoutException)
+        {
+            TestContext.Current.SendDiagnosticMessage(
+                $"Could not delete the task {id}: {exception.Message}. Look for 'Brain scenario {Token} task <n>' and delete it by hand.");
+        }
     }
 }
