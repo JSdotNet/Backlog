@@ -61,7 +61,7 @@ public sealed class MarkdownViewDevbookLinkTests
 
         var view = Render(
             context,
-            "Either mode the glossary defines (`.devbook/arc42/12-glossary.md#terms`).",
+            "Either mode the glossary defines (`.devbook/architecture/12-glossary.md#terms`).",
             parameters => parameters
                 .Add(v => v.RenderDevbookMetadata, true)
                 .Add(v => v.OnDevbookNavigate, EventCallback.Factory.Create<DevbookReference>(this, _ => { })));
@@ -69,7 +69,7 @@ public sealed class MarkdownViewDevbookLinkTests
         var button = view.Find("button.devbook-ref--action");
 
         Assert.Equal("Glossary › Terms", button.TextContent);
-        Assert.Equal(".devbook/arc42/12-glossary.md#terms", button.GetAttribute("title"));
+        Assert.Equal(".devbook/architecture/12-glossary.md#terms", button.GetAttribute("title"));
     }
 
     [Fact]

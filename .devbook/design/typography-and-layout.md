@@ -358,12 +358,12 @@ Storybook → *Integrations* → **References** shows the same line.
 ## Materialization
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#type-spacing-and-layout-tokens", ".devbook/arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/arc42/tdr/0018-the-fonts-are-declared-but-not-loaded.md", ".devbook/arc42/tdr/0019-the-z-index-scale-is-not-materialized.md"]
+related: [".devbook/architecture/05-building-block-view.md#type-spacing-and-layout-tokens", ".devbook/architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/architecture/tdr/0018-the-fonts-are-declared-but-not-loaded.md", ".devbook/architecture/tdr/0019-the-z-index-scale-is-not-materialized.md"]
 ```
 
 Which of these scales the stylesheet declares is in the
-[building block view](../arc42/05-building-block-view.md#type-spacing-and-layout-tokens).
+[building block view](../architecture/05-building-block-view.md#type-spacing-and-layout-tokens).
 The gaps are debt records
-[0007](../arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
-[0018](../arc42/tdr/0018-the-fonts-are-declared-but-not-loaded.md) and
-[0019](../arc42/tdr/0019-the-z-index-scale-is-not-materialized.md).
+[0007](../architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
+[0018](../architecture/tdr/0018-the-fonts-are-declared-but-not-loaded.md) and
+[0019](../architecture/tdr/0019-the-z-index-scale-is-not-materialized.md).

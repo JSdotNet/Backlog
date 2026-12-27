@@ -8,7 +8,7 @@ namespace Backlog.Mobile.UI.AppUpdate;
 /// <c>null</c> or empty is the one sign of a build that cannot update itself; never the
 /// version number. The value is not validated here: the build target in
 /// <c>Backlog.Mobile.csproj</c> already fails on anything that is not <c>owner/repository</c>.
-/// Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
+/// Decision: .devbook/architecture/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed class ApkUpdateChannel(string? repository)
 {

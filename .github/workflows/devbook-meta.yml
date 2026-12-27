@@ -15,24 +15,34 @@ on:
     branches:
       - main
     paths:
-      - '.devbook/arc42/**'
+      - '.devbook/architecture/**'
       - '.devbook/domain/**'
       - '.devbook/tech/**'
       - '.devbook/design/**'
       - '.devbook/ai/**'
       - '.devbook/_tools/devbook-meta/**'
       - '.github/workflows/devbook-meta.yml'
+      - '.devbook/config.json'
+      - '.devbook/_tools/**'
+      - '.agents/rules/devbook-*.md'
+      - '.claude/rules/devbook-*.md'
+      - '.github/instructions/devbook-*.instructions.md'
   pull_request:
     branches:
       - main
     paths:
-      - '.devbook/arc42/**'
+      - '.devbook/architecture/**'
       - '.devbook/domain/**'
       - '.devbook/tech/**'
       - '.devbook/design/**'
       - '.devbook/ai/**'
       - '.devbook/_tools/devbook-meta/**'
       - '.github/workflows/devbook-meta.yml'
+      - '.devbook/config.json'
+      - '.devbook/_tools/**'
+      - '.agents/rules/devbook-*.md'
+      - '.claude/rules/devbook-*.md'
+      - '.github/instructions/devbook-*.instructions.md'
   workflow_dispatch:
 
 permissions:

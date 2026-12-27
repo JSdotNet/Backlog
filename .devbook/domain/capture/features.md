@@ -11,7 +11,7 @@ type: features
 
 ```meta
 type: feature
-related: [".devbook/arc42/05-building-block-view.md#mobile-app"]
+related: [".devbook/architecture/05-building-block-view.md#mobile-app"]
 ```
 
 Frictionless capture from a phone while away from the desktop, offline first.
@@ -46,7 +46,7 @@ for the next thought.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/capture/requirements.md#speech-to-text-capture, .devbook/arc42/adr/0095-model-calls-and-audio.md, .devbook/arc42/05-building-block-view.md#mobile-app]
+related: [.devbook/domain/capture/requirements.md#speech-to-text-capture, .devbook/architecture/adr/0095-model-calls-and-audio.md, .devbook/architecture/05-building-block-view.md#mobile-app]
 ```
 
 Speak instead of typing: the capture sheet, the Notes editor and a notification's
@@ -82,7 +82,7 @@ The Inbox holds this phone's captures until the desktop decides them:
 
 ```meta
 type: sub-feature
-related: [".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/inbox/domain.md#note", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/events/features.md#attach-a-talk-note"]
+related: [".devbook/architecture/06-runtime-view.md#talk-note-upload", ".devbook/architecture/06-runtime-view.md#mobile-note-sync", ".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/inbox/domain.md#note", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/events/features.md#attach-a-talk-note"]
 ```
 
 Keep what a conference talk gave you: what was said, the slide photo, the handout.
@@ -96,7 +96,7 @@ to that event.
 
 ```meta
 type: sub-feature
-related: [".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/tech/mobile.md#android-mediarecorder"]
+related: [".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/architecture/06-runtime-view.md#meeting-recording", ".devbook/architecture/adr/0095-model-calls-and-audio.md", ".devbook/tech/mobile.md#android-mediarecorder"]
 ```
 
 Record a meeting on an Android phone with the screen off, and find the audio on
@@ -274,7 +274,7 @@ metadata automatically.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/domain.md#inbox-list, .devbook/domain/capture/requirements.md#import-manifest, .devbook/domain/capture/context.md]
+related: [.devbook/architecture/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/domain.md#inbox-list, .devbook/domain/capture/requirements.md#import-manifest, .devbook/domain/capture/context.md]
 ```
 
 ```mermaid

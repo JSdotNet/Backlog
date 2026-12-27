@@ -13,7 +13,7 @@ namespace Backlog.SharedKernel.Handlers;
 /// The same shape as app-defaults' <c>JSdotNet.Handlers</c> package, over Backlog's own
 /// <see cref="ICommandHandler{TCommand, TResult}"/>, <see cref="ICommandHandler{TCommand}"/> and
 /// <see cref="IQueryHandler{TQuery, TResult}"/>, whose results are not all a <see cref="Result"/>.
-/// Decision: .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#12-the-handler-pipeline
+/// Decision: .devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#12-the-handler-pipeline
 /// </remarks>
 public static class HandlerPipeline
 {

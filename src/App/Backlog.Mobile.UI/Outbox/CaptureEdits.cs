@@ -11,7 +11,7 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <see cref="CaptureEditOutboxKind"/> or <see cref="CaptureWithdrawOutboxKind"/> entry.
 /// <see cref="Overlay"/> lays every change still in the outbox over what the service last said.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync</remarks>
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#mobile-capture-and-sync</remarks>
 public sealed class CaptureEdits(DeviceOutbox outbox, TalkNoteFiles files)
 {
     /// <summary>

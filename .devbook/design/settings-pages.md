@@ -1,7 +1,7 @@
 # Settings Pages
 
 ```meta
-related: [".devbook/design/interaction-guidelines.md#auto-save-no-save-buttons", ".devbook/design/interaction-guidelines.md#empty-loading-and-error-states", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/typography-and-layout.md#border-radius-and-width", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/arc42/05-building-block-view.md"]
+related: [".devbook/design/interaction-guidelines.md#auto-save-no-save-buttons", ".devbook/design/interaction-guidelines.md#empty-loading-and-error-states", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/typography-and-layout.md#border-radius-and-width", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/architecture/05-building-block-view.md"]
 ```
 
 ```mermaid
@@ -21,7 +21,7 @@ flowchart TD
 > page reads as one of the screen's own.
 
 This chapter records the pattern as it shipped. How the screen is built is in
-[the Settings screen paragraph of the building block view](../arc42/05-building-block-view.md).
+[the Settings screen paragraph of the building block view](../architecture/05-building-block-view.md).
 
 ## Panel and Header
 
@@ -252,7 +252,7 @@ its figures in a grid of tiles.
 ## Lists That Expand in Place
 
 ```meta
-related: [".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 A setting that is a list of things each with its own settings, such as
@@ -390,7 +390,7 @@ Rules:
 ```
 
 A module's page meets each of these, from the sections above; how it registers
-is in [the Settings screen paragraph](../arc42/05-building-block-view.md):
+is in [the Settings screen paragraph](../architecture/05-building-block-view.md):
 
 1. A stable lower-case address, a title and a menu group.
 2. Its card titles, equal to the cards it draws.
@@ -405,7 +405,7 @@ is in [the Settings screen paragraph](../arc42/05-building-block-view.md):
 ```meta
 ```
 
-Where the pattern lives in code is in [the Settings screen paragraph](../arc42/05-building-block-view.md)
-and [UI Components](../arc42/05-building-block-view.md#ui-components). The storybook's
+Where the pattern lives in code is in [the Settings screen paragraph](../architecture/05-building-block-view.md)
+and [UI Components](../architecture/05-building-block-view.md#ui-components). The storybook's
 *Settings frame*, *Settings menu*, *Settings card* and *Agents* pages show these
 parts, and each links back to its sections here.

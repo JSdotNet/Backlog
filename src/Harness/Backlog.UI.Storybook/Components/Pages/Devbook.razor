@@ -262,7 +262,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
 @code {
     private static readonly IReadOnlyList<DevbookBlock> ViewerBlocks =
     [
-        new DevbookHeadingBlock(2, "Context", new DevbookMeta("active", ["arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md"])),
+        new DevbookHeadingBlock(2, "Context", new DevbookMeta("active", ["architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md"])),
         new DevbookParagraphBlock(MarkdownPreview.ParseInlines("The Brain's screens reach Devbook's viewer through **a shared component**.")),
         new DevbookListBlock(false, [MarkdownPreview.ParseInlines("The pane draws the tabs."), MarkdownPreview.ParseInlines("The mode supplies the source.")]),
         new DevbookCodeBlock("csharp", "var document = DevbookMarkdownParser.Parse(path, text);"),
@@ -296,7 +296,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
 
         ```meta
         status: candidate
-        related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md#technical-constraints"]
+        related: [".devbook/tech/technology-graph.md", ".devbook/architecture/02-constraints.md#technical-constraints"]
         ```
 
         > Technologies used by more than one channel. Every layer file points at these
@@ -307,7 +307,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
         ```meta
         status: adopted
         type: format
-        related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+        related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
         ```
 
         The canonical storage format for all user content: inbox items, backlog items,
@@ -341,7 +341,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
         type: framework
         version: "10.0"
         depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-language"]
-        related: [".devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop"]
+        related: [".devbook/architecture/04-solution-strategy.md#thin-cloud-rich-desktop"]
         implements: [.devbook/domain/work/features.plan.md#owning-a-stored-plan]
         feature-flag: [inbox-pane, inbox-filters]
         aliases: [TaskItem, backlog_entry_id, backlog_item_id]
@@ -366,7 +366,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
         status: candidate
         type: framework
         depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-language"]
-        related: [".devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop"]
+        related: [".devbook/architecture/04-solution-strategy.md#thin-cloud-rich-desktop"]
         alternatives: ["Azure Functions", "Controller-based ASP.NET Core"]
         """;
 
@@ -436,7 +436,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
             + "depends on the folder, which is the State subpage."),
 
         new("related", "references", "every folder",
-            "related: [\".devbook/arc42/02-constraints.md#technical-constraints\"]",
+            "related: [\".devbook/architecture/02-constraints.md#technical-constraints\"]",
             "What this chapter points at for context, with no claim about order. The general-purpose "
             + "relation, and the one to reach for when the others do not fit."),
 
@@ -491,7 +491,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
         ```meta
         status: adopted
         type: format
-        related: [".devbook/arc42/02-constraints.md#technical-constraints"]
+        related: [".devbook/architecture/02-constraints.md#technical-constraints"]
         ```
         """;
 

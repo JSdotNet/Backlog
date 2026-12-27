@@ -24,7 +24,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// gathered here.
 /// </summary>
 /// <remarks>
-/// Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement. Product copy for one
+/// Rule: .devbook/architecture/08-crosscutting-concepts.md#feature-enablement. Product copy for one
 /// screen, so it lives here, not in the shared kernel, where a wording change would recompile every module.
 /// </remarks>
 public static class AppFeatures

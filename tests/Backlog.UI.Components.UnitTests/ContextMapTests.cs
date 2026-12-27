@@ -673,7 +673,7 @@ public sealed class ContextMapTests
     /// since devbook contract 39, under the retired map's title.</summary>
     private static string MovedSections()
     {
-        var chapter = File.ReadAllText(RepositoryRoot.File(".devbook", "arc42", "08-crosscutting-concepts.md")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var chapter = File.ReadAllText(RepositoryRoot.File(".devbook", "architecture", "08-crosscutting-concepts.md")).Replace("\r\n", "\n", StringComparison.Ordinal);
         var start = chapter.IndexOf("\n## Published languages\n", StringComparison.Ordinal);
         var rules = chapter.IndexOf("\n## Strategic rules\n", StringComparison.Ordinal);
         var end = chapter.IndexOf("\n## ", rules + 1, StringComparison.Ordinal);
@@ -701,7 +701,7 @@ public sealed class ContextMapTests
             if (c4 is not null) elements.Add(new ContextMapElement(folder.Name, c4[3..].Trim().Trim('[', ']').Split(',')[0].Trim()));
         }
         var workspace = CommittedWorkspace.Read();
-        var concepts = File.ReadAllText(RepositoryRoot.File(".devbook", "arc42", "08-crosscutting-concepts.md"));
+        var concepts = File.ReadAllText(RepositoryRoot.File(".devbook", "architecture", "08-crosscutting-concepts.md"));
         return ContextMaps.FromWorkspace(workspace, elements, sources, concepts: concepts);
     }
 

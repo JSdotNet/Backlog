@@ -29,7 +29,7 @@ the person.
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#attaching-images-from-an-agent, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#8-an-agent-attaches-images-by-path-and-only-registered-checkouts-are-read]
+related: [.devbook/domain/notifications/requirements.md#attaching-images-from-an-agent, .devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#8-an-agent-attaches-images-by-path-and-only-registered-checkouts-are-read]
 ```
 
 An agent shows the person a picture with its message: a screenshot with an alert, or two
@@ -45,7 +45,7 @@ copied into the checkout first. [One bad image stops the whole message](requirem
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#answering-on-the-owner-desktop, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/domain/notifications/scenarios.md#answer-an-agents-question]
+related: [.devbook/domain/notifications/requirements.md#answering-on-the-owner-desktop, .devbook/domain/notifications/context.md#owner-screens, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/domain/notifications/scenarios.md#answer-an-agents-question]
 ```
 
 ```mermaid
@@ -78,7 +78,7 @@ are described under [Owner screens](context.md#owner-screens).
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#answering-from-another-device, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#history, .devbook/domain/notifications/scenarios.md#answer-an-agents-question, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
+related: [.devbook/domain/notifications/requirements.md#answering-from-another-device, .devbook/architecture/06-runtime-view.md#notification-reply, .devbook/domain/notifications/context.md#owner-screens, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/architecture/adr/history/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/domain/notifications/scenarios.md#answer-an-agents-question, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
 ```
 
 ```mermaid
@@ -115,7 +115,7 @@ is [answered in place](requirements.md#requirement-a-reply-from-the-tray-is-queu
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
+related: [.devbook/domain/notifications/requirements.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
 ```
 
 The other contexts reach the person through notifications, so the person

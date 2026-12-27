@@ -5,7 +5,7 @@ namespace Backlog.Mobile.UI.Notes;
 /// <summary>
 /// One note as the phone last heard of it: the replica's document, the stamps it
 /// is ordered by, and nothing the phone worked out for itself — the
-/// <c>note_view</c> row of <c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>.
+/// <c>note_view</c> row of <c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>.
 /// </summary>
 /// <param name="UpdatedAt">The note's own last-write-wins stamp.</param>
 /// <param name="DeletedAt">Set on a tombstone; the row is kept, hidden, so an older copy cannot bring it back.</param>

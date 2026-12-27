@@ -137,13 +137,13 @@ public sealed class DevbookSubjectTests
         Assert.Equal(kind, DevbookSubjects.Classify(path));
 
     [Theory]
-    [InlineData(".devbook/arc42/adr/README.md")]
+    [InlineData(".devbook/architecture/adr/README.md")]
     [InlineData(".devbook/arc42/tdr/README.md")]
     [InlineData(".devbook/arc42/adr/index.md")]
     [InlineData(".devbook/arc42/adr/guidelines/0004-result-objects.md")]
     [InlineData(".devbook/arc42/adr/history/0044-subject-state.md")]
     [InlineData(".arc42/adr/history/guidelines/0004-result-objects.md")]
-    [InlineData(".devbook/arc42/05-building-block-view.md")]
+    [InlineData(".devbook/architecture/05-building-block-view.md")]
     [InlineData(".devbook/domain/devbook/domain.md")]
     [InlineData(".devbook/arc42/adr/diagram.png")]
     public void An_ordinary_chapter_is_no_subject(string path) =>

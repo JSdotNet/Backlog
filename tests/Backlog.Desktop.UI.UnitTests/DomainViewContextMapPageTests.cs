@@ -502,7 +502,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         ## Strategic rules
 
         ```meta
-        related: [.devbook/arc42/05-building-block-view.md]
+        related: [.devbook/architecture/05-building-block-view.md]
         ```
 
         - Sync carries documents between devices without reading them. See [Tasks](../domain/tasks/context.md).

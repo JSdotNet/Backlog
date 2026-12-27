@@ -337,7 +337,7 @@ related: [".devbook/design/typography-and-layout.md#iconography"]
 ## Per-Channel Notes
 
 ```meta
-related: [".devbook/design/component-libraries.md", ".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/design/component-libraries.md", ".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 | Channel | Accessibility notes |
@@ -358,14 +358,14 @@ release, and which assistive technologies are in the supported test matrix.
 ## Materialization
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#accessibility-semantics", ".devbook/arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/arc42/tdr/0008-chapter-reorder-is-unbuilt.md", ".devbook/arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md", ".devbook/arc42/tdr/0021-reorder-announcements-are-polite-during-a-grab.md", ".devbook/arc42/tdr/0022-target-sizes-are-unverified.md"]
+related: [".devbook/architecture/05-building-block-view.md#accessibility-semantics", ".devbook/architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/architecture/tdr/0008-chapter-reorder-is-unbuilt.md", ".devbook/architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md", ".devbook/architecture/tdr/0021-reorder-announcements-are-polite-during-a-grab.md", ".devbook/architecture/tdr/0022-target-sizes-are-unverified.md"]
 ```
 
 How the controls carry these rules is in the
-[building block view](../arc42/05-building-block-view.md#accessibility-semantics).
+[building block view](../architecture/05-building-block-view.md#accessibility-semantics).
 The gaps are debt records
-[0007](../arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
-[0008](../arc42/tdr/0008-chapter-reorder-is-unbuilt.md),
-[0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md),
-[0021](../arc42/tdr/0021-reorder-announcements-are-polite-during-a-grab.md) and
-[0022](../arc42/tdr/0022-target-sizes-are-unverified.md).
+[0007](../architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
+[0008](../architecture/tdr/0008-chapter-reorder-is-unbuilt.md),
+[0020](../architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md),
+[0021](../architecture/tdr/0021-reorder-announcements-are-polite-during-a-grab.md) and
+[0022](../architecture/tdr/0022-target-sizes-are-unverified.md).

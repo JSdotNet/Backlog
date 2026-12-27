@@ -42,7 +42,7 @@ internal static class FileFixtures
 
         ```meta
         status: candidate
-        related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md#technical-constraints"]
+        related: [".devbook/tech/technology-graph.md", ".devbook/architecture/02-constraints.md#technical-constraints"]
         ```
 
         Technologies used by more than one channel. Every layer file points at these
@@ -53,7 +53,7 @@ internal static class FileFixtures
         ```meta
         status: adopted
         kind: format
-        related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+        related: [".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
         ```
 
         The canonical storage format for all user content: inbox items, backlog
@@ -254,7 +254,7 @@ internal static class FileFixtures
         Tasks converts triaged Inbox Items into actionable, prioritised
         Backlog Entries. What an Inbox Item is belongs to `.devbook/domain/inbox/domain.md`,
         and the system this sits inside is described in
-        [the context and scope chapter](.devbook/arc42/03-context-and-scope.md).
+        [the context and scope chapter](.devbook/architecture/03-context-and-scope.md).
 
         The word `order` in the block above is a field name, and `dotnet build` is a
         command. Neither is a place, so neither becomes a link.

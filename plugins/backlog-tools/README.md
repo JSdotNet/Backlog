@@ -2,8 +2,8 @@
 
 Backlog-native tooling — skills specific to the Backlog product itself, as opposed to
 general-purpose or devbook tooling — that works on every host, so it is the plugin both Claude
-Desktop and herdr install. Twelve skills: one for each direction of a plan, one for checking a
-plan once it has run, one for bringing a long-running session's work level with its base branch,
+Desktop and herdr install. Ten skills: one that runs an item of a plan, one for bringing a
+long-running session's work level with its base branch,
 one for closing the entries whose pull request merged, one for bringing another tool's items into
 the Inbox, one for the remarks a person leaves while reading, one that tends a person's Brain, one
 that runs the weekly review, one that reports what the week's runs cost, one that levels a devbook
@@ -17,51 +17,26 @@ works in herdr is in [`backlog-herdr`](../backlog-herdr/README.md) — the `orch
 the ones `grep -rlE "start_session|ccd_|send_message|wake_when_done|local_"` listed here, with what
 they import. **Install** below says which to install where.
 
+**Writing and checking a plan needs the `devbook` plugin**, 1.51.0 or newer, from the
+`jsdotnet-devbook` marketplace: `/devbook:plan-write` turns agreed work into a plan and
+`/devbook:plan-check` checks one once it has landed. A plan is in devbook's format
+(`devbook.plan@1`), which the app's Import reads; `resources/plan-extension.md` holds what Backlog adds.
+`plan-write` does not read that file: for a plan from a Brain note, or one with a ticket, name it in the
+request.
+Neither plugin declares the other, so install `devbook` yourself.
+
 The skills that read a Brain note or a devbook chapter call `devbook_list_contexts` and
 `devbook_read_chapter`, which need a Backlog app newer than v0.1.172.
 
-- **`import-plan`** — turns an agreed specification into a Backlog import plan
-  (ADR 0096 §2: `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`). Every entry is
-  a `prompt` an AI session runs, or a `task` or `test` only the user does — never both in one
-  entry. Prompts are the default: while it writes the plan it interviews you — the open
-  decisions, the values and access the work needs, what a pass looks like — and writes the
-  answers into the prompts, so no step stops to ask when it runs. A manual check is offered
-  as an AI-run QA prompt first, and a step stays a `task` or `test` only when you keep it,
-  with a `Kept manual:` line saying why. Every step, whatever its kind, names its
-  repository with `repo:`. Every prompt — and every task or test that checks what the source
-  describes — carries a `Read first:` line naming the sections and designs it was planned
-  from, by repository path and `#anchor` or artifact URL, so a session running the pasted
-  entry reads the same context; `run-plan-item` reads them before it starts. It always ships a review view next to the raw plan — one HTML page built from
-  `skills/import-plan/assets/plan-review.html` that parses the embedded plan
-  itself and shows its checks, dependency order and entries, published as an artifact every
-  run before the plan text is shown — a local HTML file only when the host has no artifacts. User-invoked only
-  (`disable-model-invocation: true`); it never talks to the Backlog app or GitHub, except to
-  read a Brain project note given as its source (`#brain:projects/<note>.md`, local ADR 0092 §13)
-  through the knowledge read tool under `#brain` — the plan then names the note on its `plan`
-  entry and its steps as a `devbook:#brain:` token, and Import never writes into the note.
-  A plan imports at two levels (ADR 0096 §3:
-  `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`): it opens with
-  one `plan` entry, which Import turns into the Roadmap Item, and the step entries under it
-  share its `+tag`, so the item gathers them:
-
-  ```markdown
-  # VS Code desktop rollout
-
-  `plan` `*high` `+vscode-desktop-rollout` `repo:backlog-desktop`
-
-  # Add the export command
-
-  `prompt` `!ready` `+vscode-desktop-rollout` `id:add-command` `repo:backlog-desktop` `effort:5`
-  ```
-
-  Asked for the roadmap level, it writes `plan` entries only, one per agreed feature
-  chapter, ordered by `after:` from the chapters' `depends-on` lists.
 - **`run-plan-item`** — runs one entry of such a plan after it is copied out of the
   Backlog app and pasted into a session. The app puts the invocation on the first line of
   every entry it copies — `/backlog-tools:run-plan-item entry `<id>`:`, the entry
   under it — so the paste runs the skill outright; it is also model-invoked on the marker
-  line every generated `prompt` entry opens with (`Backlog plan item `…``). Both shapes are
-  defined in `skills/import-plan/assets/backlog-import-grammar.md`. It checks the
+  line `execute-plan` adds to a `prompt` entry's brief, and older plans open theirs with
+  (`Backlog plan item `…``). Both shapes are
+  defined in `resources/plan-extension.md`. A step without that line, as devbook's `plan-write`
+  writes it, runs too, copied from the app or given to the skill by name: its plan and what it waits on come from its metadata line or from the app,
+  and with neither the report says they are unknown. It checks the
   item is still outstanding before doing anything — pasting the same item twice is expected
   and must not redo finished work, and declines a `plan` entry in one line, since only
   Import acts on one — and then carries out the instructions the way the
@@ -71,26 +46,6 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   it has merged into the default branch or a plan integration branch — every call carrying the `repository` read off the
   git remote; without one it falls back to searching git and says the status has to be set
   by hand.
-- **`final-check`** — the one check at the end of a plan, run in the session that wrote it
-  with `import-plan`, since that session still holds the specification — the artifacts it
-  published, a design canvas, the plan text. It brings the checkout
-  up to the plan's landed tip — the base branch, or `origin/<integration>` while its closing
-  pull request is open, or the top of a stack not yet merged — by fast-forward, or in a detached scratch worktree when the
-  checkout has work of its own. Then it reviews each `prompt` entry against its instructions,
-  checks and `Read first:` sections at that tip, with `file:line` for every verdict
-  (*implemented*, *partial*, *missing*, *not landed*), looks across entries for duplicated
-  work, leftovers and specification nobody covered, and reads CI: the checks of the plan's pull
-  requests and the base's latest test run. It runs no suite itself; when no test run covers the
-  tip it says so and offers a local one. Where the repository adopted `test-evidence`, it takes the
-  evidence manifest CI published for a commit that covers the tip, or the one the accepted local run
-  leaves, runs the devbook check with `--results` and `--base` on the commit before the plan's first
-  merged entry, and lists every spec a plan pull request added or touched with its entry, result and
-  flags — one not passed, or with an error flag, is a gap; one that moved from the plan's text is
-  named. With no manifest it says the specs are not traced yet, and without `test-evidence` it says so
-  and reviews as before. It reports one table and asks which numbered gaps
-  to fix; on a yes it fixes them in that same session as one run of the repository's gate, on a
-  branch cut from the tip. User-invoked only; until that yes it edits and commits nothing, and it
-  never transitions an entry.
 - **`catch-up`** — brings a session that has already produced work level with its base branch,
   for the ask "update the branch and see if the artifacts need further updates". It fetches and
   merges the base — through the host's own sync-with-base tool in a worktree session, by
@@ -99,9 +54,9 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   reads what landed since the session's old merge base — decision records, domain chapters, the
   code areas the outputs name, pull requests covering the same ground — and re-checks each output
   against it: a published artifact is read back by URL, edited where stale and republished to the
-  same URL (also the way back to a source the scratch directory lost); an `import-plan` plan is
-  updated against the current template with every `id:` and its `+tag` kept and its review view
-  republished to the same link; the branch's diff is checked for duplicates of or contradictions
+  same URL (also the way back to a source the scratch directory lost); a plan `/devbook:plan-write`
+  wrote is updated against the plan format as it is now, with every `id:` and its `+tag` kept and its
+  review page republished to the same link; the branch's diff is checked for duplicates of or contradictions
   with what landed; an open pull request for conflicts, checks and a description that no longer
   matches. It reports one table: what moved, the output it touches, what changed or why nothing
   did. Model- or user-invoked; it is no flow, and any repository change it makes runs through the
@@ -117,13 +72,13 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   `execute-plan`'s Resume. Model-invoked; it writes nothing to the repository or to GitHub.
 - **`import-inbox`** — turns an export from another to-do tool into an inbox import
   manifest (ADR 0100:
-  `.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`).
+  `.devbook/architecture/adr/0100-inbox-capture-and-clarify.md`).
   The manifest is Markdown with front matter, one `#` item per open task, each with a `meta`
   fence of capture facts. The Inbox's Sources panel imports it through **Import file…**.
   Completed tasks are dropped. The person chooses which labels become tags and which lists
   file into which Inbox Lists. Microsoft To Do is the first tool it knows. Another tool is
   added as a row of the skill's Formats table, never as a second manifest shape, so the
-  product needs no converter per tool. Like the plan skill, it always ships a review view,
+  product needs no converter per tool. It always ships a review view,
   built from `skills/import-inbox/assets/inbox-import-review.html`. The view parses
   the embedded manifest itself and runs the checks of the grammar in
   `skills/import-inbox/assets/inbox-import-manifest.md`. That matters more here: a
@@ -145,7 +100,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   ADR 0102 §2), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
   short form of the same procedure for the notes an item it just ran leaves answerable.
 - **`tend-brain`** — tends a person's Brain, the personal notes folder of local ADR 0092 §1
-  (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`). Run
+  (`.devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`). Run
   from that folder as `/loop /backlog-tools:tend-brain` (or pass its path). It brings no
   layout of its own: every tick it reads the Brain's root rules — `AGENTS.md`, else
   `CLAUDE.md`, plus `CONVENTIONS.md` and the templates they point at. The person's words are
@@ -188,7 +143,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   or log into the folder. Model-invoked as well — "tend my second brain" runs one tick — and no
   flow.
 - **`weekly-review`** — the GTD weekly review of local ADR 0100 §8
-  (`.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`), over the
+  (`.devbook/architecture/adr/0100-inbox-capture-and-clarify.md`), over the
   three homes: the Inbox, the Brain and the backlog. It reads them through the `backlog` MCP
   server — `list_inbox_items` (unprocessed and deferred), `list_entries`, `get_planned_work` and
   `get_plan_items`, `list_goals`, `list_brain_reviews`, and `devbook_read_chapter` under
@@ -234,7 +189,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   it is the target of the routine below, and run by hand the same way.
 - **`track-goals`** — keeps a person's goals current, so the stand-up and the weekly update
   read correct facts and each goal says what to do next (local ADR 0097:
-  `.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md`). Run once ("update my
+  `.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md`). Run once ("update my
   goals") or as `/loop /backlog-tools:track-goals`. Each tick reads the last and next
   iteration, each goal's standing and the open impediments through `read_iterations`, and what
   each goal holds through `list_goals`. It finds the work no goal holds yet: tasks in progress
@@ -259,7 +214,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   and is no flow. `tests/track-goals-tools.test.mjs` holds every tool it names to a tool the
   server has.
 
-`import-plan`, `import-inbox`, `run-plan-item`, `final-check`, `catch-up`,
+`import-inbox`, `run-plan-item`, `catch-up`,
 `close-merged`, `handle-remarks`, `tend-brain`, `weekly-review` and `track-goals` open what they hand back with
 the `show-me` skill's orientation card when it has one, and read as before without it. `devbook-sweep`
 runs with nobody present and `weekly-cost-analysis` keeps its fixed shape, so those two skip it.
@@ -281,14 +236,20 @@ on the `/loop` line, and how it folds is `resources/standing-session.md#report`.
 Each `/loop` skill points to that rule and restates none of it. `tests/loop-skills.test.mjs`
 holds every `/loop`-started skill of this plugin and its siblings in `plugins/` to all of it, and to the 40-line body budget.
 
-`resources/chat-reports.md` is the one statement of how short a skill's chat report is. Eleven
+`resources/chat-reports.md` is the one statement of how short a skill's chat report is. Nine
 skills here and `backlog-desktop`'s `execute-plan` point to it from their report step — `track-goals` except for its `weekly` report, which a
 stakeholder reads in full sentences; `devbook-sweep` and `backlog-desktop`'s `dispatch-sessions`
 run with nobody present, so they do not.
 
 `resources/repository-conventions.md` is the one statement of the branch and pull request names a
 plan lands under — the keys of a repository's `.devbook/backlog-tools.json` — read by
-`final-check`, `close-merged` and `backlog-desktop`'s `execute-plan` alike.
+`close-merged` and both hosts' `execute-plan` alike.
+
+`resources/plan-extension.md` is the one statement of what Backlog adds to a plan in devbook's
+format (`devbook.plan@1`): where a skill finds that format, what Import does with a plan, the
+plan item, session title, ticket and Brain notes lines, the app's
+entry line, `#brain:` addresses and the tokens only Backlog reads. Both hosts' `execute-plan` add the
+lines a step lacks to its brief, never to the stored step, and `run-plan-item` reads them.
 
 `resources/dispatch/assets/` holds the dispatcher of local ADR 0094 §4 without its host. A
 dispatcher acts on sessions only through the **session-host port**, `session-host-port.mjs`:
@@ -358,7 +319,7 @@ units `units.mjs` resolves to `report`; it does not read Backlog's map yet, so o
 repository's chapters state no `sync` it reports on every unit, the swept ones included. Read
 its report beside the sweep's rather than as a second verdict.
 
-The plan-item marker exists because a plan is written before the app has given its entries
+The plan item line exists because a plan is written before the app has given its entries
 an id, so it restates the `id:`, `+tag`, `repo:` and `after:` the metadata line carries. The
 entry line carries what only the app knows — the stored id — and is what makes any copied
 entry a runnable paste.

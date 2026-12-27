@@ -252,7 +252,7 @@ public partial class BuildPolicyTests
     /// advisory: the comment right above the entry names that advisory, and a committed lock file
     /// resolves the package at exactly the declared version.
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0002-package-management.md</remarks>
+    /// <remarks>Rule: .devbook/architecture/adr/guidelines/0002-package-management.md</remarks>
     [Fact]
     public void Central_package_management_declares_yaml_only_to_lift_it_past_an_advisory()
     {

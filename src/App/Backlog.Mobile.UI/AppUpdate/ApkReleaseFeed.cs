@@ -14,7 +14,7 @@ public sealed record ApkRelease(ApkVersion Version, string Tag, Uri DownloadUrl,
 /// </summary>
 /// <remarks>
 /// Reads every non-draft release, not <c>/releases/latest</c>, and offers only an https
-/// github.com download. Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
+/// github.com download. Decision: .devbook/architecture/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public static class ApkReleaseFeed
 {

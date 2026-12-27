@@ -212,12 +212,12 @@ public sealed class DevbookMenuRemarksTests
         Typed(store, ".arc42/adr/0001-use-blazor.md", "Done.", resolved: true);
 
         var tallies = DevbookMenuRemarks.ForPaths(
-            [".devbook/arc42/05-building-block-view.md", ".arc42/adr/0001-use-blazor.md", ".arc42/01-introduction.md"],
+            [".devbook/architecture/05-building-block-view.md", ".arc42/adr/0001-use-blazor.md", ".arc42/01-introduction.md"],
             store,
             Alias,
             branch: null);
 
-        Assert.Equal(new DevbookRemarkTally(1, 0), tallies[".devbook/arc42/05-building-block-view.md"]);
+        Assert.Equal(new DevbookRemarkTally(1, 0), tallies[".devbook/architecture/05-building-block-view.md"]);
         Assert.Equal(new DevbookRemarkTally(0, 1), tallies[".arc42/adr/0001-use-blazor.md"]);
         Assert.False(tallies.ContainsKey(".arc42/01-introduction.md"));
     }

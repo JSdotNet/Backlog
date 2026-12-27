@@ -3070,7 +3070,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [InlineData("lobes-atlas-repo-link", true)]
     public void A_heading_chapter_followed_out_of_the_atlas_opens_the_devbook_at_that_heading(string control, bool linkedFromTheBrain)
     {
-        const string chapter = ".devbook/arc42/01-introduction-and-goals.md#quality-goals";
+        const string chapter = ".devbook/architecture/01-introduction-and-goals.md#quality-goals";
         var heading = new DevbookLobesNode(
             $"repo:backlog|{chapter}", "Quality Goals", "repo:backlog", DevbookLobe.Frontal, DevbookLobesNodeKind.Chapter, chapter,
             RepositoryLink: linkedFromTheBrain ? new DevbookAtlasRepositoryLink("backlog", $"repo:backlog/{chapter}", true, null) : null);
@@ -3092,7 +3092,7 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() =>
         {
             Assert.Empty(component.FindAll("[data-testid='atlas-surface']"));
-            Assert.Equal(".devbook/arc42/01-introduction-and-goals.md", component.Find("[data-testid='arc42-chapter-file'] .file-view__path").TextContent);
+            Assert.Equal(".devbook/architecture/01-introduction-and-goals.md", component.Find("[data-testid='arc42-chapter-file'] .file-view__path").TextContent);
             var reveal = Assert.Single(harness.Context.JSInterop.Invocations, invocation => invocation.Identifier == DevbookPane.RevealHeadingFunction);
             Assert.Equal("quality-goals", reveal.Arguments[1]);
         });
