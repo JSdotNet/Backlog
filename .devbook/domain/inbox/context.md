@@ -87,7 +87,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
   - `list_inbox_items` lists newest first, `unprocessed` unless `status` names another or `all`, filtered by `channel`, `kind` and a UTC `from`–`to` day range. A row carries a body length, a preview, an attachment count and a deferred item's `deferredUntil`.
   - `read_inbox_item` answers the body, source URL, tags, review day and each attachment's name, type, size and local path, empty until downloaded.
   - `capture_to_inbox` files under source `manual` through Add by hand, takes an `http` or `https` source link only, and answers the new id first. `capture_note` stays the Brain's tool.
-  - No tool deletes. Archive and capture send the pane's own `ArchiveItem` and `CaptureItem` commands; the item they change raises `InboxItemChanged`, and the module announces it on `IInboxChangeNotice` after the commit, so an open Inbox, popped out or not, reloads without moving the selection.
+  - No tool deletes. Archive and capture send the pane's own `ArchiveItem` and `CaptureItem` commands. The item they change raises `InboxItemChanged`, and the module announces it on `IInboxChangeNotice` after the commit. An open Inbox, popped out or not, then reloads without moving the selection.
 
 ## Interfaces
 
@@ -98,10 +98,10 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
   sent to the handler the module registers for it; no façade stands in front of them. Brain's
   Talk notes, the Capture lookup and the settings page inject the handler they need.
 - **The intake:** `IInboxIntake`, through which Capture and Sync hand over arriving items.
-  It decides by id and status and parses no token. Every case answers
-  (`Received`, `Updated`, `AlreadyKnown`, `Withdrawn`, `Ignored`) and none throws,
-  because an error would make the sync client replay the page for ever; a file
-  entry no fetch could honour is left off the item for the same reason.
+  It decides by id and status and parses no token. Every case answers (`Received`,
+  `Updated`, `AlreadyKnown`, `Withdrawn`, `Ignored`) and none throws, because an error
+  would make the sync client replay the page for ever. A file entry no fetch could honour
+  is left off the item for the same reason.
 - **The outbox:** a route, archive or delete of a replica-backed item leaves an
   acknowledgement on the item, durable until a push succeeds; the sync client
   sends them as tombstones of the capture documents (`ListPendingAsync`,
@@ -130,15 +130,15 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 The Inbox takes the shape Work's Tasks pilot set
 ([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
-as one area in the module's own namespace. A use case is one file at the module's root: a
-published one's `XHandler` beside its `Command` or `Query` and `Response` in `Inbox.Contracts`,
-a module-only one (`ReceiveCapture`, `ReceiveNote`, `ListPendingNotes`, `MarkNotesPushed`,
-`TranscribeRecordings`) a `public static class` holding its own `Handler`. A query reads
-through `IInboxReads`; the classifier's `Suggest` and `SuggestMany`, `Related` and
-`ProposeBatch` reason over the aggregate and keep its repository, each a written exception.
-The item raises `InboxItemChanged`; `AnnounceInboxChange` raises the published
-`IInboxChangeNotice` after the command commits. Lists and groups raise nothing: their
-commands change no item a listener reads apart from the item writes they make.
+as one area in the module's own namespace. A use case is one file at the module's root. A
+published one is an `XHandler`, with its `Command` or `Query` and its `Response` in
+`Inbox.Contracts`. A module-only one (`ReceiveCapture`, `ReceiveNote`, `ListPendingNotes`,
+`MarkNotesPushed`, `TranscribeRecordings`) is a `public static class` holding its own
+`Handler`. A query reads through `IInboxReads`; the classifier's `Suggest` and `SuggestMany`,
+`Related` and `ProposeBatch` reason over the aggregate and keep its repository, each a written
+exception. The item raises `InboxItemChanged`; `AnnounceInboxChange` raises the published
+`IInboxChangeNotice` after the command commits. Lists and groups raise nothing: their commands
+change no item a listener reads apart from the item writes they make.
 
 ```text
 Backlog.Modules.Inbox/
