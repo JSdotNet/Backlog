@@ -438,7 +438,7 @@ spells it, and by the heading's anchor. The sweep owns the report's shape, so th
 app keeps its words. See
 [the requirements of Sync verdicts beside a chapter](requirements.md#sync-verdicts-beside-a-chapter)
 for what a chapter shows. A verdict arrives on the sweep's `Delivery Run` in the
-Sessions context, which keeps the run's verdicts as sent; this context keeps them
+Sessions context, which keeps the run's verdicts as sent. This context keeps them
 per chapter, because a reader asks whether the code still agrees with it.
 
 ### Sync Unit
