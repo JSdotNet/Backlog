@@ -76,7 +76,7 @@ The token library the sync service issues its own device tokens with.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core"]
 ```
 
@@ -119,7 +119,8 @@ Microsoft Entra token credentials.
 - **Used for** — `Backlog.Sync.Api/WebPubSub` reaches the hub
   through `Aspire.Azure.Messaging.WebPubSub`, which registers the service client
   with `DefaultAzureCredential`. In Azure that resolves to the sync service's
-  managed identity.
+  managed identity. `Backlog.Sync.Api/Security` reads the signing key and the named
+  secrets from [Key Vault](#azure-key-vault) with `ManagedIdentityCredential`.
 - **Why** — the governed way to obtain an Entra token, so the sync service holds
   no key.
 

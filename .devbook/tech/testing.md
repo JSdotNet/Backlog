@@ -131,9 +131,10 @@ related: [".devbook/design/component-libraries.md"]
 
 The Razor component test framework.
 
-- **Used for** — `Backlog.UI.Components.UnitTests`,
-  `Backlog.Desktop.UI.UnitTests`, and `Backlog.Mobile.UI.UnitTests`: rendering a
-  component in isolation and asserting on the produced markup.
+- **Used for** — rendering a component in isolation and asserting on the produced
+  markup, in `Backlog.UI.Components.UnitTests`, `Backlog.Desktop.UI.UnitTests`,
+  `Backlog.Mobile.UI.UnitTests`, and the unit tests of the modules that have UI parts
+  to prove.
 - **Why** — it tests components without a browser, so their behaviour is pinned
   in `dotnet test` and Playwright is reserved for end-to-end flows.
 

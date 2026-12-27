@@ -116,11 +116,12 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
   - `DpapiSpecManagerTokenStore` in `Backlog.Modules.Work/SpecManager` seals the
     spec-manager sign-in tokens.
   - `SecretEnvelope` seals the token and key values in `github.json` and
-    `claude.json`. The GitHub adapter holds it, and the Claude adapter compiles
-    it in.
+    `claude.json`, the Azure Maps key, and the secrets of the MCP grants. The GitHub
+    adapter holds it, and `Backlog.Infrastructure.Claude`,
+    `Backlog.Infrastructure.FileSystem` and `Backlog.Modules.Events` compile it in.
   - All of them seal through one `UserDpapi` call pair. The GitHub adapter holds
-    it, and the Claude, Sync and spec-manager adapters compile it
-    in, since they share no project it could live in.
+    it, and the Claude, file-system, Events, Sync and spec-manager adapters compile
+    it in, since they share no project it could live in.
 - **Why** — it is the OS-protected envelope every stored credential goes through
   ([local ADR 0102 §7](../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md)).
 
@@ -129,19 +130,22 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
 ```meta
 rating: adopted
 type: package
-version: "2.4.1"
+version: "2.5.0"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
 ```
 
-The `ModelContextProtocol` packages behind the desktop app's own MCP server.
+The `ModelContextProtocol` packages behind the MCP servers this repository ships.
 
 - **Used for** — `ModelContextProtocol.Core` is referenced by `Backlog.Infrastructure.Mcp`
   and, through it, by each context's module, whose use cases define the
   tools. `Backlog.Channel.Mcp`, `Backlog.Modules.DevPc` and the AppHost reference
   `ModelContextProtocol`.
   `ModelContextProtocol.AspNetCore` in the desktop head and its web harness hosts
-  the Streamable HTTP endpoint that agents reach as the `backlog` server.
+  the Streamable HTTP endpoint that agents reach as the `backlog` server. Dev PCs
+  and its web harness host their own server with it
+  ([ADR 0103 §6](../arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#6-its-own-mcp-server)),
+  and `Backlog.Sync.Api` hosts the remote `/mcp` endpoint (local ADR 0093 §19).
 - **Why** — the server lives inside the running app
   ([local ADR 0093 §1](../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback)),
   and the official SDK carries the protocol, so the repository writes only tools.
@@ -151,7 +155,7 @@ The `ModelContextProtocol` packages behind the desktop app's own MCP server.
 ```meta
 rating: adopted
 type: package
-version: "5.12.0"
+version: "5.13.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only", ".devbook/arc42/05-building-block-view.md"]
 ```

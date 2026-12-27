@@ -152,19 +152,21 @@ related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook
 alternatives: ["Plain WinUI 3", "Blazor WebAssembly PWA", "Kotlin native"]
 ```
 
-The native app shell for the desktop and mobile channels: a WinUI 3 head on
-Windows, native Android views on Android.
+The native app shell for the desktop and mobile channels and for Dev PCs: a WinUI 3
+head on Windows, native Android views on Android.
 
 - **Used for** — the desktop client's native shell (per
   `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
-  client's Android shell, platform integrations, and offline storage.
+  client's Android shell, platform integrations, and offline storage. Dev PCs, the second
+  Windows app, is a MAUI head too
+  ([ADR 0103 §1](../arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#1-a-second-app-head-the-modules-unchanged)).
 - **Why** — ADR 0098 §1 accepts it for desktop, so the whole stack launches from one
   Aspire AppHost and Playwright can drive it.
   [Technology choices](../arc42/04-solution-strategy.md#technology-choices)
   names it as the preferred mobile stack, which keeps both channels in C# with
   the cloud service. Mobile's choice has no ADR of its own yet.
 - **How** — one `$(MauiVersion)` property in the root `Directory.Build.props`
-  keeps the two heads and `Microsoft.Maui.Core` in ServiceDefaults in step.
+  keeps the three heads and `Microsoft.Maui.Core` in ServiceDefaults in step.
 
 ## Blazor Hybrid
 
@@ -181,7 +183,8 @@ Razor Components rendered inside the MAUI shell's embedded WebView, through
 
 - **Used for** — the desktop client's entire UI. The Android head renders the same
   components, with `Backlog.Mobile` hosting a `BlazorWebView` over
-  `Backlog.Mobile.UI`.
+  `Backlog.Mobile.UI`. `Backlog.DevPcs` hosts the screens of
+  `Backlog.Modules.DevPc.UI`.
 - **Why** — ADR 0098 §1 accepts it for desktop. The UI is Razor components, not
   XAML, so Playwright can attach over WebView2's Chrome DevTools Protocol (CDP)
   debugging port. Desktop gets a Chromium-based, Playwright-drivable surface and
@@ -219,8 +222,8 @@ related: [".devbook/tech/testing.md#playwright", ".devbook/tech/shared.md#net-as
 The interactive-server render mode used by the development-time harness hosts
 under `src/Harness/`.
 
-- **Used for** — `desktop-web-harness` and `mobile-web-harness`, which host the
-  Razor components the MAUI heads render. `ui-storybook` hosts the shared
+- **Used for** — `desktop-web-harness`, `mobile-web-harness` and
+  `devpcs-web-harness`, which host the Razor components the MAUI heads render. `ui-storybook` hosts the shared
   component library and the modules' own UI parts, with no module registered.
 - **Why** — Aspire cannot start a MAUI head as a project resource, and Playwright
   cannot drive one without an emulator. So the harnesses give the same UI a URL.
@@ -238,7 +241,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-l
 The web host underneath every HTTP surface in the solution
 (`Microsoft.NET.Sdk.Web`).
 
-- **Used for** — the sync service and the three harness hosts.
+- **Used for** — the sync service and the four harness hosts.
 - **Why** — the organization's governed .NET stack for services, and the base of
   Blazor Server and the Aspire service defaults.
 
@@ -247,7 +250,7 @@ The web host underneath every HTTP surface in the solution
 ```meta
 rating: adopted
 type: framework
-version: "17.0.1"
+version: "17.0.2"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#c-language"]
 related: [".devbook/tech/tooling.md#aspire-cli", ".devbook/tech/shared.md#opentelemetry", ".devbook/arc42/07-deployment-view.md"]
 alternatives: ["Docker Compose only", "no orchestration"]
@@ -261,10 +264,10 @@ flowchart LR
     AppHost["Backlog.Aspire.AppHost"]
     subgraph Started["Started with the run"]
         Sync["sync<br/>with the cosmos and storage emulators"]
-        Harnesses["desktop-web-harness<br/>mobile-web-harness<br/>ui-storybook"]
+        Harnesses["desktop-web-harness<br/>mobile-web-harness<br/>devpcs-web-harness<br/>ui-storybook"]
     end
     subgraph Explicit["Behind WithExplicitStart()"]
-        Heads["desktop<br/>mobile-android<br/>mobile-maui"]
+        Heads["desktop<br/>devpcs<br/>mobile-android<br/>mobile-maui"]
         Tunnel["mobile-tunnel"]
     end
     AppHost --> Started
@@ -288,14 +291,14 @@ flowchart LR
   and `Aspire.Hosting.Dotnet` packages, and adds each project by path with
   `AddDotnetProject`; Aspire 17 retired `Aspire.AppHost.Sdk` and `AddProject`.
   Aspire builds those projects in one traversal before any of them starts,
-  explicit-start ones included, so the `desktop` head is a `dotnet run` process
-  that builds only when started, like `mobile-android`. The AppHost opts in to
+  explicit-start ones included, so the `desktop` and `devpcs` heads are
+  `dotnet run` processes that build only when started, like `mobile-android`. The AppHost opts in to
   the Aspire CLI bundle (`AspireUseCliBundle=true`), which a C# AppHost requires
   since Aspire 17. So `dotnet run` on it acquires through dnx the CLI matching
   `Aspire.Hosting.AppHost`, not a differently versioned CLI or none, and
   delegates to `aspire run`. `ASPIRE010`, the advisory for staying opted out, is
   not suppressed.
-- **Browser logs** — the three harnesses call `.WithBrowserLogs()` (org ADR 0003),
+- **Browser logs** — the four harnesses call `.WithBrowserLogs()` (org ADR 0003),
   from the preview `Aspire.Hosting.Browsers` of the same release. Each gets a
   child resource whose command opens a tracked Chromium browser and forwards its
   console, errors and network failures to the dashboard. The API is marked for
@@ -305,7 +308,7 @@ flowchart LR
   scripts: `reset-local-data` on `desktop-web-harness` returns the shared
   workspace to first-run state, and `forget-pairing` on `mobile-web-harness` makes
   the phone one that was never paired.
-- **Testing** — `Aspire.Hosting.Testing`, at the AppHost's version (17.0.1), is a test
+- **Testing** — `Aspire.Hosting.Testing`, at the AppHost's version (17.0.2), is a test
   dependency of `tests/Backlog.Aspire.EndToEndTests` alone. Its
   `DistributedApplicationTestingBuilder` starts the app model for a closed-box test, behind
   `BACKLOG_E2E=1`, and the test reads only what the app started, never the AppHost's types
@@ -391,10 +394,11 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 The container abstraction each module registers itself into.
 
 - **Used for** — the `Add<Module>Module()` extension methods that let a host
-  compose modules without seeing their internals. Module projects reference the
-  `.Abstractions` package only, never a container implementation.
-- **Why** — the standard .NET composition seam; the abstractions alone keep a
-  module host-agnostic.
+  compose modules without seeing their internals. No project under `src/` names
+  the package: it arrives with the packages a project references. Only tests that
+  compose a module themselves name it.
+- **Why** — the standard .NET composition seam; the host owns the container, which
+  keeps a module host-agnostic.
 
 ## Microsoft.Extensions.Http
 
@@ -429,7 +433,9 @@ related: [".devbook/arc42/adr/guidelines/0013-resilience.md"]
 Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
 
 - **Used for** — the standard resilience handler `Backlog.Aspire.ServiceDefaults`
-  applies to every registered client. The `capture-feeds` client in
+  applies to every registered client. The GitHub, Azure Maps geocoder and
+  spec-manager clients replace it with a pipeline sized for their own calls. The
+  `capture-feeds` client in
   `Backlog.Modules.Capture` replaces it with its own pipeline: one retry,
   a 10-second attempt timeout, and 15 seconds in total.
   `Backlog.Modules.Sync.Adapters` references the package directly, because its three
@@ -489,13 +495,13 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/tech/shared.md#opentelemetry"]
 ```
 
-The logging abstraction, plus the debug provider on the two MAUI heads.
+The logging abstraction, plus the debug provider on the three MAUI heads.
 
-- **Used for** — application logging everywhere. Both heads add the debug
+- **Used for** — application logging everywhere. All three heads add the debug
   provider, so a debugger-attached run has output without a console.
   `Backlog.Mobile` references `Microsoft.Extensions.Logging.Debug` directly.
-  `Backlog.Desktop` gets it from the ASP.NET Core shared framework; naming the
-  package there would raise NU1510.
+  `Backlog.Desktop` and `Backlog.DevPcs` get it from the ASP.NET Core shared
+  framework; naming the package there would raise NU1510.
 - **Why** — it is the abstraction OpenTelemetry's log pipeline consumes.
 
 ## JSdotNet Domain Packages
