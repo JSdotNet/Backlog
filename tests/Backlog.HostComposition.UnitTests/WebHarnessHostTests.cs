@@ -45,6 +45,14 @@ public class WebHarnessHostTests
     private sealed class Harness<TEntryPoint> : IsolatedHarnessFactory<TEntryPoint>
         where TEntryPoint : class;
 
+    /// <summary>The desktop harness with its own agent profile readers, for the test that asks
+    /// where they are registered from. Resolve them only; reading scans this machine's
+    /// transcripts.</summary>
+    private sealed class ProfileReadingHarness : IsolatedHarnessFactory<DesktopHarness::Program>
+    {
+        protected override bool ReplacesProfileReaders => false;
+    }
+
     /// <summary>
     /// The desktop harness, which has an <c>ITaskRepository</c> and opts into
     /// task replication. Resolving the session is the second half of the
@@ -329,7 +337,7 @@ public class WebHarnessHostTests
     {
         const string adapter = "Backlog.Modules.Sessions";
 
-        using var harness = new Harness<DesktopHarness::Program>();
+        using var harness = new ProfileReadingHarness();
 
         object[] adapters =
         [
