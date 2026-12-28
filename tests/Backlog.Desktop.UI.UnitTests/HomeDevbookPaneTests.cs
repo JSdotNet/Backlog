@@ -67,11 +67,11 @@ public sealed class HomeDevbookPaneTests
         var windows = new RecordingShellWindows();
         await using var harness = CreateHarness();
         var component = RenderBoard(harness, windows);
-        Assert.Equal("Open the Brain", BrainTooltip(component));
+        AssertTheBrainButtonReads("Open the Brain", component);
 
         windows.SetOpen("brain", true);
 
-        component.WaitForAssertion(() => Assert.Equal("Show the Brain window", BrainTooltip(component)));
+        component.WaitForAssertion(() => AssertTheBrainButtonReads("Show the Brain window", component));
     }
 
     /// <summary>.devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open</summary>
@@ -82,15 +82,41 @@ public sealed class HomeDevbookPaneTests
         windows.SetOpen("brain", true);
         await using var harness = CreateHarness();
         var component = RenderBoard(harness, windows);
-        Assert.Equal("Show the Brain window", BrainTooltip(component));
+        AssertTheBrainButtonReads("Show the Brain window", component);
 
         windows.SetOpen("brain", false);
 
-        component.WaitForAssertion(() => Assert.Equal("Open the Brain", BrainTooltip(component)));
+        component.WaitForAssertion(() => AssertTheBrainButtonReads("Open the Brain", component));
+    }
+
+    /// <summary>The ↗ beside the Brain chip leaves the scope as it was, and the chip opens no window.</summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brain-button-opens-the-brain-window</remarks>
+    [Fact]
+    public async Task The_Brain_chip_scopes_and_the_arrow_beside_it_opens_the_window()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        harness.Context.Services.AddSingleton<IBrainFolderSource>(new BrainFolderSource(() => null));
+        var component = RenderBoard(harness, windows);
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        await component.ClickAsync("[data-testid='repository-filter-option']");
+        var repository = Assert.Single(state.SelectedRepositoryAliases);
+
+        await component.ClickAsync(BrainButton);
+
+        component.WaitForAssertion(() => Assert.Equal(["brain"], windows.Focused));
+        Assert.Equal([repository], state.SelectedRepositoryAliases);
+        Assert.Equal("false", component.Find("[data-testid='brain-scope-option']").GetAttribute("aria-pressed"));
+
+        await component.ClickAsync("[data-testid='brain-scope-option']");
+
+        Assert.Equal([BrainScope.Value], state.SelectedRepositoryAliases);
+        Assert.Equal(["brain"], windows.Focused);
+        AssertTheBoardStays(component);
     }
 
     /// <summary>With nothing scoped and with another surface over the view, both are there,
-    /// named by their word, and neither is a toggle.</summary>
+    /// Devbook named by its word and the Brain's ↗ by what its press does, and neither is a toggle.</summary>
     [Fact]
     public async Task The_devbook_and_brain_buttons_are_always_there_and_never_pressed()
     {
@@ -104,14 +130,18 @@ public sealed class HomeDevbookPaneTests
 
         void AssertButtons()
         {
-            foreach (var (selector, word) in new[] { (DevbookButton, "Devbook"), (BrainButton, "Brain") })
+            Assert.Equal("Devbook", component.Find(DevbookButton).TextContent.Trim());
+            Assert.NotNull(component.Find(DevbookButton).QuerySelector("[aria-hidden='true']"));
+            Assert.Equal("Open the Brain", component.Find(BrainButton).GetAttribute("aria-label"));
+            Assert.Equal("↗", component.Find(BrainButton).QuerySelector("[aria-hidden='true']")?.TextContent);
+
+            foreach (var selector in new[] { DevbookButton, BrainButton })
             {
                 var button = component.Find(selector);
-                Assert.Equal((word, "BUTTON"), (button.TextContent.Trim(), button.TagName));
+                Assert.Equal("BUTTON", button.TagName);
                 Assert.False(button.HasAttribute("aria-pressed"));
                 Assert.False(button.HasAttribute("disabled"));
                 Assert.Null(button.Closest(".header-surface-item"));
-                Assert.Equal(word == "Brain", button.ClassList.Contains("header-group__option--brain"));
             }
 
             Assert.Empty(component.FindAll("[data-testid='devbook-pop-out'], [data-testid='brain-pop-out']"));
@@ -137,7 +167,13 @@ public sealed class HomeDevbookPaneTests
 
     private const string BrainButton = "[data-testid='brain-window-button']";
 
-    private static string? BrainTooltip(IRenderedComponent<Home> component) => component.Find(BrainButton).GetAttribute("title");
+    /// <summary>Both the tooltip and the accessible name read <paramref name="expected"/>.</summary>
+    private static void AssertTheBrainButtonReads(string expected, IRenderedComponent<Home> component)
+    {
+        var button = component.Find(BrainButton);
+        Assert.Equal(expected, button.GetAttribute("title"));
+        Assert.Equal(expected, button.GetAttribute("aria-label"));
+    }
 
     private static IRenderedComponent<Home> RenderBoard(Harness harness, RecordingShellWindows windows)
     {

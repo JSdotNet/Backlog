@@ -7,7 +7,7 @@
     install page when the app is not installed. Without one — the browser harness — it is a plain
     link to the install page, which the browser opens in a tab of its own.
 *@
-<a class="header-group__option header-group__option--loose header-group__option--link"
+<a class="header-group__option header-group__option--quiet"
    href="@DevPcsLinks.InstallPage"
    target="_blank"
    rel="noopener noreferrer"
@@ -15,7 +15,7 @@
    data-testid="dev-pcs-link"
    title="Open Dev PCs, or its install page when it is not installed"
    @onclick="OpenAsync"
-   @onclick:preventDefault="@(_launcher is not null)">Dev PCs</a>
+   @onclick:preventDefault="@(_launcher is not null)">Dev PCs<span class="header-group__leaves" aria-hidden="true"></span></a>
 
 @code {
     private IDevPcsLauncher? _launcher;
