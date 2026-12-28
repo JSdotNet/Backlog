@@ -94,7 +94,8 @@ driving session's context. The agents come from the `JSdotNet/ai-plugins` market
 | Flow | Phase | Agent |
 | --- | --- | --- |
 | `flow-code`, `flow-spec` | `phase-scope` | `architecture:architect` |
-| `flow-code` | `phase-plan` | `architecture:architect` |
+| `flow-code` | `phase-structure` | `architecture:architect` |
+| `flow-code` | `phase-reproduce` | `csharp-coding:coding` |
 | `flow-code` | `phase-implement` | `csharp-coding:coding` |
 | `flow-code` | `phase-verify` | `qa:qa` |
 | `flow-spec` | `phase-drafting` for `architecture` and `tech` | `architecture:architect` |
