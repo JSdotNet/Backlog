@@ -456,7 +456,7 @@ public static partial class BrainEvents
             .Select(match => (match.Groups["text"].Value.Trim(), Target(match.Groups["target"].Value)))];
 
     /// <summary>A link's target without the angle brackets or the title around it.</summary>
-    private static string Target(string written)
+    internal static string Target(string written)
     {
         var target = written.Trim();
         if (target.StartsWith('<') && target.IndexOf('>', StringComparison.Ordinal) is var close and > 0) return target[1..close];

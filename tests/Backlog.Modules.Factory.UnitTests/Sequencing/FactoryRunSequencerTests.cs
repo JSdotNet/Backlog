@@ -31,7 +31,7 @@ public sealed class FactoryRunSequencerTests
     [Fact]
     public async Task With_the_flag_off_start_run_is_not_sequenced()
     {
-        Assert.Null(await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation));
+        Assert.Null(await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", FactoryConfigurationFile.Path, "c1", null, null, Cancellation));
     }
 
     [Fact]
@@ -39,10 +39,10 @@ public sealed class FactoryRunSequencerTests
     {
         _features.On = true;
 
-        var unknown = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Unknown", "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
-        var unnamed = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
-        var none = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
-        var alias = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", "example", "c1", null, Cancellation);
+        var unknown = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Unknown", "flow-code", FactoryConfigurationFile.Path, "c1", null, null, Cancellation);
+        var unnamed = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, "c1", null, null, Cancellation);
+        var none = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", FactoryConfigurationFile.Path, "c1", null, null, Cancellation);
+        var alias = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", "example", "c1", null, null, Cancellation);
 
         Assert.Null(unknown!.Answer);
         Assert.Contains("JSdotNet/Unknown", unknown.Refusal, StringComparison.Ordinal);
@@ -62,7 +62,7 @@ public sealed class FactoryRunSequencerTests
         _features.On = true;
         _origin = "JSdotNet/Example";
 
-        var answer = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
+        var answer = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, "c1", null, null, Cancellation);
 
         Assert.StartsWith("sequencer.no_configuration: JSdotNet/Example ", answer!.Refusal, StringComparison.Ordinal);
     }
@@ -86,7 +86,7 @@ public sealed class FactoryRunSequencerTests
             Ceiling = "assisted",
         };
 
-        var answer = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, null, null, Cancellation);
+        var answer = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, null, null, null, Cancellation);
 
         Assert.Null(answer!.Refusal);
         Assert.True(answer.Answer!["resumed"]!.GetValue<bool>());

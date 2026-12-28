@@ -544,13 +544,15 @@ public sealed class InstructionsDevbookPanelTests
     }
 
     [Fact]
-    public async Task An_instruction_file_locked_during_the_first_read_is_an_alert_and_retry_opens_it_ready_to_edit()
+    public async Task Every_instruction_file_locked_during_the_first_read_is_an_alert_and_retry_opens_one_ready_to_edit()
     {
         await using var harness = CreateCloneHarness();
-        var file = new FileStream(CopilotInstructions(harness), FileMode.Open, FileAccess.Read, FileShare.None);
+        var copilot = Hold(CopilotInstructions(harness));
+        var claude = Hold(ClaudeInstructions(harness));
 
         IRenderedComponent<InstructionsDevbookPanel> component;
-        using (file)
+        using (copilot)
+        using (claude)
         {
             component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
                 .Add(parameter => parameter.RepositoryAlias, "backlog"));
@@ -567,6 +569,185 @@ public sealed class InstructionsDevbookPanelTests
             Assert.Contains("Repository-wide guidance.", component.Markup, StringComparison.Ordinal);
             Assert.Single(component.FindAll("[data-testid='instructions-document-edit']"));
         });
+    }
+
+    [Fact]
+    public async Task One_locked_instruction_file_leaves_the_others_on_screen()
+    {
+        await using var harness = CreateCloneHarness();
+        using var copilot = Hold(CopilotInstructions(harness));
+
+        var component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, "backlog"));
+
+        component.WaitForAssertion(() =>
+            Assert.Contains("As the list found it.", component.Find("[data-testid='instructions-document']").TextContent, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[data-testid='instructions-load-error']"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(".github/copilot-instructions.md")]
+    public async Task A_folder_change_while_the_open_file_is_locked_keeps_its_editor(string? selectedPath)
+    {
+        await using var harness = CreateCloneHarness();
+        var component = await RenderInEditAsync(harness, selectedPath);
+        using var copilot = Hold(CopilotInstructions(harness));
+
+        // The re-read ends in one render, whether or not it kept the document.
+        var renders = component.RenderCount;
+        harness.Context.Services.GetRequiredService<IDevbookFolderSource>().NotifyContentChanged();
+        component.WaitForState(() => component.RenderCount > renders);
+
+        Assert.Equal(
+            Path.Combine(".github", "copilot-instructions.md"),
+            component.Find(".file-view__path").TextContent.Trim());
+        Assert.Equal("# Copilot\n\nRepository-wide guidance.\n", EditorText(component));
+    }
+
+    /// <summary>The file goes unreadable between the save and the re-read it asks for.
+    /// The editor must hold what was saved: the older text would go back over the file
+    /// with the next keystroke.</summary>
+    [Theory]
+    [InlineData("copilot-instructions.md")]
+    [InlineData("copilot-instructions.md", "CLAUDE.md")]
+    public async Task A_save_whose_re_read_meets_a_lock_keeps_the_saved_text_open(params string[] heldFiles)
+    {
+        await using var harness = CreateCloneHarness();
+        using var folders = new LockingFolderSource(new StubFolderSource(Path.Combine(harness.Root, "clone"), DevbookSourceKind.LocalFolder));
+        harness.Context.Services.AddSingleton<IDevbookFolderSource>(folders);
+        var component = await RenderInEditAsync(harness, ".github/copilot-instructions.md");
+
+        string[] files = [CopilotInstructions(harness), ClaudeInstructions(harness)];
+        folders.HeldOnRead = [.. files.Where(file => heldFiles.Contains(Path.GetFileName(file)))];
+
+        component.Find("[data-testid='devbook-chapter-surface'] textarea").Input("# Copilot\n\nSaved guidance.\n");
+        await component.Find("[data-testid='devbook-chapter-surface'] textarea").BlurAsync(new());
+
+        component.WaitForAssertion(() => Assert.Equal("# Copilot\n\nSaved guidance.\n", EditorText(component)));
+        Assert.DoesNotContain("Could not save", component.Markup, StringComparison.Ordinal);
+
+        await component.Find("[data-testid='instructions-document-done']").ClickAsync(new());
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='devbook-chapter-surface']"));
+            Assert.Contains("Saved guidance.", component.Find("[data-testid='instructions-document-body']").TextContent, StringComparison.Ordinal);
+            Assert.Single(component.FindAll("[data-testid='instructions-document-edit']"));
+        });
+    }
+
+    /// <summary>Discovery reads the file and a lock then meets the chapter's own read.</summary>
+    [Fact]
+    public async Task A_lock_on_the_chapters_own_re_read_keeps_the_saved_text_until_a_later_one_succeeds()
+    {
+        await using var harness = CreateCloneHarness();
+        var reader = new LockableChapterFileReader();
+        harness.Context.Services.AddSingleton<DevbookChapterFileReader>(reader);
+        var component = await RenderInEditAsync(harness, ".github/copilot-instructions.md");
+
+        reader.LockedFile = "copilot-instructions.md";
+        component.Find("[data-testid='devbook-chapter-surface'] textarea").Input("# Copilot\n\nSaved guidance.\n");
+        await component.Find("[data-testid='devbook-chapter-surface'] textarea").BlurAsync(new());
+
+        component.WaitForAssertion(() => Assert.Equal("# Copilot\n\nSaved guidance.\n", EditorText(component)));
+
+        await component.Find("[data-testid='instructions-document-done']").ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Contains(
+            "Saved guidance.",
+            component.Find("[data-testid='instructions-document-body']").TextContent,
+            StringComparison.Ordinal));
+        Assert.Single(component.FindAll("[data-testid='instructions-document-edit']"));
+
+        reader.LockedFile = null;
+        File.WriteAllText(CopilotInstructions(harness), "# Copilot\n\nPulled guidance.\n");
+        harness.Context.Services.GetRequiredService<IDevbookFolderSource>().NotifyContentChanged();
+
+        component.WaitForAssertion(() => Assert.Contains(
+            "Pulled guidance.",
+            component.Find("[data-testid='instructions-document-body']").TextContent,
+            StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_newly_picked_file_whose_chapter_is_locked_offers_no_edit()
+    {
+        await using var harness = CreateCloneHarness();
+        harness.Context.Services.AddSingleton<DevbookChapterFileReader>(new LockableChapterFileReader { LockedFile = "CLAUDE.md" });
+        var component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, "backlog")
+            .Add(parameter => parameter.SelectedPath, ".github/copilot-instructions.md"));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='instructions-document-edit']")));
+
+        component.Render(parameters => parameters.Add(parameter => parameter.SelectedPath, "CLAUDE.md"));
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains("As the list found it.", component.Find("[data-testid='instructions-document-body']").TextContent, StringComparison.Ordinal);
+            Assert.Empty(component.FindAll("[data-testid='instructions-document-edit']"));
+        });
+    }
+
+    /// <summary>Back on the open file before the other one's chapter landed, and into a lock:
+    /// the other file has not been loaded, so picking it again has to load it.</summary>
+    [Fact]
+    public async Task A_file_left_before_its_chapter_landed_shows_its_own_text_when_picked_again()
+    {
+        await using var harness = CreateCloneHarness();
+        var landing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reader = new LockableChapterFileReader { HeldFile = "CLAUDE.md", Landing = landing.Task };
+        harness.Context.Services.AddSingleton<DevbookChapterFileReader>(reader);
+        var component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, "backlog")
+            .Add(parameter => parameter.SelectedPath, ".github/copilot-instructions.md"));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='instructions-document-edit']")));
+
+        component.Render(parameters => parameters.Add(parameter => parameter.SelectedPath, "CLAUDE.md"));
+        reader.LockedFile = "copilot-instructions.md";
+        component.Render(parameters => parameters.Add(parameter => parameter.SelectedPath, ".github/copilot-instructions.md"));
+        landing.SetResult();
+        component.Render(parameters => parameters.Add(parameter => parameter.SelectedPath, "CLAUDE.md"));
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("CLAUDE.md", component.Find(".file-view__path").TextContent.Trim());
+            Assert.Contains("As the list found it.", component.Find("[data-testid='instructions-document-body']").TextContent, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>The menu offers every file of the agent folders, more than discovery lists,
+    /// and spells <c>.agents</c> as <c>.agent</c>.</summary>
+    [Theory]
+    [InlineData(".github/SECURITY.md", ".github/SECURITY.md")]
+    [InlineData(".agent/rules/testing.md", ".agents/rules/testing.md")]
+    public async Task A_folder_change_while_an_open_unlisted_file_is_locked_keeps_its_editor(string selectedPath, string fileOnDisk)
+    {
+        await using var harness = CreateCloneHarness();
+        var file = WriteUnlisted(harness, fileOnDisk);
+        var component = await RenderInEditAsync(harness, selectedPath);
+        using var held = Hold(file);
+
+        var renders = component.RenderCount;
+        harness.Context.Services.GetRequiredService<IDevbookFolderSource>().NotifyContentChanged();
+        component.WaitForState(() => component.RenderCount > renders);
+
+        Assert.Equal("# Unlisted\n\nNot in the list.\n", EditorText(component));
+    }
+
+    [Fact]
+    public async Task An_open_unlisted_file_that_is_deleted_is_not_kept()
+    {
+        await using var harness = CreateCloneHarness();
+        var file = WriteUnlisted(harness, ".github/SECURITY.md");
+        var component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, "backlog")
+            .Add(parameter => parameter.SelectedPath, ".github/SECURITY.md"));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='instructions-document-edit']")));
+
+        File.Delete(file);
+        harness.Context.Services.GetRequiredService<IDevbookFolderSource>().NotifyContentChanged();
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='instructions-document-error']")));
     }
 
     [Fact]
@@ -604,6 +785,87 @@ public sealed class InstructionsDevbookPanelTests
 
     private static string CopilotInstructions(Harness harness) =>
         Path.Combine(harness.Root, "clone", ".github", "copilot-instructions.md");
+
+    private static string ClaudeInstructions(Harness harness) =>
+        Path.Combine(harness.Root, "clone", "CLAUDE.md");
+
+    private static FileStream Hold(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+    private static async Task<IRenderedComponent<InstructionsDevbookPanel>> RenderInEditAsync(Harness harness, string? selectedPath)
+    {
+        var component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, "backlog")
+            .Add(parameter => parameter.SelectedPath, selectedPath));
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='instructions-document-edit']")));
+        await component.InvokeAsync(() => component.Find("[data-testid='instructions-document-edit']").Click());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-chapter-surface'] textarea")));
+        return component;
+    }
+
+    private static string? EditorText(IRenderedComponent<InstructionsDevbookPanel> component) =>
+        component.Find("[data-testid='devbook-chapter-surface'] textarea").GetAttribute("value");
+
+    private static string WriteUnlisted(Harness harness, string relativePath)
+    {
+        var file = Path.Combine(harness.Root, "clone", relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "# Unlisted\n\nNot in the list.\n");
+        return file;
+    }
+
+    /// <summary>Fails the chapter read of one file the way a lock does, and no other read of it;
+    /// keeps the chapter read of another out until <see cref="Landing"/>.</summary>
+    private sealed class LockableChapterFileReader : DevbookChapterFileReader
+    {
+        public string? LockedFile { get; set; }
+
+        public string? HeldFile { get; init; }
+
+        public Task Landing { get; init; } = Task.CompletedTask;
+
+        internal override async Task<string> ReadAllTextAsync(string path, CancellationToken cancellationToken)
+        {
+            if (Path.GetFileName(path) == LockedFile) throw new IOException($"{LockedFile} is being used by another process.");
+            if (Path.GetFileName(path) == HeldFile) await Landing.WaitAsync(cancellationToken);
+
+            return await base.ReadAllTextAsync(path, cancellationToken);
+        }
+    }
+
+    // Differs from StubFolderSource: takes and holds files the moment a read asks for the folder.
+    private sealed class LockingFolderSource(IDevbookFolderSource inner) : IDevbookFolderSource, IDisposable
+    {
+        private readonly List<FileStream> _held = [];
+
+        /// <summary>The files the next content read finds locked, until this is disposed.</summary>
+        public IReadOnlyList<string> HeldOnRead { get; set; } = [];
+
+        public event Action? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public void NotifyContentChanged() => inner.NotifyContentChanged();
+
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => inner.Folders(repositoryAlias);
+
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) => inner.Resolve(key, repositoryAlias);
+
+        public Task<DevbookFolderLocation> PrepareContentAsync(
+            string key,
+            string? repositoryAlias = null,
+            IReadOnlyCollection<string>? relativePaths = null,
+            CancellationToken cancellationToken = default)
+        {
+            _held.AddRange(HeldOnRead.Select(Hold));
+            HeldOnRead = [];
+            return inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+        }
+
+        public void Dispose() => _held.ForEach(file => file.Dispose());
+    }
 
     /// <summary>A clone with one file each side and one that only Copilot can
     /// reach, which is the asymmetry the comparison is for.</summary>

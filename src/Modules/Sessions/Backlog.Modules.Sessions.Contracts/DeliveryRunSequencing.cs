@@ -32,6 +32,8 @@ public interface IDeliveryRunSequencer
     /// <param name="version">The <c>version</c> <c>get_configuration</c> answered — the commit
     /// the run is pinned at — or null for the tip the sequencer reads now.</param>
     /// <param name="entryId">The Backlog entry the run works, or null.</param>
+    /// <param name="level">The autonomy level the run's brief holds it to, or null. It only ever
+    /// lowers the level the run is pinned at.</param>
     Task<DeliveryRunSequenced?> StartAsync(
         string worktree,
         string runId,
@@ -40,6 +42,7 @@ public interface IDeliveryRunSequencer
         string configuration,
         string? version,
         Guid? entryId,
+        string? level,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -521,7 +521,7 @@ public sealed class HomeRepositoryScopeTests
     // The scope leads with a permanent Brain chip (local ADR 0092 §9): the scope of
     // everything filed against no repository, pressed and remembered as a repository is.
 
-    /// <summary>The Brain chip leads the scope, behind a divider, wearing band 2 as its
+    /// <summary>The Brain chip leads the scope, its ↗ beside it and then a divider, wearing band 2 as its
     /// identity edge whether or not the Colors switch is on, with its glyph before its
     /// word and no control that removes it.</summary>
     [Fact]
@@ -535,9 +535,11 @@ public sealed class HomeRepositoryScopeTests
         var members = group.Children.ToList();
 
         Assert.Equal("brain-scope-option", members[0].GetAttribute("data-testid"));
-        Assert.Equal("brain-scope-divider", members[1].GetAttribute("data-testid"));
-        Assert.Equal("true", members[1].GetAttribute("aria-hidden"));
-        Assert.Equal("repository-filter-option", members[2].GetAttribute("data-testid"));
+        Assert.Equal("brain-window-button", members[1].GetAttribute("data-testid"));
+        Assert.DoesNotContain("chip", members[1].ClassList);
+        Assert.Equal("brain-scope-divider", members[2].GetAttribute("data-testid"));
+        Assert.Equal("true", members[2].GetAttribute("aria-hidden"));
+        Assert.Equal("repository-filter-option", members[3].GetAttribute("data-testid"));
 
         var brain = BrainChip(component);
         Assert.Contains("chip--scope", brain.ClassList);
@@ -551,7 +553,7 @@ public sealed class HomeRepositoryScopeTests
     }
 
     /// <summary>With no repository configured the scope still renders, with the Brain
-    /// chip alone — and the Colors switch, which has no repository to colour, does not.</summary>
+    /// chip and its ↗ alone — and the Colors switch, which has no repository to colour, does not.</summary>
     [Fact]
     public void With_no_repository_configured_the_scope_holds_the_brain_alone()
     {
@@ -564,7 +566,9 @@ public sealed class HomeRepositoryScopeTests
         Assert.Empty(component.FindAll("[data-testid='brain-scope-divider']"));
         OpenDisplayOptions(component);
         Assert.Empty(Gear(component).FindAll("[data-testid='repository-colours-toggle']"));
-        Assert.NotNull(component.Find(".app-header__nav [aria-label='Repository scope']"));
+        Assert.Equal(
+            ["brain-scope-option", "brain-window-button"],
+            component.Find(".app-header__nav [aria-label='Repository scope']").Children.Select(child => child.GetAttribute("data-testid")));
     }
 
     /// <summary>Until a Brain folder is set the chip reads "Set up your Brain", says in

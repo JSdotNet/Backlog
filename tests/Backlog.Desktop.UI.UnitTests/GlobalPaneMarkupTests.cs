@@ -49,12 +49,12 @@ public sealed class GlobalPaneMarkupTests
     }
 
     /// <summary>
-    /// The nav, left to right, as the design draws it: the Inbox toggle, the view
-    /// switch, the Devbook and Brain buttons, the Calendar tab, the Sessions group, and the other takeovers.
+    /// The nav's markup keeps the design's order.
     /// Every takeover is named here rather than counted, so adding one to the header
     /// without adding it to a group cannot pass. They are pressed states, not
     /// disclosures: the takeover on screen is one field with one state at a time.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
     [Fact]
     public void The_nav_orders_the_workspace_controls_then_the_takeover_groups()
     {
@@ -70,14 +70,11 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"tasks-view-option\"",
             "TestId=\"board-view-option\"",
             "TestId=\"roadmap-view-option\"",
-            // The repository scope follows the views it filters, then the two
-            // buttons that open windows, then the Calendar tab (local ADR 0099 §6), then the other
-            // registered takeovers (interaction-guidelines.md#shell-header).
             "AriaLabel=\"Repository scope\"",
             "TestId=\"brain-scope-option\"",
-            "TestId=\"repository-filter-option\"",
-            "TestId=\"devbook-window-button\"",
             "TestId=\"brain-window-button\"",
+            "data-testid=\"brain-scope-divider\"",
+            "TestId=\"repository-filter-option\"",
             "TestId=\"calendar-view-option\"",
             "@foreach (var surface in RegisteredTakeoversOffered)",
             "TestId=\"sessions-switcher\"",
@@ -85,6 +82,9 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"pull-requests-toggle-button\"",
             "TestId=\"workspace-surface-switcher\"",
             "TestId=\"insights-toggle-button\"",
+            "data-testid=\"window-links\"",
+            "TestId=\"devbook-window-button\"",
+            "<DevPcsLink />",
             "</nav>",
         };
         for (var i = 1; i < order.Length; i++)
@@ -133,13 +133,10 @@ public sealed class GlobalPaneMarkupTests
     }
 
     /// <summary>
-    /// The shape of a header group says how its options belong together: fused where
-    /// they are siblings read as one control — the repository scope, the view switch,
-    /// and the Sessions group — loose where they are related only by kind, the
-    /// Dashboard and Tools. The Inbox toggle and the Devbook and Brain buttons stand alone, each wearing
-    /// the loose option shape with no group around it. The markup carries the
-    /// modifier and the stylesheet keys on it, so both halves are pinned here.
+    /// Each header group and standalone option wears the shape the design gives it. The
+    /// markup carries the modifier and the stylesheet keys on it, so both halves are pinned here.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#group-shape-says-cardinality</remarks>
     [Fact]
     public void A_header_groups_shape_says_how_its_options_belong_together()
     {

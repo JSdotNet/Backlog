@@ -243,9 +243,9 @@ public sealed class HomeWorkspaceSurfaceTests
         }
 
         // Nothing the nav draws goes without one: every option stands in an item
-        // that carries its ⧉, and there is one ⧉ per item. Dev PCs is a link to another
-        // app, and Devbook and Brain are buttons that open a window themselves.
-        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'], [data-testid='devbook-window-button'], [data-testid='brain-window-button'])");
+        // that carries its ⧉, and there is one ⧉ per item. Devbook and Dev PCs leave this
+        // window themselves.
+        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'], [data-testid='devbook-window-button'])");
         Assert.Equal(items.Length, options.Count);
         Assert.All(options, option =>
             Assert.NotNull(option.Closest(".header-surface-item")?.QuerySelector(".header-surface-item__pop")));
@@ -414,13 +414,10 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The header's nav, left to right, as the design draws it: the Inbox toggle, the
-    /// fused view switch, the repository scope, the Devbook and Brain buttons, the Calendar tab;
-    /// then the fused Sessions group —
-    /// Sessions and Pull requests — and the loose Dashboard; last, the link to
-    /// the Dev PCs app (local ADR 0103 §8). No Tasks pane
-    /// toggle, and no "Workspace" option anywhere.
+    /// The rendered nav keeps the design's order and shapes, with no Tasks pane
+    /// toggle and no "Workspace" option anywhere.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
     [Fact]
     public void The_nav_reads_inbox_views_devbook_then_the_work_in_progress_and_the_other_takeovers()
     {
@@ -431,15 +428,16 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var nav = component.Find(".app-header__nav");
             var groups = nav.Children.Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher", "dev-pcs-link"], groups);
+            Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher", "window-links"], groups);
+            Assert.Equal(
+                [null, "devbook-window-button", "dev-pcs-link"],
+                component.Find("[data-testid='window-links']").Children.Select(child => child.GetAttribute("data-testid")));
 
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
             // Each option stands in its header item, beside its ⧉ where the host
             // opens windows (local ADR 0098 §6).
-            // The repository scope follows the views it filters, then the two buttons that
-            // open windows, then the Calendar tab (interaction-guidelines.md#shell-header).
-            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope", "devbook-window-button", "brain-window-button", "calendar-header-item"], workspace);
+            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope", "calendar-header-item"], workspace);
             Assert.Empty(component.FindAll("[data-testid='changes-view-option']"));
             Assert.Equal("inbox-pane-option",
                 component.Find("[data-testid='inbox-header-item']").FirstElementChild?.GetAttribute("data-testid"));
@@ -459,7 +457,8 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.DoesNotContain("header-group--loose", component.Find("[data-testid='sessions-switcher']").ClassName);
             Assert.Contains("header-group--loose", component.Find("[data-testid='workspace-surface-switcher']").ClassName);
             Assert.Contains("header-group__option--loose", component.Find("[data-testid='inbox-pane-option']").ClassName);
-            Assert.Contains("header-group__option--loose", component.Find("[data-testid='devbook-window-button']").ClassName);
+            Assert.Contains("header-group__option--quiet", component.Find("[data-testid='devbook-window-button']").ClassName);
+            Assert.Contains("header-group__option--quiet", component.Find("[data-testid='dev-pcs-link']").ClassName);
 
             Assert.Empty(component.FindAll("[data-testid='backlog-pane-option']"));
             Assert.Empty(component.FindAll("[data-testid='global-pane-multiselect']"));
@@ -1634,7 +1633,7 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope", "devbook-window-button", "brain-window-button", "calendar-header-item"], workspace);
+            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope", "calendar-header-item"], workspace);
 
             var badge = component.Find("[data-testid='weekly-review-feature-status']");
             Assert.Equal("DEV", badge.TextContent.ToUpperInvariant());

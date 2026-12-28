@@ -572,6 +572,58 @@ public sealed class DevbookPanelLoadStatesTests
         Assert.Contains("Goals written elsewhere.", component.Markup, StringComparison.Ordinal);
     }
 
+    /// <summary>.devbook/design/interaction-guidelines.md#error-states</summary>
+    [Theory]
+    [InlineData("shared.md")]
+    [InlineData("technology-graph.md")]
+    public async Task A_technology_file_that_cannot_be_read_is_an_alert_with_a_retry_that_reads_it_again(string file)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        await using var context = Context(workspace, workspace.Folders);
+        using var fileLock = LockTechnologyFile(workspace, file);
+
+        var component = Render(context, "technology", DevbookWorkspace.Alias, selectedPath: null);
+
+        component.WaitForAssertion(() =>
+        {
+            var error = component.Find("[data-testid='technology-load-error']");
+            Assert.Equal("alert", error.GetAttribute("role"));
+            Assert.Contains("Could not read", error.TextContent, StringComparison.Ordinal);
+            Assert.Empty(component.FindAll("[data-testid='technology-tabs']"));
+        });
+
+        fileLock.Dispose();
+        await component.Find("[data-testid='technology-load-retry']").ClickAsync(new());
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='technology-load-error']"));
+            Assert.Contains(Content("technology"), component.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#scoped-loading</summary>
+    [Fact]
+    public async Task A_technology_file_that_fails_in_a_folder_change_leaves_the_view_on_screen()
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders);
+        await using var context = Context(workspace, folders);
+        var component = await RenderLoadedAsync(context, "technology");
+        using var fileLock = LockTechnologyFile(workspace, "shared.md");
+
+        var reads = folders.ContentReads;
+        var renders = component.RenderCount;
+        folders.NotifyContentChanged();
+
+        // The panel renders once the read is over, whether or not it failed.
+        component.WaitForState(() => folders.ContentReads > reads && component.RenderCount > renders);
+
+        Assert.Contains(Content("technology"), component.Markup, StringComparison.Ordinal);
+        Assert.NotEmpty(component.FindAll("[data-testid='technology-tabs']"));
+        Assert.Empty(component.FindAll("[data-testid='technology-load-error']"));
+    }
+
     /// <summary>.devbook/design/interaction-guidelines.md#scoped-loading</summary>
     [Theory]
     [MemberData(nameof(EditingPanels))]
@@ -671,6 +723,10 @@ public sealed class DevbookPanelLoadStatesTests
 
     private static string ChapterFile(DevbookWorkspace workspace, string panel) =>
         Path.Combine(workspace.RepositoryPath, panel == "design" ? ".design" : string.Empty, Chapter(panel)!);
+
+    /// <summary>Keeps the file from every other reader until disposed.</summary>
+    private static FileStream LockTechnologyFile(DevbookWorkspace workspace, string file) =>
+        new(Path.Combine(workspace.RepositoryPath, ".tech", file), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
     private static string Control(string panel, string action) =>
         $"[data-testid='{(panel == "instructions" ? "instructions-document" : $"{panel}-chapter-file")}-{action}']";

@@ -126,7 +126,7 @@ public sealed class BrainTests
     }
 
     /// <summary>
-    /// The Brain chip leads the scope behind a divider. Pressed alone it lists only
+    /// The Brain chip leads the scope, its ↗ beside it, behind a divider. Pressed alone it lists only
     /// rows no listed repository claims; Ctrl-pressed beside <c>backlog</c> it keeps
     /// both, with <c>backlog</c> the anchor; pressed without a modifier it is alone
     /// again.
@@ -148,8 +148,9 @@ public sealed class BrainTests
         var order = await desktop.Page.Locator(".app-header__repository-scope > *").EvaluateAllAsync<string[]>(
             "nodes => nodes.map(n => n.dataset.testid ?? n.className)");
         Assert.Equal("brain-scope-option", order[0]);
-        Assert.Equal("brain-scope-divider", order[1]);
-        Assert.All(order.Skip(2), testId => Assert.Equal("repository-filter-option", testId));
+        Assert.Equal("brain-window-button", order[1]);
+        Assert.Equal("brain-scope-divider", order[2]);
+        Assert.All(order.Skip(3), testId => Assert.Equal("repository-filter-option", testId));
 
         var everything = await desktop.TaskIdsAsync();
 
@@ -457,6 +458,7 @@ public sealed class BrainTests
         var brain = await main.OpenFromHeaderAsync(main.BrainButton, "brain");
         await Expect(brain.BrainNote("Plan")).ToBeVisibleAsync();
         await Expect(main.BrainButton).ToHaveAttributeAsync("title", "Show the Brain window", new() { Timeout = 30_000 });
+        await Expect(main.BrainButton).ToHaveAttributeAsync("aria-label", "Show the Brain window");
         await scenario.Evidence.ScreenshotAsync(brain.Page, "brain-window");
         Assert.Equal(4, main.Page.Context.Pages.Count);
         await StaysAsync("work-with-the-brain-window-too");
@@ -465,6 +467,7 @@ public sealed class BrainTests
         await second.Page.CloseAsync();
         await brain.Page.CloseAsync();
         await Expect(main.BrainButton).ToHaveAttributeAsync("title", "Open the Brain", new() { Timeout = 30_000 });
+        await Expect(main.BrainButton).ToHaveAttributeAsync("aria-label", "Open the Brain");
         await Task.Delay(1_000, cancellationToken); // what closing would undo has begun by now
 
         // Then

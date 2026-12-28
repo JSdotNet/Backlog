@@ -30,6 +30,7 @@ public sealed class FactoryRunSequencer(
         string configuration,
         string? version,
         Guid? entryId,
+        string? level,
         CancellationToken cancellationToken = default)
     {
         if (features?.IsEnabled(FactoryFeatures.Factory) != true) return null;
@@ -54,7 +55,7 @@ public sealed class FactoryRunSequencer(
         try
         {
             var answer = await sequencing
-                .StartAsync(worktree, runId, resolved.FullName, resolved.Alias, FlowOf(skillId), configuration, version, entryId, cancellationToken)
+                .StartAsync(worktree, runId, resolved.FullName, resolved.Alias, FlowOf(skillId), configuration, version, entryId, level, cancellationToken)
                 .ConfigureAwait(false);
             return new DeliveryRunSequenced(answer, null);
         }

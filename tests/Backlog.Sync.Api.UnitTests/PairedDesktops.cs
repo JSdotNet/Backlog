@@ -50,6 +50,9 @@ internal sealed class PairedDesktops : IDisposable
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    /// <summary>The temporary folder both desktops keep their files under.</summary>
+    public string Folder => _temp.Path;
+
     /// <summary>Registers the study desktop, pairs the laptop to it with a code, and
     /// answers both.</summary>
     public async Task<(Desktop A, Desktop B)> PairAsync()
@@ -81,6 +84,7 @@ internal sealed class PairedDesktops : IDisposable
     {
         foreach (var desktop in _desktops) desktop.Dispose();
         _service.Dispose();
+        TestDatabases.Release(_temp.Path);
         _temp.Dispose();
     }
 
