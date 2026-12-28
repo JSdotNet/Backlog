@@ -31,7 +31,7 @@ public sealed class FactoryConfigurationStoreTests : IDisposable
             new FactoryConfigurationDraft("{ }", [new FactoryRefusal(FactoryRefusalCodes.Shape, "")], "Pat", At),
             new FactoryPendingPullRequest("JSdotNet/Backlog", 42, "https://github.com/JSdotNet/Backlog/pull/42", "factory/jsdotnet-backlog", At),
             new FactoryExport(41, "https://github.com/JSdotNet/Backlog/pull/41", At),
-            new FactoryFileRead(FactoryConfigurationSource.Clone, "{ \"start\": [] }", "abc123", "main"));
+            new FactoryFileRead(FactoryConfigurationSource.Clone, "{ \"start\": [] }", "abc123", "main", "{ \"phases\": {} }", Behind: new FactoryCloneDistance(3, "main")));
 
     [Fact]
     public void The_state_survives_a_new_store_over_the_same_folder()
@@ -47,6 +47,24 @@ public sealed class FactoryConfigurationStoreTests : IDisposable
         Assert.Equal(Everything().Export, reread.Export);
         Assert.Equal(Everything().LastRead, reread.LastRead);
         Assert.Single(Directory.GetFiles(Path.Combine(Folder, FactoryConfigurationStore.StateFolderName), "*.json"));
+    }
+
+    [Fact]
+    public void A_state_file_from_before_config_json_was_read_still_loads()
+    {
+        var states = Path.Combine(Folder, FactoryConfigurationStore.StateFolderName);
+        Directory.CreateDirectory(states);
+        File.WriteAllText(Path.Combine(states, "jsdotnet_backlog.json"), """
+            {
+              "repositoryAlias": "JSdotNet/Backlog",
+              "draft": null,
+              "pending": null,
+              "export": null,
+              "lastRead": { "source": 1, "text": "{ }", "commit": "abc123", "branch": "main" }
+            }
+            """);
+
+        Assert.Equal(new FactoryFileRead(FactoryConfigurationSource.Clone, "{ }", "abc123", "main"), Store().Read(Repository)!.LastRead);
     }
 
     [Fact]

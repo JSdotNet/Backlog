@@ -5,7 +5,19 @@ public static class FactoryConfigurationFile
 {
     /// <summary>The file's path from the repository's root.</summary>
     public const string Path = ".devbook/factory.json";
+
+    /// <summary>The delivery configuration's path from the repository's root, whose
+    /// <c>phases</c> hold the phase map.</summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#phase-map</remarks>
+    public const string StackConfigPath = ".devbook/config.json";
 }
+
+/// <summary>How far a clone's <c>HEAD</c> is behind its repository's default branch, as last
+/// fetched: nothing is fetched to count it.</summary>
+/// <param name="Commits">The commits the default branch has and <c>HEAD</c> does not; zero when
+/// it has none.</param>
+/// <param name="Branch">The default branch's name, without its remote.</param>
+public sealed record FactoryCloneDistance(int Commits, string Branch);
 
 /// <summary>Where a repository's factory configuration was read from (local ADR 0094 §22): the committed <c>.devbook/factory.json</c>, never a store of Backlog's own.</summary>
 public enum FactoryConfigurationSource
@@ -116,6 +128,12 @@ public sealed record FactoryExport(int Number, string Url, DateTimeOffset At);
 /// <param name="Export">The one-time export's pull request, or null when none was opened.</param>
 /// <param name="CanExport">Whether the one-time export is on offer: an earlier stored configuration,
 /// no export, no pending pull request, no draft, and no committed file.</param>
+/// <param name="StackConfig">The text of <c>.devbook/config.json</c> at the same commit, or null
+/// when it is absent or was not read.</param>
+/// <param name="StackConfigUnreadable">Whether <c>.devbook/config.json</c> could not be read, so
+/// whether it sets anything is not known; an absent one is no error.</param>
+/// <param name="Behind">How far the clone is behind its default branch, or null when not known
+/// or when no clone was read.</param>
 public sealed record FactoryConfigurationRead(
     string RepositoryAlias,
     FactoryConfigurationSource Source,
@@ -126,7 +144,10 @@ public sealed record FactoryConfigurationRead(
     FactoryConfigurationDraft? Draft,
     FactoryPendingPullRequest? Pending,
     FactoryExport? Export,
-    bool CanExport = false);
+    bool CanExport = false,
+    string? StackConfig = null,
+    bool StackConfigUnreadable = false,
+    FactoryCloneDistance? Behind = null);
 
 /// <summary>What a save did.</summary>
 public enum FactorySaveOutcome

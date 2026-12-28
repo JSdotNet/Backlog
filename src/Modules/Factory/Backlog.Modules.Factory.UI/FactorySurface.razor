@@ -9,8 +9,10 @@
     either the panel for what is selected. The lanes are the repository's committed
     .devbook/factory.json, read by the Factory's use cases from its clone or its default
     branch — devbook's default lanes when it commits none — and the header says which and at
-    what commit. Every edit is checked as it lands: a discrete one immediately, typing 750 ms after
-    the last key or on leaving the field. One that passes is proposed as a pull request; one the
+    what commit. What a step leaves out is shown as the phase map of .devbook/config.json or
+    delivery's default gives it (FactoryPhaseMap), never written into the file. Every edit is
+    checked as it lands: a discrete one immediately, typing 750 ms after the last key or on
+    leaving the field. One that passes is proposed as a pull request; one the
     contract refuses stays a draft on this device, the
     validity chip counts its problems, and runs keep the committed file.
 *@
@@ -84,6 +86,14 @@
                    CssClass="@(Problems.Count == 0 ? "factory-validity factory-validity--valid" : "factory-validity factory-validity--problems")"
                    TestId="factory-validity">@ValidityText</Badge>
             <span class="factory-pane__source" data-testid="factory-source">@SourceText</span>
+            @if (BehindText is { } behind)
+            {
+                <span class="factory-pane__source-note" data-testid="factory-behind">@behind</span>
+            }
+            @if (_phases.Unreadable)
+            {
+                <Alert Inline="true" Role="status" Message="@($"{FactoryConfigurationFile.StackConfigPath} could not be read")" TestId="factory-config-unreadable" />
+            }
             <span class="factory-pane__source-note" data-testid="factory-source-note">The Devbook's source picker does not change this.</span>
             <SaveIndicator State="@_saveState" SavedText="@SavedText" TestId="factory-save" />
         </header>
@@ -263,6 +273,9 @@
 
     private string? _alias;
     private FactoryConfigurationRead? _read;
+
+    /// <summary>The phase map read with <see cref="_read"/>, which an edit here never changes.</summary>
+    private FactoryPhaseMap _phases = FactoryPhaseMap.Read(null);
     private string? _working;
     private FactoryMap? _map;
     private IReadOnlyList<FactoryRefusal> _refusals = [];
@@ -522,11 +535,17 @@
     private static string? Edited(FactoryConfigurationRead read) =>
         read.Draft?.Configuration ?? read.Pending?.Configuration ?? read.Configuration;
 
+    private void Take(FactoryConfigurationRead read)
+    {
+        _read = read;
+        _phases = FactoryPhaseMap.Read(read.StackConfig, read.StackConfigUnreadable);
+    }
+
     /// <summary>Draws what a read answers. A lane it does not hold has nothing left to show in
     /// the panel.</summary>
     private void Draw(FactoryConfigurationRead read)
     {
-        _read = read;
+        Take(read);
         _working = Edited(read);
         _refusals = read.Draft?.Refusals ?? read.Refusals;
         _map = _working is null ? null : FactoryMap.TryParse(_working);
@@ -601,6 +620,12 @@
             };
         }
     }
+
+    /// <summary>How far the clone read is behind its default branch, or null when it is level or
+    /// that is not known.</summary>
+    private string? BehindText => _read?.Behind is { Commits: > 0 } behind
+        ? $"{behind.Commits} {(behind.Commits == 1 ? "commit" : "commits")} behind {behind.Branch}, as last fetched"
+        : null;
 
     private static FactoryStep? FirstEditable(FactoryLane lane) =>
         lane.Steps.FirstOrDefault(step => step.Phase is { } phase && FactoryMap.BlockOf(phase) == "phase-implement")
@@ -697,7 +722,7 @@
         {
             _failure = null;
             _saveNote = SaveNote(result);
-            _read = result.Read;
+            Take(result.Read);
             _refusals = result.Outcome == FactorySaveOutcome.Draft ? result.Refusals : [];
             _saveState = SaveState.Saved;
         }
@@ -1092,30 +1117,19 @@
         _ => step.Tone == FactoryGateTone.You ? "You" : "Backlog",
     };
 
-    /// <summary>The agent or skill a phase names, a skill written as its slash command; null
-    /// when the phase names neither and runs delivery's default.</summary>
-    private static string? Runner(FactoryStep step) =>
-        string.IsNullOrWhiteSpace(step.Agent) ? null
-        : step.Runner == FactoryRunnerKind.Skill ? "/" + step.Agent
-        : step.Agent;
-
-    private static string RunnerDefault(FactoryStep step) =>
-        step.WithPrevious == FactoryMap.Continue ? "as the step before"
-        : step.Runner == FactoryRunnerKind.Skill ? "default skill" : "default agent";
-
     /// <summary>What a card says of a step that runs in the previous step's session.</summary>
     private const string SameSession = "same session";
 
     /// <summary>The short note beside a step's name: that it shares the previous step's
     /// session, what it waits on or opens, the kinds it runs for, and the condition it applies
     /// under.</summary>
-    private static string Note(FactoryStep step)
+    private static string Note(FactoryStep step, FactoryStepRun? run)
     {
         var what = step.TakesTimeout && step.Timeout is not null ? "waits " + FactoryMap.DescribeDuration(step.Timeout)
             : step.Kind == FactoryStepKind.PersonalValidation ? "draft opens here"
             : step.WhenKinds.Count > 0 ? string.Join(", ", step.WhenKinds) + " only"
             : null;
-        var session = step.WithPrevious == FactoryMap.Continue ? SameSession : null;
+        var session = run?.Sharing == FactorySharing.Shared ? SameSession : null;
         return string.Join(" · ", new[] { session, what, When(step) }.Where(part => part is { Length: > 0 }));
     }
 
@@ -1161,48 +1175,59 @@
         _ => "You queue",
     };
 
-    /// <summary>A card's second line for a phase: the agent or skill on the left, cut off with
-    /// its full text in the tooltip, and on the right a tag with the model and the effort that
-    /// are set — none when neither is, so the agent's name keeps the line.</summary>
-    private RenderFragment RunnerLine(FactoryStep? step, string? whoTestId) => __builder =>
+    /// <summary>A phase card's lines under its name: what runs it, cut off with its full text in
+    /// the tooltip, then the model and the effort a file sets and the file. The last line is left
+    /// out when neither file sets anything.</summary>
+    /// <param name="run">What a run uses for the step.</param>
+    /// <param name="id">The step in the lines' test ids.</param>
+    private RenderFragment RunnerLines(FactoryStepRun run, string id) => __builder =>
     {
-        var runner = step is null ? null : Runner(step);
-        var skill = step?.Runner == FactoryRunnerKind.Skill;
-        var shown = runner ?? (step is null ? "default agent" : RunnerDefault(step));
-        var model = string.IsNullOrWhiteSpace(step?.Model) ? null : step?.Model;
-        var effort = string.IsNullOrWhiteSpace(step?.Effort) ? null : step?.Effort;
+        var tune = run.TuneText;
+        var from = string.Join(", ", new[] { run is { State: FactoryRunnerState.Skill, InSession: true } ? FactoryStepRun.SessionText : null, run.SourceText }.Where(part => part is not null));
         <span class="factory-card__line factory-card__line--who">
-            @if (skill)
+            @if (run.State == FactoryRunnerState.Skill)
             {
                 <PuzzleIcon Size="14" CssClass="factory-card__glyph" />
+            }
+            else if (run.State == FactoryRunnerState.InSession)
+            {
+                <SquareTerminalIcon Size="14" CssClass="factory-card__glyph" />
             }
             else
             {
                 <BotIcon Size="14" CssClass="factory-card__glyph" />
             }
-            <span class="@("factory-card__who" + (runner is null ? " factory-card__unset" : string.Empty))" title="@shown" data-testid="@whoTestId">@shown</span>
-            @if (model is not null || effort is not null)
-            {
-                <span class="factory-card__tune" title="@($"Model {model ?? "default"}, effort {effort ?? "default"}")">
-                    @string.Join(" · ", new[] { model, effort }.Where(part => part is not null))
-                </span>
-            }
+            <span class="@("factory-card__who" + (run.RunnerIsSet ? string.Empty : " factory-card__unset"))" title="@(run.State is null ? run.Detail : run.RunnerText)" data-testid="@($"factory-who-{id}")">@run.RunnerText</span>
         </span>
+        @if (tune.Length > 0 || from.Length > 0)
+        {
+            <span class="factory-card__line factory-card__line--settings" title="@run.Detail">
+                @if (tune.Length > 0)
+                {
+                    <span class="factory-card__tune">@tune</span>
+                }
+                @if (from.Length > 0)
+                {
+                    <span class="factory-card__from" data-testid="@($"factory-from-{id}")">@from</span>
+                }
+            </span>
+        }
     };
 
     private RenderFragment StepCard(FactoryLane lane, FactoryStep step) => __builder =>
     {
         var selected = IsSelected(lane.Id, step.Id);
+        var run = step.TakesWho ? _phases.StepRun(lane, step) : null;
         var skipped = FactoryTargetPreview.Skips(step, _target);
         var standIn = !skipped && StandsIn(lane, step);
         var note = skipped
             ? step.Kind == FactoryStepKind.PersonalValidation ? "validated when this branch goes to the default branch" : "not for " + FactoryTargetPreview.BranchOf(_target)
-            : standIn ? "stands in for you" : Note(step);
+            : standIn ? "stands in for you" : Note(step, run);
         var back = step.BackTo is { } backTo ? lane.Step(backTo)?.Name ?? backTo : null;
         var rounds = back is null ? null : RoundsText(step);
         var key = Key(lane.Id, step.Id);
         var deletes = selected && DeleteRemoves(step);
-        var label = $"{step.Name}, {FactoryMap.LaneLabel(lane)}{(skipped ? ", skipped" : string.Empty)}{(back is null ? string.Empty : $", goes back to {back}, {rounds}")}";
+        var label = $"{step.Name}, {FactoryMap.LaneLabel(lane)}{(skipped ? ", skipped" : string.Empty)}{(run is null ? string.Empty : $", {run.Detail}")}{(back is null ? string.Empty : $", goes back to {back}, {rounds}")}";
         var keys = deletes ? CardKeys + " Delete" : CardKeys;
         var hint = deletes ? CardKeysHint + " Delete: remove this gate." : CardKeysHint;
         var count = step.Budget?.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1237,7 +1262,7 @@
         else
         {
             var tone = skipped ? " factory-card--skipped" : standIn ? " factory-card--fact" : ToneClass(step);
-            var skill = step.Kind == FactoryStepKind.Phase && step.Runner == FactoryRunnerKind.Skill;
+            var skill = run?.State == FactoryRunnerState.Skill;
             var who = skipped ? "Skipped" : standIn ? "Reviewer + checks" : Answerer(step);
             <div class="@("factory-card factory-card--step" + tone + (skill ? " factory-card--skill" : string.Empty) + (selected ? " factory-card--selected" : string.Empty))"
                  data-testid="@($"factory-step-{lane.Id}-{step.Id}")"
@@ -1263,9 +1288,9 @@
                             <span class="factory-card__rounds" title="@($"Goes back to {back}, {rounds}")">↺ @(count ?? "∞")</span>
                         }
                     </span>
-                    @if (step.Kind == FactoryStepKind.Phase)
+                    @if (run is not null)
                     {
-                        @RunnerLine(step, $"factory-who-{lane.Id}-{step.Id}")
+                        @RunnerLines(run, $"{lane.Id}-{step.Id}")
                     }
                     else
                     {
@@ -1316,16 +1341,17 @@
                     </div>
                     @foreach (var phase in map.Start)
                     {
+                        var run = _phases.StartRun(map, phase);
                         <span class="factory-start__arrow" aria-hidden="true">@arrow</span>
-                        <div class="factory-card factory-card--step factory-card--start">
+                        <div class="factory-card factory-card--step factory-card--start" data-testid="@($"factory-start-{phase}")">
                             <span class="factory-card__line">
-                                <strong class="factory-card__name">@FactoryMap.PhaseName(phase.StartsWith("phase-", StringComparison.Ordinal) ? phase : "phase-" + phase)</strong>
-                                @if (phase == "scope" && map.ScopeContinues)
+                                <strong class="factory-card__name">@FactoryMap.PhaseName(FactoryMap.StartPhase(phase))</strong>
+                                @if (run.Sharing == FactorySharing.Shared)
                                 {
                                     <span class="factory-card__note" title="@SameSession">@SameSession</span>
                                 }
                             </span>
-                            @RunnerLine(null, null)
+                            @RunnerLines(run, $"start-{phase}")
                         </div>
                     }
                     <span class="factory-start__arrow" aria-hidden="true">@arrow</span>
@@ -1586,6 +1612,7 @@
                             @foreach (var step in lane.Steps)
                             {
                                 var row = step;
+                                var run = row.TakesWho ? _phases.StepRun(lane, row) : null;
                                 <tr class="@("factory-grid__row" + ToneClass(row).Replace("factory-card", "factory-grid__row", StringComparison.Ordinal))" data-testid="@($"factory-row-{lane.Id}-{row.Id}")">
                                     <th scope="row">
                                         <AppButton BaseClass="factory-grid__step" OnClick="@(() => SelectStep(lane.Id, row.Id))" TestId="@($"factory-row-pick-{lane.Id}-{row.Id}")">@row.Name</AppButton>
@@ -1593,7 +1620,7 @@
                                     <td>
                                         <Combobox Compact="true" CssClass="factory-grid__field" AriaLabel="@($"Agent for {row.Name}")" ListAriaLabel="Agents"
                                                   Options="@agents" Value="@(row.Agent ?? string.Empty)"
-                                                  Disabled="@(!row.TakesWho)" Placeholder="@(row.TakesWho ? "default" : null)"
+                                                  Disabled="@(!row.TakesWho)" Placeholder="@(run is { State: FactoryRunnerState.DefaultAgent } ? "default" : run?.RunnerText)"
                                                   ValueChanged="@(value => EditValue(lane, row, "agent", value))"
                                                   OnCommit="@(_ => FlushAsync())"
                                                   @onfocusout="FlushAsync" TestId="@($"factory-cell-agent-{lane.Id}-{row.Id}")" />
@@ -1601,14 +1628,14 @@
                                     <td>
                                         <Combobox Compact="true" CssClass="factory-grid__field" AriaLabel="@($"Model for {row.Name}")" ListAriaLabel="Models"
                                                   Options="@models" Value="@(row.Model ?? string.Empty)"
-                                                  Disabled="@(!row.TakesWho)" Placeholder="@(row.TakesWho ? "session" : null)"
+                                                  Disabled="@(!row.TakesWho)" Placeholder="@run?.ModelText"
                                                   ValueChanged="@(value => EditValue(lane, row, "model", value))"
                                                   OnCommit="@(_ => FlushAsync())"
                                                   @onfocusout="FlushAsync" TestId="@($"factory-cell-model-{lane.Id}-{row.Id}")" />
                                     </td>
                                     <td>
                                         <SelectField Label="@($"Effort for {row.Name}")" CurrentValue="@row.Effort" Options="@EffortOptions"
-                                                     IncludeEmptyOption="true" EmptyLabel="session" Disabled="@(!row.TakesWho)"
+                                                     IncludeEmptyOption="true" EmptyLabel="@(run is null ? "session" : _phases.EffortWhenUnset(lane, row))" Disabled="@(!row.TakesWho)"
                                                      OnChanged="@(value => EditEffortAsync(lane, row, value))"
                                                      TestId="@($"factory-cell-effort-{lane.Id}-{row.Id}")" />
                                     </td>
@@ -1631,7 +1658,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="factory-grid__hint">An empty cell uses delivery's default. Edits save as you type.</p>
+                <p class="factory-grid__hint">An empty cell shows what a run uses: the value in @FactoryConfigurationFile.StackConfigPath, else delivery's default. Edits save as you type.</p>
             }
         </div>
     };
@@ -1687,32 +1714,46 @@
     {
         var mode = step.WithPrevious ?? FactoryMap.InTurns;
         var previous = lane.Steps.TakeWhile(s => s.Id != step.Id).LastOrDefault();
-        var continues = mode == FactoryMap.Continue;
+        var run = step.TakesWho ? _phases.StepRun(lane, step) : null;
         var canPair = step.Kind == FactoryStepKind.Phase && previous is { Kind: FactoryStepKind.Phase };
         <div class="factory-panel__section" data-testid="factory-step-panel">
             <span class="factory-panel__context">@FactoryMap.LaneLabel(lane)</span>
             <h2 class="factory-panel__title">@step.Name</h2>
             <p class="factory-panel__what">@StepWhat(step)</p>
 
-            @if (step.TakesWho)
+            @if (run is not null)
             {
                 <div class="factory-panel__fields" @onkeydown:stopPropagation="true">
                     <Combobox Label="Agent or skill" CssClass="factory-panel__field" ListAriaLabel="Agents" Options="@AgentOptions"
-                              Value="@(step.Agent ?? string.Empty)" Placeholder="@(continues ? "as the step before" : "delivery's default")"
+                              Value="@(step.Agent ?? string.Empty)" Placeholder="@(run.State == FactoryRunnerState.DefaultAgent ? "delivery's default" : run.RunnerText)"
                               ValueChanged="@(value => EditValue(lane, step, "agent", value))"
                               OnCommit="@(_ => FlushAsync())"
                               @onfocusout="FlushAsync" TestId="factory-field-agent" />
                     <div class="factory-panel__pair">
                         <Combobox Label="Model" CssClass="factory-panel__field" ListAriaLabel="Models" Options="@ModelOptions"
-                                  Value="@(step.Model ?? string.Empty)" Placeholder="@(continues ? "as before" : "session")"
+                                  Value="@(step.Model ?? string.Empty)" Placeholder="@run.ModelText"
                                   ValueChanged="@(value => EditValue(lane, step, "model", value))"
                                   OnCommit="@(_ => FlushAsync())"
                                   @onfocusout="FlushAsync" TestId="factory-field-model" />
                         <SelectField Form="true" Label="Effort" CurrentValue="@step.Effort" Options="@EffortOptions"
-                                     IncludeEmptyOption="true" EmptyLabel="@(continues ? "as before" : "session")"
+                                     IncludeEmptyOption="true" EmptyLabel="@_phases.EffortWhenUnset(lane, step)"
                                      OnChanged="@(value => EditEffortAsync(lane, step, value))" TestId="factory-field-effort" />
                     </div>
                 </div>
+                <span class="factory-panel__label" id="factory-run-label">What a run uses</span>
+                <dl class="factory-run" aria-labelledby="factory-run-label" data-testid="factory-run">
+                    @foreach (var line in run.Lines())
+                    {
+                        <MetadataField Label="@(line.For is null ? line.Field : $"{line.Field}, {line.For}")"
+                                       BaseClass="factory-run__row" LabelCssClass="factory-run__label" ValueCssClass="factory-run__value">
+                            @(line.From is null ? line.Text : line.Text + " ")
+                            @if (line.From is not null)
+                            {
+                                <span class="factory-run__from">@line.From</span>
+                            }
+                        </MetadataField>
+                    }
+                </dl>
             }
 
             @if (step.TakesBudget || step.TakesTimeout)
@@ -1741,6 +1782,8 @@
                     @(mode switch
                     {
                         FactoryMap.Sliced => $"{step.Name} reads each slice {previous!.Name} finishes while it builds the next. Only Implement builds in slices. Uses two agents.",
+                        FactoryMap.Continue when run?.Sharing == FactorySharing.OwnTurn => $"{step.Name} uses other settings than {previous!.Name}, so it runs on its own settings once {previous.Name} finishes.",
+                        FactoryMap.Continue when run?.Sharing == FactorySharing.NotKnown => $"{FactoryConfigurationFile.StackConfigPath} could not be read, so whether {step.Name} runs in {previous!.Name}'s session is not known.",
                         FactoryMap.Continue => $"{previous!.Name} finishes, then {step.Name} runs in the same session, on {previous.Name}'s agent, model and effort. Uses one agent.",
                         FactoryMap.Together => $"{previous!.Name} and {step.Name} start at once, each running once to its end. Uses two agents.",
                         _ => $"{previous!.Name} finishes, then {step.Name} runs. This is how delivery works today.",
