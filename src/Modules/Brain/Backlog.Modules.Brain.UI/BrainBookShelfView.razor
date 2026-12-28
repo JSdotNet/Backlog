@@ -444,6 +444,15 @@
     private string? _selectedPath;
     private string? _noteDraft;
     private string? _noteOf;
+
+    /// <summary>The note the box was filled from, or last saved: a draft that still says it is untouched.</summary>
+    private string? _noteBaseline;
+
+    /// <summary>Typing not saved yet, with its baseline, of the books that left the box, by path.</summary>
+    private readonly Dictionary<string, (string? Draft, string? Baseline)> _unsavedNotes = new(StringComparer.Ordinal);
+
+    /// <summary>The note last handed to a save that has not finished, by path.</summary>
+    private readonly Dictionary<string, PendingNote> _pendingNotes = new(StringComparer.Ordinal);
     private string? _error;
     private bool _busy;
     private int _read;
@@ -529,8 +538,7 @@
         }
 
         if (read != _read || _isDisposed) return;
-        _books = books;
-        _upNext = BrainBooks.UpNext(books);
+        Hold(books);
         _loaded = true;
         if (_notStarted != BrainBookNotStartedFilter.All && View.NotStartedBeforeChip.Count == 0) _notStarted = BrainBookNotStartedFilter.All;
 
@@ -539,7 +547,15 @@
         _covers = _covers.Where(cover => keep.Contains(cover.Key)).ToDictionary();
 
         SyncNoteDraft();
+        RefreshUntouchedNote();
         StartCoverPass(books, read);
+    }
+
+    /// <summary>Makes <paramref name="books"/> the ones shown, Up next worked out from them.</summary>
+    private void Hold(IReadOnlyList<BrainBook> books)
+    {
+        _books = books;
+        _upNext = BrainBooks.UpNext(books);
     }
 
     /// <summary>Starts a cover pass for <paramref name="books"/>, cancelling the one
@@ -775,20 +791,61 @@
     private string? SelectedClass(BrainBook book, string modifier) =>
         string.Equals(book.Path, View.Selected?.Path, StringComparison.Ordinal) ? modifier : null;
 
+    /// <summary>One save's text. A class, so two saves of the same text stay two.</summary>
+    private sealed class PendingNote(string text)
+    {
+        public string Text { get; } = text;
+    }
+
+    private bool NoteTouched => !SameNote(_noteDraft, _noteBaseline);
+
+    private bool SavePending(string path) => _pendingNotes.ContainsKey(path);
+
+    /// <summary>A note as it is sent: line feeds only, and no blank end.</summary>
+    private static string NoteToSend(string? note) => (note ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
+
+    private static bool SameNote(string? one, string? other) => string.Equals(NoteToSend(one), NoteToSend(other), StringComparison.Ordinal);
+
+    /// <summary>Points the box at the selected book. While that stays the same book
+    /// the box is left alone; typing not saved yet, or still being saved, waits for its
+    /// book to come back.</summary>
     private void SyncNoteDraft()
     {
         var selected = View.Selected;
-        if (selected is null)
-        {
-            _noteOf = null;
-            _noteDraft = null;
-            return;
-        }
+        if (string.Equals(_noteOf, selected?.Path, StringComparison.Ordinal)) return;
 
-        if (!string.Equals(_noteOf, selected.Path, StringComparison.Ordinal))
+        if (_noteOf is not null && (NoteTouched || SavePending(_noteOf))) _unsavedNotes[_noteOf] = (_noteDraft, _noteBaseline);
+
+        _noteOf = selected?.Path;
+        (_noteDraft, _noteBaseline) = _noteOf is not null && _unsavedNotes.Remove(_noteOf, out var unsaved)
+            ? unsaved
+            : (selected?.Note, selected?.Note);
+    }
+
+    /// <summary>Shows the note just read in a box nobody typed in. A note that reads
+    /// as before is not put back, so a space being typed at its end stays; while a save
+    /// is pending the baseline is behind it, and the save's own read comes after.</summary>
+    private void RefreshUntouchedNote()
+    {
+        if (View.Selected is not { } selected || SavePending(selected.Path) || NoteTouched || SameNote(selected.Note, _noteBaseline)) return;
+
+        _noteDraft = _noteBaseline = selected.Note;
+    }
+
+    /// <summary>Makes <paramref name="sent"/> the note of the book at <paramref name="path"/>
+    /// before the shelf is read again, and its baseline, in the box or waiting; what was
+    /// typed since stays unsaved.</summary>
+    private void NoteSaved(string path, string sent)
+    {
+        Hold([.. _books.Select(book => string.Equals(book.Path, path, StringComparison.Ordinal) ? book with { Note = sent } : book)]);
+
+        if (string.Equals(_noteOf, path, StringComparison.Ordinal))
         {
-            _noteOf = selected.Path;
-            _noteDraft = selected.Note;
+            _noteBaseline = sent;
+        }
+        else if (_unsavedNotes.Remove(path, out var unsaved) && !SameNote(unsaved.Draft, sent))
+        {
+            _unsavedNotes[path] = (unsaved.Draft, sent);
         }
     }
 
@@ -875,10 +932,26 @@
     {
         if (!string.Equals(_noteOf, book.Path, StringComparison.Ordinal)) return;
 
-        var draft = (_noteDraft ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
-        if (string.Equals(draft, book.Note.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd(), StringComparison.Ordinal)) return;
+        // A pending save lands before this one would, so its text is what this one replaces.
+        var replaced = _pendingNotes.TryGetValue(book.Path, out var earlier) ? earlier.Text : _noteBaseline;
+        if (SameNote(_noteDraft, replaced)) return;
 
-        await WriteAsync(() => SendSetBookNote.Handle(new SetBookNote.Command(book.Path, draft)));
+        var sent = NoteToSend(_noteDraft);
+        var pending = new PendingNote(sent);
+        _pendingNotes[book.Path] = pending;
+        await WriteAsync(async () =>
+        {
+            try
+            {
+                var written = await SendSetBookNote.Handle(new SetBookNote.Command(book.Path, sent));
+                if (written.Written) NoteSaved(book.Path, sent);
+                return written;
+            }
+            finally
+            {
+                if (ReferenceEquals(_pendingNotes.GetValueOrDefault(book.Path), pending)) _pendingNotes.Remove(book.Path);
+            }
+        });
     }
 
     /// <summary>Runs one write, shows its refusal, and reads the shelf again.</summary>
@@ -900,7 +973,6 @@
                 return false;
             }
 
-            _noteOf = null;
             await ReloadAsync();
             return !_isDisposed;
         }
@@ -955,7 +1027,6 @@
             _search = null;
             _selectedPath = written.Path;
             _newTitle = _newAuthor = _newSeries = _newIndex = null;
-            _noteOf = null;
             await ReloadAsync();
         }
         finally
