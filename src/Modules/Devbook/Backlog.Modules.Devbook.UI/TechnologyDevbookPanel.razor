@@ -118,6 +118,13 @@
     private string? _loadError;
 
     private string? _loadedRepositoryAlias;
+
+    /// <summary>The number of the latest folder read, of the one <see cref="_view"/> came from,
+    /// and of the latest load: only that one may report a failure.</summary>
+    private int _folderRead;
+    private int _folderAnswered;
+    private int _latestLoad;
+
     private bool _openingTechnologyFolder;
     private string? _technologyFolderOpenError;
     private string? _statusError;
@@ -193,29 +200,42 @@
     /// and the folder-change handler call with a view already on screen to keep.</summary>
     private async Task LoadOrReportAsync()
     {
+        var alias = RepositoryAlias;
+        var read = _latestLoad = ++_folderRead;
         _loadError = null;
 
         try
         {
-            await LoadAsync();
+            await LoadAsync(read);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // A scope left behind, a load a newer one took over, or a failure a newer read answered.
+            if (!IsCurrentScope(alias) || _latestLoad != read || _folderAnswered > read) return;
+
+            // Emptied, so that going back to the repository last read reads it again.
+            _view = null;
             _loadError = $"Could not read the technology area. {ex.Message}";
         }
     }
 
-    private async Task LoadAsync()
+    private bool IsCurrentScope(string? alias) => string.Equals(alias, RepositoryAlias, StringComparison.Ordinal);
+
+    private Task LoadAsync() => LoadAsync(++_folderRead);
+
+    /// <param name="read">The number <see cref="_folderRead"/> gave this read.</param>
+    private async Task LoadAsync(int read)
     {
         // The alias is taken before the await and stamped from that copy: a scope
         // switch can land while the read is out, and a load the scope has moved on
         // from is dropped — the switch's own load carries the answer.
         var alias = RepositoryAlias;
         var view = await TechnologyDevbook.ReadAsync(alias);
-        if (!string.Equals(alias, RepositoryAlias, StringComparison.Ordinal)) return;
+        if (!IsCurrentScope(alias)) return;
 
         var scopeChanged = !string.Equals(alias, _loadedRepositoryAlias, StringComparison.Ordinal);
         _view = view;
+        _folderAnswered = read;
         _loadedRepositoryAlias = alias;
         _loadError = null;
         _selectedId = KeptOrDefaultSelection(view, scopeChanged ? null : _selectedId);
