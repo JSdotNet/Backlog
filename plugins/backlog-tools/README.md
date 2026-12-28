@@ -344,8 +344,8 @@ a prompt and nudges the session to invoke `run-plan-item`, so triggering does no
 rest on the skill description alone. It needs `grep` on the hook shell, which Claude Code
 provides on every platform it runs on.
 
-It also registers `hooks/telemetry-forwarder.mjs` for `PreToolUse`, `PostToolUse`,
-`SubagentStop`, `PreCompact`, `Stop` and `SessionEnd`. Each event is posted to the app's
+It also registers `hooks/telemetry-forwarder.mjs` for `PostToolUse`, `SubagentStop`,
+`PreCompact`, `Stop` and `SessionEnd`. Each event is posted to the app's
 `/telemetry` endpoint — beside `/mcp`, on the same port — and
 the app attributes the tool calls, delegated agents, token usage and context gauge to the
 delivery run that session is driving, which the Sessions pane shows under the run's row. Each
@@ -359,11 +359,13 @@ read for, so a session is not paying a process spawn on every `Read` and `Grep`.
 needs Node and drops the tool's output, except the id, status and totals of a sub-agent an
 `Agent` call or a forked skill ran, which the app joins to that agent's own transcript. The hook itself only spools the event to a temp file and
 hands it to a detached copy of the script, which asks for the token, posts, and removes the file;
-so the hook returns once the event is read, however slow the helper, the app or the machine, and
-never runs into its timeout. Senders finish in any order, so each event carries the moment its
-hook fired (`backlog_at`) and the app times a call from that; `PreToolUse` posts nothing and
-leaves its moment in a start file its `PostToolUse` sends on as `backlog_started_at`.
-`SessionEnd` sweeps the start files and spooled events a day old. The app reads the stamps from
+so the hook returns once the event is read, however slow the helper or the app. It runs in the
+background (`async`), so the session does not wait for it on a busy machine either; only
+`SessionEnd` is waited for, because Claude Code, on exiting, stops background hooks. Senders
+finish in any order, so each event carries the moment its hook fired (`backlog_at`), and a
+`PostToolUse` also carries `backlog_started_at`: that moment less Claude Code's own `duration_ms`,
+which leaves out permission prompts and which Claude Code sends from 2.1.119 on; without it a call
+shows as 0 ms. `SessionEnd` sweeps the forwarder's files a day old. The app reads the stamps from
 the same release on: an older app times every call from this forwarder at 0 ms. Every error is dropped and
 the hook exits 0, so a closed app costs a session nothing.
 

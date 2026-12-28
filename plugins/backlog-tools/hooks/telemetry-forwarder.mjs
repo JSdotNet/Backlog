@@ -11,16 +11,16 @@
 //
 // Must never fail or slow the tool call it reports on. Run as the hook, it only reads the event,
 // spools it to a file and hands it to a detached copy of itself (`--send <file>`), then exits 0:
-// asking the headers helper — a second Node process — and posting both happen off the tool
-// call's path, so a busy machine can no longer push the hook past its timeout. The sender drops
-// every error, abandons a hung app after SEND_TIMEOUT_MS, and removes the file it was handed.
+// asking the headers helper — a second Node process — and posting both happen off the hook's
+// path. The sender drops every error, abandons a hung app after SEND_TIMEOUT_MS, and removes the
+// file it was handed. hooks.json registers the hook as async, so the session does not wait even for
+// its start-up, except on SessionEnd: Claude Code stops an async hook still running when it exits.
 // BACKLOG_TELEMETRY_SPOOL overrides the spool folder, <system temp>/backlog-telemetry by default.
 //
 // Senders finish in any order, so the app cannot time a call by when its events arrive. Every
-// event carries `backlog_at`, when the hook fired. PreToolUse posts nothing: it leaves its moment
-// in a start file named for the call's tool_use_id, and PostToolUse takes it from there as
-// `backlog_started_at`. A start file a denied or failed call leaves behind, and a spooled event
-// a killed sender leaves, are swept at SessionEnd once they are a day old.
+// event carries `backlog_at`, when the hook fired, and a PostToolUse `backlog_started_at`, that
+// moment less the `duration_ms` Claude Code measured, which leaves out permission prompts. A spooled
+// event a killed sender leaves is swept at SessionEnd once it is a day old.
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -37,7 +37,7 @@ const STDIN_TIMEOUT_MS = 1000;
 const SEND_TIMEOUT_MS = 10000;
 // The share of it the headers helper may take; the broker answers in milliseconds.
 const HELPER_TIMEOUT_MS = 6000;
-// How old a spooled event or start file must be before SessionEnd sweeps it.
+// How old a spooled event must be before SessionEnd sweeps it.
 const STALE_MS = 24 * 60 * 60 * 1000;
 const PREFIX = "backlog-telemetry-";
 
@@ -52,9 +52,12 @@ function readStdin() {
     });
 }
 
-// The start file for one tool call, or null for an id that cannot name a file safely.
-function startFile(folder, id) {
-    return typeof id === "string" && /^[\w-]{1,128}$/.test(id) ? path.join(folder, `${PREFIX}start-${id}`) : null;
+// When the call that ended `at` started, or null where the event says no usable duration: the app
+// then times the call without a start.
+function callStart({ hook_event_name: name, duration_ms: duration }, at) {
+    if (name !== "PostToolUse" || typeof duration !== "number" || duration < 0) return null;
+    const started = new Date(at - duration);
+    return Number.isNaN(started.getTime()) ? null : started.toISOString();
 }
 
 // What the response of a call that ran a sub-agent (a forked skill included) says about it: its
@@ -86,21 +89,10 @@ async function handOff() {
     const event = JSON.parse(await readStdin());
     const folder = process.env.BACKLOG_TELEMETRY_SPOOL || path.join(os.tmpdir(), "backlog-telemetry");
     await mkdir(folder, { recursive: true });
-    event.backlog_at = new Date().toISOString();
-
-    const start = startFile(folder, event.tool_use_id);
-    if (event.hook_event_name === "PreToolUse" && start) {
-        await writeFile(start, event.backlog_at, "utf8");
-        return;
-    }
-    if (event.hook_event_name === "PostToolUse" && start) {
-        try {
-            event.backlog_started_at = (await readFile(start, "utf8")).trim();
-            await unlink(start);
-        } catch {
-            // No start recorded: the app times the call without one.
-        }
-    }
+    const at = new Date();
+    event.backlog_at = at.toISOString();
+    const started = callStart(event, at);
+    if (started) event.backlog_started_at = started;
     // The tool's output is the bulk of a PostToolUse payload and is not forwarded, but for the
     // figures of a delegated agent, which the app joins to that agent's own transcript by its id.
     const figures = agentFigures(event);
