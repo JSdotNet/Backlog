@@ -154,7 +154,7 @@ public sealed class DevbookWindowTests
     [Fact]
     public async Task A_named_record_stays_open_under_another_alias_of_the_same_clone()
     {
-        const string record = ".devbook/arc42/adr/0001-one-store.md";
+        const string record = ".devbook/architecture/adr/0001-one-store.md";
         await using var host = new Host();
         var docs = host.Settings.Current.Repositories.Single(repository => repository.Alias == "docs");
         var recordFile = Path.Combine(docs.CloneDirectory!, record);
