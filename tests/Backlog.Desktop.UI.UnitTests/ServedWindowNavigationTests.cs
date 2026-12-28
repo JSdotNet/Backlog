@@ -8,15 +8,15 @@ public sealed class ServedWindowNavigationTests
     private const string Asked = "http://localhost:5757/window/devbook?chapter=a%2Fb.md&window=key-1&t=token-1";
     private const string Own = "http://localhost:5757/window/devbook?chapter=a%2Fb.md&window=key-1";
 
-    private readonly ServedWindowNavigation _navigation = new();
+    private readonly ServedWindowNavigation _navigation = new(link => link.SurfaceId == "brain");
 
     [Fact]
     public void An_address_the_head_asked_for_and_its_redirect_load()
     {
         _navigation.Ask(new Uri(Asked));
 
-        Assert.Equal(ServedNavigationStep.Follow, _navigation.GoTo(Asked, redirected: false).Step);
-        Assert.Equal(ServedNavigationStep.Follow, _navigation.GoTo(Own, redirected: true).Step);
+        Assert.Equal(ServedNavigationStep.Follow, _navigation.GoTo(Asked, redirected: false, reload: false).Step);
+        Assert.Equal(ServedNavigationStep.Follow, _navigation.GoTo(Own, redirected: true, reload: false).Step);
     }
 
     [Theory]
@@ -26,7 +26,7 @@ public sealed class ServedWindowNavigationTests
     {
         Load();
 
-        Assert.Equal(new ServedNavigation(ServedNavigationStep.LoadAgain), _navigation.GoTo(address, redirected: false));
+        Assert.Equal(new ServedNavigation(ServedNavigationStep.LoadAgain), _navigation.GoTo(address, redirected: false, reload: false));
     }
 
     /// <summary>A refused load redirects nowhere, so the page stands on the address with the spent token.</summary>
@@ -34,24 +34,56 @@ public sealed class ServedWindowNavigationTests
     public void An_address_the_head_asked_for_loads_once()
     {
         _navigation.Ask(new Uri(Asked));
-        _navigation.GoTo(Asked, redirected: false);
+        _navigation.GoTo(Asked, redirected: false, reload: false);
 
-        Assert.Equal(ServedNavigationStep.LoadAgain, _navigation.GoTo(Asked, redirected: false).Step);
+        Assert.Equal(ServedNavigationStep.LoadAgain, _navigation.GoTo(Asked, redirected: false, reload: false).Step);
     }
 
     [Theory]
-    [InlineData("http://localhost:5757/window/brain?chapter=n.md")]
-    [InlineData("http://127.0.0.1:5757/window/brain?chapter=n.md")]
-    [InlineData("http://localhost:5757/window/brain?chapter=n.md&window=another")]
+    [InlineData("http://localhost:5757/window/tasks?chapter=n.md")]
+    [InlineData("http://127.0.0.1:5757/window/tasks?chapter=n.md")]
+    [InlineData("http://localhost:5757/window/tasks?chapter=n.md&window=another")]
     public void Another_window_address_on_the_listener_loads_in_this_window(string address)
     {
         Load();
 
-        var answer = _navigation.GoTo(address, redirected: false);
+        var answer = _navigation.GoTo(address, redirected: false, reload: false);
 
         Assert.Equal(ServedNavigationStep.LoadLink, answer.Step);
-        Assert.Equal("brain", answer.Link!.SurfaceId);
+        Assert.Equal("tasks", answer.Link!.SurfaceId);
         Assert.Equal([new("chapter", "n.md")], answer.Link.Query);
+    }
+
+    [Fact]
+    public void A_link_to_a_surface_with_one_window_opens_that_window_and_leaves_this_one()
+    {
+        Load();
+
+        var answer = _navigation.GoTo("http://localhost:5757/window/brain?chapter=n.md", redirected: false, reload: false);
+
+        Assert.Equal(ServedNavigationStep.OpenLink, answer.Step);
+        Assert.Equal("brain", answer.Link!.SurfaceId);
+    }
+
+    /// <summary>A link to a place in the page leaves the document on <c>/#…</c>, and the head sees none of it.</summary>
+    [Theory]
+    [InlineData("http://localhost:5757/#fn-1")]
+    [InlineData("http://localhost:5757/")]
+    [InlineData(Own)]
+    [InlineData("http://localhost:5757/window/tasks")]
+    public void A_reload_loads_again_on_what_the_window_shows_whatever_address_it_stands_on(string address)
+    {
+        Load();
+
+        Assert.Equal(new ServedNavigation(ServedNavigationStep.LoadAgain), _navigation.GoTo(address, redirected: false, reload: true));
+    }
+
+    [Fact]
+    public void A_link_to_the_listeners_root_is_no_reload_and_goes_nowhere()
+    {
+        Load();
+
+        Assert.Equal(new ServedNavigation(ServedNavigationStep.Stop), _navigation.GoTo("http://localhost:5757/#fn-1", redirected: false, reload: false));
     }
 
     [Theory]
@@ -66,7 +98,7 @@ public sealed class ServedWindowNavigationTests
     {
         Load();
 
-        Assert.Equal(new ServedNavigation(ServedNavigationStep.Stop), _navigation.GoTo(address, redirected: false));
+        Assert.Equal(new ServedNavigation(ServedNavigationStep.Stop), _navigation.GoTo(address, redirected: false, reload: false));
         Assert.Equal(new ServedNavigation(ServedNavigationStep.Stop), _navigation.NewWindow(address));
     }
 
@@ -81,7 +113,7 @@ public sealed class ServedWindowNavigationTests
     {
         Load();
 
-        Assert.Equal(new ServedNavigation(ServedNavigationStep.HandToSystem), _navigation.GoTo(address, redirected: false));
+        Assert.Equal(new ServedNavigation(ServedNavigationStep.HandToSystem), _navigation.GoTo(address, redirected: false, reload: false));
         Assert.Equal(new ServedNavigation(ServedNavigationStep.HandToSystem), _navigation.NewWindow(address));
     }
 
@@ -102,7 +134,7 @@ public sealed class ServedWindowNavigationTests
     private void Load()
     {
         _navigation.Ask(new Uri(Asked));
-        _navigation.GoTo(Asked, redirected: false);
-        _navigation.GoTo(Own, redirected: true);
+        _navigation.GoTo(Asked, redirected: false, reload: false);
+        _navigation.GoTo(Own, redirected: true, reload: false);
     }
 }

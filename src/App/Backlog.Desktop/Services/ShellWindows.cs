@@ -483,6 +483,7 @@ public sealed class ShellWindows(
                 TurnTo(key, request.SurfaceId, request.Query);
             },
             Open: link => Open(link.SurfaceId, link.Query),
+            HasWindowOfItsOwn: link => HasSingleWindow(catalog.Read(link.SurfaceId, link.Query).SurfaceId),
             ShowInProcess: () => ShowInProcess(key)),
         log);
 

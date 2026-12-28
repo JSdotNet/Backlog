@@ -14,7 +14,7 @@ public enum ServedNavigationStep
     /// <summary>Cancel, and load <see cref="ServedNavigation.Link"/> in this window under a new token.</summary>
     LoadLink,
 
-    /// <summary>Open <see cref="ServedNavigation.Link"/> as a window of the head's.</summary>
+    /// <summary>Cancel, and open <see cref="ServedNavigation.Link"/> as a window of the head's.</summary>
     OpenLink,
 
     /// <summary>Cancel, and hand the address to the system.</summary>
@@ -35,7 +35,9 @@ public sealed record ServedNavigation(ServedNavigationStep Step, SurfaceWindowLi
 /// answer out.
 /// </summary>
 /// <remarks>Decision: local ADR 0098 §10. Not thread-safe: asked on the window's own thread.</remarks>
-public sealed class ServedWindowNavigation
+/// <param name="hasWindowOfItsOwn">Whether a link names a surface with a single window, which no other
+/// window turns into.</param>
+public sealed class ServedWindowNavigation(Func<SurfaceWindowLink, bool> hasWindowOfItsOwn)
 {
     // Schemes a web view shows by itself, which mean nothing to the system.
     private static readonly string[] WebViewSchemes = ["about", "blob", "data", "javascript"];
@@ -56,7 +58,8 @@ public sealed class ServedWindowNavigation
     /// <summary>The window's own page goes to <paramref name="address"/>.</summary>
     /// <param name="address">The address as the web view gives it.</param>
     /// <param name="redirected">Whether the server sent the page there.</param>
-    public ServedNavigation GoTo(string address, bool redirected)
+    /// <param name="reload">Whether the page is being reloaded, by the person or by itself.</param>
+    public ServedNavigation GoTo(string address, bool redirected, bool reload)
     {
         if (!Uri.TryCreate(address, UriKind.Absolute, out var target)) return new(ServedNavigationStep.Stop);
 
@@ -74,7 +77,9 @@ public sealed class ServedWindowNavigation
             return new(ServedNavigationStep.Follow);
         }
 
-        return IsSame(target, _own) ? new(ServedNavigationStep.LoadAgain) : Elsewhere(target, ServedNavigationStep.LoadLink);
+        // A reload whatever its address: a link to a place in the page, "#note", resolves against the
+        // document's base and leaves it on "/#note" without a navigation the head sees.
+        return reload || IsSame(target, _own) ? new(ServedNavigationStep.LoadAgain) : Elsewhere(target, ServedNavigationStep.LoadLink);
     }
 
     /// <summary>The page asks for a window of its own on <paramref name="address"/>.</summary>
@@ -85,7 +90,12 @@ public sealed class ServedWindowNavigation
 
     private ServedNavigation Elsewhere(Uri target, ServedNavigationStep forWindow)
     {
-        if (IsOnListener(target)) return LinkOf(target) is { } link ? new(forWindow, link) : new(ServedNavigationStep.Stop);
+        if (IsOnListener(target))
+        {
+            if (LinkOf(target) is not { } link) return new(ServedNavigationStep.Stop);
+
+            return new(hasWindowOfItsOwn(link) ? ServedNavigationStep.OpenLink : forWindow, link);
+        }
 
         return new(WebViewSchemes.Contains(target.Scheme, StringComparer.Ordinal) ? ServedNavigationStep.Stop : ServedNavigationStep.HandToSystem);
     }

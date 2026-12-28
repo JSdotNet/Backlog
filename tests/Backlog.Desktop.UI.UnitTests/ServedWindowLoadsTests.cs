@@ -139,15 +139,134 @@ public sealed class ServedWindowLoadsTests
         }
     }
 
-    /// <summary>A page that reloads itself as it starts would otherwise go round for ever.</summary>
     [Fact]
-    public void A_page_that_asks_to_load_again_before_it_reported_counts_as_failed()
+    public void Reloads_before_the_page_reported_leave_the_load_under_way()
     {
         _listener.IsListening = true;
         _loads.Look();
 
+        Assert.Equal(ServedWindowStep.Keep, _loads.LoadAgain());
+        Assert.Equal(ServedWindowStep.Keep, _loads.LoadAgain());
+        Assert.Equal(ServedWindowStep.Keep, _loads.LoadAgain());
+
+        _loads.Reported();
         Assert.Equal(ServedWindowStep.Load, _loads.LoadAgain());
-        Assert.Equal(ServedWindowStep.ShowInProcess, _loads.LoadAgain());
+    }
+
+    [Fact]
+    public void A_page_that_loads_and_reports_nothing_for_ten_seconds_has_failed()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        _loads.Loaded();
+        Assert.Equal(TimeSpan.FromSeconds(10), _loads.ReportLeft);
+
+        _clock.Advance(TimeSpan.FromSeconds(9));
+        Assert.Equal(ServedWindowStep.Keep, _loads.CheckReport());
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(ServedWindowStep.Load, _loads.CheckReport());
+
+        _loads.Loaded();
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(ServedWindowStep.ShowInProcess, _loads.CheckReport());
+    }
+
+    /// <summary>Its reloads are held back, so the limit is what ends it.</summary>
+    [Fact]
+    public void A_page_that_only_reloads_itself_ends_in_process()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+
+        _loads.Loaded();
+        _loads.LoadAgain();
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(ServedWindowStep.Load, _loads.CheckReport());
+
+        _loads.Loaded();
+        _loads.LoadAgain();
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(ServedWindowStep.ShowInProcess, _loads.CheckReport());
+    }
+
+    /// <summary>The circuit may report before the document's last file is there.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_page_that_reported_has_no_limit(bool reportsFirst)
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        Action[] steps = reportsFirst ? [_loads.Reported, _loads.Loaded] : [_loads.Loaded, _loads.Reported];
+        Array.ForEach(steps, step => step());
+
+        _clock.Advance(TimeSpan.FromMinutes(5));
+
+        Assert.Null(_loads.ReportLeft);
+        Assert.Equal(ServedWindowStep.Keep, _loads.CheckReport());
+    }
+
+    [Fact]
+    public void A_new_load_starts_without_the_limit_of_the_one_before()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        _loads.Loaded();
+        Assert.NotNull(_loads.ReportLeft);
+
+        _loads.Failed();
+
+        Assert.Null(_loads.ReportLeft);
+    }
+
+    [Fact]
+    public void A_window_that_waits_for_the_listener_has_no_report_limit()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        _loads.Loaded();
+        Assert.NotNull(_loads.ReportLeft);
+
+        _listener.SetPort(6001);
+        _loads.Look();
+
+        Assert.Null(_loads.ReportLeft);
+    }
+
+    [Theory]
+    [InlineData(60, ServedWindowStep.ShowInProcess)]
+    [InlineData(61, ServedWindowStep.Load)]
+    public void Two_process_ends_within_a_minute_show_the_surface_in_process_though_the_page_reported(int secondsApart, ServedWindowStep second)
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        _loads.Reported();
+        Assert.Equal(ServedWindowStep.Load, _loads.ProcessEnded());
+
+        _loads.Reported();
+        _clock.Advance(TimeSpan.FromSeconds(secondsApart));
+
+        Assert.Equal(second, _loads.ProcessEnded());
+    }
+
+    [Fact]
+    public void A_process_that_ends_after_a_load_that_failed_shows_the_surface_in_process()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        _loads.Failed();
+
+        Assert.Equal(ServedWindowStep.ShowInProcess, _loads.ProcessEnded());
+    }
+
+    [Fact]
+    public void Another_address_before_the_page_reported_loads_once_and_then_shows_the_surface_in_process()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+
+        Assert.Equal(ServedWindowStep.Load, _loads.LoadLink());
+        Assert.Equal(ServedWindowStep.ShowInProcess, _loads.LoadLink());
     }
 
     [Fact]

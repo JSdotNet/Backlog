@@ -17,12 +17,14 @@ namespace Backlog.Desktop.Services;
 /// reported; null once the window closed.</param>
 /// <param name="TurnTo">The window shows another surface or place from now on.</param>
 /// <param name="Open">Opens a window of the head's.</param>
+/// <param name="HasWindowOfItsOwn">Whether a link names a surface with a single window.</param>
 /// <param name="ShowInProcess">Puts the surface in the window in process, in this page's place.</param>
 internal sealed record ServedWindowHead(
     Action PageWent,
     Func<int, Uri?> Link,
     Action<SurfaceWindowLink> TurnTo,
     Action<SurfaceWindowLink> Open,
+    Func<SurfaceWindowLink, bool> HasWindowOfItsOwn,
     Action ShowInProcess);
 
 /// <summary>
@@ -38,7 +40,7 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
     private readonly ServedWindowHead _head;
     private readonly ILogger _log;
     private readonly ServedWindowLoads _loads;
-    private readonly ServedWindowNavigation _navigation = new();
+    private readonly ServedWindowNavigation _navigation;
 
     private readonly Grid _layout = [];
     private readonly Label _loading = new()
@@ -65,6 +67,7 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
         _head = head;
         _log = log;
         _loads = new ServedWindowLoads(listener, clock);
+        _navigation = new ServedWindowNavigation(head.HasWindowOfItsOwn);
 
         BackgroundColor = CaptionColors.Background;
         _layout.Add(_loading);
@@ -81,7 +84,13 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
     }
 
     /// <summary>The page in the window reported what it shows. Safe on any thread.</summary>
-    public void Reported() => MainThread.BeginInvokeOnMainThread(_loads.Reported);
+    public void Reported() => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        _loads.Reported();
+
+        // A load the web view broke off may still have a page that works.
+        if (_loads.Port is not null) _loading.IsVisible = false;
+    });
 
     /// <summary>Lets go of the listener. The web view goes with the page's handler.</summary>
     public void Dispose()
@@ -155,10 +164,12 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
     {
         if (_core is not null) return _core;
 
-        var web = _web;
-        var native = await _attached;
+        var attached = _attached;
+        var native = await attached;
         await native.EnsureCoreWebView2Async();
-        if (!ReferenceEquals(web, _web)) return null;
+
+        // Another web view, or another native control in the same one, took its place.
+        if (!ReferenceEquals(attached, _attached)) return null;
         if (_core is not null) return _core;
 
         var core = native.CoreWebView2 ?? throw new InvalidOperationException("The web view did not start.");
@@ -177,7 +188,7 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
         core.NavigationStarting += OnNavigationStarting;
         core.NewWindowRequested += OnNewWindowRequested;
         core.NavigationCompleted += OnNavigationCompleted;
-        core.ProcessFailed += OnProcessFailed;
+        core.ProcessFailed += (_, args) => OnProcessFailed(attached, args);
         return _core = core;
     }
 
@@ -224,7 +235,10 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
     private void OnNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
     {
         var address = args.Uri;
-        var answer = _navigation.GoTo(address, args.IsRedirected);
+        var answer = _navigation.GoTo(
+            address,
+            args.IsRedirected,
+            reload: args.NavigationKind == CoreWebView2NavigationKind.Reload);
         if (answer.Step == ServedNavigationStep.Follow)
         {
             _navigationId = args.NavigationId;
@@ -254,7 +268,7 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
                 break;
             case { Step: ServedNavigationStep.LoadLink, Link: { } link }:
                 _head.TurnTo(link);
-                Take(_loads.LoadAgain);
+                Take(_loads.LoadLink);
                 break;
             case { Step: ServedNavigationStep.OpenLink, Link: { } link }:
                 _head.Open(link);
@@ -271,33 +285,57 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
         if (args.NavigationId != _navigationId || _loads.Port is null) return;
 
         _navigationId = null;
-        if (args.IsSuccess && args.HttpStatusCode < 400)
+        var load = _load;
+        var loaded = args.IsSuccess && args.HttpStatusCode < 400;
+
+        // A reload held back while the page loads may break the load off. Whether a page came of it
+        // is for the report to say.
+        if (loaded || args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled)
         {
-            _loading.IsVisible = false;
+            if (loaded) _loading.IsVisible = false;
+            _loads.Loaded();
+            WatchReport(load);
             return;
         }
 
         LogLoadFailed(_log, args.WebErrorStatus, args.HttpStatusCode);
-        var load = _load;
         MainThread.BeginInvokeOnMainThread(() =>
         {
             if (load == _load) Take(_loads.Failed);
         });
     }
 
-    private void OnProcessFailed(CoreWebView2 sender, CoreWebView2ProcessFailedEventArgs args)
+    /// <summary>Fails the load <paramref name="load"/> names when its page has reported nothing by the
+    /// limit. A report, another load, a wait or a close ends the watch.</summary>
+    private void WatchReport(int load)
+    {
+        if (_disposed || load != _load || _loads.ReportLeft is not { } left) return;
+
+        if (left > TimeSpan.Zero)
+        {
+            Dispatcher.DispatchDelayed(left, () => WatchReport(load));
+            return;
+        }
+
+        LogNotReported(_log);
+        Take(_loads.CheckReport);
+    }
+
+    /// <param name="attached">The control the process belonged to: a process that ends may be told of
+    /// twice, and the second time another control has taken its place.</param>
+    /// <param name="args">What ended.</param>
+    private void OnProcessFailed(Task<NativeWebView> attached, CoreWebView2ProcessFailedEventArgs args)
     {
         var kind = args.ProcessFailedKind;
         if (kind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited)) return;
 
         LogProcessEnded(_log, kind);
-        var web = _web;
         MainThread.BeginInvokeOnMainThread(() =>
         {
-            if (_disposed || !ReferenceEquals(web, _web)) return;
+            if (_disposed || !ReferenceEquals(attached, _attached)) return;
 
             NewWebView();
-            Take(_loads.Failed);
+            Take(_loads.ProcessEnded);
         });
     }
 
@@ -316,6 +354,9 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
     // No line here names an address: a page's own carries its token until it redirects.
     [LoggerMessage(Level = LogLevel.Warning, Message = "A window's served page did not load: {Error}, HTTP status {Status}.")]
     private static partial void LogLoadFailed(ILogger logger, CoreWebView2WebErrorStatus error, int status);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A window's served page loaded and did not say what it shows.")]
+    private static partial void LogNotReported(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The web view of a window's served page failed.")]
     private static partial void LogWebViewFailed(ILogger logger, Exception exception);
