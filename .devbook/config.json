@@ -64,7 +64,7 @@
           "backlog"
         ]
       },
-      "phase-drafting:arc42": {
+      "phase-drafting:architecture": {
         "agent": "architecture:architect"
       },
       "phase-drafting:domain": {
@@ -103,7 +103,7 @@
   "gates": [],
   "components": {
     "delivery": {
-      "pluginVersion": "1.50.0"
+      "pluginVersion": "1.51.0"
     },
     "devbook": {
       "pluginVersion": "1.51.0",
@@ -204,7 +204,7 @@
         ".agents/skills/perf-evidence.md": {
           "from": "1.44.0",
           "hash": "sha256:c834844cca7086fda1bf818cf773523665633c4eb1ff5a5416bdad2efc24738a",
-          "managed": true
+          "managed": false
         },
         ".agents/skills/pr-evidence.md": {
           "from": "1.49.0",
@@ -479,7 +479,7 @@
         ".github/workflows/devbook-meta.yml": {
           "from": "1.10.0",
           "hash": "sha256:4b4bf35f12f5dca57991c229f8dadfac4ac601945a5aea4566426b14e1939f7e",
-          "managed": true
+          "managed": false
         },
         "AGENTS.md#devbook": {
           "from": "1.51.0",
