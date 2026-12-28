@@ -1704,7 +1704,8 @@ lane's name inside, steps top to bottom.
   - Line one: the name, the step's note, and `↺ n` when it goes back.
   - Line two, on a phase: the runner's glyph ([Iconography](typography-and-layout.md#iconography)),
     then the agent or `/plugin:skill` in mono, cut off with its full value in the title.
-    Unset, it reads *default agent* in italics.
+    Unset, it reads, in italics, *default agent*, or *as the step before* on a lane
+    step whose `withPrevious` is `continue`.
   - A model · effort tag ends line two with only what is set, and is absent when
     neither is. Its title names both, an unset one as *default*.
 - **Kinds:**
