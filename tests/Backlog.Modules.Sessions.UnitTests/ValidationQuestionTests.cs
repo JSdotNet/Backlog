@@ -226,7 +226,7 @@ public sealed class ValidationQuestionTests : IDisposable
 
         var (pulled, plain) = (_notifications.Published[0].Draft, _notifications.Published[1].Draft);
 
-        Assert.Contains("marks the pull request ready for review", pulled.Summary, StringComparison.Ordinal);
+        Assert.EndsWith("Approving marks the pull request ready; it may then merge by itself.", pulled.Summary, StringComparison.Ordinal);
         Assert.DoesNotContain("still", pulled.Summary, StringComparison.Ordinal);
         Assert.InRange(pulled.Summary!.Length, 1, 180);
 
