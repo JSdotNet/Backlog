@@ -1,6 +1,6 @@
 {
   "source": "JSdotNet/devbook:plugins/delivery/resources",
-  "release": "1.51.0",
+  "release": "1.52.0",
   "files": {
     "src/Modules/Factory/Backlog.Modules.Factory/Contract/factory.schema.json": "4073a0a9594edb53868c494b7a4212e7b64e79c412e2c4f904e4e8bf2251d5ff",
     "src/Modules/Factory/Backlog.Modules.Factory/Contract/lanes.json": "bb0ca4cec273a00bb0fe60c3634fa54cdb7e550d85ae68e59da50c52f300baf9",
