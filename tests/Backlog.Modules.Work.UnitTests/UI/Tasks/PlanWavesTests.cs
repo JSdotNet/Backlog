@@ -232,7 +232,7 @@ public sealed class PlanWavesTests
     }
 
     [Fact]
-    public async Task A_card_names_its_repository_only_in_a_plan_across_repositories()
+    public async Task A_card_names_its_repository_in_a_plan_in_one_repository()
     {
         using var host = await HostAsync();
         var pane = OpenPlan(host);
@@ -241,11 +241,11 @@ public sealed class PlanWavesTests
         var claim = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("9 - ", StringComparison.Ordinal));
         var tokens = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("14 - ", StringComparison.Ordinal));
         claim.RawText = claim.RawText.TrimEnd() + " `repo:acme/app`\n";
-        tokens.RawText = tokens.RawText.TrimEnd() + " `repo:acme/site`\n";
+        tokens.RawText = tokens.RawText.TrimEnd() + " `repo:acme/app`\n";
         pane.Render();
 
         pane.WaitForAssertion(() => Assert.Equal(
-            ["app", "site"],
+            ["app", "app"],
             pane.FindAll("[data-testid='plan-wave-card-repo']").Select(Text)));
         Assert.All(pane.FindAll("[data-testid='plan-wave-card-repo']"), badge => Assert.Contains("badge--area", badge.ClassList));
     }
