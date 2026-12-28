@@ -14,6 +14,9 @@ import { fileURLToPath } from "node:url";
 import { NOT_INSTALLED, NOT_RUNNING } from "../hooks/backlog-present.mjs";
 import { answerOf, OPERATIONS, relay, STARTING_OPERATIONS, timeoutOf } from "../skills/sequencer/assets/sequencer-call.mjs";
 
+const NO_GRANT = "Backlog has made no Backlog delivery grant: restart the Backlog app, and update it if that does not help.";
+const notAnswering = (port) => `Backlog is running but does not answer on its MCP port ${port}: another program may hold that port.`;
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, "..", "skills", "sequencer", "assets", "sequencer-call.mjs");
 const SKILL = fs.readFileSync(path.join(HERE, "..", "skills", "sequencer", "SKILL.md"), "utf8");
@@ -29,8 +32,9 @@ const WALK = [
 ];
 
 // A Backlog stand-in: settings.json and a headers helper under a temporary LOCALAPPDATA, and a
-// listener that records each JSON-RPC request and answers what `reply` says.
-async function backlog(reply = () => ({ status: 200, body: rpc({ ok: true }) }), { grant = "g-delivery", helper = true } = {}) {
+// listener that records each JSON-RPC request and answers what `reply` says. Without `settings`
+// there is no settings.json.
+async function backlog(reply = () => ({ status: 200, body: rpc({ ok: true }) }), { grant = "g-delivery", helper = true, settings = true } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "seq-"));
     const requests = [];
     const server = http.createServer((req, res) => {
@@ -53,7 +57,7 @@ async function backlog(reply = () => ({ status: 200, body: rpc({ ok: true }) }),
     const port = server.address().port;
     const app = path.join(root, "Backlog");
     fs.mkdirSync(path.join(app, "hooks"), { recursive: true });
-    fs.writeFileSync(path.join(app, "settings.json"), JSON.stringify({ mcpServer: { port, grants: grant ? { delivery: grant } : {} } }));
+    if (settings) fs.writeFileSync(path.join(app, "settings.json"), JSON.stringify({ mcpServer: { port, grants: grant ? { delivery: grant } : {} } }));
     if (helper) fs.writeFileSync(path.join(app, "hooks", "backlog-mcp-headers.mjs"), `console.log(JSON.stringify({ Authorization: "Bearer t-" + process.argv[3] }));`);
     const env = { ...process.env, LOCALAPPDATA: root, XDG_DATA_HOME: root, BACKLOG_MCP_PORT: "", BACKLOG_MCP_TOKEN: "" };
     const stop = () => new Promise((resolve) => server.close(resolve));
@@ -109,11 +113,19 @@ test("no heartbeat, or one older than its declared pace (30 when it names none) 
 });
 
 test("without Backlog, get_configuration and start_run give its sentence, heartbeat or not", async () => {
-    const missing = await backlog(undefined, { grant: null });
+    const missing = await backlog(undefined, { settings: false });
+    const ungranted = await backlog(undefined, { grant: null });
+    const closed = await backlog(undefined, { helper: false });
     const stopped = await backlog();
     await stopped.stop();
+    const cases = [
+        [missing, NOT_INSTALLED],
+        [ungranted, NO_GRANT],
+        [closed, NOT_RUNNING],
+        [stopped, notAnswering(stopped.port)],
+    ];
     try {
-        for (const [b, sentence] of [[missing, NOT_INSTALLED], [stopped, NOT_RUNNING]]) {
+        for (const [b, sentence] of cases) {
             for (const operation of STARTING_OPERATIONS) {
                 for (const heartbeats of [[], fresh]) {
                     const out = await relay(operation, { repository: REPO }, { env: b.env, heartbeats, now: NOW });
@@ -123,8 +135,7 @@ test("without Backlog, get_configuration and start_run give its sentence, heartb
             }
         }
     } finally {
-        await missing.close();
-        await stopped.close();
+        for (const [b] of cases) await b.close();
     }
 });
 
@@ -159,7 +170,7 @@ test("an operation on a run is still unavailable when Backlog does not answer, h
     try {
         const out = await relay("wait_gate", { runId: "r1", gate: "personal-validation", repository: REPO }, { env: b.env, heartbeats: [], now: NOW });
         assert.equal(out.code, 0);
-        assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: NOT_RUNNING });
+        assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: notAnswering(b.port) });
     } finally {
         await b.close();
     }
@@ -171,7 +182,7 @@ test("no grant recorded is unavailable, even with the BACKLOG_MCP_TOKEN escape h
         const out = await relay("next_step", { runId: "r1", repository: REPO }, { env: { ...b.env, BACKLOG_MCP_TOKEN: "dev" }, heartbeats: fresh, now: NOW });
         assert.equal(b.requests.length, 0);
         assert.equal(out.code, 0);
-        assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: NOT_INSTALLED });
+        assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: NO_GRANT });
     } finally {
         await b.close();
     }
@@ -183,19 +194,39 @@ test("Backlog not listening is unavailable", async () => {
     try {
         const out = await relay("next_step", { runId: "r1", repository: REPO }, { env: b.env, heartbeats: fresh, now: NOW });
         assert.equal(out.code, 0);
-        assert.equal(JSON.parse(out.stdout).reason, NOT_RUNNING);
+        assert.equal(JSON.parse(out.stdout).reason, notAnswering(b.port));
     } finally {
         await b.close();
     }
 });
 
-test("an answer dropped after its headers, or a listener that is not JSON-RPC, is unavailable", async () => {
-    for (const reply of [() => ({ status: 200, type: "text/event-stream", drop: true }), () => ({ status: 200, type: "text/html", body: "<html>hello</html>" })]) {
+const page = { status: 200, type: "text/html", body: "<html>hello</html>" };
+const broken = { status: 500, body: "" };
+
+test("an answer dropped after its headers, a listener that is not JSON-RPC, or one that answers 500, is unavailable with the not-answering sentence", async () => {
+    for (const reply of [() => ({ status: 200, type: "text/event-stream", drop: true }), () => page, () => broken]) {
         const b = await backlog(reply);
         try {
             const out = await relay("wait_gate", { runId: "r1", gate: "personal-validation", repository: REPO }, { env: b.env, heartbeats: fresh, now: NOW });
             assert.equal(out.code, 0);
-            assert.equal(JSON.parse(out.stdout).unavailable, true);
+            assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: notAnswering(b.port) });
+        } finally {
+            await b.close();
+        }
+    }
+});
+
+test("an operation that fails where Backlog answers its ping is unavailable with what went wrong", async () => {
+    const cases = [
+        [broken, (url) => `Backlog answered 500 at ${url}.`],
+        [page, (url) => `The listener answered something that is not a JSON-RPC answer. (${url})`],
+    ];
+    for (const [failure, reasonAt] of cases) {
+        const b = await backlog((message) => (message.method === "ping" ? { status: 200, body: rpc({}) } : failure));
+        try {
+            const out = await relay("next_step", { runId: "r1", repository: REPO }, { env: b.env, heartbeats: fresh, now: NOW });
+            assert.equal(out.code, 0);
+            assert.deepEqual(JSON.parse(out.stdout), { unavailable: true, reason: reasonAt(`http://127.0.0.1:${b.port}/mcp`) });
         } finally {
             await b.close();
         }
