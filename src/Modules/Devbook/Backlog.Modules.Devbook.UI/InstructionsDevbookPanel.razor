@@ -333,7 +333,17 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_repositories.Count == 0 || !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal))
+        var otherRepository = !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal);
+
+        // As DocumentDevbookView closes its editor.
+        if (otherRepository && _editor is { } closing)
+        {
+            _editing = false;
+            await closing.FlushAsync();
+            _loadedRepositoryAlias = null;
+        }
+
+        if (_repositories.Count == 0 || otherRepository)
         {
             await LoadOrReportAsync();
         }

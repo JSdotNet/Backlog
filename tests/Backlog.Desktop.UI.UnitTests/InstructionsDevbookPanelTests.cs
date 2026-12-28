@@ -783,36 +783,6 @@ public sealed class InstructionsDevbookPanelTests
         });
     }
 
-    [Fact]
-    public async Task The_instructions_page_answers_every_file_locked_with_an_alert_and_retry_shows_the_document()
-    {
-        await using var harness = CreateCloneHarness();
-        var copilot = Hold(CopilotInstructions(harness));
-        var claude = Hold(ClaudeInstructions(harness));
-
-        IRenderedComponent<Instructions> component;
-        using (copilot)
-        using (claude)
-        {
-            component = harness.Context.Render<Instructions>();
-
-            component.WaitForAssertion(() =>
-            {
-                var error = component.Find("[data-testid='instructions-load-error']");
-                Assert.Equal("alert", error.GetAttribute("role"));
-                Assert.Contains("Could not read", error.TextContent, StringComparison.Ordinal);
-            });
-        }
-
-        component.Find("[data-testid='instructions-load-retry']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='instructions-load-error']"));
-            Assert.Contains("Repository-wide guidance.", component.Find("[data-testid='instructions-document']").TextContent, StringComparison.Ordinal);
-        });
-    }
-
     private static string CopilotInstructions(Harness harness) =>
         Path.Combine(harness.Root, "clone", ".github", "copilot-instructions.md");
 

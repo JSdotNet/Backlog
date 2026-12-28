@@ -445,7 +445,10 @@
     private double _architecturePanelWidthRem = C4SurfaceColumns.PanelRem;
     private bool _searchOpen;
     private string? _loadedMenuRepositoryAlias;
-    private string _loadedMenuVisibleKeyFingerprint = string.Empty;
+
+    /// <summary>The sections the menu was loaded with; null once it is asked for again
+    /// (<see cref="ReloadMenuAsync"/>), while the tree still is the loaded alias's.</summary>
+    private string? _loadedMenuVisibleKeyFingerprint = string.Empty;
     private bool? _loadedMenuBrain;
     private int _menuLoadSequence;
 
@@ -907,7 +910,8 @@
         // row is marked by the store the panel it opens reads its remarks from.
         _remarkStore = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
         _remarkStore.Changed += OnRemarksChanged;
-        _remarkFolders = Services.GetService<IDevbookFolderSource>();
+        _folders = Services.GetService<IDevbookFolderSource>();
+        _edits = Services.GetService<PendingEdits>();
         _scenarioImages = new DevbookScenarioImages(_scenarioStore);
 
         _openRepositoryChapter = EventCallback.Factory.Create<DevbookRepositoryChapter>(this, OpenRepositoryChapterAsync);
@@ -962,7 +966,9 @@
     /// </summary>
     private bool SurfaceOwnsMenu =>
         !BrainMode
-        && string.Equals(EffectiveSection, "arc42", StringComparison.Ordinal);
+        && string.Equals(EffectiveSection, ArchitectureArea, StringComparison.Ordinal);
+
+    private const string ArchitectureArea = "arc42";
 
     /// <summary>
     /// The mode's strip action wrote a note: the pane opens it, on the tab whose
@@ -1073,7 +1079,8 @@
     }
 
     private IDevbookAnnotationStore _remarkStore = null!;
-    private IDevbookFolderSource? _remarkFolders;
+    private IDevbookFolderSource? _folders;
+    private PendingEdits? _edits;
 
     /// <summary>The remarks each row of the menu is marked with, tallied once per
     /// menu load, store change or source switch — never on a render, which comes
@@ -1092,7 +1099,7 @@
         }
 
         var alias = _loadedMenuRepositoryAlias;
-        _menuRemarks = DevbookMenuRemarks.Tally(_menuTree, _remarkStore, alias, _remarkFolders?.RemarkBranch(alias));
+        _menuRemarks = DevbookMenuRemarks.Tally(_menuTree, _remarkStore, alias, _folders?.RemarkBranch(alias));
     }
 
     /// <summary>A remark was added, typed, resolved, reopened or deleted — here, over
@@ -1176,6 +1183,7 @@
     protected override async Task OnParametersSetAsync()
     {
         _visibleAreas = null;
+        ClosePagesOnRepositoryChange();
 
         // The shell renders on every keystroke typed into a task, and hands the
         // pane its parameters each time; the Brain is read again only when what
@@ -1200,6 +1208,90 @@
         // followed by the load it set off, and one still loading elsewhere will be.
         if (!_menuLoading) FollowPending();
     }
+
+    /// <summary>The repository last shown; null before the first. The Brain is none, so going
+    /// there and back is no change.</summary>
+    private string? _shownRepositoryAlias;
+
+    /// <summary>The architecture chapter closed under a panel that still draws it, and the
+    /// repository it is of; null once the panel shows another, or is gone.</summary>
+    private (string Alias, string Path)? _closedArchitecture;
+
+    /// <summary>
+    /// Closes the open page of every tab, and drops the chapter that waits, once the pane shows
+    /// another repository. An architecture chapter stays where both read one folder. Called before
+    /// a new request is taken, which is of the repository shown now.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    private void ClosePagesOnRepositoryChange()
+    {
+        if (BrainMode || ActiveRepositoryAlias is not { } alias) return;
+
+        var before = _shownRepositoryAlias;
+        _shownRepositoryAlias = alias;
+
+        // A renamed repository's old alias resolves to its new one (local ADR 0102 §3).
+        if (before is null || string.Equals(before, alias, StringComparison.Ordinal)
+            || string.Equals(Scope.ConfiguredAlias(before), alias, StringComparison.Ordinal)) return;
+
+        var sameArchitecture = ReadSameArchitecture(before, alias);
+        var chapter = _selectedChapterPaths.GetValueOrDefault(ArchitectureArea);
+
+        // The Brain's tabs keep theirs: they are no repository's.
+        foreach (var key in _selectedChapterPaths.Keys.Where(key => !DevbookMenu.IsPersonalTabKey(key)).ToList())
+        {
+            if (key != ArchitectureArea || !sameArchitecture) _selectedChapterPaths.Remove(key);
+        }
+
+        if (_closedArchitecture is { } closed)
+        {
+            // Back before the panel read the other repository: it never left the chapter.
+            if (ReadSameArchitecture(closed.Alias, alias))
+            {
+                _selectedChapterPaths[ArchitectureArea] = closed.Path;
+                _closedArchitecture = null;
+            }
+        }
+        else if (!sameArchitecture && chapter is not null && ArchitectureOnScreen && !_parametersShowedBrain && _shownC4View.View is null)
+        {
+            _closedArchitecture = (before, chapter);
+        }
+
+        // A C4 view that waits stays, as an open one does: the panel looks for it in either model.
+        if (_pendingChapter is { IsC4View: false } pending && !(sameArchitecture && pending.AreaKey == ArchitectureArea))
+        {
+            _pendingChapter = null;
+            _waitsForFolderOf = null;
+        }
+
+        _focus = null;
+        _proofOpening = null;
+
+        // The host let go of the page with its repository, so the same one is news to it.
+        _reported = null;
+    }
+
+    /// <summary>Whether both repositories read their architecture from one clone. False where
+    /// either folder cannot be read.</summary>
+    private bool ReadSameArchitecture(string left, string right)
+    {
+        if (string.Equals(left, right, StringComparison.Ordinal)) return true;
+        if (_folders is null) return false;
+
+        var folder = DevbookAreaCatalog.FolderKey(ArchitectureArea);
+        return _folders.Resolve(folder, left) is { Available: true, FullPath: { } path }
+            && _folders.Resolve(folder, right) is { Available: true, FullPath: { } other }
+            && string.Equals(path, other, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private IEnumerable<string> FoldersOf(string? alias, IEnumerable<string> areaKeys) =>
+        _folders is not { } folders ? [] : areaKeys
+            .Select(key => folders.Resolve(DevbookAreaCatalog.FolderKey(key), alias))
+            .Where(location => location.Available)
+            .Select(location => location.FullPath)
+            .OfType<string>();
+
+    private bool ArchitectureOnScreen => SurfaceOwnsMenu && !_searchOpen && !_reviewOpen;
 
     /// <summary>
     /// Takes a new <see cref="OpenReference"/> as the reference the pane follows
@@ -1292,6 +1384,7 @@
     {
         // The panel that would correct it is gone with its section.
         if (!SurfaceOwnsMenu) _shownC4View = default;
+        if (!ArchitectureOnScreen) _closedArchitecture = null;
 
         if (_menuLoading || _loadedMenuBrain is null || _pendingTab is not null || _pendingChapter is not null) return;
         if (EffectiveSection.Length == 0) return;
@@ -1321,10 +1414,12 @@
         var view = shown.IsView ? shown.Reference : null;
         if (shown is { LetGo: true, IsView: false, Reference: { } reference }
             && LinkFor(reference) is { } document
-            && _selectedChapterPaths.ContainsKey(document.AreaKey))
+            && (_closedArchitecture is not null || _selectedChapterPaths.ContainsKey(document.AreaKey)))
         {
             _selectedChapterPaths[document.AreaKey] = document.RelativePath;
         }
+
+        if (shown.LetGo) _closedArchitecture = null;
 
         if (shown.Moved) ForgetPending();
 
@@ -2240,6 +2335,7 @@
 
         _selectedSection = target.AreaKey;
         _selectedChapterPaths[target.AreaKey] = relativePath;
+        if (SurfaceOwnsMenu) _closedArchitecture = null;
         _folderOpenError = null;
         ExpandAncestorsToSelected(root.Children, relativePath);
 
@@ -2604,8 +2700,7 @@
     /// </summary>
     private async Task ReloadMenuAsync()
     {
-        _loadedMenuRepositoryAlias = null;
-        _loadedMenuVisibleKeyFingerprint = string.Empty;
+        _loadedMenuVisibleKeyFingerprint = null;
         _loadingMenu = null;
         await RefreshMenuAsync();
     }
@@ -2641,6 +2736,8 @@
                 _menuLoading = false;
             }
 
+            // The page was closed on leaving, and no load follows to open another.
+            if (SelectedChapterPath is null) EnsureSelectedChapter();
             return;
         }
 
@@ -2660,6 +2757,15 @@
         _loadingMenu = (repositoryAlias, fingerprint);
         try
         {
+            if (_loadedMenuRepositoryAlias is { } before && before != repositoryAlias)
+            {
+                // The render that closes the last repository's editors comes first, then their
+                // writes: a file being replaced is briefly missing from a clone two aliases share.
+                await Task.Yield();
+                if (_edits is { } edits) await edits.SavedAsync(FoldersOf(repositoryAlias, visibleKeys));
+                if (load != _menuLoadSequence) return;
+            }
+
             var tree = brain && PersonalSource is not null
                 ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, cancellationToken, _mode?.NoteFilter)
                 : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias, cancellationToken, behaviourView);
@@ -2736,6 +2842,9 @@
 
     private void EnsureSelectedChapter()
     {
+        // The tree is still the last repository's; the load that is out opens the page.
+        if (_loadedMenuRepositoryAlias != ActiveRepositoryAlias) return;
+
         var root = ActiveMenuRoot;
         if (root is null) return;
 
@@ -2832,7 +2941,7 @@
                path either way and the selection this pane holds is the same. *@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
-            "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter"
+            ArchitectureArea => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter"
                                            OnShown="TakeShownArchitecture"
                                            NavigationWidthRem="@_architectureNavigationWidthRem"
                                            NavigationWidthRemChanged="rem => _architectureNavigationWidthRem = rem"

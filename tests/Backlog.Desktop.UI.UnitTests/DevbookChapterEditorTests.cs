@@ -1,5 +1,6 @@
 using Bunit;
 
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -196,6 +197,46 @@ public sealed class DevbookChapterEditorTests : IDisposable
         answered.Set();
         await busy;
     }
+
+    /// <summary>The first save is long enough that the second is still behind it.</summary>
+    [Fact]
+    public async Task A_flush_waits_for_a_save_that_waits_its_turn()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = Render(context, chapter, "# Notes\n\nProse.\n");
+        await QueueTwoSavesAsync(component);
+
+        await component.InvokeAsync(component.Instance.FlushAsync).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.EndsWith("Typed second.\n", File.ReadAllText(chapter.FullPath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_folder_is_written_once_the_last_save_of_an_editor_that_closed_is()
+    {
+        await using var context = NewContext();
+        var (root, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = Render(context, chapter, "# Notes\n\nProse.\n");
+        await QueueTwoSavesAsync(component);
+        var closing = context.DisposeComponentsAsync();
+
+        await _edits.SavedAsync(root).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.EndsWith("Typed second.\n", File.ReadAllText(chapter.FullPath), StringComparison.Ordinal);
+        await closing;
+    }
+
+    private static Task QueueTwoSavesAsync(IRenderedComponent<DevbookChapterEditor> component) =>
+        component.InvokeAsync(() =>
+        {
+            component.Find("[data-testid='devbook-chapter-edit']").Click();
+            foreach (var last in new[] { "first", "second" })
+            {
+                component.Find("textarea").Input($"# Notes\n\n{new string('x', 8_000_000)}\n\nTyped {last}.\n");
+                _ = component.Find("textarea").BlurAsync(new FocusEventArgs());
+            }
+        });
 
     [Fact]
     public async Task Moving_to_another_chapter_flushes_the_one_being_left()

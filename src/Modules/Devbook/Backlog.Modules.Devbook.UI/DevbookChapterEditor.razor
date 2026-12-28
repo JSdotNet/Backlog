@@ -69,6 +69,8 @@
     /// interlocked operations, and raised before <see cref="_pendingSave"/> is let go.</summary>
     private int _saving;
 
+    private PendingEdits? _edits;
+
     private IDisposable? _pendingEdits;
     private bool _disposed;
 
@@ -172,14 +174,20 @@
     public EventCallback<string> OnSaveFailed { get; set; }
 
     /// <summary>
-    /// Writes a pending save now. Public because a panel's status handler flushes the
-    /// body before it writes the status line: both rewrite one file, and the buffer
-    /// still carries the status as it was read.
+    /// Writes a pending save now, and waits for one already running. Public because a
+    /// panel's status handler flushes the body before it writes the status line: both
+    /// rewrite one file, and the buffer still carries the status as it was read.
     /// </summary>
-    public Task FlushAsync() => HandlerRendering.RunAsync(FlushPendingAsync, () =>
-    {
-        if (!_disposed) StateHasChanged();
-    });
+    public Task FlushAsync() => HandlerRendering.RunAsync(
+        async () =>
+        {
+            await FlushPendingAsync();
+            await WritesDoneAsync();
+        },
+        () =>
+        {
+            if (!_disposed) StateHasChanged();
+        });
 
     /// <summary>The flush itself, for the callers Blazor already renders around: the
     /// editor's blur, Done, and a move to another chapter.</summary>
@@ -191,15 +199,14 @@
         await SaveAsync();
     }
 
-    protected override void OnInitialized() =>
-        _pendingEdits = Services.GetService<PendingEdits>()?.Register(() => _pendingSave || Volatile.Read(ref _saving) > 0, FlushForQuitAsync);
+    protected override void OnInitialized()
+    {
+        _edits = Services.GetService<PendingEdits>();
+        _pendingEdits = _edits?.Register(() => _pendingSave || Volatile.Read(ref _saving) > 0, FlushForQuitAsync);
+    }
 
     /// <summary>What a quit asks for: the pending save, and any write already running.</summary>
-    private Task FlushForQuitAsync() => InvokeAsync(async () =>
-    {
-        await FlushAsync();
-        await WritesDoneAsync();
-    });
+    private Task FlushForQuitAsync() => InvokeAsync(FlushAsync);
 
     private async Task WritesDoneAsync()
     {
@@ -337,7 +344,11 @@
 
         try
         {
-            var result = await WriteSerializedAsync(chapter, written, baseline);
+            DevbookChapterWriteResult result;
+            using (_edits?.Saving(chapter.FullPath))
+            {
+                result = await WriteSerializedAsync(chapter, written, baseline);
+            }
 
             AdoptWrite(written, result);
             Saved = new DevbookChapterContent(chapter, result.Text);
@@ -444,8 +455,8 @@
         }
         finally
         {
+            // The gate is left undisposed: a flush of this editor may still be waiting at it.
             _pendingEdits?.Dispose();
-            _writeGate.Dispose();
         }
     }
 }
