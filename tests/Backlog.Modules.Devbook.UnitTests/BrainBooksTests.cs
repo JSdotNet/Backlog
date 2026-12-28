@@ -202,6 +202,84 @@ public sealed class BrainBooksTests
         Assert.Null(BrainBooks.Parse("b.md", "# Dune\n\n```meta\ntype: book\ncover:\n```\n")!.Cover);
     }
 
+    private static string DuneWithBody(string body, string coverLine = "") =>
+        $"# Dune\n\n```meta\ntype: book\nstatus: read\n{coverLine}```\n\n{body}";
+
+    [Theory]
+    [InlineData("![Cover](covers/dune.jpg)\n", "covers/dune.jpg")]
+    [InlineData("![cover](covers/dune.jpg)\n", "covers/dune.jpg")]
+    [InlineData("  ![ Cover ](covers/dune.jpg)  \n", "covers/dune.jpg")]
+    [InlineData("![Cover](covers/dune.jpg)\r\n\r\nSand.\r\n", "covers/dune.jpg")]
+    [InlineData("Sand.\n\n![Cover](covers/dune.jpg)\n", "covers/dune.jpg")]
+    [InlineData("![Map](map.png)\n![Cover](covers/dune.jpg)\n", "covers/dune.jpg")]
+    [InlineData("![Cover](covers/dune.jpg)\n![Cover](covers/second.jpg)\n", "covers/dune.jpg")]
+    [InlineData("![Cover](<covers/dune 1.jpg>)\n", "covers/dune 1.jpg")]
+    [InlineData("![Cover](covers/dune.jpg \"First edition\")\n", "covers/dune.jpg")]
+    [InlineData("![Cover](covers/dune%201.jpg)\n", "covers/dune 1.jpg")]
+    [InlineData("![Cover](https://covers.example.org/dune%201.jpg)\n", "https://covers.example.org/dune%201.jpg")]
+    [InlineData("![Cover](http://covers.example.org/dune.jpg)\n", "http://covers.example.org/dune.jpg")]
+    [InlineData("![Cover](covers/dune_(1965).jpg)\n", "covers/dune_(1965).jpg")]
+    [InlineData("![Cover](<covers/dune (1).jpg>)\n", "covers/dune (1).jpg")]
+    [InlineData("![Cover](<covers/dune 1).jpg>)\n", "covers/dune 1).jpg")]
+    [InlineData("![Cover](https://example.org/Dune_(novel).jpg)\n", "https://example.org/Dune_(novel).jpg")]
+    public void Without_a_cover_field_the_first_cover_image_alone_on_a_body_line_is_the_cover(string body, string cover)
+    {
+        Assert.Equal(cover, BrainBooks.Parse("resources/books/dune.md", DuneWithBody(body))!.Cover);
+    }
+
+    [Theory]
+    [InlineData("![Map](covers/dune.jpg)\n")]
+    [InlineData("![](covers/dune.jpg)\n")]
+    [InlineData("[Cover](covers/dune.jpg)\n")]
+    [InlineData("The jacket ![Cover](covers/dune.jpg) is worn.\n")]
+    [InlineData("![Cover](covers/dune.jpg) ![Cover](covers/second.jpg)\n")]
+    [InlineData("![Cover](covers/dune.jpg) (first edition)\n")]
+    [InlineData("```\n![Cover](covers/dune.jpg)\n```\n")]
+    [InlineData("~~~\n![Cover](covers/dune.jpg)\n~~~\n")]
+    public void Any_other_image_in_the_body_is_no_cover(string body)
+    {
+        Assert.Null(BrainBooks.Parse("resources/books/dune.md", DuneWithBody(body))!.Cover);
+    }
+
+    [Theory]
+    [InlineData("C:/Users/me/dune.jpg")]
+    [InlineData("/etc/dune.jpg")]
+    [InlineData("file:///C:/dune.jpg")]
+    [InlineData("javascript:alert")]
+    [InlineData("data:image/png;base64,AAAA")]
+    [InlineData("C%3A/Users/me/dune.jpg")]
+    [InlineData("https%3A//covers.example.org/dune.jpg")]
+    [InlineData("%2Fetc/dune.jpg")]
+    [InlineData("covers/dune%00.jpg")]
+    [InlineData("covers/dune.jpg%0A")]
+    [InlineData("")]
+    public void A_refused_cover_image_leaves_no_cover_and_no_later_image_is_tried(string target)
+    {
+        var note = DuneWithBody($"![Cover]({target})\n\n![Cover](covers/dune.jpg)\n");
+
+        Assert.Null(BrainBooks.Parse("resources/books/dune.md", note)!.Cover);
+    }
+
+    [Theory]
+    [InlineData("cover: covers/field.jpg\n", "covers/field.jpg")]
+    [InlineData("cover: file:///C:/dune.jpg\n", null)]
+    [InlineData("cover:\n", "covers/body.jpg")]
+    [InlineData("cover: [covers/a.jpg, covers/b.jpg]\n", "covers/body.jpg")]
+    public void A_cover_field_with_a_value_wins_over_the_body_image(string coverLine, string? cover)
+    {
+        var note = DuneWithBody("![Cover](covers/body.jpg)\n", coverLine);
+
+        Assert.Equal(cover, BrainBooks.Parse("resources/books/dune.md", note)!.Cover);
+    }
+
+    [Fact]
+    public void A_cover_image_stays_in_the_note_it_was_read_from()
+    {
+        var book = BrainBooks.Parse("resources/books/dune.md", DuneWithBody("![Cover](covers/dune.jpg)\n\nSand.\n"))!;
+
+        Assert.Equal("![Cover](covers/dune.jpg)\n\nSand.", book.Note);
+    }
+
     [Fact]
     public void An_empty_cover_line_the_template_carries_is_kept()
     {
