@@ -913,6 +913,32 @@
     display: none;
 }
 
+/* On the map the box covers the flow line, which would run through the pair's own words. */
+.factory-lane__steps .factory-pair {
+    position: relative;
+    border-color: var(--color-border-strong);
+    background: var(--color-background-alt);
+}
+
+/* Down the page a pair's cards keep their own height at the box's two ends, each on its slot.
+   The label sits in the free middle, out of the flow, or it would push the first card off. */
+.factory-map--vertical .factory-lane__steps .factory-pair__cards {
+    flex: 1 1 auto;
+    justify-content: space-between;
+}
+
+.factory-map--vertical .factory-lane__steps .factory-pair__cards > .factory-card {
+    flex: 0 0 auto;
+}
+
+.factory-map--vertical .factory-lane__steps .factory-pair__label {
+    position: absolute;
+    inset-inline: var(--spacing-xs);
+    top: 50%;
+    text-align: center;
+    transform: translateY(-50%);
+}
+
 .factory-new-lane {
     align-self: flex-start;
     min-height: 2.75rem;
