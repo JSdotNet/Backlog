@@ -99,8 +99,8 @@ public sealed class ServedWindowLoads(IMcpEndpointSource listener, TimeProvider 
     }
 
     /// <summary>The page is reloaded, by the person or by itself. Until it reported what it shows, the
-    /// load under way goes on: a reload pressed again and again costs nothing, and a page that reloads
-    /// itself as it starts runs into <see cref="ReportLimit"/> instead of going round for ever.</summary>
+    /// reload is held back and the load under way stays the one that counts; <see cref="BrokenOff"/>
+    /// says what follows when the reload ended it.</summary>
     public ServedWindowStep LoadAgain()
     {
         if (_reported || Port is null) return LookAfresh();

@@ -339,8 +339,8 @@ stateDiagram-v2
   reported, so a reload loses it.
 - **A page fails** when it does not load, when it does not report what it shows within 10 seconds, when
   it goes to another window address before it reported, or when its WebView2 process ends. A load that
-  a reload broke off is loaded again, up to ten times in a row, and is no failure. A page that reports clears an earlier failure, except that two
-  processes ending within a minute always count as two.
+  a reload broke off is loaded again, up to ten times in a row, and is no failure. A page that reports
+  clears an earlier failure, except that two processes ending within a minute always count as two.
 - **The window shows no other site.** A link to one opens in the system browser.
 
 ## Why
