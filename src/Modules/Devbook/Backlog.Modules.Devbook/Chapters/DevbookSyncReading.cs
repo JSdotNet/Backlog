@@ -170,13 +170,28 @@ public sealed class DevbookSyncReading
     /// <summary>Every heading in the file outside a code fence, with the fields of
     /// the <c>meta</c> fence under it. Null for a file that is not there or not
     /// inside the root.</summary>
-    internal static IReadOnlyList<MetaBlock>? ReadBlocks(string folderRoot, string subject)
+    /// <param name="folderRoot">The folder's root on disk.</param>
+    /// <param name="subject">The document, relative to the folder root.</param>
+    /// <param name="readFile">Reads the text at a full path; null for
+    /// <see cref="File.ReadAllText(string)"/>.</param>
+    internal static IReadOnlyList<MetaBlock>? ReadBlocks(string folderRoot, string subject, Func<string, string>? readFile = null)
     {
         var root = Path.GetFullPath(folderRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var path = Path.GetFullPath(Path.Combine(root, subject.Replace('/', Path.DirectorySeparatorChar)));
         if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
 
-        var lines = File.ReadAllText(path).Replace("\r\n", "\n").Split('\n');
+        string text;
+        try
+        {
+            text = (readFile ?? File.ReadAllText)(path);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // Deleted since the check: a snapshot's files come and go under a reader.
+            return null;
+        }
+
+        var lines = text.Replace("\r\n", "\n").Split('\n');
         var blocks = new List<MetaBlock>();
         var inFence = false;
         for (var i = 0; i < lines.Length; i++)
