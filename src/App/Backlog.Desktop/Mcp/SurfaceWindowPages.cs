@@ -1,5 +1,6 @@
 using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Modules.Devbook.Contracts;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components.Endpoints;
@@ -203,6 +204,8 @@ internal static partial class SurfaceWindowPages
     /// and <see cref="IShellWindows"/> as <see cref="ServedShellWindows"/> answers it: a
     /// browser's tab, or the head's windows for a page in one of them. Registered before
     /// the bridge forwards anything, so a page never holds the head's own instance.
+    /// <see cref="IDevbookDemoWindows"/> is answered here too, over that same
+    /// <see cref="IShellWindows"/>: the desktop scope's is built over the head's.
     /// </summary>
     public static void AddTo(IServiceCollection listener)
     {
@@ -218,6 +221,10 @@ internal static partial class SurfaceWindowPages
                 desktop.GetService<IShellWindows>(),
                 desktop.GetRequiredService<CurrentShellWindow>());
         });
+
+        listener.AddScoped<IDevbookDemoWindows>(page => new ShellDevbookDemoWindows(
+            page.GetRequiredService<IShellWindows>(),
+            page.GetRequiredService<IServiceScope>().ServiceProvider.GetRequiredService<CurrentShellWindow>()));
     }
 
     /// <summary>

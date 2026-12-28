@@ -9,6 +9,7 @@ using Backlog.Channel.Mcp;
 using Backlog.Desktop.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.AspNetCore.Components;
@@ -642,6 +643,90 @@ public sealed class SurfaceWindowPagesTests : IDisposable
         Assert.False(_head.Disposed);
     }
 
+    /// <summary>A demo's New window on a page in a browser's tab opens a tab beside it.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-shown-demo-opens-in-a-window-of-its-own
+    /// Decision: local ADR 0098 §10.</remarks>
+    [Fact]
+    public async Task A_demo_opened_from_a_browsers_tab_opens_in_a_new_tab()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{listener.Address}window/probe?t={listener.Tokens.Mint()}");
+        await WaitInteractiveAsync(page);
+
+        await page.GetByTestId("probe-demo-open").ClickAsync();
+
+        // Either window ends the wait, so opening the wrong one fails on what opened, not on a timeout.
+        await Polling.WaitUntilAsync(
+            () => Task.FromResult(page.Context.Pages.Count > 1 || !_head.Opened.IsEmpty),
+            () => "The demo opened neither a tab nor a window.",
+            Patience);
+        Assert.Empty(_head.Opened);
+        var tab = Assert.Single(page.Context.Pages, opened => opened != page);
+        await Assertions.Expect(tab).ToHaveURLAsync(
+            listener.Address + "window/devbook-demo?repo=backlog&page=domain%2Fdevbook&demo=demos%2Fopen.html&place=start");
+    }
+
+    /// <summary>A demo shown in a browser's tab leaves the tab its surface's title.</summary>
+    /// <remarks>Decision: local ADR 0098 §6.</remarks>
+    [Fact]
+    public async Task A_demo_shown_in_a_browsers_tab_titles_nothing()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{listener.Address}window/probe?t={listener.Tokens.Mint()}");
+        await WaitInteractiveAsync(page);
+
+        await page.GetByTestId("probe-demo-title").ClickAsync();
+
+        await Assertions.Expect(page.GetByTestId("probe-demo-title")).ToHaveTextAsync("Titled");
+        await Assertions.Expect(page).ToHaveTitleAsync("Probe - Backlog");
+        Assert.Empty(_head.Titles);
+    }
+
+    /// <summary>A demo's New window on a page in one of the head's windows opens another of the
+    /// head's, and the demo's name goes on the window the page is in.</summary>
+    /// <remarks>Decision: local ADR 0098 §6 and local ADR 0098 §10.</remarks>
+    [Fact]
+    public async Task A_demo_in_an_open_window_opens_and_titles_the_heads_windows()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{listener.Address}window/probe?window={OpenWindow}&t={listener.Tokens.Mint()}");
+
+        await page.GetByTestId("probe-demo-open").ClickAsync();
+        await page.GetByTestId("probe-demo-title").ClickAsync();
+
+        await Assertions.Expect(page.GetByTestId("probe-demo-title")).ToHaveTextAsync("Titled");
+        Assert.Equal(["devbook-demo?repo=backlog&page=domain/devbook&demo=demos/open.html&place=start"], _head.Opened);
+        Assert.Equal("Shown demo", _head.Titles[OpenWindow]);
+        Assert.Single(page.Context.Pages);
+    }
+
     /// <summary>An editor sends its whole text on every keystroke, so a chapter over SignalR's own
     /// 32 KB is one message.</summary>
     [Fact]
@@ -819,6 +904,9 @@ public sealed class SurfaceWindowPagesTests : IDisposable
     // Differs from RecordingShellWindows: disposable, as the head's are, and safe to call from a circuit's own thread.
     private sealed class HeadWindows(string open) : IShellWindows, IDisposable
     {
+        /// <summary>Every window asked for, as its surface and query.</summary>
+        public ConcurrentQueue<string> Opened { get; } = new();
+
         public ConcurrentDictionary<string, string> Titles { get; } = new(StringComparer.Ordinal);
 
         public ConcurrentDictionary<string, string> Showing { get; } = new(StringComparer.Ordinal);
@@ -829,11 +917,14 @@ public sealed class SurfaceWindowPagesTests : IDisposable
 
         public bool HasWindow(string windowKey) => windowKey == open;
 
-        public void Open(string surfaceId, IReadOnlyDictionary<string, string>? query = null)
-        {
-        }
+        public void Open(string surfaceId, IReadOnlyDictionary<string, string>? query = null) =>
+            Opened.Enqueue(Describe(surfaceId, query ?? new Dictionary<string, string>()));
 
-        public Task<bool> OpenAsync(string surfaceId, IReadOnlyDictionary<string, string>? query = null) => Task.FromResult(false);
+        public Task<bool> OpenAsync(string surfaceId, IReadOnlyDictionary<string, string>? query = null)
+        {
+            Open(surfaceId, query);
+            return Task.FromResult(false);
+        }
 
         public void Close(string windowKey)
         {
@@ -846,7 +937,10 @@ public sealed class SurfaceWindowPagesTests : IDisposable
         }
 
         public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query) =>
-            Showing[windowKey] = surfaceId + "?" + string.Join('&', query.Select(pair => pair.Key + "=" + pair.Value));
+            Showing[windowKey] = Describe(surfaceId, query);
+
+        private static string Describe(string surfaceId, IReadOnlyDictionary<string, string> query) =>
+            surfaceId + "?" + string.Join('&', query.Select(pair => pair.Key + "=" + pair.Value));
 
         public IDisposable? Attach(string windowKey, Func<SurfaceRequest, Task> show)
         {
@@ -937,7 +1031,8 @@ public sealed class SurfaceWindowPagesTests : IDisposable
 
 /// <summary>A surface of the test's own: the query it was handed, a press it counts,
 /// which window's navigator it was given, a jump to <see cref="ProbeTargetSurface"/>, and a link to
-/// it and to Settings, and the length of the text typed in it.</summary>
+/// it and to Settings, the length of the text typed in it, and a Devbook demo it opens and
+/// names.</summary>
 public sealed class ProbeSurface : ComponentBase
 {
     [Parameter]
@@ -952,8 +1047,12 @@ public sealed class ProbeSurface : ComponentBase
     [Inject]
     private ProbeSingleton Shared { get; set; } = default!;
 
+    [Inject]
+    private IDevbookDemoWindows Demos { get; set; } = default!;
+
     private int _presses;
     private int _typed;
+    private bool _titled;
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -1010,6 +1109,24 @@ public sealed class ProbeSurface : ComponentBase
         builder.AddAttribute(32, "data-testid", "probe-typed");
         builder.AddContent(33, _typed);
         builder.CloseElement();
+
+        builder.OpenElement(34, "button");
+        builder.AddAttribute(35, "data-testid", "probe-demo-open");
+        builder.AddAttribute(36, "onclick", EventCallback.Factory.Create(this, () => Demos.Open("backlog", "domain/devbook", "demos/open.html", "start")));
+        builder.AddContent(37, "New window");
+        builder.CloseElement();
+
+        builder.OpenElement(38, "button");
+        builder.AddAttribute(39, "data-testid", "probe-demo-title");
+        builder.AddAttribute(40, "onclick", EventCallback.Factory.Create(this, TitleDemo));
+        builder.AddContent(41, _titled ? "Titled" : "Title");
+        builder.CloseElement();
+    }
+
+    private void TitleDemo()
+    {
+        Demos.SetTitle("Shown demo");
+        _titled = true;
     }
 }
 
