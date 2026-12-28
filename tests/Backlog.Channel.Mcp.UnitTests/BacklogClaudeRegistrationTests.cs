@@ -41,6 +41,19 @@ public sealed class BacklogClaudeRegistrationTests : IDisposable
         File.WriteAllText(path, json);
     }
 
+    private string SharedSettings(string json)
+    {
+        var shared = _temp.Combine("shared", "settings.json");
+        Write(shared, json);
+        return shared;
+    }
+
+    private static void Link(string link, string target)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        DirectoryLinks.CreateFileLinkOrSkip(link, target);
+    }
+
     [Fact]
     public async Task A_fresh_folder_gets_the_server_and_the_five_hooks()
     {
@@ -104,6 +117,123 @@ public sealed class BacklogClaudeRegistrationTests : IDisposable
         Assert.True(JsonNode.DeepEquals(configBefore, Read(target.Files.UserConfigPath)));
         Assert.True(JsonNode.DeepEquals(settingsBefore, Read(target.Files.UserSettingsPath)));
     }
+
+    /// <summary>herdr accounts may share one <c>settings.json</c> through a link: the file it leads
+    /// to is written, so every account that shares it still follows it.</summary>
+    [Fact]
+    public async Task Registering_through_a_linked_settings_file_writes_its_target_and_keeps_the_link()
+    {
+        var target = Folder("linked");
+        var shared = SharedSettings("""{ "model": "shared-model" }""");
+        Link(target.Files.UserSettingsPath, shared);
+
+        var outcome = await BacklogClaudeRegistration.ApplyAsync(target, register: true, Endpoint(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(BacklogClaudeState.Registered, outcome.State);
+        Assert.Equal(shared, new FileInfo(target.Files.UserSettingsPath).LinkTarget);
+        Assert.Equal("shared-model", Read(shared)["model"]?.GetValue<string>());
+        Assert.False(ClaudeQuestionHooks.Merge(Read(shared), Script));
+    }
+
+    [Fact]
+    public async Task Unregistering_through_a_linked_settings_file_writes_its_target_and_keeps_the_link()
+    {
+        var target = Folder("linked");
+        var shared = SharedSettings("""{ "model": "shared-model" }""");
+        await ClaudeQuestionHooks.ApplyAsync(shared, install: true, Script, TestContext.Current.CancellationToken);
+        Link(target.Files.UserSettingsPath, shared);
+
+        var outcome = await BacklogClaudeRegistration.ApplyAsync(target, register: false, Endpoint(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(BacklogClaudeState.NotRegistered, outcome.State);
+        Assert.Equal(shared, new FileInfo(target.Files.UserSettingsPath).LinkTarget);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{ "model": "shared-model" }"""), Read(shared)));
+    }
+
+    [Fact]
+    public async Task Registering_through_a_link_whose_target_is_missing_creates_the_target()
+    {
+        var target = Folder("linked");
+        var shared = _temp.Combine("shared", "settings.json");
+        Link(target.Files.UserSettingsPath, shared);
+
+        var outcome = await BacklogClaudeRegistration.ApplyAsync(target, register: true, Endpoint(), TestContext.Current.CancellationToken);
+
+        Assert.Equal((BacklogClaudeState.Registered, null), (outcome.State, outcome.Problem));
+        Assert.Equal(shared, new FileInfo(target.Files.UserSettingsPath).LinkTarget);
+        Assert.False(ClaudeQuestionHooks.Merge(Read(shared), Script));
+    }
+
+    [Fact]
+    public async Task Registering_through_two_links_to_a_missing_target_creates_the_target_and_keeps_both_links()
+    {
+        var target = Folder("linked");
+        var shared = _temp.Combine("shared", "settings.json");
+        var between = _temp.Combine("between", "settings.json");
+        Link(between, shared);
+        Link(target.Files.UserSettingsPath, between);
+
+        var outcome = await BacklogClaudeRegistration.ApplyAsync(target, register: true, Endpoint(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(BacklogClaudeState.Registered, outcome.State);
+        Assert.Equal(between, new FileInfo(target.Files.UserSettingsPath).LinkTarget);
+        Assert.Equal(shared, new FileInfo(between).LinkTarget);
+        Assert.False(ClaudeQuestionHooks.Merge(Read(shared), Script));
+    }
+
+    /// <summary>Through this machine's own administrative share, or skipped where it has none.</summary>
+    [Fact]
+    public async Task Registering_through_a_link_to_a_network_share_writes_the_file_on_the_share()
+    {
+        var target = Folder("linked");
+        var shared = SharedSettings("""{ "model": "shared-model" }""");
+        var onShare = $@"\\localhost\{shared[0]}${shared[2..]}";
+        if (!OperatingSystem.IsWindows() || !File.Exists(onShare)) Assert.Skip("This machine does not serve its drive as a network share.");
+        Link(target.Files.UserSettingsPath, onShare);
+
+        var outcome = await BacklogClaudeRegistration.ApplyAsync(target, register: true, Endpoint(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(BacklogClaudeState.Registered, outcome.State);
+        Assert.Equal(onShare, new FileInfo(target.Files.UserSettingsPath).LinkTarget);
+        Assert.Equal("shared-model", Read(shared)["model"]?.GetValue<string>());
+        Assert.False(ClaudeQuestionHooks.Merge(Read(shared), Script));
+    }
+
+    [Fact]
+    public async Task Unregistering_through_a_link_to_a_share_that_cannot_be_reached_is_reported()
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Skip("Only Windows reads this path as a network share.");
+        var target = Folder("linked");
+        Link(target.Files.UserSettingsPath, $@"\\localhost\no-such-share-{Guid.NewGuid():N}\settings.json");
+
+        var outcome = await BacklogClaudeRegistration.ApplyAsync(target, register: false, Endpoint(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(BacklogClaudeState.Failed, outcome.State);
+        Assert.Contains(target.Files.UserSettingsPath, outcome.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Unregistering_through_a_link_to_a_drive_that_is_not_connected_is_reported()
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Skip("Only Windows has drive letters.");
+        var free = "ZYXWVUTSRQPONMLKJIHGFED".Where(letter => !Directory.Exists($@"{letter}:\")).Take(1).ToList();
+        if (free.Count == 0) Assert.Skip("Every drive letter is in use.");
+        var target = Folder("linked");
+        Link(target.Files.UserSettingsPath, $@"{free[0]}:\shared\settings.json");
+
+        var outcome = await BacklogClaudeRegistration.ApplyAsync(target, register: false, Endpoint(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(BacklogClaudeState.Failed, outcome.State);
+        Assert.Contains(target.Files.UserSettingsPath, outcome.Problem, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(@"UNC\server\share\settings.json", @"\\server\share\settings.json")]
+    [InlineData(@"\\server\share\settings.json", @"\\server\share\settings.json")]
+    [InlineData(@"C:\shared\settings.json", @"C:\shared\settings.json")]
+    [InlineData(@"C:\UNC\settings.json", @"C:\UNC\settings.json")]
+    public void A_final_link_target_on_a_network_share_reads_as_the_share_path(string answered, string expected) =>
+        Assert.Equal(expected, ClaudeJsonFile.WithShareRoot(answered));
 
     [Fact]
     public async Task A_project_scope_registration_is_left_alone_and_said_to_be_there()

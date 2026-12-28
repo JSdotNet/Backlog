@@ -521,6 +521,43 @@ public class DevToolApplicationTests
         Hosts = DevToolHosts.None
     };
 
+    /// <summary>The extension is switched off so that the listing asks no marketplace for its version.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_extension_is_the_apps_to_install_with_and_without_vs_code(bool vsCode)
+    {
+        var row = await ListedAsync("""{ "id": "ms-dotnettools.csharp", "name": "C#", "provider": "vscode-extension", "enabled": false }""", vsCode);
+
+        Assert.Equal(vsCode, row.Installable);
+        Assert.True(row.InstalledByApp);
+    }
+
+    [Fact]
+    public async Task An_extension_the_list_only_detects_is_not_the_apps_to_install()
+    {
+        var row = await ListedAsync("""{ "id": "ms-dotnettools.csharp", "name": "C#", "provider": "vscode-extension", "detectOnly": true, "enabled": false }""", vsCode: false);
+
+        Assert.False(row.InstalledByApp);
+    }
+
+    private static async Task<DevToolInfo> ListedAsync(string application, bool vsCode)
+    {
+        using var temp = new TemporaryDirectory("backlog-tool-application-tests");
+        var path = temp.Combine("ai-tools.json");
+        await File.WriteAllTextAsync(path, $$"""{ "applications": [ {{application}} ] }""", TestContext.Current.CancellationToken);
+        var service = new DevToolService(path, new VsCodeRunner(vsCode), concurrency: 1) { Pc = TestMachine.DevPc, PcConfigPath = temp.Combine("this-pc.json") };
+
+        return Assert.Single((await service.ListAsync(TestContext.Current.CancellationToken)).Tools);
+    }
+
+    /// <summary>A PC where only <c>code</c> may answer, listing no extension.</summary>
+    private sealed class VsCodeRunner(bool vsCode) : IDevToolProcessRunner
+    {
+        public Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct) =>
+            Task.FromResult(new DevToolProcessResult(vsCode && launch.Arguments.Contains("code") ? 0 : 1, string.Empty, string.Empty));
+    }
+
     // ------------------------------------------------------- catalog entries
 
     /// <summary>A checklist row is a command entry that declined to say how to

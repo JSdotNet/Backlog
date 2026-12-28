@@ -54,12 +54,24 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
 
     public event Action? Changed;
 
-    public async Task<ToolListReading> ReloadAsync(CancellationToken ct = default)
+    public Task<ToolListReading> ReloadAsync(CancellationToken ct = default) => ReadAsync(again: true, ct);
+
+    /// <summary>The list open now, read first when nothing has read it yet. The answer may be that there is none:
+    /// <see cref="ToolListReading.Found"/>.</summary>
+    public async Task<ToolListReading> OpenListAsync(CancellationToken ct = default) =>
+        Current ?? await ReadAsync(again: false, ct).ConfigureAwait(false);
+
+    private async Task<ToolListReading> ReadAsync(bool again, CancellationToken ct)
     {
+        ToolListReading reading;
+
         await _reloading.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var reading = await _reader.ReadAsync(_settings.Load(), ct).ConfigureAwait(false);
+            // Another caller may have read it while this one waited.
+            if (!again && Current is { } open) return open;
+
+            reading = await _reader.ReadAsync(_settings.Load(), ct).ConfigureAwait(false);
 
             if (!string.Equals(reading.CatalogPath, _innerPath, StringComparison.OrdinalIgnoreCase))
             {
@@ -82,7 +94,7 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
         Reloaded?.Invoke();
         Changed?.Invoke();
 
-        return Current;
+        return reading;
     }
 
     public async Task<DevToolCatalog> ListAsync(CancellationToken ct = default)
@@ -199,7 +211,7 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
 
     private async Task<(IDevToolService? Inner, ToolListReading Reading)> OpenAsync(CancellationToken ct)
     {
-        var reading = Current ?? await ReloadAsync(ct).ConfigureAwait(false);
+        var reading = await OpenListAsync(ct).ConfigureAwait(false);
 
         return (_inner, reading);
     }

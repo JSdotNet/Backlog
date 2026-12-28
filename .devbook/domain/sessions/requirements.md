@@ -1276,6 +1276,34 @@ The system SHALL show on a Waiting session's row the question it asked, as Asks,
 - **When** the person opens the Sessions list
 - **Then** its row shows the question as Asks with no Answer link
 
+### Requirement: Registering with Claude keeps a linked settings file a link
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/domain.md#question-relay]
+tests: [integration:dotnet:Backlog.Channel.Mcp.UnitTests.BacklogClaudeRegistrationTests.Registering_through_a_linked_settings_file_writes_its_target_and_keeps_the_link, integration:dotnet:Backlog.Channel.Mcp.UnitTests.BacklogClaudeRegistrationTests.Unregistering_through_a_linked_settings_file_writes_its_target_and_keeps_the_link, integration:dotnet:Backlog.Channel.Mcp.UnitTests.BacklogClaudeRegistrationTests.Unregistering_through_a_link_to_a_share_that_cannot_be_reached_is_reported]
+```
+
+Registering or unregistering the `backlog` server SHALL change the file a linked Claude settings file leads to and leave the link in place.
+
+#### Scenario: Registering through a linked settings file writes its target and keeps the link
+
+- **Given** a Claude folder whose settings file is a link to a shared one
+- **When** the person registers the server there
+- **Then** the link still leads to the shared file, which now holds the hooks
+
+#### Scenario: Unregistering through a linked settings file writes its target and keeps the link
+
+- **Given** a server registered through that link
+- **When** the person unregisters it
+- **Then** the hooks are gone from the shared file and the link stays
+
+#### Scenario: Unregistering through a link to a share that cannot be reached is reported
+
+- **Given** a settings file that links to a share this PC cannot reach
+- **When** the person unregisters the server
+- **Then** Backlog reports the problem
+
 ### Requirement: The relay sits behind the notifications flag
 
 ```meta

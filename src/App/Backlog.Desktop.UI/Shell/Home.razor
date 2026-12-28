@@ -737,7 +737,7 @@
 
         // Optional, the way Settings resolves it: a host without task sync
         // composes no worker, and a test rendering this page should not have to.
-        _taskSync = ResolveTaskSync();
+        _taskSync = AppliedSyncCycles.Resolve(Services);
         if (_taskSync is not null) _taskSync.Changed += HandleTaskSyncChanged;
 
         // Optional on the same terms, and for a second reason: this is the window
@@ -1744,20 +1744,6 @@
     /// so it can be given up. Null where the host composed none.</summary>
     private IDisposable? _mainWindowAttachment;
 
-    private ITaskSyncCycles? ResolveTaskSync()
-    {
-        try
-        {
-            return Services.GetService<ITaskSyncCycles>();
-        }
-        catch (InvalidOperationException)
-        {
-            // Registered but not constructible here — the same case Settings
-            // reads as "this host does not replicate".
-            return null;
-        }
-    }
-
     /// <summary>A pull may have delivered a capture or another device's edits, so both panes
     /// are re-read for a finished cycle that applied something new (the Inbox only once
     /// loaded), and the Inbox after a failed cycle too, which may have merged pages part-way.
@@ -1778,12 +1764,10 @@
 
     private async Task ReloadAfterSyncAsync(TaskSyncCycle? lastCycle, bool failed)
     {
-        var applied = lastCycle is { Applied: > 0 } && lastCycle.At != _lastAppliedSyncAt;
+        var applied = _appliedCycles.IsNew(lastCycle);
 
         if (applied)
         {
-            _lastAppliedSyncAt = lastCycle!.At;
-
             try
             {
                 await State.ReloadFromStoreAsync();
@@ -1807,10 +1791,9 @@
         }
     }
 
-    /// <summary>The cycle whose applied changes the Tasks pane and the Inbox last
-    /// reloaded for, so a later raise that still carries it, the one opening the next
-    /// cycle included, reloads neither a second time.</summary>
-    private DateTimeOffset? _lastAppliedSyncAt;
+    /// <summary>The applied cycles the Tasks pane and the Inbox were reloaded for. Only
+    /// touched on the renderer's dispatcher.</summary>
+    private readonly AppliedSyncCycles _appliedCycles = new();
 
     /// <summary>
     /// A task was written somewhere other than the Tasks pane — most often the

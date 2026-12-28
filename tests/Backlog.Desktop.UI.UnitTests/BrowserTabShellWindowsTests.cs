@@ -146,6 +146,90 @@ public sealed class BrowserTabShellWindowsTests
         Assert.Equal([true, true, true, false], seen);
     }
 
+    [Fact]
+    public void A_tab_whose_connection_is_lost_is_closed_for_the_others()
+    {
+        using var context = new BunitContext();
+        var (main, tab) = TwoTabs(context);
+        Report(tab, "brain");
+        var seen = new List<bool>();
+        main.OpenChanged += () => seen.Add(main.IsOpen("brain"));
+
+        tab.ConnectionLost();
+
+        Assert.Equal([false], seen);
+    }
+
+    [Fact]
+    public void A_tab_whose_connection_is_back_is_open_on_the_surface_it_last_showed()
+    {
+        using var context = new BunitContext();
+        var (main, tab) = TwoTabs(context);
+        Report(tab, "devbook");
+        Report(tab, "brain");
+        tab.ConnectionLost();
+        var seen = new List<bool>();
+        main.OpenChanged += () => seen.Add(main.IsOpen("brain"));
+
+        tab.ConnectionBack();
+
+        Assert.Equal([true], seen);
+        Assert.False(main.IsOpen("devbook"));
+    }
+
+    [Fact]
+    public void What_a_tab_turns_to_while_its_connection_is_lost_shows_only_once_it_is_back()
+    {
+        using var context = new BunitContext();
+        var (main, tab) = TwoTabs(context);
+        tab.ConnectionLost();
+
+        Report(tab, "brain");
+        var whileLost = main.IsOpen("brain");
+        tab.ConnectionBack();
+
+        Assert.False(whileLost);
+        Assert.True(main.IsOpen("brain"));
+    }
+
+    [Fact]
+    public void A_tab_gone_while_its_connection_is_lost_stays_gone()
+    {
+        using var context = new BunitContext();
+        var (main, tab) = TwoTabs(context);
+        Report(tab, "brain");
+        tab.ConnectionLost();
+
+        tab.ReportGone(string.Empty);
+        tab.ConnectionBack();
+
+        Assert.False(main.IsOpen("brain"));
+    }
+
+    [Fact]
+    public void A_connection_that_is_back_before_any_report_opens_nothing()
+    {
+        using var context = new BunitContext();
+        var (main, tab) = TwoTabs(context);
+        var changes = 0;
+        tab.ConnectionLost();
+        main.OpenChanged += () => changes++;
+
+        tab.ConnectionBack();
+
+        Assert.Equal(0, changes);
+    }
+
+    private static (IShellWindows Main, BrowserTabShellWindows Tab) TwoTabs(BunitContext context)
+    {
+        var tabs = new SingleSurfaceWindows();
+        var catalog = DevbookAndBrainCatalog.With(factoryOn: true);
+        return (new BrowserTabShellWindows(context.JSInterop.JSRuntime, catalog, tabs), new BrowserTabShellWindows(context.JSInterop.JSRuntime, catalog, tabs));
+    }
+
+    private static void Report(BrowserTabShellWindows tab, string surfaceId) =>
+        tab.ReportShowing(string.Empty, surfaceId, new Dictionary<string, string>());
+
     /// <summary>A tab is not a window the app reopens at start (local ADR 0098 §7), so
     /// a page served this way draws no pin and remembers nothing.</summary>
     [Fact]

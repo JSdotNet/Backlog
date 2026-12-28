@@ -818,6 +818,30 @@ public class WebHarnessHostTests
         Assert.DoesNotContain("data-testid=\"surface-window-unavailable\"", page, StringComparison.Ordinal);
     }
 
+    /// <summary>A tab whose browser went without a goodbye stops counting as open when its
+    /// connection drops, which the harness hears for the page's own <c>IShellWindows</c>.</summary>
+    [Fact]
+    public async Task The_desktop_harness_counts_a_tab_as_open_only_while_it_is_connected()
+    {
+        using var harness = new Harness<DesktopHarness::Program>();
+        using var main = harness.Services.CreateScope();
+        using var tab = harness.Services.CreateScope();
+        var header = main.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Shell.IShellWindows>();
+        tab.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Shell.IShellWindows>()
+            .ReportShowing(string.Empty, "brain", new Dictionary<string, string>());
+        var connection = Assert.Single(
+            tab.ServiceProvider.GetServices<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler>(),
+            handler => handler.GetType().Assembly == typeof(DesktopHarness::Program).Assembly);
+
+        // No circuit: its constructor is not public, and the handler does not read it.
+        await connection.OnConnectionDownAsync(null!, TestContext.Current.CancellationToken);
+        var whileDown = header.IsOpen("brain");
+        await connection.OnConnectionUpAsync(null!, TestContext.Current.CancellationToken);
+
+        Assert.False(whileDown);
+        Assert.True(header.IsOpen("brain"));
+    }
+
     /// <summary>
     /// The watch that offers a finished plan's archive move reads every task, so it runs in the
     /// main window only, though a harness tab's window has no key to tell it by.

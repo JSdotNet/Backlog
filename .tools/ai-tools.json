@@ -1420,7 +1420,7 @@
     },
     {
       "id": "herdr-plugins",
-      "name": "Plugins in herdr's accounts",
+      "name": "Plugins and MCP servers in herdr's accounts",
       "provider": "manual",
       "group": "AI tools",
       "needs": [
@@ -1442,7 +1442,7 @@
         ]
       },
       "guideHeading": "Install the plugins for herdr",
-      "note": "herdr's account folders are this PC's: name them in Dev PCs' Settings, never in this list. Without any there is nothing to do.",
+      "note": "Also updates them. herdr's account folders are this PC's: name them in Dev PCs' Settings, never in this list. Without any there is nothing to do.",
       "enabled": true
     },
     {

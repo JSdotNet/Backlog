@@ -8,8 +8,6 @@ related: [".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-fro
 | --- | --- | --- |
 | 2026-12-25 | §2 reads `.devbook/architecture` and `.devbook/arc42` as one area. | devbook renamed the folder, and each repository migrates in its own time. |
 | 2026-12-25 | §5 names `adr/history/` among the files that are no record. | devbook moved the history table to a file of its own. |
-| 2026-12-20 | §4 names the MCP tools by their new names, `devbook_read_chapter` and `devbook_list_contexts` (ADR 0085 §4). | The tools were renamed for the devbook. |
-| 2026-12-20 | One record for devbook knowledge, merging ADRs 0004, 0008, 0015, 0016, 0044 and 0077. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The semantic search tier is dropped. | Backlog calls no hosted model (ADR 0095 §1). |
 | 2026-12-07 | Review folders (was ADR 0077). | A repository's published Markdown was reviewed by posing as its devbook. |
 | 2026-11-11 | Only the person approves and accepts; MCP sets `draft` alone. | An agent could approve its own change under the person's name (ADR 0093 §18). |

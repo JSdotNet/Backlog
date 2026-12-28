@@ -176,6 +176,37 @@ public sealed class McpTokenRetirementTests : IDisposable
         Assert.Equal("Bash(git status)", settings["permissions"]!["allow"]![0]!.GetValue<string>());
     }
 
+    [Fact]
+    public void A_linked_settings_file_has_its_target_rewritten_and_stays_a_link()
+    {
+        var settings = Settings(Upgraded);
+        var shared = _root.Combine("shared", "settings.json");
+        Write(shared, """{ "env": { "OTEL_EXPORTER_OTLP_LOGS_HEADERS": "Authorization=Bearer telemetry-token" }, "model": "shared-model" }""");
+        Directory.CreateDirectory(_root.Combine(".claude"));
+        DirectoryLinks.CreateFileLinkOrSkip(Files.UserSettingsPath, shared);
+
+        var result = McpTokenRetirement.Run(settings, Grants(), Files, Helper, debug: false);
+
+        Assert.True(result.TelemetryRewritten);
+        Assert.Equal(shared, new FileInfo(Files.UserSettingsPath).LinkTarget);
+        Assert.Equal("shared-model", Read(shared)["model"]?.GetValue<string>());
+        Assert.DoesNotContain("telemetry-token", File.ReadAllText(shared), StringComparison.Ordinal);
+    }
+
+    /// <summary>The target may only be out of reach for now, with a retired token still in it.</summary>
+    [Fact]
+    public void A_link_whose_target_is_missing_keeps_the_retired_tokens_for_the_next_start()
+    {
+        var settings = Settings(Upgraded);
+        Directory.CreateDirectory(_root.Combine(".claude"));
+        DirectoryLinks.CreateFileLinkOrSkip(Files.UserSettingsPath, _root.Combine("shared", "settings.json"));
+
+        var result = McpTokenRetirement.Run(settings, Grants(), Files, Helper, debug: false);
+
+        Assert.Contains(Files.UserSettingsPath, Assert.Single(result.Problems), StringComparison.Ordinal);
+        Assert.NotEmpty(settings.RetiredMcpTokens);
+    }
+
     /// <summary>Once both files are done the retired tokens leave settings.json, and a second
     /// start changes nothing: no file is written and no grant is made.</summary>
     [Fact]

@@ -1,7 +1,7 @@
 # ADR 0100: Inbox capture and clarify
 
 ```meta
-date: 2026-12-20
+date: 2026-12-15
 related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0095-model-calls-and-audio.md", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/capture/domain.md#capture-source", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/capture/features.md#import-manifest", ".devbook/domain/inbox/domain.md#capture-source", ".devbook/domain/inbox/domain.md#inbox-list", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/inbox/requirements.md#imported-items", ".devbook/domain/work/domain.md#waiting-for", ".devbook/domain/work/features.goals.md#the-weekly-review"]
 c4: [backlog.desktop.inbox]
 ```

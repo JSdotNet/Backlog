@@ -41,23 +41,37 @@ public sealed record DevPcsComposition(
             restart,
             winget,
             new SetupScripts(() => ToolService.Current?.CatalogPath, Folders.ScriptsReadPath),
-            time);
+            time,
+            OpenListAsync);
+
+    /// <summary>The list open now, or a new read when the last one found none: a setup run started again and each
+    /// new listing of the worktrees try once more.</summary>
+    private Task<ToolListReading> OpenListAsync(CancellationToken ct) =>
+        ToolService.Current is { Found: false } ? ToolService.ReloadAsync(ct) : ToolService.OpenListAsync(ct);
 
     /// <summary>Disk space over this composition's settings; each host says what reads the drives, runs the
     /// worktree script and finds the session logs: Windows, <see cref="WorktreeScript"/> and the user's homes
     /// in the app, a <see cref="SimulatedDisk"/> in the harness. The host calls <see cref="IDiskSpace.Start"/>.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#disk-space</remarks>
     public DiskSpaceCoordinator DiskSpace(IDriveSpaceReader drives, IWorktreeScript script, ISessionLogTimes sessionLogs, TimeProvider time) =>
-        new(Settings, drives, script, sessionLogs, time);
+        new(Settings, drives, script, sessionLogs, time, toolList: ToolService);
 
     /// <summary>Docker's share of disk space; each host says what Docker is: <see cref="DockerCli"/> in the app,
     /// a <see cref="SimulatedDocker"/> in the harness.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#docker-data</remarks>
     public DockerSpaceCoordinator DockerSpace(IDockerEngine engine, TimeProvider time) => new(engine, time);
 
-    /// <summary>The worktree script the list open now names, in its scripts folder (local ADR 0103 §3).</summary>
+    /// <summary>The worktree script the list names, in its scripts folder (local ADR 0103 §3); it opens the list
+    /// when none is open, since the drives are checked before any screen does.</summary>
     public PowerShellWorktreeScript WorktreeScript() =>
-        new(() => PowerShellWorktreeScript.NamedBy(ToolService.Current?.CatalogPath));
+        new(async ct =>
+        {
+            var reading = await OpenListAsync(ct).ConfigureAwait(false);
+
+            return reading.Found
+                ? (PowerShellWorktreeScript.NamedBy(reading.CatalogPath), null)
+                : (null, $"The tool list could not be opened: {reading.Message}");
+        });
 
     /// <summary>The setup guide beside the list <see cref="ToolService"/> has open.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app</remarks>

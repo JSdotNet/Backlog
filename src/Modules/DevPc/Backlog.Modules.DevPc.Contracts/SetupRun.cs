@@ -58,6 +58,10 @@ public sealed record SetupStepOutcome(SetupStepResult Result, string Message, st
 {
     /// <summary>Whether the step's check found it done, so nothing ran and no restart follows.</summary>
     public bool AlreadyDone { get; init; }
+
+    /// <summary>Whether the restart comes before the step can finish, so it runs again after it; only with
+    /// <see cref="SetupStepResult.RestartNeeded"/>.</summary>
+    public bool RunsAgainAfterRestart { get; init; }
 }
 
 /// <summary>One step of a setup run, kept in the saved run so a restart resumes it.</summary>
@@ -96,6 +100,10 @@ public sealed record SetupStepRecord(
 
     /// <summary>Whether the list says the PC restarts after this step.</summary>
     public bool NeedsRestart { get; init; }
+
+    /// <summary>Whether the step did not finish before the restart it asked for, so it runs again after it.
+    /// Stays set until that second run ends, which may not ask for the same again.</summary>
+    public bool RunsAgainAfterRestart { get; init; }
 
     /// <summary>The row's check command, which says whether the step is already done: run on the Review,
     /// and again just before the step, so a run continued after a restart skips what is done.</summary>

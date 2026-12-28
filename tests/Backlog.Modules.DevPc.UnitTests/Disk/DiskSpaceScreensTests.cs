@@ -306,6 +306,39 @@ public sealed class DiskSpaceScreensTests : IDisposable
     }
 
     [Fact]
+    public async Task No_screen_says_that_no_worktree_can_go_before_the_worktrees_were_listed()
+    {
+        using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out var disk, out var script);
+        script.Problem = "The tool list names no worktree script.";
+        await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        var overview = context.Render<DevPcsOverviewScreen>();
+        var screen = context.Render<DevPcsDiskScreen>();
+
+        overview.WaitForAssertion(() =>
+            Assert.Equal("60 GB free, 12%.", overview.Find("[data-testid=devpcs-need-disk-d] .devpcs-quiet").TextContent.Trim()));
+        screen.WaitForAssertion(() =>
+            Assert.Equal("The worktrees are not listed yet.", screen.Find("[data-testid=devpcs-disk-lead]").TextContent.Trim()));
+        Assert.Contains(script.Problem, screen.Find("[data-testid=devpcs-disk-problem]").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("No worktree", screen.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_low_drive_that_could_not_be_listed_is_not_said_to_have_no_worktree_that_can_go()
+    {
+        using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out var disk, out var script);
+        script.Problem = "The worktree script did not finish.";
+        script.ProblemRoot = @"D:\";
+        await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        var screen = context.Render<DevPcsDiskScreen>();
+
+        screen.WaitForAssertion(() =>
+            Assert.Equal("The worktrees on D: are not listed yet.", screen.Find("[data-testid=devpcs-disk-lead]").TextContent.Trim()));
+        Assert.DoesNotContain("No worktree", screen.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_new_listing_clears_the_problem_of_the_one_before()
     {
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), inner => new FailingDisk(inner, failListing: true), out var disk, out _);
@@ -422,8 +455,16 @@ public sealed class DiskSpaceScreensTests : IDisposable
         /// <summary>A worktree the next reports list beside the simulated ones; null for none.</summary>
         public WorktreeCandidate? Appeared { get; set; }
 
+        /// <summary>Why a report fails; null while none does.</summary>
+        public string? Problem { get; set; }
+
+        /// <summary>The one root whose report fails with <see cref="Problem"/>; every root when null.</summary>
+        public string? ProblemRoot { get; set; }
+
         public async Task<WorktreeReport> ReportAsync(string root, CancellationToken ct = default)
         {
+            if (Problem is { } problem && (ProblemRoot is null || ProblemRoot == root)) return new WorktreeReport([], problem);
+
             var report = await inner.ReportAsync(root, ct);
             return Appeared is { } appeared && root.StartsWith(appeared.Drive, StringComparison.OrdinalIgnoreCase)
                 ? report with { Worktrees = [.. report.Worktrees, appeared] }

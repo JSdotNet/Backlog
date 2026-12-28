@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Text.Json.Nodes;
+using Backlog.Modules.DevPc.Cli.Setup;
 using Backlog.Modules.DevPc.Setup;
 
 namespace Backlog.Modules.DevPc.UnitTests;
@@ -222,6 +224,77 @@ public sealed class RepositoryToolListTests
 
         Assert.NotEmpty(steps);
         Assert.All(steps, step => Assert.NotEmpty(guide.ProblemsFor(step.GuideHeading)));
+    }
+
+    [Fact]
+    public async Task An_installed_herdr_whose_check_does_not_pass_is_a_step_that_installs_it_again()
+    {
+        var review = await ReviewOfAnInstalledHerdrAsync(checkExitCode: 1);
+
+        var step = Assert.Single(review.Steps);
+        Assert.Equal("app:herdr", step.Key);
+        Assert.Equal("install-herdr.ps1", step.Script);
+    }
+
+    [Fact]
+    public async Task An_installed_herdr_whose_check_passes_is_done_already()
+    {
+        var review = await ReviewOfAnInstalledHerdrAsync(checkExitCode: 0);
+
+        Assert.Empty(review.Steps);
+        Assert.Equal(["herdr, its mods and layout"], review.AlreadyDone);
+    }
+
+    /// <summary>The check of a PC where herdr answers, over the list's herdr row alone, so the listing asks for
+    /// nothing else. The person has read the row's scripts.</summary>
+    private static async Task<SetupReview> ReviewOfAnInstalledHerdrAsync(int checkExitCode)
+    {
+        using var folder = new TemporaryDirectory("devpcs-repository-herdr");
+        var root = ReadList();
+        var row = Rows(root).Single(row => (string?)row["id"] == "herdr");
+        var list = folder.Combine("ai-tools.json");
+        await File.WriteAllTextAsync(
+            list,
+            new JsonObject { ["format"] = root["format"]!.DeepClone(), ["applications"] = new JsonArray(row.DeepClone()) }.ToJsonString(),
+            TestContext.Current.CancellationToken);
+
+        var pc = new InstalledHerdr(checkExitCode);
+        var tools = new DevToolService(list, pc, 1, null, [folder.Combine("none.json")])
+        {
+            Pc = TestMachine.DevPc,
+            PcConfigPath = folder.Combine("this-pc.json"),
+            CopilotConfigPath = folder.Combine("copilot.json"),
+            ClaudeFolder = folder.Combine("claude")
+        };
+
+        var shipped = RepositoryRoot.File(".tools", "ai-tools.json");
+        var scripts = new SetupScripts(() => shipped, folder.Combine("scripts-read.json"));
+        scripts.MarkRead([scripts.Read("install-herdr.ps1")!, scripts.Read("test-developerlaptopsetup.ps1")!]);
+
+        var simulated = new SimulatedSetupSteps(TimeProvider.System, TimeSpan.Zero);
+        var run = new SetupRunCoordinator(
+            tools,
+            new SetupRunStore(folder.Combine("setup-run.json")),
+            new WindowsSetupStepRunner(tools, () => shipped, new ElevatedStepRunner(folder.Combine("elevated")), pc, new ProcessPath(_ => null, _ => { })),
+            simulated,
+            simulated,
+            scripts,
+            TimeProvider.System);
+
+        return await run.ReviewAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Starts nothing: herdr's detect command answers without a version, its check ends with
+    /// <paramref name="checkExitCode"/>, and no other command is on this PC.</summary>
+    private sealed class InstalledHerdr(int checkExitCode) : IDevToolProcessRunner
+    {
+        public Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct) =>
+            (launch.FileName, launch.Arguments) switch
+            {
+                ("hc", ["ls"]) => Task.FromResult(new DevToolProcessResult(0, "No sessions.", string.Empty)),
+                ("powershell", [.., "-Step", "herdr"]) => Task.FromResult(new DevToolProcessResult(checkExitCode, string.Empty, string.Empty)),
+                _ => throw new Win32Exception(2, $"An error occurred trying to start process '{launch.FileName}'.")
+            };
     }
 
     /// <summary>A group whose rows are apart would draw as one card at its first row's place.</summary>

@@ -536,9 +536,27 @@
 
         _chapterDocument = document;
         var read = ++_chapterRead;
-        var chapter = ActiveRepository is { } repository && document is not null
-            ? await DevbookChapterContent.LoadAsync("instructions", repository.LocalRoot, document.RelativePath, repository.CanEdit, reader: _chapterReader)
-            : DevbookChapterContent.None;
+        var chapter = await LoadChapterAsync(document);
+        if (read != _chapterRead) return;
+
+        _chapter = chapter;
+    }
+
+    private Task<DevbookChapterContent> LoadChapterAsync(InstructionDocument? document) =>
+        ActiveRepository is { } repository && document is not null
+            ? DevbookChapterContent.LoadAsync("instructions", repository.LocalRoot, document.RelativePath, repository.CanEdit, reader: _chapterReader)
+            : Task.FromResult(DevbookChapterContent.None);
+
+    /// <summary>Reads the open document's own file, whatever the guard in
+    /// <see cref="LoadSelectedChapterAsync"/> would decide: the file may hold a save the
+    /// list on screen does not know of, and Edit must not open on older text.</summary>
+    private async Task RereadChapterTextAsync()
+    {
+        // The load a switch started has the answer.
+        if (!IsCurrentScope(_loadedRepositoryAlias)) return;
+
+        var read = ++_chapterRead;
+        var chapter = await LoadChapterAsync(SelectedDocument);
         if (read != _chapterRead) return;
 
         _chapter = chapter;
@@ -571,7 +589,16 @@
 
         await FlushEditorAsync();
         _editing = false;
-        await OnChapterSavedAsync();
+
+        try
+        {
+            await OnChapterSavedAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The list that last read stays up.
+            await RereadChapterTextAsync();
+        }
     }
 
     /// <summary>Flushes the editing surface if there is one. Guarded on the same

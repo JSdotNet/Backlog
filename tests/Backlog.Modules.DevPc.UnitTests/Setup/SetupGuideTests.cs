@@ -102,6 +102,33 @@ public sealed class SetupGuideTests
         Assert.Empty(SetupGuide.Parse(Guide).ProblemsFor("Create a Dev Drive"));
     }
 
+    [Fact]
+    public void A_link_outside_when_it_fails_see_is_not_troubleshooting()
+    {
+        var guide = SetupGuide.Parse("""
+            ## Install the video tools
+
+            A setup run installs the plugin itself ([below](#install-the-plugins)).
+
+            ## Install the plugins
+
+            Run the setup.
+            """);
+
+        Assert.Equal(["install-the-plugins"], guide.Find("Install the video tools")!.Links);
+        Assert.Empty(guide.ProblemsFor("Install the video tools"));
+        Assert.Empty(guide.Outline([]).Problems);
+    }
+
+    [Fact]
+    public void The_guides_part_on_the_video_tools_has_no_troubleshooting()
+    {
+        var guide = SetupGuide.Parse(File.ReadAllText(RepositoryRoot.File(".tools", SetupGuide.FileName)));
+
+        Assert.NotNull(guide.Find("Install the tools for watching videos"));
+        Assert.Empty(guide.ProblemsFor("Install the tools for watching videos"));
+    }
+
     [Theory]
     [InlineData("## Use C#", "Use C#")]
     [InlineData("## Install Git ##", "Install Git")]
@@ -134,6 +161,48 @@ public sealed class SetupGuideTests
         Assert.Equal(["Install Docker Desktop"], outline.ByApp.Select(section => section.Heading));
         Assert.Equal(["docker run hello-world fails"], outline.Problems.Select(section => section.Heading));
         Assert.Equal(["Developer PC setup", "References"], outline.Other.Select(section => section.Heading));
+    }
+
+    /// <summary>An extension is not installable while VS Code is not there; the app still installs it.</summary>
+    [Fact]
+    public void A_part_is_the_apps_whatever_this_pc_can_install_now()
+    {
+        var extension = Row("csharp", "Install Docker Desktop", byHand: false) with { Installable = false, InstalledByApp = true };
+
+        var outline = SetupGuide.Parse(Guide).Outline([extension]);
+
+        Assert.Equal(["Install Docker Desktop"], outline.ByApp.Select(section => section.Heading));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_part_a_script_does_is_the_apps_though_a_check_only_row_names_it_too(bool checkFirst)
+    {
+        var script = Row("caches", "Install Docker Desktop", byHand: true) with
+        {
+            Source = "command",
+            Setup = new DevToolSetupStep([], NeedsAdmin: false, NeedsRestart: false, "caches.ps1", null, "Install Docker Desktop")
+        };
+        var check = Row("nuget-cache", "Install Docker Desktop", byHand: true) with { Source = "command" };
+
+        var outline = SetupGuide.Parse(Guide).Outline(checkFirst ? [check, script] : [script, check]);
+
+        Assert.Equal(["Install Docker Desktop"], outline.ByApp.Select(section => section.Heading));
+    }
+
+    [Fact]
+    public void A_part_a_manual_row_names_stays_the_persons_beside_a_script()
+    {
+        var script = Row("check", "Install Docker Desktop", byHand: true) with
+        {
+            Setup = new DevToolSetupStep([], NeedsAdmin: false, NeedsRestart: false, "check.ps1", null, "Install Docker Desktop")
+        };
+        var manual = Row("first-run", "Install Docker Desktop", byHand: true) with { ConfirmedByHand = true };
+
+        var outline = SetupGuide.Parse(Guide).Outline([script, manual]);
+
+        Assert.Equal(["Install Docker Desktop"], outline.ByPerson.Select(section => section.Heading));
     }
 
     /// <summary>Nothing installs such a server, yet the setup run registers it by its command.</summary>

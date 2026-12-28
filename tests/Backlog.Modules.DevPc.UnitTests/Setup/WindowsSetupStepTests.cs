@@ -71,10 +71,42 @@ public sealed class WindowsSetupStepTests : IDisposable
     [InlineData(3010, SetupStepResult.RestartNeeded)]
     [InlineData(1641, SetupStepResult.RestartNeeded)]
     [InlineData(unchecked((int)0x8A150109), SetupStepResult.RestartNeeded)]
+    [InlineData(unchecked((int)0x8A15010A), SetupStepResult.RestartNeeded)]
     [InlineData(unchecked((int)0x8A15010B), SetupStepResult.RestartNeeded)]
     [InlineData(1, SetupStepResult.Failed)]
     public void An_exit_code_reads_as_its_result(int code, SetupStepResult result) =>
         Assert.Equal(result, SetupExitCodes.ToResult(code));
+
+    [Theory]
+    [InlineData(0, SetupStepResult.Done, false)]
+    [InlineData(unchecked((int)0x8A150109), SetupStepResult.RestartNeeded, false)]
+    [InlineData(unchecked((int)0x8A15010A), SetupStepResult.RestartNeeded, true)]
+    [InlineData(unchecked((int)0x8A15010B), SetupStepResult.RestartNeeded, false)]
+    [InlineData(1, SetupStepResult.Failed, false)]
+    public async Task A_winget_install_ends_as_its_exit_code_says(int code, SetupStepResult result, bool runsAgain)
+    {
+        var catalog = _temp.Combine("ai-tools.json");
+        await File.WriteAllTextAsync(catalog, """{ "applications": [ { "id": "Vendor.Tool", "name": "Tool", "provider": "winget", "enabled": true } ] }""", Ct);
+        var processes = new WingetProcesses(code);
+        var tools = new DevToolService(catalog, processes, concurrency: 1) { Pc = TestMachine.DevPc, PcConfigPath = _temp.Combine("this-pc.json") };
+        var runner = new WindowsSetupStepRunner(tools, () => catalog, new ElevatedStepRunner(_temp.Combine("elevated")), processes, new ProcessPath(_ => null, _ => { }));
+
+        var outcome = await runner.RunAsync(Record("app:Vendor.Tool", SetupStepGroup.Installs), Ct);
+
+        Assert.Equal((result, runsAgain), (outcome.Result, outcome.RunsAgainAfterRestart));
+    }
+
+    [Theory]
+    [InlineData(unchecked((int)0x8A150109), false)]
+    [InlineData(unchecked((int)0x8A15010A), true)]
+    public void An_administrator_step_that_winget_could_not_install_before_a_restart_runs_again(int code, bool runsAgain)
+    {
+        File.WriteAllText(_temp.Combine("step.result.txt"), $"{code}");
+
+        var outcome = ElevatedStepRunner.ReadBack(_temp.Combine("step.output.txt"), _temp.Combine("step.result.txt"));
+
+        Assert.Equal((SetupStepResult.RestartNeeded, runsAgain), (outcome.Result, outcome.RunsAgainAfterRestart));
+    }
 
     [Fact]
     public void An_administrator_step_runs_its_script_from_the_lists_scripts_folder_or_else_its_winget_package()
@@ -95,4 +127,11 @@ public sealed class WindowsSetupStepTests : IDisposable
 
     private static SetupStepRecord Record(string key, SetupStepGroup group, string? script = null) =>
         new(key, key, group, [], script, "winget");
+
+    /// <summary>A PC with winget, whose install ends with the exit code it is given.</summary>
+    private sealed class WingetProcesses(int installExitCode) : IDevToolProcessRunner
+    {
+        public Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct) =>
+            Task.FromResult(new DevToolProcessResult(launch.Arguments[0] == "install" ? installExitCode : 0, string.Empty, string.Empty));
+    }
 }
