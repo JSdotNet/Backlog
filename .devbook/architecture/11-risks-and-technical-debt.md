@@ -83,6 +83,8 @@ Debt that belongs to no single decision:
 | D28 | **Session activity enrichment is unbuilt** (2026-12-01, [TDR 0026](tdr/0026-session-activity-enrichment-is-unbuilt.md)). | A session row shows only its local record, though the features read as if it could say what the session is doing. |
 | D29 | **The backup's sha lookup sends the default media type** (2026-12-10, [TDR 0027](tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md)). | GitHub documents that media type only up to 1 MB, so every backup between 1 and 100 MB rests on undocumented behaviour. |
 | D30 | **The C4 container level has no CI drift check** (2026-12-24, [TDR 0028](tdr/0028-the-c4-container-level-has-no-ci-drift-check.md)). | The container view on `main` can be stale until the weekly devbook review refreshes it. |
+| D31 | **The desktop offers no retry after a failed save** (2026-12-29, [TDR 0029](tdr/0029-the-desktop-offers-no-retry-after-a-failed-save.md)). | A person who sees that a save failed has nothing to press, and in the Devbook editor can lose the text by leaving. |
+| D32 | **Some Devbook panels show no mark while they load** (2026-12-29, [TDR 0030](tdr/0030-some-devbook-panels-show-no-mark-while-they-load.md)). | A slow read looks like an empty chapter, or like a press that did nothing. |
 
 - **D2:** The screen told the user to point the folder at a synced one, the instruction behind R9. It now says the backlog is one SQLite database that must stay on a local disk, and `SettingsStorageCopyTests` pins that.
 - **D3:** [Local ADR 0086 §4](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
