@@ -39,13 +39,15 @@ Apply the gate literally:
 - **A phase skill is not a flow.** Loading `phase-personal-validation` or another phase directly
   bypasses the run record and the Personal Validation gate.
 
-Whatever the engine: never skip Personal Validation, and never mark a pull request ready or
-call a run complete without the person's explicit approval, or a project manager's delegated
-approval of work the person queued (local ADR 0094 §17). The draft the review handoff opens needs
-neither. One approval covers marking the pull request ready and the merge that follows: never ask
-for either again. Personal Validation applies to work into `main`, as `.devbook/factory.json` says;
-a plan entry is validated in its plan's closing pull request, and only `execute-plan` takes that
-entry out of draft.
+Whatever the engine: never skip Personal Validation, and never mark a pull request ready or call a
+run complete without the person's explicit approval, or a project manager's delegated approval of
+work the person queued (local ADR 0094 §17). The one exception is a skip the sequencer itself
+answers with `small`: that change needs no approval to be marked ready (local ADR 0094 §26). Never
+judge a change small yourself. The draft the review handoff opens needs neither. One approval
+covers marking the pull request ready and the merge that follows: never ask for either again.
+Personal Validation applies to work into `main`, as `.devbook/factory.json` says; a plan entry is
+validated in its plan's closing pull request, and only `execute-plan` takes that entry out of
+draft.
 
 ## What the flows lean on
 
