@@ -287,7 +287,7 @@ Its key and where a person's choice is kept are [Sync and Notifications adapters
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel) (local ADRs 0093 §1, 0085 §2). The sync service runs a `/mcp` endpoint of its own for the claude.ai connector, apart from this channel: it files a capture on the replica, and the desktop picks it up at its next sync (local [ADR 0093 §19](../../architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service)).
+This context has no tool group on the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel) (local ADRs 0093 §1, 0085 §2). The sync service runs a `/mcp` endpoint of its own for the claude.ai connector, apart from this channel. It files a capture on the replica, and the desktop picks it up at its next sync (local [ADR 0093 §19](../../architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service)).
 
 ## Interfaces
 
@@ -333,20 +333,22 @@ element, a component of the desktop app, from it. `Backlog.Sync.Api` is the
 [Cloud Service](../../architecture/05-building-block-view.md#cloud-service), a container of its own.
 
 Sync keeps its adapters out of the module
-([local ADR 0085 §11](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#11-sync-stays-apart-and-its-ports-carry-the-owners-decisions)):
-the desktop and the phone run the client half, the cloud host runs the service's domain on
-Cosmos DB, and `Backlog.Modules.Sync` references no `Backlog.Infrastructure.*` project. Inside it
-a use case takes the shape Work's Tasks pilot set
+([local ADR 0085 §11](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#11-sync-stays-apart-and-its-ports-carry-the-owners-decisions)).
+The desktop and the phone run the client half, the cloud host runs the service's domain on Cosmos
+DB, and `Backlog.Modules.Sync` references no `Backlog.Infrastructure.*` project. Inside it a use
+case takes the shape Work's Tasks pilot set
 ([local ADR 0085 §6](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
 as one area in the module's own namespace. Each of the 43 is a `public static class` at the
 module's root holding its `Command` or `Query` and its `Handler`, such as `PushTasks` or
 `RedeemPairingCode`. Its callers are the cloud host's endpoints alone, so none is published in
-`Sync.Contracts` and the module has no tool. A handler answers a wire record from
-`Sync.Contracts`, or its own `Response` where the answer is the module's: `CaptureInboxItem`,
-`CompleteConnectorSignIn`, `StoreAttachment` and `DescribeConnectorConsent`. The sign-in steps
-answer the redirect `Uri`. The queries read the exchange's own stores, whose documents are the
-wire records, rather than a read port; each is a written exception in `UseCaseFileTests`. No
-aggregate takes more than one data input, and Sync raises no change signal.
+`Sync.Contracts` and the module has no tool.
+
+A handler answers a wire record from `Sync.Contracts`, or its own `Response` where the answer is
+the module's: `CaptureInboxItem`, `CompleteConnectorSignIn`, `StoreAttachment` and
+`DescribeConnectorConsent`. The sign-in steps answer the redirect `Uri`. The queries read the
+exchange's own stores, whose documents are the wire records, rather than a read port; each is a
+written exception in `UseCaseFileTests`. No aggregate takes more than one data input, and Sync
+raises no change signal.
 
 ```text
 Backlog.Modules.Sync/

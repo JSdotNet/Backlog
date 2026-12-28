@@ -465,10 +465,10 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Mcp.InboxToolsTests, unit:do
 ```
 
 An assistant can list, read, archive and capture Inbox items over MCP without
-opening the pane: it files captures elsewhere, such as conference notes into
-the Brain, or captures an action it hears so it reaches clarify. Archive and
-capture take the acts of [Archive](#archive) and [Add by hand](#add-by-hand),
-and an open Inbox shows the change at once.
+opening the pane. It files captures elsewhere, such as conference notes into the
+Brain, or captures an action it hears so it reaches clarify. Archive and capture
+take the acts of [Archive](#archive) and [Add by hand](#add-by-hand), and an
+open Inbox shows the change at once.
 
 ## Queue health
 

@@ -5,11 +5,11 @@ code: [src/Core/Backlog.SharedKernel]
 related: [".devbook/architecture/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/architecture/adr/guidelines/0007-application-layer.md", ".devbook/architecture/adr/guidelines/0009-http-api.md", ".devbook/domain/sync/context.md#interfaces", ".devbook/tech/shared.md#jsdotnet-domain-packages"]
 ```
 
-The `JSdotNet.Domain` package family gives Backlog its results and errors: an operation that
-can fail for a reason its caller must handle returns a `Result`, a C# 15 union, and a fault
-nobody can anticipate stays an exception. `Result` lives in its own package,
-`JSdotNet.Results`, with the namespace of the same name and no dependencies. `JSdotNet.Domain`
-depends on it and carries the entity base types and the named rules of
+The `JSdotNet.Domain` package family gives Backlog its results and errors. An operation that
+can fail for a reason its caller must handle returns a `Result`, a C# 15 union. A fault nobody
+can anticipate stays an exception. `Result` lives in its own package, `JSdotNet.Results`, with
+the namespace of the same name and no dependencies. `JSdotNet.Domain` depends on it and
+carries the entity base types and the named rules of
 [local ADR 0079](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md).
 The family is five packages, published to nuget.org from `JSdotNet/app-defaults`:
 `JSdotNet.Results`, `JSdotNet.Domain`, `JSdotNet.Domain.Testing`, `JSdotNet.Validation` and
@@ -36,10 +36,11 @@ return await handler.Handle(command, ct) switch
 };
 ```
 
-- **Cases:** `Ok` for a success with nothing to hand back, `Ok<TValue>` for one with a
-  value, and `Failure` for a failure: one `Error` or more, each with its `Code`, `Message` and
-  `ErrorType`, and `Error` the first of them. A failure carries several errors so a command's
-  validation reports every field that fails, as inherited ADR 0007 asks. `Error` is a record struct, not a case.
+- **Cases:** `Ok` for a success with nothing to hand back, `Ok<TValue>` for one with a value,
+  and `Failure` for a failure. A `Failure` holds one `Error` or more, each with its `Code`,
+  `Message` and `ErrorType`; its `Error` is the first of them. A failure carries several
+  errors so a command's validation reports every field that fails, as inherited ADR 0007 asks.
+  `Error` is a record struct, not a case.
 - **Creating:** `Result.Success(...)` and `Result.Failure(...)`, or a plain
   `return value;`, `return error;` or `return errors;` for an `ImmutableArray<Error>`, which
   convert implicitly to the `Failure` carrying them. `Failure` refuses `Error.None` and an empty
@@ -82,7 +83,7 @@ return await handler.Handle(command, ct) switch
   proof.
 - **Validation, for the UI and API edge:** `JSdotNet.Validation` surfaces a rule on a form or
   command as `[Rule<T>]` and maps its `Error` with `ToValidationResult` and
-  `ToValidationProblem`; `JSdotNet.Validation.Blazor` puts that `Error` on the form field
+  `ToValidationProblem`. `JSdotNet.Validation.Blazor` puts that `Error` on the form field
   whose `[Rule]` names it. Both depend on `JSdotNet.Domain` for the rules they surface, and
   the domain layer never references them.
 

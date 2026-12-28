@@ -86,7 +86,7 @@ related: [.devbook/domain/insights/features.md#when-each-usage-source-was-last-r
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.AiProvidersOverviewTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsAiUsageTests]
 ```
 
-Read at a glance which AI providers report usage: Claude and GitHub Copilot. The settings page opens on one sentence naming the providers set up and those that are not, then a tile per provider with its figure and when its usage was last read or why that read failed. A provider not set up is a dashed tile.
+Read at a glance which AI providers report usage: Claude and GitHub Copilot. The settings page opens on one sentence naming the providers set up and those that are not. A tile per provider follows, with its figure and when its usage was last read or why that read failed. A provider not set up is a dashed tile.
 
 ### Local usage accumulation
 

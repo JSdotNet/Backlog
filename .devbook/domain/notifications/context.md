@@ -59,9 +59,10 @@ The owner desktop's sync exchange reads its notifications through
 context that owns a [Subject](domain.md#subject) closes its notifications when
 the subject ends and answers the startup probe.
 
-The subject's names and reason live as plain strings in the owning context's
-own abstractions, and the context closes its notifications from wherever it
-notices the end; the adapter each context closes through is [Sync and Notifications adapters](../../architecture/05-building-block-view.md#sync-and-notifications-adapters).
+The subject's names and reason live as plain strings in the owning context's own
+abstractions, and the context closes its notifications from wherever it notices
+the end. The adapter each context closes through is
+[Sync and Notifications adapters](../../architecture/05-building-block-view.md#sync-and-notifications-adapters).
 
 Three contexts publish through the same adapters; two register an
 answer handler for their source:
@@ -157,9 +158,9 @@ These parts are built:
 - **Clearing:** On the person's request, an agent calls `clear_notifications` on the owner
   desktop. It is a `work:admin` tool, so Windows Hello confirms every call (local ADR 0093 §11
   and §6). It acknowledges the alerts older than a cutoff, 7 days by default, through the
-  centre, and, only when asked, closes the old questions through `CloseAsync`, never one a
-  live session or a run's gate waits on. Each write is the owner's own, so the exchange
-  pushes it like any other settle.
+  centre. Only when asked, it closes the old questions through `CloseAsync`, never one a live
+  session or a run's gate waits on. Each write is the owner's own, so the exchange pushes it
+  like any other settle.
 - **Storage:** The owner keeps SQLite as its local store, and notifications replicate
   through the `notifications` container, which expires them 30 days after they close.
   Replies wait in `notificationReplies` until the owner deletes them.
@@ -463,16 +464,16 @@ contract, as an open host service.
   notifications about a session.
 - **Sessions, the validation question.** Its body opens with up to six screenshots
   from every stage's evidence, newest report first, each a `png`, `jpeg` or `webp` of
-  at most 5 MB; the handoff follows, so cutting a long body drops no image. The
-  desktop uploads them after the stage reports and pushes the question once they
-  are up. The phone checks each against the hash the question lists and shows the
-  file name for one it cannot fetch, that does not match, or is over 30 days old;
-  the same bytes show once, and another desktop shows file names. Dismiss is drawn
-  as a small text action after the buttons. `get_run` returns the choice that
-  answered and the follow-up entry's id, so an orchestrator tells Reject from
-  Revise; an older build's open-text answer records as Revise. The follow-up is a
-  task, not a session request (local ADR 0094 §1), and an attended `execute-plan`
-  runs it once the gated entry lands.
+  at most 5 MB. The handoff follows, so cutting a long body drops no image. The
+  desktop uploads them after the stage reports and pushes the question once they are
+  up. The phone checks each against the hash the question lists and shows the file
+  name for one it cannot fetch, that does not match, or is over 30 days old. The same
+  bytes show once, and another desktop shows file names. Dismiss is drawn as a small
+  text action after the buttons. `get_run` returns the choice that answered and the
+  follow-up entry's id, so an orchestrator tells Reject from Revise; an older build's
+  open-text answer records as Revise. The follow-up is a task, not a session request
+  (local ADR 0094 §1), and an attended `execute-plan` runs it once the gated entry
+  lands.
 - **Sessions, schedules and loops.** Alerts come from "Backlog · <repository> ·
   Schedules" (Open run, Open Schedules) and "Backlog · Sessions" (Open Sessions,
   Acknowledge), per local ADR 0094 §14. One closes when the run's session is archived,
@@ -484,9 +485,9 @@ contract, as an open host service.
   two minutes while the stream is down. The answer goes back to spec-manager; an
   alert says so when the product takes no answers from a connected app or someone
   answered first, and while signed out the answer waits. A question that reaches the
-  person again is asked under an id every desktop that held it derives alike; one
+  person again is asked under an id every desktop that held it derives alike. One
   answered here does not come back. Other notifications arrive as alerts, a mention
-  as a warning and the rest info, and one read there closes as "Read in
+  as a warning and the rest as info. One read there closes as "Read in
   spec-manager". spec-manager also pushes each question to a subscribed phone; the
   product's card says how to switch that off.
 - **MCP server, publishing.** `notify` and `ask` publish keyed by the call. A
