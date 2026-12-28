@@ -99,6 +99,119 @@ public sealed class DevPcsClaudeRegistrationTests : IDisposable
     }
 
     [Fact]
+    public async Task A_server_list_that_is_no_json_object_is_left_as_it_was()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
+        File.WriteAllText(ConfigPath, """{ "mcpServers": [] }""");
+
+        var outcome = await Registration().RegisterAsync(Ct);
+
+        Assert.Equal(DevPcsClaudeState.Failed, outcome.State);
+        Assert.Equal($"{ConfigPath}: \"mcpServers\" is not a JSON object. It was left as it was.", outcome.Message);
+        Assert.Equal("""{ "mcpServers": [] }""", File.ReadAllText(ConfigPath));
+    }
+
+    /// <summary>Accounts may share one settings file through a link: the file it leads to is written, so
+    /// every account that shares it still follows it.</summary>
+    [Fact]
+    public async Task Registering_through_a_linked_settings_file_writes_its_target_and_keeps_the_link()
+    {
+        var shared = SharedConfig("""{ "numStartups": 3 }""");
+        Link(shared);
+
+        var outcome = await Registration().RegisterAsync(Ct);
+
+        Assert.Equal(DevPcsClaudeState.Registered, outcome.State);
+        Assert.Equal(shared, new FileInfo(ConfigPath).LinkTarget);
+        var root = JsonNode.Parse(File.ReadAllText(shared))!;
+        Assert.Equal(3, (int)root["numStartups"]!);
+        Assert.NotNull(root["mcpServers"]![DevPcsClaudeRegistration.ServerName]);
+    }
+
+    [Fact]
+    public async Task Removing_through_a_linked_settings_file_writes_its_target_and_keeps_the_link()
+    {
+        var shared = SharedConfig("""{ "numStartups": 3, "mcpServers": { "dev-pcs": { "type": "http" } } }""");
+        Link(shared);
+
+        var outcome = await Registration().RemoveAsync(Ct);
+
+        Assert.Equal(DevPcsClaudeState.NotRegistered, outcome.State);
+        Assert.Equal(shared, new FileInfo(ConfigPath).LinkTarget);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{ "numStartups": 3 }"""), JsonNode.Parse(File.ReadAllText(shared))));
+    }
+
+    [Fact]
+    public async Task Registering_through_a_link_whose_target_is_missing_creates_the_target()
+    {
+        var shared = _temp.Combine("shared", ".claude.json");
+        Link(shared);
+
+        var outcome = await Registration().RegisterAsync(Ct);
+
+        Assert.Equal(DevPcsClaudeState.Registered, outcome.State);
+        Assert.Equal(shared, new FileInfo(ConfigPath).LinkTarget);
+        Assert.NotNull(JsonNode.Parse(File.ReadAllText(shared))!["mcpServers"]![DevPcsClaudeRegistration.ServerName]);
+    }
+
+    [Theory]
+    [InlineData("describe")]
+    [InlineData("register")]
+    [InlineData("remove")]
+    public async Task A_link_to_a_share_that_cannot_be_reached_is_a_failure_and_stays(string action)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows reads this path as a network share.");
+
+        await FailsAndKeepsTheLinkAsync(action, $@"\\localhost\no-such-share-{Guid.NewGuid():N}\.claude.json");
+    }
+
+    [Theory]
+    [InlineData("describe")]
+    [InlineData("register")]
+    [InlineData("remove")]
+    public async Task A_link_to_a_drive_that_is_not_connected_is_a_failure_and_stays(string action)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows has drive letters.");
+        var free = "ZYXWVUTSRQPONMLKJIHGFED".Where(letter => !Directory.Exists($@"{letter}:\")).Take(1).ToList();
+        Assert.SkipWhen(free.Count == 0, "Every drive letter is in use.");
+
+        await FailsAndKeepsTheLinkAsync(action, $@"{free[0]}:\shared\.claude.json");
+    }
+
+    private async Task FailsAndKeepsTheLinkAsync(string action, string target)
+    {
+        Link(target);
+        var registration = Registration();
+
+        var outcome = await (action switch
+        {
+            "describe" => registration.DescribeAsync(Ct),
+            "register" => registration.RegisterAsync(Ct),
+            _ => registration.RemoveAsync(Ct)
+        });
+
+        Assert.Equal(DevPcsClaudeState.Failed, outcome.State);
+        Assert.StartsWith($"{ConfigPath} could not be read", outcome.Message, StringComparison.Ordinal);
+        Assert.Equal(target, new FileInfo(ConfigPath).LinkTarget);
+        Assert.Equal([ConfigPath], Directory.GetFileSystemEntries(Path.GetDirectoryName(ConfigPath)!));
+    }
+
+    private string SharedConfig(string content)
+    {
+        var shared = _temp.Combine("shared", ".claude.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(shared)!);
+        File.WriteAllText(shared, content);
+        return shared;
+    }
+
+    /// <summary>Makes Claude's settings file a link to <paramref name="target"/>, or skips where this PC makes none.</summary>
+    private void Link(string target)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
+        DirectoryLinks.CreateFileLinkOrSkip(ConfigPath, target);
+    }
+
+    [Fact]
     public async Task A_registration_whose_token_is_gone_does_not_read_as_registered()
     {
         await Registration().RegisterAsync(Ct);

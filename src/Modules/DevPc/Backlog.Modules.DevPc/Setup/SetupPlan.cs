@@ -15,12 +15,12 @@ public static class SetupPlan
     /// <param name="tools">The listing of this PC against the list.</param>
     /// <param name="wingetAvailable">Whether winget answered.</param>
     /// <param name="message">What the listing said.</param>
-    /// <param name="checkedDone">The keys of the rows whose check command found them done already.</param>
+    /// <param name="checks">What each row's check answered, by row key; a row without an entry was not checked.</param>
     public static SetupReview Review(
         IReadOnlyList<DevToolInfo> tools,
         bool wingetAvailable,
         string message = "",
-        IReadOnlySet<string>? checkedDone = null)
+        IReadOnlyDictionary<string, SetupCheckResult>? checks = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
 
@@ -28,18 +28,19 @@ public static class SetupPlan
 
         // A program that only has an update answers already, so the listing of what needs it holds.
         var toCome = rows
-            .Where(row => checkedDone?.Contains(row.Key) != true && DevToolStates.Of(row) is DevToolState.Missing or DevToolState.NotConfirmed)
+            .Where(row => CheckOf(row) is not SetupCheckResult.Done && DevToolStates.Of(row) is DevToolState.Missing or DevToolState.NotConfirmed)
             .Select(row => row.Key)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var steps = new List<DevToolInfo>();
         var byHand = new List<SetupHandStep>();
         var done = new List<string>();
+        var notChecked = new List<string>();
 
         foreach (var row in rows)
         {
             var state = DevToolStates.Of(row);
-            if (state is not DevToolState.Off && checkedDone?.Contains(row.Key) == true)
+            if (state is not DevToolState.Off && CheckOf(row) is SetupCheckResult.Done)
             {
                 done.Add(row.Name);
                 continue;
@@ -47,7 +48,20 @@ public static class SetupPlan
 
             switch (state)
             {
-                case DevToolState.Current or DevToolState.Confirmed:
+                case DevToolState.Current when row.Setup?.Script is not null && CheckOf(row) is SetupCheckResult.NotDone or SetupCheckResult.Unread:
+                    // The check looks at more than the listing. One not read yet makes a step too: that
+                    // shows its script, and the step's own check decides before anything runs.
+                    steps.Add(row);
+                    break;
+                case DevToolState.Current:
+                    done.Add(row.Name);
+                    if (CheckOf(row) is SetupCheckResult.NotRun)
+                    {
+                        notChecked.Add(row.Name);
+                    }
+
+                    break;
+                case DevToolState.Confirmed:
                     done.Add(row.Name);
                     break;
                 case DevToolState.NotConfirmed when row.Setup?.Script is not null:
@@ -95,6 +109,7 @@ public static class SetupPlan
             {
                 NeedsRestart = row.Setup?.NeedsRestart == true,
                 Check = row.Setup?.Check,
+                InPlace = DevToolStates.Of(row) is DevToolState.Current or DevToolState.Unknown && CheckOf(row) is not SetupCheckResult.NotDone,
                 GuideHeading = row.Setup?.GuideHeading
             })
             .ToList();
@@ -112,7 +127,9 @@ public static class SetupPlan
                     Rows = [.. step.Taken.Select(SetupToolSteps.RowOf)]
                 }));
 
-        return new SetupReview(wingetAvailable, Order(records), byHand, done, message);
+        return new SetupReview(wingetAvailable, Order(records), byHand, done, message) { NotChecked = notChecked };
+
+        SetupCheckResult? CheckOf(DevToolInfo row) => checks is not null && checks.TryGetValue(row.Key, out var result) ? result : null;
 
         // The key of the application a need names, by its id or key; null when it names none.
         string? Application(string need) => tools

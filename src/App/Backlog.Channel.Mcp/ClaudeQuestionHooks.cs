@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
+using Backlog.SharedKernel.Storage;
+
 namespace Backlog.Channel.Mcp;
 
 /// <summary>
@@ -185,7 +187,7 @@ public static partial class ClaudeQuestionHooks
         string? problem;
         try
         {
-            problem = await ClaudeJsonFile.EditAsync(
+            problem = await LinkedJsonFile.EditAsync(
                 path,
                 root => changed = install ? Merge(root, scriptPath) : Remove(root),
                 createWhenAbsent: install,

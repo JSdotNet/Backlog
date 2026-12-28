@@ -310,10 +310,10 @@ related: [.devbook/domain/dev-pc-management/features.md#setup-run, .devbook/doma
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_check_groups_the_rows_into_installs_administrator_and_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_groups_the_steps_and_counts_what_the_app_can_do, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_fails_is_a_step_that_runs_its_script, integration:dotnet:Backlog.Modules.DevPc.UnitTests.RepositoryToolListTests.An_installed_herdr_whose_check_does_not_pass_is_a_step_that_installs_it_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.RepositoryToolListTests.An_installed_herdr_whose_check_passes_is_done_already]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_check_groups_the_rows_into_installs_administrator_and_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_groups_the_steps_and_counts_what_the_app_can_do, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_fails_is_a_step_that_runs_its_script, integration:dotnet:Backlog.Modules.DevPc.UnitTests.RepositoryToolListTests.An_installed_herdr_whose_check_does_not_pass_is_a_step_that_installs_it_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.RepositoryToolListTests.An_installed_herdr_whose_check_passes_is_done_already, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_in_place_whose_check_fails_is_a_step_that_runs_its_script, integration:dotnet:Backlog.Modules.DevPc.UnitTests.RepositoryToolListTests.A_nuget_cache_on_the_dev_drive_beside_an_npm_cache_elsewhere_is_a_step_that_moves_the_caches, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_confirmed_by_hand_is_done_without_its_check]
 ```
 
-The Review SHALL show the steps the app installs by itself, those that need an administrator and those the person does by hand, and leave out what is already done or off on this PC.
+The Review SHALL show the steps the app installs by itself, those that need an administrator and those the person does by hand, and leave out what counts as done or is off on this PC.
 
 #### Scenario: The check groups the rows into installs administrator and by hand
 
@@ -345,6 +345,24 @@ The Review SHALL show the steps the app installs by itself, those that need an a
 - **When** the person checks the PC
 - **Then** the Review offers no step for it and counts it as done
 
+#### Scenario: A row in place whose check fails is a step that runs its script
+
+- **Given** a step already in place in its newest version, whose check finds something left to do
+- **When** the person checks the PC and starts the run
+- **Then** the Review offers the step and the run runs its script
+
+#### Scenario: A nuget cache on the dev drive beside an npm cache elsewhere is a step that moves the caches
+
+- **Given** NuGet's cache on the Dev Drive and npm's cache elsewhere
+- **When** the person checks the PC
+- **Then** the Review offers the step that moves the package caches
+
+#### Scenario: A row confirmed by hand is done without its check
+
+- **Given** a step the person confirmed by hand
+- **When** the person checks the PC
+- **Then** it counts as done without its check running
+
 ### Requirement: Nothing starts without winget
 
 ```meta
@@ -365,10 +383,10 @@ While winget does not answer, the Review SHALL link to its download and keep the
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_run_in_the_order_their_needs_give_and_the_lists_order_otherwise, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_run_takes_each_step_only_once_every_step_it_needs_is_done, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_whose_needs_go_round_in_a_circle_are_held_back_last]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_run_in_the_order_their_needs_give_and_the_lists_order_otherwise, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_run_takes_each_step_only_once_every_step_it_needs_is_done, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_whose_needs_go_round_in_a_circle_are_held_back_last, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_in_place_is_checked_only_after_the_step_it_needs_ran]
 ```
 
-A setup run SHALL start a step only once every step it needs is done, and otherwise follow the order of the list.
+A setup run SHALL run a step's install or script only once every step it needs in that run is done, and otherwise follow the order of the list.
 
 #### Scenario: Steps run in the order their needs give and the lists order otherwise
 
@@ -388,6 +406,12 @@ A setup run SHALL start a step only once every step it needs is done, and otherw
 - **When** the person checks the PC
 - **Then** both stand last as held back
 
+#### Scenario: A step in place is checked only after the step it needs ran
+
+- **Given** a step in place that needs one still to run
+- **When** the run goes on
+- **Then** that one runs before the check and the script of the step in place
+
 ### Requirement: A step by hand holds back what needs it until it is ticked
 
 ```meta
@@ -395,7 +419,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_waiting_for_a_step_by_hand_runs_once_the_person_ticks_it]
 ```
 
-A step that needs one the person does by hand SHALL say what it waits for and run once the person ticks that step.
+A step with something left to do that needs one the person does by hand SHALL say what it waits for and run once the person ticks that step.
 
 #### Scenario: A step waiting for a step by hand runs once the person ticks it
 
@@ -555,16 +579,28 @@ When the person stops a run, Dev PCs SHALL let the running step end and start no
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_run_with_a_failure_ends_on_what_is_done_what_failed_and_the_checklist]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_run_with_a_failure_ends_on_what_is_done_what_failed_and_the_checklist, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_done_screen_names_a_step_that_ended_without_an_answer_from_its_check_as_not_checked, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_done_screen_names_a_step_the_review_could_not_check_as_not_checked]
 ```
 
-A finished run SHALL show what is done, each failed step with a way to try it again and what it held back, and the steps left for the person.
+A finished run SHALL show what is done and, apart from it, what could not be checked, each failed step with a way to try it again and what it held back, and the steps left for the person.
 
 #### Scenario: A run with a failure ends on what is done what failed and the checklist
 
 - **Given** a run where the Windows features for WSL 2 fail
 - **When** the run ends
 - **Then** it shows Git done, the features to try again, WSL held back and the Dev Drive to do
+
+#### Scenario: The done screen names a step that ended without an answer from its check as not checked
+
+- **Given** a run where Git was installed and Docker Desktop's check gave no answer
+- **When** the run ends
+- **Then** it shows Git as done and Docker Desktop as not checked
+
+#### Scenario: The done screen names a step the review could not check as not checked
+
+- **Given** Docker Desktop in place, whose check could not run on the Review
+- **When** the run ends
+- **Then** it shows Docker Desktop as not checked and not under Done
 
 ### Requirement: A setup run installs the AI tools
 
@@ -731,10 +767,10 @@ related: [.devbook/domain/dev-pc-management/features.md#script-steps]
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_review_shows_a_script_before_its_first_run_and_again_after_it_changed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_shows_the_scripts_to_read_and_starts_only_once_they_are_read, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_check_that_runs_a_script_not_read_yet_does_not_run_and_shows_the_script, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_script_is_not_read_yet_is_a_step_that_shows_the_script, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_only_a_left_out_step_runs_is_not_shown_to_read]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_review_shows_a_script_before_its_first_run_and_again_after_it_changed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_shows_the_scripts_to_read_and_starts_only_once_they_are_read, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_check_that_runs_a_script_not_read_yet_does_not_run_and_shows_the_script, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_script_is_not_read_yet_is_a_step_that_shows_the_script, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_in_place_whose_check_script_is_not_read_yet_is_a_step_that_shows_the_script, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_only_a_left_out_step_runs_is_not_shown_to_read]
 ```
 
-The Review SHALL show each script that is new or changed since the person read it, and start no run that uses it until the person says it is read.
+The Review SHALL show each script the run would use that is new or changed since the person read it, and start no run that uses it until the person says it is read.
 
 #### Scenario: The review shows a script before its first run and again after it changed
 
@@ -760,6 +796,12 @@ The Review SHALL show each script that is new or changed since the person read i
 - **When** the person checks the PC
 - **Then** the program is a step and the Review shows the script to read
 
+#### Scenario: A row in place whose check script is not read yet is a step that shows the script
+
+- **Given** a step already in place in its newest version, whose check runs an unread script
+- **When** the person checks the PC
+- **Then** it is a step of the run and the Review shows the script to read
+
 #### Scenario: A script only a left out step runs is not shown to read
 
 - **Given** an unread script that one step runs
@@ -773,7 +815,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_changed_since_it_was_read_fails_its_step_without_running]
 ```
 
-A step SHALL fail without running when its script changed after the person read it.
+A step SHALL fail without running when its script changed after the person read it, unless it already counts as done.
 
 #### Scenario: A script changed since it was read fails its step without running
 
@@ -785,10 +827,10 @@ A step SHALL fail without running when its script changed after the person read 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_whose_check_answers_done_is_done_already_and_does_not_run, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_its_check_finds_done_before_it_runs_ends_done_without_running_or_a_restart, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.ScriptStepTests.A_check_is_done_when_it_exits_0_and_prints_what_it_expects]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_whose_check_answers_done_is_done_already_and_does_not_run, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_its_check_finds_done_before_it_runs_ends_done_without_running_or_a_restart, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.ScriptStepTests.A_check_is_done_when_it_exits_0_and_prints_what_it_expects, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_in_place_whose_check_passes_is_done_already]
 ```
 
-A step SHALL count as done without running when its check says so, both in the Review and just before the step would start.
+A step SHALL count as done without running when its check says so, both in the Review and in the run before the step starts.
 
 #### Scenario: A row whose check answers done is done already and does not run
 
@@ -807,6 +849,96 @@ A step SHALL count as done without running when its check says so, both in the R
 - **Given** a check that ends well but does not print the text its row expects
 - **When** the check runs
 - **Then** the step is not done
+
+#### Scenario: A row in place whose check passes is done already
+
+- **Given** a step already in place in its newest version, whose check answers done
+- **When** the person checks the PC
+- **Then** the Review counts it as already done
+
+### Requirement: A step in place that no check answered for does not run
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_in_place_whose_check_did_not_run_stays_done_and_is_named_as_not_checked, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_names_the_steps_in_place_whose_check_could_not_run, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_step_in_place_that_was_not_checked_yet_says_its_check_runs_first, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_in_place_whose_check_does_not_run_ends_done_without_running, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_failed_step_in_place_tried_again_is_not_called_done_by_a_check_that_does_not_run, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_in_place_the_app_closed_on_is_not_called_done_by_a_check_that_does_not_run, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_restart_of_a_step_whose_check_runs_first_is_only_possible]
+```
+
+Dev PCs SHALL run nothing for a script step it finds in place, with no update known, and say that it was not checked, as long as the step's check has given no answer.
+
+#### Scenario: A row in place whose check did not run stays done and is named as not checked
+
+- **Given** a step already in place in its newest version, whose check does not end or misses its script
+- **When** the person checks the PC
+- **Then** the step counts as done and the Review names it as not checked
+
+#### Scenario: The review names the steps in place whose check could not run
+
+- **Given** Docker Desktop in its newest version, whose check misses its script
+- **When** the Review opens
+- **Then** it says that Docker Desktop is not checked
+
+#### Scenario: A step in place that was not checked yet says its check runs first
+
+- **Given** a step already in place whose check runs an unread script
+- **When** the Review opens
+- **Then** the step says that its check runs before its script
+
+#### Scenario: A step in place whose check does not run ends done without running
+
+- **Given** a step already in place that no check has answered for
+- **When** the run reaches it and its check gives no answer
+- **Then** the step ends done without running and says that it was not checked
+
+#### Scenario: A failed step in place tried again is not called done by a check that does not run
+
+- **Given** a step in place whose check found something left to do and whose script failed
+- **When** the person tries it again and the check gives no answer
+- **Then** the script runs again
+
+#### Scenario: A step in place the app closed on is not called done by a check that does not run
+
+- **Given** a run saved while the script of a step in place was running
+- **When** the run continues and the check gives no answer
+- **Then** the script runs again
+
+#### Scenario: The restart of a step whose check runs first is only possible
+
+- **Given** a step in place that may restart the PC and is not checked yet
+- **When** the Review opens
+- **Then** the step says that it restarts the PC only if its script runs
+
+### Requirement: A step in place is checked while what it needs is not done
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_in_place_that_waits_for_the_person_is_still_checked_and_holds_nothing_back, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_in_place_left_to_do_waits_for_the_person_before_its_script_runs, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_in_place_whose_need_failed_ends_as_its_check_answers_without_running, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_in_place_that_needs_a_restart_put_off_waits_for_it_without_its_check]
+```
+
+When a step in place, not checked yet, needs a step that failed or one left for the person, the run SHALL still check it once it waits for no restart, and keep its script waiting for its needs.
+
+#### Scenario: A step in place that waits for the person is still checked and holds nothing back
+
+- **Given** a step in place that needs one the person has not ticked
+- **When** its check answers done
+- **Then** it ends done and the step that needs it runs
+
+#### Scenario: A step in place left to do waits for the person before its script runs
+
+- **Given** a step in place that needs one the person has not ticked
+- **When** its check finds something left to do
+- **Then** its script runs only once the person ticks that step
+
+#### Scenario: A step in place whose need failed ends as its check answers without running
+
+- **Given** a step in place that needs a step that failed
+- **When** its check answers
+- **Then** it ends done or held back by that answer without running its script
+
+#### Scenario: A step in place that needs a restart put off waits for it without its check
+
+- **Given** a step in place that needs a restart
+- **When** the person chooses to restart later
+- **Then** it waits for the restart without being checked
 
 ### Requirement: herdr's step is done only with its worktrees on the Dev Drive
 
@@ -864,7 +996,7 @@ related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-reposit
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_exit_code_reads_as_its_result, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.A_step_that_ended_without_its_result_file_failed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_asks_for_a_restart_again_after_the_one_it_asked_for_ends_failed_with_its_output]
 ```
 
-A step SHALL end as done, failed or restart needed, read from its check, its exit code and its row's restart mark, and as failed when it left no result or still cannot install after the restart it asked for.
+A step that runs SHALL end as done, failed or restart needed, read from its exit code and its row's restart mark, and as failed when it left no result or still cannot install after the restart it asked for.
 
 #### Scenario: An administrator step writes its output to a file the app reads back
 
@@ -2936,7 +3068,7 @@ When a session removes or renames an entry, the MCP server SHALL clear this PC's
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Registering_writes_the_user_scope_entry_without_the_token_and_keeps_the_rest, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Removing_takes_the_entry_out_and_nothing_else, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_settings_file_that_is_not_json_is_left_as_it_was]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Registering_writes_the_user_scope_entry_without_the_token_and_keeps_the_rest, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Removing_takes_the_entry_out_and_nothing_else, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_settings_file_that_is_not_json_is_left_as_it_was, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_server_list_that_is_no_json_object_is_left_as_it_was]
 ```
 
 Registering or removing the server SHALL change only Dev PCs' own entry in Claude's settings, and never write the token there.
@@ -2958,6 +3090,51 @@ Registering or removing the server SHALL change only Dev PCs' own entry in Claud
 - **Given** Claude's settings that cannot be read
 - **When** the person registers Dev PCs
 - **Then** the registration fails with the file unchanged
+
+#### Scenario: A server list that is no json object is left as it was
+
+- **Given** Claude's settings with a server list that is not a JSON object
+- **When** the person registers Dev PCs
+- **Then** the registration fails with the file unchanged
+
+### Requirement: Claude's linked settings file stays a link
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Registering_through_a_linked_settings_file_writes_its_target_and_keeps_the_link, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Removing_through_a_linked_settings_file_writes_its_target_and_keeps_the_link, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Registering_through_a_link_whose_target_is_missing_creates_the_target, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_link_to_a_share_that_cannot_be_reached_is_a_failure_and_stays, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_link_to_a_drive_that_is_not_connected_is_a_failure_and_stays]
+```
+
+When Claude's settings file is a link, Dev PCs SHALL read and change its registration in the file it leads to, leave the link in place, and report a failure when that file's share or drive cannot be reached.
+
+#### Scenario: Registering through a linked settings file writes its target and keeps the link
+
+- **Given** Claude's settings file as a link to a shared one
+- **When** the person registers Dev PCs
+- **Then** the shared file holds Dev PCs' entry and the link still leads to it
+
+#### Scenario: Removing through a linked settings file writes its target and keeps the link
+
+- **Given** a linked settings file with Dev PCs' entry in the shared one
+- **When** the person removes Dev PCs
+- **Then** the entry is gone from the shared file and the link still leads to it
+
+#### Scenario: Registering through a link whose target is missing creates the target
+
+- **Given** a link to a settings file that does not exist yet
+- **When** the person registers Dev PCs
+- **Then** that file exists with Dev PCs' entry and the link still leads to it
+
+#### Scenario: A link to a share that cannot be reached is a failure and stays
+
+- **Given** a link to a settings file on a share this PC cannot reach
+- **When** Dev PCs reads, registers or removes its entry
+- **Then** it reports a failure and the link stays
+
+#### Scenario: A link to a drive that is not connected is a failure and stays
+
+- **Given** a link to a settings file on a drive that is not connected
+- **When** Dev PCs reads, registers or removes its entry
+- **Then** it reports a failure and the link stays
 
 ### Requirement: A registration that no longer works is not shown as registered
 

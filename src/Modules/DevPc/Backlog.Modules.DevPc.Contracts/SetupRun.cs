@@ -59,6 +59,10 @@ public sealed record SetupStepOutcome(SetupStepResult Result, string Message, st
     /// <summary>Whether the step's check found it done, so nothing ran and no restart follows.</summary>
     public bool AlreadyDone { get; init; }
 
+    /// <summary>Whether the step counts as done on the listing's word alone, because its check gave no answer;
+    /// only with <see cref="AlreadyDone"/>.</summary>
+    public bool NotChecked { get; init; }
+
     /// <summary>Whether the restart comes before the step can finish, so it runs again after it; only with
     /// <see cref="SetupStepResult.RestartNeeded"/>.</summary>
     public bool RunsAgainAfterRestart { get; init; }
@@ -108,6 +112,11 @@ public sealed record SetupStepRecord(
     /// <summary>The row's check command, which says whether the step is already done: run on the Review,
     /// and again just before the step, so a run continued after a restart skips what is done.</summary>
     public DevToolCommandSpec? Check { get; init; }
+
+    /// <summary>Whether the listing found the row's program on this PC and no check has answered since. Still
+    /// set on a done step, it says the step ended unchecked.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-step-in-place-that-no-check-answered-for-does-not-run</remarks>
+    public bool InPlace { get; init; }
 
     /// <summary>Whether the row has a check command. A script step without one runs only when the person
     /// ticks it.</summary>
@@ -160,6 +169,10 @@ public sealed record SetupRunState(
     IReadOnlyList<SetupHandStep> ByHand,
     IReadOnlyList<string> AlreadyDone)
 {
+    /// <summary>The names in <see cref="AlreadyDone"/> whose check could not run on the Review; empty in a run
+    /// saved before this was kept.</summary>
+    public IReadOnlyList<string> NotChecked { get; init; } = [];
+
     /// <summary>When a step asked for a restart that has not happened yet; null when none waits.</summary>
     public DateTimeOffset? RestartRequestedAt { get; init; }
 
@@ -210,6 +223,10 @@ public sealed record SetupReview(
     /// <summary>Where App Installer, which brings winget, is installed from.</summary>
     public const string WingetDownload = "https://apps.microsoft.com/detail/9nblggh4nns1";
 
+    /// <summary>The names in <see cref="AlreadyDone"/> that count as done on the listing's word alone, because
+    /// their check could not run.</summary>
+    public IReadOnlyList<string> NotChecked { get; init; } = [];
+
     /// <summary>The scripts the run would use that the person has not read in their present content:
     /// new ones, and ones changed since they were read. Starting the run marks them read.</summary>
     public IReadOnlyList<SetupScriptToRead> ScriptsToRead { get; init; } = [];
@@ -258,8 +275,12 @@ public enum SetupCheckResult
     /// <summary>The step still has to run.</summary>
     NotDone,
 
-    /// <summary>The check could not run: it did not start, or it uses a script the person has not read.</summary>
-    NotRun
+    /// <summary>The check gave no answer: it did not start or did not end in time, or its script is missing.</summary>
+    NotRun,
+
+    /// <summary>The check was not started, because it uses a script the person has not read in its present
+    /// content. The setup run says this itself; no runner answers it.</summary>
+    Unread
 }
 
 /// <summary>

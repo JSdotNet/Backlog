@@ -292,7 +292,7 @@
 
             @if (review.AlreadyDone.Count > 0)
             {
-                <p class="devpcs-quiet" data-testid="devpcs-setup-already">Already on this PC: @review.AlreadyDone.Count of your list's steps.</p>
+                <p class="devpcs-quiet" data-testid="devpcs-setup-already">Already on this PC: @review.AlreadyDone.Count of your list's steps.@(review.NotChecked.Count > 0 ? $" Not checked: {Join(review.NotChecked)}." : string.Empty)</p>
             }
         }
     </text>;
@@ -346,6 +346,11 @@
     {
         var names = step.Needs.Select(need => NameOf(review, need)).ToList();
         var parts = new List<string>();
+        if (step.InPlace)
+        {
+            parts.Add("Already on this PC, not checked yet. Its check runs first, and its script only if something is left to do");
+        }
+
         if (step.Rows.Any(row => row.Installs))
         {
             parts.Add($"Installs or updates {Installed(step)}");
@@ -363,7 +368,7 @@
 
         if (step.NeedsRestart)
         {
-            parts.Add("Restarts this PC once");
+            parts.Add(step.InPlace ? "Restarts this PC once if its script runs" : "Restarts this PC once");
         }
 
         if (Unchecked(step))
@@ -405,7 +410,9 @@
         review.ByHand.Where(hand => WaitingOn(review, hand.Key).Count > 0);
 
     private static IReadOnlyList<string> WaitingOn(SetupReview review, string key) =>
-        [.. review.Steps.Where(step => step.Needs.Contains(key, StringComparer.OrdinalIgnoreCase)).Select(step => step.Name)];
+        [.. review.Steps
+            .Where(step => step.Needs.Contains(key, StringComparer.OrdinalIgnoreCase))
+            .Select(step => step.InPlace ? $"{step.Name} (only if its check finds something left to do)" : step.Name)];
 
     private static string NameOf(SetupReview review, string key) =>
         review.Steps.FirstOrDefault(step => string.Equals(step.Key, key, StringComparison.OrdinalIgnoreCase))?.Name
@@ -634,10 +641,12 @@
         @if (State is { } state)
         {
             var left = state.ByHand.Count(hand => !hand.Done);
-            var done = state.Steps.Count(step => step.Status is SetupStepStatus.Done);
+            var done = state.Steps.Where(step => step is { Status: SetupStepStatus.Done, InPlace: false }).Select(step => step.Name).ToList();
+            var notChecked = state.Steps.Where(EndedUnchecked).Select(step => step.Name).Concat(state.NotChecked).ToList();
+            var found = done.Concat(state.AlreadyDone.Where(name => !state.NotChecked.Contains(name))).ToList();
             <div class="devpcs-start__intro">
                 <h1 class="devpcs-heading" data-testid="devpcs-setup-done-heading">@LeftHeading(left)</h1>
-                <p class="devpcs-lead" data-testid="devpcs-setup-done-summary">@DoneLine(state, done)</p>
+                <p class="devpcs-lead" data-testid="devpcs-setup-done-summary">@DoneLine(state, done.Count, notChecked.Count)</p>
             </div>
 
             @if (state.RestartRequestedAt is not null)
@@ -688,11 +697,19 @@
                 </section>
             }
 
-            @if (state.AlreadyDone.Count > 0 || done > 0)
+            @if (notChecked.Count > 0)
+            {
+                <section aria-labelledby="devpcs-setup-unchecked" class="devpcs-setup__list">
+                    <h2 id="devpcs-setup-unchecked" class="devpcs-card__title">Not checked</h2>
+                    <p class="devpcs-quiet" data-testid="devpcs-setup-not-checked">@Join(notChecked). Already on this PC, but Dev PCs could not check whether something is left to do.</p>
+                </section>
+            }
+
+            @if (found.Count > 0)
             {
                 <section aria-labelledby="devpcs-setup-found" class="devpcs-setup__list">
                     <h2 id="devpcs-setup-found" class="devpcs-card__title">Done</h2>
-                    <p class="devpcs-quiet" data-testid="devpcs-setup-done-list">@(Join(state.Steps.Where(step => step.Status is SetupStepStatus.Done).Select(step => step.Name).Concat(state.AlreadyDone).ToList()))</p>
+                    <p class="devpcs-quiet" data-testid="devpcs-setup-done-list">@Join(found)</p>
                 </section>
             }
 
@@ -712,11 +729,19 @@
         _ => $"{left} things are left for you"
     };
 
-    private static string DoneLine(SetupRunState state, int done)
+    /// <summary>Whether <paramref name="step"/> counts as done though no check answered for it.</summary>
+    private static bool EndedUnchecked(SetupStepRecord step) => step is { Status: SetupStepStatus.Done, InPlace: true };
+
+    private static string DoneLine(SetupRunState state, int done, int notChecked)
     {
         var failed = state.Steps.Count(step => step.Status is SetupStepStatus.Failed);
         var line = $"Dev PCs finished {done} of its {state.Steps.Count} steps.";
-        return failed > 0 ? $"{line} {failed} failed." : $"{line} Only you can do the rest.";
+        if (failed == 0 && notChecked == 0)
+        {
+            return $"{line} Only you can do the rest.";
+        }
+
+        return line + (failed > 0 ? $" {failed} failed." : string.Empty) + (notChecked > 0 ? $" {notChecked} not checked." : string.Empty);
     }
 
     private async Task TickAsync(string key, bool ticked)
