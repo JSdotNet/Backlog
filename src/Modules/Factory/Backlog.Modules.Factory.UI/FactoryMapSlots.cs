@@ -24,13 +24,15 @@ public sealed record FactoryLoop(string LaneId, string From, string BackTo, int 
 /// </summary>
 public sealed class FactoryMapSlots
 {
-    internal FactoryMapSlots(IReadOnlyList<FactorySlot> slots, IReadOnlyDictionary<string, FactoryStep?[]> cells)
+    internal FactoryMapSlots(IReadOnlyList<FactorySlot> slots, IReadOnlyDictionary<string, FactoryStep?[]> cells, IReadOnlySet<string> defectLanes)
     {
         Slots = slots;
         _cells = cells;
+        _defectLanes = defectLanes;
     }
 
     private readonly IReadOnlyDictionary<string, FactoryStep?[]> _cells;
+    private readonly IReadOnlySet<string> _defectLanes;
 
     /// <summary>The slots, in the order every lane draws them.</summary>
     public IReadOnlyList<FactorySlot> Slots { get; }
@@ -43,6 +45,14 @@ public sealed class FactoryMapSlots
     /// dashed slot with the role's name.</summary>
     public bool Absent(string laneId, int slot) =>
         slot >= 0 && slot < Slots.Count && Slots[slot].Canonical && _cells.TryGetValue(laneId, out var cells) && cells[slot] is null;
+
+    /// <summary>The name a dashed slot carries in the lane: the role's, but Reproduce for the
+    /// first role in a lane that takes <c>defect</c> and not <c>create</c>.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#map-layout</remarks>
+    public string AbsentName(string laneId, int slot) =>
+        Slots[slot].Id == FactoryMap.FirstRole && _defectLanes.Contains(laneId)
+            ? FactoryMap.PhaseName(FactoryMap.Reproduce)
+            : Slots[slot].Name;
 
     /// <summary>The slot the step sits in; -1 when the lane holds no such step.</summary>
     public int SlotOf(string laneId, string stepId) =>
@@ -66,11 +76,15 @@ public sealed class FactoryMapSlots
 
 public sealed partial class FactoryMap
 {
+    /// <summary>The id of the role before Implement.</summary>
+    internal const string FirstRole = "structure";
+
     /// <summary>The roles every lane lines up on, in run order: Drafting takes Implement's slot
-    /// and Check review takes Review's, so the spec lane lines up with the code lanes.</summary>
+    /// and Check review takes Review's, so the spec lane lines up with the code lanes; Structure
+    /// and Reproduce share the first.</summary>
     public static IReadOnlyList<FactorySlot> CanonicalSlots { get; } =
     [
-        new("plan", "Plan", null),
+        new(FirstRole, "Structure", null),
         new("implement", "Implement", null),
         new("review", "Review", null),
         new("build-test", "Build & test", null),
@@ -85,7 +99,9 @@ public sealed partial class FactoryMap
 
     private static readonly Dictionary<string, string> RoleOfBlock = new(StringComparer.Ordinal)
     {
-        ["phase-plan"] = "plan",
+        [Plan] = FirstRole,
+        [Structure] = FirstRole,
+        [Reproduce] = FirstRole,
         ["phase-implement"] = "implement",
         ["phase-drafting"] = "implement",
         ["phase-review"] = "review",
@@ -197,6 +213,7 @@ public sealed partial class FactoryMap
             cells[laneId] = row;
         }
 
-        return new FactoryMapSlots(ordered, cells);
+        var defectLanes = Lanes.Where(lane => lane.Takes("defect") && !lane.Takes("create")).Select(lane => lane.Id).ToHashSet(StringComparer.Ordinal);
+        return new FactoryMapSlots(ordered, cells, defectLanes);
     }
 }

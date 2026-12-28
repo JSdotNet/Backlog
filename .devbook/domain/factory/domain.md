@@ -79,6 +79,10 @@ One of delivery's building blocks, such as `phase-implement` or
 every lane of that flow holds it, and the closed set of outcomes it reports. Backlog
 writes those tables down and adds nothing; a block delivery adds is added there.
 
+`phase-plan` is the earlier name of `phase-structure`. Backlog takes a file with the
+earlier names and one with the names that replaced them, `phase-structure` and
+`phase-reproduce`, and changes neither; one file holds only one set.
+
 ### Gate
 
 ```meta
@@ -429,7 +433,8 @@ aliases: [FactoryChecker, checker]
 
 Runs every refusal of devbook's factory contract on a configuration's text, and
 reports each one with where it applies. Backlog's checker is held to the contract's
-conformance vectors, so it refuses what devbook's own checker refuses.
+conformance vectors, so it refuses what devbook's own checker refuses at the release
+a file's block names belong to.
 
 An agent or skill name is checked for shape only: Backlog cannot see a machine's
 plugins, and the runner resolves the name when the phase starts.
@@ -451,7 +456,8 @@ vectors.
 
 It takes each edge. After Scope it enters the lane that claims the kind. A hand-back
 to an earlier step spends that step's budget, and once the budget is spent it takes
-the block's first outcome instead. It passes over every step whose `when` skips the
+the block's first outcome instead. A `revise-scope` spends no budget; the
+flow-runner limits it. It passes over every step whose `when` skips the
 kind and every gate whose condition does not match, and records why. A change small enough
 for the lane passes Personal Validation the same way, with its measured size.
 
@@ -569,7 +575,9 @@ related: [.devbook/domain/factory/domain.md#factory-configuration]
 ```
 
 The order a run follows where the repository commits no factory configuration: the
-delivery engine's default lanes, which the map draws.
+delivery engine's default lanes, which the map draws. They keep the earlier
+[block](#block) names, since Backlog does not know the engine version of a repository
+without the file.
 
 ### Fact gate
 

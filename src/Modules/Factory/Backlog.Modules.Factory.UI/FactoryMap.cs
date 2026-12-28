@@ -155,6 +155,16 @@ public sealed partial class FactoryMap
     public const string FlowCode = "flow-code";
     public const string FlowSpec = "flow-spec";
 
+    /// <summary>The optional blocks a code lane may run before Implement.</summary>
+    /// <remarks>Term: .devbook/domain/factory/domain.md#block</remarks>
+    internal const string Plan = "phase-plan";
+
+    /// <inheritdoc cref="Plan"/>
+    internal const string Structure = "phase-structure";
+
+    /// <inheritdoc cref="Plan"/>
+    internal const string Reproduce = "phase-reproduce";
+
     /// <summary>The <c>withPrevious</c> modes: one after the other (the default), both at once,
     /// the step reading each slice the previous one finishes, or one after the other in the
     /// previous step's session.</summary>
@@ -187,7 +197,7 @@ public sealed partial class FactoryMap
             : [];
 
     /// <summary>The blocks delivery marks optional: a lane may leave them out.</summary>
-    public static IReadOnlySet<string> OptionalPhases { get; } = new HashSet<string>(StringComparer.Ordinal) { "phase-plan", "phase-verify", "phase-spec-check" };
+    public static IReadOnlySet<string> OptionalPhases { get; } = new HashSet<string>(StringComparer.Ordinal) { Plan, Structure, Reproduce, "phase-verify", "phase-spec-check" };
 
     /// <summary>The efforts a phase may run at.</summary>
     public static IReadOnlyList<string> Efforts { get; } = ["low", "medium", "high", "xhigh", "max", "inherit"];
@@ -452,7 +462,8 @@ public sealed partial class FactoryMap
     });
 
     /// <summary>Adds a flow-code lane, a copy of the Bug lane's steps (or the first flow-code
-    /// lane's) that takes no kind yet, and answers its id.</summary>
+    /// lane's) that takes no kind yet, and answers its id. Reproduce is left out: it serves the
+    /// defect kind alone, which the copy does not take.</summary>
     public (string Configuration, string LaneId) AddLane()
     {
         var root = (JsonObject)_root.DeepClone();
@@ -465,6 +476,11 @@ public sealed partial class FactoryMap
         var copy = (JsonObject)template.DeepClone();
         copy["name"] = "New lane";
         copy["kinds"] = new JsonArray();
+        while (ReadLane(id, copy).Steps.FirstOrDefault(step => step.Phase is { } phase && BlockOf(phase) == Reproduce) is { } reproduce)
+        {
+            TakeOut(copy, reproduce);
+        }
+
         lanes[id] = copy;
 
         return (root.ToJsonString(Indented), id);
@@ -553,19 +569,68 @@ public sealed partial class FactoryMap
         var step = lane.Step(stepId) ?? throw new ArgumentException($"No step {stepId}.", nameof(stepId));
         if (!step.Removable) throw new InvalidOperationException($"{step.Name} is a block every lane keeps.");
 
-        return Edit(root =>
-        {
-            var laneNode = LaneNode(root, laneId);
-            var steps = (JsonObject)laneNode["steps"]!;
-            steps.Remove(stepId);
+        return Edit(root => TakeOut(LaneNode(root, laneId), step));
+    }
 
-            foreach (var (_, node) in steps)
+    /// <summary>Takes <paramref name="step"/> out of <paramref name="lane"/>, every edge that led
+    /// to it, and the lane's start, leading where it led onward.</summary>
+    private static void TakeOut(JsonObject lane, FactoryStep step)
+    {
+        var steps = (JsonObject)lane["steps"]!;
+        if (step.Kind == FactoryStepKind.Phase && step.Forward is { } onward && steps[onward] is JsonObject next)
+        {
+            // What it ran with is gone, but the steps that continue its session still name the
+            // values that session ran on.
+            foreach (var (field, value) in SessionFields(steps, (string?)lane["first"], onward)) next[field] = value?.DeepClone();
+            next.Remove("withPrevious");
+        }
+
+        steps.Remove(step.Id);
+
+        foreach (var (_, node) in steps)
+        {
+            if (node is JsonObject other) Redirect(other, step.Id, step.Forward);
+        }
+
+        if ((string?)lane["first"] == step.Id) lane["first"] = step.Forward;
+    }
+
+    /// <summary>The agent, model and effort a step's session runs on: its own, and for a
+    /// <c>continue</c> step what the steps before it in that session set.</summary>
+    private static Dictionary<string, JsonNode?> SessionFields(JsonObject steps, string? first, string stepId)
+    {
+        var fields = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var id = stepId; id is not null && seen.Add(id) && steps[id] is JsonObject step; id = PhaseBefore(steps, first, id))
+        {
+            foreach (var field in new[] { "agent", "model", "effort" })
             {
-                if (node is JsonObject other) Redirect(other, stepId, step.Forward);
+                if (step.TryGetPropertyValue(field, out var value)) fields.TryAdd(field, value);
             }
 
-            if ((string?)laneNode["first"] == stepId) laneNode["first"] = step.Forward;
-        });
+            if ((string?)step["withPrevious"] != Continue) break;
+        }
+
+        return fields;
+    }
+
+    /// <summary>The one phase step that leads to a step and is reached from the lane's first
+    /// without passing it, or null; a later step's hand-back never counts.</summary>
+    private static string? PhaseBefore(JsonObject steps, string? first, string stepId)
+    {
+        var before = new HashSet<string>(StringComparer.Ordinal);
+        Walk(first);
+        var into = before.Where(id => steps[id]!["phase"] is not null && Targets(id).Contains(stepId)).ToList();
+        return into.Count == 1 ? into[0] : null;
+
+        void Walk(string? id)
+        {
+            if (id is null || id == stepId || steps[id] is not JsonObject || !before.Add(id)) return;
+            foreach (var target in Targets(id)) Walk(target);
+        }
+
+        IEnumerable<string?> Targets(string id) =>
+            steps[id]!["next"] is JsonObject outcomes ? outcomes.Select(pair => (string?)pair.Value) : [(string?)steps[id]!["next"]];
     }
 
     // ---------------------------------------------------------------- reading
@@ -692,7 +757,9 @@ public sealed partial class FactoryMap
     {
         ["phase-update-base"] = "Update base",
         ["phase-scope"] = "Scope",
-        ["phase-plan"] = "Plan",
+        [Plan] = "Structure",
+        [Structure] = "Structure",
+        [Reproduce] = "Reproduce",
         ["phase-implement"] = "Implement",
         ["phase-review"] = "Review",
         ["phase-build-test"] = "Build & test",
