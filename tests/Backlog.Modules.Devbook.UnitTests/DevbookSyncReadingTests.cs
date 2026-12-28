@@ -228,6 +228,48 @@ public sealed class DevbookSyncReadingTests : IDisposable
         Assert.False(DevbookSyncReading.None.IsFileBlock(DevbookMetadataLevel.File, null));
     }
 
+    [Fact]
+    public void A_file_deleted_just_before_it_is_read_has_no_blocks()
+    {
+        Write("orders/domain.md", Orders);
+
+        var blocks = DevbookSyncReading.ReadBlocks(_temp.Path, "orders/domain.md", path =>
+        {
+            File.Delete(path);
+            return File.ReadAllText(path);
+        });
+
+        Assert.Null(blocks);
+    }
+
+    [Fact]
+    public void A_file_whose_folder_is_deleted_just_before_it_is_read_has_no_blocks()
+    {
+        Write("orders/domain.md", Orders);
+
+        var blocks = DevbookSyncReading.ReadBlocks(_temp.Path, "orders/domain.md", path =>
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, recursive: true);
+            return File.ReadAllText(path);
+        });
+
+        Assert.Null(blocks);
+    }
+
+    /// <summary>A file that is there but cannot be read is not one without blocks.</summary>
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public void Any_other_read_failure_reaches_the_caller(Type failure)
+    {
+        Write("orders/domain.md", Orders);
+        var thrown = (Exception)Activator.CreateInstance(failure)!;
+
+        var caught = Record.Exception(() => DevbookSyncReading.ReadBlocks(_temp.Path, "orders/domain.md", _ => throw thrown));
+
+        Assert.Same(thrown, caught);
+    }
+
     public void Dispose() => _temp.Dispose();
 
     private void Write(string relative, string content)
