@@ -161,6 +161,48 @@ public sealed class PendingEditsTests
         Assert.True(written);
     }
 
+    [Fact]
+    public async Task A_folder_is_saved_once_every_save_out_under_it_has_ended()
+    {
+        var edits = new PendingEdits(_clock);
+        var folder = Path.Combine(Path.GetTempPath(), "docs");
+        var first = edits.Saving(Path.Combine(folder, "notes.md"));
+        var second = edits.Saving(Path.Combine(folder, "deeper", "notes.md"));
+
+        var saved = edits.SavedAsync(folder);
+        first.Dispose();
+        Assert.False(saved.IsCompleted);
+
+        second.Dispose();
+        await saved.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task A_save_that_hangs_in_another_folder_is_not_waited_for()
+    {
+        var edits = new PendingEdits(_clock);
+        var folder = Path.Combine(Path.GetTempPath(), "docs");
+        using var hanging = edits.Saving(Path.Combine(folder + "-archive", "notes.md"));
+
+        await edits.SavedAsync(folder).WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task An_edit_still_waiting_on_its_delay_is_left_waiting()
+    {
+        var edits = new PendingEdits(_clock);
+        var written = false;
+        using var typing = edits.Register(() => !written, () =>
+        {
+            written = true;
+            return Task.CompletedTask;
+        });
+
+        await edits.SavedAsync(Path.GetTempPath()).WaitAsync(Patience, Token);
+
+        Assert.False(written);
+    }
+
     private static Task<bool> OnAThreadWhoseQueueStandsStill(Func<bool> ask)
     {
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

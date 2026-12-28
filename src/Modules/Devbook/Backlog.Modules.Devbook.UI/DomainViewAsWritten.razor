@@ -126,6 +126,7 @@
 
     private DomainDevbookStore? _store;
     private IDevbookFolderSource? _folders;
+    private PendingEdits? _edits;
     private IGitFileHistoryService? _history;
     private IDevbookAnnotationStore _annotations = null!;
     private IDevbookSyncDirectionStore _directions = null!;
@@ -196,6 +197,7 @@
         _store = Services.GetService<DomainDevbookStore>();
         if (_store is not null) _store.Changed += OnStoreChanged;
         _folders = Services.GetService<IDevbookFolderSource>();
+        _edits = Services.GetService<PendingEdits>();
         _history = Services.GetService<IGitFileHistoryService>();
         _reader = Services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk;
 
@@ -278,6 +280,14 @@
 
         DomainDevbookView view;
         IReadOnlyList<string> files;
+
+        // The page can have been drawn afresh while its last editor still writes this file.
+        if (_edits is { } edits
+            && _folders?.Resolve(DevbookAreaCatalog.FolderKey("domain"), alias) is { Available: true, FullPath: { } folder })
+        {
+            await edits.SavedAsync(folder);
+        }
+
         try
         {
             view = await _store.LoadAsync(alias);

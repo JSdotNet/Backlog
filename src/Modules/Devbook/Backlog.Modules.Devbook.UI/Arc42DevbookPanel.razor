@@ -556,6 +556,14 @@
         _c4Images.Next = PaneImages;
         if (!_c4Images.OnOpen.HasDelegate) _c4Images.OnOpen = EventCallback.Factory.Create<C4View>(this, OpenEmbeddedView);
 
+        // A path taken back is asked for afresh when the host names it again, which can be
+        // before the read below lands.
+        if (string.IsNullOrWhiteSpace(SelectedPath))
+        {
+            _appliedSelectedPath = null;
+            _seenSelectedPath = null;
+        }
+
         if (_catalog is null || !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal))
         {
             await LoadAsync();
