@@ -1,7 +1,7 @@
 # ADR 0082: Observability is wired once, and every log line is a `[LoggerMessage]`
 
 ```meta
-date: 2026-12-23
+date: 2026-12-10
 related: [".devbook/architecture/adr/guidelines/0012-observability.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/architecture/09-architecture-decisions.md"]
 c4: [backlog]
 ```

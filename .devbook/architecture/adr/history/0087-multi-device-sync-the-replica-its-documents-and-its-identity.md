@@ -6,10 +6,6 @@ related: [".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-docu
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-24 | The VS Code extension is gone, and with it the one client in another language (§13). The rule for such a client stands. | The person dropped the IDE channel. |
-| 2026-12-23 | §13: hand-written clients over the contract assembly are no longer a difference from the inherited **Clients** rule. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: app-defaults changed the rule in its ADR 0009, 0007 until then. |
-| 2026-12-23 | §4 and the version check name the service's host `Backlog.Sync.Api`, under `src/App`. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: the host moved there with its adapters (ADR 0085 §11). |
-| 2026-12-20 | One record for multi-device sync, merging ADRs 0005, 0009, 0011, 0014, 0063, 0065 and 0066. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | Foundry leaves the cloud tier. | ADR 0095 §1 removed the hosted models. |
 | 2026-12-10 | A remark keeps the words it was left on. | An orphan still says what it was about. |
 | 2026-11-25 | Hand-written Bicep, the shared contract assembly, GitHub identity, and a rate limit on every anonymous route (were ADRs 0063, 0065 and 0066). | Three differences from the org ADRs had no local decision. |
