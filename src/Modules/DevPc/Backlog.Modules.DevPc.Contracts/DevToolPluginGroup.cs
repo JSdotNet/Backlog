@@ -15,14 +15,14 @@ public sealed record DevToolPluginGroup(string Name, IReadOnlyList<DevToolInfo> 
     public IReadOnlyList<DevToolInfo> Outstanding => [.. Marketplaces.Where(InUpdate), .. Plugins.Where(InUpdate)];
 
     /// <summary>Whether its repository's Update acts on <paramref name="tool"/>: a marketplace Claude does not
-    /// know, or a plugin to install, update, switch on or take off a host it is off for.</summary>
+    /// know or has from another source, or a plugin to install, update, switch on or take off a host it is off for.</summary>
     public static bool InUpdate(DevToolInfo tool)
     {
         ArgumentNullException.ThrowIfNull(tool);
 
         return tool.Kind switch
         {
-            DevToolKind.Marketplace => !tool.Installed,
+            DevToolKind.Marketplace => !tool.Installed || tool.MarketplaceMoved,
             DevToolKind.Plugin => tool.CanUpdate || tool.CanInstall || (tool.LeftoverHosts | tool.SwitchedOffHosts) is not DevToolHosts.None,
             _ => false
         };

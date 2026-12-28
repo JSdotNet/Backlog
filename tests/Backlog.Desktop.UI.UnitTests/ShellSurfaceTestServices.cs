@@ -11,7 +11,6 @@ using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Calendar.UI;
-using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.UI;
@@ -56,9 +55,6 @@ internal static class ShellSurfaceTestServices
         services.AddInsightsSurface();
         services.AddInsightsUseCases();
         services.AddNotificationsSurface();
-        services.AddToolsSurface();
-        // The use cases the tools pane sends (AddDevPcModule registers them in the composition).
-        services.AddDevPcUseCases();
         services.AddAtlasSurface();
         services.AddScoped<ITasksViewPreferences>(sp => new ShellTasksViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
         services.AddSingleton<ICalendarViewPreferences>(sp => new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));

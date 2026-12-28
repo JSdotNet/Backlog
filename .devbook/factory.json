@@ -72,7 +72,14 @@
         "personal-validation": {
           "gate": "personal-validation",
           "appliesWhen": {
-            "target": "default-branch"
+            "target": "default-branch",
+            "unlessSmall": {
+              "files": 3,
+              "lines": 30,
+              "paths": [
+                "tests/**"
+              ]
+            }
           },
           "next": {
             "approve": "create-pr",
@@ -141,7 +148,14 @@
         "personal-validation": {
           "gate": "personal-validation",
           "appliesWhen": {
-            "target": "default-branch"
+            "target": "default-branch",
+            "unlessSmall": {
+              "files": 3,
+              "lines": 30,
+              "paths": [
+                "tests/**"
+              ]
+            }
           },
           "next": {
             "approve": "create-pr",
@@ -197,7 +211,14 @@
         "personal-validation": {
           "gate": "personal-validation",
           "appliesWhen": {
-            "target": "default-branch"
+            "target": "default-branch",
+            "unlessSmall": {
+              "files": 3,
+              "lines": 30,
+              "paths": [
+                "tests/**"
+              ]
+            }
           },
           "next": {
             "approve": "create-pr",

@@ -10,6 +10,7 @@ const executePlan = [
   'execute-plan/assets/landing-modes.md',
   'execute-plan/assets/item-brief.md',
   'execute-plan/assets/handoff.md',
+  '../backlog-tools/skills/final-check/SKILL.md',
   '../backlog-tools/resources/repository-conventions.md',
 ];
 
@@ -87,9 +88,25 @@ test('the extension names devbook\'s plan format by version and says where it is
 });
 
 test('every reader of a plan goes through the extension', () => {
-  for (const skill of ['execute-plan/SKILL.md', '../backlog-herdr/skills/execute-plan/SKILL.md', '../backlog-tools/skills/run-plan-item/SKILL.md', '../backlog-tools/skills/catch-up/SKILL.md']) {
+  for (const skill of ['execute-plan/SKILL.md', '../backlog-herdr/skills/execute-plan/SKILL.md', '../backlog-tools/skills/run-plan-item/SKILL.md', '../backlog-tools/skills/final-check/SKILL.md', '../backlog-tools/skills/catch-up/SKILL.md']) {
     assert.match(read(skill), /resources\/plan-extension\.md/, skill);
   }
+});
+
+test('final-check judges the session\'s artifacts and leaves the plan half to devbook\'s plan-check', () => {
+  const skill = lf(read('../backlog-tools/skills/final-check/SKILL.md'));
+  assert.match(skill, /^disable-model-invocation: true$/m);
+  assert.match(skill, /`skills\/plan-check\/SKILL\.md`/);
+  assert.match(skill, /never\s+through\s+the\s+Skill\s+tool/);
+  assert.match(skill, /read\s+back\s+at\s+its\s+latest\s+version/);
+  assert.match(skill, /whether\s+or\s+not\s+a\s+step\s+named\s+it/);
+  assert.match(skill, /no\s+such\s+pull\s+request\s+and\s+no\s+code\s+is\s+\*missing\*/);
+  assert.match(skill, /None\s+found\s+→\s+the\s+tip\s+is\s+the\s+default\s+branch/);
+  assert.match(skill, /Never\s+transition\s+an\s+entry/);
+  assert.match(skill, /`resources\/proof\.md`/);
+  assert.match(lf(read('../backlog-tools/skills/final-check/resources/proof.md')), /build\.mjs --check --results <manifest> --base <base>/);
+  // plan-check's own rules, which a second copy here would drift from.
+  assert.doesNotMatch(skill, /merge --ff-only|gh pr checks|gh run list/);
 });
 
 test('the source check reads a Brain note as one, and never holds a step on it', () => {
@@ -111,6 +128,6 @@ test('no plugin names a removed plan skill or its grammar page', () => {
     .filter((path) => /\.(md|json|mjs|js|tsx?|html)$/.test(path) && !/node_modules|[\\/]tests[\\/]/.test(path));
   assert.ok(texts.length > 50);
   for (const path of texts) {
-    assert.doesNotMatch(readFileSync(join(plugins, path), 'utf8'), /\bimport-plan\b|\bfinal-check\b|backlog-import-grammar/, path);
+    assert.doesNotMatch(readFileSync(join(plugins, path), 'utf8'), /\bimport-plan\b|backlog-import-grammar/, path);
   }
 });

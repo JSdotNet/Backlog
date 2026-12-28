@@ -163,7 +163,7 @@ rating: adopted
 type: plugin
 depends-on: [".devbook/tech/ai-development.md#claude-code-plugins", ".devbook/tech/ai-development.md#agent-skills", ".devbook/tech/ai-development.md#claude-code-hooks"]
 related: [".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md"]
-version: "0.57.3"
+version: "0.58.1"
 ```
 
 This repository's own plugin, `plugins/backlog-tools`, with a Claude Code

@@ -62,6 +62,7 @@ internal static class OverviewRows
         DevToolState.NotConfirmed or DevToolState.Missing when !tool.CanInstall && tool.Setup?.Script is not null => (OverviewAct.OpenSetup, "Set up"),
         DevToolState.NotConfirmed => (OverviewAct.Confirm, "Done here"),
         DevToolState.Update => (OverviewAct.Apply, "Update"),
+        DevToolState.Unknown when tool.UpdatesItself => (OverviewAct.Apply, "Update"),
         DevToolState.Missing when tool.CanInstall || tool.Kind is DevToolKind.Marketplace => (OverviewAct.Apply, "Install"),
         DevToolState.Missing when tool.Kind is DevToolKind.McpServer => (OverviewAct.Apply, "Add"),
         DevToolState.Missing => (OverviewAct.OpenGuide, "How to"),
@@ -73,6 +74,7 @@ internal static class OverviewRows
     {
         DevToolState.Off => "Switched off for this PC.",
         DevToolState.Missing or DevToolState.NotConfirmed when IsOptionalStep(tool) => "A step you run when you need it. Dev PCs cannot tell whether it is done.",
+        DevToolState.Update when tool.MarketplaceMoved => $"{tool.Status.Split(" · ", 2)[^1]}.",
         DevToolState.Update => $"Version {tool.InstalledVersion}, newest is {tool.AvailableVersion}.",
         DevToolState.Missing when tool.CanInstall || tool.Kind is DevToolKind.Marketplace or DevToolKind.McpServer => $"{Absent(tool)}.",
         DevToolState.Missing when tool.Setup?.Script is not null => $"{Absent(tool)}. Set up this PC does it.",
@@ -147,7 +149,8 @@ internal static class OverviewRows
         if (group.Plugins.Any(tool => tool.ManagedByScript is not null)) return $"{counts} The AI tools step of Set up this PC manages them.";
 
         var acts = new List<string>();
-        if (group.Marketplaces.Any(DevToolPluginGroup.InUpdate)) acts.Add("adds the marketplace");
+        if (group.Marketplaces.Any(tool => !tool.Installed)) acts.Add("adds the marketplace");
+        if (group.Marketplaces.Any(tool => tool is { Installed: true, MarketplaceMoved: true })) acts.Add("follows the moved marketplace");
         if (group.Plugins.Count(tool => tool.CanInstall) is > 0 and var installs) acts.Add($"installs {installs}");
         if (group.Plugins.Count(tool => tool is { CanUpdate: true, CanInstall: false }) is > 0 and var updates) acts.Add($"updates {updates}");
         if (group.Plugins.Count(tool => tool.SwitchedOffHosts is not DevToolHosts.None) is > 0 and var switches) acts.Add($"switches on {switches}");

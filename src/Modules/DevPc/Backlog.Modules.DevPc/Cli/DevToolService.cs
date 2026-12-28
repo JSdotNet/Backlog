@@ -10,10 +10,10 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.DevPc.Cli;
 
 /// <summary>
-/// Dev PC Management's adapter: the one <see cref="IDevToolService"/> both hosts
-/// compose.
+/// Dev PC Management's adapter: the one <see cref="IDevToolService"/> the
+/// Dev PCs app and its harness compose.
 ///
-/// <para>The desktop head composes it with a store and its MCP endpoint source,
+/// <para>The app composes it with the tool list's path,
 /// and it answers by running the CLIs a catalog entry names. The web harness
 /// composes <see cref="CatalogOnly"/>, which answers from the catalog JSON alone
 /// and starts no process — see <see cref="CatalogOnlyDevTools"/> for what it
@@ -123,7 +123,7 @@ public sealed partial class DevToolService : IDevToolService
     private readonly TimeSpan _probeTimeout = ProbeTimeout;
 
     /// <summary>
-    /// The composition the desktop head uses: the shared tool list at <paramref name="configPath"/>,
+    /// The composition the Dev PCs app uses: the shared tool list at <paramref name="configPath"/>,
     /// which the host works out (local ADR 0103), with this PC's folder beside it.
     /// </summary>
     public DevToolService(string configPath, ILogger<DevToolService>? logger = null)
@@ -185,14 +185,8 @@ public sealed partial class DevToolService : IDevToolService
 
     /// <summary>
     /// The composition the web harness uses: the shared tool list at
-    /// <paramref name="catalogPath"/>, read and edited for real, and nothing run for it.
-    /// </summary>
-    public static DevToolService CatalogOnly(string catalogPath, PcFolder pc) =>
-        new(new CatalogOnlyDevTools(catalogPath, pc), catalogPath) { Pc = pc };
-
-    /// <summary>
-    /// The catalog-only configuration with this PC's choices in <paramref name="pcConfigPath"/>,
-    /// apart from the list: the Dev PCs harness's (local ADR 0103 §5).
+    /// <paramref name="catalogPath"/>, read and edited for real, and nothing run for it. This PC's
+    /// choices are in <paramref name="pcConfigPath"/>, apart from the list (local ADR 0103 §5).
     /// </summary>
     public static DevToolService CatalogOnly(string catalogPath, PcFolder pc, string pcConfigPath)
     {
@@ -231,7 +225,8 @@ public sealed partial class DevToolService : IDevToolService
         var configPaths = ConfigurationPaths;
         if (!DevToolConfiguration.CatalogExists(configPaths))
         {
-            _loadedStamp = null;
+            // No file has a stamp too, so a write made for "no list" stops when one appeared since.
+            _loadedStamp = string.Empty;
 
             // The path travels with the "not found" answer: it is what the pane
             // names in its empty state, and what the create button is offering to
@@ -257,10 +252,10 @@ public sealed partial class DevToolService : IDevToolService
         // winget and the Claude CLI running behind a caller that already has its
         // error, with nothing left to stop them.
         var marketplaceEntries = DevToolConfiguration.MarketplaceEntries(root).ToArray();
-        var marketplaceNames = marketplaceEntries
-            .Select(marketplace => GetString(marketplace, "name"))
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        var listedMarketplaces = marketplaceEntries
+            .Select(marketplace => (Name: GetString(marketplace, "name"), Source: GetString(marketplace, "source")))
+            .Where(marketplace => !string.IsNullOrWhiteSpace(marketplace.Name))
+            .DistinctBy(marketplace => marketplace.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var defaultMarketplace = DevToolConfiguration.DefaultMarketplaceName(root);
         var plugins = GetArray(root, "plugins")
@@ -325,7 +320,7 @@ public sealed partial class DevToolService : IDevToolService
         var claudeCli = ResolveClaudeCliAsync(claudeCliLog, ct);
         var refreshed = new RefreshState();
         var claudeLog = log.Child();
-        var claude = ReadClaudeListingAsync(marketplaceNames, claudeCli, refreshed, claudeLog, ct);
+        var claude = ReadClaudeListingAsync(listedMarketplaces, claudeCli, refreshed, claudeLog, ct);
 
         var desktopLog = log.Child();
         var claudeDesktop = OrNothingAsync(
@@ -394,12 +389,15 @@ public sealed partial class DevToolService : IDevToolService
                 continue;
             }
 
-            var known = claudeListing.Marketplaces.Contains(name);
+            var source = GetString(marketplace, "source");
+            var known = claudeListing.Marketplaces.TryGetValue(name, out var registered);
+            var moved = DevToolOutput.IsMarketplaceMoved(registered, source);
+            var unfinished = File.Exists(UnfinishedMovePath(name));
             tools.Add(new DevToolInfo(
                 MarketplaceKey(name),
                 DevToolKind.Marketplace,
                 name,
-                GetString(marketplace, "source"),
+                source,
                 ConfiguredEnabled: true,
                 Installed: known,
                 known ? "configured" : DevToolOutput.NotInstalled,
@@ -407,8 +405,13 @@ public sealed partial class DevToolService : IDevToolService
                 // not, and printing a number here would invite a comparison that
                 // means nothing.
                 DevToolOutput.NoVersion,
-                claudeListing.Cli is null ? ClaudeCliMissing : known ? "Configured marketplace" : "Not added to Claude yet")
+                claudeListing.Cli is null ? ClaudeCliMissing
+                    : !known ? "Not added to Claude yet"
+                    : moved ? $"Moved marketplace · Registered from {registered}, the list has {source}"
+                    : unfinished ? "Moved marketplace · Not all its plugins are back yet"
+                    : "Configured marketplace")
             {
+                MarketplaceMoved = moved || unfinished,
                 Hosts = DevToolHosts.Claude
             });
         }
@@ -478,12 +481,16 @@ public sealed partial class DevToolService : IDevToolService
 
             if (tool.NpmPackage is { } npmPackage)
             {
-                return npmPackages is null ? DescribeCliTool(tool) : FoundCliTool(tool, npmPackages.GetValueOrDefault(npmPackage));
+                return npmPackages is null
+                    ? DescribeCliTool(tool)
+                    : await CompareAsync(npmPackages.GetValueOrDefault(npmPackage), () => GetNpmAvailableVersionAsync(npmPackage, rowLog, ct)).ConfigureAwait(false);
             }
 
             if (tool.DotNetTool is { } dotNetTool)
             {
-                return dotNetTools.Known ? FoundCliTool(tool, dotNetTools.Installed.GetValueOrDefault(dotNetTool)) : DescribeCliTool(tool);
+                return dotNetTools.Known
+                    ? await CompareAsync(dotNetTools.Installed.GetValueOrDefault(dotNetTool), () => GetDotNetToolAvailableVersionAsync(dotNetTool, rowLog, ct)).ConfigureAwait(false)
+                    : DescribeCliTool(tool);
             }
 
             if (tool.Command is not { } command)
@@ -491,30 +498,49 @@ public sealed partial class DevToolService : IDevToolService
                 return DescribeCliTool(tool);
             }
 
-            var probe = await RunAsync(new DevToolCommandSpec(Environment.ExpandEnvironmentVariables(command), ["--version"]), rowLog, ct).ConfigureAwait(false);
+            var probe = await ProbeCliCommandAsync(command, rowLog, ct).ConfigureAwait(false);
             return probe.ExitCode switch
             {
                 0 => FoundCliTool(tool, DevToolOutput.ParseVersionProbe(probe.Output) ?? DevToolOutput.Installed),
                 CommandNotFound => FoundCliTool(tool, version: null),
                 _ => DescribeCliTool(tool)
             };
+
+            async Task<DevToolInfo> CompareAsync(string? installed, Func<Task<string>> newest) =>
+                installed is null ? FoundCliTool(tool, version: null) : FoundCliTool(tool, installed, await newest().ConfigureAwait(false));
         }
     }
 
-    /// <summary>A command-line tool row after its lookup; a <see langword="null"/>
-    /// <paramref name="version"/> is one that is not on this PC.</summary>
-    private static DevToolInfo FoundCliTool(DevToolCliTool tool, string? version) =>
+    /// <summary>Asks a list entry's command for its version, which also says whether it is there.</summary>
+    private static Task<CommandResult> ProbeCliCommandAsync(string command, CommandLog log, CancellationToken ct) =>
+        RunAsync(new DevToolCommandSpec(Environment.ExpandEnvironmentVariables(command), ["--version"]), log, ct);
+
+    /// <summary>What npm publishes for one package, or <see cref="DevToolOutput.Unknown"/> when it did not answer.</summary>
+    private static async Task<string> GetNpmAvailableVersionAsync(string package, CommandLog log, CancellationToken ct)
+    {
+        var result = await RunAsync(DevToolCommands.NpmView(package), log, ct).ConfigureAwait(false);
+
+        return result.ExitCode == 0 ? DevToolOutput.ParseNpmViewVersion(result.Output) : DevToolOutput.Unknown;
+    }
+
+    /// <summary>A command-line tool row after its lookup.</summary>
+    /// <param name="version">The installed version; <see langword="null"/> when it is not on this PC.</param>
+    /// <param name="newest">The newest version, for a form that has a source to ask.</param>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-is-compared-with-the-newest-version-its-source-publishes</remarks>
+    internal static DevToolInfo FoundCliTool(DevToolCliTool tool, string? version, string newest = DevToolOutput.Unknown) =>
         DescribeCliTool(tool) with
         {
             Installed = version is not null,
             InstalledVersion = version ?? DevToolOutput.NotInstalled,
-            Status = version is null
-                ? "Not installed: this app does not install command-line tools yet"
-                : "Installed; its newest version is not looked up"
+            AvailableVersion = newest,
+            UpdatesItself = version is not null && tool.UpdatesItself,
+            Status = version is not null && tool is { NpmPackage: null, DotNetTool: null }
+                ? "Installed; its newest version is not looked up"
+                : DevToolStatus.Describe(tool.Enabled, version is not null, DevToolInfo.VersionDiffers(version ?? string.Empty, newest), "command-line tool")
         };
 
-    /// <summary>A command-line tool row with nothing looked up for it, so its versions read unknown;
-    /// it never offers an Install.</summary>
+    /// <summary>A command-line tool row with nothing looked up for it, so its versions read unknown
+    /// and it offers neither an install nor an update.</summary>
     internal static DevToolInfo DescribeCliTool(DevToolCliTool tool) =>
         new(
             tool.Key,
@@ -528,7 +554,7 @@ public sealed partial class DevToolService : IDevToolService
             tool.Enabled ? "Not checked on this PC" : "Disabled in config")
         {
             Hosts = DevToolHosts.None,
-            Installable = false
+            Installable = tool.Installable
         };
 
     /// <summary>A row with what its list entry says beyond its state: its setup step, a plugin's
@@ -641,7 +667,7 @@ public sealed partial class DevToolService : IDevToolService
     /// status line says about any of it.</summary>
     private sealed record ClaudeListing(
         string? Cli,
-        IReadOnlySet<string> Marketplaces,
+        IReadOnlyDictionary<string, string> Marketplaces,
         IReadOnlyDictionary<string, DevToolOutput.ClaudePluginState> Plugins,
         IReadOnlyDictionary<string, int> InstallPaths,
         bool InstallsKnown,
@@ -653,7 +679,7 @@ public sealed partial class DevToolService : IDevToolService
 
     /// <inheritdoc cref="ClaudeListing" />
     private static async Task<ClaudeListing> ReadClaudeListingAsync(
-        IReadOnlyList<string> marketplaceNames,
+        IReadOnlyList<(string Name, string Source)> listed,
         Task<string?> claudeCli,
         RefreshState refreshed,
         CommandLog log,
@@ -664,7 +690,7 @@ public sealed partial class DevToolService : IDevToolService
         {
             return new ClaudeListing(
                 null,
-                new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
                 new Dictionary<string, DevToolOutput.ClaudePluginState>(StringComparer.OrdinalIgnoreCase),
                 new Dictionary<string, int>(),
                 InstallsKnown: false,
@@ -684,8 +710,15 @@ public sealed partial class DevToolService : IDevToolService
         // One after another, unlike nearly everything else in a listing. Each
         // pull rewrites Claude's own record of its marketplaces, and nothing says
         // the CLI is safe against two of itself writing that file at once.
-        foreach (var name in marketplaceNames.Where(marketplaces.Contains))
+        //
+        // A marketplace that moved is not pulled: that copy is the old source's.
+        foreach (var (name, source) in listed)
         {
+            if (!marketplaces.TryGetValue(name, out var registered) || DevToolOutput.IsMarketplaceMoved(registered, source))
+            {
+                continue;
+            }
+
             var pull = await RunAsync(DevToolCommands.ClaudeMarketplaceUpdate(cli, name), log, ct).ConfigureAwait(false);
             if (pull.ExitCode == 0)
             {
@@ -1037,6 +1070,9 @@ public sealed partial class DevToolService : IDevToolService
         Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } configured
             ? configured
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+
+    /// <summary>The Claude folder a moved marketplace's plugins are written down in.</summary>
+    internal string ClaudeFolder { get; init; } = ClaudeConfigDirectory;
 
     private static string ClaudeCacheRoot => DevToolCache.CacheRoot(ClaudeConfigDirectory);
 
@@ -1390,6 +1426,11 @@ public sealed partial class DevToolService : IDevToolService
 
     public Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default) =>
         _catalogOnly?.DisableAsync(key, ct) ?? ApplyAsync(key, false, ct);
+
+    public Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default) =>
+        _catalogOnly?.FollowListAsync(key, ct) ?? EditCatalogAsync(
+            paths => DevToolConfiguration.FollowListAsync(paths, key, ct),
+            _ => $"{DevToolConfiguration.ParseKey(key).IdValue} follows the list again.");
 
     /// <summary>
     /// Ticks — or unticks — the box on a row nothing can check, per machine in the per-PC file.
@@ -1816,9 +1857,7 @@ public sealed partial class DevToolService : IDevToolService
                 DevToolKind.Plugin => await ApplyPluginAsync(node, DevToolConfiguration.DefaultMarketplaceName(root), log, ct).ConfigureAwait(false),
                 DevToolKind.McpServer => await ApplyMcpServerAsync(node, log, ct).ConfigureAwait(false),
                 DevToolKind.Application => await ApplyApplicationAsync(node, log, ct).ConfigureAwait(false),
-                DevToolKind.CliTool => enabled is { } on
-                    ? DevToolActionResult.Ok($"{GetString(node, "name")} is {(on ? "on" : "off")} on this machine. This app does not install command-line tools yet.")
-                    : DevToolActionResult.Failed("This app does not install or update command-line tools yet."),
+                DevToolKind.CliTool => await ApplyCliToolAsync(root, key, log, ct).ConfigureAwait(false),
                 DevToolKind.Marketplace => throw new InvalidOperationException("A marketplace is handled above.")
             };
         }
@@ -2023,6 +2062,7 @@ public sealed partial class DevToolService : IDevToolService
     /// one you already know by that name". Which of the two applies is decided by
     /// asking Claude what it already has rather than by what the catalog hopes.</para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-moved-marketplace-is-followed-with-its-plugins</remarks>
     private async Task<DevToolActionResult> ApplyMarketplaceAsync(JsonNode marketplace, CommandLog log, CancellationToken ct)
     {
         var name = GetRequiredString(marketplace, "name");
@@ -2033,19 +2073,156 @@ public sealed partial class DevToolService : IDevToolService
         }
 
         var known = await GetClaudeMarketplacesAsync(cli, log, ct).ConfigureAwait(false);
-        if (known.Contains(name))
+        var source = GetString(marketplace, "source");
+        var isKnown = known.TryGetValue(name, out var registered);
+        var moved = DevToolOutput.IsMarketplaceMoved(registered, source);
+        if (moved && await RemoveMovedMarketplaceAsync(cli, name, source, log, ct).ConfigureAwait(false) is { } refused)
         {
-            var update = await RunAsync(cli, ["plugin", "marketplace", "update", name], log, ct).ConfigureAwait(false);
-            return update.ExitCode == 0
-                ? DevToolActionResult.Ok($"The {name} marketplace was refreshed.")
-                : DevToolActionResult.Failed(log.Failure(name, update));
+            return refused;
         }
 
-        var source = GetRequiredString(marketplace, "source");
-        var add = await RunAsync(cli, ["plugin", "marketplace", "add", source], log, ct).ConfigureAwait(false);
-        return add.ExitCode == 0
-            ? DevToolActionResult.Ok($"The {name} marketplace was added.")
-            : DevToolActionResult.Failed(log.Failure(name, add));
+        if (isKnown && !moved)
+        {
+            var update = await RunAsync(cli, ["plugin", "marketplace", "update", name], log, ct).ConfigureAwait(false);
+            if (update.ExitCode != 0)
+            {
+                return DevToolActionResult.Failed(log.Failure(name, update));
+            }
+        }
+        else
+        {
+            var add = await RunAsync(cli, ["plugin", "marketplace", "add", GetRequiredString(marketplace, "source")], log, ct).ConfigureAwait(false);
+            if (add.ExitCode != 0)
+            {
+                return DevToolActionResult.Failed(log.Failure(name, add));
+            }
+        }
+
+        if (File.Exists(UnfinishedMovePath(name)))
+        {
+            return await RestoreMovedPluginsAsync(cli, name, log, ct).ConfigureAwait(false);
+        }
+
+        return DevToolActionResult.Ok(isKnown ? $"The {name} marketplace was refreshed." : $"The {name} marketplace was added.");
+    }
+
+    /// <summary>One plugin a moved marketplace had, in the file format <c>update-herdrplugins.ps1</c> writes too.</summary>
+    private sealed record MovedPlugin(string Id, bool? Enabled);
+
+    /// <summary>The plugins still to bring back after a move. Claude forgets them once the marketplace is
+    /// removed, so the file stays until all are back.</summary>
+    private string UnfinishedMovePath(string marketplace) => Path.Combine(ClaudeFolder, "plugins", $"moved-{marketplace}.json");
+
+    /// <summary>Takes a moved marketplace out of Claude, its plugins written down first; what stopped it, with
+    /// the marketplace still in place, or <see langword="null"/>.</summary>
+    private async Task<DevToolActionResult?> RemoveMovedMarketplaceAsync(string cli, string name, string source, CommandLog log, CancellationToken ct)
+    {
+        // Removing a marketplace uninstalls its plugins, so the new source has to be within reach first.
+        var reach = await RunAsync(DevToolCommands.GitRemoteHead(source), log, ct).ConfigureAwait(false);
+        if (reach.ExitCode != 0)
+        {
+            return DevToolActionResult.Failed($"The {name} marketplace was left as it is. {log.Failure(source, reach)}");
+        }
+
+        var installs = await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false);
+        if (!installs.Known)
+        {
+            return DevToolActionResult.Failed($"The {name} marketplace was left as it is, because Claude's plugin listing could not be read; see the command log.");
+        }
+
+        // What an earlier run wrote down goes first: a plugin it brought back may still have to be switched off.
+        var plugins = (await ReadMovedPluginsAsync(name, ct).ConfigureAwait(false))
+            .Concat(installs.UserPlugins
+                .Where(plugin => ClaudeMarketplaceOf(plugin.Key).Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Select(plugin => new MovedPlugin(plugin.Key, plugin.Value)))
+            .DistinctBy(plugin => plugin.Id, StringComparer.OrdinalIgnoreCase);
+        var path = UnfinishedMovePath(name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // Written beside its place and moved there, so a write that is stopped never leaves half a file.
+        await File.WriteAllTextAsync($"{path}.new", JsonSerializer.Serialize(plugins, JsonSerializerOptions.Web), ct).ConfigureAwait(false);
+        File.Move($"{path}.new", path, overwrite: true);
+
+        var remove = await RunAsync(cli, ["plugin", "marketplace", "remove", name], log, ct).ConfigureAwait(false);
+        if (remove.ExitCode != 0)
+        {
+            return DevToolActionResult.Failed(log.Failure(name, remove));
+        }
+
+        RemoveOldCopies(name);
+        return null;
+    }
+
+    /// <summary>Claude would install a copy it still has of the same version, which is the old source's. Copies
+    /// a program uses stay whole.</summary>
+    private void RemoveOldCopies(string marketplace)
+    {
+        var copies = Path.Combine(DevToolCache.CacheRoot(ClaudeFolder), marketplace);
+        if (!Directory.Exists(copies))
+        {
+            return;
+        }
+
+        try
+        {
+            var aside = $"{copies}.stale-{Guid.NewGuid().ToString("N")[..8]}";
+            Directory.Move(copies, aside);
+            Directory.Delete(aside, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (_logger is not null) OldCopiesNotRemoved(_logger, ex, marketplace);
+        }
+    }
+
+    /// <summary>Installs what a move took away and switches off again what was off.</summary>
+    private async Task<DevToolActionResult> RestoreMovedPluginsAsync(string cli, string name, CommandLog log, CancellationToken ct)
+    {
+        var installs = await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false);
+        if (!installs.Known)
+        {
+            return DevToolActionResult.Failed($"The plugins of {name} are not back yet, because Claude's plugin listing could not be read; see the command log.");
+        }
+
+        var failures = new List<string>();
+        foreach (var plugin in await ReadMovedPluginsAsync(name, ct).ConfigureAwait(false))
+        {
+            var installed = installs.UserPlugins.TryGetValue(plugin.Id, out var isOn);
+            if (!installed)
+            {
+                var install = await RunAsync(cli, ["plugin", "install", plugin.Id, "--scope", "user"], log, ct).ConfigureAwait(false);
+                if (install.ExitCode != 0)
+                {
+                    failures.Add(log.Failure(plugin.Id, install));
+                    continue;
+                }
+            }
+
+            // Claude refuses to switch off a plugin that is off, which an earlier run may have left it.
+            if (plugin.Enabled is false && (!installed || isOn))
+            {
+                var disable = await RunAsync(cli, ["plugin", "disable", plugin.Id], log, ct).ConfigureAwait(false);
+                if (disable.ExitCode != 0)
+                {
+                    failures.Add(log.Failure(plugin.Id, disable));
+                }
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            return DevToolActionResult.Failed($"The {name} marketplace moved, but not all its plugins are back. {string.Join(" ", failures)} Update it again, or delete {UnfinishedMovePath(name)} to leave those plugins out.");
+        }
+
+        File.Delete(UnfinishedMovePath(name));
+        return DevToolActionResult.Ok($"The {name} marketplace was added from its new source, with its plugins.");
+    }
+
+    private async Task<IReadOnlyList<MovedPlugin>> ReadMovedPluginsAsync(string marketplace, CancellationToken ct)
+    {
+        var path = UnfinishedMovePath(marketplace);
+        return File.Exists(path)
+            ? JsonSerializer.Deserialize<MovedPlugin[]>(await File.ReadAllTextAsync(path, ct).ConfigureAwait(false), JsonSerializerOptions.Web) ?? []
+            : [];
     }
 
     /// <summary>
@@ -2140,37 +2317,142 @@ public sealed partial class DevToolService : IDevToolService
         }
 
         var packageId = server.PackageId;
-        var installed = await GetInstalledDotNetToolsAsync(log, ct).ConfigureAwait(false);
-        var isInstalled = installed.ContainsKey(packageId);
-
-        string[] args;
-        string success;
-        if (!enabled)
+        var (change, success) = await ChooseDotNetToolChangeAsync(packageId, enabled, log, ct).ConfigureAwait(false);
+        if (change is null)
         {
-            args = ["tool", "uninstall", "--global", packageId];
-            success = "disabled.";
-        }
-        else if (isInstalled)
-        {
-            args = ["tool", "update", "--global", packageId];
-            success = "updated.";
-        }
-        else
-        {
-            args = ["tool", "install", "--global", packageId];
-            success = "installed.";
+            return DevToolActionResult.Ok(success);
         }
 
-        if (!enabled && !isInstalled)
-        {
-            return DevToolActionResult.Ok("already absent.");
-        }
-
-        var result = await RunAsync("dotnet", args, log, ct).ConfigureAwait(false);
+        var result = await RunAsync(change, log, ct).ConfigureAwait(false);
 
         return result.ExitCode == 0
             ? DevToolActionResult.Ok(success)
             : DevToolActionResult.Failed(log.Failure(packageId, result));
+    }
+
+    /// <summary>What brings one global .NET tool to what the list wants, and what to say once it has
+    /// run; no command when it is unwanted and not there.</summary>
+    private static async Task<(DevToolCommandSpec? Change, string Success)> ChooseDotNetToolChangeAsync(
+        string packageId,
+        bool enabled,
+        CommandLog log,
+        CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
+
+        var installed = await GetInstalledDotNetToolsAsync(log, ct).ConfigureAwait(false);
+
+        return (enabled, installed.ContainsKey(packageId)) switch
+        {
+            (true, true) => (new("dotnet", ["tool", "update", "--global", packageId]), "updated."),
+            (true, false) => (new("dotnet", ["tool", "install", "--global", packageId]), "installed."),
+            (false, true) => (new("dotnet", ["tool", "uninstall", "--global", packageId]), "disabled."),
+            (false, false) => (null, "already absent.")
+        };
+    }
+
+    /// <summary>One command-line tool brought to what the list wants, by the first form its entry names,
+    /// in the order the listing looks it up.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-is-installed-the-way-its-row-names</remarks>
+    private static async Task<DevToolActionResult> ApplyCliToolAsync(JsonNode root, string key, CommandLog log, CancellationToken ct)
+    {
+        if (DevToolConfiguration.ReadCliTools(root).FirstOrDefault(tool => tool.Key.Equals(key, StringComparison.OrdinalIgnoreCase)) is not { } tool)
+        {
+            return DevToolActionResult.Failed("That command-line tool entry has no name.");
+        }
+
+        return tool switch
+        {
+            { NpmPackage: { } package } => await ApplyNpmToolAsync(tool, package, log, ct).ConfigureAwait(false),
+            { DotNetTool: { } packageId } => await ApplyDotNetCliToolAsync(tool, packageId, log, ct).ConfigureAwait(false),
+            { Command: { } command } => await ApplyCommandToolAsync(tool, command, log, ct).ConfigureAwait(false),
+            _ => DevToolActionResult.Failed($"{tool.Name} names no npmPackage, dotnetTool or command, so there is nothing to run.")
+        };
+    }
+
+    private static async Task<DevToolActionResult> ApplyNpmToolAsync(DevToolCliTool tool, string package, CommandLog log, CancellationToken ct)
+    {
+        if (tool.Enabled)
+        {
+            return await RunCliChangeAsync(tool, DevToolCommands.NpmInstall(package), "installed at its newest version.", log, ct).ConfigureAwait(false);
+        }
+
+        // An npm that does not answer has not said the package is absent, so the uninstall still runs.
+        var list = await RunAsync(DevToolCommands.NpmGlobalList(), log, ct).ConfigureAwait(false);
+
+        return DevToolOutput.ParseNpmGlobalList(list.Output) is { } installed && !installed.ContainsKey(package)
+            ? DevToolActionResult.Ok($"{tool.Name}: already absent.")
+            : await RunCliChangeAsync(tool, DevToolCommands.NpmUninstall(package), "removed.", log, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<DevToolActionResult> ApplyDotNetCliToolAsync(DevToolCliTool tool, string packageId, CommandLog log, CancellationToken ct)
+    {
+        var (change, success) = await ChooseDotNetToolChangeAsync(packageId, tool.Enabled, log, ct).ConfigureAwait(false);
+
+        return change is null
+            ? DevToolActionResult.Ok($"{tool.Name}: {success}")
+            : await RunCliChangeAsync(tool, change, tool.Enabled ? success : "removed.", log, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<DevToolActionResult> ApplyCommandToolAsync(DevToolCliTool tool, string command, CommandLog log, CancellationToken ct)
+    {
+        if (!tool.Enabled)
+        {
+            return DevToolActionResult.Ok($"{tool.Name} is switched off here; nothing was removed. To take it off this PC, remove it by hand.");
+        }
+
+        var probe = await ProbeCliCommandAsync(command, log, ct).ConfigureAwait(false);
+
+        return probe.ExitCode switch
+        {
+            CommandTimedOut => DevToolActionResult.Failed(log.Failure(tool.Name, probe)),
+            CommandNotFound => await InstallCommandToolAsync(tool, command, log, ct).ConfigureAwait(false),
+            _ when tool.UpdateArgs.Count == 0 => DevToolActionResult.Ok($"{tool.Name} is installed; the list names no way to update it."),
+            _ => await RunCliChangeAsync(
+                tool,
+                new DevToolCommandSpec(Environment.ExpandEnvironmentVariables(command), tool.UpdateArgs),
+                "updated.",
+                log,
+                ct).ConfigureAwait(false)
+        };
+    }
+
+    /// <summary>Runs the entry's install script and asks again whether the command is there. A bare name
+    /// still absent is no failure: this app reads PATH once, when it starts.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-counts-as-installed-only-when-it-is-there</remarks>
+    private static async Task<DevToolActionResult> InstallCommandToolAsync(DevToolCliTool tool, string command, CommandLog log, CancellationToken ct)
+    {
+        if (tool.InstallScript is not { } script)
+        {
+            return DevToolActionResult.Failed($"{tool.Name} is not on this PC and the list names no installScript; install it by hand.");
+        }
+
+        if (DevToolCommands.InstallScript(script) is not { } install)
+        {
+            return DevToolActionResult.Failed($"{tool.Name} was not installed: its installScript is not an https address in plain ASCII.");
+        }
+
+        var installed = await RunCliChangeAsync(tool, install, "installed.", log, ct).ConfigureAwait(false);
+        if (!installed.Succeeded || (await ProbeCliCommandAsync(command, log, ct).ConfigureAwait(false)).ExitCode is not CommandNotFound)
+        {
+            return installed;
+        }
+
+        var path = Environment.ExpandEnvironmentVariables(command);
+
+        return Path.IsPathRooted(path)
+            ? DevToolActionResult.Failed($"The install script of {tool.Name} ran, but the command is not at {path}.")
+            : DevToolActionResult.Ok($"The install script of {tool.Name} ran. Restart Dev PCs to see it, as PATH is read at start.");
+    }
+
+    /// <summary>Runs what installs, updates or removes one command-line tool, with the time an install gets.</summary>
+    private static async Task<DevToolActionResult> RunCliChangeAsync(DevToolCliTool tool, DevToolCommandSpec change, string success, CommandLog log, CancellationToken ct)
+    {
+        var result = await RunAsync(change, log, ct, InstallTimeout).ConfigureAwait(false);
+
+        return result.ExitCode == 0
+            ? DevToolActionResult.Ok($"{tool.Name}: {success}")
+            : DevToolActionResult.Failed(DescribeInstallFailure(tool.Name, change, result, log));
     }
 
     /// <summary>
@@ -3522,7 +3804,8 @@ public sealed partial class DevToolService : IDevToolService
         {
             return new ClaudeInstallListing(DevToolOutput.ParseClaudePluginList(result.Output), installPaths, Known: true)
             {
-                Folders = DevToolOutput.ParseClaudePluginFolders(result.Output)
+                Folders = DevToolOutput.ParseClaudePluginFolders(result.Output),
+                UserPlugins = DevToolOutput.ParseClaudeUserPlugins(result.Output)
             };
         }
 
@@ -3549,19 +3832,22 @@ public sealed partial class DevToolService : IDevToolService
     {
         /// <inheritdoc cref="ClaudeListing.PluginFolders" />
         public IReadOnlyList<(string Id, string Folder)> Folders { get; init; } = [];
+
+        /// <summary>The plugins installed for every project, by id, and whether each is on.</summary>
+        public IReadOnlyDictionary<string, bool> UserPlugins { get; init; } = new Dictionary<string, bool>();
     }
 
     private const string ClaudeListingUnreadable =
         "Claude's plugin listing could not be read, so nothing can be told stale from in use. Nothing was removed; see the command log.";
 
     /// <inheritdoc cref="GetInstalledClaudePluginsAsync" />
-    private static async Task<IReadOnlySet<string>> GetClaudeMarketplacesAsync(string cli, CommandLog log, CancellationToken ct)
+    private static async Task<IReadOnlyDictionary<string, string>> GetClaudeMarketplacesAsync(string cli, CommandLog log, CancellationToken ct)
     {
         var result = await RunAsync(DevToolCommands.ClaudeMarketplaceList(cli), log, ct).ConfigureAwait(false);
 
         return result.ExitCode == 0
             ? DevToolOutput.ParseClaudeMarketplaceList(result.Output)
-            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -3602,17 +3888,19 @@ public sealed partial class DevToolService : IDevToolService
         return new Dictionary<string, string>(DevToolOutput.ParseDotNetToolList(result.Output), StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>What nuget.org publishes for one MCP server package. Searched without
-    /// <c>--exact-match</c>, which the installed SDK lacks; the parser matches exactly. A server that is
-    /// not a .NET tool gets the no-version dash and runs nothing, as a blank search returns the whole feed.</summary>
-    private static async Task<string> GetDotNetToolAvailableVersionAsync(DevToolMcpServer server, CommandLog log, CancellationToken ct)
-    {
-        if (server.Mechanism is not DevToolMcpMechanism.DotNetTool)
-        {
-            return DevToolOutput.NoVersion;
-        }
+    /// <summary>What nuget.org publishes for one MCP server package. A server that is not a .NET tool
+    /// gets the no-version dash and runs nothing, as a blank search returns the whole feed.</summary>
+    private static async Task<string> GetDotNetToolAvailableVersionAsync(DevToolMcpServer server, CommandLog log, CancellationToken ct) =>
+        server.Mechanism is DevToolMcpMechanism.DotNetTool
+            ? await GetDotNetToolAvailableVersionAsync(server.PackageId, log, ct).ConfigureAwait(false)
+            : DevToolOutput.NoVersion;
 
-        var packageId = server.PackageId;
+    /// <summary>What nuget.org publishes for one .NET tool package. Searched without
+    /// <c>--exact-match</c>, which the installed SDK lacks; the parser matches exactly.</summary>
+    private static async Task<string> GetDotNetToolAvailableVersionAsync(string packageId, CommandLog log, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
+
         var result = await RunAsync("dotnet", ["tool", "search", packageId], log, ct).ConfigureAwait(false);
 
         return result.ExitCode == 0
@@ -4276,6 +4564,9 @@ public sealed partial class DevToolService : IDevToolService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Tool catalog edit failed.")]
     private static partial void ToolCatalogEditFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The old copies of the {Marketplace} marketplace's plugins could not be removed.")]
+    private static partial void OldCopiesNotRemoved(ILogger logger, Exception exception, string marketplace);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Claude marketplace action failed for {Key}.")]
     private static partial void MarketplaceActionFailed(ILogger logger, Exception exception, string key);

@@ -1,13 +1,12 @@
 namespace Backlog.Modules.DevPc.Contracts;
 
 /// <summary>
-/// The PC whose choices and last run the tools pane keeps, as the host names it to Dev PC
+/// The PC whose choices and last run Dev PCs keeps, as the host names it to Dev PC
 /// (local ADR 0085 §3, local ADR 0103): the module keys the per-PC folder by
 /// <see cref="Key"/> and never learns what identity the host built it from.
 /// </summary>
 /// <param name="Key">What the per-PC folder under the tool list is named: a value that
-/// survives a rename. The Backlog host passes the machine's device identity in its
-/// <c>D</c> form, so every build and every host name the same folder.</param>
+/// survives a rename. A host that keeps the choices beside its settings has no such folder, and may pass a constant.</param>
 /// <param name="Name">What the operating system calls the PC now. Only read to find the
 /// folder an older build named after the PC, for the one-time adoption.</param>
 public sealed record PcFolder(string Key, string Name)

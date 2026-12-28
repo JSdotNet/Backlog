@@ -51,12 +51,16 @@ public sealed class HomeInitialLoadTests
     }
 
     /// <summary>Dev PCs is opened from the header, outside the group of takeovers: it leaves the
-    /// window rather than taking its screen (local ADR 0103 §8).</summary>
+    /// window rather than taking its screen (local ADR 0103 §8). Scenario: Every optional feature is
+    /// off.</summary>
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlogs-header-links-to-dev-pcs</remarks>
     [Fact]
-    public async Task The_header_links_to_dev_pcs_outside_the_surface_switcher()
+    public async Task Every_optional_feature_is_off()
     {
         using var harness = await CreateHarnessAsync("# Seeded entry");
         harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var features = harness.Context.Services.GetRequiredService<IAppFeatureSettings>();
+        Assert.All(AppFeatures.All, feature => Assert.Null(features.SetEnabled(feature.Key, false)));
 
         var component = harness.Context.Render<Home>();
 
@@ -158,16 +162,7 @@ public sealed class HomeInitialLoadTests
 
         var featureSettings = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
 
-        foreach (var feature in new[]
-                 {
-                     DevPcFeatures.SystemTools,
-                     TasksFeatures.GitHubIntegration
-                 })
-        {
-            _ = featureSettings.SetEnabled(feature, false);
-        }
-
-        if (gitHubOn) _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, true);
+        _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, gitHubOn);
 
         var gitHub = new GitHubIntegration(gitHubSettings, gitHubClient ?? new StubGitHubClient(), new StubProbe());
         var devbookFolderSource = new DevbookFolderSource(gitHubSettings, store);
@@ -181,7 +176,6 @@ public sealed class HomeInitialLoadTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
-        context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(devbookFolderSource);
         // The Roadmap module the way a host wires it: a real plan document under the

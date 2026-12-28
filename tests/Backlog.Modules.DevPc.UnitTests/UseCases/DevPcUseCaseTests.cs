@@ -63,6 +63,8 @@ public sealed class DevPcUseCaseTests
             .Handle(new UpdateDevTool.Command("plugin:one"), cancellationToken);
         await services.GetRequiredService<ICommandHandler<AcknowledgeDevTool.Command, DevToolActionResult>>()
             .Handle(new AcknowledgeDevTool.Command("plugin:one", Acknowledged: false), cancellationToken);
+        await services.GetRequiredService<ICommandHandler<FollowDevToolList.Command, DevToolActionResult>>()
+            .Handle(new FollowDevToolList.Command("plugin:one"), cancellationToken);
         await services.GetRequiredService<ICommandHandler<RemoveDevTool.Command, DevToolActionResult>>()
             .Handle(new RemoveDevTool.Command("plugin:one"), cancellationToken);
         await services.GetRequiredService<ICommandHandler<ImportDevTools.Command, DevToolActionResult>>()
@@ -72,6 +74,7 @@ public sealed class DevPcUseCaseTests
         Assert.True(updated.Succeeded);
         Assert.Equal(["plugin:one"], port.Updated);
         Assert.Equal([("plugin:one", false)], port.Acknowledgements);
+        Assert.Equal(["plugin:one"], port.Followed);
         Assert.Equal(["plugin:one"], port.Removed);
         Assert.Equal(["{}"], port.Imported);
     }

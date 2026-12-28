@@ -32,8 +32,9 @@ rule: dev-pc-management.machine-registry.per-pc-choices-follow-the-machine
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Rules.DevPcRuleProofs.The_choices_kept_under_the_machines_name_are_read_under_its_id, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMachineFolderTests]
 ```
 
-The tools pane keeps a PC's choices and last run under the key of its
-[PC folder](domain.md#pc-folder), so a rename keeps them. A folder named after the PC is
+Where an app keeps a PC's choices and last run beside the tool list, they are kept under the
+key of its [PC folder](domain.md#pc-folder), so a rename keeps them. No app does now: Dev PCs
+keeps them beside its settings, where a rename does not reach. A folder named after the PC is
 copied under the key once, when none exists there yet. The copy never overwrites the key's
 folder and leaves the name's folder for older builds. A copy the disk refuses reads and
 writes the name's folder instead, so no choice is lost.
@@ -114,4 +115,4 @@ one only when it is a marketplace or an application the app can install. Every C
 plugin needs its marketplace, and an application the app cannot install would fail on
 every run.
 
-Enforced at: `DevToolRunQueueItem.UpdateAllTakesOnlyMissingMarketplacesAndInstallableApplications` (`dev-pc-management.machine-registry.update-all-takes-only-missing-marketplaces-and-installable-applications`), in `DevToolRunQueueItem.InUpdateAll()`, which both the run and the pane's queue ask
+Enforced at: `DevToolRunQueueItem.UpdateAllTakesOnlyMissingMarketplacesAndInstallableApplications` (`dev-pc-management.machine-registry.update-all-takes-only-missing-marketplaces-and-installable-applications`), in `DevToolRunQueueItem.InUpdateAll()`, which both the run and the Overview's count ask

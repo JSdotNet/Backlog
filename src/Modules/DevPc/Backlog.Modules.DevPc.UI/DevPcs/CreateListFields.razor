@@ -1,0 +1,75 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+
+@*
+    Where a new tool list goes and what it starts from. The start screen that holds these fields
+    creates the list and says how it went.
+*@
+<div class="devpcs-import" data-testid="devpcs-create">
+    <p class="devpcs-quiet">Choose an existing folder for the list, such as your checkout. A list that is already in it stays as it is.</p>
+    <FolderField Label="Folder for the new list"
+                 @bind-Value="_folder"
+                 Disabled="@Busy"
+                 TestId="devpcs-create-folder"
+                 BrowseTestId="devpcs-create-browse" />
+    <p class="devpcs-quiet">A list from this PC starts with the plugins, marketplaces and MCP servers Claude and Copilot have here, without their secrets.</p>
+    <div class="devpcs-actions">
+        <AppButton Variant="ButtonVariant.Primary"
+                   Disabled="@IsDisabled(fromThisPc: true)"
+                   Busy="@IsRunning(fromThisPc: true)"
+                   BusyLabel="Creating"
+                   OnClick="() => CreateAsync(fromThisPc: true)"
+                   TestId="devpcs-create-from-this-pc">Create from this PC</AppButton>
+        <AppButton Variant="ButtonVariant.Secondary"
+                   Disabled="@IsDisabled(fromThisPc: false)"
+                   Busy="@IsRunning(fromThisPc: false)"
+                   BusyLabel="Creating"
+                   OnClick="() => CreateAsync(fromThisPc: false)"
+                   TestId="devpcs-create-empty">Create an empty list</AppButton>
+    </div>
+</div>
+
+@code {
+    /// <summary>What the person asked for.</summary>
+    /// <param name="Folder">The folder that is to hold <c>.tools</c>, without surrounding spaces; never blank.</param>
+    /// <param name="FromThisPc">True to start from what this PC has, false for an empty list.</param>
+    public sealed record Request(string Folder, bool FromThisPc);
+
+    /// <summary>The folder the field opens with; null for none.</summary>
+    [Parameter]
+    public string? InitialFolder { get; set; }
+
+    /// <summary>Whether the screen is reading or creating a list, so none can be asked for now.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Raised when the person asks for a list.</summary>
+    [Parameter]
+    public EventCallback<Request> Create { get; set; }
+
+    private string? _folder;
+
+    // The button pressed, while its list is being made; null at any other time.
+    private bool? _runningFromThisPc;
+
+    protected override void OnInitialized() => _folder = InitialFolder;
+
+    private bool IsRunning(bool fromThisPc) => Busy && _runningFromThisPc == fromThisPc;
+
+    private bool IsDisabled(bool fromThisPc) =>
+        string.IsNullOrWhiteSpace(_folder) || (Busy && !IsRunning(fromThisPc));
+
+    private async Task CreateAsync(bool fromThisPc)
+    {
+        if (_folder?.Trim() is not { Length: > 0 } folder) return;
+
+        _runningFromThisPc = fromThisPc;
+        try
+        {
+            await Create.InvokeAsync(new Request(folder, fromThisPc));
+        }
+        finally
+        {
+            _runningFromThisPc = null;
+        }
+    }
+}
