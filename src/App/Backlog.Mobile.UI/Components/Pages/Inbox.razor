@@ -626,7 +626,7 @@ else if (_notesNotice is not null)
 
             if (_pullModule is not null) await _pullModule.DisposeAsync();
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
 

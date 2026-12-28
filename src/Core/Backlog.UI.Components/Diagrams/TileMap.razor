@@ -689,17 +689,8 @@
             await Js.InvokeVoidAsync(identifier, arguments);
             return true;
         }
-        catch (JSException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
-            return false;
-        }
-        catch (JSDisconnectedException)
-        {
-            return false;
-        }
-        catch (InvalidOperationException)
-        {
-            // Prerendering: interop is not available yet.
             return false;
         }
     }

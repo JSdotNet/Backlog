@@ -617,8 +617,8 @@
     }
 
     /// <summary>One interop call, with the failures every caller here survives:
-    /// a script that is not there, a circuit that has gone, a prerender with no
-    /// browser yet. Each leaves the editor working by click alone.</summary>
+    /// a script that is not there, a circuit that has gone, a call that was cancelled, a
+    /// prerender with no browser yet. Each leaves the editor working by click alone.</summary>
     private async Task<bool> TryInvokeAsync(string identifier, params object?[] args)
     {
         try
@@ -626,7 +626,7 @@
             await Js.InvokeVoidAsync(identifier, args);
             return true;
         }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        catch (Exception exception) when (MarkdownScriptFailure.Is(exception))
         {
             return false;
         }

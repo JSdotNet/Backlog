@@ -208,7 +208,7 @@ else
     /// textarea already correct and leaves it — and leaves the selection with
     /// it, which is the whole point of doing the edit in the DOM.
     /// </summary>
-    private async Task ApplyAsync(string action)
+    internal async Task ApplyAsync(string action)
     {
         if (Disabled) return;
 
@@ -220,18 +220,12 @@ else
             Value = _typed = updated;
             await ValueChanged.InvokeAsync(updated);
         }
-        catch (JSException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
             // The toolbar is an accelerator, never the only way in: the author
             // can still type the markdown. A failed interop leaves the text
-            // exactly as it was rather than half-applied.
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
-        {
-            // Prerendering: there is no textarea to act on yet.
+            // exactly as it was rather than half-applied. In a prerender there
+            // is no textarea to act on yet.
         }
     }
 
@@ -285,17 +279,11 @@ else
             await Js.InvokeVoidAsync("backlogMarkdownEditor.watch", _surface, _surfaceId);
             _watching = true;
         }
-        catch (JSException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
             // The colours are a reading aid, not the text. Without the listener
-            // the layer simply stops following, and everything still types.
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
-        {
-            // Prerendering: there is no element to listen to yet.
+            // the layer simply stops following, and everything still types. In a
+            // prerender there is no element to listen to yet.
         }
     }
 

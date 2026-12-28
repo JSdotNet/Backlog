@@ -590,7 +590,7 @@
                 _module = null;
             }
         }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
             // The view is gone with the page; nothing is left to detach from.
         }

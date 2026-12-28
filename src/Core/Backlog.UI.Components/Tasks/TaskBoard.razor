@@ -367,10 +367,7 @@
         {
             await Js.InvokeVoidAsync("taskListDrag.unregister", _boardId);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
 

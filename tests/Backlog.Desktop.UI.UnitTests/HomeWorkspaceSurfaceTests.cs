@@ -3111,6 +3111,28 @@ public sealed class HomeWorkspaceSurfaceTests
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Command, Result<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Response>>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
     }
 
+    /// <summary>A page that reloads while the shell closes cancels the call it is making.
+    /// Disposed directly, because <c>DisposeComponentsAsync</c> does not surface a cancelled
+    /// disposal.</summary>
+    [Theory]
+    [InlineData("backlogTakeoverEscape.unregister")]
+    [InlineData("backlogHeaderFit.disconnect")]
+    public async Task A_cancelled_teardown_call_still_releases_the_reference_the_script_held(string teardown)
+    {
+        using var harness = CreateHarness();
+        var js = harness.Context.JSInterop;
+        js.SetupVoid(teardown, _ => true).SetException(new TaskCanceledException("The page is reloading."));
+        var component = Render(harness);
+        dynamic reference = Assert.Single(
+            Assert.Single(js.Invocations["backlogTakeoverEscape.register"]).Arguments.OfType<IDisposable>());
+
+        await component.InvokeAsync(() => component.Instance.DisposeAsync().AsTask());
+
+        Assert.Single(js.Invocations[teardown]);
+        // A released reference refuses to give its component.
+        Assert.Throws<ObjectDisposedException>(() => (object)reference.Value);
+    }
+
     private static Harness CreateHarness(
         Action<AppFeatureSettingsStore>? configureFeatures = null,
         ShellNavigationStore? shellNavigation = null,

@@ -88,15 +88,3 @@ internal sealed class MarkdownSelectionScript<TView>(IJSRuntime js, TView view) 
         _reference = null;
     }
 }
-
-/// <summary>The ways a call to a read view's script fails without it being the view's fault.</summary>
-internal static class MarkdownScriptFailure
-{
-    /// <summary>Whether <paramref name="ex"/> is one: no script (<see cref="JSException"/>), a
-    /// circuit gone or going (<see cref="JSDisconnectedException"/>, and
-    /// <see cref="InvalidOperationException"/> where there is no JS runtime to call), or a call
-    /// that timed out (<see cref="TaskCanceledException"/>, the Blazor Server harness's interop
-    /// timeout). None may escape the render and take the focus step queued behind it with it.</summary>
-    public static bool Is(Exception ex) =>
-        ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
-}
