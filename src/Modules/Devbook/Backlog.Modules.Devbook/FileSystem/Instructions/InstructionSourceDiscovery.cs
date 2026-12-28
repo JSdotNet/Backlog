@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
@@ -47,6 +49,9 @@ public sealed class InstructionSourceDiscovery
     /// repository read from a branch finds its root — instructions' folder is the repository
     /// root — so branch loading goes through the folder port; omitted, the clone is read.
     /// </summary>
+    /// <remarks>A file that cannot be read is left out and named in
+    /// <see cref="InstructionSourceListing.UnreadablePaths"/>; when none can be, the first
+    /// failure is thrown, so a repository full of locked files never reads as an empty one.</remarks>
     public InstructionSourceListing Read(InstructionRepository repository, IDevbookFolderSource? folders = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
@@ -100,30 +105,27 @@ public sealed class InstructionSourceDiscovery
 
         var documents = new List<InstructionDocument>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var unreadable = new List<(string RelativePath, Exception Failure)>();
 
-        AddDocument(root, ".github/copilot-instructions.md", "GitHub Copilot", "Repository-wide instructions", documents, seen);
-        AddDocuments(root, ".github/instructions", "*.instructions.md", "GitHub Copilot", "Path-specific instructions", documents, seen);
-        AddDocuments(root, ".github/skills", "SKILL.md", "GitHub Copilot", "Agent skills", documents, seen);
-        AddDocument(root, "CLAUDE.md", "Claude Code", "Project instructions", documents, seen);
-        AddDocument(root, ".claude/CLAUDE.md", "Claude Code", "Project instructions", documents, seen);
-        AddDocuments(root, ".claude/rules", "*.md", "Claude Code", "Path-specific rules", documents, seen);
+        AddDocument(root, ".github/copilot-instructions.md", "GitHub Copilot", "Repository-wide instructions", documents, seen, unreadable);
+        AddDocuments(root, ".github/instructions", "*.instructions.md", "GitHub Copilot", "Path-specific instructions", documents, seen, unreadable);
+        AddDocuments(root, ".github/skills", "SKILL.md", "GitHub Copilot", "Agent skills", documents, seen, unreadable);
+        AddDocument(root, "CLAUDE.md", "Claude Code", "Project instructions", documents, seen, unreadable);
+        AddDocument(root, ".claude/CLAUDE.md", "Claude Code", "Project instructions", documents, seen, unreadable);
+        AddDocuments(root, ".claude/rules", "*.md", "Claude Code", "Path-specific rules", documents, seen, unreadable);
         // Skills before the folder walk, so they are labelled as skills rather
         // than as whatever else lives under .claude.
-        AddDocuments(root, ".claude/skills", "SKILL.md", "Claude Code", "Agent skills", documents, seen);
-        AddDocuments(root, ".claude", "*.md", "Claude Code", "Claude workspace files", documents, seen);
-        AddDocuments(root, ".agents/skills", "SKILL.md", "Shared agent convention", "Agent skills", documents, seen);
+        AddDocuments(root, ".claude/skills", "SKILL.md", "Claude Code", "Agent skills", documents, seen, unreadable);
+        AddDocuments(root, ".claude", "*.md", "Claude Code", "Claude workspace files", documents, seen, unreadable);
+        AddDocuments(root, ".agents/skills", "SKILL.md", "Shared agent convention", "Agent skills", documents, seen, unreadable);
         // Nested project files, read when Claude Code works under their folder.
         // The root one is already in the set, so this only ever adds the rest.
-        AddDocuments(root, string.Empty, "CLAUDE.md", "Claude Code", "Directory-scoped project instructions", documents, seen);
-        AddAgentsDocuments(root, documents, seen);
+        AddDocuments(root, string.Empty, "CLAUDE.md", "Claude Code", "Directory-scoped project instructions", documents, seen, unreadable);
+        AddAgentsDocuments(root, documents, seen, unreadable);
 
-        documents.Sort(static (left, right) =>
-        {
-            var agent = AgentOrder(left.Agent).CompareTo(AgentOrder(right.Agent));
-            return agent != 0
-                ? agent
-                : string.Compare(left.RelativePath, right.RelativePath, StringComparison.OrdinalIgnoreCase);
-        });
+        if (documents.Count == 0 && unreadable.Count > 0) ExceptionDispatchInfo.Throw(unreadable[0].Failure);
+
+        documents.Sort(CompareInListOrder);
 
         return new InstructionSourceListing(
             root,
@@ -134,7 +136,20 @@ public sealed class InstructionSourceDiscovery
                 0 => "No recognized instruction documents were found in this clone.",
                 _ => null
             },
-            CanEdit: canEdit);
+            CanEdit: canEdit,
+            UnreadablePaths: [.. unreadable.Select(file => file.RelativePath)]);
+    }
+
+    /// <summary>The order a listing is in: by agent, then by path.</summary>
+    public static int CompareInListOrder(InstructionDocument left, InstructionDocument right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
+        var agent = AgentOrder(left.Agent).CompareTo(AgentOrder(right.Agent));
+        return agent != 0
+            ? agent
+            : string.Compare(left.RelativePath, right.RelativePath, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -207,12 +222,13 @@ public sealed class InstructionSourceDiscovery
         string agent,
         string scope,
         List<InstructionDocument> documents,
-        HashSet<string> seen)
+        HashSet<string> seen,
+        List<(string RelativePath, Exception Failure)> unreadable)
     {
         var fullPath = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
         if (!File.Exists(fullPath)) return;
 
-        AddResolvedDocument(root, fullPath, agent, scope, documents, seen);
+        AddResolvedDocument(root, fullPath, agent, scope, documents, seen, unreadable);
     }
 
     private static void AddDocuments(
@@ -222,7 +238,8 @@ public sealed class InstructionSourceDiscovery
         string agent,
         string scope,
         List<InstructionDocument> documents,
-        HashSet<string> seen)
+        HashSet<string> seen,
+        List<(string RelativePath, Exception Failure)> unreadable)
     {
         var directory = Path.Combine(root, relativeDirectory.Replace('/', Path.DirectorySeparatorChar));
         if (!Directory.Exists(directory)) return;
@@ -233,15 +250,19 @@ public sealed class InstructionSourceDiscovery
         // of files it keeps. InstructionFileWalk says which and why.
         foreach (var fullPath in InstructionFileWalk.EnumerateFiles(root, directory, pattern))
         {
-            AddResolvedDocument(root, fullPath, agent, scope, documents, seen);
+            AddResolvedDocument(root, fullPath, agent, scope, documents, seen, unreadable);
         }
     }
 
-    private static void AddAgentsDocuments(string root, List<InstructionDocument> documents, HashSet<string> seen)
+    private static void AddAgentsDocuments(
+        string root,
+        List<InstructionDocument> documents,
+        HashSet<string> seen,
+        List<(string RelativePath, Exception Failure)> unreadable)
     {
         foreach (var fullPath in InstructionFileWalk.EnumerateFiles(root, root, "AGENTS.md"))
         {
-            AddResolvedDocument(root, fullPath, "Shared agent convention", "Directory-scoped agent instructions", documents, seen);
+            AddResolvedDocument(root, fullPath, "Shared agent convention", "Directory-scoped agent instructions", documents, seen, unreadable);
         }
     }
 
@@ -251,12 +272,12 @@ public sealed class InstructionSourceDiscovery
         string agent,
         string scope,
         List<InstructionDocument> documents,
-        HashSet<string> seen)
+        HashSet<string> seen,
+        List<(string RelativePath, Exception Failure)> unreadable)
     {
         var normalizedFullPath = Path.GetFullPath(fullPath);
         if (!seen.Add(normalizedFullPath)) return;
 
-        var info = new FileInfo(normalizedFullPath);
         var relativePath = Path.GetRelativePath(root, normalizedFullPath);
 
         // The same predicate the MCP tool refuses a chapter with, asked here so
@@ -264,14 +285,23 @@ public sealed class InstructionSourceDiscovery
         // and a source added to the calls above without being added to the
         // predicate disappears here rather than quietly becoming readable there.
         if (!DevbookInstructionSources.IsInstructionSource(relativePath)) return;
-        documents.Add(new InstructionDocument(
-            Path.GetFileName(relativePath),
-            relativePath,
-            agent,
-            scope,
-            File.ReadAllText(normalizedFullPath),
-            info.Length,
-            info.LastWriteTimeUtc));
+
+        try
+        {
+            var info = new FileInfo(normalizedFullPath);
+            documents.Add(new InstructionDocument(
+                Path.GetFileName(relativePath),
+                relativePath,
+                agent,
+                scope,
+                File.ReadAllText(normalizedFullPath),
+                info.Length,
+                info.LastWriteTimeUtc));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            unreadable.Add((relativePath, ex));
+        }
     }
 }
 
@@ -292,11 +322,14 @@ public sealed record InstructionRepository(
 /// survive exactly until the next fetch, and for an archived repository's clone (local
 /// ADR 0102 §2). Defaults to true so that every caller predating branch loading keeps
 /// offering the edit it always offered.</param>
+/// <param name="UnreadablePaths">The files found but not readable, so missing from
+/// <paramref name="Documents"/>; null or empty when there were none.</param>
 public sealed record InstructionSourceListing(
     string? LocalRoot,
     IReadOnlyList<InstructionDocument> Documents,
     string? Message,
-    bool CanEdit = true);
+    bool CanEdit = true,
+    IReadOnlyList<string>? UnreadablePaths = null);
 
 public sealed record InstructionDocument(
     string Title,

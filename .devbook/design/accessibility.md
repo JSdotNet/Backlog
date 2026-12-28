@@ -320,6 +320,17 @@ wide and 28 px tall, the height of its row
   - The page stays reachable by pressing its row, and the count by keyboard.
   - The exception covers this count only, at no less than 44 × 28 px.
 
+**Exception — the Brain chip's ↗ segment.** It is at least 24 px wide and as tall
+as the chip it is part of (`interaction-guidelines.md#shell-header`). The width is
+WCAG 2.2's 2.5.8 AA minimum.
+
+- **Why:** the segment shares the scope's row, whose chips are shorter than 44 px.
+  A 44 px width would take about 20 px more from a header that folds as it narrows.
+- **Bounds:**
+  - It stays operable by keyboard, as a button with its own tab stop.
+  - The exception covers this segment only, at no less than 24 px wide and the
+    chip's full height.
+
 ## Iconography Accessibility
 
 ```meta

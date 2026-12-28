@@ -28,8 +28,8 @@
     surface below it that reads a state listens to that state itself.
 
     It holds this screen's own controls: the repository scope, the view switch,
-    the takeover toggles, the surfaces they choose between, and the two buttons that open
-    the Devbook and the Brain in windows of their own; the window-wide ones are
+    the takeover toggles, the surfaces they choose between, and the controls that open
+    the Devbook, the Brain and Dev PCs in windows of their own; the window-wide ones are
     AppFooter's. The wrapper keeps the `.shell` class because every layout rule in app.css is written against it.
 
     Exactly one surface renders: the workspace — the main view the view switch
@@ -43,7 +43,7 @@
     The header follows the surface. Every control in it acts on something, and a
     control whose something is off screen is a dead button: the GitHub check
     refreshes the task list, so it renders only while the list does. The view switch, the
-    Inbox toggle, the Devbook and Brain buttons, the takeover groups and the repository scope stay,
+    Inbox toggle, the takeover groups, the repository scope and the controls that open a window stay,
     because they are true of the screen whatever is on it; during a takeover the
     view switch is the way back, since pressing a view closes the takeover and
     shows the workspace.
@@ -75,11 +75,8 @@
        says what it does on hover. Only when every tier is folded and the row still does
        not fit does the header wrap. *@
     <header class="app-header" @ref="_header">
-        @* Navigation, with the repository scope it reads through. Left to right:
-           the Inbox and Weekly review toggles, the view switch, the repository
-           scope, the Devbook and Brain buttons, the Calendar tab, the other registered
-           takeovers, then the takeovers in two groups — the Sessions group, and the
-           rest (interaction-guidelines.md#shell-header).
+        @* Navigation, with the repository scope it reads through. Its members and
+           their order: .devbook/design/interaction-guidelines.md#shell-header.
 
            The view switch is the one question every screen answers: which main
            view the workspace shows. Exactly one is always showing, so the switch has
@@ -94,9 +91,9 @@
            control — the view switch, and the Sessions group (Sessions and
            Pull requests) — and the pressed
            state says which is on. A standalone option is one on-or-off of its own:
-           the Inbox and the Weekly review. The Devbook and the Brain wear its shape but
-           are plain buttons, never pressed: each opens a window. The loose group is the remaining takeovers,
-           related to each other only by being takeovers.
+           the Inbox and the Weekly review. The loose group is the remaining takeovers,
+           related to each other only by being takeovers. The quiet option:
+           .devbook/design/interaction-guidelines.md#group-shape-says-cardinality.
 
            The view options are also the way back from a takeover: pressing one
            closes it and shows the workspace. During a takeover none of them reads
@@ -148,7 +145,7 @@
 
                 @* The view switch. Goals, Tasks and Board are always offered; the
                    Roadmap while its flag is on. The Calendar is a view too, but its
-                   option stands alone after the Brain. Tasks' option is still the way back
+                   option stands alone after the scope. Tasks' option is still the way back
                    from a takeover. Each option leads with a glyph from
                    the library's Icons folder: decorative, hidden from assistive
                    technology by the glyph itself, so every option's name is still
@@ -221,9 +218,8 @@
                    only once a second chip is pressed. Fused, because the repositories
                    are siblings read as one control, several of which can be on at once.
                    The chips keep their chip classes, because the active fill, the
-                   identity edge and the anchor mark all key on those. It renders
-                   always, with the Brain chip alone when no repository is configured
-                   (local ADR 0092 §9), so a person with only the Brain still has it. *@
+                   identity edge and the anchor mark all key on those. No
+                   guard on the repository count: local ADR 0092 §9. *@
                 <ButtonGroup CssClass="header-group app-header__repository-scope" AriaLabel="Repository scope" TestId="repository-scope">
                     @* The Brain leads the scope, first and permanent: the scope of
                        everything filed against no repository (local ADR 0092 §9). It presses
@@ -248,6 +244,16 @@
                                   OnClick="ScopeBrain">
                         <BrainIcon CssClass="chip__icon" />@BrainChipLabel
                     </ToggleButton>
+                    @* A sibling of the chip, since a button holds no button. data-opens-window
+                       tells the Tasks pane that a press here is not leaving the open entry.
+                       .devbook/design/interaction-guidelines.md#shell-header *@
+                    <IconButton BaseClass="app-header__brain-open"
+                                id="brain-window-button"
+                                TestId="brain-window-button"
+                                AriaLabel="@BrainButtonTitle"
+                                Title="@BrainButtonTitle"
+                                data-opens-window
+                                OnClick="OpenBrainWindowAsync">↗</IconButton>
                     @* The divider that sets the Brain off from the repositories, inside
                        the same border: one fused set, its leading member apart. Only
                        while there is a repository to set it off from. *@
@@ -280,33 +286,8 @@
                     }
                 </ButtonGroup>
 
-                @* The Devbook and the Brain: buttons rather than toggles, because each opens
-                   a window and leaves this one as it is (interaction-guidelines.md#shell-header).
-                   Always there, whatever the scope holds and whether or not a repository has
-                   a devbook or a Brain folder is set: the window asks for what is missing.
-                   No ⧉ beside them, since the press already opens a window. data-opens-window
-                   tells the Tasks pane that a press here is not leaving the open entry. *@
-                <AppButton BaseClass="header-group__option header-group__option--loose"
-                           Variant="ButtonVariant.None"
-                           id="devbook-window-button"
-                           TestId="devbook-window-button"
-                           title="Open a new Devbook window"
-                           data-opens-window
-                           OnClick="OpenDevbookWindowAsync">Devbook</AppButton>
-                <AppButton BaseClass="header-group__option header-group__option--loose"
-                           Variant="ButtonVariant.None"
-                           CssClass="header-group__option--brain"
-                           id="brain-window-button"
-                           TestId="brain-window-button"
-                           title="@BrainButtonTitle"
-                           data-opens-window
-                           OnClick="OpenBrainWindowAsync">@BrainScope.Name</AppButton>
-
-                @* The Calendar tab: its own module's view (local ADR 0099 §6), drawing
-                   its own grid in its own region, after the Brain. It stands outside the switch, whose
-                   options are readings of the same tasks, in the loose option shape; it
-                   acts as a view option does — pressing it again changes nothing, and a
-                   takeover hides it (interaction-guidelines.md#shell-header). *@
+                @* The Calendar tab, outside the switch: local ADR 0099 §6 and
+                   .devbook/design/interaction-guidelines.md#shell-header. *@
                 @HeaderItem(CalendarViewId, @<ToggleButton BaseClass="header-group__option header-group__option--loose"
                               PressedCssClass="header-group__option--selected"
                               Pressed="ViewOptionPressed(CalendarViewId)"
@@ -453,10 +434,19 @@
                 </ButtonGroup>
             }
 
-            @* Dev PCs, the second app (local ADR 0103 §8). A link beside the takeovers and
-               outside their group, because it leaves this window rather than taking its
-               screen, so it is never pressed. *@
-            <DevPcsLink />
+            @* What leaves this window: .devbook/design/interaction-guidelines.md#shell-header.
+               data-opens-window as on the ↗ beside the Brain chip. *@
+            <div class="app-header__window-links" data-testid="window-links">
+                <span class="app-header__window-divider" aria-hidden="true"></span>
+                <AppButton BaseClass="header-group__option header-group__option--quiet"
+                           Variant="ButtonVariant.None"
+                           id="devbook-window-button"
+                           TestId="devbook-window-button"
+                           title="Open a new Devbook window"
+                           data-opens-window
+                           OnClick="OpenDevbookWindowAsync">Devbook<span class="header-group__leaves" aria-hidden="true"></span></AppButton>
+                <DevPcsLink />
+            </div>
         </nav>
 
         @* Region C — how the workspace is doing. Ambient rather than actionable,
@@ -1381,7 +1371,7 @@
     /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
     private Task OpenDevbookWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(DevbookSurfaceQuery.SurfaceId, NoQuery), from: null);
 
-    /// <summary>The Brain button: the one Brain window, opened or brought forward.</summary>
+    /// <summary>The ↗ beside the Brain chip: the one Brain window, opened or brought forward.</summary>
     /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-there-is-one-brain-window</remarks>
     private Task OpenBrainWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(BrainSurfaceRegistration.SurfaceId, NoQuery), from: null);
 
@@ -1444,7 +1434,7 @@
 
     private void HandleWindowsOpenChanged() => _ = InvokeAsync(StateHasChanged);
 
-    /// <summary>What a press on the Brain button will do.</summary>
+    /// <summary>What a press on the ↗ beside the Brain chip will do: its name and its tooltip.</summary>
     /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open</remarks>
     private string BrainButtonTitle =>
         _shellWindows?.IsOpen(BrainSurfaceRegistration.SurfaceId) == true ? "Show the Brain window" : "Open the Brain";

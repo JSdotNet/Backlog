@@ -40,9 +40,7 @@ public sealed class PhoneTaskEditSyncTests : IDisposable
     public void Dispose()
     {
         _service.Dispose();
-
-        // Best effort: the desktop's pooled connection may still hold its file,
-        // and clearing every pool would reach into tests running beside this one.
+        TestDatabases.Release(_temp.Path);
         _temp.Dispose();
     }
 

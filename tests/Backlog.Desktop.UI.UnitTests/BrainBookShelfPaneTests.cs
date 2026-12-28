@@ -81,7 +81,8 @@ public sealed class BrainBookShelfPaneTests
     private static IReadOnlyList<string> CardTitles(IRenderedComponent<DevbookPane> component) =>
         [.. component.FindAll("[data-testid='brain-books-section-new'] .brain-books__card .brain-books__title").Select(title => title.TextContent.Trim())];
 
-    private static string Text(IRenderedComponent<DevbookPane> component, string testId) =>
+    private static string Text<TComponent>(IRenderedComponent<TComponent> component, string testId)
+        where TComponent : Microsoft.AspNetCore.Components.IComponent =>
         component.Find($"[data-testid='{testId}']").TextContent.Trim();
 
     private static string Book(string title, string? series, string? index, bool read, string? author = null, string? month = null, string? cover = null) =>
@@ -654,6 +655,389 @@ public sealed class BrainBookShelfPaneTests
         // The write resumes into a closed view: it neither throws nor reads the shelf again.
         await click.WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(reads, shelf.Reads);
+    }
+
+    [Fact]
+    public async Task A_saved_note_stays_in_the_box_when_the_shelf_redraws_before_it_is_read_again()
+    {
+        await using var context = NoteContext(out var shelf);
+        var component = await OpenNote(context, shelf);
+
+        await SaveWithARedrawBeforeTheReadLands(component, shelf, "New note.");
+
+        Assert.Equal("New note.", NoteText(component));
+    }
+
+    [Fact]
+    public async Task Leaving_the_note_after_a_save_writes_nothing_more()
+    {
+        await using var context = NoteContext(out var shelf);
+        var component = await OpenNote(context, shelf);
+        await SaveWithARedrawBeforeTheReadLands(component, shelf, "New note.");
+
+        await LeaveNote(component);
+
+        Assert.Equal(["New note."], shelf.NotesSent);
+    }
+
+    [Fact]
+    public async Task A_note_changed_on_disk_shows_in_an_untouched_box_and_leaving_it_writes_nothing()
+    {
+        await using var context = NoteContext(out var shelf);
+        var source = new ChangingSource();
+        var component = await OpenNote(context, shelf, source);
+
+        shelf.Change(book => book with { Title = "Changed on disk", Note = "Written elsewhere." });
+        source.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Equal("Changed on disk", Text(component, "brain-books-detail-title")));
+
+        Assert.Equal("Written elsewhere.", NoteText(component));
+        await LeaveNote(component);
+        Assert.Empty(shelf.NotesSent);
+    }
+
+    [Fact]
+    public async Task Unsaved_typing_survives_a_redraw_and_a_reload_and_is_saved_when_the_box_is_left()
+    {
+        await using var context = NoteContext(out var shelf);
+        var source = new ChangingSource();
+        var component = await OpenNote(context, shelf, source);
+        await TypeNote(component, "Still typing");
+
+        component.Render(parameters => parameters.Add(view => view.Shelf, shelf));
+        Assert.Equal("Still typing", NoteText(component));
+
+        shelf.Change(book => book with { Title = "Changed on disk" });
+        source.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Equal("Changed on disk", Text(component, "brain-books-detail-title")));
+        Assert.Equal("Still typing", NoteText(component));
+
+        await LeaveNote(component);
+        Assert.Equal(["Still typing"], shelf.NotesSent);
+    }
+
+    [Fact]
+    public async Task A_space_typed_at_the_end_of_the_note_survives_a_reload()
+    {
+        await using var context = NoteContext(out var shelf);
+        var source = new ChangingSource();
+        var component = await OpenNote(context, shelf, source);
+        await TypeNote(component, "Old note. ");
+
+        shelf.Change(book => book with { Title = "Changed on disk" });
+        source.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Equal("Changed on disk", Text(component, "brain-books-detail-title")));
+
+        Assert.Equal("Old note. ", NoteText(component));
+    }
+
+    [Fact]
+    public async Task A_refused_note_keeps_the_typed_text_and_is_sent_again_on_the_next_leave()
+    {
+        await using var context = NoteContext(out var shelf);
+        var component = await OpenNote(context, shelf);
+        await TypeNote(component, "New note.");
+
+        shelf.RefuseNotes = true;
+        await LeaveNote(component);
+        Assert.Equal("New note.", NoteText(component));
+
+        shelf.RefuseNotes = false;
+        await LeaveNote(component);
+        Assert.Equal(["New note.", "New note."], shelf.NotesSent);
+        Assert.Equal("New note.", NoteText(component));
+    }
+
+    [Fact]
+    public async Task Restoring_the_old_note_while_a_save_is_pending_writes_it_last()
+    {
+        await using var context = NoteContext(out var shelf);
+        var component = await OpenNote(context, shelf);
+        var write = shelf.HoldNextNote();
+        await TypeNote(component, "New note.");
+        var first = LeaveNote(component);
+        await write.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await TypeNote(component, "Old note.");
+        var second = LeaveNote(component);
+        write.Finish.SetResult();
+        await Task.WhenAll(first, second).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["New note.", "Old note."], shelf.NotesSent);
+        Assert.Equal("Old note.", shelf.StoredNote);
+        Assert.Equal("Old note.", NoteText(component));
+    }
+
+    [Fact]
+    public async Task Leaving_twice_with_the_same_text_while_a_save_is_pending_writes_it_once()
+    {
+        await using var context = NoteContext(out var shelf);
+        var component = await OpenNote(context, shelf);
+        var write = shelf.HoldNextNote();
+        await TypeNote(component, "New note.");
+        var first = LeaveNote(component);
+        await write.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        var second = LeaveNote(component);
+        write.Finish.SetResult();
+        await Task.WhenAll(first, second).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["New note."], shelf.NotesSent);
+    }
+
+    [Fact]
+    public async Task A_reload_while_a_save_is_pending_keeps_the_old_note_typed_back()
+    {
+        await using var context = NoteContext(out var shelf);
+        var source = new ChangingSource();
+        var component = await OpenNote(context, shelf, source);
+        var write = shelf.HoldNextNote();
+        await TypeNote(component, "New note.");
+        var leaving = LeaveNote(component);
+        await write.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await TypeNote(component, "Old note.");
+
+        shelf.Change(book => book with { Title = "Changed on disk" });
+        source.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Equal("Changed on disk", Text(component, "brain-books-detail-title")));
+        write.Finish.SetResult();
+        await leaving.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Old note.", NoteText(component));
+    }
+
+    [Fact]
+    public async Task Coming_back_to_a_saved_book_before_the_shelf_is_read_again_shows_the_saved_note()
+    {
+        await using var context = NoteContext(out var shelf);
+        shelf.Add(OtherReadBook);
+        var component = await OpenNote(context, shelf);
+        await TypeNote(component, "New note.");
+        var read = shelf.HoldNextRead();
+        var saving = LeaveNote(component);
+        await component.ClickAsync(OtherTile);
+        await read.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await component.ClickAsync(NotedTile);
+        var shown = NoteText(component);
+        await TypeNote(component, shown + " More.");
+        var savingMore = LeaveNote(component);
+        read.Finish.SetResult();
+        await Task.WhenAll(saving, savingMore).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("New note.", shown);
+        Assert.Equal("New note. More.", shelf.StoredNote);
+        Assert.Equal("New note. More.", NoteText(component));
+    }
+
+    [Fact]
+    public async Task Coming_back_to_a_book_while_its_save_is_pending_shows_the_text_being_saved()
+    {
+        await using var context = NoteContext(out var shelf);
+        shelf.Add(OtherReadBook);
+        var component = await OpenNote(context, shelf);
+        await TypeNote(component, "New note.");
+        var write = shelf.HoldNextNote();
+        var saving = LeaveNote(component);
+        await write.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await component.ClickAsync(OtherTile);
+        Assert.Equal("Other note.", NoteText(component));
+        await component.ClickAsync(NotedTile);
+        Assert.Equal("New note.", NoteText(component));
+
+        write.Finish.SetResult();
+        await saving.WaitAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("New note.", NoteText(component));
+        Assert.Equal(["New note."], shelf.NotesSent);
+    }
+
+    [Fact]
+    public async Task A_rating_keeps_the_unsaved_typing_in_the_note()
+    {
+        await using var context = NoteContext(out var shelf);
+        var component = await OpenNote(context, shelf);
+        await TypeNote(component, "Still typing");
+
+        await component.ClickAsync("[data-testid='brain-books-star-5']");
+
+        component.WaitForAssertion(() => Assert.Equal("true", component.Find("[data-testid='brain-books-star-5']").GetAttribute("aria-checked")));
+        Assert.Equal("Still typing", NoteText(component));
+        await LeaveNote(component);
+        Assert.Equal(["Still typing"], shelf.NotesSent);
+    }
+
+    [Theory]
+    [InlineData("brain-books-list-wishlist")]
+    [InlineData("brain-books-list-up-next")]
+    public async Task Mark_as_read_keeps_the_unsaved_typing_with_its_book(string list)
+    {
+        await using var context = NoteContext(out var shelf);
+        shelf.Change(book => book with { Status = BrainBookStatus.Wishlist, Rating = null });
+        // Another book on the list, which the side falls to while the marked one leaves it.
+        shelf.Add(new BrainBook("resources/books/other.md", "Other", "Ada", null, null, BrainBookStatus.Wishlist, [], null, "Other note."));
+        var component = await OpenNote(context, shelf, list: list);
+        await TypeNote(component, "Still typing");
+
+        await component.ClickAsync("[data-testid='brain-books-mark-read']");
+        component.WaitForAssertion(() => Assert.Equal("· 1", Text(component, "brain-books-count-read")));
+        await component.ClickAsync("[data-testid='brain-books-list-read']");
+
+        Assert.Equal("Noted", Text(component, "brain-books-detail-title"));
+        Assert.Equal("Still typing", NoteText(component));
+        await LeaveNote(component);
+        Assert.Equal(["Still typing"], shelf.NotesSent);
+    }
+
+    private const string NotedTile = "[data-testid='brain-books-tile-resources-books-noted-md']";
+    private const string OtherTile = "[data-testid='brain-books-tile-resources-books-other-md']";
+
+    private static BrainBook OtherReadBook => new("resources/books/other.md", "Other", "Ada", null, null, BrainBookStatus.Read, [], 3, "Other note.");
+
+    private static BunitContext NoteContext(out NoteShelf shelf)
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        shelf = new NoteShelf();
+        context.Services.AddSingleton<IBrainBookShelf>(shelf);
+        context.Services.AddBrainUseCases();
+        return context;
+    }
+
+    private static async Task<IRenderedComponent<Backlog.Modules.Brain.UI.BrainBookShelfView>> OpenNote(
+        BunitContext context,
+        NoteShelf shelf,
+        IDevbookPersonalSource? source = null,
+        string list = "brain-books-list-read")
+    {
+        var component = context.Render<Backlog.Modules.Brain.UI.BrainBookShelfView>(parameters => parameters
+            .Add(view => view.Shelf, shelf)
+            .Add(view => view.Source, source));
+        await component.ClickAsync($"[data-testid='{list}']");
+        Assert.Equal("Old note.", NoteText(component));
+        return component;
+    }
+
+    private static string? NoteText(IRenderedComponent<Backlog.Modules.Brain.UI.BrainBookShelfView> component) =>
+        component.Find("[data-testid='brain-books-note'] textarea").GetAttribute("value");
+
+    private static Task TypeNote(IRenderedComponent<Backlog.Modules.Brain.UI.BrainBookShelfView> component, string text) =>
+        component.InputAsync("[data-testid='brain-books-note'] textarea", text);
+
+    private static Task LeaveNote(IRenderedComponent<Backlog.Modules.Brain.UI.BrainBookShelfView> component) =>
+        component.InvokeAsync(() => component.Find(".brain-books__note").TriggerEventAsync("onfocusout", new Microsoft.AspNetCore.Components.Web.FocusEventArgs()));
+
+    /// <summary>Saves <paramref name="text"/> and has the parent draw the view again
+    /// after the note is written and before the shelf's own read of it lands.</summary>
+    private static async Task SaveWithARedrawBeforeTheReadLands(
+        IRenderedComponent<Backlog.Modules.Brain.UI.BrainBookShelfView> component,
+        NoteShelf shelf,
+        string text)
+    {
+        await TypeNote(component, text);
+        var read = shelf.HoldNextRead();
+        var leaving = LeaveNote(component);
+        await read.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        component.Render(parameters => parameters.Add(view => view.Shelf, shelf));
+
+        read.Finish.SetResult();
+        await leaving.WaitAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>A shelf in memory, opening with one read book that has a note. Its next read
+    /// can be held, and so can the answer to its next note, which is stored by then.</summary>
+    private sealed class NoteShelf : IBrainBookShelf
+    {
+        private const string Path = "resources/books/noted.md";
+
+        private readonly List<BrainBook> _books = [new(Path, "Noted", "Ada", null, null, BrainBookStatus.Read, [], 3, "Old note.")];
+        private HeldCall? _hold;
+        private HeldCall? _holdNote;
+
+        /// <summary>Every note asked to be written, the refused ones included.</summary>
+        public List<string?> NotesSent { get; } = [];
+
+        public bool RefuseNotes { get; set; }
+
+        public void Add(BrainBook book) => _books.Add(book);
+
+        /// <summary>Changes the noted book as another writer would: the view hears nothing of it.</summary>
+        public void Change(Func<BrainBook, BrainBook> change) => Edit(Path, change);
+
+        public HeldCall HoldNextRead() => _hold = new HeldCall();
+
+        public HeldCall HoldNextNote() => _holdNote = new HeldCall();
+
+        /// <summary>The noted book's note as it is stored now.</summary>
+        public string StoredNote => _books.Single(book => book.Path == Path).Note;
+
+        public async Task<IReadOnlyList<BrainBook>> ReadAsync(CancellationToken cancellationToken = default)
+        {
+            if (_hold is { } hold)
+            {
+                _hold = null;
+                hold.Started.SetResult();
+                await hold.Finish.Task.WaitAsync(cancellationToken);
+            }
+
+            return [.. _books];
+        }
+
+        public async Task<BrainBookWrite> SetNoteAsync(string path, string? note, CancellationToken cancellationToken = default)
+        {
+            NotesSent.Add(note);
+            var written = RefuseNotes ? BrainBookWrite.Refused("Not now.") : Edit(path, book => book with { Note = note ?? string.Empty });
+            if (_holdNote is { } hold)
+            {
+                _holdNote = null;
+                hold.Started.SetResult();
+                await hold.Finish.Task.WaitAsync(cancellationToken);
+            }
+
+            return written;
+        }
+
+        public Task<BrainBookWrite> SetRatingAsync(string path, int rating, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Edit(path, book => book with { Rating = rating }));
+
+        public Task<BrainBookWrite> MarkReadAsync(string path, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Edit(path, book => book with { Status = BrainBookStatus.Read }));
+
+        public Task<BrainBookWrite> AddAsync(BrainBookDraft draft, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<string?> ReadCoverAsync(string bookPath, string cover, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+
+        private BrainBookWrite Edit(string path, Func<BrainBook, BrainBook> change)
+        {
+            var index = _books.FindIndex(book => book.Path == path);
+            _books[index] = change(_books[index]);
+            return BrainBookWrite.To(path);
+        }
+    }
+
+    private sealed class HeldCall
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Finish { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    /// <summary>A Brain source that only announces a change.</summary>
+    private sealed class ChangingSource : IDevbookPersonalSource
+    {
+        public event Action? Changed;
+
+        public void NotifyContentChanged() => Changed?.Invoke();
+
+        public string FolderKey => "brain";
+        public string? Root => "brain";
+        public bool RootPresent() => true;
+        public IReadOnlyList<DevbookTab> Tabs() => [];
+        public IReadOnlyList<DevbookTab> HiddenTabs() => [];
+        public IReadOnlyList<DevbookConflictPair> ConflictPairs() => [];
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => [];
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) => DevbookFolderLocation.Unavailable(key, "Not used here.");
     }
 
     /// <summary>A shelf of one wishlist book whose Mark as read waits for the test.</summary>

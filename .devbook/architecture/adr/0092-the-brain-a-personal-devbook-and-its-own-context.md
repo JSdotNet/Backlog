@@ -194,7 +194,7 @@ repository. The scope therefore renders with no repository configured. How each 
 [Brain scope](../../domain/brain/features.md#brain-scope).
 
 **The scope filters, and opens nothing.** It decides neither what a Devbook window shows nor whether
-the Brain window opens. The Brain has a header button of its own for that
+the Brain window opens. A button of its own, beside the scope's Brain chip, does that
 ([Brain mode of the Devbook pane](../../domain/brain/features.md#brain-mode-of-the-devbook-pane)).
 
 `shell-navigation.json` keeps the scope in `repositoryScope`, in order, with the anchor first. Brain

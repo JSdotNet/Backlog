@@ -1,7 +1,7 @@
 # ADR 0104: The herdr IDE moves to its own repository
 
 ```meta
-date: 2026-12-25
+date: 2026-12-28
 related: [".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/05-building-block-view.md#agent-sessions"]
 c4: [backlog.herdrPlugin]
 c4-touches: [herdrIde, herdr]
@@ -71,6 +71,7 @@ account folders to show sessions in the app.
 | Direction | Covered | Not covered |
 | --- | --- | --- |
 | The IDE uses Backlog | The names of the tools the mods call, and the words of the run-stages block | |
+| Both copy from `delivery` | The Factory's built-in lanes, while both name the same release | |
 | Backlog uses the IDE | The plan file `execute-plan` writes, and Backlog's copies of `agent-settings.js`, the launcher and `change-notes.js` | The terminal labels, and the quotas file `quotas.json` |
 
 - **The history moved too.** The plugin's commits were carried over, so its past is readable in
