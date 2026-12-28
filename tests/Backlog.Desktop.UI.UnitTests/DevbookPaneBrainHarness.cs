@@ -264,10 +264,11 @@ internal sealed class TestBrainSettings(string? folder) : IBrainSettings
 }
 
 /// <summary>The repository devbook source, counting every question it is asked.</summary>
-// Differs from StubFolderSource: wraps another source and counts every question.
+// Differs from StubFolderSource: wraps another source and counts every question, and can hold one key's listing.
 internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : IDevbookFolderSource
 {
     private int _calls;
+    private int _listingsHeld;
 
     /// <summary>How many times anything asked for a folder.</summary>
     public int Calls => Volatile.Read(ref _calls);
@@ -292,6 +293,24 @@ internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : I
     {
         Interlocked.Increment(ref _calls);
         return inner.Resolve(key, repositoryAlias);
+    }
+
+    /// <summary>When set, the listing of that key waits for the task; the pane's menu load is what
+    /// lists a review folder, so holding one holds the menu alone.</summary>
+    public (string Key, Task Release)? HeldListing { get; set; }
+
+    /// <summary>How many listings have waited on <see cref="HeldListing"/>.</summary>
+    public int ListingsHeld => Volatile.Read(ref _listingsHeld);
+
+    public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
+    {
+        if (HeldListing is { } held && held.Key == key)
+        {
+            Interlocked.Increment(ref _listingsHeld);
+            await held.Release.WaitAsync(cancellationToken);
+        }
+
+        return Resolve(key, repositoryAlias);
     }
 
     public void NotifyContentChanged() => inner.NotifyContentChanged();

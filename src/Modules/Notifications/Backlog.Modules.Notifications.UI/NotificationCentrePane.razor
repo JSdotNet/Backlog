@@ -207,6 +207,9 @@
     // until the new read lands, so it never falls back to drawing each file on its own.
     private bool _screenshotsStale;
 
+    /// <summary>Cancelled when the centre closes, and with it a screenshot read under way.</summary>
+    private readonly CancellationTokenSource _closed = new();
+
     // Counts the changes the centre heard of, so a read can tell whether one arrived while it
     // was under way — a change it never saw.
     private int _changes;
@@ -442,7 +445,7 @@
         IReadOnlyList<LocalScreenshot>? read;
         try
         {
-            read = await NotificationLocalImages.ReadAsync(images, files, CancellationToken.None);
+            read = await NotificationLocalImages.ReadAsync(images, files, _closed.Token);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -464,6 +467,8 @@
     {
         Centre.Notice.Changed -= OnChanged;
         _screenshotsReading = null;
+        _closed.Cancel();
+        _closed.Dispose();
 
         // A load still running finds itself superseded and writes nothing.
         _loadGeneration++;

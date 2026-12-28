@@ -74,7 +74,8 @@
 
             @if (Workspace is { } surfaceWorkspace)
             {
-                <C4ZoomExplorer Workspace="@surfaceWorkspace.Workspace"
+                <C4ZoomExplorer @ref="_explorer"
+                                Workspace="@surfaceWorkspace.Workspace"
                                 Problems="@surfaceWorkspace.Problems"
                                 HintDismissed="@C4ZoomHintDismissed"
                                 OnHintDismissed="DismissC4ZoomHint"
@@ -1398,7 +1399,17 @@
 
     private void OnZoomLocationChanged(C4ZoomLocation location) => _zoomLocation = location;
 
+    private C4ZoomExplorer? _explorer;
+
+    /// <summary>The view in the picture, asked of the explorer: one drawn for another repository
+    /// reports its location only after this panel has rendered.</summary>
+    private string? ShownViewKey => _explorer?.ViewKey;
+
     private (bool Told, string? Alias, string? Reference) _toldShown;
+
+    /// <summary>The explorer on screen at the last tell. One drawn since opens on a view of its own
+    /// accord, which is no move.</summary>
+    private C4ZoomExplorer? _toldWith;
 
     /// <summary>What is on screen, by its reference: the document, else the view in the
     /// picture.</summary>
@@ -1406,7 +1417,7 @@
         ShowingDocument
             ? _selected is { } document ? SurfacePath(document.Path) : null
             : _c4.Views.FirstOrDefault(view =>
-                string.Equals(view.Key, _zoomLocation?.ViewKey, StringComparison.Ordinal)
+                string.Equals(view.Key, ShownViewKey, StringComparison.Ordinal)
                 && ReferenceEquals(_c4.WorkspaceOf(view), Workspace))?.Reference;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -1415,6 +1426,15 @@
 
         var shown = ShownReference;
         var told = (true, _loadedRepositoryAlias, shown);
+
+        // Not while the panel is moving to another repository.
+        var moved = !ShowingDocument
+            && shown is not null
+            && _explorer is not null
+            && ReferenceEquals(_toldWith, _explorer)
+            && string.Equals(_toldShown.Alias, _loadedRepositoryAlias, StringComparison.Ordinal)
+            && string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal);
+        _toldWith = _explorer;
         if (_toldShown == told) return;
 
         _toldShown = told;
@@ -1423,7 +1443,7 @@
         // A host told of a document asks for that one from here on; told of a view it takes
         // nothing over.
         if (ShowingDocument && shown is not null && OnShown.HasDelegate) _letGo = false;
-        await OnShown.InvokeAsync(new Arc42Shown(shown, !ShowingDocument, letGo));
+        await OnShown.InvokeAsync(new Arc42Shown(shown, !ShowingDocument, letGo, moved));
     }
 
     /// <summary>A press on the zoom bar, or a line of the C4 views: the picture again,

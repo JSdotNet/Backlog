@@ -39,6 +39,9 @@ internal static class NotificationLocalImages
 
         foreach (var image in images)
         {
+            // The port may answer without looking at the token.
+            cancellationToken.ThrowIfCancellationRequested();
+
             var bytes = await files.ReadAsync(image, cancellationToken).ConfigureAwait(false);
 
             if (bytes is not null && !seen.Add(Convert.ToHexStringLower(SHA256.HashData(bytes)))) continue;

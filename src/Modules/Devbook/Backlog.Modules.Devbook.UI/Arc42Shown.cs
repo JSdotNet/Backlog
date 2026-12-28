@@ -7,4 +7,6 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <param name="IsView">Whether it is a C4 view.</param>
 /// <param name="LetGo">Whether the chapter the host asks for was let go with its repository, so this
 /// stands in its place.</param>
-public sealed record Arc42Shown(string? Reference, bool IsView, bool LetGo);
+/// <param name="Moved">Whether the picture was moved to this view from another view or a document of
+/// the same repository; false for a document, and for the view a picture opens on.</param>
+public sealed record Arc42Shown(string? Reference, bool IsView, bool LetGo, bool Moved);
