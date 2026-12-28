@@ -164,24 +164,19 @@ internal sealed partial class DesktopHarness
     /// <summary>The Devbook pane's area tabs, in the order it draws them.</summary>
     public ILocator BrainAreaTabs => DevbookPane.GetByRole(AriaRole.Tab);
 
-    /// <summary>The name on the area tab <paramref name="name"/> matches, once it is there: the first
-    /// tabs to show are not all of them yet.</summary>
-    public async Task<string> BrainAreaAsync(Regex name)
-    {
-        var tab = BrainAreaTabs.Filter(new LocatorFilterOptions { HasTextRegex = name }).First;
-        await tab.WaitForAsync();
-        return (await tab.InnerTextAsync()).Trim();
-    }
-
     /// <summary>Opens one area tab of the Brain.</summary>
-    public Task OpenAreaAsync(string area)
-    {
-        var tab = DevbookPane.GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = area, Exact = true });
-        return Interactive.RepeatAsync(
-            () => tab.ClickAsync(),
-            async () => await tab.GetAttributeAsync("aria-selected") == "true",
-            $"the {area} area");
-    }
+    public Task OpenAreaAsync(string area) =>
+        OpenAreaAsync(DevbookPane.GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = area, Exact = true }), area);
+
+    /// <summary>Opens the area tab whose text <paramref name="area"/> matches, once it is there: the
+    /// first tabs to show are not all of them yet.</summary>
+    public Task OpenAreaAsync(Regex area) =>
+        OpenAreaAsync(BrainAreaTabs.Filter(new LocatorFilterOptions { HasTextRegex = area }).First, area.ToString());
+
+    private static Task OpenAreaAsync(ILocator tab, string area) => Interactive.RepeatAsync(
+        () => tab.ClickAsync(),
+        async () => await tab.GetAttributeAsync("aria-selected") == "true",
+        $"the {area} area");
 
     /// <summary>The files the open area's menu lists, top to bottom.</summary>
     public async Task<IReadOnlyList<string>> AreaFilesAsync() =>

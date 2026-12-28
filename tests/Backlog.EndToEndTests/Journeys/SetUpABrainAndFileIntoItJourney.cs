@@ -116,7 +116,7 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
                 var note = Assert.Single(scenario.NotesIn("_inbox"));
                 Assert.StartsWith($"# {article}", await File.ReadAllTextAsync(note, cancellationToken), StringComparison.Ordinal);
                 await desktop.ShowBrainAsync();
-                await desktop.OpenAreaAsync(await desktop.BrainAreaAsync(InboxArea()));
+                await desktop.OpenAreaAsync(InboxArea());
                 var queue = desktop.DevbookPane.GetByRole(AriaRole.Region, new LocatorGetByRoleOptions { Name = "Inbox queue" });
                 await Expect(queue.GetByRole(AriaRole.Button).Filter(new LocatorFilterOptions { HasText = article })).ToBeVisibleAsync(new() { Timeout = 30_000 });
             });
@@ -130,11 +130,10 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
             {
                 scenario.Write("projects/plan.md", $"# Plan\n\nSee [the Brain decision](repo:backlog/{Adr}).\n");
                 await desktop.ShowBrainAsync();
-                var projects = await desktop.BrainAreaAsync(ProjectsArea());
                 await Interactive.EventuallyAsync(
                     async () =>
                     {
-                        await desktop.OpenAreaAsync(projects);
+                        await desktop.OpenAreaAsync(ProjectsArea());
                         return await desktop.BrainNote("Plan").CountAsync() > 0;
                     },
                     TimeSpan.FromSeconds(60),
