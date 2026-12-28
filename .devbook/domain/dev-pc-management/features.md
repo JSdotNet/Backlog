@@ -235,6 +235,7 @@ only the steps that need the restart wait for it.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/domain/dev-pc-management/requirements.md#script-steps]
 ```
 
 Run a script from the list's scripts folder as a step, read before its first run and after
@@ -272,6 +273,7 @@ rules wait for the [step that brings their plugin](#ai-tools-steps).
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/domain/dev-pc-management/requirements.md#setup-guide-in-the-app]
 ```
 
 Read the setup guide where a step needs it: how to do a step by hand, and what to try when a
@@ -351,7 +353,7 @@ Set what is this PC's own, beside where the list comes from, the disk limits and
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#disk-space, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 Notice a drive running full and free space without losing work. The app checks each drive on
@@ -367,6 +369,7 @@ is merged or gone on the remote.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
+related: [.devbook/domain/dev-pc-management/requirements.md#worktrees-in-use]
 ```
 
 Leave a worktree somebody is working in off the list: one where a file, or a Claude or
@@ -396,6 +399,25 @@ Clean up one project's stopped containers and keep another's. They are listed pe
 created them, with their number, size and when the last one stopped. Where only a Compose project or
 an Aspire application is known, that is the group. The rest are a group of their own. Nothing is
 ticked at first.
+
+## MCP server
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#mcp-server, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+Let an AI session on this PC work with the tool list through Dev PCs' own MCP server, while Dev
+PCs is open. The session can read:
+
+- the list's entries, by kind and by host, each with its state here;
+- this PC's status;
+- the output of the last run.
+
+It can also add, change or remove an entry when the list is read from a checkout, under the rules
+the screens follow. Installing, updating and running a setup step stay a click in the app. The
+person registers the server with Claude from Settings.
 
 ## Security
 
