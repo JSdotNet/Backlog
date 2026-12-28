@@ -2410,7 +2410,7 @@ The system SHALL write a rating, a note or Mark as read into the selected book's
 
 #### Scenario: Leaving a saved note unchanged
 
-- **Given** a read book whose note was just saved from the Note box
+- **Given** a book whose note was just saved from the Note box
 - **When** the reader goes back into the box and leaves it without typing
 - **Then** the box shows the saved note and the file is not written again
 
