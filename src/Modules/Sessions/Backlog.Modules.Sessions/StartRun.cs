@@ -38,7 +38,8 @@ public static class StartRun
         string? Repo = null,
         string? Configuration = null,
         string? Version = null,
-        Guid? EntryId = null);
+        Guid? EntryId = null,
+        string? Level = null);
 
     /// <summary>Records the run, then pins it on the configuration named, where one is.</summary>
     /// <param name="surface">The delivery surface's port.</param>
@@ -49,7 +50,7 @@ public static class StartRun
         public async Task<RunStartedPayload> Handle(Command command, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
-            var (worktree, skillId, title, stages, changeKind, sessionId, trigger, schedule, repo, configuration, version, entryId) = command;
+            var (worktree, skillId, title, stages, changeKind, sessionId, trigger, schedule, repo, configuration, version, entryId, level) = command;
 
             var started = await surface
                 .StartRunAsync(worktree, skillId, title, stages, changeKind, sessionId, trigger, schedule, repo, cancellationToken)
@@ -65,7 +66,7 @@ public static class StartRun
             // and a refusal there is the caller's to see — a run never falls back mid-run, so it
             // must not start believing it follows a configuration it does not.
             var sequenced = await sequencer
-                .StartAsync(worktree, started.RunId, repo, skillId, configuration, version, entryId, cancellationToken)
+                .StartAsync(worktree, started.RunId, repo, skillId, configuration, version, entryId, level, cancellationToken)
                 .ConfigureAwait(false);
 
             if (sequenced?.Refusal is { } refusal) throw new McpException(refusal);
@@ -117,9 +118,11 @@ public static class StartRun
             string? version = null,
             [Description("Optional. The Backlog entry the run works, as a GUID, when it follows a configuration.")]
             Guid? entryId = null,
+            [Description("Optional, with configuration. Send manual when the brief that started the run holds it for a person, as a fixer's does: the run is then pinned at the lower of this and the repository's level, so only a person answers its Personal Validation, whatever the size of its change. It never raises the level.")]
+            string? level = null,
             CancellationToken cancellationToken = default) =>
             handler.Handle(
-                new Command(worktree, skillId, title, stages, changeKind, sessionId, trigger, schedule, repo, configuration, version, entryId),
+                new Command(worktree, skillId, title, stages, changeKind, sessionId, trigger, schedule, repo, configuration, version, entryId, level),
                 cancellationToken);
     }
 }

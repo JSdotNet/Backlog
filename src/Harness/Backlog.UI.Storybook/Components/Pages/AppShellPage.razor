@@ -4,17 +4,17 @@
 <PageTitle>App shell — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="App shell"
-           Summary="The desktop header's navigation — the Inbox, the view switch, the Devbook and Brain buttons, then the takeovers — and on the phone, TabBar and SyncStatusLine: the row of destinations along the bottom, and the line in its title bar that says where sync stands."
+           Summary="The desktop header's navigation — the Inbox, the view switch, the repository scope, the takeovers, then the quiet options that leave the window — and on the phone, TabBar and SyncStatusLine: the row of destinations along the bottom, and the line in its title bar that says where sync stands."
            Guidelines="@Rules">
 
     <Story Name="Desktop header navigation"
-           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the Devbook and Brain buttons, then the Sessions group and the other takeovers. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox is a standalone toggle that takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the other takeovers, but stays with the Inbox's own keys. Devbook and Brain are buttons, never pressed: Devbook opens one more window on every press, Brain opens its one window or brings it forward, and this window stays as it is. The Brain's tooltip says which of the two a press will do, and changes as that window opens or closes. The Brain's button wears the Brain's accent along its bottom edge. Goals leads the view switch: the goals are Work's, and the plans and tasks the other views read are what reach them. Sessions and Pull requests are one context's two lists, fused as the Sessions group. Goals is always offered, whether or not those two lists are. Insights stands loose.
+           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the repository scope, the Calendar tab, the Sessions group, the other takeovers, then Devbook and Dev PCs behind a thin divider. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox is a standalone toggle that takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the other takeovers, but stays with the Inbox's own keys. The Brain chip is split: its word scopes, and the ↗ beside it, an IconButton that is never pressed, opens the Brain's one window or brings it forward and leaves the scope as it is. The ↗ is named by which of the two a press will do, and its name and tooltip change as that window opens or closes. The Brain's accent runs under both halves. Devbook, a button that opens one more window on every press, and Dev PCs, a link to the second app, end the row as quiet options: a trailing ↗ hidden from assistive technology, and no border until hovered. Goals leads the view switch: the goals are Work's, and the plans and tasks the other views read are what reach them. Sessions and Pull requests are one context's two lists, fused as the Sessions group. Goals is always offered, whether or not those two lists are. Insights stands loose.
 
 Each view and Sessions group option leads with a glyph from the library's Icons folder. The glyph is decorative and hidden from assistive technology, so each option's name is still its word.
 
-Every other option is a surface that pops out, so each carries a ⧉ Open in new window button. It hangs centred under its option, clear of the word, the glyph and the selected underline, and shows on hover and while anything in the item has focus — always, where nothing can hover. It is placed absolutely, so showing it never moves the header. Its name is Open <name> in a new window, and every press opens one more window and changes nothing here.
+Every option that shows a surface here pops out too, so each carries a ⧉ Open in new window button. It hangs centred under its option, clear of the word, the glyph and the selected underline, and shows on hover and while anything in the item has focus — always, where nothing can hover. It is placed absolutely, so showing it never moves the header. Its name is Open <name> in a new window, and every press opens one more window and changes nothing here.
 
-The sample is live: pick a view, press the Inbox or a takeover, or press Devbook or Brain — the line under it says what the shell would do. Board lays the Tasks rows out in columns and Calendar by due date, on a month or a week as the calendar's Month | Week range says."
+The sample is live: pick a view, press the Inbox or a takeover, press a scope chip, or press Devbook or the ↗ beside Brain — the line under it says what the shell would do. Board lays the Tasks rows out in columns and Calendar by due date, on a month or a week as the calendar's Month | Week range says."
            Code="@HeaderCode">
         @* Each option stands in a header item beside its ⧉, drawn once by
            HeaderItem, as the shell's Home draws its own. *@
@@ -25,11 +25,18 @@ The sample is live: pick a view, press the Inbox or a takeover, or press Devbook
                     @HeaderItem("Goals", @<ToggleButton Pressed="@ViewPressed("Goals")" OnClick="@(() => ShowView("Goals"))"><TargetIcon />Goals</ToggleButton>)
                     @HeaderItem("Tasks", @<ToggleButton Pressed="@ViewPressed("Tasks")" OnClick="@(() => ShowView("Tasks"))"><ListIcon />Tasks</ToggleButton>)
                     @HeaderItem("Board", @<ToggleButton Pressed="@ViewPressed("Board")" OnClick="@(() => ShowView("Board"))"><Columns3Icon />Board</ToggleButton>)
-                    @HeaderItem("Calendar", @<ToggleButton Pressed="@ViewPressed("Calendar")" OnClick="@(() => ShowView("Calendar"))"><CalendarIcon />Calendar</ToggleButton>)
                     @HeaderItem("Roadmap", @<ToggleButton Pressed="@ViewPressed("Roadmap")" OnClick="@(() => ShowView("Roadmap"))"><ChartGanttIcon />Roadmap</ToggleButton>)
                 </ButtonGroup>
-                <AppButton BaseClass="btn btn--toggle" Variant="ButtonVariant.None" TestId="sb-devbook-window" Title="Open a new Devbook window" OnClick="OpenDevbook">Devbook</AppButton>
-                <AppButton BaseClass="btn btn--toggle" Variant="ButtonVariant.None" CssClass="sb-header-nav__brain" TestId="sb-brain-window" Title="@BrainTitle" OnClick="OpenBrain">Brain</AppButton>
+                <ButtonGroup CssClass="sb-header-nav__scope" AriaLabel="Repository scope" TestId="sb-header-scope">
+                    <ToggleButton CssClass="sb-header-nav__brain" Pressed="@(_scope == BrainScope)" OnClick="() => ScopeHeader(BrainScope)"><BrainIcon />@BrainScope</ToggleButton>
+                    <IconButton BaseClass="sb-header-nav__brain-open" TestId="sb-brain-window" AriaLabel="@BrainTitle" Title="@BrainTitle" OnClick="OpenBrain">↗</IconButton>
+                    <span class="sb-header-nav__scope-divider" aria-hidden="true"></span>
+                    @foreach (var repository in WindowRepositories)
+                    {
+                        <ToggleButton Pressed="@(_scope == repository)" OnClick="() => ScopeHeader(repository)">@repository</ToggleButton>
+                    }
+                </ButtonGroup>
+                @HeaderItem("Calendar", @<ToggleButton Pressed="@ViewPressed("Calendar")" OnClick="@(() => ShowView("Calendar"))"><CalendarIcon />Calendar</ToggleButton>)
             </div>
             <ButtonGroup AriaLabel="Sessions" TestId="sb-sessions-group">
                 @HeaderItem("Sessions", @<ToggleButton Pressed="@(_takeover == "Sessions")" OnClick="@(() => ToggleTakeover("Sessions"))"><SquareTerminalIcon />Sessions</ToggleButton>)
@@ -40,6 +47,11 @@ The sample is live: pick a view, press the Inbox or a takeover, or press Devbook
                 {
                     @HeaderItem(takeover, @<ToggleButton Pressed="@(_takeover == takeover)" OnClick="() => ToggleTakeover(takeover)">@takeover</ToggleButton>)
                 }
+            </div>
+            <div class="sb-header-nav__window-links">
+                <span class="sb-header-nav__window-divider" aria-hidden="true"></span>
+                <AppButton BaseClass="sb-header-nav__quiet" Variant="ButtonVariant.None" TestId="sb-devbook-window" title="Open a new Devbook window" OnClick="OpenDevbook">Devbook<span aria-hidden="true">↗</span></AppButton>
+                <AppButton BaseClass="sb-header-nav__quiet" Variant="ButtonVariant.None" TestId="sb-dev-pcs-link" title="Open Dev PCs, or its install page when it is not installed" Href="https://github.com/JSdotNet/Backlog/releases/latest">Dev PCs<span aria-hidden="true">↗</span></AppButton>
             </div>
         </nav>
         <p class="sb-state" data-testid="sb-header-state">@HeaderState</p>
@@ -205,10 +217,19 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
     }
 
     /// <summary>What the last press opened in a window, as the line under the sample says it:
-    /// a ⧉, the Devbook button or the Brain button.</summary>
+    /// a ⧉, the Devbook button or the Brain chip's ↗.</summary>
     private string? _opened;
 
     private void OpenDevbook() => _opened = "One more Devbook window opened, with no repository chosen";
+
+    /// <summary>The one chip in scope, or null for everything.</summary>
+    private string? _scope;
+
+    private void ScopeHeader(string scope)
+    {
+        _opened = null;
+        _scope = _scope == scope ? null : scope;
+    }
 
     private void OpenBrain()
     {
@@ -264,15 +285,15 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
             if (_takeover == InboxTakeover) return $"The Inbox has the screen; its option, a view or another takeover returns to {_view}. Escape stays with the Inbox.";
             if (_takeover is not null) return $"{_takeover} has the screen; its option, Escape, a view or another takeover returns to {_view}.";
 
-            return $"{_view} view.";
+            return _scope is null ? $"{_view} view." : $"{_view} view, scoped to {_scope}.";
         }
     }
 
     private static readonly DesignGuideline[] Rules =
     [
-        new("interaction-guidelines.md#shell-header", "The header's three regions and their order, and what the view switch, the Inbox toggle, the Devbook and Brain buttons and the takeover groups each behave as."),
+        new("interaction-guidelines.md#shell-header", "The header's two regions and their order, and what the view switch, the Inbox toggle, the scope with its Brain ↗, the takeover groups and the quiet options each behave as."),
         new("interaction-guidelines.md#workspace-panes", "Why the Inbox takes the whole screen rather than opening beside the view."),
-        new("interaction-guidelines.md#group-shape-says-cardinality", "What a fused group and a standalone option say before anything is pressed."),
+        new("interaction-guidelines.md#group-shape-says-cardinality", "What a fused group, a standalone option and a quiet one say before anything is pressed."),
         new("typography-and-layout.md#iconography", "The glyph each header option leads with: its library, its size, and where its colour comes from."),
         new("interaction-guidelines.md#phone-tab-bar", "Which destinations the phone's bar holds, in what order, and when a tab shows its glyph alone."),
         new("accessibility.md#iconography-accessibility", "Why the glyph is hidden and the option's word stays its name, shown or not."),
@@ -335,11 +356,10 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
                 </ButtonGroup>
                 <ButtonGroup CssClass="header-group app-header__repository-scope" AriaLabel="Repository scope">
                     <ToggleButton BaseClass="chip chip--scope" Pressed="State.BrainInScope" OnClick="ScopeBrain"><BrainIcon />Brain</ToggleButton>
+                    <IconButton BaseClass="app-header__brain-open" AriaLabel="@BrainButtonTitle" Title="@BrainButtonTitle" data-opens-window OnClick="OpenBrainWindowAsync">↗</IconButton>
                     <span class="app-header__scope-divider" aria-hidden="true"></span>
                     @* one chip per repository *@
                 </ButtonGroup>
-                <AppButton BaseClass="header-group__option header-group__option--loose" Variant="ButtonVariant.None" OnClick="OpenDevbookWindowAsync">Devbook</AppButton>
-                <AppButton BaseClass="header-group__option header-group__option--loose" CssClass="header-group__option--brain" Variant="ButtonVariant.None" OnClick="OpenBrainWindowAsync">Brain</AppButton>
                 @HeaderItem(CalendarViewId, @<ToggleButton Pressed="ViewOptionPressed(CalendarViewId)" OnClick="() => ShowView(CalendarViewId)"><CalendarIcon />Calendar</ToggleButton>)
             </div>
             <ButtonGroup CssClass="header-group header-group--work" AriaLabel="Sessions">
@@ -349,6 +369,11 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
             <ButtonGroup CssClass="header-group header-group--loose header-group--surface" AriaLabel="Surface">
                 @HeaderItem(InsightsSurfaceId, @<ToggleButton Pressed="InsightsVisible" PressedChanged="ToggleInsights">Insights</ToggleButton>)
             </ButtonGroup>
+            <div class="app-header__window-links">
+                <span class="app-header__window-divider" aria-hidden="true"></span>
+                <AppButton BaseClass="header-group__option header-group__option--quiet" Variant="ButtonVariant.None" data-opens-window OnClick="OpenDevbookWindowAsync">Devbook<span class="header-group__leaves" aria-hidden="true"></span></AppButton>
+                <DevPcsLink />
+            </div>
         </nav>
         @code {
             // The option, then its ⧉: one more window on the surface per press.

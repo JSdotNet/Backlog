@@ -65,7 +65,7 @@ type: feature
 related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/notifications/context.md#owner-screens, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
-Pick the Brain the way a repository is picked, so work filed against no repository has a home. The header's repository scope leads with a teal **Brain** chip, set off by a divider. It stays put and needs no repository, so the scope works for a person who has configured none.
+Pick the Brain the way a repository is picked, so work filed against no repository has a home. The header's repository scope leads with a teal **Brain** chip and its window's ↗, set off by a divider. The chip stays put and needs no repository, so the scope works for a person who has configured none.
 
 Pressed alone, Brain narrows the task views and the notification centre to what belongs to no repository. It opens no notes. Ctrl adds it beside the repositories already pressed. On the Board and in a task's repository picker, Brain is the name for no repository. Until a folder is set up, the chip reads **Set up your Brain** and points to Settings › Storage ([Brain scope](requirements.md#brain-scope)).
 
@@ -88,7 +88,7 @@ type: feature
 related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
-Read and write the Brain in one window of its own, beside the work. The header's **Brain** button opens it or brings it forward. It shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the templates, conventions and hidden folders.
+Read and write the Brain in one window of its own, beside the work. The ↗ beside the header's **Brain** chip opens it or brings it forward. The window shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the templates, conventions and hidden folders.
 
 Every note is editable, its fields drawn as a Properties panel beside it. From a note, **Create task** picks work up and links it back ([Bi-directional linking](#bi-directional-linking)). **Open Brain in VS Code** opens the whole folder, and **Atlas** maps it ([Atlas edges](#atlas-edges)). [Brain mode of the Devbook pane](requirements.md#brain-mode-of-the-devbook-pane) holds the rules.
 

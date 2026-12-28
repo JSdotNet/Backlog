@@ -229,7 +229,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 | Environment | [.NET Aspire](../tech/shared.md#net-aspire)'s app model: a running system, logs, and traces for an agent to observe |
 | Filesystem | The worktree. `.agents/rules/context-loading.md` limits which devbook folders a given workflow may read. |
 | Sandbox | The git worktree, plus `aspire start --isolated` for ports and user-secrets state |
-| Permission mode, permission request | Harness-level and unpinned. The repository-level equivalent is Personal Validation, which nothing may reach `main` without. |
+| Permission mode, permission request | Harness-level and unpinned. The repository-level equivalent is Personal Validation, which work into `main` meets, but for a measured small change under `tests/`. |
 
 - **MCP:** The servers are Backlog's own, Microsoft Learn, JSdotNet App Defaults, and the [delivery surfaces](02-code.md#run-tracking-on-delivery-surfaces). Aspire and [Playwright](../tech/testing.md#playwright) are driven through their CLIs instead. Repository guidance is not one of them. It is checked in under
   `.devbook/architecture/adr/guidelines/` and `.devbook/design/`; JSdotNet App Defaults serves only the org defaults a checked-in record cites, and that record wins.
@@ -242,7 +242,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 | Parametric vs. contextual knowledge | The whole reason the five `.devbook/` folders are checked in: project facts are read, not recalled |
 | Attention degradation, smart zone | Why long runs hand off rather than continue, and why chapters are kept short |
 | Hallucination | Deterministic checks catch it: a broken `depends-on` fails the devbook-meta check, a wrong API the build |
-| Sycophancy | Every `flow-*` run closes on a review and on Personal Validation: a person decides, not the agent |
+| Sycophancy | Every `flow-*` run closes on a review and on Personal Validation: the person decides, or the project manager for work they queued, never the agent that built it. A small test-only change has the review alone |
 
 ### Handoffs
 
@@ -276,7 +276,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 |---|---|
 | Automated check | The deterministic gates listed below |
 | Automated review | The [scheduled merge review](05-unattended-runs.md#scheduled-merge-review), and the `phase-verify` stage every code-modifying flow runs |
-| Human review | [Personal Validation](03-test.md#personal-validation-gate) — the gate no flow may skip and no agent may self-approve |
+| Human review | [Personal Validation](03-test.md#personal-validation-gate) — the gate no agent may self-approve. Only a plan entry's run and a small test-only change pass it by |
 | Human-in-the-loop | The default mode of every `flow-*` run |
 | AFK | The [unattended runs](05-unattended-runs.md) selected from the `delivery-schedule` catalog |
 | AX | What `src/Harness/` is for: it gives the UI a URL an agent can drive |

@@ -43,6 +43,7 @@ public sealed class NotificationExchangeTests : IDisposable
         _desktop?.Dispose();
         _secondDesktop?.Dispose();
         _service.Dispose();
+        TestDatabases.Release(_temp.Path);
         _temp.Dispose();
     }
 

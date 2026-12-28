@@ -63,7 +63,7 @@ public sealed class FactoryWalkVectorTests
             new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)));
 
         var steps = walk["steps"]!.AsArray();
-        var started = await sequencing.StartAsync(Worktree, RunId, Repository, Alias, Text(start["flow"]), FactoryConfigurationFile.Path, null, null, Cancellation);
+        var started = await sequencing.StartAsync(Worktree, RunId, Repository, Alias, Text(start["flow"]), FactoryConfigurationFile.Path, null, null, null, Cancellation);
         AssertAgrees(steps[0]!["expect"]!.AsObject(), started, $"{file}: the first answer");
 
         for (var i = 1; i < steps.Count; i++)
