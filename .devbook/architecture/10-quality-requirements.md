@@ -77,24 +77,29 @@ A person presses a task in the Tasks view while a Devbook window opens a page. T
 drawn at most 200 milliseconds later than with no other window open, comparing the slowest press of
 each.
 
-**Not met on 2026-12-26.** The largest Domain page went over the limit; the largest architecture
-page stayed within it. Each cell gives two runs of 30 presses, in milliseconds. Memory is the
-private memory of the app and its WebView2 processes, after a fresh start.
+**Met on 2026-12-28,** also before the Devbook and Brain windows moved to the served page
+([local ADR 0098 §10](adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog)).
+Each cell gives two runs of 30 presses, in milliseconds. The last two columns are the slowest press
+above the slowest with no other window; a minus means it was faster.
 
-| Other window | Median | Slowest | Slowest, above no window | Memory |
-| --- | --- | --- | --- | --- |
-| None | 1,205 / 1,192 | 1,381 / 1,306 | | 2,375 MB |
-| Devbook, idle | 1,174 / 1,175 | 1,687 / 1,536 | 306 / 231 | 2,715 MB |
-| Devbook, opening chapter 5 | 1,209 / 1,223 | 1,417 / 1,491 | 36 / 186 | 2,872 MB |
-| Devbook, opening Work's Behaviour page | 1,205 / 1,206 | 1,789 / 1,958 | 408 / 653 | 2,764 MB |
-| Brain, idle | 1,216 / 1,147 | 1,501 / 1,410 | 120 / 105 | 2,505 MB |
+| Other window | Median before | Median | Slowest before | Slowest | Above, before | Above |
+| --- | --- | --- | --- | --- | --- | --- |
+| None | 500 / 403 | 506 / 307 | 805 / 739 | 899 / 805 | | |
+| Devbook, idle | 512 / 466 | 495 / 402 | 731 / 802 | 755 / 814 | -74 / 63 | -144 / 9 |
+| Devbook, opening chapter 5 | 327 / 305 | 323 / 286 | 463 / 495 | 432 / 747 | -342 / -244 | -467 / -58 |
+| Devbook, opening Work's Behaviour page | 325 / 312 | 312 / 302 | 819 / 739 | 611 / 712 | 14 / 0 | -288 / -93 |
+| Brain, idle | 562 / 427 | 458 / 408 | 777 / 754 | 1,017 / 726 | -28 / 15 | 118 / -79 |
+| Behaviour page, press while it is drawn | 609 / 516 | 471 / 415 | 932 / 1,137 | 994 / 902 | 127 / 398 | 95 / 97 |
 
-- **Checked again in random order,** 15 presses per case: the Domain page was 364 milliseconds over
-  no window, and the idle Devbook window was not slower. Its slow presses above are
-  probably noise.
-- **Measured on** a Debug build of `85c862ef9` with 2,000 tasks, on an AMD Ryzen 9 9950X3D with
-  64 GB of memory and Windows 11 Pro. The processor as a whole was 15 to 20% busy.
-- **When a page opened,** the presses were spread over its first 1.5 seconds.
+- **What the served page changed:** only the press that lands while the page is drawn. One of its two
+  runs was over the limit before, and neither is now.
+- **When a page opened,** the presses were spread over its first 1.5 seconds. In the last row they
+  were spread over the first 0.3 seconds, because the page is drawn in about that time.
+- **Measured on** a Debug build with 2,000 tasks, on an AMD Ryzen 9 9950X3D with 64 GB of memory and
+  Windows 11 Pro. The two builds took turns, in the order before, after, after, before.
+- **The runs are noisy:** the slowest press with no other window differs by up to 160 milliseconds.
+- **Not met on 2026-12-26:** the Behaviour page was 408 and 653 milliseconds over. A press took about
+  1,200 milliseconds then, before the list was made faster.
 
 These scenarios should be reviewed once MVP scope per domain and per channel is
 defined (see `.devbook/architecture/11-risks-and-technical-debt.md`).

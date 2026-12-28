@@ -421,7 +421,7 @@ flowchart LR
 ```
 
 - **Forward links.** `BrainRepoLinkResolver`, in the Brain UI, asks whether this machine has the link's alias and section. The shell opens the chapter in a new Devbook window, as it does a task's reference.
-- **The Devbook and the Brain in their own windows** (local ADR 0092 §8 and §10). The Brain has its window, registered by the shell as the surface `brain`. `ShellWindowJumps`, in `Backlog.Desktop.UI`'s `Shell/`, decides for the main window and every popped-out one which window a jump lands in (local ADR 0098 §5).
+- **The Devbook and the Brain in their own windows** (local ADR 0092 §8 and §10). The Brain has its window, registered by the shell as the surface `brain`. `ShellWindowJumps`, in `Backlog.Desktop.UI`'s `Shell/`, decides for the main window and every popped-out one which window a jump lands in (local ADR 0098 §5). Both windows show the page the MCP server's listener serves (local ADR 0098 §10).
 - **The atlas.** `BrainAtlasReader.ReadBrain` gives every `repo:` target a node and each link a `repo-link` edge labelled with the alias, dashed where it does not resolve. `GraphAtlas` draws an edge's optional `label` and `dashed`.
 - **The Lobes atlas.** `DevbookAtlasService.ReadLobesAsync` reads the Brain's database and the devbook database of every repository alias it is handed, nothing else. `DevbookLobesReader` gives each node a scope, a region and a kind by the mappings of [Lobes atlas](../domain/brain/features.md#lobes-atlas). A `repo:` link resolves through `BrainRepoLinkResolver` to that devbook's chapter node, both spellings folded. An unfollowable link is a ghost chapter; an alias not handed in is a ghost scope. Each scope counts its nodes per region and the Brain notes linking into it.
 

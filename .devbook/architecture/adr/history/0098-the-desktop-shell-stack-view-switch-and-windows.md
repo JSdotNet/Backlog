@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-an
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-28 | §10: the Devbook and Brain windows show the page the loopback listener serves, under the window's key, and fall back to drawing it in process. §7: their pages leave the shared UI thread. Built. | On 2026-12-26 a Devbook window opening a large page held up a press in Work by more than 200 milliseconds. |
 | 2026-12-26 | §5: Settings followed from a popped-out window opens in the main window. Built. | The link turned the window into Settings, whose way back then made it a second main window. |
 | 2026-12-26 | §2, §6: a surface may be another while its feature is off, and the Atlas is: the Brain's own atlas, in one window. §9: the Atlas takes a `scope` key, so a remembered one reopens on its scope. Built. | With `atlas-lobes` off, the Brain's **Atlas** still opened over the note. |
 | 2026-12-26 | §2: an older name is a registration of its own, which the catalog reads for every way in, not a field of the surface it opens. §4, §9: a `factory` address opens a Devbook window, which asks for a repository when it names none. Built. | Two readers of older names met in one catalog, and the Factory opens where the Devbook now does. |
