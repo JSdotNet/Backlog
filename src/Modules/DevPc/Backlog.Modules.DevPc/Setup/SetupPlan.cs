@@ -67,6 +67,10 @@ public static class SetupPlan
                 case DevToolState.Missing or DevToolState.Update:
                     byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false, row.Setup?.GuideHeading));
                     break;
+                case DevToolState.Unknown when row.Setup is { Script: not null, Check: not null }:
+                    // It answers, but its check did not pass: the script still has something to do.
+                    steps.Add(row);
+                    break;
                 case DevToolState.Off or DevToolState.Unknown:
                     break;
             }

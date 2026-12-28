@@ -501,6 +501,29 @@ public sealed class SetupRunTests : IDisposable
         Assert.False(review.Steps.Single(step => step.Key == "app:without").HasCheck);
     }
 
+    /// <summary>herdr answers its detect command and has no published version, so only its check can say
+    /// that something is left to do.</summary>
+    [Fact]
+    public async Task An_installed_program_whose_check_fails_is_a_step_that_runs_its_script()
+    {
+        var herdr = Answering(Scripted("herdr", check: "check"));
+
+        var review = await Coordinator(new ScriptedSteps(), [herdr], ReadScripts("herdr.ps1")).ReviewAsync(Ct);
+
+        Assert.Equal("herdr.ps1", Assert.Single(review.Steps).Script);
+        Assert.Empty(review.ByHand);
+        Assert.Empty(review.AlreadyDone);
+    }
+
+    [Fact]
+    public void An_installed_program_without_a_check_is_no_step()
+    {
+        var review = SetupPlan.Review([Answering(Scripted("tool"))], true);
+
+        Assert.Empty(review.Steps);
+        Assert.Empty(review.ByHand);
+    }
+
     [Fact]
     public void A_checklist_row_with_a_script_is_a_step_of_the_run()
     {
@@ -518,6 +541,10 @@ public sealed class SetupRunTests : IDisposable
         {
             Setup = new DevToolSetupStep([], false, false, $"{id}.ps1", check is null ? null : new DevToolCommandSpec(check, checkArgs ?? []), null)
         };
+
+    /// <summary><paramref name="row"/> as a program that answers, with no version to compare it with.</summary>
+    private static DevToolInfo Answering(DevToolInfo row) =>
+        row with { Installed = true, InstalledVersion = DevToolOutput.Installed, AvailableVersion = DevToolOutput.Unknown };
 
     /// <summary>A scripts folder holding <paramref name="names"/>, each read already in its present content.</summary>
     private static FakeScripts ReadScripts(params string[] names)

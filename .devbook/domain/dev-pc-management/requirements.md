@@ -228,10 +228,10 @@ Dev PCs SHALL refuse a tool list whose format number is higher than the one the 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_secret_anywhere_in_a_list_is_found_by_its_path, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_secret_is_not_a_secret, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_name_that_only_contains_a_credential_word_is_not_a_credential, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_refusal_names_the_path_and_never_the_value, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_holding_a_secret_is_not_read]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_secret_anywhere_in_a_list_is_found_by_its_path, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_secret_is_not_a_secret, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_name_that_only_contains_a_credential_word_is_not_a_credential, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_refusal_names_the_path_and_never_the_value, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_holding_a_secret_is_not_read, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_credential_written_out_in_an_argument_is_found_at_that_argument, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_credential_in_an_argument_is_not_a_secret]
 ```
 
-Dev PCs SHALL refuse to read, import or write a tool list that holds a literal secret, naming where it sits and never its value; a reference to an environment variable is not a secret.
+Dev PCs SHALL refuse to read, import or write a tool list that holds what it recognises as a literal secret: a token, or a value written out in a header, environment entry, argument or URL named for a credential. It names where it sits and never its value; a reference to an environment variable is not a secret.
 
 #### Scenario: A token in a server's environment
 
@@ -298,7 +298,7 @@ related: [.devbook/domain/dev-pc-management/features.md#setup-run, .devbook/doma
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_check_groups_the_rows_into_installs_administrator_and_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_groups_the_steps_and_counts_what_the_app_can_do]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_check_groups_the_rows_into_installs_administrator_and_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_groups_the_steps_and_counts_what_the_app_can_do, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_fails_is_a_step_that_runs_its_script]
 ```
 
 The Review SHALL show the steps the app installs by itself, those that need an administrator and those the person does by hand, and leave out what is already done or off on this PC.
@@ -314,6 +314,12 @@ The Review SHALL show the steps the app installs by itself, those that need an a
 - **Given** three steps the app can do and one by hand
 - **When** the Review opens
 - **Then** it says Dev PCs can do 3 of the 4 steps
+
+#### Scenario: An installed program whose check fails is a step that runs its script
+
+- **Given** an installed program whose check finds something left to do
+- **When** the person checks the PC
+- **Then** it is a step that runs its script
 
 ### Requirement: Nothing starts without winget
 
@@ -437,7 +443,7 @@ related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-reposit
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_continues_after_the_restart_where_it_stopped, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_opened_before_the_restart_keeps_waiting_for_it, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_restarted_the_pc_itself_runs_again_without_asking_for_a_second_restart, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_could_not_finish_before_the_restart_runs_again_after_it]
 ```
 
-When Dev PCs opens after the restart, it SHALL continue the saved run with the first step that is not done.
+When Dev PCs opens after the restart, it SHALL continue the saved run with the first step still to do; a failed step waits until the person tries it again.
 
 #### Scenario: A saved run continues after the restart where it stopped
 
@@ -471,7 +477,7 @@ related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-reposit
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunListTests.Without_a_list_no_step_fails_and_the_run_continues_once_the_list_can_be_read, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunListTests.The_kept_copy_of_the_list_is_enough_to_continue, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_run_without_a_list_says_why_and_continues_once_there_is_one]
 ```
 
-When the tool list cannot be opened, the run SHALL leave every step waiting, say why, and go on once the person continues with a list that opens.
+When the tool list cannot be opened, the run SHALL start no step, leave those still to do waiting, say why, and go on once the person continues with a list that opens.
 
 #### Scenario: Without a list no step fails and the run continues once the list can be read
 
@@ -555,7 +561,7 @@ A setup run SHALL add every marketplace of the list that is missing or moved, an
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.On_a_new_pc_every_tool_that_is_on_is_a_step_after_its_program]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.On_a_new_pc_every_tool_that_is_on_is_a_step_after_its_program, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_the_app_installs_is_a_step_after_the_program_that_is_still_to_come]
 ```
 
 While a program that a tool needs is still to be installed, the Review SHALL offer every such tool that is on, after that program, whatever the check read for it.
@@ -770,7 +776,7 @@ A step SHALL count as done without running when its check says so, both in the R
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_fails_while_herdrs_settings_file_is_missing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_fails_while_herdr_makes_its_worktrees_in_another_folder, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_passes_once_herdr_makes_its_worktrees_on_the_dev_drive]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_fails_while_herdrs_settings_file_is_missing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_fails_while_herdr_makes_its_worktrees_in_another_folder, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_passes_once_herdr_makes_its_worktrees_on_the_dev_drive, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_fails_on_a_herdr_settings_file_it_cannot_read]
 ```
 
 The check of the step that installs herdr SHALL fail while herdr's settings are missing, cannot be read, or name another worktrees folder than herdr's on the Dev Drive.
@@ -816,7 +822,7 @@ related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-reposit
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_exit_code_reads_as_its_result, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.A_step_that_ended_without_its_result_file_failed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_asks_for_a_restart_again_after_the_one_it_asked_for_ends_failed_with_its_output]
 ```
 
-A step SHALL end as done, failed or restart needed, read from the exit code of what it ran, and as failed when it left no result or asks again for a restart it already got.
+A step SHALL end as done, failed or restart needed, read from the exit code of what it ran, and as failed when it left no result or still cannot install after the restart it asked for.
 
 #### Scenario: An administrator step writes its output to a file the app reads back
 
@@ -839,7 +845,7 @@ A step SHALL end as done, failed or restart needed, read from the exit code of w
 #### Scenario: A step that asks for a restart again after the one it asked for ends failed with its output
 
 - **Given** a step that runs again after the restart it asked for
-- **When** it asks for that restart again
+- **When** it still cannot install and asks for that restart again
 - **Then** it ends failed with its output
 
 ### Requirement: Plugin rows are read-only while a script manages them
@@ -919,7 +925,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_servers_on_for_herdr, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_registered_otherwise_than_the_list_has_it_is_registered_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_that_holds_more_than_the_list_knows_is_named_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_registered_server_that_is_off_for_herdr_is_noted_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_a_command_file_would_read_wrong_is_skipped_with_a_note]
 ```
 
-The herdr step SHALL register in each account folder this machine names every MCP server on for herdr that the list gives in full, and leave one that is off or holds settings the list does not know.
+The herdr step SHALL register in each account folder this machine names every MCP server on for herdr that the list gives in full and the Claude CLI found here can take, and leave one that is off or holds settings the list does not know.
 
 #### Scenario: Each herdr account gets the servers on for herdr
 
@@ -1099,7 +1105,7 @@ A failed step SHALL show the problems its part of the guide names for when it fa
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsGuideScreenTests.The_guide_page_splits_the_guide_into_what_you_do_and_what_the_app_does, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsGuideScreenTests.The_guide_page_opens_at_the_heading_it_is_given]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsGuideScreenTests.The_guide_page_splits_the_guide_into_what_you_do_and_what_the_app_does, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsGuideScreenTests.The_guide_page_opens_at_the_heading_it_is_given, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupGuideTests.A_part_is_the_apps_whatever_this_pc_can_install_now]
 ```
 
 The Guide page SHALL show the whole guide, split into what the person does, what the app does, the problems and the rest.
@@ -1592,7 +1598,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.An_entry_off_here_and_on_in_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_choice_equal_to_the_list_is_listed_too, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSettingsSectionsTests.A_choice_for_an_entry_that_left_the_list_is_not_listed]
 ```
 
-Dev PCs SHALL list in its Settings every entry of the list this PC switched on or off itself, with what the list says and what this PC says.
+Dev PCs SHALL list in its Settings every entry of the list this PC has its own on or off choice for, with what the list says and what this PC says.
 
 #### Scenario: An entry off here and on in the list
 
@@ -2279,7 +2285,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_another_worktree_inside_it_is_kept, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_a_clone_inside_it_is_kept]
 ```
 
-Dev PCs SHALL keep a worktree that has another repository or worktree anywhere inside it, and say so.
+Dev PCs SHALL keep a worktree that has another repository or worktree anywhere inside it, and say so when nothing else keeps it.
 
 #### Scenario: A worktree with another worktree inside it is kept
 
@@ -2470,10 +2476,10 @@ Dev PCs SHALL remove a folder an unfinished removal left behind only while it is
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_root_whose_report_has_a_problem_keeps_the_worktrees_it_listed_before, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_report_that_does_not_end_by_its_deadline_is_stopped_and_reported_as_a_problem]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_root_whose_report_has_a_problem_keeps_the_worktrees_it_listed_before, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_report_that_does_not_end_by_its_deadline_is_stopped_and_reported_as_a_problem, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.Worktrees_that_could_not_be_listed_are_listed_once_the_tool_list_is_read]
 ```
 
-When the worktrees cannot be listed in time, Dev PCs SHALL say what went wrong and keep the worktrees it listed before.
+When the worktrees cannot be listed, Dev PCs SHALL say what went wrong, keep the worktrees it listed before, and list again once the tool list is read.
 
 #### Scenario: A root whose report has a problem keeps the worktrees it listed before
 
@@ -2486,6 +2492,12 @@ When the worktrees cannot be listed in time, Dev PCs SHALL say what went wrong a
 - **Given** a listing that hangs
 - **When** its deadline passes
 - **Then** the listing is stopped with a problem that says so
+
+#### Scenario: Worktrees that could not be listed are listed once the tool list is read
+
+- **Given** worktrees that could not be listed before the tool list was read
+- **When** the tool list is read
+- **Then** they are listed without the person asking
 
 ## Worktrees in use
 
