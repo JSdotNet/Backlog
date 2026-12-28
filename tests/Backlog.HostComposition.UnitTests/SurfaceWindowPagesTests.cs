@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
@@ -13,6 +14,7 @@ using Backlog.SharedKernel;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Playwright;
 
 namespace Backlog.HostComposition.UnitTests;
@@ -35,7 +37,14 @@ public sealed class SurfaceWindowPagesTests : IDisposable
 
     private readonly TemporaryDirectory _temp = new("backlog-surface-window-pages");
 
+    /// <summary>The head's windows, one of them open under <see cref="OpenWindow"/>.</summary>
+    private readonly HeadWindows _head = new(OpenWindow);
+
+    private readonly HeadLog _log = new();
+
     private ServiceProvider? _provider;
+
+    private const string OpenWindow = "open-window";
 
     /// <summary>The page renders <see cref="SurfaceWindow"/> for the surface the
     /// address names, with what the surface's component drew — from the desktop
@@ -518,6 +527,169 @@ public sealed class SurfaceWindowPagesTests : IDisposable
         }
     }
 
+    /// <summary>A page in one of the head's open windows says it is loading and leaves the surface
+    /// to its circuit, so nothing is loaded twice.</summary>
+    [Fact]
+    public async Task A_page_in_an_open_window_of_the_heads_is_not_prerendered()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        using var client = await listener.AdmittedClientAsync();
+
+        var page = await client.GetStringAsync($"/window/probe?keep=yes&window={OpenWindow}", TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("data-testid=\"surface-window\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-testid=\"surface-window-loading\"", page, StringComparison.Ordinal);
+        Assert.Contains("id=\"blazor-error-ui\"", page, StringComparison.Ordinal);
+    }
+
+    /// <summary>The key of a window that closed is as unknown to the head as one never opened.</summary>
+    [Fact]
+    public async Task A_page_under_a_key_that_names_no_open_window_is_a_browsers_tab()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        using var client = await listener.AdmittedClientAsync();
+
+        var page = await client.GetStringAsync("/window/probe?keep=yes&window=closed-window", TestContext.Current.CancellationToken);
+
+        Assert.Contains("data-testid=\"probe-query\">keep=yes</", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("surface-window-loading", page, StringComparison.Ordinal);
+        Assert.Empty(_head.Showing);
+        Assert.Empty(_head.Titles);
+    }
+
+    /// <summary>The head's windows hold the tray icon, which goes when they are disposed.</summary>
+    [Theory]
+    [InlineData("/window/probe")]
+    [InlineData("/window/probe?window=" + OpenWindow)]
+    public async Task A_page_never_disposes_the_heads_windows(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        var listener = await StartAsync();
+        using (var client = await listener.AdmittedClientAsync())
+        {
+            await client.GetStringAsync(path, TestContext.Current.CancellationToken);
+        }
+
+        listener.Dispose();
+
+        Assert.False(_head.Disposed);
+    }
+
+    /// <summary>The key an address names a window under is never a surface's own.</summary>
+    [Fact]
+    public void No_surface_registers_the_key_that_names_a_window()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        _provider = MauiDesktopCompositionTests.MauiShapedServices(_temp.Path).BuildServiceProvider();
+        var surfaces = _provider.GetServices<ShellSurface>().ToList();
+
+        Assert.NotEmpty(surfaces);
+        Assert.DoesNotContain(surfaces, surface => surface.QueryKeys?.Contains("window", StringComparer.OrdinalIgnoreCase) == true);
+    }
+
+    /// <summary>A page in the head's window, in a real browser: it names the window, reports what it
+    /// shows there, and leaves the head's windows as they were when its circuit ends.</summary>
+    [Fact]
+    public async Task A_page_in_an_open_window_reaches_the_heads_windows_over_its_circuit()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        var listener = await StartAsync();
+        using (listener)
+        {
+            using var playwright = await Playwright.CreateAsync();
+            await using var browser = await LaunchAsync(playwright);
+            var page = await browser.NewPageAsync();
+
+            await page.GotoAsync($"{listener.Address}window/probe?keep=yes&window={OpenWindow}&t={listener.Tokens.Mint()}");
+
+            await Assertions.Expect(page.GetByTestId("probe-query")).ToHaveTextAsync("keep=yes");
+            await Assertions.Expect(page.GetByTestId("surface-window-loading")).ToBeHiddenAsync();
+            await Polling.WaitUntilAsync(() => Task.FromResult(_head.Attached.ContainsKey(OpenWindow)));
+            Assert.Equal("Probe", _head.Titles[OpenWindow]);
+            Assert.Equal("probe?keep=yes", _head.Showing[OpenWindow]);
+
+            await page.GotoAsync("about:blank");
+            await Polling.WaitUntilAsync(() => Task.FromResult(_head.Attached.IsEmpty), within: Patience);
+        }
+
+        Assert.False(_head.Disposed);
+    }
+
+    /// <summary>An editor sends its whole text on every keystroke, so a chapter over SignalR's own
+    /// 32 KB is one message.</summary>
+    [Fact]
+    public async Task Text_of_40_KB_typed_on_a_page_reaches_it_and_keeps_it_connected()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{listener.Address}window/probe?t={listener.Tokens.Mint()}");
+        await WaitInteractiveAsync(page);
+
+        await page.GetByTestId("probe-text").FillAsync(new string('a', 40 * 1024));
+
+        await Assertions.Expect(page.GetByTestId("probe-typed")).ToHaveTextAsync("40960");
+    }
+
+    /// <summary>A circuit that breaks outside every error boundary shows the page's error bar and
+    /// leaves its reason in the head's log.</summary>
+    [Fact]
+    public async Task A_broken_circuit_is_shown_and_logged_in_the_heads_log()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{listener.Address}window/probe-breaking?window={OpenWindow}&t={listener.Tokens.Mint()}");
+
+        await page.GetByTestId("probe-leave").ClickAsync();
+
+        await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeVisibleAsync();
+        await Polling.WaitUntilAsync(() => Task.FromResult(_log.Errors.Any(error =>
+            error.Category.StartsWith("Microsoft.AspNetCore.Components", StringComparison.Ordinal)
+            && error.Text.Contains(ProbeBreakingSurface.Reason, StringComparison.Ordinal))));
+    }
+
     /// <summary>
     /// A link followed on a page the listener serves, in a real browser: Settings, which it
     /// does not serve, opens in the desktop app's main window while the page stays and says so,
@@ -578,6 +750,8 @@ public sealed class SurfaceWindowPagesTests : IDisposable
     public void Dispose()
     {
         _provider?.Dispose();
+        _head.Dispose();
+        _log.Dispose();
         HarnessDatabases.Release(_temp.Path);
         _temp.Dispose();
     }
@@ -609,6 +783,9 @@ public sealed class SurfaceWindowPagesTests : IDisposable
 
         services.AddSingleton(new ShellSurface("probe", "Probe", ShellSurfaceGroup.Takeover, 900, typeof(ProbeSurface), QueryKeys: ["keep"]));
         services.AddSingleton(new ShellSurface("probe-target", "Probe target", ShellSurfaceGroup.Takeover, 901, typeof(ProbeTargetSurface)));
+        services.AddSingleton(new ShellSurface("probe-breaking", "Probe breaking", ShellSurfaceGroup.Takeover, 902, typeof(ProbeBreakingSurface)));
+        services.AddSingleton<IShellWindows>(_head);
+        services.AddLogging(logging => logging.AddProvider(_log));
         services.AddSingleton<ProbeSingleton>();
         // The grants the listener validates bearer tokens against (local ADR 0093 §10): the
         // shared token they replaced is retired, so a test's token is one minted here.
@@ -636,6 +813,80 @@ public sealed class SurfaceWindowPagesTests : IDisposable
         }
 
         return new Listener(worker, settings, _provider.GetRequiredService<WindowLinkTokens>(), _provider.GetRequiredService<McpGrantTokens>(), grants);
+    }
+
+    /// <summary>The head's windows as pages see them: what each reported, by the window's key.</summary>
+    // Differs from RecordingShellWindows: disposable, as the head's are, and safe to call from a circuit's own thread.
+    private sealed class HeadWindows(string open) : IShellWindows, IDisposable
+    {
+        public ConcurrentDictionary<string, string> Titles { get; } = new(StringComparer.Ordinal);
+
+        public ConcurrentDictionary<string, string> Showing { get; } = new(StringComparer.Ordinal);
+
+        public ConcurrentDictionary<string, Func<SurfaceRequest, Task>> Attached { get; } = new(StringComparer.Ordinal);
+
+        public bool Disposed { get; private set; }
+
+        public bool HasWindow(string windowKey) => windowKey == open;
+
+        public void Open(string surfaceId, IReadOnlyDictionary<string, string>? query = null)
+        {
+        }
+
+        public Task<bool> OpenAsync(string surfaceId, IReadOnlyDictionary<string, string>? query = null) => Task.FromResult(false);
+
+        public void Close(string windowKey)
+        {
+        }
+
+        public void SetTitle(string windowKey, string title) => Titles[windowKey] = title;
+
+        public void ActivateMainWindow()
+        {
+        }
+
+        public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query) =>
+            Showing[windowKey] = surfaceId + "?" + string.Join('&', query.Select(pair => pair.Key + "=" + pair.Value));
+
+        public IDisposable? Attach(string windowKey, Func<SurfaceRequest, Task> show)
+        {
+            Attached[windowKey] = show;
+            return new Attachment(() => Attached.TryRemove(windowKey, out _));
+        }
+
+        public void Dispose() => Disposed = true;
+
+        private sealed class Attachment(Action detach) : IDisposable
+        {
+            public void Dispose() => detach();
+        }
+    }
+
+    /// <summary>The errors the head's log was given, with their exceptions.</summary>
+    private sealed class HeadLog : ILoggerProvider
+    {
+        private readonly ConcurrentQueue<(string Category, string Text)> _errors = new();
+
+        public IReadOnlyCollection<(string Category, string Text)> Errors => [.. _errors];
+
+        public ILogger CreateLogger(string categoryName) => new Logger(categoryName, _errors);
+
+        public void Dispose()
+        {
+        }
+
+        // Differs from RecordingLogger: one per category, all writing into the provider's shared queue, because the listener logs from its own threads while the test reads it.
+        private sealed class Logger(string category, ConcurrentQueue<(string Category, string Text)> errors) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (IsEnabled(logLevel)) errors.Enqueue((category, formatter(state, exception) + exception));
+            }
+        }
     }
 
     private static int FreePort()
@@ -686,7 +937,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
 
 /// <summary>A surface of the test's own: the query it was handed, a press it counts,
 /// which window's navigator it was given, a jump to <see cref="ProbeTargetSurface"/>, and a link to
-/// it and to Settings.</summary>
+/// it and to Settings, and the length of the text typed in it.</summary>
 public sealed class ProbeSurface : ComponentBase
 {
     [Parameter]
@@ -702,6 +953,7 @@ public sealed class ProbeSurface : ComponentBase
     private ProbeSingleton Shared { get; set; } = default!;
 
     private int _presses;
+    private int _typed;
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -748,6 +1000,16 @@ public sealed class ProbeSurface : ComponentBase
         builder.AddAttribute(26, "href", "window/probe-target");
         builder.AddContent(27, "Target");
         builder.CloseElement();
+
+        builder.OpenElement(28, "textarea");
+        builder.AddAttribute(29, "data-testid", "probe-text");
+        builder.AddAttribute(30, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, typed => _typed = typed.Value?.ToString()?.Length ?? 0));
+        builder.CloseElement();
+
+        builder.OpenElement(31, "p");
+        builder.AddAttribute(32, "data-testid", "probe-typed");
+        builder.AddContent(33, _typed);
+        builder.CloseElement();
     }
 }
 
@@ -760,6 +1022,35 @@ public sealed class ProbeSingleton : IDisposable
     public bool Disposed { get; private set; }
 
     public void Dispose() => Disposed = true;
+}
+
+/// <summary>A surface that throws as it goes, which no error boundary catches: it is out of the
+/// tree by then.</summary>
+public sealed class ProbeBreakingSurface : ComponentBase, IDisposable
+{
+    public const string Reason = "The probe broke its circuit.";
+
+    [Parameter]
+    public IReadOnlyDictionary<string, string>? Query { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Inject]
+    private ISurfaceNavigator Navigator { get; set; } = default!;
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+        builder.OpenElement(0, "button");
+        builder.AddAttribute(1, "data-testid", "probe-leave");
+        builder.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => Navigator.Show("probe-target")));
+        builder.AddContent(3, "Leave");
+        builder.CloseElement();
+    }
+
+#pragma warning disable CA1065 // Throwing here is what the probe is for.
+    public void Dispose() => throw new InvalidOperationException(Reason);
+#pragma warning restore CA1065
 }
 
 /// <summary>Where <see cref="ProbeSurface"/> jumps to.</summary>

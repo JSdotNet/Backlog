@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using Backlog.Infrastructure.Mcp;
 using Backlog.SharedKernel;
 
@@ -13,7 +11,6 @@ namespace Backlog.Channel.Mcp;
 /// window is one more of the head's own windows, and a web link is the loopback
 /// listener's page with a token minted for that link alone.
 /// </summary>
-/// <remarks>The link names <c>localhost</c>: the listener binds both loopback addresses and sets the cookie under the link's name.</remarks>
 /// <param name="openWindow">Opens a surface in one more of the head's OS windows and answers whether
 /// it was built: the shell's <c>IShellWindows.OpenAsync</c>. The listener's own windows are a browser's.</param>
 /// <param name="tokens">The link tokens the listener redeems.</param>
@@ -43,15 +40,9 @@ public sealed partial class DesktopSurfaceWindowHost(
     {
         if (listenerPort() is not { } port) return null;
 
-        var token = tokens.Mint(out var expires);
-        var tokenized = query
-            .Where(pair => !string.Equals(pair.Key, WindowLinkTokens.QueryKey, StringComparison.Ordinal))
-            .Append(new KeyValuePair<string, string>(WindowLinkTokens.QueryKey, token));
-
+        var link = WindowPageLink.Mint(tokens, port, surfaceId, query, out var expires);
         LogWebLinkMinted(_log, surfaceId, caller, expires);
-
-        return new Uri(
-            "http://localhost:" + port.ToString(CultureInfo.InvariantCulture) + SurfaceLink.Path(surfaceId, tokenized));
+        return link;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "open_window minted a web link to {SurfaceId} for {Caller}; its token redeems until {Expires:o}.")]

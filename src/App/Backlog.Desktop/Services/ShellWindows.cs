@@ -546,6 +546,9 @@ public sealed class ShellWindows(
     }
 
     /// <inheritdoc />
+    public bool HasWindow(string windowKey) => !string.IsNullOrWhiteSpace(windowKey) && Popped(windowKey) is not null;
+
+    /// <inheritdoc />
     public void Close(string windowKey)
     {
         // Always queued, never run inline: the press that asks is handled by the

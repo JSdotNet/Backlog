@@ -1,4 +1,6 @@
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
+@inject NavigationManager Navigation
+@inject IShellWindows Windows
 
 @*
     The HTML document a popped-out surface is served in as a web page (local ADR 0098
@@ -10,6 +12,10 @@
 
     The body is SurfaceWindowHost, interactive on the server: one circuit per page,
     and the listener gives each circuit a scope of the desktop container of its own.
+
+    An address that names one of the head's open windows is a page in that window, and
+    is not prerendered: the surface would load twice, and the first pass would report to
+    no window. Any other key is ignored, and the page is a browser's tab.
 *@
 <!DOCTYPE html>
 <html lang="en">
@@ -34,11 +40,23 @@
     <link rel="stylesheet" href="app.css" />
     <link rel="icon" href="data:,">
     @* Interactive, as the body is, so the surface's PageTitle follows a jump. *@
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="_mode" />
 </head>
 
 <body>
-    <SurfaceWindowHost @rendermode="InteractiveServer" />
+    @if (_windowKey is not null)
+    {
+        @* Until the circuit draws the shell after it (app.css). *@
+        <p class="surface-window-loading" data-testid="surface-window-loading">Loading…</p>
+    }
+
+    <SurfaceWindowHost WindowKey="@_windowKey" @rendermode="_mode" />
+
+    <div id="blazor-error-ui" data-nosnippet>
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
 
     <script src="_framework/blazor.web.js"></script>
     <script src="_content/Backlog.UI.Components/components.js"></script>
@@ -46,3 +64,16 @@
 </body>
 
 </html>
+
+@code {
+    private string? _windowKey;
+    private IComponentRenderMode _mode = InteractiveServer;
+
+    protected override void OnInitialized()
+    {
+        if (!SurfaceWindowRoute.QueryOf(Navigation.Uri).TryGetValue(SurfaceLink.WindowQueryKey, out var key) || !Windows.HasWindow(key)) return;
+
+        _windowKey = key;
+        _mode = new InteractiveServerRenderMode(prerender: false);
+    }
+}

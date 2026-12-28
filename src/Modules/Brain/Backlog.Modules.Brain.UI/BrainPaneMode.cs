@@ -90,14 +90,20 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
             if (LifeLens?.Lens is not { } lens || lens == BrainLifeLens.All) return null;
 
             var lives = Lives;
-            if (_filter is { } kept && _filterLens == lens && ReferenceEquals(_filterLives, lives)) return kept;
+            lock (_gate)
+            {
+                if (_filter is { } kept && _filterLens == lens && ReferenceEquals(_filterLives, lives)) return kept;
 
-            _filterLens = lens;
-            _filterLives = lives;
-            return _filter = path => lens.Shows(lives is null ? BrainLife.FromPath(path) : lives.LifeOf(path));
+                _filterLens = lens;
+                _filterLives = lives;
+                return _filter = path => lens.Shows(lives is null ? BrainLife.FromPath(path) : lives.LifeOf(path));
+            }
         }
     }
 
+    /// <summary>Guards the filter kept and the count of its listeners: every pane listens and
+    /// reads through this one instance, on its own window's thread.</summary>
+    private readonly Lock _gate = new();
     private Func<string, bool>? _filter;
     private BrainLifeLens? _filterLens;
     private IBrainLives? _filterLives;
@@ -105,7 +111,10 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     /// <summary>The lives were read again: the next <see cref="NoteFilter"/> is a
     /// new delegate. Subscribed ahead of every listener, so they read a new one.</summary>
-    private void ForgetFilter() => _filter = null;
+    private void ForgetFilter()
+    {
+        lock (_gate) _filter = null;
+    }
 
     /// <summary>The lens moved, or the lives were read again after a rebuild —
     /// so a tree the source's own notice reloaded before the lives were cleared
@@ -114,15 +123,24 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     {
         add
         {
-            if (_filterListeners++ == 0 && Lives is { } own) own.Changed += ForgetFilter;
+            var lives = Lives;
+            lock (_gate)
+            {
+                if (_filterListeners++ == 0 && lives is not null) lives.Changed += ForgetFilter;
+            }
+
             if (LifeLens is { } lens) lens.Changed += value;
-            if (Lives is { } lives) lives.Changed += value;
+            if (lives is not null) lives.Changed += value;
         }
         remove
         {
+            var lives = Lives;
             if (LifeLens is { } lens) lens.Changed -= value;
-            if (Lives is { } lives) lives.Changed -= value;
-            if (_filterListeners > 0 && --_filterListeners == 0 && Lives is { } own) own.Changed -= ForgetFilter;
+            if (lives is not null) lives.Changed -= value;
+            lock (_gate)
+            {
+                if (_filterListeners > 0 && --_filterListeners == 0 && lives is not null) lives.Changed -= ForgetFilter;
+            }
         }
     }
 
