@@ -192,6 +192,28 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("gap: 0;", RuleFor(css, ".app-header__repository-scope {"), StringComparison.Ordinal);
     }
 
+    /// <summary>A quiet option draws neither border nor fill until the pointer is on it.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#group-shape-says-cardinality</remarks>
+    [Fact]
+    public void A_quiet_option_rests_without_border_or_fill_and_gets_both_on_hover()
+    {
+        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+
+        // The fill comes from the base option, so the quiet rules must not set one of their own.
+        var quiet = RuleFor(css, ".header-group__option.header-group__option--quiet {");
+        Assert.Contains("border: var(--border-width) solid transparent;", quiet, StringComparison.Ordinal);
+        Assert.DoesNotContain("background", quiet, StringComparison.Ordinal);
+        Assert.Contains("background: transparent;", RuleFor(css, ".header-group__option {"), StringComparison.Ordinal);
+
+        var quietHover = RuleFor(css, ".header-group__option.header-group__option--quiet:hover {");
+        Assert.Contains("border-color: var(--color-border-strong);", quietHover, StringComparison.Ordinal);
+        Assert.DoesNotContain("background", quietHover, StringComparison.Ordinal);
+        Assert.Contains(
+            "background: var(--color-background-raised);",
+            RuleFor(css, ".header-group__option:hover:not(:disabled) {"),
+            StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Navigation and status are separate regions of the header, not one row of
     /// interchangeable pills. This pins the two regions, the fact that only the

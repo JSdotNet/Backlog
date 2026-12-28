@@ -419,7 +419,7 @@ public sealed class HomeWorkspaceSurfaceTests
     /// </summary>
     /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
     [Fact]
-    public void The_nav_reads_inbox_views_devbook_then_the_work_in_progress_and_the_other_takeovers()
+    public void The_nav_reads_the_workspace_navigation_the_sessions_the_takeovers_then_the_window_links()
     {
         using var harness = CreateHarness();
         var component = Render(harness);
