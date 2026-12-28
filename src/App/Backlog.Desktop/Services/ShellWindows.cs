@@ -182,8 +182,8 @@ public sealed class ShellWindows(
     /// shutdown, and the next ✕ should hide as before.
     /// </summary>
     /// <remarks>Waits inside the message, because the process may end after the answer. MAUI's
-    /// dispatcher always queues, so an editor that saves through a window's renderer can only
-    /// write once the message is answered.</remarks>
+    /// dispatcher always queues, so an editor that saves through the renderer of a window drawn in
+    /// process can only write once the message is answered; one in a served page does not wait.</remarks>
     private void OnSessionEnding(bool ending)
     {
         if (ending) _quitRequested = true;

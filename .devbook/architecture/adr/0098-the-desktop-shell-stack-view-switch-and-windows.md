@@ -335,7 +335,9 @@ stateDiagram-v2
   window is open. The page then reports to the app's own windows. Any other page is a browser tab.
 - **Each load gets a new single-use token,** so the app starts every load of the window's own page.
   A reload is cancelled, and the app then loads the page on what the window last reported: its
-  repository, and the chapter, view or tab the reader has open.
+  repository, and the page or tab a
+  [remembered window](../../domain/devbook/requirements.md#requirement-a-window-remembers-what-it-last-showed)
+  would reopen on.
 - **A page fails** when it does not load, when it does not report what it shows within 10 seconds, when
   it goes to another window address before it reported, or when its WebView2 process ends. A load that
   a reload broke off is loaded again, up to ten times in a row, and is no failure. A page that reports
