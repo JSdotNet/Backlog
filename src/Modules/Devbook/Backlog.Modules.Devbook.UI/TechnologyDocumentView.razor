@@ -1,0 +1,31 @@
+@inject TechnologyDocumentProvider TechnologyDocuments
+
+@*
+    One chapter of the Technology section as written. All of the drawing is
+    DocumentDevbookView's; this wrapper names the folder's provider, as
+    DesignDevbookView does. Injected here rather than in TechnologyDevbookPanel,
+    so a host that opens no chapter needs no provider.
+*@
+<DocumentDevbookView Provider="@TechnologyDocuments"
+                     RepositoryAlias="@RepositoryAlias"
+                     SelectedPath="@SelectedPath"
+                     OnNavigateToChapter="@OnNavigateToChapter"
+                     Focus="@Focus" />
+
+@code {
+    [Parameter]
+    public string? RepositoryAlias { get; set; }
+
+    [Parameter]
+    public string? SelectedPath { get; set; }
+
+    /// <summary>Raised when a reader follows a reference out of a technology
+    /// document; see <see cref="DocumentDevbookView.OnNavigateToChapter"/>.</summary>
+    [Parameter]
+    public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
+
+    /// <summary>The heading a followed reference opened the document at; see
+    /// <see cref="DocumentDevbookView.Focus"/>.</summary>
+    [Parameter]
+    public DevbookFocus? Focus { get; set; }
+}

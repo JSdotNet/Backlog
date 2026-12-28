@@ -1,4 +1,5 @@
 @implements IDisposable
+@using Microsoft.JSInterop
 @inject TechnologyDevbookService TechnologyDevbook
 @inject DevbookFolderOpenService DevbookFolderOpen
 @inject IServiceProvider Services
@@ -13,10 +14,30 @@
     rather than in a view so switching views keeps it. Each view is its own
     component inheriting TechnologyViewBase, so a view filled in later touches only
     its own file.
+
+    A chapter the host selected is drawn in place of the views, which stay mounted
+    and hidden: what they hold — a search, a sort, a trail — is there on the way back.
 *@
 
-<aside class="devbook-pane tech-devbook-pane" data-testid="technology-devbook-panel" aria-label="Technology area">
-    @if (_loadError is not null)
+<aside class="devbook-pane tech-devbook-pane" data-testid="technology-devbook-panel" aria-label="Technology area" tabindex="-1" @ref="_pane">
+    @if (ChapterOpen)
+    {
+        <div>
+            <AppButton Variant="ButtonVariant.Secondary"
+                       TestId="technology-chapter-back"
+                       OnClick="CloseChapterAsync">Back to Technology</AppButton>
+        </div>
+        <TechnologyDocumentView RepositoryAlias="@RepositoryAlias"
+                                SelectedPath="@SelectedPath"
+                                Focus="@Focus"
+                                OnNavigateToChapter="OnNavigateToChapter" />
+    }
+
+    @if (ChapterOpen && (_loadError is not null || _view is not { Available: true }))
+    {
+        @* The chapter says for itself what it cannot read. *@
+    }
+    else if (_loadError is not null)
     {
         @* The folder could not be read, so there is nothing to show but that and
            the way back (.devbook/design/interaction-guidelines.md, Error States).
@@ -45,7 +66,7 @@
     }
     else
     {
-        <header class="devbook-pane__header">
+        <header class="devbook-pane__header" hidden="@ChapterOpen">
             <h2>@_view.Title</h2>
             @* A branch snapshot is an app-managed cache folder, not somebody's
                working copy, so the launcher is left out rather than disabled. *@
@@ -70,7 +91,8 @@
               ListCssClass="tabs__list tech-devbook-pane__tabs"
               ActiveId="@_activeView"
               ActiveIdChanged="OpenViewAsync"
-              TestId="technology-tabs">
+              TestId="technology-tabs"
+              hidden="@ChapterOpen">
             <TabPanel Id="@TechnologyViews.Overview"
                       Title="Overview"
                       Element="section"
@@ -146,6 +168,28 @@
     /// </summary>
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
+
+    /// <summary>The chapter to show in place of the views, by its file within the
+    /// folder, or null for the views. The host's selection, as in the other areas.</summary>
+    [Parameter]
+    public string? SelectedPath { get; set; }
+
+    /// <summary>The heading the chapter opens at; see <see cref="DocumentDevbookView.Focus"/>.</summary>
+    [Parameter]
+    public DevbookFocus? Focus { get; set; }
+
+    /// <summary>Raised by "Back to Technology". The host clears <see cref="SelectedPath"/>,
+    /// and answers once what the chapter's editor still held is written.</summary>
+    [Parameter]
+    public EventCallback OnCloseChapter { get; set; }
+
+    private bool ChapterOpen => !string.IsNullOrEmpty(SelectedPath);
+
+    private ElementReference _pane;
+
+    /// <summary>Whether the pane takes the focus once the chapter is off screen: the
+    /// button that had it went with the chapter.</summary>
+    private bool _focusPane;
 
     /// <summary>The parameters every view takes, as one set, so the five tab panels
     /// cannot drift apart in what they hand over.</summary>
@@ -236,6 +280,14 @@
             .FirstOrDefault()?.Id;
     }
 
+    /// <summary>Back to the views, read again because the chapter can have been edited.</summary>
+    private async Task CloseChapterAsync()
+    {
+        _focusPane = true;
+        await OnCloseChapter.InvokeAsync();
+        await LoadOrReportAsync();
+    }
+
     private void Select(string? id)
     {
         _selectedId = id;
@@ -262,6 +314,24 @@
     /// is this one; cleared after it, so a later rebuild of the tabs — the folder
     /// going and coming back, a Retry — never takes the focus again.</summary>
     protected override void OnAfterRender(bool firstRender) => _openedByLink = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPane || ChapterOpen) return;
+
+        _focusPane = false;
+
+        try
+        {
+            await _pane.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
 
     /// <summary>The folder moved or changed underneath the panel, so it is read
     /// again — inside <c>InvokeAsync</c>, because a pull announces itself off the

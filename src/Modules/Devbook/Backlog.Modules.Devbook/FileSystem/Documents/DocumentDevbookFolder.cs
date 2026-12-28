@@ -4,14 +4,14 @@ namespace Backlog.Modules.Devbook.FileSystem.Documents;
 
 /// <summary>
 /// A devbook folder that is a flat set of Markdown documents — a root document, its
-/// siblings, a <c>##</c> chapter per subject — like <c>.design</c> and <c>.ai</c>; this
+/// siblings, a <c>##</c> chapter per subject — like <c>.design</c>, <c>.ai</c> and <c>.tech</c>; this
 /// record is everything that differs between them.
 /// </summary>
 /// <param name="Key">The folder's settings key and conventional path, <c>.design</c>.</param>
 /// <param name="AreaKey">The pane's section key, <c>design</c>, as the area strip, menu and atlas pass it.</param>
 /// <param name="DisplayName">What a reader is shown, <c>Design</c>.</param>
 /// <param name="Folder">The component library's name for it, which picks the status vocabulary.</param>
-/// <param name="RootDocument">The file that opens the folder and sorts first, as the folder convention names it: <c>README.md</c> or <c>adoption-map.md</c>.</param>
+/// <param name="RootDocument">The file that opens the folder and sorts first, as the folder convention names it: <c>README.md</c>, <c>adoption-map.md</c> or <c>technology-graph.md</c>.</param>
 public sealed record DocumentDevbookFolder(
     string Key,
     string AreaKey,
@@ -30,6 +30,10 @@ public sealed record DocumentDevbookFolder(
     /// </summary>
     public static DocumentDevbookFolder Ai { get; } =
         new(".ai", "ai", "AI", DevbookFolder.Ai, "adoption-map.md");
+
+    /// <summary>The technology folder's files as written: the graph's root and a file per layer.</summary>
+    public static DocumentDevbookFolder Technology { get; } =
+        new(".tech", "tech", "Technology", DevbookFolder.Tech, "technology-graph.md");
 
     /// <summary>The folder's path prefix as a reference spells it, <c>.design/</c>.</summary>
     public string PathPrefix => Key + "/";

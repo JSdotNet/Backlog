@@ -3,7 +3,7 @@
 @inject IJSRuntime JS
 
 @*
-    One view for every document-shaped devbook folder — `.design`, `.ai` — told
+    One view for every document-shaped devbook folder — `.design`, `.ai`, `.tech` — told
     which one it is drawing through the provider it is handed. Everything the
     markup says about the folder (its name, its status vocabulary, its root, the
     prefix its references carry) is read off that provider's Folder; nothing in
@@ -298,8 +298,8 @@
     /// The folder's provider, which is also how the view learns which folder it
     /// is: the provider carries the <see cref="DocumentDevbookFolder"/>. Handed
     /// in rather than injected because an injection names one type, and this
-    /// view serves two — the per-folder wrappers (<c>DesignDevbookView</c>,
-    /// <c>AiDevbookView</c>) are where the injection happens. Read once, at
+    /// view serves several — the per-folder wrappers (<c>DesignDevbookView</c>,
+    /// <c>AiDevbookView</c>, <c>TechnologyDocumentView</c>) are where the injection happens. Read once, at
     /// initialisation: the wrapper never changes it.
     /// </summary>
     [Parameter, EditorRequired]

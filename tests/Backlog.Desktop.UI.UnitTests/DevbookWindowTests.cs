@@ -891,6 +891,7 @@ public sealed class DevbookWindowTests
     [InlineData(".devbook/domain/tasks/features.md#capture", ".domain/tasks/features.md#capture", "#tab-domain")]
     [InlineData(".domain/tasks/", ".domain/tasks/", "#tab-domain")]
     [InlineData(".tech/", ".tech/", "#tab-tech")]
+    [InlineData(".devbook/tech/shared.md#net", ".tech/shared.md#net", "#tab-tech")]
     [InlineData(".arc42/", ".arc42/", "#tab-arc42")]
     public async Task A_page_is_reported_by_what_opens_it_again(string chapter, string reported, string tab)
     {
@@ -902,6 +903,93 @@ public sealed class DevbookWindowTests
         window.WaitForAssertion(() => Assert.Equal("true", window.Find(tab).GetAttribute("aria-selected")), Patience);
         AssertReports(window, host, "devbook", $"chapter={reported};scope=docs");
     }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-window-remembers-what-it-last-showed</remarks>
+    [Fact]
+    public async Task A_technology_chapter_left_for_the_views_is_reported_by_its_folder()
+    {
+        await using var host = new Host();
+        host.WriteTechnology("docs");
+        var window = await OnTechnologyChapterAsync(host);
+
+        await PressTabAsync(window, "[data-testid='technology-chapter-back']");
+
+        AssertReports(window, host, "devbook", "chapter=.tech/;scope=docs");
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Fact]
+    public async Task Another_repository_pressed_closes_the_technology_chapter()
+    {
+        await using var host = new Host();
+        host.WriteTechnology("docs");
+        host.WriteTechnology("backlog");
+        var window = await OnTechnologyChapterAsync(host);
+
+        await PressAsync(window, "backlog");
+
+        AssertReports(window, host, "devbook", "chapter=.tech/;scope=backlog");
+        window.WaitForAssertion(() => Assert.NotEmpty(window.FindAll("[data-testid='technology-tabs']:not([hidden])")), Patience);
+        Assert.Empty(window.FindAll("[data-testid='tech-devbook-view']"));
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-refresh-reads-the-source-again</remarks>
+    [Fact]
+    public async Task A_technology_chapter_whose_file_is_gone_gives_way_to_the_views()
+    {
+        await using var host = new Host();
+        host.WriteTechnology("docs");
+        var window = await OnTechnologyChapterAsync(host);
+
+        host.TakeFolderAway("docs", ".devbook/tech/shared.md");
+
+        AssertReports(window, host, "devbook", "chapter=.tech/;scope=docs");
+        window.WaitForAssertion(() => Assert.Empty(window.FindAll("[data-testid='tech-devbook-view']")), Patience);
+    }
+
+    [Fact]
+    public async Task A_technology_folder_that_goes_away_and_comes_back_shows_the_chapter_again()
+    {
+        await using var host = new Host();
+        host.WriteTechnology("docs");
+        var window = await OnTechnologyChapterAsync(host);
+
+        host.TakeCloneAway("docs");
+        window.WaitForAssertion(() => Assert.Empty(window.FindAll("[data-testid='tech-chapter-file']")), Patience);
+        host.BringCloneBack("docs");
+
+        window.WaitForAssertion(() => Assert.Contains("The runtime of docs.", TechnologyChapter(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "devbook", "chapter=.tech/shared.md#net;scope=docs");
+    }
+
+    /// <summary>The editor writes its last text as it closes, and the views read the file after that.</summary>
+    [Fact]
+    public async Task A_technology_renamed_in_its_chapter_is_renamed_in_the_views_on_the_way_back()
+    {
+        await using var host = new Host();
+        host.WriteTechnology("docs");
+        host.TurnEditingOn();
+        var window = await OnTechnologyChapterAsync(host);
+        await PressTabAsync(window, "[data-testid='tech-chapter-file-edit']");
+        window.WaitForElement(Editor, Patience);
+        await window.InvokeAsync(() => window.Find(Editor).InputAsync(new ChangeEventArgs { Value = Host.TechnologyLayer("Mono", "docs") }));
+
+        await PressTabAsync(window, "[data-testid='technology-chapter-back']");
+
+        window.WaitForAssertion(() => Assert.Contains("Mono", window.Find("[data-testid='technology-inspector']").TextContent, StringComparison.Ordinal), Patience);
+    }
+
+    private static async Task<IRenderedComponent<SurfaceWindow>> OnTechnologyChapterAsync(Host host)
+    {
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(".tech/shared.md#net")}");
+        window.WaitForAssertion(() => Assert.Contains("The runtime of docs.", TechnologyChapter(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "devbook", "chapter=.tech/shared.md#net;scope=docs");
+        await window.InvokeAsync(() => { });
+        return window;
+    }
+
+    private static string TechnologyChapter(IRenderedComponent<SurfaceWindow> window) =>
+        window.Find("[data-testid='tech-chapter-file'] .file-view__body").TextContent;
 
     [Fact]
     public async Task A_C4_view_opened_after_a_chapter()
@@ -2117,6 +2205,7 @@ public sealed class DevbookWindowTests
             services.AddSingleton<IShellNavigation>(Navigation = new ShellNavigationStore(Path.Combine(_harness.Root, "shell", "shell-navigation.json")));
             services.AddScoped(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
             services.AddSingleton<TechnologyDevbookService>();
+            services.AddSingleton<TechnologyDocumentProvider>();
             TasksTestHost.AddToastChannel(services);
             var gitHub = new GitHubIntegration(Settings, new StubGitHubClient(), new StubProbe());
             services.AddScoped(_ => TasksTestHost.StateFor(_workspace, gitHub, storeCalls: StoreCalls, taskWrites: _written));
@@ -2310,8 +2399,15 @@ public sealed class DevbookWindowTests
             return held;
         }
 
-        public void WriteTechnology(string alias) =>
+        public void WriteTechnology(string alias)
+        {
             Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/tech/technology-graph.md", "# Technology graph\n");
+            Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/tech/shared.md", TechnologyLayer(".NET", alias));
+        }
+
+        /// <summary>A layer file with one technology.</summary>
+        public static string TechnologyLayer(string technology, string alias) =>
+            $"# Shared\n\n```meta\ntype: layer\n```\n\n## {technology}\n\n```meta\ntype: runtime\n```\n\nThe runtime of {alias}.\n";
 
         /// <summary>A C4 model beside the architecture chapters, and the store that reads it.</summary>
         public void WriteModel(string alias)

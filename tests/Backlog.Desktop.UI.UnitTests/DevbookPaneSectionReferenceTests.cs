@@ -19,9 +19,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// it move, exactly as they do when the reference is pressed in a domain chapter.
 /// </para>
 /// <para>
-/// Technology has no chapter selection of its own — it is the one section with no
-/// menu beside it — so what is asserted there is the section move, which is the
-/// whole of what following a reference out of a node can mean.
+/// Technology has no menu beside it, but a chapter of its own opens in the section
+/// all the same, in place of the views and with a way back to them.
 /// </para>
 /// </summary>
 public sealed class DevbookPaneSectionReferenceTests : IDisposable
@@ -178,6 +177,197 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
 
         component.WaitForAssertion(() => Assert.Equal("true", component.Find("#tab-arc42").GetAttribute("aria-selected")));
     }
+
+    [Fact]
+    public async Task Open_chapter_in_the_inspector_shows_the_technologys_chapter_at_its_heading()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+
+        await PressAsync(component, "technology-inspector-open-chapter");
+
+        ShowsTechnologyChapter(component);
+        var reveal = Assert.Single(await WaitForRevealsAsync(component, harness, 1));
+        Assert.Equal<object?>(["[data-testid='tech-chapter-file']", ".NET"], reveal.Arguments);
+    }
+
+    [Fact]
+    public async Task Open_chapter_in_Dependencies_shows_the_technologys_chapter_at_its_heading()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+        await PressAsync(component, "technology-dependencies-tab");
+
+        await PressAsync(component, "technology-dependencies-open-chapter");
+
+        ShowsTechnologyChapter(component);
+        var reveal = Assert.Single(await WaitForRevealsAsync(component, harness, 1));
+        Assert.Equal<object?>(["[data-testid='tech-chapter-file']", ".NET"], reveal.Arguments);
+    }
+
+    [Fact]
+    public async Task The_way_back_from_a_technologys_chapter_keeps_the_view_and_the_selection()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+        await component.InvokeAsync(() => component.FindComponent<TechnologyOverviewView>().Instance.SelectedIdChanged.InvokeAsync(".tech/shared.md#blazor"));
+        await PressAsync(component, "technology-dependencies-tab");
+        await PressAsync(component, "technology-dependencies-open-chapter");
+        ShowsTechnologyChapter(component);
+        Assert.Equal("Back to Technology", component.Find("[data-testid='technology-chapter-back']").TextContent.Trim());
+
+        await PressAsync(component, "technology-chapter-back");
+
+        ShowsTechnologyViews(component);
+        Assert.Equal("true", component.Find("[data-testid='technology-dependencies-tab']").GetAttribute("aria-selected"));
+        Assert.Contains("Blazor", component.Find("[data-testid='technology-dependencies-selected']").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>The button that had the focus goes with the chapter.</summary>
+    /// <remarks>Rule: .devbook/design/accessibility.md#focus-visibility</remarks>
+    [Fact]
+    public async Task The_way_back_from_a_technologys_chapter_moves_the_focus_to_the_area()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+        await PressAsync(component, "technology-inspector-open-chapter");
+        ShowsTechnologyChapter(component);
+
+        await PressAsync(component, "technology-chapter-back");
+
+        await Polling.WaitUntilAsync(() => component.InvokeAsync(() =>
+            harness.Context.JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count == 1));
+        ShowsTechnologyViews(component);
+    }
+
+    [Fact]
+    public async Task A_reference_to_a_technology_from_another_area_opens_its_chapter_at_its_heading()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await ClickTabAsync(component, "ai");
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='ai-adoption-view']")));
+        await component.InvokeAsync(() => component.FindAll("[data-testid='adoption-card']")
+            .Single(card => card.QuerySelector(".adoption-card__title")?.TextContent.Trim() == "Coding agent")
+            .Click());
+        await WaitForRevealsAsync(component, harness, 1);
+
+        await ClickReferenceAsync(component, ".tech/shared.md#net");
+
+        component.WaitForAssertion(() => Assert.Equal("true", component.Find("#tab-tech").GetAttribute("aria-selected")));
+        ShowsTechnologyChapter(component);
+        var reveals = await WaitForRevealsAsync(component, harness, 2);
+        Assert.Equal<object?>(["[data-testid='tech-chapter-file']", ".NET"], reveals[^1].Arguments);
+    }
+
+    [Fact]
+    public async Task Technology_picked_from_the_strip_lands_in_the_views()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+        await PressAsync(component, "technology-inspector-open-chapter");
+        ShowsTechnologyChapter(component);
+        await ClickTabAsync(component, "design");
+
+        await ClickTabAsync(component, "tech");
+
+        ShowsTechnologyViews(component);
+    }
+
+    [Fact]
+    public async Task A_reference_to_the_technology_folder_lands_in_the_views()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+        await PressAsync(component, "technology-inspector-open-chapter");
+        ShowsTechnologyChapter(component);
+
+        var follow = component.FindComponent<TechnologyDevbookPanel>().Instance.OnNavigateToChapter;
+        await component.InvokeAsync(() => follow.InvokeAsync(DevbookChapterLink.ForFolderPath(".devbook/tech/")!));
+
+        ShowsTechnologyViews(component);
+    }
+
+    /// <summary>The menu picks a first chapter for every other area when it lands.</summary>
+    [Fact]
+    public async Task A_menu_load_with_no_chapter_open_leaves_the_technology_views()
+    {
+        var menu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(menu.Task);
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+        var renders = component.RenderCount;
+
+        menu.SetResult();
+
+        component.WaitForAssertion(() => Assert.True(component.RenderCount > renders));
+        ShowsTechnologyViews(component);
+    }
+
+    /// <summary>A reference pressed while the menu loads is held until it lands; going back
+    /// is the newer request.</summary>
+    [Fact]
+    public async Task The_way_back_from_a_technologys_chapter_drops_a_reference_held_for_the_menu()
+    {
+        await using var harness = CreateHarness(Task.CompletedTask);
+        var component = harness.Render();
+        await OpenTechnologyAsync(component);
+        await PressAsync(component, "technology-inspector-open-chapter");
+        ShowsTechnologyChapter(component);
+        var listing = harness.Listing!;
+        var perLoad = listing.Listings;
+        var menu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        listing.HoldUntil(menu.Task);
+        await component.InvokeAsync(listing.NotifyContentChanged);
+        await Polling.WaitUntilAsync(() => Task.FromResult(listing.Listings == perLoad + 1));
+
+        var follow = component.FindComponent<TechnologyDocumentView>().Instance.OnNavigateToChapter;
+        await component.InvokeAsync(() => follow.InvokeAsync(DevbookChapterLink.From(".design/color-scheme.md")!));
+        await PressAsync(component, "technology-chapter-back");
+        ShowsTechnologyViews(component);
+        var renders = component.RenderCount;
+        menu.SetResult();
+
+        await Polling.WaitUntilAsync(() => Task.FromResult(listing.Listings == 2 * perLoad && component.RenderCount > renders));
+        await component.InvokeAsync(() => { });
+        Assert.Equal("true", component.Find("#tab-tech").GetAttribute("aria-selected"));
+        ShowsTechnologyViews(component);
+    }
+
+    private static async Task OpenTechnologyAsync(IRenderedComponent<DevbookPane> component)
+    {
+        await ClickTabAsync(component, "tech");
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='technology-inspector']")));
+    }
+
+    /// <summary>Found and pressed in one dispatch, as <see cref="ClickTabAsync"/> is.</summary>
+    private static async Task PressAsync(IRenderedComponent<DevbookPane> component, string testId)
+    {
+        component.WaitForElement($"[data-testid='{testId}']");
+        await component.InvokeAsync(() => component.Find($"[data-testid='{testId}']").Click());
+    }
+
+    /// <summary>The layer file as written, with the views out of sight.</summary>
+    private static void ShowsTechnologyChapter(IRenderedComponent<DevbookPane> component) =>
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("shared.md", component.Find("[data-testid='tech-chapter-file'] .file-view__path").TextContent);
+            Assert.Contains("The runtime everything is built on.", component.Find("[data-testid='tech-chapter-file'] .file-view__body").TextContent, StringComparison.Ordinal);
+            Assert.Empty(component.FindAll("[data-testid='technology-tabs']:not([hidden])"));
+        });
+
+    private static void ShowsTechnologyViews(IRenderedComponent<DevbookPane> component) =>
+        component.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(component.FindAll("[data-testid='technology-tabs']:not([hidden])"));
+            Assert.Empty(component.FindAll("[data-testid='tech-devbook-view']"));
+        });
 
     /// <summary>
     /// A panel draws its own content without waiting for the pane's menu — the
@@ -431,6 +621,16 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
             ```
 
             The runtime everything is built on.
+
+            ## Blazor
+
+            ```meta
+            status: accepted
+            type: framework
+            depends-on: [".tech/shared.md#net"]
+            ```
+
+            Draws the screens.
             """);
 
         File.WriteAllText(Path.Combine(root, ".github", "instructions", "ui-components.instructions.md"), """
@@ -471,6 +671,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
         context.Services.AddSingleton<Arc42DevbookStore>();
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
+        context.Services.AddSingleton<TechnologyDocumentProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();
         context.Services.AddSingleton<InstructionSourceDiscovery>();
         context.Services.AddSingleton(new DevbookCopilotCli(new UnavailableCopilotCliLauncher()));
@@ -522,6 +723,11 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
     private sealed class HeldListingSource(IDevbookFolderSource inner, Task release, Task? contentRelease = null) : IDevbookFolderSource
     {
         private readonly List<CancellationToken> _listings = [];
+        private volatile Task _release = release;
+
+        /// <summary>Holds the listings asked for from now on until
+        /// <paramref name="next"/> completes.</summary>
+        public void HoldUntil(Task next) => _release = next;
 
         /// <summary>How many listings were asked for. A held load asks for one and
         /// waits on it, so while held this counts the loads started.</summary>
@@ -557,7 +763,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
         public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
         {
             lock (_listings) _listings.Add(cancellationToken);
-            await release.WaitAsync(cancellationToken);
+            await _release.WaitAsync(cancellationToken);
             return await inner.PrepareListingAsync(key, repositoryAlias, cancellationToken);
         }
 

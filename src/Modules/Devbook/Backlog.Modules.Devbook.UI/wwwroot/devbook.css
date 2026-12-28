@@ -149,6 +149,26 @@
     min-width: 0;
 }
 
+/* The views stay mounted behind an open chapter. The display set on them here
+   beats the attribute's own. */
+.tech-devbook-pane > .devbook-pane__header[hidden],
+.tech-devbook-pane > .tabs[hidden] {
+    display: none;
+}
+
+/* An open chapter takes what the way back above it leaves, however short the
+   file is. The pane is a grid: `display` is set with the folder views' below. */
+.tech-devbook-pane:has(> .folder-devbook) {
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* The pane takes the focus on the way back from a chapter. Drawn inside, because
+   the section around it clips. */
+.tech-devbook-pane:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
 /* Five tabs are wider than a phone. The strip scrolls on its own, so its width
    never stretches the pane and the whole area does not scroll sideways. */
 .tech-devbook-pane__tabs {
