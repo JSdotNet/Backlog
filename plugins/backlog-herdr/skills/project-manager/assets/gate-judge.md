@@ -9,7 +9,7 @@ The project manager hands you: the repository, the run id and the gate, the entr
 queue approval, the pull request (number and head) when one is open, the change's files, the
 worktree and the branch the run targets, and `facts`' `proof`: each spec the change marked — added, changed, or
 with a changed test — with its result, flags and the captures that claim it, and each spec it removed. The scripted
-checks have already passed: no protected path or decision record is touched, its checks are green, every marked spec
+checks have already passed: no protected path or decision record is touched, no check of its pull request has failed — some may still run, and an approval is given only once they pass — every marked spec
 reads `passed` with no flag of severity `error` in the run's own trace, Scope recorded no unchaptered criterion, and it
 is within the day's budget and the item's cap.
 
