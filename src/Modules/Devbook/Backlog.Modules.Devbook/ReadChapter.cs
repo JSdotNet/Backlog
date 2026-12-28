@@ -44,7 +44,7 @@ public static class ReadChapter
             {
                 throw McpFailure.From(Error.Validation(
                     "chapter.required",
-                    "A chapter path is required, repository-relative — e.g. .devbook/arc42/05-building-block-view.md."));
+                    "A chapter path is required, repository-relative — e.g. .devbook/architecture/05-building-block-view.md."));
             }
 
             // Every configured folder and not only the enabled ones, so a path under
@@ -164,7 +164,7 @@ public static class ReadChapter
             string repository,
             [Description(
                 "The chapter, repository-relative and with its area folder on the front, e.g. "
-                + ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md. For " + PersonalScope.Value
+                + ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md. For " + PersonalScope.Value
                 + ", the note's path from the Brain's root, e.g. projects/plan.md.")]
             string chapterPath,
             [Description("Read it as a reviewer: keep the meta and annotation fences, and interleave the reader's private notes. Defaults to false.")]

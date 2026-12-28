@@ -33,7 +33,7 @@ rather than silently left out, and
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 ```
 
 Read the devbook a repository already carries alongside its code, next to the
@@ -60,7 +60,7 @@ context's tab, which comes last.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab]
+related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab]
 ```
 
 Switch between areas and between repositories, so what the pane shows belongs to
@@ -74,7 +74,7 @@ is opt-in and can point at a non-standard folder.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
+related: [.devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 ```
 
 Read and remark on what a repository publishes for others, such as defaults other
@@ -89,7 +89,7 @@ kept out of search.
 ```meta
 type: sub-feature
 feature-flag: [.devbook/domain/devbook/context.md#devbook-editing, .devbook/domain/devbook/context.md#devbook-status]
-related: [.devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/repositories/features.md#repository-devbook-folder-settings]
+related: [.devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/domain.md#subject-state, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/repositories/features.md#repository-devbook-folder-settings]
 ```
 
 Read each area's documents as content: headings, the
@@ -103,7 +103,7 @@ its last run.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
+related: [.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/architecture/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
 ```
 
 Leave a [remark](domain.md#remark) on a block of a chapter: a comment, question,
@@ -119,7 +119,7 @@ so open questions are found without opening every chapter.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/requirements.md#review-notes-in-a-chapter]
+related: [.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/requirements.md#review-notes-in-a-chapter]
 ```
 
 See the [review notes](domain.md#review-note) a repository keeps in its chapters
@@ -210,7 +210,7 @@ so chapters somebody just pushed show without a restart.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/requirements.md#choosing-where-the-devbook-is-read-from, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/design/typography-and-layout.md#iconography]
+related: [.devbook/domain/devbook/requirements.md#choosing-where-the-devbook-is-read-from, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/design/typography-and-layout.md#iconography]
 ```
 
 Read a repository's devbook from its local clone or any branch, chosen in one
@@ -235,7 +235,7 @@ flowchart TD
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/devbook/features.md#choosing-where-the-devbook-is-read-from]
-related: [.devbook/domain/devbook/requirements.md#reviewing-what-a-branch-changed, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/context.md]
+related: [.devbook/domain/devbook/requirements.md#reviewing-what-a-branch-changed, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/context.md]
 ```
 
 See what a branch did to the devbook before it is merged, commit by commit, in the
@@ -256,7 +256,7 @@ flowchart LR
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/scenarios.md#explore-the-architecture-from-context-to-component, .devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/context.md, .devbook/design/accessibility.md#reduced-motion, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
+related: [.devbook/domain/devbook/scenarios.md#explore-the-architecture-from-context-to-component, .devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/context.md, .devbook/design/accessibility.md#reduced-motion, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 ```
 
 ```mermaid
@@ -285,7 +285,7 @@ record or arc42 chapter opened on the surface shows where it lands in the model.
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#repository-devbook-areas]
-related: [.devbook/domain/devbook/requirements.md#technology-view, .devbook/tech/technology-graph.md#graph, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/design/color-scheme.md#chart-roles, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#8-a-refresh-is-never-a-precondition-and-every-reader-degrades-to-the-markdown]
+related: [.devbook/domain/devbook/requirements.md#technology-view, .devbook/tech/technology-graph.md#graph, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/design/color-scheme.md#chart-roles, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#8-a-refresh-is-never-a-precondition-and-every-reader-degrades-to-the-markdown]
 ```
 
 See what a repository's technology stack rests on and what would break if one part
@@ -305,7 +305,7 @@ from a list as well as a pointer.
 type: feature
 feature-flag: .devbook/domain/devbook/context.md#new-domain-view
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/brain/features.md#repo-links-and-backlinks, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
+related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/brain/features.md#repo-links-and-backlinks, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
 ```
 
 Read a repository's domain one unit at a time: the context map, then each bounded

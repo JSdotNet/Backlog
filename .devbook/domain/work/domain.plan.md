@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/repositories/domain.md#repository-registry, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/work/domain.plan.invariants.md#plan]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/repositories/domain.md#repository-registry, .devbook/architecture/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/work/domain.plan.invariants.md#plan]
 aliases: [Roadmap Plan, RoadmapPlan, plan, the plan]
 ```
 
@@ -63,7 +63,7 @@ including those of the value objects below.
 ```meta
 type: entity
 aliases: [RoadmapItem, roadmap_item_id]
-related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet, .devbook/domain/work/features.task.md#my-day, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet, .devbook/domain/work/features.task.md#my-day, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 A single piece of planned work, identified by `roadmap_item_id`. It holds:

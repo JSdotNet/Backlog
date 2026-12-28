@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.inbox]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/architecture/05-building-block-view.md#desktop-app]
 code: [src/Modules/Inbox]
 ```
 
@@ -23,7 +23,7 @@ owns, and what an item becomes once it is routed. A
 [Knowledge Note](../brain/domain.md#knowledge-note) in the person's
 [Brain](../brain/domain.md#brain) to Devbook. How a synced capture reaches the
 Inbox's intake is decided in
-`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`.
+`.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`.
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,7 @@ flowchart LR
     T -->|archives| A["Archived"]
 ```
 
-The Inbox is always on. The Inbox option in the Home shell's header is the way to the [incoming queue](features.md#incoming-queue) on the desktop, and the settings screen always carries the Inbox page where the [routing rules](#inbox-routing-rules) are written. The `inbox-pane` flag switched all of it while triage was built and is retired. A `features.json` that still names it loads, and the next save leaves the key out ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
+The Inbox is always on. The Inbox option in the Home shell's header is the way to the [incoming queue](features.md#incoming-queue) on the desktop, and the settings screen always carries the Inbox page where the [routing rules](#inbox-routing-rules) are written. The `inbox-pane` flag switched all of it while triage was built and is retired. A `features.json` that still names it loads, and the next save leaves the key out ([Feature Enablement](../../architecture/08-crosscutting-concepts.md#feature-enablement)).
 
 The Inbox component of the desktop app triages arriving items: it classifies, routes,
 promotes or discards each one. What triage means is the
@@ -81,7 +81,7 @@ per-user settings, and never synced.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
+Agents reach this context through the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
 
 - `ListInboxItems`, `ReadInboxItem`, `ArchiveInboxItem` and `CaptureToInbox`, one use-case file each with its nested `Tool`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, always listed.
   - `list_inbox_items` lists newest first, `unprocessed` unless `status` names another or `all`, filtered by `channel`, `kind` and a UTC `from`–`to` day range. A row carries a body length, a preview, an attachment count and a deferred item's `deferredUntil`.
@@ -129,7 +129,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 | `Backlog.Modules.Inbox.UI` | The pane, its detail and routing panels, and its settings |
 
 The Inbox takes the shape Work's Tasks pilot set
-([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
+([local ADR 0085 §6–§8](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
 as one area in the module's own namespace. A use case is one file at the module's root. A
 published one is an `XHandler`, with its `Command` or `Query` and its `Response` in
 `Inbox.Contracts`. A module-only one (`ReceiveCapture`, `ReceiveNote`, `ListPendingNotes`,

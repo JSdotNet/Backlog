@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.capture]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/architecture/05-building-block-view.md#desktop-app]
 code: [src/Modules/Capture]
 ```
 
@@ -163,7 +163,7 @@ if it comes, is built in-product or run behind the
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). `capture_to_inbox` is the [Inbox](../inbox/context.md#over-mcp)'s: an agent's capture lands as an Inbox Item.
+This context has no tool group on the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). `capture_to_inbox` is the [Inbox](../inbox/context.md#over-mcp)'s: an agent's capture lands as an Inbox Item.
 
 ## Interfaces
 
@@ -186,7 +186,7 @@ This context has no tool group on the [MCP channel](../../arc42/05-building-bloc
 | `Backlog.Modules.Capture.UI` | The Sources panel behind the Inbox's Capture button, and the phone's quick capture sheet and row |
 
 Capture takes the shape Work's Tasks pilot set
-([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
+([local ADR 0085 §6–§8](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
 as one area in the module's own namespace, with one use case: `RunCapture`, published, so its
 `RunCaptureHandler` sits at the module's root. It holds no aggregate, so it raises no domain
 event; the Inbox's own item event announces what a run filed.

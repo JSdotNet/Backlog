@@ -14,6 +14,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Windows PowerShell can hang on its first JSON call, where System.Web starts its performance counters;
+# with webengine4.dll loaded first it does not.
+# Each script holds this itself, because the Dev PCs app copies them one by one.
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+  Add-Type -Namespace JsonHang -Name Kernel32 -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibrary(string path);'
+  [void][JsonHang.Kernel32]::LoadLibrary((Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'webengine4.dll'))
+}
+
 # Checks this PC. With -Step it checks one step of the tool list and is that row's check
 # command in the Dev PCs app; without it, it checks every step and is the check at the end.
 # Reads only, asks nothing, and ends with exit 0 (passed) or 1 (failed).

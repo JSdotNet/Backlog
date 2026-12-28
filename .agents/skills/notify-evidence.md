@@ -22,7 +22,8 @@ From the run's manifest — the one `publish-evidence` wrote, else the local one
 
 1. Every `failed` frame first.
 2. Then the `role: after` frame of the claim the change is about; with no failure, at least that.
-3. Fill to six, at most, with the other touched claims' `after` frames.
+3. Fill to six, at most, with the `after` frames that have no claim — each shows a criterion no
+   chapter states, which only the person can accept — then the other touched claims' `after` frames.
 
 Keep a frame only when its file is still under the worktree root and ends `.png`, `.jpg`,
 `.jpeg`, or `.webp`; Backlog refuses the whole call for one bad path. No frame left: send the

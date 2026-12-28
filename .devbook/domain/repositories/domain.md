@@ -2,14 +2,14 @@
 
 ```meta
 type: domain
-related: [.devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 ## Repository Registry
 
 ```meta
 type: aggregate
-related: [.devbook/domain/repositories/features.md#portfolio-technology-adoption, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/features.md#portfolio-technology-adoption, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/architecture/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 aliases: [RepositoryRegistry]
 ```
 
@@ -76,7 +76,7 @@ A detected technology that the repository's own devbook `tech/` rates `hold` or 
 ```meta
 type: value-object
 aliases: [alias, repository alias]
-related: [.devbook/domain/work/domain.plan.md#repository-scope, .devbook/domain/repositories/features.md#repository-registry-configuration, .devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/work/domain.plan.md#repository-scope, .devbook/domain/repositories/features.md#repository-registry-configuration, .devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 The short name a person and the rest of the product use for a registered repository, such as `app`. A task files itself against a repository by naming its alias, and a Roadmap [Repository Scope](../work/domain.plan.md#repository-scope) holds aliases as opaque strings. Equality is by value: an alias is stored trimmed and in lower case. A repository registered without an alias takes its name as its alias.
@@ -247,7 +247,7 @@ and `TechAdoptionTrends`.
 ```meta
 type: entity
 aliases: [environment_id, EnvironmentShortcut]
-related: [.devbook/domain/repositories/features.md#environment-quick-access, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/domain/sessions/domain.md#environment]
+related: [.devbook/domain/repositories/features.md#environment-quick-access, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/domain/sessions/domain.md#environment]
 ```
 
 A named destination of a [Repository](#repository) the person wants quick access to, such as its local Aspire dashboard, its staging web app, its Azure resource group or its production admin surface. A repository holds any number of them, and a destination that belongs to no repository sits in the [No-repository Group](#no-repository-group) instead. Each carries:
@@ -332,7 +332,7 @@ A security alert's severity: `critical`, `high`, `medium` or `low`.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/repositories/features.md#portfolio-technology-adoption, .devbook/arc42/06-runtime-view.md#repository-baseline-scan-and-health-read, .devbook/domain/repositories/domain.invariants.md#repository-scan]
+related: [.devbook/domain/repositories/features.md#portfolio-technology-adoption, .devbook/architecture/06-runtime-view.md#repository-baseline-scan-and-health-read, .devbook/domain/repositories/domain.invariants.md#repository-scan]
 ```
 
 Runs scheduled or on-demand scans of a repository. A scan parses dependency manifests, detects the technology stack, and fetches GitHub metadata and security alerts. It then recomputes the health score from package freshness, GitHub backlog, coverage and security.
@@ -390,7 +390,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [Archived, archive, unarchive, archived row]
-related: [.devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 A registered [Repository](#repository) a person has set aside as no longer active work. [It keeps its identity and settings](domain.invariants.md#invariant-archiving-keeps-the-repositorys-identity-and-settings), and a task filed against it keeps naming it. [Its requirements](requirements.md#archiving-a-repository) say what each pane does with it, [show archived](#show-archived) included. To **archive** a repository is the registry edit that sets it aside; to **unarchive** it makes it active again. [Both are a person's choice](requirements.md#requirement-archiving-is-suggested-and-never-inferred).
@@ -422,7 +422,7 @@ The person's choice, [kept per device](requirements.md#requirement-show-archived
 ```meta
 type: term
 aliases: [status, PullRequestStatusModel, GoalPullRequestDto, checks and approvals marks]
-related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/requirements.md#pull-request-status, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/requirements.md#pull-request-status, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 What this context publishes about one pull request of an [active repository](#active-repository):
@@ -443,7 +443,7 @@ It is the one reading every other context draws a pull request from. Work keeps 
 ```meta
 type: term
 aliases: [verdict, PullRequestVerdict]
-related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 The one answer to whether an open pull request is ready to merge, and if not, what it waits on. Where several apply, the first in this table wins:
@@ -478,7 +478,7 @@ The open pull request another one is stacked on: its head branch is the other's 
 ```meta
 type: term
 aliases: [act, second act, PullRequestMerges]
-related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/domain/repositories/features.md#re-run-failed, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/domain/repositories/features.md#re-run-failed, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 A request this context sends GitHub to move a pull request toward its merge:

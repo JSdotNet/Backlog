@@ -42,10 +42,10 @@ chapters carry the rationale directly.
 ## Where a fact lives
 
 Which folder keeps a fact, and how a task loads one, is "One folder keeps a fact" in
-`devbook-writing.md`. `design/` ranks second, after `arc42/`. Load it for design and UX
+`devbook-writing.md`. `design/` ranks second, after `architecture/`. Load it for design and UX
 work, and for UI work that touches visual design, interaction, editing, or accessibility.
 
-- Link to `arc42/` for UI behaviour, a channel, or a stack fact it states, and never
+- Link to `architecture/` for UI behaviour, a channel, or a stack fact it states, and never
   restate it here.
 - `component-libraries.md` keeps the adopted library and the reason for it. The
   library's `tech/` chapter holds its version and rating and links here.
@@ -82,7 +82,7 @@ filename after them. See `devbook-chapter-fields.md`.
   constraint that holds for the whole product (for example a single fixed theme,
   an always-on autosave model, or a canonical content format) belongs in the
   relevant chapter as a prescriptive rule, so no guideline, mock, or example can
-  quietly contradict it. Ground such a constraint in `arc42/` when it also has
+  quietly contradict it. Ground such a constraint in `architecture/` when it also has
   an architectural cause, and link rather than restate.
 - Rules must be prescriptive and testable. Prefer tables, token names, and
   explicit thresholds over prose.
@@ -105,8 +105,7 @@ A rule a component either keeps or breaks — a keyboard path, a token it must
 consume, an accessibility threshold — is a `### Requirement:` chapter under that
 component's own chapter, `type: requirement`, one SHALL sentence, with
 `#### Scenario:` cases beneath it and `tests` naming what proves it. The reason
-is `devbook-domain-behaviour.md`'s: the heading shape is OpenSpec's, so a tool that reads
-OpenSpec reads these rules without being taught anything.
+is `devbook-domain-behaviour.md`'s: the prefix tells a rule from the guidance around it.
 
 ```markdown
 ### Requirement: Reorder by keyboard
@@ -129,7 +128,7 @@ A design requirement is proved `e2e`: the rendered component driven by
 keyboard or pointer, or compared by a visual test. A requirement with no
 scenario is reported as a warning; one with no `tests`, or whose `tests` reach
 no `e2e`, as a warning below `policy["testing.level"]` 2 and an error from 2.
-A requirement that no longer holds is removed by a change's `REMOVED` delta.
+A requirement that no longer holds is removed.
 Guidance a component cannot break on its own — a principle, a rationale, a
 comparison — stays prose in the component chapter.
 
@@ -139,9 +138,8 @@ Every `design/` file and every `##` chapter carries a metadata block per
 `devbook-chapter-metadata.md`.
 
 A block carries no `status`: a merged guideline is agreed and binding for
-implementation. A guideline that is no longer to be followed is removed by a
-change's `REMOVED` delta, per `devbook-changes.md`; one still being written is
-an open change, not a chapter here.
+implementation. A guideline that is no longer to be followed is removed;
+one still being written is an open change, not a chapter here.
 
 `type` is `requirement` on a requirement chapter and absent everywhere else, so
 a guideline's block ends up empty. **Keep the empty `meta` fence** — it

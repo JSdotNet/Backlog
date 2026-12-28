@@ -9,6 +9,7 @@
 import { readFile } from "node:fs/promises";
 
 import { authorization, DEFAULT_PORT, settingsPath } from "../../../hooks/backlog-grant.mjs";
+import { presenceOf } from "../../../hooks/backlog-present.mjs";
 import { projectManagerGrantOf } from "./pm-logic.mjs";
 
 const CALL_TIMEOUT_MS = 30_000;
@@ -64,15 +65,25 @@ export function endpointOf(env, settingsText, repository) {
     return { url: `http://127.0.0.1:${port}/mcp`, grant: projectManagerGrantOf(settingsText, repository) };
 }
 
-// Calls `tool` with `args` as the project manager of `repository`: its result, or a thrown reason.
-export async function callAsProjectManager(repository, tool, args = {}, env = process.env) {
+// endpointOf over the settings.json on disk.
+async function readEndpointOf(repository, env) {
     let text = null;
     try {
         text = await readFile(settingsPath(env), "utf8");
     } catch {
         // No settings yet: the app has never started on this machine.
     }
-    const target = endpointOf(env, text, repository);
+    return endpointOf(env, text, repository);
+}
+
+// Whether Backlog is there under the project manager grant of `repository`: { answer, sentence }.
+export async function presenceFor(repository, env = process.env) {
+    return presenceOf(() => readEndpointOf(repository, env), `project manager (${repository})`, { env });
+}
+
+// Calls `tool` with `args` as the project manager of `repository`: its result, or a thrown reason.
+export async function callAsProjectManager(repository, tool, args = {}, env = process.env) {
+    const target = await readEndpointOf(repository, env);
     if (!target.grant) {
         throw new Error(`No project manager grant for ${repository}: start a Backlog app that makes one, with ${repository} registered, so it records it in ${settingsPath(env)}.`);
     }

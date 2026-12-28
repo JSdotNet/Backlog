@@ -182,7 +182,7 @@ hand-off its `feeds` records.
 
 The parts of the stack left out on purpose have no chapter, because nobody works that way
 here: `devbook-derived`, because nothing derived is committed
-([local ADR 0089 §1](../arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#1-the-markdown-is-canonical-and-the-index-is-derived)), and
+([local ADR 0089 §1](../architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#1-the-markdown-is-canonical-and-the-index-is-derived)), and
 `devbook-collaboration`. The `security-review` schedule stays a
 [candidate](05-unattended-runs.md#scheduled-security-review).
 
@@ -197,7 +197,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 
 | Term | In this repository |
 |---|---|
-| Model provider | Anthropic, for the harness, via [Claude Code](../tech/ai-development.md#claude-code). The product calls no hosted model ([ADR 0095 §1](../arc42/adr/0095-model-calls-and-audio.md)). |
+| Model provider | Anthropic, for the harness, via [Claude Code](../tech/ai-development.md#claude-code). The product calls no hosted model ([ADR 0095 §1](../architecture/adr/0095-model-calls-and-audio.md)). |
 | Model, inference, next-token prediction, parameters, training | Vendor-side concepts. Nothing here configures them. |
 | Harness | [Claude Code](../tech/ai-development.md#claude-code) |
 | Effort | Not configured. `CLAUDE.md` records that this repository sets no model or effort override. |
@@ -232,13 +232,13 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 | Permission mode, permission request | Harness-level and unpinned. The repository-level equivalent is Personal Validation, which nothing may reach `main` without. |
 
 - **MCP:** The servers are Backlog's own, Microsoft Learn, JSdotNet App Defaults, and the [delivery surfaces](02-code.md#run-tracking-on-delivery-surfaces). Aspire and [Playwright](../tech/testing.md#playwright) are driven through their CLIs instead. Repository guidance is not one of them. It is checked in under
-  `.devbook/arc42/adr/guidelines/` and `.devbook/design/`; JSdotNet App Defaults serves only the org defaults a checked-in record cites, and that record wins.
+  `.devbook/architecture/adr/guidelines/` and `.devbook/design/`; JSdotNet App Defaults serves only the org defaults a checked-in record cites, and that record wins.
 
 ### Failure modes
 
 | Term | In this repository |
 |---|---|
-| Knowledge cutoff | Why agents consult the `microsoft-learn` MCP server and the guidelines under `.devbook/arc42/adr/guidelines/` rather than memory |
+| Knowledge cutoff | Why agents consult the `microsoft-learn` MCP server and the guidelines under `.devbook/architecture/adr/guidelines/` rather than memory |
 | Parametric vs. contextual knowledge | The whole reason the five `.devbook/` folders are checked in: project facts are read, not recalled |
 | Attention degradation, smart zone | Why long runs hand off rather than continue, and why chapters are kept short |
 | Hallucination | Deterministic checks catch it: a broken `depends-on` fails the devbook-meta check, a wrong API the build |
@@ -250,8 +250,8 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 |---|---|
 | Handoff, handoff artifact | The run record on the [delivery surfaces](02-code.md#run-tracking-on-delivery-surfaces): a resumed session reattaches instead of opening a duplicate |
 | Compaction, autocompact, clearing | Harness-level. The standing brief and the devbook folders make a fresh session cheap to start. |
-| Primary source | The code, `Directory.Packages.props`, the workflows, `.devbook/arc42` — what a `.devbook/tech` chapter is written *from* |
-| Secondary source | This folder. `.devbook/tech` records outcomes and `.devbook/arc42` the reasoning; `.devbook/arc42` wins a disagreement. |
+| Primary source | The code, `Directory.Packages.props`, the workflows, `.devbook/architecture` — what a `.devbook/tech` chapter is written *from* |
+| Secondary source | This folder. `.devbook/tech` records outcomes and `.devbook/architecture` the reasoning; `.devbook/architecture` wins a disagreement. |
 | Spec, ticket | Backlog entries (local ADR 0096) and the GitHub issues they sync with |
 
 ### Memory and steering

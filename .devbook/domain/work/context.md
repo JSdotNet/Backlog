@@ -4,16 +4,16 @@
 index: root
 type: context
 c4: [backlog.desktop.work]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/08-crosscutting-concepts.md#feature-enablement, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/architecture/05-building-block-view.md#desktop-app, .devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/architecture/08-crosscutting-concepts.md#feature-enablement, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 code: [src/Modules/Work]
 ```
 
 Work holds the person's work across projects and repositories as the person works it: a
 goal, the plans that reach it, the tasks that carry them out, and what holds them back.
 It is a core context. Tasks and Roadmap Planning merged into it under
-[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts),
+[local ADR 0085 §1](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts),
 and Goals under
-[local ADR 0097 §1](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired).
+[local ADR 0097 §1](../../architecture/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired).
 Its code is `Backlog.Modules.Work`, with the task under `Backlog.Modules.Work.Tasks`
 and the plan under `Backlog.Modules.Work.Plans`. Its screens are
 `Backlog.Modules.Work.UI`, the Tasks pane and the Roadmap view.
@@ -55,7 +55,7 @@ Inside the boundary as well:
 - the [Iteration](domain.md#iteration) a person reads their goals in, and the
   [stand-up](domain.md#stand-up) that reads goals, finished work, planned work and
   impediments over it. Goals, impediments and the stand-up are always on (local
-  [ADR 0097 §9](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#9-the-goals-view-leads-work-always-on));
+  [ADR 0097 §9](../../architecture/adr/0097-goals-and-impediments-replace-sprints.md#9-the-goals-view-leads-work-always-on));
   the [weekly review](features.goals.md#the-weekly-review) is behind the
   [Weekly review](#weekly-review) flag.
 
@@ -65,8 +65,8 @@ planning priority and sequence, and
 
 The plan, the pace and the working week follow their owner across the devices they
 have paired
-([ADR 0088](../../arc42/adr/0088-what-rides-the-task-feed.md),
-[ADR 0096](../../arc42/adr/0096-entry-text-import-and-the-roadmap.md)).
+([ADR 0088](../../architecture/adr/0088-what-rides-the-task-feed.md),
+[ADR 0096](../../architecture/adr/0096-entry-text-import-and-the-roadmap.md)).
 
 Outside it:
 
@@ -98,7 +98,7 @@ related: [".devbook/domain/work/features.task.md#issue-projection-and-state-read
 
 - **On:** Offers GitHub access in settings, pushing an entry to an issue, and refreshing issue or pull request state.
 - **Off:** The Tasks pane hides the actions that reach GitHub.
-- **Default:** On, and marked `DEV`, the settings screen's mark for a feature still under construction (`AppFeatureStatus.Dev`; see [Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
+- **Default:** On, and marked `DEV`, the settings screen's mark for a feature still under construction (`AppFeatureStatus.Dev`; see [Feature Enablement](../../architecture/08-crosscutting-concepts.md#feature-enablement)).
 - **Retired:** When the integration leaves `DEV`.
 - **Key:** Not the adapter of the same name in `Backlog.Infrastructure.GitHub`.
 
@@ -124,7 +124,7 @@ type: setting
 key: my-day-preferences.json
 scope: user
 default: on
-related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.md#my-day, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0088-what-rides-the-task-feed.md]
+related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.md#my-day, .devbook/domain/work/requirements.task.md#my-day, .devbook/architecture/adr/0088-what-rides-the-task-feed.md]
 ```
 
 Whether today's [My Day](domain.md#my-day) starts empty each morning. On, the
@@ -138,7 +138,7 @@ both (local ADR 0097).
 The person sets it on the desktop, on the Tasks page of Settings. The phone has
 no switch of its own and follows the desktop's choice. The choice syncs, so
 every paired device lists the same My Day
-([ADR 0088 §9](../../arc42/adr/0088-what-rides-the-task-feed.md),
+([ADR 0088 §9](../../architecture/adr/0088-what-rides-the-task-feed.md),
 accepted). Flipping it never rewrites a task, because each device applies it
 when it reads My Day. A device that never received a choice reads it as on.
 
@@ -149,7 +149,7 @@ type: setting
 key: planning-velocity.json
 scope: user
 default: 7
-related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#syncing-the-plan-between-devices, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md#6-the-importer-places-the-window-the-pace-is-the-persons, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/context.md#working-week]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#syncing-the-plan-between-devices, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md#6-the-importer-places-the-window-the-pace-is-the-persons, .devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/context.md#working-week]
 ```
 
 This setting is how many story points the reader gets through in a working week.
@@ -262,11 +262,11 @@ How the pace is stored and travels:
 - The choice is one person's, so it follows that person. With sync on, the typed
   pace, the chosen source and every repository's own pace travel between their
   paired devices. A second machine then does not start again at seven
-  ([ADR 0088](../../arc42/adr/0088-what-rides-the-task-feed.md);
+  ([ADR 0088](../../architecture/adr/0088-what-rides-the-task-feed.md);
   see [Syncing the plan between devices](features.plan.md#syncing-the-plan-between-devices)).
 - The working week travels with the pace, as a `workingWeek` key in the same file
   and the same synced document
-  ([ADR 0096](../../arc42/adr/0096-entry-text-import-and-the-roadmap.md)). The key
+  ([ADR 0096](../../architecture/adr/0096-entry-text-import-and-the-roadmap.md)). The key
   holds the weekly pattern and an `overrides` list of `{date, worked}` pairs, one
   per [day override](domain.md#day-override). A file without the key reads the
   device's own [working week](context.md#working-week), or the
@@ -280,7 +280,7 @@ type: setting
 key: working-hours.json
 scope: user
 default: Monday to Friday 09:00-17:30; Saturday and Sunday not worked
-related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/domain.md#day-override, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.plan.md#setting-days-off-in-a-list, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/domain.md#day-override, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.plan.md#setting-days-off-in-a-list, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.WorkingHoursSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsWorkingHoursTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_grid_outlines_the_hours_of_the_working_week]
 ```
 
@@ -299,12 +299,12 @@ Which hours the reader meant to be working, as seven independent days. Each day 
 
 It is capacity, so it belongs to Work with the pace and the day overrides; it moved
 here from Insights under
-[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts).
+[local ADR 0085 §1](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts).
 [Insights](../insights/context.md) reads it for the dashboard and never writes it.
 
 On the dashboard the working week is presentation only. The hour grids outline the hours the week claims, and nothing else changes: no figure is recomputed and no work is excluded. Agent-active time at eleven at night counts as much as time at eleven in the morning. A grid that quietly dropped out-of-hours work would answer a different question from the one its tile is named for. The outline lets the reader see the difference.
 
-The roadmap does count it ([ADR 0096](../../arc42/adr/0096-entry-text-import-and-the-roadmap.md), proposed). A plan sized by its effort is counted over the hours this week claims and skips the days not worked. A pace's week is this week's total hours. Day and week columns show their working hours, and days not worked are shaded. See [Placing a plan in time](features.plan.md#placing-a-plan-in-time).
+The roadmap does count it ([ADR 0096](../../architecture/adr/0096-entry-text-import-and-the-roadmap.md), proposed). A plan sized by its effort is counted over the hours this week claims and skips the days not worked. A pace's week is this week's total hours. Day and week columns show their working hours, and days not worked are shaded. See [Placing a plan in time](features.plan.md#placing-a-plan-in-time).
 
 This setting holds the weekly pattern only. A single date that differs from it, a holiday or a worked Saturday, is a [day override](domain.md#day-override). The person sets it on the roadmap, by pressing a day head ([Blocking and unblocking a day](features.plan.md#blocking-and-unblocking-a-day)) or in the Days off dialog ([Setting days off in a list](features.plan.md#setting-days-off-in-a-list)). A day override travels inside the same `workingWeek` key.
 
@@ -335,12 +335,12 @@ The Working week page's headline says the week in force in one sentence, read fr
 type: feature-flag
 key: weekly-review
 default: off
-related: [".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
+related: [".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 ```
 
 Turning it on shows the Weekly review option in the Home shell's header, right after the Inbox's. It gives the [weekly review](features.goals.md#the-weekly-review) the whole screen in place of the main view, as the Inbox does. Pressed again, or Escape, returns to that view.
 
-It ships off and marked `DEV` while the review is new. The key is Work's own; how a switch is listed and kept is [Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement).
+It ships off and marked `DEV` while the review is new. The key is Work's own; how a switch is listed and kept is [Feature Enablement](../../architecture/08-crosscutting-concepts.md#feature-enablement).
 
 ## Iteration length
 
@@ -367,12 +367,12 @@ The date two-week iterations are counted from; each window starts on it or a who
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Its groups are always listed: Work has no switch.
+Agents reach this context through the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Its groups are always listed: Work has no switch.
 
 - `ListEntries` and `GetPlanItems`: `list_entries` and `get_plan_items`.
 - `GetPlannedWork` and `GetRoadmap`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias, each the `Tool` of its own Plans use case.
 - The tracker: `find_item`, `read_item`, `transition`, `set_blocked`, `comment`, `link_change`, `link_session`, `create_item`, `set_devbook_references` and `list_devbook_references`, each the `Tool` of its own Tasks use case, such as `TransitionItem` for `transition`.
-- The goals and impediments: each tool the `Tool` of its own Goals use case, named for the agent operation, such as `UpdateGoal` for `update_goal`, or `CreateGoalForAgent` for `create_goal` where the screens' use case already holds the name. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0097 §12](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work)). The goal tools are `list_goals`, `create_goal`, `update_goal`, `delete_goal`, `attach_to_goal`, `detach_from_goal` and `read_iterations`; the impediment tools are `raise_impediment`, `link_to_impediment`, `unlink_from_impediment` and `set_impediment_state`. A pull request is named by repository and number, and no tool attaches a session (local [ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)). A refusal carries its rule's code, such as `work.goal.item-belongs-to-one-goal` or `work.iteration_length_unknown`.
+- The goals and impediments: each tool the `Tool` of its own Goals use case, named for the agent operation, such as `UpdateGoal` for `update_goal`, or `CreateGoalForAgent` for `create_goal` where the screens' use case already holds the name. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0097 §12](../../architecture/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work)). The goal tools are `list_goals`, `create_goal`, `update_goal`, `delete_goal`, `attach_to_goal`, `detach_from_goal` and `read_iterations`; the impediment tools are `raise_impediment`, `link_to_impediment`, `unlink_from_impediment` and `set_impediment_state`. A pull request is named by repository and number, and no tool attaches a session (local [ADR 0097](../../architecture/adr/0097-goals-and-impediments-replace-sprints.md)). A refusal carries its rule's code, such as `work.goal.item-belongs-to-one-goal` or `work.iteration_length_unknown`.
 
 `LinkSession` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. Devbook's decision and sync-direction tools compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
 
@@ -411,17 +411,17 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 | `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
 
 Every module publishes a `.Contracts` project
-([local ADR 0085 §7](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#7-contracts-hold-what-callers-send)).
+([local ADR 0085 §7](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#7-contracts-hold-what-callers-send)).
 
 Work's adapters sit in the module, in folders
-([local ADR 0085 §8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#8-storage-and-adapters-sit-in-their-module)):
+([local ADR 0085 §8](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#8-storage-and-adapters-sit-in-their-module)):
 what serves one area sits in that area, what serves the module sits at its root, and nothing
 under a `Domain/` folder uses SQLite, MCP, HTTP or the file system.
 
 In each area a use case is one file, a `public static class` named after it that holds its
 `Command` or `Query`, its `Response`, its `Handler` and, where an agent calls it, the MCP `Tool`
 that only maps arguments to the command
-([local ADR 0085 §6](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)).
+([local ADR 0085 §6](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)).
 A use case other code sends is split at the assembly line: its `Command` or `Query` and its
 `Response` in `Work.Contracts`, its `XHandler` in the module's file of the same name. No façade
 stands in front of a handler, and no use case answers another's DTO. The read records several
@@ -463,7 +463,7 @@ The goals and impediments are kept in the `work_goal` and `work_impediment` tabl
 `backlog.db`. A file from before Goals merged into Work has its `goals_*` rows, or older
 `progress_*` rows, copied over once on first open, and the change journal still restores
 a revision written under the old names (local
-[ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work)).
+[ADR 0097](../../architecture/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work)).
 What travels is unchanged: one `goal` and one `impediment` document each. A goal without a
 due date travels with no date; a build from before due dates were optional shows it due
 1 Jan 0001, and a newer build reads 0001-01-01 as no date. The phone's stand-up context

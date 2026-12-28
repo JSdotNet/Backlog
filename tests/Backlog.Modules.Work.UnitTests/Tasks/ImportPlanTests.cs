@@ -613,6 +613,86 @@ public sealed class ImportPlanTests
         Assert.Equal(["Step one"], Live(store).Select(entry => entry.Title));
     }
 
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status</remarks>
+    [Fact]
+    public async Task A_held_entry_imported_again()
+    {
+        // Given a plan imported once with an entry held at draft
+        var store = new InMemoryTaskRepository();
+        await Import(store, "# Step one\n`prompt` `!draft` `+myplan` `id:step-one`\n");
+
+        // When a new version states no status for that entry
+        var second = await Import(store, "# Step one, revised\n`prompt` `+myplan` `id:step-one`\n");
+
+        // Then its task is still at draft
+        Assert.Equal(1, second.Replaced);
+        Assert.Equal(EntryStatus.Draft, Assert.Single(Live(store)).Status);
+    }
+
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status</remarks>
+    [Fact]
+    public async Task A_held_entry_the_new_version_releases()
+    {
+        // Given a plan imported once with an entry held at draft
+        var store = new InMemoryTaskRepository();
+        await Import(store, "# Step one\n`prompt` `!draft` `+myplan` `id:step-one`\n");
+
+        // When a new version states ready for that entry
+        await Import(store, "# Step one\n`prompt` `!ready` `+myplan` `id:step-one`\n");
+
+        // Then its task is at ready
+        Assert.Equal(EntryStatus.Ready, Assert.Single(Live(store)).Status);
+    }
+
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-entry-stating-no-status-arrives-ready</remarks>
+    [Fact]
+    public async Task A_held_entry_under_a_changed_id()
+    {
+        // Given a plan imported once with an entry held at draft
+        var store = new InMemoryTaskRepository();
+        await Import(store, "# Step one\n`prompt` `!draft` `+myplan` `id:step-one`\n");
+
+        // When a new version lists it under another id with no status
+        var second = await Import(store, "# Step one\n`prompt` `+myplan` `id:step-1`\n");
+
+        // Then its task is at ready
+        Assert.Equal(1, second.Created);
+        Assert.Equal(EntryStatus.Ready, Assert.Single(Live(store)).Status);
+    }
+
+    /// <summary>Two stored copies of one step, as two devices importing apart can leave: the
+    /// held copy decides, whichever the store lists first.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status</remarks>
+    [Fact]
+    public async Task A_held_copy_beside_a_ready_one_keeps_the_entry_held()
+    {
+        var store = new InMemoryTaskRepository();
+        await Import(store, "# Step one\n`prompt` `!ready` `+myplan` `id:step-one`\n");
+        var other = await Import(store, "# Step one\n`prompt` `!draft` `+other` `id:step-one`\n");
+        store.Entries[Assert.Single(other.Entries).Id].SetImportPlanId("+myplan");
+
+        await Import(store, "# Step one\n`prompt` `+myplan` `id:step-one`\n");
+
+        Assert.Equal(EntryStatus.Draft, Assert.Single(Live(store)).Status);
+    }
+
+    /// <summary>The store may hold a step of the same id under two plans, so a held step's
+    /// status must not reach another plan's.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status</remarks>
+    [Fact]
+    public async Task A_held_entry_does_not_hold_another_plans_entry_of_the_same_id()
+    {
+        var store = new InMemoryTaskRepository();
+        await Import(store, "# Held\n`prompt` `!draft` `+plan-a` `id:step-one`\n");
+
+        var second = await Import(
+            store,
+            "# Other plan\n`prompt` `+plan-b` `id:step-one`\n\n# Same plan\n`prompt` `+plan-a` `id:step-two`\n");
+
+        Assert.Equal(EntryStatus.Ready, StatusOf(store, second, "Other plan"));
+        Assert.Equal(EntryStatus.Ready, StatusOf(store, second, "Same plan"));
+    }
+
     /// <summary>Only the plan being brought in is cleared. Another plan's
     /// not-yet-started entries are somebody else's batch of work and are not
     /// this import's to touch.</summary>

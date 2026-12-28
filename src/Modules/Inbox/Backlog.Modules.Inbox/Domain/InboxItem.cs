@@ -190,7 +190,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
 
     /// <summary>
     /// When the item's title or body last changed, as the replica orders versions — the stamp a phone's copy is
-    /// compared against (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>). Kept apart from
+    /// compared against (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>). Kept apart from
     /// <see cref="UpdatedAt"/>, which every mutator restamps and which would hide a phone edit made before it,
     /// so only the edit, file, archive and delete paths move it. Read for a note and a replica capture.
     /// </summary>
@@ -832,7 +832,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     /// changed anything. The stamp is the note's, not this machine's clock, so
     /// the copy is pushed back under the same stamp and the replica keeps the
     /// one it has. Last write wins by the document's stamp
-    /// (<c>.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md</c>).
+    /// (<c>.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md</c>).
     /// </summary>
     public Result<bool> ApplyNote(string title, string? bodyMd, DateTimeOffset editedAt)
     {

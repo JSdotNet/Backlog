@@ -6,7 +6,7 @@ namespace Backlog.SharedKernel.Markdown;
 /// The YAML frontmatter a markdown file may open with, and the body underneath it.
 /// <see cref="Description"/>, <see cref="ApplyTo"/> and <see cref="Tools"/> are lifted
 /// out; every other key comes back through <see cref="Other"/> in file order, none
-/// dropped (.devbook/arc42/05-building-block-view.md#content-editing).
+/// dropped (.devbook/architecture/05-building-block-view.md#content-editing).
 /// <para>Not a YAML parser: the lines between the leading <c>---</c> and the next go to
 /// <see cref="MetadataReader.ReadFields"/>, the <c>meta</c> fence's reader. No block, an
 /// unterminated one or an empty one is <see cref="None"/> with the text unchanged, so

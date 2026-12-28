@@ -56,7 +56,7 @@ substage: [verify/functional-qa]
 feeds: [".devbook/ai/03-test.md#personal-validation-gate: suite result and error logs"]
 evidence: partial
 depends-on: [".devbook/tech/testing.md#playwright", ".devbook/tech/tooling.md#aspire-cli"]
-related: [".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md"]
+related: [".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/architecture/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md"]
 date: 2026-11-25
 ```
 
@@ -167,4 +167,4 @@ application and the review links; for documentation, a summary of the changed ch
 - **Limits** — an unattended run parks at this gate rather than approving itself. For work the
   owner queued, the repository's project manager may approve it instead, and that pull request may
   then merge unseen by the owner (local
-  [ADR 0094 §17](../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).
+  [ADR 0094 §17](../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).

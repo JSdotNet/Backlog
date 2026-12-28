@@ -7,7 +7,7 @@ namespace Backlog.UI.Components.UnitTests;
 /// Several relationships between the same pair of cards, each drawn as its own line.
 /// <para>
 /// The case is the <c>capture-attachments</c> dynamic view in
-/// <c>.devbook/arc42/workspace.dsl</c>: the cloud service talks to the attachment store
+/// <c>.devbook/architecture/workspace.dsl</c>: the cloud service talks to the attachment store
 /// four times, and the diagram showed one short line with a single arrowhead and four
 /// labels stacked above it — every edge between the two cards got the same path.
 /// </para>

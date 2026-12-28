@@ -104,7 +104,7 @@ or incompatible.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
+related: [.devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
 ```
 
 Track the plugins, marketplaces, MCP servers and applications a development
@@ -255,7 +255,7 @@ finishes.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 ```mermaid
@@ -317,7 +317,7 @@ and what the app does. A heading the guide lost opens the whole guide.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
-related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-page, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-page, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 ```mermaid
@@ -358,7 +358,7 @@ installs, updates and removes them to match the list.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 Notice a drive running full and free space without losing work. The app checks each drive on

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The project manager's steps, one command each (local ADR 0094 §16 and §17). It queues nothing:
 //
+//   node pm-call.mjs present <owner/name>   whether Backlog is there under its grant: { answer, sentence }
 //   node pm-call.mjs tick <owner/name> --session <id> [--every <min>]   check in, then what this tick acts on
 //   node pm-call.mjs watch <owner/name> @runs.json [--stall <min>]      its stuck sessions and blocked runs
 //   node pm-call.mjs steer <owner/name> <session id> @file              send a steer to its terminal (hc send)
@@ -58,7 +59,7 @@ import { appHomeFrom, claudeFolders, repositoryOfOrigin, settingsFrom, settingsP
 import { labelsOf } from "../../execute-plan/assets/plan-children.mjs";
 import { herdrHost, planParentsOf, sendOutcome } from "../../orchestrator/assets/herdr-host.mjs";
 import { limitsFrom, quotasPath, readQuotas, stoppedBy } from "../../orchestrator/assets/orchestrator-logic.mjs";
-import { callAsProjectManager } from "./pm-grant.mjs";
+import { callAsProjectManager, presenceFor } from "./pm-grant.mjs";
 import {
     CLOSABLE_STATUSES,
     blockedOf,
@@ -962,9 +963,11 @@ const CHECKS_EVERY_MS = 30_000;
 
 async function main([command, repository, ...rest]) {
     if (!command || !repository || !/^[^/\s]+\/[^/\s]+$/.test(repository)) {
-        throw new Error("Usage: node pm-call.mjs <tick|watch|steer|followed|close|release|prs|verdict|noted|gates|facts|decide|answer|up|settle|person|digest|call> <owner/name> [...]");
+        throw new Error("Usage: node pm-call.mjs <present|tick|watch|steer|followed|close|release|prs|verdict|noted|gates|facts|decide|answer|up|settle|person|digest|call> <owner/name> [...]");
     }
     switch (command) {
+        case "present":
+            return presenceFor(repository);
         case "tick":
             return tick(repository, rest);
         case "watch":

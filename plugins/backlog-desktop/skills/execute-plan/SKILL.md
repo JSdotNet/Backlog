@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a whole Backlog import plan, always unattended — each prompt entry runs through run-plan-item in its own nested session, worktree and draft pull request, entries that wait on nothing in parallel and dependents once their parents land, on one integration branch or as stacked pull requests. Takes the plan by +tag from the Backlog MCP server or from a plan file import-plan wrote; stops at task and test entries with the app started for the person, and hands entries of another repository to a session there. Invoke it only when the person, or the prompt this session was started with, gives `/backlog-desktop:execute-plan` as the command to run, not where a message only mentions or quotes it; never on your own initiative.
+description: Execute a whole Backlog import plan, always unattended — each prompt entry runs through run-plan-item in its own nested session, worktree and draft pull request, entries that wait on nothing in parallel and dependents once their parents land, on one integration branch or as stacked pull requests. Takes the plan by +tag from the Backlog MCP server or from a plan file in devbook's plan format; stops at task and test entries with the app started for the person, and hands entries of another repository to a session there. Invoke it only when the person, or the prompt this session was started with, gives `/backlog-desktop:execute-plan` as the command to run, not where a message only mentions or quotes it; never on your own initiative.
 ---
 
 # Execute a Backlog plan
@@ -10,7 +10,7 @@ Open and shape the reply per `backlog-tools/resources/skill-reply.md`; `backlog-
 
 The layer above a flow: it orders the plan and hands out entries, and changes no file itself, except the integration branch's **Upkeep** (`assets/landing-modes.md`).
 Each entry is one flow, run by one nested session per `assets/item-brief.md`.
-Read `backlog-tools/skills/import-plan/assets/backlog-import-grammar.md` (`## Metadata line`, `## Entry kinds`, `## Two levels`),
+Read `backlog-tools/resources/plan-extension.md` and the plan format its `## The plan format` finds (`## The metadata line`, `## Two levels`, `## Order`),
 `assets/landing-modes.md` (modes, branch names, every merge) and `assets/handoff.md` (names, other repositories).
 A run is always unattended: it asks the person nothing, from the first step to the report.
 
@@ -29,7 +29,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
    - *Done*: Done/Archived, or its pull request merged (into `<integration>` counts in branch mode). *Ready*: a `prompt` of this checkout's repository, not done, running, blocked or **Upkeep**, its `after:` edges met per the landing mode.
    - Check every entry's sources per **Sources** in `assets/plan-checks.md`. Show the graph, the mode, the branch names, any build warning and the first frontier; then go.
 2. **Resume.** When an earlier run left pull requests, held or In progress entries, act on them first per **Resume** in `assets/plan-checks.md`.
-3. **Dispatch.** Per ready entry: re-read its status and skip it when no longer ready; `transition` it to In progress and start its session per `assets/item-brief.md` (the session links itself).
+3. **Dispatch.** Per ready entry: re-read its status and skip it when no longer ready; `transition` it to In progress and start its session per `assets/item-brief.md` (the session links itself), the plan item line, session title, ticket and `#brain:` references the step lacks added to the brief per **Backlog's lines** there, never to the stored step.
    - The host starts a session only on a turn the person typed or one chained to it by sessions finishing; a refused start goes to a sub-agent per **Fallback** there.
    - An entry ready but for its repository goes per **Handoff** in `assets/handoff.md`.
 4. **Gate.** None reaches this session: an entry session parks at the first gate that applies, or runs through when Personal Validation is skipped (`landing-modes.md` **Gates**), and ends with `pr <url>`, a draft whose body is the review handoff. Message one only per **Talking to an entry session** in `assets/item-brief.md`.
