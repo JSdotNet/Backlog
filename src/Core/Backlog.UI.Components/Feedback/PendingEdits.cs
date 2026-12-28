@@ -12,6 +12,7 @@ public sealed class PendingEdits(TimeProvider? timeProvider = null)
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private readonly HashSet<Registration> _open = [];
+    private readonly HashSet<Save> _saves = [];
 
     /// <summary>Adds an editor until the answer is disposed. An editor disposes it only once its
     /// own last save has finished, so one that closes just before a quit is still waited for.</summary>
@@ -32,6 +33,37 @@ public sealed class PendingEdits(TimeProvider? timeProvider = null)
         }
 
         return registration;
+    }
+
+    /// <summary>Counts a save of <paramref name="file"/> as out until the answer is disposed. An
+    /// editor asks before the save waits its turn, and disposes once the file is written or the
+    /// save has failed, before it tells anybody who would read the file again.</summary>
+    public IDisposable Saving(string file)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(file);
+
+        var save = new Save(this, Path.GetFullPath(file));
+        lock (_gate)
+        {
+            _saves.Add(save);
+        }
+
+        return save;
+    }
+
+    /// <summary>Completes once the saves now out under any of <paramref name="folders"/> have
+    /// ended, however they ended. An edit still waiting on its delay is left waiting.</summary>
+    public Task SavedAsync(params IEnumerable<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+
+        var roots = folders.Select(folder => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar).ToArray();
+        lock (_gate)
+        {
+            return Task.WhenAll(_saves
+                .Where(save => roots.Any(root => save.File.StartsWith(root, StringComparison.OrdinalIgnoreCase)))
+                .Select(save => save.Ended));
+        }
     }
 
     /// <summary>Has every editor write at once, again while text typed meanwhile is unsaved, and
@@ -66,6 +98,25 @@ public sealed class PendingEdits(TimeProvider? timeProvider = null)
             var writes = unsaved.Select(editor => Task.Run(editor.Write, CancellationToken.None)).ToArray();
             await Task.WhenAll(writes).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             failed.UnionWith(unsaved.Where((_, index) => !writes[index].IsCompletedSuccessfully));
+        }
+    }
+
+    private sealed class Save(PendingEdits owner, string file) : IDisposable
+    {
+        private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public string File { get; } = file;
+
+        public Task Ended => _ended.Task;
+
+        public void Dispose()
+        {
+            lock (owner._gate)
+            {
+                owner._saves.Remove(this);
+            }
+
+            _ended.TrySetResult();
         }
     }
 

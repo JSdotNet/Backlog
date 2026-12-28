@@ -535,6 +535,15 @@
     /// thing that does not need telling.</summary>
     private async Task ReloadAsync()
     {
+        // Another repository closes the editor. What it still holds is written first: the file
+        // can be read next, by another alias of the clone or on coming straight back.
+        if (_editor is { } closing && !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal))
+        {
+            _editing = false;
+            await closing.FlushAsync();
+            _loadedRepositoryAlias = null;
+        }
+
         // Stamped from the alias the load was asked for, not the parameter after
         // the await: the provider reads off the renderer's thread, so a scope
         // switch can land while it is out, and a load stamped from the new

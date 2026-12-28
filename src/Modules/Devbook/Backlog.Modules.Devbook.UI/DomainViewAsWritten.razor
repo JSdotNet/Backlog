@@ -274,6 +274,14 @@
 
         DomainDevbookView view;
         IReadOnlyList<string> files;
+
+        // The page can have been drawn afresh while its last editor still writes this file.
+        if (Services.GetService<PendingEdits>() is { } edits
+            && Services.GetService<IDevbookFolderSource>()?.Resolve(DevbookAreaCatalog.FolderKey("domain"), alias) is { Available: true, FullPath: { } folder })
+        {
+            await edits.SavedAsync(folder);
+        }
+
         try
         {
             view = await _store.LoadAsync(alias);

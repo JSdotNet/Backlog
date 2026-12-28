@@ -619,7 +619,9 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
     }
 
     /// <summary>A part asked for in one repository is that repository's: switched to
-    /// a fork with a page at the same path, the pane focuses nothing there.</summary>
+    /// a fork with a page at the same path, the pane opens its start page and focuses
+    /// nothing there.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
     [Fact]
     public async Task A_focused_part_does_not_follow_the_pane_into_another_repository()
     {
@@ -633,7 +635,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
 
         component.WaitForAssertion(() =>
         {
-            Assert.Equal(".domain/tasks/domain.md", ChapterPath(component));
+            Assert.Equal(".domain/context-map.md", ChapterPath(component));
             Assert.Equal(harness.ForkAlias, component.FindComponent<DomainView>().Instance.RepositoryAlias);
             Assert.Null(component.FindComponent<DomainView>().Instance.Focus);
         });

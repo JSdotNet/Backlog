@@ -297,7 +297,17 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_repositories.Count == 0 || !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal))
+        var otherRepository = !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal);
+
+        // As DocumentDevbookView closes its editor.
+        if (otherRepository && _editor is { } closing)
+        {
+            _editing = false;
+            await closing.FlushAsync();
+            _loadedRepositoryAlias = null;
+        }
+
+        if (_repositories.Count == 0 || otherRepository)
         {
             await DiscoverAsync();
         }
@@ -344,6 +354,9 @@
             var root = ActiveRepositoryIn(views, alias)?.LocalRoot;
             return (views, InstructionPathTreeNodes.Read(root), UserContextSources.Read(root), DevbookChangeFolders.Read(root));
         });
+
+        // The other repository's own read has the answer.
+        if (!string.Equals(alias, RepositoryAlias, StringComparison.Ordinal)) return;
 
         _repositories = discovered;
         _loadedRepositoryAlias = alias;
