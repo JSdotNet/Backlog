@@ -211,7 +211,7 @@ public static class SyncClientRegistration
         services.TryAddSingleton<ITaskFeedTrigger>(sp => sp.GetRequiredService<TaskSyncWorker>());
 
         // What a screen outside Sync reads of the loop (local ADR 0085 §5): the desktop shell's
-        // Home reloads on a cycle that applied something, and sees no adapter to do it.
+        // windows reload on a cycle that applied something, and see no adapter to do it.
         services.TryAddSingleton<ITaskSyncCycles>(sp => sp.GetRequiredService<TaskSyncWorker>());
 
         return services;

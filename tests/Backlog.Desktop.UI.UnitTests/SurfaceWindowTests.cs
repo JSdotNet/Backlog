@@ -15,6 +15,10 @@ using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -446,6 +450,123 @@ public sealed class SurfaceWindowTests
 
         Assert.Equal(0, Volatile.Read(ref changed));
         Assert.Equal("Named before the window closed", Assert.Single(host.Pane.State.Rows).PreviewTitle);
+    }
+
+    [Theory]
+    [InlineData("tasks")]
+    [InlineData("board")]
+    public async Task A_sync_cycle_that_applied_a_task_shows_it_in_the_open_window(string surfaceId)
+    {
+        using var host = await CreateSyncedHostAsync("Pulled while the window was open");
+        var window = await RenderListAsync(host, surfaceId);
+        Assert.DoesNotContain("Pulled while the window was open", TasksText(window), StringComparison.Ordinal);
+
+        await SyncCycles.RunToLastRaiseAsync(host.Worker());
+
+        Assert.Equal(1, host.Worker().LastSummary?.Applied);
+        await WaitForTaskAsync(window, "Pulled while the window was open");
+    }
+
+    [Fact]
+    public async Task A_sync_cycle_that_applied_a_task_is_read_once_in_the_window_when_an_idle_cycle_ends_before_the_renderer_is_free()
+    {
+        var calls = new TaskStoreCalls();
+        using var host = await CreateSyncedHostAsync("Pulled while the window was busy", calls);
+        var window = await RenderListAsync(host, "tasks");
+        var reads = CountListReads(calls);
+
+        await using (HeldRenderer.Hold(window))
+        {
+            await SyncCycles.RunToLastRaiseAsync(host.Worker());
+            Assert.Equal(1, host.Worker().LastSummary?.Applied);
+            await SyncCycles.RunToLastRaiseAsync(host.Worker());
+            Assert.Equal(0, host.Worker().LastSummary?.Applied);
+        }
+
+        await WaitForTaskAsync(window, "Pulled while the window was busy");
+        await window.InvokeAsync(() => { });
+        Assert.Equal(1, reads());
+    }
+
+    [Fact]
+    public async Task A_sync_cycle_that_applied_a_task_shows_it_in_the_window_while_the_next_cycle_is_in_flight()
+    {
+        var replica = new OnePullReplica(new TaskItem("Pulled before the next cycle began", string.Empty, EntryType.Task));
+        using var host = await CreateSyncedHostAsync(replica);
+        var window = await RenderListAsync(host, "tasks");
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var nextCycle = Task.CompletedTask;
+
+        try
+        {
+            await using (HeldRenderer.Hold(window))
+            {
+                await SyncCycles.RunToLastRaiseAsync(host.Worker());
+                Assert.Equal(1, host.Worker().LastSummary?.Applied);
+
+                replica.BeforeAnswer = () =>
+                {
+                    asked.TrySetResult();
+                    return answer.Task;
+                };
+                nextCycle = SyncCycles.RunToLastRaiseAsync(host.Worker(), TimeSpan.FromSeconds(30));
+                await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            }
+
+            await WaitForTaskAsync(window, "Pulled before the next cycle began");
+            Assert.True(host.Worker().IsSyncing);
+        }
+        finally
+        {
+            answer.TrySetResult();
+            await nextCycle;
+        }
+    }
+
+    [Fact]
+    public async Task A_closed_window_reads_nothing_for_a_later_sync_cycle()
+    {
+        var calls = new TaskStoreCalls();
+        using var host = await CreateSyncedHostAsync("Pulled after the window closed", calls);
+        var window = await RenderListAsync(host, "tasks");
+        await host.Pane.Context.DisposeComponentsAsync();
+        var reads = CountListReads(calls);
+
+        await SyncCycles.RunToLastRaiseAsync(host.Worker());
+        await window.InvokeAsync(() => { });
+
+        Assert.Equal(1, host.Worker().LastSummary?.Applied);
+        Assert.Equal(0, reads());
+    }
+
+    [Fact]
+    public async Task A_reload_after_a_sync_cycle_that_fails_is_said_in_a_toast()
+    {
+        var calls = new TaskStoreCalls();
+        using var host = await CreateSyncedHostAsync("Pulled but not readable", calls);
+        await RenderListAsync(host, "tasks");
+        calls.Before = name =>
+        {
+            if (name == nameof(TaskHandlersDouble.ListAsync)) throw new IOException("The store is gone.");
+        };
+
+        await SyncCycles.RunToLastRaiseAsync(host.Worker());
+
+        await Polling.WaitUntilAsync(
+            () => Task.FromResult(host.Pane.Toasts.Visible.Any(toast => toast.TestId == "surface-window-reload-failed")),
+            () => "The failed reload was never said.");
+    }
+
+    [Fact]
+    public async Task A_window_opens_in_a_host_whose_sync_cycles_cannot_be_composed()
+    {
+        using var host = await CreateHostAsync();
+        host.Pane.Context.Services.AddSingleton<ITaskSyncCycles>(_ => throw new InvalidOperationException("No sync here."));
+
+        var window = host.Render("alpha");
+
+        Assert.Equal("Alpha", window.Find("[data-testid='surface-window-title']").TextContent.Trim());
     }
 
     /// <summary>A popped-out window's Sessions list hears a run file written by the
@@ -983,11 +1104,56 @@ public sealed class SurfaceWindowTests
     private static string[] RowTitles(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
 
-    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false, bool windowsOpen = true)
+    private static string TasksText(IRenderedComponent<SurfaceWindow> window) =>
+        window.Find("[data-testid='backlog-pane']").TextContent;
+
+    private static Task WaitForTaskAsync(IRenderedComponent<SurfaceWindow> window, string title) =>
+        Polling.WaitUntilAsync(
+            () => window.InvokeAsync(() => TasksText(window).Contains(title, StringComparison.Ordinal)),
+            () => $"The window never showed \"{title}\".");
+
+    /// <summary>The window on the whole list: Tasks opens on its Now filter, which leaves out an
+    /// entry in no plan.</summary>
+    private static async Task<IRenderedComponent<SurfaceWindow>> RenderListAsync(Host host, string surfaceId)
+    {
+        var window = host.Render(surfaceId);
+        await window.InvokeAsync(() => host.Pane.State.SetNowAcrossPlansFilter(false));
+        return window;
+    }
+
+    /// <summary>How often the list is read from here on.</summary>
+    private static Func<int> CountListReads(TaskStoreCalls calls)
+    {
+        var reads = 0;
+        calls.Before = name =>
+        {
+            if (name == nameof(TaskHandlersDouble.ListAsync)) Interlocked.Increment(ref reads);
+        };
+        return () => Volatile.Read(ref reads);
+    }
+
+    private static Task<Host> CreateSyncedHostAsync(string pulledTitle, TaskStoreCalls? storeCalls = null) =>
+        CreateSyncedHostAsync(new OnePullReplica(new TaskItem(pulledTitle, string.Empty, EntryType.Task)), storeCalls);
+
+    /// <summary>A host with the real Tasks and Board surfaces, whose folder the real sync worker
+    /// writes what <paramref name="replica"/> hands it to.</summary>
+    private static async Task<Host> CreateSyncedHostAsync(OnePullReplica replica, TaskStoreCalls? storeCalls = null)
+    {
+        var host = await CreateHostAsync(new TaskChangeNotice(), storeCalls: storeCalls);
+        var root = host.Pane.StorageRoot;
+        _ = host.Pane.Features.SetEnabled(SyncFeatures.Sync, true);
+        host.Pane.Context.Services.AddTasksSurfaces();
+        host.Pane.Context.Services.AddTaskSyncOver(
+            replica, new WorkspaceSettingsStore(root, Path.Combine(root, "elsewhere.json")), host.Pane.Features);
+        return host;
+    }
+
+    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false, bool windowsOpen = true, TaskStoreCalls? storeCalls = null)
     {
         var pane = await TasksPaneHost.CreateAsync(
             roadmapTags: null,
             ["backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs"],
+            storeCalls: storeCalls,
             taskWrites: taskWrites);
         var windows = new RecordingShellWindows(Task.FromResult(windowsOpen)) { CanRemember = canRemember, CanKeepOnTop = canKeepOnTop };
         var main = new MainWindowSurfaces();
@@ -1040,6 +1206,8 @@ public sealed class SurfaceWindowTests
                 lock (requests) return [.. requests];
             }
         }
+
+        public TaskSyncWorker Worker() => Pane.Context.Services.GetRequiredService<TaskSyncWorker>();
 
         /// <summary>The addresses the main window was sent to.</summary>
         public IReadOnlyList<string> MainWindowAddresses => [.. addresses];

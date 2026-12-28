@@ -1,7 +1,5 @@
 using Backlog.Desktop.Composition;
 using Backlog.Modules.Repositories.GitHub;
-using System.Net;
-using System.Net.Http.Json;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
@@ -20,13 +18,11 @@ using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
-using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -317,9 +313,9 @@ public sealed class HomeInboxWiringTests
 
         await using (HeldRenderer.Hold(component))
         {
-            await RunCycleToItsLastRaiseAsync(worker);
+            await SyncCycles.RunToLastRaiseAsync(worker);
             Assert.Equal(1, worker.LastSummary?.Applied);
-            await RunCycleToItsLastRaiseAsync(worker);
+            await SyncCycles.RunToLastRaiseAsync(worker);
             Assert.Equal(0, worker.LastSummary?.Applied);
         }
 
@@ -345,7 +341,7 @@ public sealed class HomeInboxWiringTests
         {
             await using (HeldRenderer.Hold(component))
             {
-                await RunCycleToItsLastRaiseAsync(worker);
+                await SyncCycles.RunToLastRaiseAsync(worker);
                 Assert.Equal(1, worker.LastSummary?.Applied);
 
                 harness.Replica!.BeforeAnswer = () =>
@@ -353,7 +349,7 @@ public sealed class HomeInboxWiringTests
                     asked.TrySetResult();
                     return answer.Task;
                 };
-                nextCycle = RunCycleToItsLastRaiseAsync(worker, TimeSpan.FromSeconds(30));
+                nextCycle = SyncCycles.RunToLastRaiseAsync(worker, TimeSpan.FromSeconds(30));
                 await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             }
 
@@ -388,11 +384,11 @@ public sealed class HomeInboxWiringTests
                 return Task.CompletedTask;
             };
             harness.Replica!.Failing = true;
-            await RunCycleToItsLastRaiseAsync(worker);
+            await SyncCycles.RunToLastRaiseAsync(worker);
             Assert.NotNull(worker.LastError);
 
             harness.Replica.Failing = false;
-            await RunCycleToItsLastRaiseAsync(worker);
+            await SyncCycles.RunToLastRaiseAsync(worker);
             Assert.Null(worker.LastError);
             Assert.Equal(0, worker.LastSummary?.Applied);
         }
@@ -640,32 +636,8 @@ public sealed class HomeInboxWiringTests
     /// </summary>
     private static async Task RunCycleAsync(IRenderedComponent<Home> component, TaskSyncWorker worker)
     {
-        await RunCycleToItsLastRaiseAsync(worker);
+        await SyncCycles.RunToLastRaiseAsync(worker);
         await component.InvokeAsync(() => { });
-    }
-
-    /// <summary>One whole sync cycle without a dispatch to the shell, so it can run while
-    /// the renderer is held.</summary>
-    private static async Task RunCycleToItsLastRaiseAsync(TaskSyncWorker worker, TimeSpan? patience = null)
-    {
-        var raises = 0;
-        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        void OnChanged()
-        {
-            if (Interlocked.Increment(ref raises) == 2) finished.TrySetResult();
-        }
-
-        worker.Changed += OnChanged;
-        try
-        {
-            worker.RequestSync();
-            await finished.Task.WaitAsync(patience ?? TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        }
-        finally
-        {
-            worker.Changed -= OnChanged;
-        }
     }
 
     private static Task WaitForRowAsync(IRenderedComponent<Home> component, Harness harness, string title) =>
@@ -676,43 +648,6 @@ public sealed class HomeInboxWiringTests
     /// <summary>Polled, not awaited on a render: a re-read that finds nothing new may draw nothing.</summary>
     private static Task WaitForReadAsync(Func<int> reads) =>
         Polling.WaitUntilAsync(() => Task.FromResult(reads() >= 1), () => "The Inbox was never re-read.");
-
-    /// <summary>
-    /// The renderer kept busy until disposed, so whatever the shell dispatches meanwhile
-    /// queues. An idle bUnit dispatcher may run a dispatch inline, on the raising thread.
-    /// </summary>
-    private sealed class HeldRenderer : IAsyncDisposable
-    {
-        private readonly ManualResetEventSlim _released = new();
-        private readonly Task _holding;
-
-        private HeldRenderer(IRenderedComponent<Home> component, ManualResetEventSlim occupied) =>
-            // A thread of its own: a blocked pool thread could starve the cycles run meanwhile.
-            _holding = Task.Factory.StartNew(
-                () => component.InvokeAsync(() =>
-                {
-                    occupied.Set();
-                    Assert.True(_released.Wait(TimeSpan.FromSeconds(60)), "The renderer was never released.");
-                }),
-                TestContext.Current.CancellationToken,
-                TaskCreationOptions.LongRunning,
-                TaskScheduler.Default).Unwrap();
-
-        public static HeldRenderer Hold(IRenderedComponent<Home> component)
-        {
-            using var occupied = new ManualResetEventSlim();
-            var held = new HeldRenderer(component, occupied);
-            Assert.True(occupied.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "The renderer was never free to be held.");
-            return held;
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            _released.Set();
-            await _holding.WaitAsync(TimeSpan.FromSeconds(10));
-            _released.Dispose();
-        }
-    }
 
     private static TasksDesktopState State(Harness harness) =>
         harness.Context.Services.GetRequiredService<TasksDesktopState>();
@@ -821,29 +756,11 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IInboxChangeNotice>(sp => sp.GetRequiredService<InboxChangeNotice>());
         var inbox = InboxTestHost.AddInboxState(context.Services);
 
-        // A task sync worker over a scripted replica that hands back one task,
-        // writing through the same repository the pane reads. The real session
-        // and the real worker, for the reason SettingsDevicesTests composes
-        // them: what is under test is the shell hearing what the exchange did.
         OnePullReplica? replica = null;
         if (pull is not null)
         {
             _ = featureSettings.SetEnabled(SyncFeatures.Sync, true);
-            var credentials = new InMemoryDeviceCredentialStore(
-                new DeviceCredential(Guid.NewGuid(), Guid.NewGuid(), "Workshop PC", "a-registration-credential"));
-            replica = new OnePullReplica(pull);
-            var http = new HttpClient(replica) { BaseAddress = new Uri("https://sync.test") };
-            var tasks = TasksTestHost.RepositoryFor(store);
-            var syncState = new SettingsDevicesTests.ForgetfulTaskSyncStateStore();
-
-            context.Services.AddSingleton<IDeviceCredentialStore>(credentials);
-            context.Services.AddSingleton<ITaskSyncStateStore>(syncState);
-            context.Services.AddSingleton(_ => new TaskSyncSession(
-                new TaskSyncClient(http), new TaskFeedMerge(new TaskReplication(tasks)), new TaskReplication(tasks), syncState, credentials, TimeProvider.System));
-            context.Services.AddSingleton(sp => new TaskSyncWorker(
-                sp, featureSettings, credentials, syncState, new FakeTimeProvider()));
-            // Home reads the loop through Sync's published port, as AddTaskSyncClient registers it.
-            context.Services.AddSingleton<ITaskSyncCycles>(sp => sp.GetRequiredService<TaskSyncWorker>());
+            replica = context.Services.AddTaskSyncOver(new OnePullReplica(pull), store, featureSettings);
         }
 
         return new Harness(temp, context, shellNavigation, entries, inbox, replica);
@@ -862,48 +779,6 @@ public sealed class HomeInboxWiringTests
             Context.Dispose();
             TestDatabases.Release(Temp.Path);
             Temp.Dispose();
-        }
-    }
-
-    /// <summary>A replica with one task to give: every push is accepted and
-    /// the first pull hands the task back, on a cursor that then stays put —
-    /// until it is told to fail, when every pull is refused. Every request waits
-    /// for <see cref="BeforeAnswer"/> first, when it is set.</summary>
-    private sealed class OnePullReplica(TaskItem task) : HttpMessageHandler
-    {
-        public bool Failing { get; set; }
-
-        public Func<Task>? BeforeAnswer { get; set; }
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            if (BeforeAnswer is { } before) await before().WaitAsync(cancellationToken);
-
-            if (Failing && request.Method != HttpMethod.Post)
-            {
-                return new HttpResponseMessage(HttpStatusCode.InternalServerError);
-            }
-
-            if (request.Method == HttpMethod.Post)
-            {
-                return new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = JsonContent.Create(new { accepted = 0 })
-                };
-            }
-
-            var firstPull = !request.RequestUri!.Query.Contains("since=cursor-1", StringComparison.Ordinal);
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(new
-                {
-                    tasks = firstPull
-                        ? new[] { new { change = TaskReplicaDocuments.ToChange(task), deviceId = Guid.NewGuid(), serverTimestamp = 100L } }
-                        : [],
-                    since = "cursor-1",
-                    hasMore = false
-                })
-            };
         }
     }
 
