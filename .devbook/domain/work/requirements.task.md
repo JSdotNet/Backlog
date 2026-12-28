@@ -1884,7 +1884,7 @@ related: [.devbook/domain/work/features.task.md#repository-resolution-on-import]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_new_repository]
 ```
 
-The system SHALL register a repository name the registry has not seen, with what the plan states about it, before creating the task that names it.
+On any import but an agent's, the system SHALL register a repository name the registry has not seen, with what the plan states about it, before creating the task that names it.
 
 #### Scenario: A new repository
 
@@ -1900,7 +1900,7 @@ related: [.devbook/domain/work/features.task.md#repository-resolution-on-import]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_mixed_batch]
 ```
 
-The system SHALL give every entry that names no repository the Import dialog's target repository, and keep each entry's own repository where it names one.
+The system SHALL give every entry that names no repository the import's target repository, set in the Import dialog or by an agent's call, and keep each entry's own repository where it names one.
 
 #### Scenario: A mixed batch
 
@@ -1916,7 +1916,7 @@ related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_dropped_entry]
 ```
 
-The system SHALL delete a re-imported plan's draft and ready tasks, those the new version no longer describes included, and write the new version's entries in their place.
+On any re-import but an agent's, the system SHALL delete the plan's draft and ready tasks, those the new version no longer describes included, and write the new version's entries in their place.
 
 #### Scenario: A dropped entry
 
@@ -1993,6 +1993,142 @@ The system SHALL leave alone a task that carries a re-imported plan's tag but wa
 - **Given** a ready task tagged with the plan by hand
 - **When** the new version is imported
 - **Then** the task is unchanged
+
+### Requirement: An agent's import updates a matched step in place
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.A_ready_step_rewritten_by_an_agent, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.The_same_plan_sent_twice]
+```
+
+When an agent's import matches an open task by plan id and `id:`, the system SHALL update that task in place, keeping its id, and its status, blocked mark, waiting-for and Devbook references where the entry states none.
+
+#### Scenario: A ready step rewritten by an agent
+
+- **Given** a plan imported once with a step at ready
+- **When** an agent imports a version with a new title and body for that step
+- **Then** the same task, under the same id, has the new title and body
+- **And** it is still at ready
+
+#### Scenario: The same plan sent twice
+
+- **Given** a plan an agent imported
+- **When** the agent imports the same document again
+- **Then** the plan has the same tasks under the same ids
+- **And** no task is archived
+
+### Requirement: An agent's import archives the steps it drops
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.A_step_the_new_version_drops, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.A_linked_task_carrying_the_plan_tag]
+```
+
+When an agent imports a new version of a plan, the system SHALL archive, and never delete, each of its unticked draft or ready tasks that an import created and whose `id:` the version does not list.
+
+#### Scenario: A step the new version drops
+
+- **Given** a plan imported once with a ready step
+- **When** an agent imports a version that no longer lists that step
+- **Then** its task is archived
+- **And** nothing is deleted
+
+#### Scenario: A linked task carrying the plan tag
+
+- **Given** a ready linked task whose source gave it the plan's tag
+- **When** an agent imports a version of the plan
+- **Then** the linked task is unchanged
+
+### Requirement: An agent's import refuses a step it could not match again
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.A_step_with_no_id, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.Steps_that_share_only_a_general_tag, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.ImportPlanToolTests.A_step_with_no_title]
+```
+
+The system SHALL refuse an agent's import whole, writing nothing and naming the entry, when a task entry lacks an `id:` or exactly one `+` tag, or any entry lacks a title, metadata backticks or a code block's close.
+
+#### Scenario: A step with no id
+
+- **Given** a plan document with one step that has no `id:`
+- **When** an agent imports it
+- **Then** no task is written or archived
+- **And** the refusal names that step
+
+#### Scenario: A step with no title
+
+- **Given** a plan document with one step whose heading holds no title
+- **When** an agent imports it
+- **Then** the import is refused
+- **And** the refusal names that step by its `id:`
+
+#### Scenario: Steps that share only a general tag
+
+- **Given** a plan document whose steps share a `#` tag and carry no `+` tag
+- **When** an agent imports it
+- **Then** the import is refused
+- **And** the refusal names the first step
+
+### Requirement: An agent's import refuses a step held outside an import
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.A_step_already_filed_by_hand, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanInPlaceTests.A_step_the_dialog_filed_under_a_shared_tag]
+```
+
+The system SHALL refuse an agent's import whole, naming the task, when a step matches no task of its plan and its plan tag and `id:` are on an unarchived task created outside an import or filed under another plan.
+
+#### Scenario: A step already filed by hand
+
+- **Given** a task filed by hand under a plan's tag, with an `id:`
+- **When** an agent imports a version of the plan that lists a step with that `id:`
+- **Then** no task is written or archived
+- **And** the refusal names the task filed by hand
+
+#### Scenario: A step the dialog filed under a shared tag
+
+- **Given** a plan the Import dialog filed under a tag its steps share
+- **When** an agent imports it by the steps' own plan tag
+- **Then** no task is written or archived
+- **And** the refusal names the task and the plan it is filed under
+
+### Requirement: An agent's import registers no repository
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#repository-resolution-on-import, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.ImportPlanToolTests.A_repository_the_registry_does_not_hold]
+```
+
+The system SHALL refuse an agent's import whole, registering and writing nothing, when the call or a task entry names a repository the registry does not hold.
+
+#### Scenario: A repository the registry does not hold
+
+- **Given** a plan with a step naming a repository the registry does not hold
+- **When** an agent imports it
+- **Then** the import is refused
+- **And** the registry holds no new repository
+
+### Requirement: An agent's import names what it did
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.ImportPlanToolTests.A_finished_step_listed_again]
+```
+
+The system SHALL answer an agent's import with the tasks created, updated, archived and skipped, each skipped one with its status, the roadmap's changes or refusal, the unresolved dependencies, and any archived repository the plan names.
+
+#### Scenario: A finished step listed again
+
+- **Given** a done task whose step the new version lists as ready
+- **When** an agent imports that version
+- **Then** the task is still done
+- **And** the answer lists it as skipped, at done
 
 ## Task dependencies
 

@@ -19,7 +19,7 @@ public class McpToolNameSetTests
         // Work: the backlog, the tracker and the planned work.
         "list_entries", "get_plan_items",
         "find_item", "read_item", "transition", "set_blocked", "comment", "link_change", "link_session",
-        "create_item", "set_devbook_references", "list_devbook_references",
+        "create_item", "import_plan", "set_devbook_references", "list_devbook_references",
         "get_planned_work", "get_roadmap",
         "start_session",
 

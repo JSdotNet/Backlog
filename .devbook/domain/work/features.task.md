@@ -631,7 +631,8 @@ Resolve each entry's repository by the name the plan's author wrote, against the
 [Repository Registry](../repositories/domain.md#repository-registry). A name the
 registry has not seen is [registered](../repositories/features.md#repository-registration)
 on the spot, so a plan can introduce a repository by mentioning it. The Import
-dialog's **Target repository** fills in for the entries that name none.
+dialog's **Target repository** fills in for the entries that name none. An agent's import
+[takes known names only](requirements.task.md#requirement-an-agents-import-registers-no-repository).
 
 ### Re-importing an updated plan
 
@@ -640,13 +641,17 @@ type: sub-feature
 related: [.devbook/domain/work/requirements.task.md#import, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#task-status]
 ```
 
-Bring in a later version of a plan already imported, and have it replace that plan
-rather than add to it. Tasks nobody started are written afresh, and one held at draft
+Bring in a later version of an imported plan to replace it rather than add to it.
+Unstarted tasks are
+[written afresh](requirements.task.md#requirement-re-import-replaces-the-plans-unstarted-tasks),
+and one held at draft
 [stays held](requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status)
-unless told otherwise. Tasks under way are brought up to date and settled
-ones stay, as
-[its requirements](requirements.task.md#requirement-re-import-replaces-the-plans-unstarted-tasks)
-set. Each entry keeps its id across versions.
+unless told otherwise. Tasks under way are updated and settled ones stay. Entries keep
+their id across versions.
+
+An agent's import
+[updates unstarted tasks in place](requirements.task.md#requirement-an-agents-import-updates-a-matched-step-in-place)
+and [archives those it drops](requirements.task.md#requirement-an-agents-import-archives-the-steps-it-drops).
 
 ## Archive and lifecycle
 

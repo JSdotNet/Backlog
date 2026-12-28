@@ -45,7 +45,7 @@ public static class McpAgents
     private static readonly Dictionary<string, string> Descriptions = new(StringComparer.Ordinal)
     {
         [McpScopes.WorkRead] = "Find and read items, goals, the roadmap",
-        [McpScopes.WorkWrite] = "Create, comment, transition, block",
+        [McpScopes.WorkWrite] = "Create, comment, transition, block, import plans",
         [McpScopes.WorkAdmin] = "Delete goals, bulk changes; Windows Hello each time",
         [McpScopes.DevbookRead] = "Chapters, notes, states",
         [McpScopes.DevbookWrite] = "Post and resolve notes, set to draft",

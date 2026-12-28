@@ -31,6 +31,9 @@ Edit only an output the base made stale; republish to its same URL.
      `+tag`, against the plan format as it is now (`../../resources/plan-extension.md`,
      `## The plan format`); check it and republish its review page to the same
      link per steps 5 and 6 of `skills/plan-write/SKILL.md` in that plugin's folder.
+     When `get_plan_items` shows Backlog already holds the plan, offer to update it there with
+     `import_plan`, and call it only on the person's yes, with the whole document: a step left out is
+     archived (`../../resources/plan-extension.md`, `## What Import does with a plan`).
    - **Branch diff:** a semantic duplicate of, or contradiction with, what landed → fix it here.
    - **Pull request:** conflicts, checks (`gh pr checks`), and a description that no longer matches → rewrite it.
    Any other repository edit these need runs through the repository's code gate (its `flow-*`).

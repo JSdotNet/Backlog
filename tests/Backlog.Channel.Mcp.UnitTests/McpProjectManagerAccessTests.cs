@@ -56,7 +56,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     /// <summary>Tools its scopes or another grant's list would reach, that it never does.</summary>
     public static TheoryData<string> NeverReached =>
     [
-        "start_session", "create_item", "set_blocked", "claim_session_request", "set_kill_switch",
+        "start_session", "create_item", "import_plan", "set_blocked", "claim_session_request", "set_kill_switch",
         "resume_repository", "devbook_post_note", "request_access", "grant_agent", "link_change",
         "start_run", "update_stage", "finish_run", "close", "ask",
     ];

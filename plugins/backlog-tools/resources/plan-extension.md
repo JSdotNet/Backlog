@@ -58,6 +58,24 @@ The app's side, which the format leaves to its reader:
   unless the new version names some; a `done` or `archived` one stays as it is. A Roadmap Item is updated by its tag and never deleted.
 - **A legacy plan** may write its tag `#tag`; `+tag` is what a plan writes now.
 
+The `backlog` MCP server's `import_plan` brings in the same document without the dialog. It takes the
+whole plan each time, and differs from the dialog in four ways:
+
+- **In place.** A `draft` or `ready` step already held is matched by its plan and `id:` and updated
+  under its own entry id. Without a stated status it keeps the one it had.
+- **Archived, not deleted.** A `draft` or `ready` step the document leaves out is archived, so never
+  send part of a plan: to add a step, add it to the document and send it whole. A step archived this way is not
+  revived when a later version lists it again: the answer names it as skipped.
+- **Nothing it could not match again.** The whole document is refused for a step without a title, an
+  `id:` or exactly one `+tag`, a metadata line without its backticks, or a code block that is not closed. So it is
+  for a step the backlog already holds without an import, such as one filed by `create_item`: leave that
+  step out, or give it another `id:`. A legacy plan with a bare `#tag` goes through the dialog, and so
+  does a plan the dialog filed under another tag its steps share: the refusal names that plan.
+- **No new repository.** An unknown `repo:` on a step refuses the whole document.
+
+A status the document states is applied, to an `in-progress` step too. Leave the status out of a step
+that is already held, unless the change is the status.
+
 ## Sub-items of a prompt
 
 The format makes a `##` heading a sub-item and gives no title a meaning. In a `prompt`, `plan-write`

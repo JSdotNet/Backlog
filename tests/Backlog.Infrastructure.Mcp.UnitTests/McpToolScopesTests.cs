@@ -42,6 +42,7 @@ public sealed class McpToolScopesTests
     [InlineData("get_roadmap", McpScopes.WorkRead)]
     [InlineData("list_goals", McpScopes.WorkRead)]
     [InlineData("create_item", McpScopes.WorkWrite)]
+    [InlineData("import_plan", McpScopes.WorkWrite)]
     [InlineData("capture_note", McpScopes.WorkWrite)]
     [InlineData("attach_to_goal", McpScopes.WorkWrite)]
     [InlineData("delete_goal", McpScopes.WorkAdmin)]
