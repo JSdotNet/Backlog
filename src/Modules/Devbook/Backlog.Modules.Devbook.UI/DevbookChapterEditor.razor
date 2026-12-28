@@ -80,6 +80,11 @@
     /// </summary>
     private DevbookChapterStatus? _baseline;
 
+    /// <summary>The chapter and text the last write put on disk; null before the first.
+    /// A host hands it back as <see cref="InitialText"/> when it cannot re-read the file:
+    /// older text there would replace the buffer.</summary>
+    internal DevbookChapterContent? Saved { get; private set; }
+
     private static DevbookChapterStatus ReadBaseline(string markdown) => DevbookChapterStatus.Read(markdown);
 
     /// <summary>The wrapper's classes. The grid is the block and stays the block:
@@ -335,6 +340,7 @@
             var result = await WriteSerializedAsync(chapter, written, baseline);
 
             AdoptWrite(written, result);
+            Saved = new DevbookChapterContent(chapter, result.Text);
             _saveState = SaveState.Saved;
 
             if (!_disposed) await OnSaved.InvokeAsync();

@@ -307,13 +307,7 @@ else
         {
             await Js.InvokeVoidAsync("backlogMarkdownEditor.unwatch", _surfaceId);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }

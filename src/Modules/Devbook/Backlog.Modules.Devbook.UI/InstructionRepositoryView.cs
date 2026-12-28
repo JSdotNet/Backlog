@@ -11,12 +11,15 @@ namespace Backlog.Desktop.UI.Devbook;
 /// branch snapshot, which is a copy of somebody's commit — an edit to it would
 /// survive exactly until the next fetch. Defaults to true so that every caller
 /// predating branch loading keeps offering the edit it always offered.</param>
+/// <param name="UnreadablePaths">The files found but not readable, so missing from
+/// <paramref name="Documents"/>; null or empty when there were none.</param>
 public sealed record InstructionRepositoryView(
     GitHubRepositoryRef Repository,
     string? LocalRoot,
     IReadOnlyList<InstructionDocument> Documents,
     string? Message,
-    bool CanEdit = true);
+    bool CanEdit = true,
+    IReadOnlyList<string>? UnreadablePaths = null);
 
 /// <summary>
 /// Discovery over the configured repositories. The reading is the adapter's;
@@ -51,7 +54,8 @@ public static class InstructionRepositoryDiscovery
                     listing.LocalRoot,
                     listing.Documents,
                     listing.Message,
-                    listing.CanEdit);
+                    listing.CanEdit,
+                    listing.UnreadablePaths);
             })
         ];
     }
