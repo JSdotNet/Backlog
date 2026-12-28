@@ -97,7 +97,7 @@ driving session's context. The agents come from the `JSdotNet/ai-plugins` market
 | `flow-code` | `phase-plan` | `architecture:architect` |
 | `flow-code` | `phase-implement` | `csharp-coding:coding` |
 | `flow-code` | `phase-verify` | `qa:qa` |
-| `flow-spec` | `phase-drafting` for `arc42` and `tech` | `architecture:architect` |
+| `flow-spec` | `phase-drafting` for `architecture` and `tech` | `architecture:architect` |
 | `flow-spec` | `phase-drafting` for `domain` | `domain-design:domain-architect` |
 | `flow-spec` | `phase-drafting` for `design` | `ux-design:ux-designer` |
 | `flow-spec` | `phase-drafting` for `ai` | `documentation:documentation` |

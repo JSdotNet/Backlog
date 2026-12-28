@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Contracts.Database;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.UnitTests;
 
@@ -28,9 +29,9 @@ public sealed class DevbookOutlineConventionTests : IDisposable
 
         Write(".devbook/arc42/_reading-order.json", StrayOrder);
         Write(".devbook/arc42/10-quality.md", "# 10. Quality\n");
-        Write(".devbook/arc42/02-constraints.md", "# 02. Constraints\n");
+        Write($".devbook/{DevbookPaths.ArchitectureArea}/02-constraints.md", "# 02. Constraints\n");
         Write(".devbook/arc42/01-introduction.md", "# 01. Introduction\n");
-        Write(".devbook/arc42/adr/README.md", "# Architecture Decision Records\n");
+        Write($".devbook/{DevbookPaths.ArchitectureArea}/adr/README.md", "# Architecture Decision Records\n");
         Write(".devbook/arc42/adr/0002-second.md", "# ADR 0002: Second\n");
         Write(".devbook/arc42/adr/0001-first.md", "# ADR 0001: First\n");
         Write(".devbook/arc42/adr/renumbered.md", "# Renumbered\n\n```meta\nnumber: 3\n```\n");

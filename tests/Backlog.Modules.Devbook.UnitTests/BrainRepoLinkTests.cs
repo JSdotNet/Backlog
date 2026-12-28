@@ -5,8 +5,9 @@ namespace Backlog.Modules.Devbook.UnitTests;
 public class BrainRepoLinkTests
 {
     [Theory]
-    [InlineData("repo:backlog/.devbook/arc42/05-building-block-view.md#devbook", "backlog", ".devbook/arc42/05-building-block-view.md", "devbook")]
-    [InlineData("repo:backlog/.devbook/arc42/05-building-block-view.md", "backlog", ".devbook/arc42/05-building-block-view.md", null)]
+    [InlineData("repo:backlog/.devbook/architecture/05-building-block-view.md#devbook", "backlog", ".devbook/architecture/05-building-block-view.md", "devbook")]
+    [InlineData("repo:backlog/.devbook/architecture/05-building-block-view.md", "backlog", ".devbook/architecture/05-building-block-view.md", null)]
+    [InlineData("repo:backlog/.devbook/arc42/x.md#devbook", "backlog", ".devbook/arc42/x.md", "devbook")]
     [InlineData("\"repo:other/./.domain/x.md#\"", "other", ".domain/x.md", null)]
     public void A_repo_link_reads_as_alias_path_and_slug(string text, string alias, string path, string? slug)
     {
@@ -21,7 +22,7 @@ public class BrainRepoLinkTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData(".devbook/arc42/05-building-block-view.md")]
+    [InlineData(".devbook/architecture/05-building-block-view.md")]
     [InlineData("repo:")]
     [InlineData("repo:backlog")]
     [InlineData("repo:/.devbook/arc42/x.md")]

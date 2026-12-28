@@ -13,7 +13,7 @@ public sealed record DevbookDocument(
     public string? Status => Metadata.Status;
 
     /// <summary>The rows of a record's history table — headed
-    /// <c>| Date | Change | Why |</c>, as <c>devbook-arc42.md</c> fixes it — newest
+    /// <c>| Date | Change | Why |</c>, as <c>devbook-architecture.md</c> fixes it — newest
     /// first: its history file's where it has one (<see cref="HistoryPath"/>), else its own
     /// <c>## History</c>. Empty with no such table, or another header: there is no column
     /// to read a date from.</summary>

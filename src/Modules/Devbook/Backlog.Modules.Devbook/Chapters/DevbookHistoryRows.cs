@@ -27,7 +27,7 @@ internal static partial class DevbookHistoryRows
 
     /// <summary>
     /// The rows under a <c>| Date | Change | Why |</c> header, the one
-    /// <c>devbook-arc42.md</c> fixes, and none under another: guessing which column holds
+    /// <c>devbook-architecture.md</c> fixes, and none under another: guessing which column holds
     /// the date would put a reason where a date belongs.
     /// </summary>
     public static IReadOnlyList<DevbookHistoryRow> OfTable(IReadOnlyList<string> tableLines)

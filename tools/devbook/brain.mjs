@@ -4,7 +4,7 @@
 //
 // The Brain is one devbook-shaped folder per user, outside every repository
 // (local ADR 0092 §1). It keeps the devbook's `meta` blocks and `annotation` fences
-// but not its folders: instead of arc42/domain/tech/design/ai it has areas, each
+// but not its folders: instead of architecture/domain/tech/design/ai it has areas, each
 // a top folder — the ones its own `CONVENTIONS.md` declares, or the PARA set when
 // it declares none, then every other top folder holding a note, minus the
 // folders its `Ignore` section lists (local ADR 0092 §2). A note adds three

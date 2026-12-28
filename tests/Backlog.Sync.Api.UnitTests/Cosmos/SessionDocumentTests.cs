@@ -165,7 +165,7 @@ public class SessionDocumentTests
     /// <summary>
     /// The whole whitelist, and nothing beside it. Written as a set comparison
     /// rather than as twenty assertions because the failure worth catching is the
-    /// twenty-first property somebody adds — .devbook/arc42/adr/0087 §6 says a
+    /// twenty-first property somebody adds — .devbook/architecture/adr/0087 §6 says a
     /// field not in its table does not sync, and a test that only checked the
     /// twenty were present would pass with a transcript path beside them.
     /// </summary>
@@ -234,7 +234,7 @@ public class SessionDocumentTests
     /// The machine id leads the key, so a machine can only ever address documents
     /// beginning with its own device id. Two machines that somehow reported the
     /// same session get two documents rather than one overwriting the other,
-    /// which is .devbook/arc42/adr/0087's single-writer rule held structurally rather than
+    /// which is .devbook/architecture/adr/0087's single-writer rule held structurally rather than
     /// by the stamping check alone.
     /// </summary>
     [Fact]
