@@ -163,8 +163,8 @@ in the same pull request.
 ## Authoritative guidance
 
 Repository guidance is **checked in, not fetched**; `.agents/rules/mcp-usage.md` holds the
-authority order and what replaces a guidelines MCP server. `.devbook/arc42/adr/guidelines/`
-and `.devbook/arc42/adr/` both number from 0001, so name the folder when citing a decision.
+authority order and what replaces a guidelines MCP server. `.devbook/architecture/adr/guidelines/`
+and `.devbook/architecture/adr/` both number from 0001, so name the folder when citing a decision.
 
 ## Further guidance
 
