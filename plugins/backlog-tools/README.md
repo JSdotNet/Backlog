@@ -2,7 +2,8 @@
 
 Backlog-native tooling — skills specific to the Backlog product itself, as opposed to
 general-purpose or devbook tooling — that works on every host, so it is the plugin both Claude
-Desktop and herdr install. Ten skills: one that runs an item of a plan, one for bringing a
+Desktop and herdr install. Eleven skills: one that runs an item of a plan, one that
+checks finished work against the artifacts of the session that designed it, one for bringing a
 long-running session's work level with its base branch,
 one for closing the entries whose pull request merged, one for bringing another tool's items into
 the Inbox, one for the remarks a person leaves while reading, one that tends a person's Brain, one
@@ -19,7 +20,9 @@ they import. **Install** below says which to install where.
 
 **Writing and checking a plan needs the `devbook` plugin**, 1.51.0 or newer, from the
 `jsdotnet-devbook` marketplace: `/devbook:plan-write` turns agreed work into a plan and
-`/devbook:plan-check` checks one once it has landed. A plan is in devbook's format
+`/devbook:plan-check` checks one once it has landed. In the session that designed the work, run
+`/backlog-tools:final-check` instead: it checks that session's artifacts first and includes `plan-check`,
+whose file it reads, so it stops without `devbook`. Anywhere else, run `/devbook:plan-check`. A plan is in devbook's format
 (`devbook.plan@1`), which the app's Import reads; `resources/plan-extension.md` holds what Backlog adds.
 `plan-write` does not read that file: for a plan from a Brain note, or one with a ticket, name it in the
 request.
@@ -46,6 +49,18 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   it has merged into the default branch or a plan integration branch — every call carrying the `repository` read off the
   git remote; without one it falls back to searching git and says the status has to be set
   by hand.
+- **`final-check`** — the one check at the end, run in the session that designed the work, since only that
+  session holds the artifacts the work was agreed on. It reads each artifact back at its latest version,
+  lists what it promises, and gives every promise a verdict with `file:line` at the landed tip
+  (*implemented*, *partial*, *missing*, *not landed*, *changed since*), whether or not a step of the plan
+  named it. The plan half is devbook's `plan-check`: the skill reads that file and follows its steps for the
+  tip, the plan's steps, CI and the fix. Without a plan the session's own pull requests stand in for the
+  steps, else the ones it finds by the artifacts' subject and the person confirms; with none it checks the
+  default branch. Without an artifact it says only the plan was checked. Where the repository adopted
+  `test-evidence`, it takes the evidence manifest CI published for a commit that covers the tip and lists
+  every spec the work added or touched with its result and flags; with none it offers a local run. It ends
+  on one numbered gap list and asks which to fix, and on a yes fixes them through the repository's gate.
+  User-invoked only; until that yes it edits and commits nothing, and it never transitions an entry.
 - **`catch-up`** — brings a session that has already produced work level with its base branch,
   for the ask "update the branch and see if the artifacts need further updates". It fetches and
   merges the base — through the host's own sync-with-base tool in a worktree session, by
@@ -214,7 +229,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   and is no flow. `tests/track-goals-tools.test.mjs` holds every tool it names to a tool the
   server has.
 
-`import-inbox`, `run-plan-item`, `catch-up`,
+`import-inbox`, `run-plan-item`, `final-check`, `catch-up`,
 `close-merged`, `handle-remarks`, `tend-brain`, `weekly-review` and `track-goals` open what they hand back with
 the `show-me` skill's orientation card when it has one, and read as before without it. `devbook-sweep`
 runs with nobody present and `weekly-cost-analysis` keeps its fixed shape, so those two skip it.
@@ -236,14 +251,14 @@ on the `/loop` line, and how it folds is `resources/standing-session.md#report`.
 Each `/loop` skill points to that rule and restates none of it. `tests/loop-skills.test.mjs`
 holds every `/loop`-started skill of this plugin and its siblings in `plugins/` to all of it, and to the 40-line body budget.
 
-`resources/chat-reports.md` is the one statement of how short a skill's chat report is. Nine
+`resources/chat-reports.md` is the one statement of how short a skill's chat report is. Ten
 skills here and `backlog-desktop`'s `execute-plan` point to it from their report step — `track-goals` except for its `weekly` report, which a
 stakeholder reads in full sentences; `devbook-sweep` and `backlog-desktop`'s `dispatch-sessions`
 run with nobody present, so they do not.
 
 `resources/repository-conventions.md` is the one statement of the branch and pull request names a
 plan lands under — the keys of a repository's `.devbook/backlog-tools.json` — read by
-`close-merged` and both hosts' `execute-plan` alike.
+`final-check`, `close-merged` and both hosts' `execute-plan` alike.
 
 `resources/plan-extension.md` is the one statement of what Backlog adds to a plan in devbook's
 format (`devbook.plan@1`): where a skill finds that format, what Import does with a plan, the
