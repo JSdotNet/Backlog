@@ -364,7 +364,7 @@ error. A delta may name a chapter its own change adds, by the path it lands at.
   while leaving it in the reference graph. Omit the field for an ordinary listed
   document, which is nearly every file.
 - **c4** (optional, `arc42/`, `domain/`) — the C4 model elements this chapter or
-  file is about, as bare identifiers of `.devbook/arc42/workspace.dsl`:
+  file is about, as bare identifiers of `.devbook/architecture/workspace.dsl`:
   `c4: [backlog.cloud.api]`. Each must name an element the workspace defines.
   Like `tests`, the entries are not `<path>#<heading-slug>` references; each one
   is an edge to an element, and an element's chapters, records, and code are

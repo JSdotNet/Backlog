@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md#technical-constraints"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/02-constraints.md#technical-constraints"]
 ```
 
 > Every layer file points at these chapters with `depends-on` instead of
@@ -13,7 +13,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md
 ```meta
 rating: adopted
 type: format
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
 ```
 
 The language of a task's content and of this repository's devbook folders.
@@ -23,7 +23,7 @@ The language of a task's content and of this repository's devbook folders.
   - the documents in the five `.devbook/` folders;
   - the knowledge notes the product manages.
 - **Why** — plain text is durable and diffable, and anyone can edit it without
-  the app. [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)
+  the app. [ADR 0086 §1](../architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)
   draws the boundary: markdown is the *content* of a task, not its *storage
   format*.
 
@@ -32,7 +32,7 @@ The language of a task's content and of this repository's devbook folders.
 ```meta
 rating: adopted
 type: format
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 ```
 
 The derived-data and settings format sitting beside the canonical stores.
@@ -65,13 +65,13 @@ The structured-metadata format embedded in Markdown documents.
 rating: adopted
 type: format
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
+related: [".devbook/architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
 ```
 
 Diagram-as-text notation embedded directly in Markdown.
 
 - **Used for** — the technology graph, C4/deployment/sequence diagrams in
-  `.devbook/arc42`, and domain model/flow diagrams in `.devbook/domain`.
+  `.devbook/architecture`, and domain model/flow diagrams in `.devbook/domain`.
 - **Why** — diagrams stay reviewable in the same diff as their prose, and GitHub
   and the app's Devbook viewer render them natively. The Devbook pane draws every
   chapter diagram with Mermaid and offers no second renderer (local ADR 0091 §1).
@@ -82,7 +82,7 @@ Diagram-as-text notation embedded directly in Markdown.
 rating: adopted
 type: runtime
 version: "11.0"
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/09-architecture-decisions.md"]
 alternatives: ["Node.js only", "Rust + Tauri"]
 ```
 
@@ -101,7 +101,7 @@ rating: adopted
 type: language
 version: "latest"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 The main implementation language of the system.
@@ -148,23 +148,25 @@ rating: adopted
 type: framework
 version: "11.0.10"
 depends-on: [".devbook/tech/desktop.md#winui-3", ".devbook/tech/mobile.md#android", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 alternatives: ["Plain WinUI 3", "Blazor WebAssembly PWA", "Kotlin native"]
 ```
 
-The native app shell for the desktop and mobile channels: a WinUI 3 head on
-Windows, native Android views on Android.
+The native app shell for the desktop and mobile channels and for Dev PCs: a WinUI 3
+head on Windows, native Android views on Android.
 
 - **Used for** — the desktop client's native shell (per
-  `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
-  client's Android shell, platform integrations, and offline storage.
+  `.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
+  client's Android shell, platform integrations, and offline storage. Dev PCs, the second
+  Windows app, is a MAUI head too
+  ([ADR 0103 §1](../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#1-a-second-app-head-the-modules-unchanged)).
 - **Why** — ADR 0098 §1 accepts it for desktop, so the whole stack launches from one
   Aspire AppHost and Playwright can drive it.
-  [Technology choices](../arc42/04-solution-strategy.md#technology-choices)
+  [Technology choices](../architecture/04-solution-strategy.md#technology-choices)
   names it as the preferred mobile stack, which keeps both channels in C# with
   the cloud service. Mobile's choice has no ADR of its own yet.
 - **How** — one `$(MauiVersion)` property in the root `Directory.Build.props`
-  keeps the two heads and `Microsoft.Maui.Core` in ServiceDefaults in step.
+  keeps the three heads and `Microsoft.Maui.Core` in ServiceDefaults in step.
 
 ## Blazor Hybrid
 
@@ -172,7 +174,7 @@ Windows, native Android views on Android.
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/shared.md#net-maui", ".devbook/tech/shared.md#razor-components"]
-related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/desktop.md#webview2"]
+related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/desktop.md#webview2"]
 alternatives: ["XAML-only MAUI UI", "Plain WinUI 3", "Blazor WebAssembly PWA"]
 ```
 
@@ -181,7 +183,8 @@ Razor Components rendered inside the MAUI shell's embedded WebView, through
 
 - **Used for** — the desktop client's entire UI. The Android head renders the same
   components, with `Backlog.Mobile` hosting a `BlazorWebView` over
-  `Backlog.Mobile.UI`.
+  `Backlog.Mobile.UI`. `Backlog.DevPcs` hosts the screens of
+  `Backlog.Modules.DevPc.UI`.
 - **Why** — ADR 0098 §1 accepts it for desktop. The UI is Razor components, not
   XAML, so Playwright can attach over WebView2's Chrome DevTools Protocol (CDP)
   debugging port. Desktop gets a Chromium-based, Playwright-drivable surface and
@@ -219,8 +222,8 @@ related: [".devbook/tech/testing.md#playwright", ".devbook/tech/shared.md#net-as
 The interactive-server render mode used by the development-time harness hosts
 under `src/Harness/`.
 
-- **Used for** — `desktop-web-harness` and `mobile-web-harness`, which host the
-  Razor components the MAUI heads render. `ui-storybook` hosts the shared
+- **Used for** — `desktop-web-harness`, `mobile-web-harness` and
+  `devpcs-web-harness`, which host the Razor components the MAUI heads render. `ui-storybook` hosts the shared
   component library and the modules' own UI parts, with no module registered.
 - **Why** — Aspire cannot start a MAUI head as a project resource, and Playwright
   cannot drive one without an emulator. So the harnesses give the same UI a URL.
@@ -238,7 +241,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-l
 The web host underneath every HTTP surface in the solution
 (`Microsoft.NET.Sdk.Web`).
 
-- **Used for** — the sync service and the three harness hosts.
+- **Used for** — the sync service and the four harness hosts.
 - **Why** — the organization's governed .NET stack for services, and the base of
   Blazor Server and the Aspire service defaults.
 
@@ -247,9 +250,9 @@ The web host underneath every HTTP surface in the solution
 ```meta
 rating: adopted
 type: framework
-version: "17.0.1"
+version: "17.0.2"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/tech/tooling.md#aspire-cli", ".devbook/tech/shared.md#opentelemetry", ".devbook/arc42/07-deployment-view.md"]
+related: [".devbook/tech/tooling.md#aspire-cli", ".devbook/tech/shared.md#opentelemetry", ".devbook/architecture/07-deployment-view.md"]
 alternatives: ["Docker Compose only", "no orchestration"]
 ```
 
@@ -261,10 +264,10 @@ flowchart LR
     AppHost["Backlog.Aspire.AppHost"]
     subgraph Started["Started with the run"]
         Sync["sync<br/>with the cosmos and storage emulators"]
-        Harnesses["desktop-web-harness<br/>mobile-web-harness<br/>ui-storybook"]
+        Harnesses["desktop-web-harness<br/>mobile-web-harness<br/>devpcs-web-harness<br/>ui-storybook"]
     end
     subgraph Explicit["Behind WithExplicitStart()"]
-        Heads["desktop<br/>mobile-android<br/>mobile-maui"]
+        Heads["desktop<br/>devpcs<br/>mobile-android<br/>mobile-maui"]
         Tunnel["mobile-tunnel"]
     end
     AppHost --> Started
@@ -288,14 +291,14 @@ flowchart LR
   and `Aspire.Hosting.Dotnet` packages, and adds each project by path with
   `AddDotnetProject`; Aspire 17 retired `Aspire.AppHost.Sdk` and `AddProject`.
   Aspire builds those projects in one traversal before any of them starts,
-  explicit-start ones included, so the `desktop` head is a `dotnet run` process
-  that builds only when started, like `mobile-android`. The AppHost opts in to
+  explicit-start ones included, so the `desktop` and `devpcs` heads are
+  `dotnet run` processes that build only when started, like `mobile-android`. The AppHost opts in to
   the Aspire CLI bundle (`AspireUseCliBundle=true`), which a C# AppHost requires
   since Aspire 17. So `dotnet run` on it acquires through dnx the CLI matching
   `Aspire.Hosting.AppHost`, not a differently versioned CLI or none, and
   delegates to `aspire run`. `ASPIRE010`, the advisory for staying opted out, is
   not suppressed.
-- **Browser logs** — the three harnesses call `.WithBrowserLogs()` (org ADR 0003),
+- **Browser logs** — the four harnesses call `.WithBrowserLogs()` (org ADR 0003),
   from the preview `Aspire.Hosting.Browsers` of the same release. Each gets a
   child resource whose command opens a tracked Chromium browser and forwards its
   console, errors and network failures to the dashboard. The API is marked for
@@ -305,7 +308,7 @@ flowchart LR
   scripts: `reset-local-data` on `desktop-web-harness` returns the shared
   workspace to first-run state, and `forget-pairing` on `mobile-web-harness` makes
   the phone one that was never paired.
-- **Testing** — `Aspire.Hosting.Testing`, at the AppHost's version (17.0.1), is a test
+- **Testing** — `Aspire.Hosting.Testing`, at the AppHost's version (17.0.2), is a test
   dependency of `tests/Backlog.Aspire.EndToEndTests` alone. Its
   `DistributedApplicationTestingBuilder` starts the app model for a closed-box test, behind
   `BACKLOG_E2E=1`, and the test reads only what the app started, never the AppHost's types
@@ -318,7 +321,7 @@ rating: adopted
 type: library
 version: "1.21.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/tech/shared.md#net-aspire"]
+related: [".devbook/architecture/08-crosscutting-concepts.md", ".devbook/architecture/09-architecture-decisions.md", ".devbook/tech/shared.md#net-aspire"]
 ```
 
 The observability stack wired into every host through `ServiceDefaults`.
@@ -337,7 +340,7 @@ The observability stack wired into every host through `ServiceDefaults`.
 rating: adopted
 type: library
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 alternatives: ["Markdown files with YAML frontmatter", "LiteDB", "Azure Cosmos DB"]
 ```
 
@@ -356,7 +359,7 @@ The embedded database that is the canonical local store for tasks.
   The phone keeps its outbox and task view in its own SQLite file, and the
   generated devbook database is SQLite too.
 - **Why** — accepted by
-  [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md),
+  [ADR 0086 §1](../architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md),
   which retired three files that could disagree about one task. It supersedes
   "markdown is the canonical format" for storage, leaving markdown as the
   published entry language (ADR 0096).
@@ -391,10 +394,11 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 The container abstraction each module registers itself into.
 
 - **Used for** — the `Add<Module>Module()` extension methods that let a host
-  compose modules without seeing their internals. Module projects reference the
-  `.Abstractions` package only, never a container implementation.
-- **Why** — the standard .NET composition seam; the abstractions alone keep a
-  module host-agnostic.
+  compose modules without seeing their internals. No project under `src/` names
+  the package: it arrives with the packages a project references. Only tests that
+  compose a module themselves name it.
+- **Why** — the standard .NET composition seam; the host owns the container, which
+  keeps a module host-agnostic.
 
 ## Microsoft.Extensions.Http
 
@@ -423,13 +427,15 @@ rating: adopted
 type: package
 version: "11.1.0"
 depends-on: [".devbook/tech/shared.md#microsoftextensionshttp"]
-related: [".devbook/arc42/adr/guidelines/0013-resilience.md"]
+related: [".devbook/architecture/adr/guidelines/0013-resilience.md"]
 ```
 
 Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
 
 - **Used for** — the standard resilience handler `Backlog.Aspire.ServiceDefaults`
-  applies to every registered client. The `capture-feeds` client in
+  applies to every registered client. The GitHub, Azure Maps geocoder and
+  spec-manager clients replace it with a pipeline sized for their own calls. The
+  `capture-feeds` client in
   `Backlog.Modules.Capture` replaces it with its own pipeline: one retry,
   a 10-second attempt timeout, and 15 seconds in total.
   `Backlog.Modules.Sync.Adapters` references the package directly, because its three
@@ -489,13 +495,13 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/tech/shared.md#opentelemetry"]
 ```
 
-The logging abstraction, plus the debug provider on the two MAUI heads.
+The logging abstraction, plus the debug provider on the three MAUI heads.
 
-- **Used for** — application logging everywhere. Both heads add the debug
+- **Used for** — application logging everywhere. All three heads add the debug
   provider, so a debugger-attached run has output without a console.
   `Backlog.Mobile` references `Microsoft.Extensions.Logging.Debug` directly.
-  `Backlog.Desktop` gets it from the ASP.NET Core shared framework; naming the
-  package there would raise NU1510.
+  `Backlog.Desktop` and `Backlog.DevPcs` get it from the ASP.NET Core shared
+  framework; naming the package there would raise NU1510.
 - **Why** — it is the abstraction OpenTelemetry's log pipeline consumes.
 
 ## JSdotNet Domain Packages
@@ -505,7 +511,7 @@ rating: adopted
 type: package
 version: "1.0.32"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/building-blocks/jsdotnet-domain.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/tech/tooling.md#nuget"]
+related: [".devbook/architecture/building-blocks/jsdotnet-domain.md", ".devbook/architecture/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/tech/tooling.md#nuget"]
 ```
 
 Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared version:
@@ -517,7 +523,7 @@ Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared 
   `JSdotNet.Domain` and `JSdotNet.Results`, with their analyzers, on every project that does
   not opt out.
 - **Why** — domain rules are named and return a `Result`
-  ([local ADR 0079](../arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)).
+  ([local ADR 0079](../architecture/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)).
 
 ## YamlDotNet
 
@@ -526,7 +532,7 @@ rating: hold
 type: package
 version: "18.1.2"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0002-package-management.md"]
+related: [".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/guidelines/0002-package-management.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 
@@ -538,7 +544,7 @@ A YAML serializer that no project references, pinned only past an advisory.
   GHSA-r5w3-c3gf-w53h, and transitive pinning lifts it. Drop the pin once
   Aspire.Hosting asks for a patched version itself.
 - **Why `hold`** — it was the frontmatter serializer for the markdown task store
-  that `.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
+  that `.devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
   retired, which names its round-trip repair pass as a reason. Kept because the
   transitive dependency is still real; do not add new usage.
 
@@ -547,7 +553,7 @@ A YAML serializer that no project references, pinned only past an advisory.
 ```meta
 rating: adopted
 type: service
-related: [".devbook/arc42/02-constraints.md#organizational--process-constraints"]
+related: [".devbook/architecture/02-constraints.md#organizational--process-constraints"]
 ```
 
 The external system of record for issues, repositories, and automation.

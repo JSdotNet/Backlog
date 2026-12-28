@@ -27,7 +27,7 @@ A new task captures:
 
 ```meta
 type: feature
-related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 depends-on: [.devbook/domain/work/features.task.md#task-creation]
 ```
 
@@ -81,7 +81,7 @@ Steps can project to GitHub issue task lists.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.task.md#attachment, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/domain/work/domain.task.md#attachment, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 Point a task at the folder or archive that holds its material, such as a review
@@ -93,7 +93,7 @@ machine that set it, so elsewhere it may name a place that is not there.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-stage, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/work/requirements.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-stage, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ScenarioPartChecklistTests, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskDevbookReferenceTests.A_brain_note_is_kept_as_its_address, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanDevbookReferenceTests.A_devbook_token_naming_a_brain_note_lands_on_the_task, unit:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainDevbookReferenceResolverTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_brain_address_is_never_looked_up_in_the_repository_devbook, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.DevbookReferenceToolsTests.A_brain_note_is_listed_with_the_brain_scope_and_its_note_path, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.A_brain_note_is_a_brain_chip_that_says_when_it_is_not_in_this_brain_and_can_be_removed, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.Scenario_parts_are_an_acceptance_checklist_with_how_many_pass, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.A_run_stopped_on_step_2, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_failed_part_carries_the_step_its_run_stopped_on, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.DevbookReferenceToolsTests.Listing_answers_every_part_state_and_the_failed_step, e2e:dotnet:Backlog.EndToEndTests.ScenarioEvidenceTests.A_task_referencing_the_parts_shows_the_acceptance_checklist]
 ```
 
@@ -214,7 +214,7 @@ as a new task and keeps the finished one as the record;
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#refinement-and-prioritization]
 setting: .devbook/domain/work/context.md#clear-my-day-overnight
-related: [.devbook/domain/work/features.task.md#scheduling-and-recurrence, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/domain.md#my-day, .devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/domain.plan.md#roadmap-item]
+related: [.devbook/domain/work/features.task.md#scheduling-and-recurrence, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/domain.md#my-day, .devbook/architecture/06-runtime-view.md#mobile-my-day-and-task-push, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.task.md#my-day, .devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/domain.plan.md#roadmap-item]
 ```
 
 **Today's order**
@@ -285,7 +285,7 @@ they are one task, but finishing one step can unblock three.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.goals.md#raising-an-impediment, .devbook/domain/work/features.goals.md#linking-what-an-impediment-holds-back, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.goals.md#raising-an-impediment, .devbook/domain/work/features.goals.md#linking-what-an-impediment-holds-back, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 Mark a task blocked by hand, with the day, when something outside the backlog holds
@@ -298,7 +298,7 @@ and [link the task](features.goals.md#linking-what-an-impediment-holds-back) to 
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#waiting-for-someone, .devbook/domain/work/domain.md#waiting-for, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/work/requirements.task.md#waiting-for-someone, .devbook/domain/work/domain.md#waiting-for, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryWaitingForTests.The_waiting_for_survives_the_canonical_rewrite, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryWaitingForTests.A_passed_follow_up_date_reads_overdue, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskWaitingForTests.A_database_written_before_the_waiting_for_columns_still_opens_and_reads, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaWaitingForTests.A_waiting_for_survives_the_json_document, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.WaitingForToolsTests.List_entries_names_who_an_entry_waits_on_and_when_to_follow_up, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.WaitingForScopeTests.Three_waiting_tasks, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.WaitingForScopeTests.The_editor_clears_the_follow_up_date_alone_or_the_whole_waiting_for]
 ```
 
@@ -313,7 +313,7 @@ and agents read them too.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry, .devbook/domain/work/domain.md#task-dependency, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
+related: [.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry, .devbook/domain/work/domain.md#task-dependency, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 Answer a delivery run's Personal Validation with **Approve + follow-up** and a few
@@ -352,7 +352,7 @@ policy, and what it will promise is in
 ```meta
 type: sub-feature
 feature-flag: .devbook/domain/work/context.md#github-integration
-related: [.devbook/domain/work/requirements.task.md#projection, .devbook/domain/work/dependencies.md, .devbook/domain/repositories/features.md#github-access-resolution, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
+related: [.devbook/domain/work/requirements.task.md#projection, .devbook/domain/work/dependencies.md, .devbook/domain/repositories/features.md#github-access-resolution, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
 ```
 
 **The background check of a linked pull request**
@@ -378,7 +378,7 @@ also checked in the background, and a merge
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
 Connect a GitHub repository or a spec-manager product, and every open item in it
@@ -396,7 +396,7 @@ age cut-off, whether the title follows, and the sync interval.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/domain.md#connected-target, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Each enabled target syncs on its own timer, every fifteen minutes unless it sets
@@ -409,7 +409,7 @@ backlog has no "changed since" question.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#requirement-a-target-connected-again-keeps-its-tasks-from-delete-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it, .devbook/domain/work/requirements.task.md#requirement-a-deleted-linked-task-is-never-made-again, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/requirements.task.md#requirement-a-target-connected-again-keeps-its-tasks-from-delete-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it, .devbook/domain/work/requirements.task.md#requirement-a-deleted-linked-task-is-never-made-again, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 ```mermaid
@@ -435,7 +435,7 @@ unlike a task deleted on its own.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 A connected target with deleted linked tasks offers **Restore deleted tasks** on its
@@ -448,7 +448,7 @@ on every device. The next sync brings each up to date.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Dropped and not built: it would have turned a linked task into a Roadmap Item. The owner decided against it, and the target setting for what happened to the original task was removed. A linked
@@ -459,8 +459,8 @@ and [a sync creates no Roadmap Item](requirements.task.md#requirement-a-sync-nev
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#search-filter-and-organize, .devbook/domain/brain/features.md#bi-directional-linking, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#brain-scope, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/sessions/features.md#start-a-session-from-an-entry]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPlanSessionRequestTests.An_unpressed_plan_waiting_for_a_session_carries_the_mark_and_says_so, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPlanSessionRequestTests.The_pressed_plan_keeps_its_waiting_chip_and_wears_no_mark_while_another_waiting_plan_does, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.With_nothing_queued_the_trigger_still_shows_muted_at_0_and_the_panel_says_nothing_is_waiting, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.With_the_action_not_offered_there_is_no_queue_on_the_bar, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_board_view_lays_the_tasks_out_in_columns_under_the_filter_bar_and_is_remembered_with_its_columns, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_tab_shows_the_grid_in_its_own_region_and_is_remembered, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_view_is_remembered_and_a_fresh_shell_instance_reopens_on_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_scope_comes_back_anchor_first_with_the_devbook_option_offered, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_removed, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_plural_scope_restored_onto_the_roadmap_collapses_to_the_anchor, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_scope_change_is_remembered_and_every_repository_writes_no_key, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.A_pressed_plan_can_be_copied_as_its_tag, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.No_plan_and_general_tags_offer_no_plan_to_copy, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.Pressing_a_plan_further_along, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.A_plan_press_hands_the_focus_back_to_the_moved_chip]
+related: [.devbook/domain/work/requirements.task.md#search-filter-and-organize, .devbook/domain/brain/features.md#bi-directional-linking, .devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#brain-scope, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/sessions/features.md#start-a-session-from-an-entry]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPlanSessionRequestTests.An_unpressed_plan_waiting_for_a_session_carries_the_mark_and_says_so, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPlanSessionRequestTests.The_pressed_plan_keeps_its_waiting_chip_and_wears_no_mark_while_another_waiting_plan_does, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.With_nothing_queued_the_trigger_still_shows_muted_at_0_and_the_panel_says_nothing_is_waiting, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.With_the_action_not_offered_there_is_no_queue_on_the_bar, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_board_view_lays_the_tasks_out_in_columns_under_the_filter_bar_and_is_remembered_with_its_columns, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_tab_shows_the_grid_in_its_own_region_and_is_remembered, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_view_is_remembered_and_a_fresh_shell_instance_reopens_on_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_scope_comes_back_anchor_first, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_removed, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_plural_scope_restored_onto_the_roadmap_collapses_to_the_anchor, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_scope_change_is_remembered_and_every_repository_writes_no_key, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.A_pressed_plan_can_be_copied_as_its_tag, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.No_plan_and_general_tags_offer_no_plan_to_copy, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.Pressing_a_plan_further_along, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.A_plan_press_hands_the_focus_back_to_the_moved_chip]
 ```
 
 Find and narrow the backlog: search title, body, tags and linked notes, and filter by
@@ -480,7 +480,7 @@ device remembers.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 ```
 
 Read the Tasks list by plan, beside a rail that says how far each plan is, what waits
@@ -503,7 +503,7 @@ order, independent of recency or priority. Where a task nobody ranked lands is
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#next-actions, .devbook/domain/work/domain.task.md#readiness, .devbook/domain/work/domain.md#context, .devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#waiting-for, .devbook/domain/brain/domain.md#para-category, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/work/requirements.task.md#next-actions, .devbook/domain/work/domain.task.md#readiness, .devbook/domain/work/domain.md#context, .devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#waiting-for, .devbook/domain/brain/domain.md#para-category, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.NextActionsScopeTests.The_slice_keeps_the_next_actions_grouped_by_context_then_no_context, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.NextActionsScopeTests.The_area_chips_narrow_the_slice_and_name_the_unfiled_tasks, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.NextActionsScopeTests.The_slice_composes_with_the_repository_scope, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.NextActionsScopeTests.The_area_picker_suggests_the_brain_areas_first_then_the_areas_in_use, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryContextTagTests.A_context_on_the_metadata_line_survives_the_canonical_rewrite]
 ```
 
@@ -532,7 +532,7 @@ dragged to another column makes the status change the
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#tasks-on-the-calendar, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/features.md#planned-hours, .devbook/domain/calendar/domain.md#calendar-layer, .devbook/domain/work/domain.md#due-date, .devbook/domain/work/domain.md#planned-hours, .devbook/domain/calendar/context.md#show-tasks, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md]
+related: [.devbook/domain/work/requirements.task.md#tasks-on-the-calendar, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/features.md#planned-hours, .devbook/domain/calendar/domain.md#calendar-layer, .devbook/domain/work/domain.md#due-date, .devbook/domain/work/domain.md#planned-hours, .devbook/domain/calendar/context.md#show-tasks, .devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md]
 ```
 
 See each task with a [Due Date](domain.md#due-date) in range as the
@@ -570,7 +570,7 @@ outstanding and reports its progress. Every
 ```meta
 type: sub-feature
 feature-flag: .devbook/domain/sessions/context.md#session-requests
-related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 Queue a coding session that runs a prompt in its repository's clone folder, without
@@ -597,7 +597,7 @@ AI was put to work on it.
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#multi-repo-targeting]
-related: [.devbook/domain/work/features.task.md#prompt-features, .devbook/domain/work/features.task.md#sub-items-and-steps, .devbook/domain/work/features.task.md#filing-a-task-against-a-roadmap-tag, .devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/domain.task.md#task-status, .devbook/domain/repositories/features.md#repository-registration, .devbook/domain/inbox/domain.md#triage, .devbook/domain/work/requirements.task.md#import, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/features.task.md#prompt-features, .devbook/domain/work/features.task.md#sub-items-and-steps, .devbook/domain/work/features.task.md#filing-a-task-against-a-roadmap-tag, .devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/domain.task.md#task-status, .devbook/domain/repositories/features.md#repository-registration, .devbook/domain/inbox/domain.md#triage, .devbook/domain/work/requirements.task.md#import, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 ```mermaid
@@ -641,8 +641,10 @@ related: [.devbook/domain/work/requirements.task.md#import, .devbook/domain/work
 ```
 
 Bring in a later version of a plan already imported, and have it replace that plan
-rather than add to it. Tasks nobody started are written afresh, tasks under way are
-brought up to date, and settled ones stay as the record, as
+rather than add to it. Tasks nobody started are written afresh, and one held at draft
+[stays held](requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status)
+unless told otherwise. Tasks under way are brought up to date and settled
+ones stay, as
 [its requirements](requirements.task.md#requirement-re-import-replaces-the-plans-unstarted-tasks)
 set. Each entry keeps its id across versions.
 
@@ -667,7 +669,7 @@ roadmap can draw a finished plan where its work ran.
 
 ```meta
 type: feature
-related: [.devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/architecture/06-runtime-view.md#state-sync-and-webhook-forwarding, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 Deprecated, and removed from the product on 2026-09-16. Superseded by
@@ -685,7 +687,7 @@ sharing, not in the staleness.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/sync/context.md, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/sync/context.md, .devbook/architecture/07-deployment-view.md#cloud-deployment-azure, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
 depends-on: [.devbook/domain/work/features.task.md#task-creation]
 ```
 
@@ -705,7 +707,7 @@ identity.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#backup-to-a-repository, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/repositories/features.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
+related: [.devbook/domain/work/requirements.task.md#backup-to-a-repository, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/repositories/features.md, .devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
 ```
 
 Keep a copy of the backlog off the machine by committing it to a GitHub repository
@@ -722,7 +724,7 @@ say when one is skipped or taken late.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write, .devbook/domain/work/context.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
+related: [.devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write, .devbook/domain/work/context.md, .devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
 ```
 
 Before an agent's tool writes to the backlog, the app keeps a checkpoint on this

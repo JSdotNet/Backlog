@@ -196,7 +196,7 @@ The system SHALL add the event an assistant's `add_knowledge_event` call describ
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/context.md#events-area, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
+related: [.devbook/domain/events/context.md#events-area, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
 tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.Tool_withdrawn, integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.A_call_to_the_withdrawn_tool, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.The_events_tool_follows_the_events_switch_and_nothing_else]
 ```
 
@@ -218,7 +218,7 @@ The system SHALL leave `add_knowledge_event` out of the MCP server's tool list, 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/08-crosscutting-concepts.md#change-notices]
+related: [.devbook/architecture/08-crosscutting-concepts.md#change-notices]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_event_added_elsewhere_shows_in_the_open_list_without_a_reload, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_change_elsewhere_to_the_open_event_shows_and_keeps_what_the_person_is_typing, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_change_elsewhere_while_the_editor_has_a_write_out_reloads_the_list_and_is_kept_once_the_write_lands, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_change_elsewhere_landing_while_the_editors_answer_is_out_is_read_once_the_answer_is_in, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_change_elsewhere_skipped_during_a_write_that_is_refused_is_read_once_the_queue_is_empty, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneTests.A_save_made_through_another_pane_reaches_this_one_until_it_unsubscribes, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneTests.The_panes_own_saves_are_not_heard_back, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneTests.A_change_saved_elsewhere_while_a_prep_task_is_filed_is_kept, integration:dotnet:Backlog.HostComposition.UnitTests.McpServerCompositionTests.An_event_added_over_mcp_reaches_an_events_pane_open_in_another_scope, integration:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_builds_the_events_tool_and_an_open_events_pane_hears_what_it_adds]
 ```
 
@@ -497,7 +497,7 @@ The system SHALL show under the editor's venue field whether the event is on the
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/domain.md#place, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
+related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/domain.md#place, .devbook/architecture/adr/0101-events-its-own-context-and-its-map.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.A_new_address_is_sent_once_and_its_point_kept, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.A_changed_address_is_sent_and_moves_the_point, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.An_unchanged_address_is_not_sent_again_and_keeps_its_point, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.An_address_saved_with_no_answer_back_is_kept_not_looked_up_yet, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.The_next_save_of_a_place_not_looked_up_yet_sends_it_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.Look_up_now_sends_an_address_not_looked_up_yet, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLookupTests.Look_up_now_sends_an_address_not_found_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.An_address_typed_part_by_part_is_saved_and_looked_up_once_when_the_focus_leaves_its_fields]
 ```
 
@@ -565,7 +565,7 @@ The system SHALL tell the person when Look up now gets no answer from the geocod
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/features.md#events-map, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
+related: [.devbook/domain/events/features.md#events-map, .devbook/architecture/adr/0101-events-its-own-context-and-its-map.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_no_map_key_the_map_says_so_offers_settings_and_sends_nothing_and_the_list_still_opens_events, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.With_no_tile_source_the_map_says_so_and_loads_nothing, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.The_missing_source_note_offers_the_hosts_way_to_fix_it]
 ```
 
@@ -593,7 +593,7 @@ The system SHALL show a note offering Settings in place of the map while no map 
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/features.md#events-map, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
+related: [.devbook/domain/events/features.md#events-map, .devbook/architecture/adr/0101-events-its-own-context-and-its-map.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_tiles_out_of_reach_the_map_shows_the_offline_note_and_the_list_keeps_its_numbers_and_opens_events, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.Tiles_that_cannot_be_reached_show_the_offline_note_in_place_of_the_marks]
 ```
 
@@ -657,16 +657,16 @@ The system SHALL keep a saved cost as it was, and say a currency is needed, when
 ```meta
 type: requirement
 related: [.devbook/domain/events/features.md#linking-notes, .devbook/domain/events/domain.md#note-link]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_opens_the_inbox_on_that_note, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_opens_the_inbox_on_that_note, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_brain_note_opens_in_the_one_brain_window]
 ```
 
-The system SHALL open a linked Brain note in the Devbook on the Brain side, and a linked Talk note in the Inbox on that note when the host has an Inbox.
+The system SHALL open a linked Brain note in the Brain window, and a linked Talk note in the Inbox on that note when the host has an Inbox.
 
-#### Scenario: A Brain note opens in the Devbook
+#### Scenario: A Brain note opens in the Brain window
 
 - **Given** an event linking the Brain note "Techorama takeaways"
 - **When** the person opens the link
-- **Then** the Devbook shows "Techorama takeaways" on the Brain side
+- **Then** the Brain window shows "Techorama takeaways"
 
 #### Scenario: A talk note opens the inbox on that note
 
@@ -942,7 +942,7 @@ The system SHALL complete an event's harvest task when the event is marked Harve
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.Each_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_talk_link_becomes_a_brain_link_to_that_path_in_its_place, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.The_inbox_note_is_archived_once_the_brain_link_is_saved, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTalkNotesTests.A_brain_path_filed_away_later_shows_as_missing, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_is_written_into_the_brains_inbox_with_its_words_unchanged_and_then_archived, integration:dotnet:Backlog.Desktop.UI.UnitTests.EventsTalkNotesOverSqliteTests.A_talk_note_with_a_photo_stays_in_the_inbox_with_it]
 ```
 

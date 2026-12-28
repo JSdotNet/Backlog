@@ -51,6 +51,8 @@ public sealed partial class DevbookModuleRegistrationTests
         "DevbookBranchComparisons",
         "DevbookBranchOverview",
         "DevbookFolderOpenService",
+        "IDevbookFolderFinder",
+        "DevbookFolderFinder",
         "Arc42DevbookStore",
         "C4DevbookStore",
         "DevbookChapterWriter",
@@ -160,6 +162,7 @@ public sealed partial class DevbookModuleRegistrationTests
     [InlineData(DevbookModule, "Storage/DevbookIndexReader.cs")]
     [InlineData(DevbookModule, "Roslyn/CSharpCodeReader.cs")]
     [InlineData(DevbookModule, "FileSystem/DevbookFileCache.cs")]
+    [InlineData(DevbookModule, "FileSystem/DevbookFolderFinder.cs")]
     [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterResolver.cs")]
     [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterFileReader.cs")]
     [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterWriter.cs")]

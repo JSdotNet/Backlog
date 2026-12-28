@@ -16,12 +16,12 @@ public static class InboxEnumMap
 
     /// <summary>The slug of <see cref="ContentKind.Note"/>, which is also the kind
     /// token a note document carries on the task feed
-    /// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>).</summary>
+    /// (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>).</summary>
     public const string NoteKind = "note";
 
     /// <summary>The slug of <see cref="ContentKind.Meeting"/>. A meeting's document
     /// carries the <see cref="NoteKind"/> type with this kind beside it
-    /// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>).</summary>
+    /// (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>).</summary>
     public const string MeetingKind = "meeting";
 
     /// <summary>The slug of <see cref="ContentKind.Journal"/>. A journal's document

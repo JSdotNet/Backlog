@@ -9,8 +9,8 @@
     the trigger into it and out the other side with no focus handling here.
     Escape anywhere inside closes it and puts the focus back on the trigger.
     While the panel is open, a key pressed in this component ends Blazor's walk
-    here: a host may close on Escape itself — the Devbook takes the screen and
-    does (local ADR 0098 §3) — and one press would close the panel and the host with
+    here: a host may close on Escape itself, as a main-window takeover does
+    (local ADR 0098 §3), and one press would close the panel and the host with
     it. Blazor stops a walk per event, not per key, so the panel's other keys stop
     here too; they are its controls' own. Shut, the walk goes on, so Escape on the
     trigger is still the host's. A document listener still hears the key; the

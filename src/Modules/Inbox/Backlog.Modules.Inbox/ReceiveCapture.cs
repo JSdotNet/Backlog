@@ -126,7 +126,7 @@ public static class ReceiveCapture
                 // as written so a kind this build does not know survives, the way a
                 // stored row's does.
                 // Never a note, a meeting or a journal, though: each is made as one and syncs as
-                // a note document (.devbook/arc42/06-runtime-view.md#mobile-note-sync).
+                // a note document (.devbook/architecture/06-runtime-view.md#mobile-note-sync).
                 // A capture claiming either kind stays the plain thought it arrived as.
                 if (!string.IsNullOrWhiteSpace(capture.Kind)
                     && InboxEnumMap.ParseKind(capture.Kind) is var claimed and not (ContentKind.Note or ContentKind.Meeting or ContentKind.Journal))

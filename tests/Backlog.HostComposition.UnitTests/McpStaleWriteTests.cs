@@ -10,7 +10,7 @@ namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// The <c>expectedUpdatedAt</c> refusal over the harness's real <c>/mcp</c> endpoint (the
-/// stale-write risk of <c>.devbook/arc42/11-risks-and-technical-debt.md</c>, R11): a session
+/// stale-write risk of <c>.devbook/architecture/11-risks-and-technical-debt.md</c>, R11): a session
 /// reads an entry with <c>read_item</c>, another writer saves it, and the session's write
 /// handed the version it read is answered <c>tasks.stale_write</c> and writes nothing — not
 /// to the entry, and not to the change journal.

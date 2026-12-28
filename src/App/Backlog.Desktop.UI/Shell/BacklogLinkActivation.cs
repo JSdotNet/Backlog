@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What activating a <c>backlog://window/{surfaceId}?…</c> link does in the desktop app: one
-/// more window on the surface it names, through <see cref="IShellWindows"/>, with its query,
+/// What activating a <c>backlog://window/{surfaceId}?…</c> link does in the desktop app: a
+/// window on the surface it names, through <see cref="IShellWindows"/>, with its query,
 /// the main window shown first. A link that arrives before <see cref="Started"/> waits; one
 /// naming a surface <see cref="ISurfaceCatalog"/> does not offer, or no window link, opens
 /// nothing and logs a warning. A singleton, for the windows outlive every window's scope.
@@ -59,8 +59,8 @@ public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfac
             return;
         }
 
-        var now = catalog.Resolve(link.SurfaceId, link.Query);
-        if (!catalog.TryGet(now.SurfaceId, out var surface))
+        var request = catalog.Read(link.SurfaceId, link.Query);
+        if (!catalog.TryGet(request.SurfaceId, out var surface))
         {
             LogUnknownSurface(logger, text, link.SurfaceId);
             return;
@@ -70,7 +70,7 @@ public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfac
         // comes back for a link as for a plain second launch (local ADR 0098 §8), and
         // the window the link asked for opens in front of it.
         windows.ActivateMainWindow();
-        windows.Open(surface.Id, now.Query);
+        windows.Open(surface.Id, request.Query);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The activation {Link} is no backlog://window/ link; no window was opened.")]

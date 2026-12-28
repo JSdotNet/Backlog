@@ -53,13 +53,13 @@ public static class TaskFold
     public const string SprintSeriesType = "sprint-series";
 
     /// <summary>The kind token of a goal — Work's whole goal, synced between desktops
-    /// (.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md). Never a task row; the phone's goal pages read it from
+    /// (.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md). Never a task row; the phone's goal pages read it from
     /// their own read model once they exist. A literal duplicated for the reason
     /// <see cref="CaptureType"/> is; persisted on every replica, so never to be renamed.</summary>
     public const string GoalType = "goal";
 
     /// <summary>The kind token of an impediment — Work's whole impediment, synced
-    /// between desktops (.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md). Never a task row, for the reason
+    /// between desktops (.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md). Never a task row, for the reason
     /// <see cref="GoalType"/> gives; persisted on every replica, so never to be renamed.</summary>
     public const string ImpedimentType = "impediment";
 

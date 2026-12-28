@@ -7,7 +7,7 @@ namespace Backlog.SharedKernel.Storage;
 /// whole. <see cref="Load"/> answers <see langword="null"/> for a missing, refused or unreadable
 /// file; <see cref="TrySave"/> answers whether it wrote rather than throwing.
 /// </summary>
-/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync</remarks>
+/// <remarks>Rule: .devbook/architecture/08-crosscutting-concepts.md#storage-and-sync</remarks>
 /// <typeparam name="T">The document as stored — usually the store's own private DTO.</typeparam>
 public sealed class JsonFileStore<T>
     where T : class

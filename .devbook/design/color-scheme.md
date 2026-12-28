@@ -1,7 +1,7 @@
 # Color Scheme
 
 ```meta
-related: [".devbook/design/design-principles.md#dark-mode-only", ".devbook/design/accessibility.md#contrast", ".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/design/design-principles.md#dark-mode-only", ".devbook/design/accessibility.md#contrast", ".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 ```mermaid
@@ -240,7 +240,7 @@ values above. Ratios are as reported by the Foundations page of
 
 Every pair improved on the guide's own values.
 
-`color-border` misses 3:1, as it did under the guide's values; [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+`color-border` misses 3:1, as it did under the guide's values; [TDR 0020](../architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
 records the gap.
 
 ## Full Token Reference
@@ -327,14 +327,13 @@ use one:
 | A repository box in the Inbox triage picker, "Move to backlog in" | the identity edge below, along the box's leading edge |
 | The colour picker in Settings → Repositories | a solid swatch of the hue itself |
 | The **Brain** chip leading the repository scope in the app header | the identity edge below, in `color-band-2`; see [The Brain's accent](#the-brains-accent) |
-| The Brain's surfaces on the Devbook, on tasks and in its atlas, listed below | `color-band-2`, as [The Brain's accent](#the-brains-accent) paints it |
+| The Brain's surfaces in its own window, on tasks and in its atlas, listed below | `color-band-2`, as [The Brain's accent](#the-brains-accent) paints it |
 
 - **The dashboard band:** the fill matches the roadmap's bars, with the alias
   beside it in the legend, so the fill is never the sole carrier.
 - **The Brain's surfaces:**
-  - the header's Devbook toggle while it reads **Brain**
-  - the **Brain** badge after the Devbook pane's title
-  - the **From your Brain** box under a repository chapter
+  - the header's **Brain** button
+  - the **Brain** badge after the Brain window's title
   - a Brain note's Properties panel
   - the **◆ n note** badge on a task row
   - a Brain note's edges in the Brain's atlas
@@ -494,7 +493,7 @@ is dark only and every value in the set is one this file already carries.
 ### The Brain's accent
 
 ```meta
-related: [".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
+related: [".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
 ```
 
 The person's [Brain](../domain/brain/domain.md#brain) sits in the repository
@@ -503,28 +502,23 @@ same set rather than a hue of its own: **`color-band-2`, teal `#7FD1C1`**. Gold,
 `color-primary`, stays what marks a repository devbook.
 
 Two devbooks can be on
-screen at once: a Brain note and the repository chapter it links to. The two
-colours tell them apart. Teal says *your own notes*, and gold says *a
+screen at once: a Brain note in the Brain window and the repository chapter it
+links to in a Devbook window. The two colours tell them apart. Teal says *your own notes*, and gold says *a
 repository's devbook*.
 
 | Surface | Mark |
 |---|---|
 | The Brain chip in the header's repository scope | the identity edge along the chip's bottom, as a repository chip's |
-| The header's Devbook toggle, which reads **Brain** while the pane shows the Brain | the identity edge along its bottom, pressed or not, plus the pressed treatment below |
-| The Brain badge after the Devbook pane's title, while the pane shows the Brain | a badge in the band painting: 4px `color-band-2` leading border, its 24% surface, `color-text-primary` ink |
-| The **From your Brain** box under a repository chapter | the band painting on the box's leading edge and surface |
+| The header's **Brain** button | the identity edge along its bottom |
+| The Brain badge after the Brain window's title | a badge in the band painting: 4px `color-band-2` leading border, its 24% surface, `color-text-primary` ink |
 | The **Brain** card on Settings › Storage | a 1px `color-band-2` border round the card and a 10px `color-band-2` swatch before its title, which reads *Brain* |
 | The edge from a Brain note in the Brain's atlas | `color-band-2` stroke, solid when the link resolves and dashed when it does not |
 | A resolved `repo:` link chip in a Brain note | gold: the `live` tone of [Badge and chip tones](#badge-and-chip-tones), by the followable-badge rule |
 | An unresolved `repo:` link chip | the `quiet` tone inside a dashed `color-border-strong` edge, with *not on this machine* in words |
 | A Brain note's **Tasks** section, and the **◆ n note** badge on a task row | the band painting: 4px `color-band-2` leading border, its 24% surface, `color-text-primary` ink |
 | A task chip in a note's `tasks` row | gold, the `live` tone, when this backlog holds the task; otherwise the `quiet` tone |
-| The **From your Brain** box under a unit, feature or glossary term of the Domain view, and the **◆ n note** badge on a model part or a glossary term | the band painting, as the box under a chapter and the badge on a task row; nothing else on the Domain view is teal |
-| A task chip on a feature or requirement of the Domain view | as a task chip in a note's `tasks` row: gold when this backlog holds the task, dashed with *not in this backlog* when it does not |
 
-- **The header's Devbook toggle, pressed:** `color-band-2` takes
-  `color-primary`'s place on its border and a 16% fill, with
-  `color-text-primary` ink.
+- **The Devbook shows no teal:** it lists neither Brain notes nor tasks.
 - **Followable chips:** a resolved `repo:` chip opens a repository devbook, and a
   gold task chip opens the task. A `quiet` task chip sits inside a dashed
   `color-border-strong` edge, with *not in this backlog* in words. The **◆ n
@@ -555,7 +549,7 @@ Rules:
 ## Domain View Element Tones
 
 ```meta
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/design/accessibility.md#contrast", ".devbook/design/interaction-guidelines.md#map-layout"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/design/accessibility.md#contrast", ".devbook/design/interaction-guidelines.md#map-layout"]
 ```
 
 The [Domain view by unit](../domain/devbook/features.md#domain-view-by-unit)
@@ -614,7 +608,7 @@ edge and its loop bracket ([Map Layout](interaction-guidelines.md#map-layout)), 
 a check loop reads apart from the grey agent loops. The pill says *Ready check* and
 `↺ n` in words, and the bracket is `aria-hidden` decoration, so the blue is never
 the only cue. The Devbook shows one tab at a time, so the Factory tab never shows
-beside the Domain view and the two uses never meet on one screen.
+beside the Domain view and the two uses never meet in one window.
 
 **Why:** the palette has no blue for lines, and the person chose to reuse this one
 rather than add a tone.
@@ -786,7 +780,7 @@ Review surface: storybook → *Chapter and file*.
 ### Impediment state tones
 
 ```meta
-related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md"]
+related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md"]
 ```
 
 An [impediment](../domain/work/domain.impediment.md#impediment-state) wears one badge
@@ -934,7 +928,7 @@ neither is followable.
 
 Review surface: the Calendar in the desktop web harness, with Show events ticked. Its
 grid is the Calendar module's, so it has no story (local
-[ADR 0099](../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md) §1).
+[ADR 0099](../architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md) §1).
 
 ### Events map marks
 
@@ -1146,7 +1140,7 @@ Rules:
   tokens are backgrounds, as this file requires.
 - `integration-edge` misses the 3:1 a component boundary owes its surface. That
   is the inherited `color-border` gap recorded in
-  [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md). It is acceptable
+  [TDR 0020](../architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md). It is acceptable
   in this family only because an edge is never a sole carrier. Every chip also
   has a stroked icon at or above 3:1 and a text label.
 - `integration-ai-edge` is the tint that says a machine wrote something. It is a
@@ -1219,7 +1213,7 @@ Rules:
 ## Per-Stack Token Mapping
 
 ```meta
-related: [".devbook/design/component-libraries.md", ".devbook/arc42/04-solution-strategy.md#technology-choices"]
+related: [".devbook/design/component-libraries.md", ".devbook/architecture/04-solution-strategy.md#technology-choices"]
 ```
 
 The **same logical token set** is the shared layer across all channels. Each
@@ -1245,7 +1239,7 @@ Rules:
 - A build-time token pipeline (e.g. a shared JSON/Style Dictionary source
   emitting XAML + CSS) is the recommended mechanism to keep the two stacks in
   sync. Only the web stack has tokens today;
-  [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md) records the gap.
+  [TDR 0023](../architecture/tdr/0023-the-per-stack-token-mapping-is-web-only.md) records the gap.
 
 ## Materialization
 
@@ -1254,6 +1248,6 @@ related: [".devbook/design/README.md#living-reference-the-ui-storybook"]
 ```
 
 Where these tokens are declared and what checks them is in
-[Colour tokens](../arc42/05-building-block-view.md#colour-tokens). The gaps are
-debt records [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
-and [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md).
+[Colour tokens](../architecture/05-building-block-view.md#colour-tokens). The gaps are
+debt records [TDR 0020](../architecture/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+and [TDR 0023](../architecture/tdr/0023-the-per-stack-token-mapping-is-web-only.md).

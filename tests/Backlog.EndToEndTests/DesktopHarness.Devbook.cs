@@ -4,8 +4,8 @@ using Microsoft.Playwright;
 namespace Backlog.EndToEndTests;
 
 /// <summary>
-/// A repository's devbook in the Devbook, which takes the whole screen: an
-/// Architecture chapter, and the remarks a reader leaves on that chapter's blocks.
+/// A repository's devbook in a Devbook window: an Architecture chapter, and the
+/// remarks a reader leaves on that chapter's blocks.
 ///
 /// <para>Remarks are the person's own data, kept in the app's database (local ADR
 /// 0087 §8) and never in the chapter file, so leaving one changes no file in any
@@ -14,10 +14,21 @@ namespace Backlog.EndToEndTests;
 /// </summary>
 internal sealed partial class DesktopHarness
 {
+    /// <summary>Shows a repository's devbook in a Devbook window, which here is this tab
+    /// on its address: the window opens on no repository, and its chip picks one.</summary>
+    /// <remarks>Decision: local ADR 0098 §9</remarks>
+    public async Task ShowDevbookAsync(string alias)
+    {
+        await OpenWindowAsync("devbook");
+        await PressScopeChipAsync(
+            Page.GetByTestId("surface-window-scope-option").Filter(new LocatorFilterOptions { HasTextRegex = new Regex($"^\\s*{Regex.Escape(alias)}\\s*$") }));
+        await DevbookPane.WaitForAsync();
+    }
+
     /// <summary>The Architecture chapter the Devbook shows.</summary>
     public ILocator ArchitectureChapter => Page.GetByTestId("arc42-chapter-file");
 
-    /// <summary>Opens one Architecture chapter of the scoped repository the way a
+    /// <summary>Opens one Architecture chapter of the shown repository the way a
     /// reader does: from the architecture surface's left navigation, by the title it
     /// lists the chapter under. The surface owns the navigation for this section, so
     /// the pane draws no menu of its own there (local ADR 0090 §1). Its arc42 group lists

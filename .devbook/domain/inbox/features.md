@@ -11,7 +11,7 @@ type: features
 
 ```meta
 type: feature
-related: [.devbook/domain/capture/features.md#normalized-delivery, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/inbox/requirements.md#columns]
+related: [.devbook/domain/capture/features.md#normalized-delivery, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/inbox/requirements.md#columns]
 ```
 
 **Capture intake and acknowledgement**
@@ -89,7 +89,7 @@ works offline. Its keys are in [Columns](requirements.md#columns).
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/requirements.md#capture-attachments, .devbook/domain/inbox/domain.md#attachment, .devbook/domain/inbox/domain.md#attachment-folder, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/domain/inbox/requirements.md#capture-attachments, .devbook/domain/inbox/domain.md#attachment, .devbook/domain/inbox/domain.md#attachment-folder, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_captured_picture_is_a_thumbnail_and_a_captured_file_is_a_row_with_open, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Clicking_a_picture_previews_it_in_the_app_and_open_in_external_app_hands_it_over, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_file_that_failed_to_download_shows_why_and_retry_brings_it_down, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_file_not_fetched_yet_says_it_is_waiting_and_a_picture_not_on_disk_is_a_row]
 ```
 
@@ -139,7 +139,7 @@ Review unprocessed items one by one or in batch and take an action per item.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/requirements.md#columns, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero]
+related: [.devbook/domain/inbox/requirements.md#columns, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero]
 ```
 
 Each decision on an item is one outcome of the GTD clarify step, so every item
@@ -327,7 +327,7 @@ Routing is the terminal outcome of triage
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/domain/inbox/domain.md#attachment-folder, .devbook/domain/inbox/requirements.md#route-to-tasks, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/domain/work/domain.md#waiting-for, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/domain/inbox/domain.md#attachment-folder, .devbook/domain/inbox/requirements.md#route-to-tasks, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/domain/work/domain.md#waiting-for, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxWaitingForTests]
 ```
 
@@ -370,7 +370,7 @@ and the item is [routed once the event exists](requirements.md#requirement-to-ev
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#route-to-tasks, .devbook/domain/inbox/features.md#act-on-several-at-once]
-related: [.devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/requirements.md#route-a-batch-to-tasks, .devbook/domain/work/features.task.md#import, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/requirements.md#route-a-batch-to-tasks, .devbook/domain/work/features.task.md#import, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests]
 ```
 
@@ -403,7 +403,7 @@ instead. Confirm routes the batch once; Cancel changes nothing.
 ```meta
 type: sub-feature
 aliases: [Route to Devbook, To Brain]
-related: [.devbook/domain/brain/features.md#knowledge-capture, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/inbox/requirements.md#route-to-brain, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
+related: [.devbook/domain/brain/features.md#knowledge-capture, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/inbox/requirements.md#route-to-brain, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBrainTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteDestinationsTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests.Keep_as_knowledge_says_why_it_cannot_be_taken_while_no_brain_is_set]
 ```
 
@@ -445,7 +445,7 @@ offering it.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/requirements.md#delete, .devbook/domain/inbox/features.md#archive, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
+related: [.devbook/domain/inbox/requirements.md#delete, .devbook/domain/inbox/features.md#archive, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.DeleteItemTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests]
 ```
 
@@ -460,15 +460,15 @@ and the item's downloaded files go with it unless a task holds them.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#archive]
-related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/inbox/features.md#capture-attachments, .devbook/domain/inbox/requirements.md#capture-to-inbox-over-mcp, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/inbox/features.md#capture-attachments, .devbook/domain/inbox/requirements.md#capture-to-inbox-over-mcp, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Mcp.InboxToolsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxMcpToolsOverSqliteTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.An_item_captured_and_archived_over_mcp_reaches_the_open_inbox_without_moving_the_selection, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxDesktopStateTests.A_write_outside_the_pane_is_announced_only_while_a_loaded_state_listens, unit:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_inbox_capture_made_outside_the_window_reloads_its_inbox]
 ```
 
 An assistant can list, read, archive and capture Inbox items over MCP without
-opening the pane: it files captures elsewhere, such as conference notes into
-the Brain, or captures an action it hears so it reaches clarify. Archive and
-capture take the acts of [Archive](#archive) and [Add by hand](#add-by-hand),
-and an open Inbox shows the change at once.
+opening the pane. It files captures elsewhere, such as conference notes into the
+Brain, or captures an action it hears so it reaches clarify. Archive and capture
+take the acts of [Archive](#archive) and [Add by hand](#add-by-hand), and an
+open Inbox shows the change at once.
 
 ## Queue health
 
@@ -498,7 +498,7 @@ and pressing that line opens the Brain there.
 
 ```meta
 type: feature
-related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#content-kind, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/capture/features.md#talk-note, .devbook/domain/inbox/features.md#route-to-brain, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#content-kind, .devbook/architecture/06-runtime-view.md#mobile-note-sync, .devbook/domain/capture/features.md#talk-note, .devbook/domain/inbox/features.md#route-to-brain, .devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 **A note on the phone**
@@ -534,7 +534,7 @@ of this. An Inbox note waits for triage, and
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#notes-on-the-phone, .devbook/design/interaction-guidelines.md#phone-inbox]
+related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/architecture/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#notes-on-the-phone, .devbook/design/interaction-guidelines.md#phone-inbox]
 ```
 
 The phone Inbox shows today: the journal field at the top, then
@@ -549,7 +549,7 @@ makes the words a journal line, a capture, a note or a meeting.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
+related: [.devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/architecture/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
 ```
 
 Jot a timed line on the phone, with no title and no decision. The phone keeps
@@ -617,7 +617,7 @@ decides what an item becomes, because the backlog and the repositories are there
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/features.md#triage-stays-on-the-desktop, .devbook/domain/capture/features.md#offline-first-sync, .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync, .devbook/domain/inbox/requirements.md#edit-and-delete-a-capture-on-the-phone]
+related: [.devbook/domain/inbox/features.md#triage-stays-on-the-desktop, .devbook/domain/capture/features.md#offline-first-sync, .devbook/architecture/06-runtime-view.md#mobile-capture-and-sync, .devbook/domain/inbox/requirements.md#edit-and-delete-a-capture-on-the-phone]
 ```
 
 The phone's capture sheet offers **Edit** and **Delete** on every capture its

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Contracts;
@@ -8,34 +7,16 @@ using Backlog.UI.Components.Devbook;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The devbook folders as a map, read from the graph the metadata generator
-/// already derives — the database, else a committed <c>_meta/graph.json</c> — and
-/// never from the Markdown, so an absent index says so (local ADR 0089 §8).
+/// A repository's devbook as the Lobes atlas draws it, read from the graph in its
+/// database and never from the Markdown, so an absent index says so (local ADR
+/// 0089 §8).
 /// </summary>
-// Not a settings store: it reads a repository's devbook files, so JsonFileStore<T> does not apply.
 public sealed class DevbookAtlasService(IDevbookFolderSource source)
 {
     public event Action? Changed
     {
         add => source.Changed += value;
         remove => source.Changed -= value;
-    }
-
-    public async Task<DevbookAtlasGraph> ReadAsync(DevbookAtlasScope scope, string? repositoryAlias = null, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(scope);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        await PrepareGraphsAsync(scope, repositoryAlias, cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            return Read(scope, repositoryAlias);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return DevbookAtlasGraph.Unavailable(scope, $"The {scope.Label} atlas could not be read: {ex.Message}");
-        }
     }
 
     /// <summary>
@@ -90,211 +71,6 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
     /// <summary>A devbook database's <c>edge</c> rows as the atlas readers take them.</summary>
     public static List<DevbookAtlasSourceEdge> SourceEdges(IEnumerable<DevbookEdgeRow> rows) =>
         [.. rows.Select(edge => new DevbookAtlasSourceEdge(edge.Type, edge.Source, edge.Target))];
-
-    /// <summary>
-    /// The graph files a branch may carry, fetched before the read looks for
-    /// them. Only the graphs: the atlas is a reading of the generated index,
-    /// not of the chapters, so no chapter is fetched to draw it. A repository
-    /// that does not commit its <c>_meta</c> folder has nothing here to fetch,
-    /// and the read then says the index has not been written.
-    /// </summary>
-    private async Task PrepareGraphsAsync(DevbookAtlasScope scope, string? repositoryAlias, CancellationToken cancellationToken)
-    {
-        if (scope.FolderKey is { Length: > 0 } folderKey)
-        {
-            await source.PrepareContentAsync(folderKey, repositoryAlias, ["_meta/graph.json"], cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        // Repository-wide, so one folder is enough to ask through; the first
-        // enabled one is as good as any.
-        foreach (var setting in source.Folders(repositoryAlias))
-        {
-            if (!setting.Enabled) continue;
-
-            var location = await source
-                .PrepareContentAsync(setting.Key, repositoryAlias, ["**/_meta/graph.json"], cancellationToken)
-                .ConfigureAwait(false);
-            if (location.Available) return;
-        }
-    }
-
-    private DevbookAtlasGraph Read(DevbookAtlasScope scope, string? repositoryAlias)
-    {
-        if (ReadFromDatabase(scope, repositoryAlias) is { } fromDatabase) return fromDatabase;
-
-        var graphPath = ResolveGraphPath(scope, repositoryAlias);
-
-        if (graphPath is null)
-        {
-            return DevbookAtlasGraph.Unavailable(scope, $"{scope.Label} is not available for this repository.");
-        }
-
-        if (!File.Exists(graphPath))
-        {
-            // The same words search uses, from the same place, because this is the
-            // same absence. It said "run the knowledge metadata tool" until ADR 0089 §1
-            // moved the layer into the database: that tool still writes
-            // `_meta/*.json`, but nothing reads them any more, so following the
-            // advice would have left the atlas exactly as empty as it found it.
-            return DevbookAtlasGraph.Unavailable(scope, DevbookRetrieval.UnavailableMessage("This atlas"));
-        }
-
-        return DevbookAtlasReader.Read(scope, File.ReadAllText(graphPath));
-    }
-
-    /// <summary>
-    /// The atlas out of the generated database, or <see langword="null"/> when
-    /// this repository has none — in which case the scoped <c>graph.json</c> beside
-    /// the folders is tried next, and after that the reader says the index has not
-    /// been written. The scope is applied here through <see cref="DevbookScopeProjection"/>;
-    /// a scope with no rows (<c>instructions</c>) answers null rather than an empty map,
-    /// so the message a reader sees is about the index.
-    /// </summary>
-    private DevbookAtlasGraph? ReadFromDatabase(DevbookAtlasScope scope, string? repositoryAlias)
-    {
-        using var database = OpenDatabase(repositoryAlias);
-        if (database is null) return null;
-
-        var projection = DevbookScopeProjection.Project(
-            scope.FolderKey ?? DevbookDatabaseSchema.RepositoryScope,
-            database.Nodes(),
-            database.Edges());
-
-        if (projection.Nodes.Count == 0) return null;
-
-        var nodes = projection.Nodes
-            .Select(node => new DevbookAtlasSourceNode(
-                node.Id,
-                node.Label ?? string.Empty,
-                node.Folder ?? string.Empty,
-                node.Type,
-                node.Status ?? string.Empty,
-                node.Path ?? string.Empty,
-                node.OutOfScope))
-            .ToList();
-
-        var edges = projection.Edges
-            .Select(edge => new DevbookAtlasSourceEdge(edge.Type, edge.Source, edge.Target))
-            .ToList();
-
-        return DevbookAtlasReader.Read(scope, nodes, edges);
-    }
-
-    /// <summary>
-    /// The database for this repository, found through <see cref="DevbookDatabaseSource"/>,
-    /// the one walk from a devbook folder to it; <see langword="null"/> when there is none.
-    /// </summary>
-    private DevbookDatabase? OpenDatabase(string? repositoryAlias) =>
-        DevbookDatabaseSource.TryOpen(source, repositoryAlias);
-
-    /// <summary>
-    /// Where the scope's graph file is.
-    ///
-    /// <para>A folder scope resolves through the port like any other knowledge
-    /// area. The whole-repository scope has no folder of its own, so it is found
-    /// beside the folders: the devbook folders sit at the repository root and
-    /// the root index sits with them. Resolving through a folder rather than
-    /// asking for a repository path keeps this on the port that already exists —
-    /// the one that knows a folder can be turned off, or moved.</para>
-    /// </summary>
-    private string? ResolveGraphPath(DevbookAtlasScope scope, string? repositoryAlias)
-    {
-        if (scope.FolderKey is { Length: > 0 } folderKey)
-        {
-            var location = source.Resolve(folderKey, repositoryAlias);
-            return location is { Available: true, FullPath: { Length: > 0 } path }
-                ? Path.Combine(path, "_meta", "graph.json")
-                : null;
-        }
-
-        // The whole-repository index sits beside the devbook folders, so it is
-        // found by going up from one of them. Which one matters: `instructions`
-        // resolves into `.github`, which is a directory deeper than the folders
-        // that live at the root, and going up from it lands somewhere with no
-        // index in it. Rather than encode which keys are root-level, every
-        // candidate is tried and the first that actually has the file wins.
-        string? fallback = null;
-
-        foreach (var setting in source.Folders(repositoryAlias))
-        {
-            if (!setting.Enabled) continue;
-
-            var location = source.Resolve(setting.Key, repositoryAlias);
-            if (location is not { Available: true, FullPath: { Length: > 0 } path }) continue;
-
-            var root = Path.GetDirectoryName(path);
-            if (string.IsNullOrEmpty(root)) continue;
-
-            var candidate = Path.Combine(root, "_meta", "graph.json");
-            if (File.Exists(candidate)) return candidate;
-
-            // A folder in the devbook layout sits one level deeper, under
-            // .devbook/, so the repository root is the level above that.
-            if (string.Equals(Path.GetFileName(root), DevbookFolderSetting.DevbookRoot, StringComparison.OrdinalIgnoreCase)
-                && Path.GetDirectoryName(root) is { Length: > 0 } repositoryRoot)
-            {
-                var beside = Path.Combine(repositoryRoot, "_meta", "graph.json");
-                if (File.Exists(beside)) return beside;
-            }
-
-            fallback ??= candidate;
-        }
-
-        // Nothing had one. Handing back a candidate rather than null is what makes
-        // the reader say the index has not been generated, which is the true
-        // reason, instead of saying the scope is unavailable, which is not.
-        if (fallback is not null) return fallback;
-
-        return null;
-    }
-}
-
-/// <summary>
-/// One reading of the devbook: a single folder, or all of it.
-/// </summary>
-/// <param name="Key">Stable identity, and what a host stores when it remembers a choice.</param>
-/// <param name="Label">The scope's name, as a reader sees it.</param>
-/// <param name="FolderKey">The devbook folder key, or <see langword="null"/> for the whole repository.</param>
-public sealed record DevbookAtlasScope(string Key, string Label, string? FolderKey)
-{
-    /// <summary>Every devbook folder at once, read from the repository's own
-    /// root index.</summary>
-    public static DevbookAtlasScope All { get; } = new("all", "Whole devbook", null);
-
-    /// <summary>The whole Brain, read from the Brain's own database rather than a
-    /// repository's.</summary>
-    public static DevbookAtlasScope Brain { get; } = new("brain", "Brain", null) { IsBrain = true };
-
-    /// <summary>Whether this reads the Brain rather than a repository
-    /// devbook.</summary>
-    public bool IsBrain { get; init; }
-
-    /// <summary>The scope for one knowledge area, named as that area is named in
-    /// the section strip so the two cannot drift apart — or <see langword="null"/>
-    /// for an area the atlas does not draw. Technology is one: its section has
-    /// views of its own.</summary>
-    public static DevbookAtlasScope? ForArea(DevbookArea area) =>
-        DevbookAtlasFolders.KeyFor(area.Key) is { } folderKey
-            ? new(area.Key, area.Label, folderKey)
-            : null;
-}
-
-/// <summary>The folder key behind a section key. The section strip says
-/// <c>arc42</c>; the folder settings say <c>.arc42</c>; the two have to be
-/// mapped somewhere and this is the only place that needs it. <c>tech</c> has no
-/// key: the atlas does not draw the technology stack.</summary>
-internal static class DevbookAtlasFolders
-{
-    public static string? KeyFor(string areaKey) => areaKey switch
-    {
-        "instructions" => "instructions",
-        "domain" => ".domain",
-        "arc42" => ".arc42",
-        "design" => ".design",
-        "ai" => ".ai",
-        _ => null
-    };
 }
 
 public sealed record DevbookAtlasNode(
@@ -334,23 +110,20 @@ public sealed record DevbookAtlasRepositoryLink(string Alias, string Raw, bool R
 public sealed record DevbookAtlasEdge(string Source, string Target, string Kind, string? Label = null, bool Dashed = false);
 
 public sealed record DevbookAtlasGraph(
-    DevbookAtlasScope Scope,
     bool Available,
     string? Message,
     IReadOnlyList<DevbookAtlasNode> Nodes,
     IReadOnlyList<DevbookAtlasEdge> Edges)
 {
-    public static DevbookAtlasGraph Unavailable(DevbookAtlasScope scope, string message) =>
-        new(scope, false, message, [], []);
+    public static DevbookAtlasGraph Unavailable(string message) =>
+        new(false, message, [], []);
 
     /// <summary>How many groups the nodes fall into — the clusters a reader sees.</summary>
     public int GroupCount => Nodes.Select(node => node.Group).Distinct(StringComparer.Ordinal).Count();
 }
 
-/// <summary>One node as either source hands it over: a row of <c>node</c>, or a
-/// <c>data</c> object out of a scoped <c>graph.json</c>. Deliberately the smaller
-/// of the two vocabularies — what the map draws with, not everything the graph
-/// carries.</summary>
+/// <summary>One node as a reader hands it over, from a row of <c>node</c>: what the
+/// map draws with, not everything the graph carries.</summary>
 public sealed record DevbookAtlasSourceNode(
     string Id,
     string Label,
@@ -360,21 +133,21 @@ public sealed record DevbookAtlasSourceNode(
     string Path,
     bool OutOfScope);
 
-/// <summary>One edge as either source hands it over, before the atlas decides
+/// <summary>One edge as a reader hands it over, before the atlas decides
 /// whether it is drawn.</summary>
 public sealed record DevbookAtlasSourceEdge(string Type, string Source, string Target, string? Label = null, bool Dashed = false);
 
 /// <summary>
 /// Draws an atlas from graph rows. Public, with the two source records, because
 /// a devbook another context supplies draws its map through
-/// <see cref="Read(DevbookAtlasScope, IReadOnlyList{DevbookAtlasSourceNode}, IReadOnlyList{DevbookAtlasSourceEdge})"/>
+/// <see cref="Read(IReadOnlyList{DevbookAtlasSourceNode}, IReadOnlyList{DevbookAtlasSourceEdge})"/>
 /// once it has added nodes of its own (local ADR 0092 §8).
 /// </summary>
 public static class DevbookAtlasReader
 {
     /// <summary>
     /// The edge kinds the atlas draws. <c>contains</c> is the hierarchy the clustering
-    /// already shows, so it only places a chapter in its file; <c>implements</c> still
+    /// already shows; <c>implements</c> still
     /// parses but the devbook convention draws no edge for it.
     /// </summary>
     private static readonly string[] DrawnEdgeKinds = ["related", "depends-on", RepoLinkEdgeKind];
@@ -392,45 +165,14 @@ public static class DevbookAtlasReader
     private const string RepositoryFolderPrefix = "repo:";
 
     /// <summary>
-    /// The atlas from a scoped <c>_meta/graph.json</c> — the fallback rung, for a
-    /// repository that still has the committed artifacts and no database.
-    /// </summary>
-    public static DevbookAtlasGraph Read(DevbookAtlasScope scope, string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-
-        if (!root.TryGetProperty("elements", out var elements))
-        {
-            return DevbookAtlasGraph.Unavailable(scope, "The devbook database has no graph in it.");
-        }
-
-        return Read(scope, ReadEntries(elements), ReadRawEdges(elements));
-    }
-
-    /// <summary>
-    /// The atlas from graph rows, which is what the generated database hands back
-    /// once <c>DevbookScopeProjection</c> has applied the scope; both sources meet
-    /// here so the map is drawn one way. <paramref name="rawEdges"/> arrives unfiltered,
-    /// <c>contains</c> included, because the hierarchy decides a chapter's cluster.
+    /// The atlas from graph rows, one cluster per folder. <paramref name="rawEdges"/>
+    /// arrives unfiltered.
     /// </summary>
     public static DevbookAtlasGraph Read(
-        DevbookAtlasScope scope,
         IReadOnlyList<DevbookAtlasSourceNode> sourceNodes,
         IReadOnlyList<DevbookAtlasSourceEdge> rawEdges)
     {
-        var technologiesLeftOut = false;
         var entries = sourceNodes
-            // The technology stack is drawn by the Technology section's own views,
-            // not on this canvas: a repository reading leaves `.tech` out, the
-            // whole devbook and a folder scope's boundary nodes alike, and the
-            // edges to it go with it. The Brain is not a repository devbook.
-            .Where(node =>
-            {
-                if (scope.IsBrain || !IsTechnology(node)) return true;
-                technologiesLeftOut = true;
-                return false;
-            })
             .Select(node => new Entry(
                 node.Id,
                 node.Label is { Length: > 0 } label ? label : node.Id,
@@ -441,15 +183,9 @@ public static class DevbookAtlasReader
                 node.OutOfScope))
             .ToList();
 
-        if (entries.Count == 0)
-        {
-            return DevbookAtlasGraph.Unavailable(scope, technologiesLeftOut
-                ? TechnologyOnly
-                : "The devbook database names no documents yet.");
-        }
+        if (entries.Count == 0) return DevbookAtlasGraph.Unavailable("The devbook database names no documents yet.");
 
         var edges = DrawnEdges(rawEdges, entries);
-        var groups = AssignGroups(entries, scope, rawEdges);
 
         var inDegree = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var outDegree = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -460,7 +196,8 @@ public static class DevbookAtlasReader
             inDegree[edge.Target] = inDegree.GetValueOrDefault(edge.Target) + 1;
         }
 
-        var groupIndexes = groups.Values
+        var groupIndexes = entries
+            .Select(entry => FolderTitle(entry.Folder))
             .Distinct(StringComparer.Ordinal)
             .OrderBy(group => group, StringComparer.OrdinalIgnoreCase)
             .Select((group, index) => (group, index))
@@ -471,7 +208,7 @@ public static class DevbookAtlasReader
 
         foreach (var entry in entries)
         {
-            var group = groups[entry.Id];
+            var group = FolderTitle(entry.Folder);
             var ordinal = ordinals.GetValueOrDefault(group);
             ordinals[group] = ordinal + 1;
 
@@ -480,11 +217,10 @@ public static class DevbookAtlasReader
             nodes.Add(new DevbookAtlasNode(
                 entry.Id,
                 entry.Label,
-                FolderTitle(entry.Folder),
+                group,
                 entry.Type,
                 entry.Status,
-                // Each folder answers to its own status vocabulary, which matters
-                // most in the whole-repository scope: `proposed` is a real status
+                // Each folder answers to its own status vocabulary: `proposed` is a real status
                 // in .domain and no status at all in .ai, and one shared list would
                 // have to be wrong about one of them.
                 entry.Status.Length == 0 ? string.Empty : DevbookStatus.Vocabulary(folder).SlugFor(entry.Status),
@@ -497,64 +233,7 @@ public static class DevbookAtlasReader
                 entry.OutOfScope));
         }
 
-        return new DevbookAtlasGraph(scope, true, null, nodes, edges);
-    }
-
-    /// <summary>What the atlas says when the reading holds nothing but the
-    /// technology stack, which it leaves to the Technology section.</summary>
-    internal const string TechnologyOnly =
-        "Nothing here to map: the technology stack is read in the Technology section, not on the atlas.";
-
-    /// <summary>Whether a node belongs to the technology stack: by its path, in
-    /// either layout, or by the folder the index wrote when it has no path.</summary>
-    private static bool IsTechnology(DevbookAtlasSourceNode node) =>
-        DevbookFolders.FromPath(node.Path.Length > 0 ? node.Path : node.Id) == DevbookFolder.Tech
-        || string.Equals(node.Folder, "tech", StringComparison.OrdinalIgnoreCase);
-
-    private static List<DevbookAtlasSourceNode> ReadEntries(JsonElement elements)
-    {
-        var entries = new List<DevbookAtlasSourceNode>();
-
-        if (!elements.TryGetProperty("nodes", out var nodes) || nodes.ValueKind != JsonValueKind.Array)
-        {
-            return entries;
-        }
-
-        foreach (var element in nodes.EnumerateArray())
-        {
-            if (!element.TryGetProperty("data", out var data)) continue;
-            if (Text(data, "id") is not { Length: > 0 } id) continue;
-
-            entries.Add(new DevbookAtlasSourceNode(
-                id,
-                Text(data, "label"),
-                Text(data, "folder"),
-                Text(data, "type"),
-                Text(data, "status"),
-                Text(data, "path"),
-                data.TryGetProperty("outOfScope", out var outOfScope) && outOfScope.ValueKind == JsonValueKind.True));
-        }
-
-        return entries;
-    }
-
-    private static List<DevbookAtlasSourceEdge> ReadRawEdges(JsonElement elements)
-    {
-        var edges = new List<DevbookAtlasSourceEdge>();
-
-        if (!elements.TryGetProperty("edges", out var items) || items.ValueKind != JsonValueKind.Array)
-        {
-            return edges;
-        }
-
-        foreach (var element in items.EnumerateArray())
-        {
-            if (!element.TryGetProperty("data", out var data)) continue;
-
-            edges.Add(new DevbookAtlasSourceEdge(Text(data, "type"), Text(data, "source"), Text(data, "target")));
-        }
-
-        return edges;
+        return new DevbookAtlasGraph(true, null, nodes, edges);
     }
 
     private static List<DevbookAtlasEdge> DrawnEdges(IReadOnlyList<DevbookAtlasSourceEdge> items, List<Entry> entries)
@@ -598,62 +277,6 @@ public static class DevbookAtlasReader
 
         return edges;
     }
-
-    /// <summary>
-    /// Which cluster each node sits in. Whole-repository: the folder. One folder: the
-    /// directory under it when the file is in one (a bounded context, the ADR shelf),
-    /// else the document itself, so differently shaped folders cluster alike.
-    /// </summary>
-    private static Dictionary<string, string> AssignGroups(
-        List<Entry> entries,
-        DevbookAtlasScope scope,
-        IReadOnlyList<DevbookAtlasSourceEdge> rawEdges)
-    {
-        var groups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        if (scope.FolderKey is null)
-        {
-            foreach (var entry in entries)
-            {
-                groups[entry.Id] = FolderTitle(entry.Folder);
-            }
-
-            return groups;
-        }
-
-        // A chapter's file is what its `contains` edge names. Falling back to the
-        // path covers a node the generator did not connect.
-        var fileOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var edge in rawEdges)
-        {
-            if (!string.Equals(edge.Type, "contains", StringComparison.OrdinalIgnoreCase)) continue;
-            if (edge.Source.Length > 0 && edge.Target.Length > 0) fileOf[edge.Target] = edge.Source;
-        }
-
-        var labels = entries.ToDictionary(entry => entry.Id, entry => entry.Label, StringComparer.OrdinalIgnoreCase);
-        var paths = entries.ToDictionary(entry => entry.Id, entry => entry.Path, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var entry in entries)
-        {
-            var fileId = fileOf.GetValueOrDefault(entry.Id, entry.Id);
-            // Folded to the root layout's spelling first, so the segment under
-            // the folder is the group in .devbook/arc42/adr/… as in .arc42/adr/….
-            var path = DevbookLayout.ConventionalPath(paths.GetValueOrDefault(fileId, entry.Path));
-            var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
-            groups[entry.Id] = segments.Length > 2
-                ? Titleise(segments[1])
-                : labels.GetValueOrDefault(fileId, entry.Label);
-        }
-
-        return groups;
-    }
-
-    private static string Text(JsonElement data, string name) =>
-        data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? string.Empty
-            : string.Empty;
 
     /// <summary>The index writes a folder as the bare word; a reader sees the
     /// section's own name.</summary>

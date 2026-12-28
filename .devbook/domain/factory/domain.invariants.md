@@ -107,7 +107,7 @@ Enforced at: `FactoryConfigurationRules.AKeyOutsideAStepsFieldsIsRefused` (`fact
 
 ```meta
 type: invariants
-related: [.devbook/domain/factory/domain.md#autonomy-record, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it]
+related: [.devbook/domain/factory/domain.md#autonomy-record, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#24-only-the-person-raises-a-level-and-the-ceiling-caps-it]
 ```
 
 > How the level may move, and what caps the level a run applies.
@@ -434,7 +434,7 @@ Enforced at: `StandInRules.WithoutAReviewerTheRunWaits` (`factory.stand-in.witho
 
 ```meta
 type: invariants
-related: [.devbook/domain/factory/domain.md#merge-queue, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
+related: [.devbook/domain/factory/domain.md#merge-queue, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#27-backlogs-merge-queue-merges-and-no-agent-does]
 ```
 
 > What a merge needs before the queue makes it.

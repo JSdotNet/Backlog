@@ -24,7 +24,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// gathered here.
 /// </summary>
 /// <remarks>
-/// Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement. Product copy for one
+/// Rule: .devbook/architecture/08-crosscutting-concepts.md#feature-enablement. Product copy for one
 /// screen, so it lives here, not in the shared kernel, where a wording change would recompile every module.
 /// </remarks>
 public static class AppFeatures
@@ -48,7 +48,7 @@ public static class AppFeatures
         new(
             DevbookFeatures.LobesAtlas,
             "Lobes atlas",
-            "Offer the Atlas in the header: the Brain and every registered devbook drawn as brains in one full-window map, with a scope switch for each. The Devbook's own Atlas button opens it at the scope it is reading.",
+            "Offer the Atlas in the header: the Brain and every registered devbook drawn as brains in one full-window map, with a scope switch for each. The Brain's own Atlas button opens it on the Brain.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(

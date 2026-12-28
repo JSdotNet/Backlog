@@ -21,7 +21,7 @@ journey's own previous run, published on `evidence/main`.
 ### The scenarios page shows the published run
 
 - **Given** `backlog`'s evidence branch holds a run of this journey
-- **When** the reader opens the devbook context's scenarios file in the Domain view
+- **When** the reader opens the devbook context's scenarios file in the Domain view of a Devbook window on `backlog`
 - **Then** the journey shows the published run's outcome for each part
 
 ![The journey's run panel with its summary and each part's outcome](shot:published-run)
@@ -37,7 +37,7 @@ journey's own previous run, published on `evidence/main`.
 ### A requirement shows how far its proof reached
 
 - **Given** the evidence branch holds a trace table in which a requirement's linked tests passed
-- **When** the reader opens the devbook context's requirements
+- **When** the reader opens the devbook context's requirements in a Devbook window on `backlog`
 - **Then** that requirement's heading carries a proof mark reading passed
 
 ![A requirement heading with its proof mark beside the sync verdict badge](shot:proof-mark)
@@ -66,7 +66,7 @@ architecture, so a model they cannot walk leaves its chapters without a map.
 ### The surface opens on the system context
 
 - **Given** `backlog`'s devbook has a C4 model
-- **When** the reader opens the Architecture area of its devbook
+- **When** the reader opens the Architecture area of its devbook in a Devbook window
 - **Then** it shows the zoom bar, a left navigation headed by a find field and the System context view
 
 ![The architecture surface open on the System context view](shot:system-context)
@@ -119,7 +119,7 @@ the reader's remark store, so it starts from no remark on that chapter.
 ### The card counts the remark left on it
 
 - **Given** the chapter *Technology view* in the devbook context's `features.md` has no remark
-- **When** the reader opens the devbook context's Features page in Unit view
+- **When** the reader opens the devbook context's Features page in Unit view in a Devbook window on `backlog`
 - **And** leaves the remark "Still true?" on the *Technology view* card
 - **Then** the card shows the remark
 - **And** the card's remark mark reads 1

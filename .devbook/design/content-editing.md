@@ -1,7 +1,7 @@
 # Content Editing
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/design/interaction-guidelines.md#auto-save-no-save-buttons", ".devbook/design/typography-and-layout.md#type-scale", ".devbook/design/accessibility.md"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/design/interaction-guidelines.md#auto-save-no-save-buttons", ".devbook/design/typography-and-layout.md#type-scale", ".devbook/design/accessibility.md"]
 ```
 
 ```mermaid
@@ -15,7 +15,7 @@ flowchart LR
 > Rules for the product's core editing surface: **direct Markdown editing through
 > a rich text (WYSIWYG-style) editor**. Markdown is a task's canonical content,
 > stored as text in SQLite
-> (`.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). The
+> (`.devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). The
 > editor is a view over that Markdown and MUST never corrupt it.
 > Rendering uses the tokens in `typography-and-layout.md`; editor persistence
 > follows `interaction-guidelines.md#auto-save-no-save-buttons`.
@@ -23,7 +23,7 @@ flowchart LR
 ## Editing Model
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints"]
 ```
 
 | Rule | Requirement |
@@ -113,7 +113,7 @@ related: [".devbook/design/content-editing.md#paste-behavior", ".devbook/design/
 | Links | Editable target + text; keyboard-accessible link editing. Only some schemes render as a link. |
 | Bare web addresses | A bare `http://` or `https://` address in prose renders as a link. |
 | Addresses among other inlines | A code span, written link or image, autolink, or backed footnote mark binds before an address. |
-| `#tags` | Recognized inline per `.devbook/arc42/08-crosscutting-concepts.md#tagging-and-organization`; rendered as a subtle chip but stored as literal `#tag` text. |
+| `#tags` | Recognized inline per `.devbook/architecture/08-crosscutting-concepts.md#tagging-and-organization`; rendered as a subtle chip but stored as literal `#tag` text. |
 | Mentions / references | If supported, stored as their canonical Markdown/text form. |
 
 - **Links:** a link renders only for `http`, `https`, `mailto` or a relative
@@ -159,7 +159,7 @@ a task's body also draws a journey's screenshot.
 | Link | A Markdown file of the [review folder](../domain/devbook/domain.md#review-folder) the page is read in | A reference the reader can follow |
 | Link | An address with a scheme | The link or text `#inline-constructs` draws |
 | Link | Any other relative path | Its words as plain text |
-| Image | A C4 view the model holds (`c4:`), in an `arc42/` chapter | The view |
+| Image | A C4 view the model holds (`c4:`), in an `architecture/` chapter | The view |
 | Image | A journey's screenshot (`scenario:`, or `shot:` in the journey's own file) | The screenshot, or [why it cannot be drawn](../domain/devbook/requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why) |
 | Image | Any other address with a scheme | What it draws outside a chapter |
 | Image | A relative path | Its alt text |
@@ -209,7 +209,7 @@ sub-item itself, and the checkbox glyph is reserved for literal task-list syntax
 ## Structured Metadata Sigils
 
 ```meta
-related: [".devbook/domain/work/domain.task.md#task-status", ".devbook/domain/work/domain.md#area", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/design/typography-and-layout.md#font-families", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md"]
+related: [".devbook/domain/work/domain.task.md#task-status", ".devbook/domain/work/domain.md#area", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/design/typography-and-layout.md#font-families", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md"]
 ```
 
 > Tasks carry structured metadata (type, priority, status, area,
@@ -217,14 +217,20 @@ related: [".devbook/domain/work/domain.task.md#task-status", ".devbook/domain/wo
 > a one-character sigil, so neither a human reader nor the parser has to guess
 > which bare word means what.
 
-| Sigil | Kind | Example |
-|---|---|---|
-| *(none)* | type | `` `prompt` ``, `` `task` ``, `` `idea` ``, `` `test` ``; `` `plan` `` (Import only) |
-| `!` | status | `` `!draft` ``, `` `!ready` ``, `` `!in-progress` `` |
-| `*` | priority | `` `*high` `` |
-| `@` | area | `` `@repos` `` |
-| `#` | tag | written in the body, e.g. `#sync` |
-| `+` | plan tag | `` `+release-q4` `` |
+| Sigil | Kind | Example | Owner |
+|---|---|---|---|
+| *(none)* | type | `` `prompt` ``, `` `task` ``, `` `test` ``; `` `plan` `` (Import only) | devbook |
+| *(none)* | type | `` `idea` `` | Backlog |
+| `!` | status | `` `!draft` ``, `` `!ready` ``, `` `!in-progress` `` | devbook |
+| `*` | priority | `` `*high` `` | devbook |
+| `@` | area | `` `@repos` `` | Backlog |
+| `#` | tag | written in the body, e.g. `#sync` | Backlog |
+| `+` | plan tag | `` `+release-q4` `` | devbook |
+
+Two owners share this one line. **devbook** owns the plan format, `devbook.plan@1` from devbook
+1.51.0: its rows are what every tool that writes or reads a plan knows. **Backlog** adds the
+other rows. A tool that knows only devbook's format ignores a Backlog token, and Backlog reads
+both. A Backlog token MUST NOT take a name devbook uses.
 
 The plan tag files the entry under a roadmap item and is stored with its sigil (`.devbook/domain/work/domain.plan.md#roadmap-tag`).
 
@@ -253,7 +259,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
     on a line a person reads, as `@` tells a person from a general tag in the body.
   - That is the test for admitting a sigil: the kind already has one and only the
     sub-kind is new. It is why `+` is a row here and a `plan:` token is not
-    (`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
+    (`.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`).
 - **`+` keeps its sigil in the stored value:** the two kinds stay
   distinguishable after parsing, and the canonical rewrite can put each back the
   way it came. The roadmap holds the bare slug and lifts the `+` at its own
@@ -268,7 +274,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
 ## Scheduling and Dependency Tokens
 
 ```meta
-related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0100-inbox-capture-and-clarify.md"]
+related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/architecture/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/architecture/adr/0100-inbox-capture-and-clarify.md"]
 ```
 
 > When an entry is scheduled or waits on other entries, those facts ride on the
@@ -276,23 +282,30 @@ related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".dev
 > one-character sigils. Five date-shaped facts cannot be told apart by
 > punctuation a reader will remember, and this line is hand-edited.
 
-| Token | Kind | Example |
-|---|---|---|
-| `due:` | due date | `` `due:2026-08-21` `` |
-| `remind:` | reminder | `` `remind:2026-08-21T09:00` `` |
-| `repeat:` | recurrence | `` `repeat:weekly` ``, `` `repeat:weekdays` ``, `` `repeat:2w` `` |
-| `myday:` | My Day | `` `myday:2026-08-19` `` |
-| `at:` | agenda start, local 24-hour time | `` `at:10:45` `` — only beside `myday:` |
-| `for:` | agenda duration in minutes | `` `for:45m` `` — only beside `at:` |
-| `completed:` | ticked off — the checkbox, not the status | `` `completed:2026-09-22` `` |
-| `id:` | local id | `` `id:add-command` `` |
-| `after:` | dependency | `` `after:a1b2c3` `` — may repeat |
-| `repo:` | target repository | `` `repo:backlog-desktop` `` — may repeat |
-| `effort:` | size in story points | `` `effort:5` `` |
-| `waiting:` | waiting-for: who the task waits on, free text | `` `waiting:Jansen Roofing` `` |
-| `followup:` | waiting-for's follow-up date | `` `followup:2026-11-20` `` — only beside `waiting:` |
-| `files:` | attached folder or archive | `` `files:D:/reviews/panel-review` ``, `` `files:D:/reviews/panel.zip` `` |
-| `view:` | a retired body-view preference, kept as written | `` `view:steps` ``, `` `view:notes` `` |
+| Token | Kind | Example | Owner |
+|---|---|---|---|
+| `due:` | due date | `` `due:2026-08-21` `` | Backlog |
+| `remind:` | reminder | `` `remind:2026-08-21T09:00` `` | Backlog |
+| `repeat:` | recurrence | `` `repeat:weekly` ``, `` `repeat:weekdays` ``, `` `repeat:2w` `` | Backlog |
+| `myday:` | My Day | `` `myday:2026-08-19` `` | Backlog |
+| `at:` | agenda start, local 24-hour time | `` `at:10:45` `` — only beside `myday:` | Backlog |
+| `for:` | agenda duration in minutes | `` `for:45m` `` — only beside `at:` | Backlog |
+| `started:` | the day work began | `` `started:2026-09-20` `` | Backlog |
+| `completed:` | ticked off — the checkbox, not the status | `` `completed:2026-09-22` `` | Backlog |
+| `blocked:` | the day a person marked it blocked | `` `blocked:2026-09-21` `` | Backlog |
+| `id:` | local id | `` `id:add-command` `` | devbook |
+| `after:` | dependency | `` `after:a1b2c3` `` — may repeat | devbook |
+| `repo:` | target repository | `` `repo:backlog-desktop` `` — may repeat | devbook |
+| `effort:` | size in story points | `` `effort:5` `` | devbook |
+| `devbook:` | a devbook page or chapter the entry is about | `` `devbook:.devbook/domain/work/features.task.md#import` `` — may repeat | devbook |
+| `devbook:#brain:` | a note in the person's Brain, as a `devbook:` value | `` `devbook:#brain:projects/plan.md` `` — may repeat | Backlog |
+| `waiting:` | waiting-for: who the task waits on, free text | `` `waiting:Jansen Roofing` `` | Backlog |
+| `followup:` | waiting-for's follow-up date | `` `followup:2026-11-20` `` — only beside `waiting:` | Backlog |
+| `files:` | attached folder or archive | `` `files:D:/reviews/panel-review` ``, `` `files:D:/reviews/panel.zip` `` | Backlog |
+| `view:` | a retired body-view preference, kept as written | `` `view:steps` ``, `` `view:notes` `` | Backlog |
+
+**Owner** reads as in [Structured Metadata Sigils](#structured-metadata-sigils): devbook's
+tokens are the plan format, and Backlog's are its extension.
 
 The `effort:` value is a non-negative whole number and is not honoured on a `plan` entry.
 
@@ -344,7 +357,8 @@ although neither is saved yet and so neither has a real `task_id`:
 | A repo name repeats, like a dependency | `repo:` may appear more than once, like `after:`, and order carries no meaning. |
 | A repo name is resolved, never invented | `repo:` names a repository by name, resolved against the Repository Registry to the stored `repo_id`. |
 | An effort is a count of points | `effort:` takes a non-negative whole number of story points; `0` is a real estimate. |
-| A `plan` entry reads a narrower line | On an entry whose type word is `plan`, only six tokens mean anything. |
+| A `plan` entry reads a narrower line | On an entry whose type word is `plan`, only seven tokens mean anything. |
+| A devbook address is a page or a chapter | `devbook:` names a page or chapter in a repository devbook, or a `#brain:` note. |
 | Unknown tokens survive an edit | A `name:value` token the parser does not recognize MUST survive a change to an unrelated field. |
 | Absent means absent | An unset field carries no token rather than an empty one. |
 | Canonical rewrite is destructive by design | Saving rewrites the metadata line from the entry model; a token it cannot represent does not survive. |
@@ -429,19 +443,23 @@ although neither is saved yet and so neither has a real `task_id`:
   state never rewritten as `0`.
 - **A `plan` entry reads a narrower line:** the type word is defined in
   `#structured-metadata-sigils`, and the mapping is
-  `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`.
-  - The six tokens all speak about a roadmap item:
+  `.devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md`.
+  - The seven tokens all speak about a roadmap item:
     - `+tag`: the tag becomes the item's;
     - `id:`;
     - `after:`: a roadmap dependency;
     - `repo:`;
     - `*priority`;
-    - `due:`: a `plan` entry's `due:` is the window's end.
+    - `due:`: a `plan` entry's `due:` is the window's end;
+    - `devbook:`: the pages the item is about.
   - **`effort:` is not honoured on a `plan` entry.** A plan owns no estimate,
     because its size is the effort the tasks under it registered. Import says so
     once when it meets one.
   - There is no start-date token: the importer places the item.
   - Every other token on the line describes a task and is ignored.
+- **A devbook address is a page or a chapter:** any other value opening with `#` is another
+  application's own address. The parser reads it, and Import leaves it out without a report.
+  Import refuses a value that is no address at all.
 - **Unknown tokens survive an edit:** the token is unrecognized, not invalid, as
   with the backward-compatibility rule for sigils.
 - **Absent means absent:** `` `due:` `` with nothing after it is malformed, not
@@ -606,7 +624,7 @@ Review surface: storybook → *Integrations* → **AI in the document**.
 related: [".devbook/design/typography-and-layout.md#metadata-lines", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/content-editing.md#materialization", ".devbook/domain/devbook/context.md#devbook-status"]
 ```
 
-> The repository's own documentation (`.devbook/arc42`, `.devbook/domain`, `.devbook/tech`,
+> The repository's own documentation (`.devbook/architecture`, `.devbook/domain`, `.devbook/tech`,
 > `.devbook/design`) writes a fenced `meta` block under every addressable heading. Two
 > levels carry one, and they are not the same fact. The block under a file's `#`
 > title describes **the file**, and the block under a `##` heading describes **that
@@ -665,14 +683,14 @@ and *Metadata* → **A chapter is a heading, a record, and prose**.
 ## Materialization
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#content-editing", ".devbook/arc42/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md", ".devbook/arc42/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md", ".devbook/arc42/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md", ".devbook/arc42/tdr/0016-document-body-text-renders-in-the-chrome-colour.md", ".devbook/arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
+related: [".devbook/architecture/05-building-block-view.md#content-editing", ".devbook/architecture/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md", ".devbook/architecture/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md", ".devbook/architecture/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md", ".devbook/architecture/tdr/0016-document-body-text-renders-in-the-chrome-colour.md", ".devbook/architecture/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
 ```
 
 Where each piece lives in code is in the
-[building block view](../arc42/05-building-block-view.md#content-editing).
+[building block view](../architecture/05-building-block-view.md#content-editing).
 The gaps are debt records
-[0013](../arc42/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md),
-[0014](../arc42/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md),
-[0015](../arc42/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md),
-[0016](../arc42/tdr/0016-document-body-text-renders-in-the-chrome-colour.md) and
-[0017](../arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md).
+[0013](../architecture/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md),
+[0014](../architecture/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md),
+[0015](../architecture/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md),
+[0016](../architecture/tdr/0016-document-body-text-renders-in-the-chrome-colour.md) and
+[0017](../architecture/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md).

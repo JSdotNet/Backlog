@@ -11,6 +11,7 @@ namespace Backlog.Modules.Devbook.Contracts;
 public interface IDevbookTaskTitles
 {
     /// <summary>The title of the task with id <paramref name="taskId"/>, or null
-    /// when the backlog holds none.</summary>
+    /// when the backlog holds none. A window that does not read the task list answers
+    /// the id as written, since it cannot tell.</summary>
     string? TitleFor(string taskId);
 }

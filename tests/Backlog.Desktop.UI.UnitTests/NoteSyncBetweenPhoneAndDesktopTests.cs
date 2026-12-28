@@ -25,7 +25,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// A phone and a desktop sharing notes through the task feed
-/// (.devbook/arc42/06-runtime-view.md#mobile-note-sync). The phone is its real note
+/// (.devbook/architecture/06-runtime-view.md#mobile-note-sync). The phone is its real note
 /// view, outbox and sync client over its own SQLite file; the desktop is the real
 /// Inbox module over its own <c>backlog.db</c>, with the real merge and session. The
 /// two exchange through one replica double that keeps what the deployed service

@@ -29,7 +29,7 @@ public static class BrainAdapterRegistration
     /// <summary>
     /// Registers the Brain's adapters: its settings file, its folder source under
     /// the Brain's port and Devbook's personal-source port, the note writer and the
-    /// link writer, the backlink and task-link readers, the folder watch, Show hidden, the
+    /// link writer, the task-link reader, the folder watch, Show hidden, the
     /// Inbox's To Brain target and journal sink, Events' note-link read and its harvest of Talk notes. Call after the
     /// <see cref="IDevbookDatabaseRefresher"/> is registered, which the watch
     /// resolves; each head starts the watch after <c>Build()</c>.
@@ -114,10 +114,8 @@ public static class BrainAdapterRegistration
         // photo opens outside the app.
         services.AddSingleton<IBrainEvents>(sp => new BrainEventsStore(sp.GetRequiredService<BrainFolderSource>()));
 
-        // The Brain notes that link to a repository chapter, read in reverse from
-        // the Brain's own database (local ADR 0092 §10) — so the repository's
-        // devbook shows its owner "From your Brain" and nothing is written there.
-        services.AddSingleton<IBrainBacklinks>(sp => new BrainBacklinkReader(sp.GetRequiredService<IBrainFolderSource>()));
+        // The tasks a Brain note names, and the notes naming a task, from the
+        // Brain's own database (local ADR 0092 §3).
         services.AddSingleton<IBrainTaskLinks>(sp => new BrainTaskLinkReader(sp.GetRequiredService<IBrainFolderSource>()));
 
         // The notes whose review date has come (local ADR 0100 §6): list_brain_reviews

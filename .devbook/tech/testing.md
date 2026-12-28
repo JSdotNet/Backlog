@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/10-quality-requirements.md"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/10-quality-requirements.md"]
 ```
 
 > This layer is fully `adopted`: every technology here runs on every pull
@@ -131,9 +131,10 @@ related: [".devbook/design/component-libraries.md"]
 
 The Razor component test framework.
 
-- **Used for** — `Backlog.UI.Components.UnitTests`,
-  `Backlog.Desktop.UI.UnitTests`, and `Backlog.Mobile.UI.UnitTests`: rendering a
-  component in isolation and asserting on the produced markup.
+- **Used for** — rendering a component in isolation and asserting on the produced
+  markup, in `Backlog.UI.Components.UnitTests`, `Backlog.Desktop.UI.UnitTests`,
+  `Backlog.Mobile.UI.UnitTests`, and the unit tests of the modules that have UI parts
+  to prove.
 - **Why** — it tests components without a browser, so their behaviour is pinned
   in `dotnet test` and Playwright is reserved for end-to-end flows.
 
@@ -184,7 +185,7 @@ rating: adopted
 type: tool
 version: "1.65.2"
 depends-on: [".devbook/tech/shared.md#blazor-server", ".devbook/tech/desktop.md#webview2"]
-related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
+related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
 ```
 
 Browser automation for end-to-end validation.

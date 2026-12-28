@@ -1,188 +1,151 @@
-using Microsoft.AspNetCore.Components;
-
-using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Contracts;
-
 using Bunit;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.FileSystem;
+
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Rendering the atlas view against a real folder on disk.
-///
-/// <para>These exist because of what they caught. A wrong parameter name compiles
-/// perfectly and only takes the circuit down the first time a reader presses a
-/// button, because Blazor resolves parameter names at render time. Every one of
-/// these tests is therefore a render, not an assertion about a service.</para>
+/// Rendering the Brain's atlas view over a mode that answers a small map: what the pane
+/// draws around the canvas, which bUnit does not run.
 /// </summary>
 public sealed class DevbookAtlasViewTests : IDisposable
 {
-    private readonly List<TemporaryDirectory> _temps = [];
+    private const string Option = "[data-testid='graph-atlas-index-option']";
 
-    /// <summary>
-    /// A pull announces the folder change off the renderer's thread, and the
-    /// reload it starts can find the folder gone. The atlas that last read stays
-    /// on screen rather than the handler's exception ending the process. An unguarded handler
-    /// crashes the test run on its thread-pool throw; the markup check confirms
-    /// the last good read stays on screen.
-    /// </summary>
-    [Fact]
-    public async Task A_folder_that_cannot_be_read_after_a_change_leaves_the_last_atlas_on_screen()
+    private readonly BunitContext _context = new();
+    private readonly StubMode _mode = new();
+
+    public DevbookAtlasViewTests()
     {
-        using var harness = CreateHarness();
-        var folders = UnreadableDevbookFolderSource.Install(harness.Context);
+        _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _context.Services.AddSingleton<IDevbookFolderSource>(_mode.Folders);
+        _context.Services.AddSingleton<DevbookAtlasService>();
+    }
 
-        var component = harness.Render(DomainScope);
-        component.WaitForAssertion(() =>
-            Assert.Equal(3, component.FindAll("[data-testid=\"graph-atlas-index-option\"]").Count));
+    [Fact]
+    public void The_atlas_lists_every_note_of_the_Brain()
+    {
+        var component = Render();
 
-        folders.MakeUnreadable();
-        folders.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Equal(3, component.FindAll(Option).Count));
+        Assert.Equal("Brain", component.Find(".devbook-atlas__heading h3").TextContent.Trim());
+    }
+
+    /// <summary>A rebuilt index is announced off the renderer's thread, and the reload it
+    /// starts can fail. An unguarded handler would end the test run on its thread-pool
+    /// throw; the last good read stays on screen instead.</summary>
+    [Fact]
+    public async Task A_Brain_that_cannot_be_read_after_a_change_leaves_the_last_atlas_on_screen()
+    {
+        var component = Render();
+        component.WaitForAssertion(() => Assert.Equal(3, component.FindAll(Option).Count));
+
+        _mode.Fails = true;
+        _mode.Folders.NotifyContentChanged();
         await component.InvokeAsync(() => { });
 
-        Assert.Equal(3, component.FindAll("[data-testid=\"graph-atlas-index-option\"]").Count);
+        Assert.Equal(2, _mode.Reads);
+        Assert.Equal(3, component.FindAll(Option).Count);
     }
 
+    /// <summary>Selecting a note opens the sheet on it, with the group as the eyebrow and the
+    /// path as the line that tells two same-named notes apart; opening it from there hands the
+    /// pane its path.</summary>
     [Fact]
-    public void The_atlas_renders_a_folder_and_lists_what_is_in_it()
+    public void Selecting_a_note_opens_the_sheet_on_it_and_opens_it_from_there()
     {
-        using var harness = CreateHarness();
+        var opened = new List<string>();
+        var component = Render(opened);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(Option)));
+        Assert.Equal("false", component.Find("[data-testid='devbook-atlas-sheet']").GetAttribute("data-open"));
 
-        var component = harness.Render(DomainScope);
+        component.Find($"{Option}[data-node-id='work/standup.md']").Click();
 
-        component.WaitForAssertion(() =>
-            Assert.NotEmpty(component.FindAll("[data-testid=\"graph-atlas-index-option\"]")));
-
-        Assert.Equal("Domain", component.Find(".devbook-atlas__heading h3").TextContent.Trim());
-
-        // Two documents and the chapter inside one of them.
-        Assert.Equal(3, component.FindAll("[data-testid=\"graph-atlas-index-option\"]").Count);
-    }
-
-    /// <summary>The scope is the host's to drive — see the section strip's own
-    /// "Whole devbook" button in <c>DevbookPane</c> — and this view just follows
-    /// whatever it is handed.</summary>
-    [Fact]
-    public void Changing_the_scope_parameter_reads_that_one()
-    {
-        using var harness = CreateHarness();
-
-        var component = harness.Render(DomainScope);
-        component.WaitForAssertion(() =>
-            Assert.Equal("Domain", component.Find(".devbook-atlas__heading h3").TextContent.Trim()));
-
-        component.Render(parameters => parameters.Add(view => view.Scope, DevbookAtlasScope.All));
-
-        component.WaitForAssertion(() =>
-            Assert.Equal("Whole devbook", component.Find(".devbook-atlas__heading h3").TextContent.Trim()));
-    }
-
-    /// <summary>Selecting a document opens the sheet on it, with the group as the
-    /// eyebrow and the path as the line that tells two same-named chapters
-    /// apart.</summary>
-    [Fact]
-    public void Selecting_a_document_opens_the_sheet_on_it()
-    {
-        using var harness = CreateHarness();
-
-        var component = harness.Render(DomainScope);
-
-        component.WaitForAssertion(() =>
-            Assert.NotEmpty(component.FindAll("[data-testid=\"graph-atlas-index-option\"]")));
-
-        Assert.Equal("false", component.Find("[data-testid=\"devbook-atlas-sheet\"]").GetAttribute("data-open"));
-
-        component.FindAll("[data-testid=\"graph-atlas-index-option\"]")[0].Click();
-
-        var sheet = component.Find("[data-testid=\"devbook-atlas-sheet\"]");
-
+        var sheet = component.Find("[data-testid='devbook-atlas-sheet']");
         Assert.Equal("true", sheet.GetAttribute("data-open"));
-        Assert.Equal("Tasks", sheet.QuerySelector(".detail-sheet__kicker")!.TextContent.Trim());
-        Assert.Contains(".domain/tasks/domain.md", sheet.QuerySelector(".detail-sheet__lede")!.TextContent);
+        Assert.Equal("Work", sheet.QuerySelector(".detail-sheet__kicker")!.TextContent.Trim());
+        Assert.Contains("work/standup.md", sheet.QuerySelector(".detail-sheet__lede")!.TextContent, StringComparison.Ordinal);
+
+        component.Find("[data-testid='devbook-atlas-open-note']").Click();
+        Assert.Equal(["work/standup.md"], opened);
     }
 
-    /// <summary>The index is generated, so a folder in a checkout that has not run
-    /// the generator is a normal state and says which state it is.</summary>
     [Fact]
-    public void A_folder_with_no_generated_index_says_which_thing_is_missing()
+    public void An_atlas_that_cannot_be_drawn_says_why()
     {
-        using var harness = CreateHarness(writeIndex: false);
+        _mode.Graph = DevbookAtlasGraph.Unavailable("The index has not been built yet.");
 
-        var component = harness.Render(DomainScope);
+        var component = Render();
 
-        component.WaitForAssertion(() =>
-            Assert.Contains("has not been built yet", component.Markup));
-
-        Assert.Empty(component.FindAll("[data-testid=\"graph-atlas-index-option\"]"));
+        component.WaitForAssertion(() => Assert.Contains("has not been built yet", component.Markup, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll(Option));
     }
 
-    private static readonly DevbookAtlasScope DomainScope = new("domain", "Domain", ".domain");
+    private IRenderedComponent<DevbookAtlasView> Render(List<string>? opened = null) =>
+        _context.Render<DevbookAtlasView>(parameters => parameters
+            .Add(view => view.Mode, _mode)
+            .Add(view => view.OnNavigateToNote, (string path) => opened?.Add(path)));
 
-    private Harness CreateHarness(bool writeIndex = true)
+    public void Dispose() => _context.Dispose();
+
+    /// <summary>A mode with an atlas and nothing else the view asks for.</summary>
+    private sealed class StubMode : IDevbookPaneMode
     {
-        var temp = new TemporaryDirectory("backlog-atlas-tests");
-        _temps.Add(temp);
-        var root = temp.Path;
+        public StubSource Folders { get; } = new();
 
-        var repository = Path.Combine(root, "repo");
-        var domain = Path.Combine(repository, ".domain");
-        Directory.CreateDirectory(Path.Combine(domain, "_meta"));
+        public bool Fails { get; set; }
 
-        if (writeIndex)
-        {
-            File.WriteAllText(Path.Combine(domain, "_meta", "graph.json"), Graph);
-        }
+        public int Reads { get; private set; }
 
-        var gitHubSettings = new GitHubSettingsStore(Path.Combine(root, "github.json"));
-        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
-        Assert.Empty(errors);
-        Assert.IsType<Ok>(gitHubSettings.SetRepositories(repositories).Value);
-        gitHubSettings.SetCloneDirectory("backlog", repository);
-
-        var context = new BunitContext();
-
-        // The canvas reaches for interop and bUnit does not run it. What is under
-        // test here is everything Blazor renders around it.
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings));
-        context.Services.AddSingleton<DevbookAtlasService>();
-
-        return new Harness(context);
-    }
-
-    private const string Graph = """
-        {
-          "elements": {
-            "nodes": [
-              { "data": { "id": ".domain/tasks/domain.md", "label": "Tasks Domain", "folder": "domain", "type": "file", "status": "active", "path": ".domain/tasks/domain.md" } },
-              { "data": { "id": ".domain/tasks/domain.md#entries", "label": "Entries", "folder": "domain", "type": "chapter", "status": "draft", "path": ".domain/tasks/domain.md" } },
-              { "data": { "id": ".domain/context-map.md", "label": "Context Map", "folder": "domain", "type": "file", "status": "active", "path": ".domain/context-map.md" } }
+        public DevbookAtlasGraph Graph { get; set; } = DevbookAtlasReader.Read(
+            [
+                new("projects/plan.md", "Plan", "projects", "file", string.Empty, "projects/plan.md", false),
+                new("projects/plan.md#goals", "Goals", "projects", "chapter", string.Empty, "projects/plan.md", false),
+                new("work/standup.md", "Standup", "work", "file", string.Empty, "work/standup.md", false)
             ],
-            "edges": [
-              { "data": { "id": "contains:1", "source": ".domain/tasks/domain.md", "target": ".domain/tasks/domain.md#entries", "type": "contains" } },
-              { "data": { "id": "related:1", "source": ".domain/tasks/domain.md", "target": ".domain/context-map.md", "type": "related" } }
-            ]
-          }
+            [new("contains", "projects/plan.md", "projects/plan.md#goals"), new("related", "projects/plan.md", "work/standup.md")]);
+
+        public Task<DevbookAtlasGraph> ReadAtlasAsync(CancellationToken cancellationToken = default)
+        {
+            Reads++;
+            return Fails ? Task.FromException<DevbookAtlasGraph>(new IOException("The Brain is gone.")) : Task.FromResult(Graph);
         }
-        """;
 
-    private sealed record Harness(BunitContext Context) : IDisposable
-    {
-        public IRenderedComponent<DevbookAtlasView> Render(DevbookAtlasScope scope) =>
-            Context.Render<DevbookAtlasView>(parameters =>
-            {
-                parameters.Add(view => view.Scope, scope);
-                parameters.Add(view => view.RepositoryAlias, "backlog");
-            });
-
-        public void Dispose() => Context.Dispose();
+        public IDevbookPersonalSource Source => Folders;
+        public bool? IsSetUp => true;
+        public bool ShowsHidden => false;
+        public event Action? ShowsHiddenChanged { add { } remove { } }
+        public RenderFragment? MenuHeadingTrailing => null;
+        public RenderFragment? StripAction(DevbookPaneModeContext context) => null;
+        public RenderFragment RenderTab(DevbookPaneModeTab tab) => _ => { };
+        public RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message) => _ => { };
+        public DevbookRepositoryChapter? RepositoryChapterFor(string raw) => null;
     }
 
-    public void Dispose()
+    private sealed class StubSource : IDevbookPersonalSource
     {
-        foreach (var temp in _temps) temp.Dispose();
+        private Action? _changed;
+
+        // Announced once per change to the first listener: the view listens here and on the
+        // repositories' source, which this stands for too.
+        public event Action? Changed
+        {
+            add => _changed ??= value;
+            remove => _changed = null;
+        }
+
+        public void NotifyContentChanged() => _changed?.Invoke();
+
+        public string FolderKey => "brain";
+        public string? Root => "brain";
+        public bool RootPresent() => true;
+        public IReadOnlyList<DevbookTab> Tabs() => [];
+        public IReadOnlyList<DevbookTab> HiddenTabs() => [];
+        public IReadOnlyList<DevbookConflictPair> ConflictPairs() => [];
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => [];
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) => DevbookFolderLocation.Unavailable(key, "Not used here.");
     }
 }

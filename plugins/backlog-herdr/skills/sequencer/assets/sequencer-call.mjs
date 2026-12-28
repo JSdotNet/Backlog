@@ -12,7 +12,8 @@
 //
 // Prints { "unavailable": true, "reason" } and exits 0 when get_configuration or start_run finds
 // no project manager checked in, there is no grant, or Backlog does not answer or refuses the
-// grant: the flow-runner then walks .devbook/factory.json with its local sequencer. A refusal the
+// grant: the flow-runner then walks .devbook/factory.json with its local sequencer. Where the app
+// is not set up or not running, the reason is backlog-present.mjs' sentence. A refusal the
 // tool itself returns is printed on stderr with exit 1: it is the tool's error, never
 // unavailable. Writes nothing.
 
@@ -21,6 +22,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import { authorization, readEndpoint } from "../../../hooks/backlog-grant.mjs";
+import { presenceOf } from "../../../hooks/backlog-present.mjs";
 import { repositoryOfOrigin } from "../../execute-plan/assets/agent-settings.mjs";
 import { managersFolder, readHeartbeats } from "../../execute-plan/assets/manager-heartbeats.mjs";
 import { managerOf } from "../../execute-plan/assets/plan-children.mjs";
@@ -67,14 +69,21 @@ export async function relay(operation, args, { env = process.env, cwd = process.
     if (!repository) return unavailable("No repository: pass repository as owner/name, or run in a checkout with an origin.");
     const sent = operation === "get_configuration" ? { ...args, repository } : args;
 
+    const readTarget = () => readEndpoint("delivery", "/mcp", env);
+    // Without Backlog the reason is the sentence that says so; with it, the one for what went wrong.
+    const unavailableFor = async (reason) => {
+        const { answer, sentence } = await presenceOf(readTarget, "Backlog delivery", { env });
+        return unavailable(answer === "present" ? reason : sentence);
+    };
+
     const manager = STARTING_OPERATIONS.includes(operation) ? managerOf(heartbeats, repository, now) : { checkedIn: true };
     if (!manager.checkedIn) {
-        return unavailable(`No project manager checked in for ${repository}${manager.at ? ` since ${manager.at}` : ""}: start /loop /backlog-herdr:project-manager in herdr.`);
+        return unavailableFor(`No project manager checked in for ${repository}${manager.at ? ` since ${manager.at}` : ""}: start /loop /backlog-herdr:project-manager in herdr.`);
     }
-    const target = await readEndpoint("delivery", "/mcp", env);
+    const target = await readTarget();
     // No escape-hatch token: without the delivery grant there is no provider.
     const { header, error } = await authorization({ ...target, token: null }, "Backlog delivery", { env });
-    if (!header) return unavailable(error);
+    if (!header) return unavailableFor(error);
 
     let response;
     let body;
@@ -87,7 +96,7 @@ export async function relay(operation, args, { env = process.env, cwd = process.
         });
         body = await response.text();
     } catch (failure) {
-        return unavailable(`Backlog did not answer at ${target.url}: ${failure?.message ?? failure}`);
+        return unavailableFor(`Backlog did not answer at ${target.url}: ${failure?.message ?? failure}`);
     }
     if (response.status === 401 || response.status === 403) return unavailable(`Backlog refused the Backlog delivery grant (${response.status}): it is revoked or lacks factory:sequence.`);
     if (response.status < 200 || response.status >= 300) return unavailable(`Backlog answered ${response.status} at ${target.url}.`);

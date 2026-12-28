@@ -98,7 +98,7 @@ public sealed class DevbookChapterWriter
     /// whose heading the buffer lacks (renamed here) is dropped, and a status disk removed
     /// is removed from the buffer. A merged status goes through the folder's rules.
     /// </summary>
-    /// <remarks>Per-field last-write-wins: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync
+    /// <remarks>Per-field last-write-wins: .devbook/architecture/08-crosscutting-concepts.md#storage-and-sync
     /// Folder rules: .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read</remarks>
     private static string MergeStatuses(string body, string onDisk, DevbookChapterStatus? baseline, DevbookFolder folder)
     {

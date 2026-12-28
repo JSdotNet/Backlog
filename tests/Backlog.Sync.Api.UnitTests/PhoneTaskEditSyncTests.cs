@@ -19,7 +19,7 @@ namespace Backlog.Sync.Api.UnitTests;
 
 /// <summary>
 /// A phone edit reaching the desktop's task, end to end
-/// (.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push).
+/// (.devbook/architecture/06-runtime-view.md#mobile-my-day-and-task-push).
 /// <para>
 /// Every piece is the real one: the desktop's SQLite task store and its sync
 /// session push the task; the phone's task view pulls it into its own SQLite

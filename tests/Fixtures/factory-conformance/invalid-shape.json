@@ -18,7 +18,7 @@
           "config",
           "dependency",
           "project",
-          "arc42"
+          "architecture"
         ],
         "first": "plan",
         "steps": {
@@ -163,7 +163,7 @@
         "name": "Spec",
         "flow": "flow-spec",
         "kinds": [
-          "arc42",
+          "architecture",
           "domain",
           "tech",
           "design",

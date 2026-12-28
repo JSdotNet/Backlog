@@ -150,7 +150,7 @@ public sealed class EventsStepTests
         if (withUnitOfWork) services.AddSingleton<IUnitOfWorkFactory>(factory);
         services.AddSingleton(factory).AddSingleton(seen);
         services.AddEventHandlers(events);
-        services.AddHandlers(handlers => handlers.AddSingleton<ICommandHandler<Touch, Result<string>>>(handler));
+        services.AddHandlers(handlers => handlers.AddScoped<ICommandHandler<Touch, Result<string>>>(_ => handler));
         return (services.BuildServiceProvider(), handler, seen, factory);
     }
 
@@ -178,6 +178,26 @@ public sealed class EventsStepTests
 
         Assert.Equal([(new Touched(handler.Thing.Id), false, 0)], seen.Calls);
         Assert.Equal(1, seen.AfterCommit);
+    }
+
+    /// <summary>A window has a scope of its own (local ADR 0098 §7), and its state writes the last edit while that
+    /// scope is being disposed, so the scope the command came from may already be gone.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_command_sent_while_its_scope_is_disposed_still_has_its_events_handled(bool withUnitOfWork)
+    {
+        var (provider, handler, seen, factory) = Compose(withUnitOfWork, events => events.AddScoped<IDomainEventHandler<Touched>, Reacts>());
+        await using var _ = provider;
+        var scope = provider.CreateAsyncScope();
+        var touch = scope.ServiceProvider.GetRequiredService<ICommandHandler<Touch, Result<string>>>();
+        await scope.DisposeAsync();
+
+        var answer = await touch.Handle(new Touch(), Token);
+
+        Assert.Equal("touched", Assert.IsType<Ok<string>>(answer.Value).Value);
+        Assert.Equal([(new Touched(handler.Thing.Id), withUnitOfWork, 0)], seen.Calls);
+        Assert.Equal((withUnitOfWork ? 1 : 0, 1), (factory.Commits, seen.AfterCommit));
     }
 
     [Fact]
@@ -356,6 +376,46 @@ public sealed class EventsStepTests
         var call = Assert.Single(seen.Calls);
         Assert.True(call.InUnitOfWork);
         Assert.Equal((1, 1), (factory.Commits, seen.AfterCommit));
+    }
+
+    /// <summary>Answers once the test lets it, after the write: a command still running when its window closes.</summary>
+    private sealed class TouchesWhenLet(TouchHandler inner, Task let) : ICommandHandler<Touch, Result<string>>
+    {
+        public async Task<Result<string>> Handle(Touch command, CancellationToken cancellationToken = default)
+        {
+            var answer = await inner.Handle(command, cancellationToken);
+            await let;
+            return answer;
+        }
+    }
+
+    /// <summary>A window's scope can end before a command resolved from it is sent, as the state's last save
+    /// is, or while one is running. Either way the command commits and its events are handled.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_command_outlives_the_scope_it_was_resolved_from(bool sentBeforeTheScopeEnds)
+    {
+        var services = new ServiceCollection();
+        var factory = new Factory();
+        var seen = new Seen();
+        var let = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        services.AddSingleton<IUnitOfWorkFactory>(factory).AddSingleton(factory).AddSingleton(seen);
+        services.AddEventHandlers(events => events.AddScoped<IDomainEventHandler<Touched>, Reacts>());
+        services.AddHandlers(handlers => handlers
+            .AddScoped<ICommandHandler<Touch, Result<string>>>(_ => new TouchesWhenLet(new TouchHandler(), let.Task)));
+        await using var provider = services.BuildServiceProvider();
+
+        var window = provider.CreateAsyncScope();
+        var touch = window.ServiceProvider.GetRequiredService<ICommandHandler<Touch, Result<string>>>();
+        var running = sentBeforeTheScopeEnds ? touch.Handle(new Touch(), Token) : null;
+        await window.DisposeAsync();
+        running ??= touch.Handle(new Touch(), Token);
+        let.SetResult();
+
+        Assert.Equal("touched", Assert.IsType<Ok<string>>((await running).Value).Value);
+        Assert.Single(seen.Calls);
+        Assert.Equal((1, 0, 1), (factory.Commits, factory.Rollbacks, seen.AfterCommit));
     }
 
     [Fact]

@@ -31,7 +31,7 @@
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Inbox</RootNamespace>
     <!-- The Inbox component's one-line description in the C4 workspace:
-         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+         devbook:c4-update reads it into .devbook/architecture/c4/generated/components.dsl. -->
     <Description>Triage of arriving items: classify, route, promote or discard, with their SQLite storage, MCP tools, note sync and the joins to Work, Events and the Brain (local ADR 0085 §8).</Description>
     <C4Tags>Core</C4Tags>
   </PropertyGroup>

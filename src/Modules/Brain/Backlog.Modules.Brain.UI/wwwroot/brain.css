@@ -1,78 +1,9 @@
 /* Backlog.Modules.Brain.UI — the Brain's screen rules on the Devbook pane:
-   the note panel, Capture, the inbox queue, the journal, the Books shelf and
-   the backlinks box. Served at _content/Backlog.Modules.Brain.UI/brain.css
+   the note panel, Capture, the inbox queue, the journal and the Books shelf.
+   Served at _content/Backlog.Modules.Brain.UI/brain.css
    and linked by every host that renders the Devbook pane, after
    devbook-pane.css, the chrome these sit in, and before the shell's
    app.css. */
-
-/* From your Brain (local ADR 0092 §10): under a repository chapter, the Brain notes
-   linking to it, in the Brain's band painting (.devbook/design/color-scheme.md
-   #the-brains-accent) — a 4px band-2 leading edge on the band's 24% surface. The
-   words say Brain and say who sees it, so the teal never carries either alone. */
-.brain-backlinks {
-    margin: var(--spacing-sm);
-    padding: var(--spacing-xs) var(--spacing-sm);
-    border-left: var(--border-width-4) solid var(--color-band-2);
-    border-radius: var(--border-radius-sm);
-    background: color-mix(in srgb, var(--color-band-2) 24%, var(--color-background));
-    color: var(--color-text-primary);
-    font-size: var(--font-size-sm);
-}
-
-.brain-backlinks__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--spacing-xs) var(--spacing-sm);
-}
-
-.brain-backlinks__title {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
-}
-
-.brain-backlinks__private {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-}
-
-.brain-backlinks__list {
-    margin: var(--spacing-2xs) 0 0;
-    padding-left: var(--spacing-md);
-}
-
-.brain-backlinks__heading {
-    color: var(--color-text-secondary);
-}
-
-/* Each note is a link to it: it reads as a link in the prose colour of one, and
-   opens the note on the Brain side of the pane. */
-.brain-backlinks__link {
-    /* A button is an inline-block whatever it is told, and its baseline is its
-       last line: top-aligned, a wrapped title keeps the list's bullet on its
-       first line. */
-    vertical-align: top;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-text-link);
-    font: inherit;
-    text-align: start;
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-    cursor: pointer;
-}
-
-.brain-backlinks__link:hover {
-    text-decoration-thickness: 2px;
-}
-
-.brain-backlinks__link:focus-visible {
-    outline: var(--border-width-2) solid var(--color-border-focus);
-    outline-offset: 2px;
-    border-radius: var(--border-radius-sm);
-}
 
 /* A Brain note's read view: its top `meta` block as a Properties panel beside the
    body (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). The

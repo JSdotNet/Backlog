@@ -10,19 +10,23 @@ namespace Backlog.Desktop.UI.Shell;
 /// <typeparam name="TWindow">The head's remembered window, read through the kernel's
 /// <see cref="IRememberedSurfaceWindow"/>, so the plan hands back the head's own record.</typeparam>
 /// <param name="Open">Every remembered window whose surface the catalog offers now, in
-/// the order they were remembered, one under an older id included: it opens on what
-/// <see cref="ISurfaceCatalog.Resolve"/> answers for it.</param>
-/// <param name="Drop">The keys of the remembered windows whose surface the catalog no
-/// longer offers — its flag off, or its module gone — which are forgotten rather than
-/// tried again at every start.</param>
-public sealed record ShellWindowReopenPlan<TWindow>(IReadOnlyList<TWindow> Open, IReadOnlyList<string> Drop)
+/// the order they were remembered, each with what it reopens on.</param>
+/// <param name="Drop">The keys of the remembered windows to forget rather than try again
+/// at every start: those whose surface the catalog no longer offers — its flag off, or its
+/// module gone — and every one after the first of a surface with a single window.</param>
+public sealed record ShellWindowReopenPlan<TWindow>(IReadOnlyList<ReopenedShellWindow<TWindow>> Open, IReadOnlyList<string> Drop)
+    where TWindow : IRememberedSurfaceWindow;
+
+/// <summary>A remembered window to reopen.</summary>
+/// <param name="Window">The window as remembered: its key and its bounds.</param>
+/// <param name="Request">What it reopens on, an older surface name read as the surface it
+/// names now (<see cref="ISurfaceCatalog.Read"/>).</param>
+public sealed record ReopenedShellWindow<TWindow>(TWindow Window, SurfaceRequest Request)
     where TWindow : IRememberedSurfaceWindow;
 
 /// <summary>Plans a <see cref="ShellWindowReopenPlan{TWindow}"/>.</summary>
 public static class ShellWindowReopenPlan
 {
-    private static readonly IReadOnlyDictionary<string, string> NoQuery = new Dictionary<string, string>(StringComparer.Ordinal);
-
     /// <summary>Plans the reopen of <paramref name="remembered"/> against what
     /// <paramref name="catalog"/> offers.</summary>
     public static ShellWindowReopenPlan<TWindow> For<TWindow>(IEnumerable<TWindow> remembered, ISurfaceCatalog catalog)
@@ -31,12 +35,15 @@ public static class ShellWindowReopenPlan
         ArgumentNullException.ThrowIfNull(remembered);
         ArgumentNullException.ThrowIfNull(catalog);
 
-        var open = new List<TWindow>();
+        var open = new List<ReopenedShellWindow<TWindow>>();
         var drop = new List<string>();
         foreach (var window in remembered)
         {
-            var now = catalog.Resolve(window.SurfaceId, NoQuery);
-            if (catalog.TryGet(now.SurfaceId, out _)) open.Add(window);
+            var request = catalog.Read(window.SurfaceId, window.Query);
+            var reopens = catalog.TryGet(request.SurfaceId, out var surface)
+                && !(surface.Window.Single && open.Any(earlier => earlier.Request.SurfaceId == surface.Id));
+
+            if (reopens) open.Add(new ReopenedShellWindow<TWindow>(window, request));
             else drop.Add(window.Key);
         }
 

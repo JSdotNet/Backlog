@@ -29,15 +29,16 @@ so a copy of the record is not a copy of one.
 A device comes in once, by registering as the first device of a new owner or by
 redeeming a [Pairing Code](#pairing-code). A paired device also names the device
 whose code it redeemed, so the desktop that issued the code can ask its person
-whether to keep it. It is the consistency boundary for "who is this caller": a
-token is minted only for a device that signs a [Device assertion](#device-assertion)
-with the key on file, or, without a key, presents the credential its stored hash
-matches. [The device whose code paired it can revoke it](requirements.md#requirement-a-refused-device-is-revoked),
+whether to keep it. It is the consistency boundary for "who is this caller". A
+token is minted only for a device that signs a
+[Device assertion](#device-assertion) with the key on file, or, without a key,
+presents the credential its stored hash matches.
+[The device whose code paired it can revoke it](requirements.md#requirement-a-refused-device-is-revoked),
 and a token it already holds lasts until it expires.
 
 [A device on a credential moves onto a key once](requirements.md#requirement-a-credential-device-moves-onto-its-key-once),
 at a token fetch (local
-[ADR 0093 §16](../../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
+[ADR 0093 §16](../../architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
 
 It is not the machine. The machine is the shared kernel's
 [Device](../work/domain.md#device), which every context shares. This aggregate is
@@ -69,14 +70,14 @@ Its hash matches nothing the service holds, so there is no code to count it agai
 What bounds guessing is the number of codes, about 8.5 x 10^11 from 31 symbols over
 eight characters, tried against a single-use code within ten minutes. Slowing a
 caller who guesses in bulk is left to the per-address rate limit that local
-[ADR 0087 §12](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#12-every-anonymous-route-gets-a-rate-limit) proposes.
+[ADR 0087 §12](../../architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#12-every-anonymous-route-gets-a-rate-limit) proposes.
 
 ## Enrolment Ticket
 
 ```meta
 type: aggregate
 aliases: [EnrolmentTicket, enrolment code, owner sign-in]
-related: [.devbook/domain/sync/domain.md#owner, .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#owner, .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 ```
 
 One step of the [Owner](#owner)'s GitHub sign-in, which enrols the first device or
@@ -94,7 +95,7 @@ invitation, not a credential, and the registration it allows burns it.
 ```meta
 type: aggregate
 aliases: [ConnectorClient, claude-connector, remote connector, connector secret]
-related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service]
+related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/architecture/05-building-block-view.md#cloud-service, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service]
 ```
 
 The one OAuth client the sync service's authorization server knows: claude.ai's
@@ -108,7 +109,7 @@ Its generation moves on every new secret and every revoke, and
 each [Connector Authorization](#connector-authorization),
 [Connector Refresh Token](#connector-refresh-token) and
 [Connector token](#connector-token) carries the generation it was issued under. Where they are stored is
-the [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's.
+the [Cloud Service](../../architecture/05-building-block-view.md#cloud-service) building block's.
 
 ## Connector Authorization
 
@@ -150,7 +151,7 @@ family, and [a spent one presented again revokes it](domain.invariants.md#invari
 ```meta
 type: domain-service
 aliases: [TaskChangePrecedence, AnnotationChangePrecedence, DevbookSubjectChangePrecedence, KnowledgeEventChangePrecedence, last-write-wins]
-related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
+related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
 ```
 
 Decides whether a pushed copy of a document may replace the copy the replica
@@ -248,7 +249,7 @@ aliases: [since cursor, sync cursor]
 
 An owner and a store continuation that the service has verified belong together.
 The service hands a client a signed cursor after each pull, and the client sends it
-back as `since`. The codec ([Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters)) checks the signature and
+back as `since`. The codec ([Sync and Notifications adapters](../../architecture/05-building-block-view.md#sync-and-notifications-adapters)) checks the signature and
 [the owner](domain.invariants.md#invariant-a-cursor-carries-its-owner) before it produces a `SyncCursor`. A store continuation embeds the partition
 it was minted for, so an unchecked one replayed by another owner would read that
 owner's data. The store would not object.
@@ -293,7 +294,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [the owner's backlog]
-related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 ```
 
 The backlog an [OwnerId](#ownerid) names, held by one GitHub account matched by its
@@ -316,7 +317,7 @@ It is the partition each stored document and file carries:
 ```meta
 type: term
 aliases: [device signing key, non-exportable key, hardware-bound key]
-related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
+related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#device, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
 ```
 
 The P-256 key pair a device makes for itself, whose private half cannot be exported:
@@ -359,7 +360,7 @@ service drops its hash.
 ```meta
 type: term
 aliases: [access token, device session token, sync token]
-related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#registration-credential, .devbook/domain/sync/domain.md#owner, .devbook/arc42/adr/guidelines/0011-security.md]
+related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#registration-credential, .devbook/domain/sync/domain.md#owner, .devbook/architecture/adr/guidelines/0011-security.md]
 ```
 
 The short-lived credential a device actually presents on a sync call. It lasts

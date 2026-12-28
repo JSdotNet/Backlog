@@ -21,7 +21,7 @@ public class DevbookReferenceToolsTests
 
     private const string Chapter = ".devbook/domain/tasks/domain.md#task-item";
 
-    private const string Page = ".devbook/arc42/05-building-block-view.md";
+    private const string Page = ".devbook/architecture/05-building-block-view.md";
 
     private static readonly ResolvedDevbookReference ChapterAnswer = new(
         Chapter, ".devbook/domain/tasks/domain.md", "task-item", DevbookReferenceState.Chapter, "Task item", "draft", "domain");

@@ -488,18 +488,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
         using var listener = await StartAsync();
         using var playwright = await Playwright.CreateAsync();
 
-        IBrowser browser;
-        try
-        {
-            browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
-        }
-        catch (PlaywrightException ex)
-        {
-            Assert.Skip("No Playwright Chromium is installed here: " + ex.Message.Split('\n')[0]);
-            return;
-        }
-
-        await using (browser)
+        await using (var browser = await LaunchAsync(playwright))
         {
             var first = await browser.NewPageAsync();
             var second = await browser.NewPageAsync();
@@ -526,6 +515,63 @@ public sealed class SurfaceWindowPagesTests : IDisposable
             await Assertions.Expect(first.GetByTestId("probe-target")).ToBeVisibleAsync();
             await Assertions.Expect(first).ToHaveTitleAsync("Probe target - Backlog");
             await Assertions.Expect(second.GetByTestId("surface-window-title")).ToHaveTextAsync("Probe");
+        }
+    }
+
+    /// <summary>
+    /// A link followed on a page the listener serves, in a real browser: Settings, which it
+    /// does not serve, opens in the desktop app's main window while the page stays and says so,
+    /// and another surface's address loads.
+    /// </summary>
+    [Fact]
+    public async Task A_link_to_settings_opens_in_the_main_window_and_leaves_the_page()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        var wentTo = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var main = _provider!.GetRequiredService<MainWindowSurfaces>().AttachPage(address =>
+        {
+            wentTo.Enqueue(address);
+            return Task.CompletedTask;
+        });
+        using var playwright = await Playwright.CreateAsync();
+
+        await using (var browser = await LaunchAsync(playwright))
+        {
+            var page = await browser.NewPageAsync();
+            await page.GotoAsync(listener.Address + "window/probe?t=" + listener.Tokens.Mint());
+            await WaitInteractiveAsync(page);
+            var presses = await page.GetByTestId("probe-presses").TextContentAsync() ?? string.Empty;
+
+            await page.GetByTestId("probe-settings-link").ClickAsync();
+
+            await Assertions.Expect(page.GetByTestId(ShellWindowJumps.MainWindowTestId)).ToContainTextAsync("Settings opened in the main window.");
+            Assert.Equal(["settings/storage#brain-folder"], wentTo);
+            Assert.Equal(listener.Address + "window/probe", page.Url);
+            await Assertions.Expect(page.GetByTestId("probe-presses")).ToHaveTextAsync(presses);
+
+            await page.GetByTestId("probe-surface-link").ClickAsync();
+
+            await Assertions.Expect(page.GetByTestId("probe-target")).ToBeVisibleAsync();
+            Assert.Equal(listener.Address + "window/probe-target", page.Url);
+        }
+    }
+
+    private static async Task<IBrowser> LaunchAsync(IPlaywright playwright)
+    {
+        try
+        {
+            return await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+        }
+        catch (PlaywrightException ex)
+        {
+            Assert.Skip("No Playwright Chromium is installed here: " + ex.Message.Split('\n')[0]);
+            throw;
         }
     }
 
@@ -639,7 +685,8 @@ public sealed class SurfaceWindowPagesTests : IDisposable
 }
 
 /// <summary>A surface of the test's own: the query it was handed, a press it counts,
-/// which window's navigator it was given, and a jump to <see cref="ProbeTargetSurface"/>.</summary>
+/// which window's navigator it was given, a jump to <see cref="ProbeTargetSurface"/>, and a link to
+/// it and to Settings.</summary>
 public sealed class ProbeSurface : ComponentBase
 {
     [Parameter]
@@ -688,6 +735,18 @@ public sealed class ProbeSurface : ComponentBase
         builder.OpenElement(17, "p");
         builder.AddAttribute(18, "data-testid", "probe-singleton");
         builder.AddContent(19, Shared.Id);
+        builder.CloseElement();
+
+        builder.OpenElement(20, "a");
+        builder.AddAttribute(21, "data-testid", "probe-settings-link");
+        builder.AddAttribute(22, "href", "settings/storage#brain-folder");
+        builder.AddContent(23, "Settings");
+        builder.CloseElement();
+
+        builder.OpenElement(24, "a");
+        builder.AddAttribute(25, "data-testid", "probe-surface-link");
+        builder.AddAttribute(26, "href", "window/probe-target");
+        builder.AddContent(27, "Target");
         builder.CloseElement();
     }
 }

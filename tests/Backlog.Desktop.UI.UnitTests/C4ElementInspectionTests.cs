@@ -40,15 +40,15 @@ public sealed class C4ElementInspectionTests
         [],
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["landscape"] = [".devbook/arc42/01-introduction-and-goals.md"],
-            ["context"] = [".devbook/arc42/03-context-and-scope.md#business-context"],
-            ["containers"] = [".devbook/arc42/05-building-block-view.md#container-view", ".devbook/arc42/03-context-and-scope.md#business-context"],
+            ["landscape"] = [".devbook/architecture/01-introduction-and-goals.md"],
+            ["context"] = [".devbook/architecture/03-context-and-scope.md#business-context"],
+            ["containers"] = [".devbook/architecture/05-building-block-view.md#container-view", ".devbook/architecture/03-context-and-scope.md#business-context"],
         });
 
     private static readonly IReadOnlyList<DevbookDocument> Chapters =
     [
-        DevbookMarkdownParser.Parse(".devbook/arc42/03-context-and-scope.md", "# 03. Context and Scope\n\n## Business context\n\nText.\n"),
-        DevbookMarkdownParser.Parse(".devbook/arc42/05-building-block-view.md", "# 05. Building Block View\n\n## Container view\n\nText.\n"),
+        DevbookMarkdownParser.Parse(".devbook/architecture/03-context-and-scope.md", "# 03. Context and Scope\n\n## Business context\n\nText.\n"),
+        DevbookMarkdownParser.Parse(".devbook/architecture/05-building-block-view.md", "# 05. Building Block View\n\n## Container view\n\nText.\n"),
     ];
 
     private static C4LinkedRecord Decision(string path, string title, string? status) =>
@@ -68,7 +68,7 @@ public sealed class C4ElementInspectionTests
         Assert.Equal(
             ["03 Context and Scope › Business context", "05 Building Block View › Container view"],
             records.DocumentedIn.Select(chapter => $"{chapter.Number} {chapter.Title}"));
-        Assert.Equal(".devbook/arc42/03-context-and-scope.md#business-context", records.DocumentedIn[0].Path);
+        Assert.Equal(".devbook/architecture/03-context-and-scope.md#business-context", records.DocumentedIn[0].Path);
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public sealed class C4ElementInspectionTests
             {
                 ["containers"] =
                 [
-                    ".devbook/arc42/05-building-block-view.md#container-view",
+                    ".devbook/architecture/05-building-block-view.md#container-view",
                     ".devbook/domain/context-map.md",
                     ".devbook/arc42/adr/0030-credentials.md",
                 ],
@@ -195,7 +195,7 @@ public sealed class C4ElementInspectionTests
         var records = C4ElementInspection.For(CatalogWith(), entry, Chapters, "backlog.desktop");
 
         var chapter = Assert.Single(records.DocumentedIn);
-        Assert.Equal(".devbook/arc42/05-building-block-view.md#container-view", chapter.Path);
+        Assert.Equal(".devbook/architecture/05-building-block-view.md#container-view", chapter.Path);
     }
 
     /// <summary>A decision's state is the host's (local ADR 0089 §9): proposed, decided or

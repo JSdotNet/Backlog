@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/notifications/domain.invariants.md#notification, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
+related: [.devbook/domain/notifications/domain.invariants.md#notification, .devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
 aliases: [NotificationDraft, NotificationId]
 ```
 
@@ -33,10 +33,10 @@ Its content is shown on every channel:
   and state, and its [origin](#origin) as "System · Place".
 - The body is Markdown, with Mermaid diagrams and images. Images travel as
   attachments through the blob store
-  (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`):
+  (`.devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`):
   the owner uploads them, the notification lists them, and the body names each as
   `backlog-attachment:<id>`
-  (`.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md`, §7).
+  (`.devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md`, §7).
 - A source can mark a notification private. Outside the app its summary then
   reads "Backlog has a question for you".
 - A notification may carry a deep link that opens the item that raised it.
@@ -135,7 +135,7 @@ under the Brain.
 ```meta
 type: value-object
 aliases: [NotificationAction]
-related: [.devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
+related: [.devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 A button an alert offers beside Acknowledge, such as Open run or Open
@@ -217,10 +217,10 @@ one of four shapes:
 
 Each set choice has an id, a label, and an optional style: primary or destructive.
 
-A set choice of a single-choice question may also be **quiet**: a quiet choice is
-drawn as a small text action apart from the buttons, so it takes little room, as
-Dismiss does on the Personal Validation question. A quiet choice takes no text, and
-a multiple-choice question has none. A reader that predates the mark draws it as an
+A set choice of a single-choice question may also be **quiet**. It is drawn as a
+small text action apart from the buttons, so it takes little room, as Dismiss does
+on the Personal Validation question. A quiet choice takes no text, and a
+multiple-choice question has none. A reader that predates the mark draws it as an
 ordinary button.
 
 A set choice of a single-choice question may also take text, with or without an
@@ -301,7 +301,7 @@ Sessions closes a schedule's or a loop session's alert when its cause clears:
 - the loop checks in again;
 - for a Failed alert, a later run of the same schedule finishes Review ready.
 
-Local [ADR 0094 §14](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#14-alerts-use-the-notification-centre-and-the-screens-sit-in-sessions) decides it.
+Local [ADR 0094 §14](../../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#14-alerts-use-the-notification-centre-and-the-screens-sit-in-sessions) decides it.
 
 [Only the owner makes these transitions](domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification). Read marks are per device and not
 part of the state. A source may act on a transition outside Backlog. Acknowledging an alert
@@ -312,7 +312,7 @@ spec-manager, and the publisher closes one read there.
 
 ```meta
 type: aggregate
-related: [.devbook/domain/notifications/domain.invariants.md#reply, .devbook/arc42/06-runtime-view.md#notification-reply]
+related: [.devbook/domain/notifications/domain.invariants.md#reply, .devbook/architecture/06-runtime-view.md#notification-reply]
 aliases: [ReplyOutboxKind]
 ```
 
@@ -392,7 +392,7 @@ and never changes a notification.
 
 ```meta
 type: term
-related: [.devbook/domain/notifications/domain.md#reply, .devbook/domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
+related: [.devbook/domain/notifications/domain.md#reply, .devbook/domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert, .devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
 ```
 
 A [Reply](#reply) a viewer sends to an open alert, asking its owner to move it to

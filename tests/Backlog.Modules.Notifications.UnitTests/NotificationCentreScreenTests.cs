@@ -497,6 +497,29 @@ public sealed class NotificationCentreScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task An_alerts_link_by_an_older_name_opens_the_surface_that_reads_it()
+    {
+        var navigator = new SurfaceNavigator();
+        SurfaceRequest? shown = null;
+        navigator.ShowRequested += request => shown = request;
+        _context.Services.AddSingleton<ISurfaceNavigator>(navigator);
+        _context.Services.AddSingleton<ISurfaceCatalog>(new SurfaceCatalog(
+            [new ShellSurface("newer", "Newer", ShellSurfaceGroup.Takeover, 10, typeof(NotificationCentrePane))],
+            new StubFeatureSettings(true),
+            [new OlderSurfaceId("older", "newer", new Dictionary<string, string>())]));
+        await PublishAsync(Alert() with { Actions = [new NotificationAction("Open the note", "backlog://window/older?chapter=note.md")] });
+
+        var pane = _context.Render<NotificationCentrePane>();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='notification-card-action']")));
+
+        pane.Find("[data-testid='notification-card-action']").Click();
+
+        Assert.NotNull(shown);
+        Assert.Equal("newer", shown.SurfaceId);
+        Assert.Equal("note.md", shown.Value("chapter"));
+    }
+
+    [Fact]
     public async Task The_pane_opens_on_the_notification_it_is_focused_on()
     {
         var alert = await PublishAsync(Alert());

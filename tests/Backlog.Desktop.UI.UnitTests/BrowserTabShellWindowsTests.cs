@@ -1,5 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
+using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -16,7 +20,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime);
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.Open("devbook", new Dictionary<string, string> { ["chapter"] = "arc42/adr/0040.md", ["scope"] = "JSdotNet/Backlog" });
 
@@ -34,9 +38,32 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.open", _ => true).SetResult(opened);
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime);
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         Assert.Equal(opened, await windows.OpenAsync("tasks"));
+    }
+
+    /// <summary>The Brain has one tab, found by name, so a second ask names the same one. The
+    /// last argument says whether the tab must show what was asked for or may stay as it is.</summary>
+    [Theory]
+    [InlineData("brain", null, "/window/brain", false)]
+    [InlineData("brain", "work/plan.md", "/window/brain?chapter=work%2Fplan.md", true)]
+    [InlineData("devbook", null, "/window/brain", false)]
+    [InlineData("devbook", "work/plan.md", "/window/brain?chapter=work%2Fplan.md", true)]
+    public async Task The_brain_opens_in_its_one_named_tab(string surfaceId, string? chapter, string path, bool asksForANote)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
+        var query = new Dictionary<string, string>();
+        if (chapter is not null) query["chapter"] = chapter;
+        if (surfaceId == "devbook") query["scope"] = "brain";
+
+        Assert.True(await windows.OpenAsync(surfaceId, query));
+
+        var call = Assert.Single(context.JSInterop.Invocations);
+        Assert.Equal("backlogShellWindow.openNamed", call.Identifier);
+        Assert.Equal([path, "backlog-brain", asksForANote], call.Arguments);
     }
 
     [Fact]
@@ -44,7 +71,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime);
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.SetTitle("tab", "Devbook");
         windows.Close("tab");
@@ -61,7 +88,7 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.open", _ => true).SetException(new JSDisconnectedException("The circuit went."));
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime);
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.Open("devbook");
 
@@ -73,9 +100,23 @@ public sealed class BrowserTabShellWindowsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.open", _ => true).SetException(new JSDisconnectedException("The circuit went."));
-        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime);
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         Assert.False(await windows.OpenAsync("devbook"));
+    }
+
+    /// <summary>The name finds the tab the last ask opened, and `false` leaves what it shows.</summary>
+    [Fact]
+    public async Task Any_tab_of_a_surface_is_found_by_its_name_and_keeps_what_it_shows()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
+        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
+
+        Assert.True(await windows.FocusAnyOrOpenAsync("atlas", new Dictionary<string, string> { ["scope"] = "brain" }));
+
+        Assert.Equal(["/window/atlas?scope=brain", "backlog-atlas", false], Assert.Single(context.JSInterop.Invocations).Arguments);
+        Assert.False(windows.CanActivateMainWindow);
     }
 
     /// <summary>A tab is not a window the app reopens at start (local ADR 0098 §7), so
@@ -84,7 +125,7 @@ public sealed class BrowserTabShellWindowsTests
     public void A_tab_cannot_be_remembered()
     {
         using var context = new BunitContext();
-        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime);
+        IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
         windows.SetRemembered("window-1", true);
 

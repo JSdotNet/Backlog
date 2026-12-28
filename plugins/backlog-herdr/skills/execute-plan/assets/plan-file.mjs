@@ -33,8 +33,8 @@ const listOf = (answer) =>
 
 // The plan file of one read. `answer` is get_plan_items' answer ({ planId, entries }), or for a run
 // from a plan file the same shape built from that file with each status read_item answered:
-// entries carry `after` or `dependsOn`, `repo` or `repositories`, a missing type the grammar's
-// default `prompt`. The title is `title`, else a `plan` entry's (never an entry itself), else the
+// entries carry `after` or `dependsOn`, `repo` or `repositories`, a missing type read as
+// `prompt`. The title is `title`, else a `plan` entry's (never an entry itself), else the
 // tag; `after` holds the plan's entry ids, a reference outside the plan kept as written. Throws
 // when the tag is missing or unusable.
 export function planFileOf(answer, { source = "backlog", tag = null, title = null, now = () => new Date() } = {}) {

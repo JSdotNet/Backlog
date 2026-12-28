@@ -3,14 +3,14 @@
 ```meta
 type: context
 c4: [backlog.desktop.insights]
-related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
+related: [.devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 code: [src/Modules/Insights]
 ```
 
 Insights turns the work the person and their agents do into personal insight for
 that one person, on the [dashboard](features.md#personal-productivity-dashboard),
 and owns none of the work it reads. Monitoring & Dashboard merged into it under
-[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts);
+[local ADR 0085 §1](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts);
 its code is `Backlog.Modules.Insights`. The screen and its settings page are named
 Insights; a surface id, settings address or shell file stored as `dashboard` by an older
 build still reads as Insights (§10).
@@ -77,7 +77,7 @@ Per value:
 - **An amount** sets that provider's budget for every month until the reader changes it.
 - **Empty**, which is how it ships, means that provider has no budget. Its card shows the spend without a budget, and it never appears in What needs you.
 
-An amount is a bare number with no currency. It is read in the currency that provider reports its spend in, because Backlog holds no exchange rate. A provider with no spend yet this month has no currency of its own: it is shown, projected and budgeted in the currency of the month's other spend, and in US dollars when nothing has been spent. For the same reason, last month's spend in another currency gives no delta. A negative amount, or text that is not an amount, is refused with a message, and the budget in force stays. A file entry that cannot be read is dropped, and the other budgets are kept.
+An amount is a bare number with no currency. It is read in the currency that provider reports its spend in, because Backlog holds no exchange rate. A provider with no spend yet this month has no currency of its own. It is shown, projected and budgeted in the currency of the month's other spend, and in US dollars when nothing has been spent. For the same reason, last month's spend in another currency gives no delta. A negative amount, or text that is not an amount, is refused with a message, and the budget in force stays. A file entry that cannot be read is dropped, and the other budgets are kept.
 
 The person sets it in Insights settings. It is stored per device beside the weekly usage reset, and clearing the last budget removes the file. Like the reset, nothing syncs it, so `scope: user` is the nearest rung the vocabulary offers. The same reader on a second machine starts with no budgets.
 
@@ -104,7 +104,7 @@ The AI providers settings page builds its overview from that record. GitHub's fi
 
 ## Use cases
 
-Each figure a dashboard part reads is a query (local ADR 0085 §6), from `GetProductivityHeadline` to `GetNeedsYou`, and each refresh a command — `RefreshProductivity`, `RefreshAssistantSessions`, `RefreshDrift`, `RefreshSpend` — published in `Backlog.Modules.Insights.Contracts`, with its `<UseCase>Handler` at the module's root over the derivation that computes the figure. Insights owns no data, so a query reads that derivation rather than a read port, and a refresh, which drops what the derivation cached, runs in no unit of work.
+Each figure a dashboard part reads is a query (local ADR 0085 §6), from `GetProductivityHeadline` to `GetNeedsYou`. Each refresh is a command: `RefreshProductivity`, `RefreshAssistantSessions`, `RefreshDrift` or `RefreshSpend`. Both are published in `Backlog.Modules.Insights.Contracts`, with a `<UseCase>Handler` at the module's root over the derivation that computes the figure. Insights owns no data, so a query reads that derivation rather than a read port, and a refresh, which drops what the derivation cached, runs in no unit of work.
 
 ## Runtime
 
@@ -122,4 +122,4 @@ How the [dashboard](features.md#personal-productivity-dashboard) reads its sourc
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).
+This context has no tool group on the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).

@@ -218,11 +218,7 @@ public sealed class DevbookPaneBranchOverviewTests
 
         Raise(component, () => Tab(component, "Quality").Click());
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotNull(component.Find("[data-testid='devbook-quality']"));
-            Assert.Empty(component.FindAll("[data-testid='devbook-atlas-toggle']"));
-        });
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-quality']")));
     }
 
     /// <summary>Quality reads the Domain folder, so a repository with that folder
@@ -502,6 +498,7 @@ public sealed class DevbookPaneBranchOverviewTests
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookChapterWriter>();
 
         return new Harness(temp, context, configuredRepository.Alias, git, catalog, comparisons, held);

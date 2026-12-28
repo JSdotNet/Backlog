@@ -5,7 +5,7 @@ namespace Backlog.SharedKernel.Storage;
 /// <see cref="Shared"/> for every build, <see cref="Head"/> for what a Debug head must never share.
 /// </summary>
 /// <remarks>
-/// Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync. The folder names are
+/// Rule: .devbook/architecture/08-crosscutting-concepts.md#storage-and-sync. The folder names are
 /// persisted locations: renaming either strands every file written under it.
 /// </remarks>
 public static class AppDataPaths

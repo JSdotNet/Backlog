@@ -28,7 +28,7 @@
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Brain</RootNamespace>
     <!-- The Brain component's one-line description in the C4 workspace:
-         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+         devbook:c4-update reads it into .devbook/architecture/c4/generated/components.dsl. -->
     <Description>The personal notes folder, read as a devbook beside the repositories.</Description>
     <C4Tags>Core</C4Tags>
   </PropertyGroup>
@@ -41,8 +41,8 @@
          (BrainConventionsResult.Failed), which stayed in the suite they were
          written in when the adapters moved. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.FileSystem.UnitTests" />
-    <!-- BrainBacklinkTests and BrainTaskLinkTests (the readers' database seam and
-         their queries over an open database), beside the Brain database they read. -->
+    <!-- BrainTaskLinkTests (the reader's database seam and its queries over an
+         open database), beside the Brain database they read. -->
     <InternalsVisibleTo Include="Backlog.Modules.Devbook.UnitTests" />
     <!-- The composed-catalog checks read the tool names. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />

@@ -1,5 +1,3 @@
-using Backlog.UI.Components.Brain;
-
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
@@ -83,71 +81,6 @@ public sealed class DomainFeatureBoardTests
         Assert.Equal("setting chosen by a person", Words(setting.TextContent));
         Assert.NotNull(setting.QuerySelector("svg.settings-icon[aria-hidden='true']"));
         Assert.DoesNotContain("flag or setting", legend.TextContent, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_card_counts_the_brain_notes_linking_to_it_or_a_sub_feature()
-    {
-        using var context = new BunitContext();
-        var board = WithNotes(context, Notes(), _ => { });
-
-        var item = board.Find("[data-testid='domain-feature-card'][data-key='checkout']").ParentElement!;
-        var badge = item.QuerySelector("[data-testid='domain-feature-card-notes']")!;
-        Assert.Equal("◆ 2 notes", badge.QuerySelector("[data-testid='domain-feature-card-notes-button']")!.TextContent.Trim());
-
-        // Beside the card, never inside it: a button holds no button.
-        Assert.Null(item.QuerySelector("[data-testid='domain-feature-card'] [data-testid='domain-feature-card-notes']"));
-        Assert.Contains("domain-features__card-item", item.ClassList);
-
-        Assert.Null(board.Find("[data-testid='domain-feature-card'][data-key='ordering']").ParentElement!.QuerySelector("[data-testid='domain-feature-card-notes']"));
-        Assert.Empty(board.FindAll("[data-testid='domain-features-deprecated'] [data-testid='domain-feature-card-notes']"));
-    }
-
-    [Fact]
-    public void Pressing_a_cards_note_badge_opens_the_note_without_picking_the_card()
-    {
-        using var context = new BunitContext();
-        BrainNoteLink? opened = null;
-        string? picked = null;
-        var board = WithNotes(
-            context,
-            new Dictionary<string, IReadOnlyList<BrainNoteLink>> { [DomainChapterLinks.Key(".devbook/domain/ordering/features.md#quotes")] = [new BrainNoteLink("work/quotes.md", "Quotes")] },
-            parameters => parameters.Add(p => p.ActiveFeatureChanged, key => picked = key),
-            note => opened = note);
-
-        board.Find("[data-testid='domain-feature-card-notes-button']").Click();
-
-        Assert.Equal("work/quotes.md", opened!.Path);
-        Assert.Null(picked);
-        Assert.Equal("ordering", board.Find("[data-testid='domain-feature-detail']").GetAttribute("data-key"));
-    }
-
-    /// <summary>A note on Checkout and one on its sub-feature Invoice.</summary>
-    private static Dictionary<string, IReadOnlyList<BrainNoteLink>> Notes() => new()
-    {
-        [DomainChapterLinks.Key(".devbook/domain/ordering/features.md#checkout")] = [new BrainNoteLink("work/checkout.md", "Checkout")],
-        [DomainChapterLinks.Key(".devbook/domain/ordering/features.md#invoice")] = [new BrainNoteLink("work/invoice.md", "Invoice")]
-    };
-
-    private static IRenderedComponent<CascadingValue<DomainChapterLinks>> WithNotes(
-        BunitContext context,
-        IReadOnlyDictionary<string, IReadOnlyList<BrainNoteLink>> notes,
-        Action<ComponentParameterCollectionBuilder<DomainFeatureBoard>> more,
-        Action<BrainNoteLink>? open = null)
-    {
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var links = new DomainChapterLinks
-        {
-            Notes = notes,
-            OnOpenNote = EventCallback.Factory.Create<BrainNoteLink>(new object(), note => open?.Invoke(note))
-        };
-        return context.Render<CascadingValue<DomainChapterLinks>>(parameters => parameters
-            .Add(c => c.Value, links)
-            .AddChildContent<DomainFeatureBoard>(board =>
-            {
-                board.Add(p => p.Columns, DomainFeatures.Columns(DomainFeaturesTests.FeaturesFile, DomainFeaturesTests.Files));
-                more(board);
-            }));
     }
 
     [Fact]

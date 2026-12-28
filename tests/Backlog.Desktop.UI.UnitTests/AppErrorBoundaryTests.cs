@@ -113,6 +113,20 @@ public sealed class AppErrorBoundaryTests
         Assert.Contains("- When: 2026-03-04 05:06:07 UTC", details);
     }
 
+    /// <summary>A page can fail while its window closes, when the window's services can no longer be asked
+    /// for anything. The boundary still reports the page's own error instead of failing on its own.</summary>
+    [Fact]
+    public void A_page_that_throws_once_the_windows_services_are_gone_is_still_caught()
+    {
+        var windowClosed = false;
+        using var host = Open(clock: () => windowClosed ? throw new ObjectDisposedException(nameof(IServiceProvider)) : TimeProvider.System);
+
+        windowClosed = true;
+        host.Layout.Find("[data-testid='page-throw']").Click();
+
+        Assert.Contains("InvalidOperationException: The page threw.", host.Layout.Find("[data-testid='app-error-message']").TextContent);
+    }
+
     [Fact]
     public void Go_to_Home_leaves_the_failed_route_and_renders_the_page_again()
     {
@@ -128,9 +142,37 @@ public sealed class AppErrorBoundaryTests
         Assert.Empty(host.Layout.FindAll("[data-testid='app-error-state']"));
     }
 
-    private static LayoutHost Open(bool throwOnRender = false, TimeProvider? time = null)
+    /// <summary>A popped-out window never becomes a second main window (local ADR 0098 §5), whether
+    /// its head named it by a key or, as in a harness tab, only its address says so.</summary>
+    [Theory]
+    [InlineData("window-1")]
+    [InlineData(null)]
+    public void A_popped_out_window_offers_no_way_home_and_tries_again_at_its_own_address(string? windowKey)
+    {
+        using var host = Open(address: "window/devbook?scope=docs", windowKey: windowKey);
+        var navigation = host.Context.Services.GetRequiredService<NavigationManager>();
+        var address = navigation.Uri;
+
+        host.Layout.Find("[data-testid='page-throw']").Click();
+
+        Assert.Empty(host.Layout.FindAll("[data-testid='app-error-home']"));
+        Assert.NotNull(host.Layout.Find("[data-testid='app-error-report']"));
+
+        host.Layout.Find("[data-testid='app-error-retry']").Click();
+
+        Assert.Equal(address, navigation.Uri);
+        Assert.NotNull(host.Layout.Find("[data-testid='page']"));
+        Assert.Empty(host.Layout.FindAll("[data-testid='app-error-state']"));
+    }
+
+    private static LayoutHost Open(bool throwOnRender = false, TimeProvider? time = null, string address = "", string? windowKey = null, Func<TimeProvider>? clock = null)
     {
         var context = new BunitContext();
+        if (clock is not null)
+        {
+            context.Services.AddTransient(_ => clock());
+        }
+
         if (time is not null)
         {
             context.Services.AddSingleton(time);
@@ -154,14 +196,19 @@ public sealed class AppErrorBoundaryTests
                 new StubProbe()))));
         context.Services.AddSingleton<FeedbackReportChannel>();
 
-        var layout = context.Render<MainLayout>(parameters => parameters.Add(
-            l => l.Body,
-            builder =>
-            {
-                builder.OpenComponent<ThrowingPage>(0);
-                builder.AddComponentParameter(1, nameof(ThrowingPage.ThrowOnRender), throwOnRender);
-                builder.CloseComponent();
-            }));
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+        var layout = context.Render<MainLayout>(parameters =>
+        {
+            parameters.Add(
+                l => l.Body,
+                builder =>
+                {
+                    builder.OpenComponent<ThrowingPage>(0);
+                    builder.AddComponentParameter(1, nameof(ThrowingPage.ThrowOnRender), throwOnRender);
+                    builder.CloseComponent();
+                });
+            if (windowKey is not null) parameters.AddCascadingValue(SurfaceWindowRoute.WindowKeyCascade, windowKey);
+        });
 
         return new LayoutHost(context, layout, temp);
     }

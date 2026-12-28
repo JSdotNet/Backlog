@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// A note on the task feed (.devbook/arc42/06-runtime-view.md#mobile-note-sync):
+/// A note on the task feed (.devbook/architecture/06-runtime-view.md#mobile-note-sync):
 /// a pulled <c>note</c> document goes to the Inbox's note port and never to the task
 /// store; a push sends every note the Inbox changed since the note mark, as note
 /// documents; and a note's acknowledgement goes out as a note tombstone, not a

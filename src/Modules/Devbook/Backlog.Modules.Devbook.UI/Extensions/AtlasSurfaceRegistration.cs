@@ -10,8 +10,10 @@ namespace Backlog.Desktop.UI.Devbook.Extensions;
 /// offered behind <see cref="DevbookFeatures.LobesAtlas"/>, the flag its header option
 /// has always gated on. The atlas maps what the Devbook reads, so the shell offers it
 /// only while the Devbook's own flag is on as well (<c>DevbookScope.LobesAtlasOffered</c>).
-/// On the precedent of <c>AddDevbookSurface</c>; safe to call twice.
+/// While the flag is off the surface is the Brain's own atlas, in one window and never in
+/// the main window. On the precedent of <c>AddDevbookSurface</c>; safe to call twice.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brains-atlas-button-follows-the-flag</remarks>
 public static class AtlasSurfaceRegistration
 {
     /// <summary>The atlas's id: what a route, a tool and a link name. The retired
@@ -45,7 +47,19 @@ public static class AtlasSurfaceRegistration
             Order,
             typeof(AtlasSurface),
             DevbookFeatures.LobesAtlas,
-            [ScopeKey]));
+            [ScopeKey, DevbookSurfaceQuery.Scope])
+        {
+            WhileOff = new ShellSurface(
+                SurfaceId,
+                "Atlas",
+                ShellSurfaceGroup.Takeover,
+                Order,
+                typeof(DevbookAtlasSurface),
+                QueryKeys: [DevbookSurfaceQuery.Scope])
+            {
+                Window = new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false),
+            },
+        });
 
         return services;
     }

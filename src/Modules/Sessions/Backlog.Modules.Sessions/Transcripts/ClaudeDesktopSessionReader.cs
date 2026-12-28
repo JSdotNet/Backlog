@@ -131,7 +131,7 @@ internal sealed class ClaudeDesktopSessions
 /// remembered; a malformed one is, until rewritten. Known limit: an open session whose transcript
 /// Claude Code has cleaned up has no local row to stamp, so the Open view leaves it out.
 /// </summary>
-/// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
+/// <remarks>Adapter: .devbook/architecture/05-building-block-view.md#sessions-adapters</remarks>
 internal sealed class ClaudeDesktopSessionReader
 {
     /// <summary>

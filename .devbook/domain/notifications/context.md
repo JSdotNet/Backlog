@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.notifications]
-related: [.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/tech/cloud.md#azure-web-pubsub, .devbook/tech/cloud.md#azure-notification-hubs]
+related: [.devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/architecture/05-building-block-view.md#cloud-service, .devbook/architecture/06-runtime-view.md#notification-reply, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/architecture/05-building-block-view.md#desktop-app, .devbook/architecture/08-crosscutting-concepts.md#storage-and-sync, .devbook/tech/cloud.md#azure-web-pubsub, .devbook/tech/cloud.md#azure-notification-hubs]
 code: [src/Modules/Notifications]
 ```
 
@@ -48,27 +48,28 @@ flowchart LR
 ```
 
 Android is the only phone platform. The local decision behind the storage and
-the realtime nudge is `.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md`.
+the realtime nudge is `.devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md`.
 
 The port other contexts publish through, the owner's store and what is built are
 [Notifications](context.md); the sync
 service's nudge and push adapters are the
-[Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's.
+[Cloud Service](../../architecture/05-building-block-view.md#cloud-service) building block's.
 The owner desktop's sync exchange reads its notifications through
 `INotificationReplication` and hands each reply to `AcceptNotificationReply`. Every
 context that owns a [Subject](domain.md#subject) closes its notifications when
 the subject ends and answers the startup probe.
 
-The subject's names and reason live as plain strings in the owning context's
-own abstractions, and the context closes its notifications from wherever it
-notices the end; the adapter each context closes through is [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters).
+The subject's names and reason live as plain strings in the owning context's own
+abstractions, and the context closes its notifications from wherever it notices
+the end. The adapter each context closes through is
+[Sync and Notifications adapters](../../architecture/05-building-block-view.md#sync-and-notifications-adapters).
 
 Three contexts publish through the same adapters; two register an
 answer handler for their source:
 
 | Context | Publishes | About | Answer handler |
 | --- | --- | --- | --- |
-| Sessions | "*run* · Approve or revise", when a run's Personal Validation stage first reports a handoff | the run | The Personal Validation answer handler ([Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters)) |
+| Sessions | "*run* · Approve or revise", when a run's Personal Validation stage first reports a handoff | the run | The Personal Validation answer handler ([Sync and Notifications adapters](../../architecture/05-building-block-view.md#sync-and-notifications-adapters)) |
 | Sync | "Pair *device name*?": Allow or Refuse, `answerOn: owner`, when a device redeems this desktop's code | the pairing | `PairingAnswers` revokes the device on Refuse once Windows Hello confirms, then ends the pairing |
 | Devbook | An info alert "Remark left on *chapter*", when a remark left on another device syncs in | the remark | none |
 
@@ -157,9 +158,9 @@ These parts are built:
 - **Clearing:** On the person's request, an agent calls `clear_notifications` on the owner
   desktop. It is a `work:admin` tool, so Windows Hello confirms every call (local ADR 0093 §11
   and §6). It acknowledges the alerts older than a cutoff, 7 days by default, through the
-  centre, and, only when asked, closes the old questions through `CloseAsync`, never one a
-  live session or a run's gate waits on. Each write is the owner's own, so the exchange
-  pushes it like any other settle.
+  centre. Only when asked, it closes the old questions through `CloseAsync`, never one a live
+  session or a run's gate waits on. Each write is the owner's own, so the exchange pushes it
+  like any other settle.
 - **Storage:** The owner keeps SQLite as its local store, and notifications replicate
   through the `notifications` container, which expires them 30 days after they close.
   Replies wait in `notificationReplies` until the owner deletes them.
@@ -237,7 +238,7 @@ On the owner desktop the person reads and answers on two screens:
 
 Both hand an answer on as a [Reply](domain.md#reply) from this device. A
 viewer's reply takes the same path, so the owner checks every answer alike. The
-port the screens go through is [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters).
+port the screens go through is [Sync and Notifications adapters](../../architecture/05-building-block-view.md#sync-and-notifications-adapters).
 
 The centre's list follows the header's repository scope, by the rule the
 Sessions list keeps (local ADR 0092 §9), as
@@ -261,7 +262,7 @@ under every scope, so a failing source never hides a question.
 The owner desktop publishes that answer with each notification it pushes, and the
 phone's Repository filter reads it
 ([Answering from another device](features.md#answering-from-another-device);
-local [ADR 0039 §6](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#6-the-owner-publishes-the-repository-each-notification-is-about)).
+local [ADR 0039 §6](../../architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#6-the-owner-publishes-the-repository-each-notification-is-about)).
 
 Three filters sit over the list, beside **Show settled**:
 
@@ -355,7 +356,7 @@ No desktop shows a notification another desktop owns, so the phone's Dismiss is 
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0093 §1, 0085 §2).
+Agents reach this context through the [MCP channel](../../architecture/05-building-block-view.md#mcp-channel) (local ADRs 0093 §1, 0085 §2).
 
 Each tool is one use-case file in the module with its nested `Tool`, grouped by `NotificationsMcpTools`.
 
@@ -396,10 +397,10 @@ Each tool is one use-case file in the module with its nested `Tool`, grouped by 
 | `Backlog.Modules.Notifications.UI` | The centre, the notification card, the surface and the settings |
 
 Notifications takes the shape Work's Tasks pilot set
-([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)):
+([local ADR 0085 §6–§8](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)):
 one file per use case, `XHandler` at the module's root for a published one, and a tool's use case
 one file with its `Tool`. The written exceptions are in
-[§13](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#13-the-tests-that-hold-the-rules).
+[§13](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#13-the-tests-that-hold-the-rules).
 
 ```text
 Backlog.Modules.Notifications/
@@ -436,8 +437,8 @@ contract, as an open host service.
 - **Sync, the exchange.** The owner pushes its notifications, each with its push
   preview, and takes replies from their mailbox; the sync service checks the owner
   before storing a reply. The containers and routes are the
-  [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's
-  (local [ADR 0039 §3](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#3-notifications-get-their-own-replica-containers)).
+  [Cloud Service](../../architecture/05-building-block-view.md#cloud-service) building block's
+  (local [ADR 0039 §3](../../architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#3-notifications-get-their-own-replica-containers)).
 - **Sync, the phone.** The phone posts replies through its device outbox, and
   registers for the Android push.
 
@@ -446,7 +447,7 @@ contract, as an open host service.
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
 | [Sessions](../sessions/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through `PublishNotification` with an answer handler; closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Contracts`; a choice that takes text on the [Answer Spec](domain.md#answer-spec) | A question at Personal Validation is answered once and handed back to its handler. |
-| [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language (Notifications = supplier) | MCP call, the tools' use cases publishing through `PublishNotification` | `Backlog.Modules.Notifications.Contracts` | `ask` answers the id at once and never waits. |
+| [MCP channel](../../architecture/05-building-block-view.md#mcp-channel) | OHS + Published Language (Notifications = supplier) | MCP call, the tools' use cases publishing through `PublishNotification` | `Backlog.Modules.Notifications.Contracts` | `ask` answers the id at once and never waits. |
 | [Sync](../sync/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through `PublishNotification` with an answer handler; closes by subject | `Backlog.Modules.Notifications.Contracts` | The pairing question is answered once and handed back to its handler. |
 | [Devbook](../devbook/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through `PublishNotification` | `Backlog.Modules.Notifications.Contracts` | The alert links to the chapter. |
 | [Work](../work/domain.task.md#task) | OHS + Published Language (Notifications = supplier) | Closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Contracts` | A question about a finished task is closed on every device. |
@@ -463,16 +464,16 @@ contract, as an open host service.
   notifications about a session.
 - **Sessions, the validation question.** Its body opens with up to six screenshots
   from every stage's evidence, newest report first, each a `png`, `jpeg` or `webp` of
-  at most 5 MB; the handoff follows, so cutting a long body drops no image. The
-  desktop uploads them after the stage reports and pushes the question once they
-  are up. The phone checks each against the hash the question lists and shows the
-  file name for one it cannot fetch, that does not match, or is over 30 days old;
-  the same bytes show once, and another desktop shows file names. Dismiss is drawn
-  as a small text action after the buttons. `get_run` returns the choice that
-  answered and the follow-up entry's id, so an orchestrator tells Reject from
-  Revise; an older build's open-text answer records as Revise. The follow-up is a
-  task, not a session request (local ADR 0094 §1), and an attended `execute-plan`
-  runs it once the gated entry lands.
+  at most 5 MB. The handoff follows, so cutting a long body drops no image. The
+  desktop uploads them after the stage reports and pushes the question once they are
+  up. The phone checks each against the hash the question lists and shows the file
+  name for one it cannot fetch, that does not match, or is over 30 days old. The same
+  bytes show once, and another desktop shows file names. Dismiss is drawn as a small
+  text action after the buttons. `get_run` returns the choice that answered and the
+  follow-up entry's id, so an orchestrator tells Reject from Revise; an older build's
+  open-text answer records as Revise. The follow-up is a task, not a session request
+  (local ADR 0094 §1), and an attended `execute-plan` runs it once the gated entry
+  lands.
 - **Sessions, schedules and loops.** Alerts come from "Backlog · <repository> ·
   Schedules" (Open run, Open Schedules) and "Backlog · Sessions" (Open Sessions,
   Acknowledge), per local ADR 0094 §14. One closes when the run's session is archived,
@@ -484,9 +485,9 @@ contract, as an open host service.
   two minutes while the stream is down. The answer goes back to spec-manager; an
   alert says so when the product takes no answers from a connected app or someone
   answered first, and while signed out the answer waits. A question that reaches the
-  person again is asked under an id every desktop that held it derives alike; one
+  person again is asked under an id every desktop that held it derives alike. One
   answered here does not come back. Other notifications arrive as alerts, a mention
-  as a warning and the rest info, and one read there closes as "Read in
+  as a warning and the rest as info. One read there closes as "Read in
   spec-manager". spec-manager also pushes each question to a subscribed phone; the
   product's card says how to switch that off.
 - **MCP server, publishing.** `notify` and `ask` publish keyed by the call. A
@@ -500,7 +501,7 @@ contract, as an open host service.
 - **MCP server, the relay.** A call with `toolUseId`,
   `questions` or `kind` goes to the Sessions
   [Question Relay](../sessions/domain.md#question-relay) instead, through the
-  port [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters) names. `get_answer` and `close` given a waiting question's id answer from it
+  port [Sessions adapters](../../architecture/05-building-block-view.md#sessions-adapters) names. `get_answer` and `close` given a waiting question's id answer from it
   (local ADR 0094 §8). A call with none of them behaves as above.
 - **Sync.** The question is published on the desktop whose code a device redeemed,
   with `answerOn: owner`. It closes by subject when the question is answered or the
