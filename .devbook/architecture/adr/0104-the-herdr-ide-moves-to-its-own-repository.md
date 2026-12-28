@@ -71,6 +71,7 @@ account folders to show sessions in the app.
 | Direction | Covered | Not covered |
 | --- | --- | --- |
 | The IDE uses Backlog | The names of the tools the mods call, and the words of the run-stages block | |
+| Both copy from `delivery` | The Factory's built-in lanes, while both name the same release | |
 | Backlog uses the IDE | The plan file `execute-plan` writes, and Backlog's copies of `agent-settings.js`, the launcher and `change-notes.js` | The terminal labels, and the quotas file `quotas.json` |
 
 - **The history moved too.** The plugin's commits were carried over, so its past is readable in

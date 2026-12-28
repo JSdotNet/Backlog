@@ -41,7 +41,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
             herdrPlugin = container "herdr Plugin" "plugins/backlog-herdr: the dispatcher, the project manager and the plan skill herdr's sessions run, and the sequencer that relays a delivery run's steps to Backlog (local ADR 0094 §15 and §16)." "Claude Code skills, Node.js" {
                 orchestrator = component "Orchestrator" "The herdr dispatcher: turns each queued session request into a tab in its own worktree and delivers accepted answers, inside Backlog's limits (local ADR 0094 §4, §9 and §15)." "Claude Code skill, Node.js"
-                projectManager = component "Project Manager" "One per repository: queues its next ready entry and answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10 (local ADR 0094 §16)." "Claude Code skill, Node.js"
+                projectManager = component "Project Manager" "One per repository: answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10, decides or passes on gates, reviews open pull requests and releases finished sessions. It queues nothing (local ADR 0094 §16)." "Claude Code skill, Node.js"
                 executePlan = component "Execute Plan" "Runs a plan's prompt entries as child sessions of the plan's tab, one worktree each." "Claude Code skill, Node.js"
             }
         }
@@ -208,7 +208,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.herdrPlugin.orchestrator -> backlog.desktop.mcp "Claims and reports session requests; reads Backlog's limits" "HTTP on loopback, Manager grant"
         backlog.herdrPlugin.orchestrator -> herdr "Opens a tab per session in its own worktree; delivers answers" "herdr-app do tab.new, hc send"
         backlog.herdrPlugin.orchestrator -> herdrIde "Starts each session" "launcher"
-        backlog.herdrPlugin.projectManager -> backlog.desktop.mcp "Reads entries and plans, queues the next entry, answers its sessions' questions" "HTTP on loopback, Manager grant"
+        backlog.herdrPlugin.projectManager -> backlog.desktop.mcp "Reads entries and plans, answers its sessions' questions, decides gates and moves merged entries to Done" "HTTP on loopback, project manager grant"
         backlog.herdrPlugin.projectManager -> backlog.herdrPlugin.orchestrator "Passes a question that crosses projects up" "orchestrator-inbox file"
         backlog.herdrPlugin.executePlan -> backlog.desktop.mcp "Reads the plan's items" "HTTP on loopback"
         backlog.herdrPlugin.executePlan -> herdrIde "Hands over the plan's entries" "plan file"
