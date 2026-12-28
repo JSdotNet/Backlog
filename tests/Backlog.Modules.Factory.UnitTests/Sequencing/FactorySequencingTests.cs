@@ -764,6 +764,17 @@ public sealed class FactorySequencingTests
     }
 
     [Fact]
+    public async Task A_run_that_reattaches_held_at_manual_falls_to_it_and_stays_there()
+    {
+        await StartAsync();
+        _heldTo = "manual";
+        await StartAsync();
+        _heldTo = null;
+
+        Assert.Equal("manual", (await StartAsync())["level"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task A_run_held_to_no_known_level_is_refused()
     {
         _heldTo = "Manual-ish";

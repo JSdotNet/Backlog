@@ -221,7 +221,7 @@ public sealed class FactorySequencing(
     /// the run's level, so a fixer's run at Manual is the person's to approve (local ADR 0094 §17).</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <exception cref="SequencerRefusal">The path is not the file's; the commit holds no file Backlog
-    /// can read, or one the checker refuses; the repository is paused; or the open pull requests limit
+    /// can read, or one the checker refuses; <paramref name="heldTo"/> names no level; the repository is paused; or the open pull requests limit
     /// holds (local ADR 0094 §27).</exception>
     public async Task<JsonObject> StartAsync(
         string worktree,
@@ -266,7 +266,17 @@ public sealed class FactorySequencing(
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (runs.Find(runId) is { } pinned) return await AnswerAsync(pinned, [], resumed: true, cancellationToken).ConfigureAwait(false);
+            if (runs.Find(runId) is { } pinned)
+            {
+                // A run pinned before its brief's hold was read is held from here on.
+                if (AutonomyLevels.Parse(pinned.Level) is { } was && most < was)
+                {
+                    pinned.Level = AutonomyLevels.Name(most);
+                    runs.Save(pinned);
+                }
+
+                return await AnswerAsync(pinned, [], resumed: true, cancellationToken).ConfigureAwait(false);
+            }
 
             var pinnable = file
                 ?? throw new SequencerRefusal(
@@ -467,7 +477,7 @@ public sealed class FactorySequencing(
     /// The failures in a row limit (§27): when a run at an effective Factory or Dark reports
     /// <c>blocked</c> and the repository's runs pinned at Factory or Dark that ended since its last
     /// resume, newest first, end in as many blocked runs as its limit, the repository pauses
-    /// until the person resumes it. Runs pinned below Factory never count: the person drove them.
+    /// until the person resumes it. Runs pinned below Factory never count: a person answers their gate.
     /// A failures pause already in force stays; a red target's goes beneath the new one. Answers
     /// the pause it set, or null.
     /// </summary>
