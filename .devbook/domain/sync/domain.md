@@ -29,10 +29,11 @@ so a copy of the record is not a copy of one.
 A device comes in once, by registering as the first device of a new owner or by
 redeeming a [Pairing Code](#pairing-code). A paired device also names the device
 whose code it redeemed, so the desktop that issued the code can ask its person
-whether to keep it. It is the consistency boundary for "who is this caller": a
-token is minted only for a device that signs a [Device assertion](#device-assertion)
-with the key on file, or, without a key, presents the credential its stored hash
-matches. [The device whose code paired it can revoke it](requirements.md#requirement-a-refused-device-is-revoked),
+whether to keep it. It is the consistency boundary for "who is this caller". A
+token is minted only for a device that signs a
+[Device assertion](#device-assertion) with the key on file, or, without a key,
+presents the credential its stored hash matches.
+[The device whose code paired it can revoke it](requirements.md#requirement-a-refused-device-is-revoked),
 and a token it already holds lasts until it expires.
 
 [A device on a credential moves onto a key once](requirements.md#requirement-a-credential-device-moves-onto-its-key-once),

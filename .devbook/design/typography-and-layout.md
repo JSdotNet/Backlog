@@ -55,9 +55,9 @@ mobile's native .NET MAUI. MUST NOT introduce sizes outside this scale.
 | `font-size-5xl` | `3rem` | 48 | H1, display |
 
 Text inside a drawing that scales to its viewBox is the drawing's geometry, not
-type. An SVG in fit mode, such as the Flow lifecycle's state names, its edge
-labels and the caption that shrinks with its container, measures that text in
-the drawing's own units, so the scale does not apply to it. Every other text
+type. An SVG in fit mode measures that text in the drawing's own units, so the
+scale does not apply to it. Examples are the Flow lifecycle's state names, its
+edge labels and the caption that shrinks with its container. Every other text
 stays on the scale: the Domain view's page titles take `font-size-3xl`, not
 `2rem`, and no token for 32 px is added.
 
@@ -246,8 +246,8 @@ open order. For `Modal`, the top layer therefore takes the place of
 open, per `interaction-guidelines.md#feedback-and-toasts`.
 
 That `dialog` is the one dialog assistive technology meets: it carries the name and
-`aria-modal`, and the panel inside it, which holds the keys and the focus, has no
-role of its own, so two dialogs never nest.
+`aria-modal`. The panel inside it holds the keys and the focus and has no role of
+its own, so two dialogs never nest.
 
 ## Iconography
 
