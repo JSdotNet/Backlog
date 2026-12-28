@@ -1078,6 +1078,84 @@ public sealed class Arc42SurfaceTests : IDisposable
 
     private const string BuildingBlocks = "[data-testid='arc42-surface-building-block-list']";
 
+    // ---- reads that overlap ------------------------------------------------------
+
+    private const string LinkedRecordPath = ".arc42/adr/0005-replica.md";
+
+    private const string LinkedRecord = "An Azure-hosted replica carries sync 0005";
+
+    /// <summary>Chapter 05 with a diagram of its own, which makes it the chapter the panel
+    /// falls back on when nothing is named.</summary>
+    private static readonly Dictionary<string, string> DiagramChapter = new()
+    {
+        ["05-building-block-view.md"] = "# 05. Building Block View\n\n```mermaid\nflowchart LR\n  a --> b\n```\n"
+    };
+
+    [Fact]
+    public async Task A_named_record_stays_open_when_a_second_first_read_lands_after_it()
+    {
+        await using var harness = CreateHarness(extra: DiagramChapter);
+        var folders = HoldingFolderSource.Install(harness.Context);
+
+        var component = harness.Render(LinkedRecordPath);
+        var secondPass = component.InvokeAsync(() => component.Instance.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(Arc42DevbookPanel.RepositoryAlias)] = harness.RepositoryAlias,
+            [nameof(Arc42DevbookPanel.SelectedPath)] = LinkedRecordPath
+        })));
+        Assert.Equal(2, folders.HeldReads);
+
+        folders.LetFirstReadGo();
+        component.WaitForAssertion(() => Assert.Equal(LinkedRecord, OpenLine(component)));
+
+        folders.LetEveryReadGo();
+        await secondPass.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.Equal(LinkedRecord, OpenLine(component));
+    }
+
+    [Fact]
+    public async Task A_named_record_stays_open_when_the_folder_changes_during_the_first_read()
+    {
+        await using var harness = CreateHarness(extra: DiagramChapter);
+        var folders = HoldingFolderSource.Install(harness.Context);
+
+        var component = harness.Render(LinkedRecordPath);
+        var refreshed = folders.ChangeAsync();
+        Assert.True(folders.HeldReads > 1, "The change started no read.");
+
+        folders.LetFirstReadGo();
+        component.WaitForAssertion(() => Assert.Equal(LinkedRecord, OpenLine(component)));
+
+        folders.LetEveryReadGo();
+        await refreshed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.Equal(LinkedRecord, OpenLine(component));
+    }
+
+    [Fact]
+    public async Task A_chapter_opened_while_a_folder_change_is_read_stays_open()
+    {
+        await using var harness = CreateHarness();
+        var folders = HoldingFolderSource.Install(harness.Context);
+        var component = harness.Render(LinkedRecordPath);
+        folders.LetFirstReadGo();
+        component.WaitForAssertion(() => Assert.Contains("The replica decision.", component.Markup, StringComparison.Ordinal));
+
+        folders.HoldReads();
+        var refreshed = folders.ChangeAsync();
+        component.Render(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, harness.RepositoryAlias)
+            .Add(panel => panel.SelectedPath, ".arc42/01-introduction.md"));
+        component.WaitForAssertion(() => Assert.Equal("Introduction and Goals 01", OpenLine(component)));
+        Assert.False(refreshed.IsCompleted);
+
+        folders.LetEveryReadGo();
+        await refreshed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Introduction and Goals 01", OpenLine(component));
+    }
+
     /// <summary>The numbers down the chapter list: the chapters, and a fold standing in
     /// for a chapter the folder does not have.</summary>
     private static string[] Slots(IRenderedComponent<Arc42DevbookPanel> component) =>
@@ -1263,6 +1341,111 @@ public sealed class Arc42SurfaceTests : IDisposable
             });
 
         public async ValueTask DisposeAsync() => await Context.DisposeAsync();
+    }
+
+    /// <summary>Holds the first content read of every load until the test lets it go, in the
+    /// order they were asked for. It holds from the start.</summary>
+    // Differs from StubFolderSource: wraps another source and holds its content reads one by one.
+    private sealed class HoldingFolderSource(IDevbookFolderSource inner) : IDevbookFolderSource
+    {
+        private readonly List<TaskCompletionSource> _held = [];
+        private bool _holding = true;
+
+        public static HoldingFolderSource Install(BunitContext context)
+        {
+            var registered = context.Services.Last(descriptor => descriptor.ServiceType == typeof(IDevbookFolderSource));
+            var source = new HoldingFolderSource((IDevbookFolderSource)registered.ImplementationInstance!);
+            context.Services.AddSingleton<IDevbookFolderSource>(source);
+            return source;
+        }
+
+        public int HeldReads => _held.Count;
+
+        /// <summary>The first read goes on, and no later read is held.</summary>
+        public void LetFirstReadGo()
+        {
+            _holding = false;
+            _held[0].TrySetResult();
+        }
+
+        public void HoldReads() => _holding = true;
+
+        public void LetEveryReadGo()
+        {
+            _holding = false;
+            foreach (var read in _held) read.TrySetResult();
+        }
+
+        /// <summary>Announces a change; done once every handler of it has run to its end.</summary>
+        public Task ChangeAsync()
+        {
+            var handlers = new AsyncVoidHandlers();
+            var before = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(handlers);
+            try
+            {
+                NotifyContentChanged();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(before);
+            }
+
+            return handlers.AllRaisedAsync();
+        }
+
+        public event Action? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => inner.Folders(repositoryAlias);
+
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) => inner.Resolve(key, repositoryAlias);
+
+        public IDevbookFileTree FileTree(DevbookFolderLocation location) => inner.FileTree(location);
+
+        public void NotifyContentChanged() => inner.NotifyContentChanged();
+
+        public async Task<DevbookFolderLocation> PrepareContentAsync(
+            string key,
+            string? repositoryAlias = null,
+            IReadOnlyCollection<string>? relativePaths = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (_holding)
+            {
+                var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _held.Add(read);
+                await read.Task.WaitAsync(cancellationToken);
+            }
+
+            return await inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+        }
+    }
+
+    /// <summary>Follows the <c>async void</c> handlers started under it: they hand back no task,
+    /// and report their start and end to the context they were started on.</summary>
+    private sealed class AsyncVoidHandlers : SynchronizationContext
+    {
+        private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // One for the raise itself, so a handler that ends at once does not end the wait.
+        private int _running = 1;
+
+        public Task AllRaisedAsync()
+        {
+            OperationCompleted();
+            return _done.Task;
+        }
+
+        public override void OperationStarted() => Interlocked.Increment(ref _running);
+
+        public override void OperationCompleted()
+        {
+            if (Interlocked.Decrement(ref _running) == 0) _done.TrySetResult();
+        }
     }
 
     public void Dispose()
