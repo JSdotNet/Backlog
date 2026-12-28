@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Services;
 using Backlog.Modules.Notifications.UI;
@@ -62,6 +64,7 @@ public sealed class NotificationCentreScreenTests : IDisposable
     public async Task The_owners_card_draws_its_screenshots_from_its_files_above_the_handoff()
     {
         var folder = Directory.CreateTempSubdirectory("notification-centre-shots-");
+        var files = new DiskImageFiles();
         try
         {
             var board = Path.Combine(folder.FullName, "board.png");
@@ -76,7 +79,7 @@ public sealed class NotificationCentreScreenTests : IDisposable
                 ]
             });
 
-            _context.Services.AddSingleton<INotificationImageFiles>(new DiskImageFiles());
+            _context.Services.AddSingleton<INotificationImageFiles>(files);
             var pane = _context.Render<NotificationCentrePane>();
 
             pane.WaitForAssertion(() => Assert.StartsWith(
@@ -91,7 +94,7 @@ public sealed class NotificationCentreScreenTests : IDisposable
         }
         finally
         {
-            folder.Delete(recursive: true);
+            await DeleteOnceUnreadAsync(folder, files);
         }
     }
 
@@ -101,6 +104,7 @@ public sealed class NotificationCentreScreenTests : IDisposable
     public async Task The_owners_card_draws_two_files_with_the_same_bytes_once_as_the_phone_does()
     {
         var folder = Directory.CreateTempSubdirectory("notification-centre-shots-");
+        var files = new DiskImageFiles();
         try
         {
             NotificationImage Shot(string name, byte[] bytes)
@@ -116,7 +120,7 @@ public sealed class NotificationCentreScreenTests : IDisposable
                 Images = [Shot("board.png", [0x89, 0x50, 0x4E, 0x47, 1]), Shot("copy.png", [0x89, 0x50, 0x4E, 0x47, 1]), Shot("detail.png", [0x89, 0x50, 0x4E, 0x47, 2])]
             });
 
-            _context.Services.AddSingleton<INotificationImageFiles>(new DiskImageFiles());
+            _context.Services.AddSingleton<INotificationImageFiles>(files);
             var pane = _context.Render<NotificationCentrePane>();
 
             // Both in one wait: the inert placeholders go once the images have loaded, which can
@@ -131,8 +135,16 @@ public sealed class NotificationCentreScreenTests : IDisposable
         }
         finally
         {
-            folder.Delete(recursive: true);
+            await DeleteOnceUnreadAsync(folder, files);
         }
+    }
+
+    /// <summary>Closes the centre first, so no read starts after the last one is counted out.</summary>
+    private async Task DeleteOnceUnreadAsync(DirectoryInfo folder, DiskImageFiles files)
+    {
+        await _context.DisposeComponentsAsync();
+        await Polling.WaitUntilAsync(() => Task.FromResult(files.InFlight == 0));
+        folder.Delete(recursive: true);
     }
 
     /// <summary>A file held open while the question is shown reads as gone; the next change the
@@ -235,6 +247,35 @@ public sealed class NotificationCentreScreenTests : IDisposable
         Assert.Equal(settled, files.Reads);
     }
 
+    [Fact]
+    public async Task Closing_the_centre_cancels_every_screenshot_read_under_way()
+    {
+        var files = new HeldImageFiles { Gate = new TaskCompletionSource() };
+        _context.Services.AddSingleton<INotificationImageFiles>(files);
+        await PublishAsync(Question() with { Images = [HeldBoard] });
+        var pane = _context.Render<NotificationCentrePane>();
+        pane.WaitForAssertion(() => Assert.Equal(2, files.Waiting));
+
+        await _context.DisposeComponentsAsync();
+
+        Assert.All(files.Tokens, token => Assert.True(token.IsCancellationRequested));
+        files.Gate.SetResult();
+    }
+
+    [Fact]
+    public async Task A_cancelled_screenshot_read_opens_no_further_file()
+    {
+        var files = new HeldImageFiles { Gate = new TaskCompletionSource() };
+        using var closing = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var read = NotificationLocalImages.ReadAsync([HeldBoard, HeldBoard with { Name = "detail.png" }], files, closing.Token);
+
+        await closing.CancelAsync();
+        files.Gate.SetResult();
+        await Record.ExceptionAsync(() => read);
+
+        Assert.Equal(1, files.Reads);
+    }
+
     /// <summary>The names of the pictures the card body draws, in order — each a picture or its
     /// name in its place.</summary>
     private static List<string?> Pictures(IRenderedComponent<NotificationCentrePane> pane) =>
@@ -262,9 +303,13 @@ public sealed class NotificationCentreScreenTests : IDisposable
 
         public int Waiting => Volatile.Read(ref _waiting);
 
+        /// <summary>The token each read was handed; the reads themselves ignore it.</summary>
+        public ConcurrentQueue<CancellationToken> Tokens { get; } = [];
+
         public async Task<byte[]?> ReadAsync(NotificationImage image, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _reads);
+            Tokens.Enqueue(cancellationToken);
 
             // Answered as the disk stood when the read began, as a real read is.
             byte[]? answer = Held && !Answered.Contains(image.Name) ? null : [0x89, 0x50, 0x4E, 0x47];
@@ -283,8 +328,23 @@ public sealed class NotificationCentreScreenTests : IDisposable
     /// <summary>The adapter's answer, read straight off the test's own folder.</summary>
     private sealed class DiskImageFiles : INotificationImageFiles
     {
-        public async Task<byte[]?> ReadAsync(NotificationImage image, CancellationToken cancellationToken = default) =>
-            File.Exists(image.Path) ? await File.ReadAllBytesAsync(image.Path, cancellationToken) : null;
+        private int _inFlight;
+
+        /// <summary>Reads that may still hold a file open.</summary>
+        public int InFlight => Volatile.Read(ref _inFlight);
+
+        public async Task<byte[]?> ReadAsync(NotificationImage image, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _inFlight);
+            try
+            {
+                return File.Exists(image.Path) ? await File.ReadAllBytesAsync(image.Path, cancellationToken) : null;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _inFlight);
+            }
+        }
     }
 
     // --- The list ------------------------------------------------------------------------
