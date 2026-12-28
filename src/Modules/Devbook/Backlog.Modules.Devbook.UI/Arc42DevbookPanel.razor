@@ -635,7 +635,19 @@
 
         // Taken after the awaits: a chapter of this repository opened while the read was
         // out is the one to keep, not the one open when it started.
-        var openPath = string.Equals(_loadedRepositoryAlias, alias, StringComparison.Ordinal) ? _selected?.Path : null;
+        // Another alias of the same root names the same files, so the chapter stays open there
+        // too, unless it is being edited: the closing editor's save could land after the read.
+        var sameAlias = string.Equals(_loadedRepositoryAlias, alias, StringComparison.Ordinal);
+        var openPath = sameAlias || (!_editing && ReadSameRoot(_catalog, catalog)) ? _selected?.Path : null;
+
+        // An unchanged file is the same document under both aliases, but its remarks, sync
+        // directions and edit permission are the repository's, so it is read again.
+        if (!sameAlias)
+        {
+            _chapterDocument = null;
+            _chapterPath = null;
+            _editing = false;
+        }
 
         _catalog = catalog;
         _c4 = c4;
@@ -659,6 +671,13 @@
         SelectRequestedDocument();
         await LoadSelectedChapterAsync();
     }
+
+    /// <summary>Whether both catalogs were read from one root directory, so a path names the
+    /// same file in each. False when either found no folder.</summary>
+    private static bool ReadSameRoot(Arc42DevbookCatalog? left, Arc42DevbookCatalog? right) =>
+        left is { Exists: true }
+        && right is { Exists: true }
+        && string.Equals(left.RootDirectory, right.RootDirectory, StringComparison.OrdinalIgnoreCase);
 
     private void SelectRequestedDocument()
     {

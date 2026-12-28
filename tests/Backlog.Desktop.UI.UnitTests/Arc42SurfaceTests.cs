@@ -5,6 +5,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
@@ -1154,6 +1155,109 @@ public sealed class Arc42SurfaceTests : IDisposable
         await refreshed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         Assert.Equal("Introduction and Goals 01", OpenLine(component));
+    }
+
+    [Fact]
+    public async Task A_named_record_stays_open_under_another_alias_of_the_same_clone()
+    {
+        await using var harness = CreateHarness(extra: DiagramChapter);
+        var second = AddAliasOfTheSameClone(harness);
+        var component = harness.Render(LinkedRecordPath);
+        Settle(component);
+        component.WaitForAssertion(() => Assert.Equal(LinkedRecord, OpenLine(component)));
+
+        component.Render(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, second)
+            .Add(panel => panel.SelectedPath, LinkedRecordPath));
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal(LinkedRecord, OpenLine(component)));
+    }
+
+    [Fact]
+    public async Task A_chapter_kept_under_another_alias_has_that_repositorys_remarks_and_edit_permission()
+    {
+        await using var harness = CreateHarness();
+        var remarks = new SessionDevbookAnnotationStore();
+        harness.Context.Services.AddSingleton<IDevbookAnnotationStore>(remarks);
+        var second = AddAliasOfTheSameClone(harness, archived: true);
+        remarks.Edit(remarks.Add(harness.RepositoryAlias, DecisionLogPath, 0, "someone").Id, "Said in the first repository.");
+        var component = harness.Render(DecisionLogPath);
+        component.WaitForAssertion(() => Assert.Contains("Said in the first repository.", component.Markup, StringComparison.Ordinal));
+        Assert.Single(component.FindAll(EditButton));
+
+        component.Render(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, second)
+            .Add(panel => panel.SelectedPath, DecisionLogPath));
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal("Architecture Decisions 09", OpenLine(component)));
+        Assert.DoesNotContain("Said in the first repository.", component.Markup, StringComparison.Ordinal);
+        Assert.Empty(component.FindAll(EditButton));
+    }
+
+    /// <summary>The clock stands still, so only the closing editor can save the text, and the
+    /// new alias's folder is not read before it has.</summary>
+    [Fact]
+    public async Task A_chapter_being_edited_is_saved_and_let_go_under_another_alias()
+    {
+        await using var harness = CreateHarness();
+        harness.Context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        var folders = HoldingFolderSource.Install(harness.Context);
+        var second = AddAliasOfTheSameClone(harness);
+        var file = Path.Combine(_temps[^1].Path, DecisionLogPath);
+        var component = harness.Render(DecisionLogPath);
+        folders.LetFirstReadGo();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(EditButton)));
+        await component.InvokeAsync(() => component.Find(EditButton).ClickAsync(new MouseEventArgs()));
+        component.WaitForElement("[data-testid='devbook-chapter-surface'] textarea").Input("# 09. Architecture Decisions\n\nTyped just now.\n");
+
+        folders.HoldReads();
+        component.Render(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, second)
+            .Add(panel => panel.SelectedPath, DecisionLogPath));
+        await Polling.WaitUntilAsync(() => Task.FromResult(ReadWhileSaved(file).Contains("Typed just now.", StringComparison.Ordinal)));
+        folders.LetEveryReadGo();
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal("Introduction and Goals 01", OpenLine(component)));
+        Assert.Empty(component.FindAll("[data-testid='devbook-chapter-surface']"));
+    }
+
+    /// <summary>The file's text, or nothing at the moment it is being replaced. Opened so that
+    /// the read never keeps the save from replacing it.</summary>
+    private static string ReadWhileSaved(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+        catch (IOException)
+        {
+            return string.Empty;
+        }
+    }
+
+    private const string DecisionLogPath = ".arc42/09-architecture-decisions.md";
+
+    private const string EditButton = "[data-testid='arc42-chapter-file-edit']";
+
+    /// <summary>Registers a second repository on the harness's own clone.</summary>
+    /// <returns>Its alias.</returns>
+    private static string AddAliasOfTheSameClone(Harness harness, bool archived = false)
+    {
+        var gitHub = harness.Context.Services.Select(descriptor => descriptor.ImplementationInstance).OfType<GitHubSettingsStore>().Single();
+        var first = Assert.Single(gitHub.Current.Repositories);
+        var second = Assert.Single(GitHubSettings.ParseText("mirror = JSdotNet/Mirror").Item1) with
+        {
+            CloneDirectory = first.CloneDirectory,
+            DevbookFolders = first.DevbookFolders,
+            Archived = archived
+        };
+        Assert.IsType<Ok>(gitHub.SetRepositories([first, second]).Value);
+        return second.Alias;
     }
 
     /// <summary>The numbers down the chapter list: the chapters, and a fold standing in
