@@ -7,6 +7,7 @@ using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Tasks.Services;
+using Backlog.UI.Components.Diagrams.C4;
 using Backlog.UI.Components.Layout;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -308,10 +309,27 @@ public sealed class DevbookWindowTests
         await PressAsync(window, "backlog");
 
         await ShowsPageAsync(window, "The first page of backlog.");
-        window.WaitForAssertion(() => Assert.Contains("Typed in docs.", host.ReadFile("docs", file), StringComparison.Ordinal), Patience);
+        await SavedAsync(host, "docs", file, "Typed in docs.");
         Assert.Empty(window.FindAll(Editor));
         Assert.Equal(untouched, host.ReadFile("backlog", file));
     }
+
+    /// <summary>Waits until the file holds the text. Asked again on a clock: the save can land after
+    /// the window has drawn for the last time, and a file being replaced cannot be read.</summary>
+    private static Task SavedAsync(Host host, string alias, string file, string text) => Polling.WaitUntilAsync(
+        () =>
+        {
+            try
+            {
+                return Task.FromResult(host.ReadFile(alias, file).Contains(text, StringComparison.Ordinal));
+            }
+            catch (IOException)
+            {
+                return Task.FromResult(false);
+            }
+        },
+        () => $"{file} of {alias} was never saved with \"{text}\".",
+        Patience);
 
     /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
     [Fact]
@@ -1050,6 +1068,110 @@ public sealed class DevbookWindowTests
 
         await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
         AssertReports(window, host, "devbook", $"chapter={reported};scope=docs");
+    }
+
+    /// <summary>The Architecture panel can draw before the menu has landed.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_C4_view_opened_while_the_menu_loads_ends_the_wait_of_a_chapter(bool available)
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        host.ShowFolders("docs", ".arc42");
+        host.AddReviewFolders("docs", "defaults");
+        if (!available) host.TakeFolderAway("docs", "defaults");
+        var menu = host.HoldMenuAt("defaults");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString("defaults/alpha.md")}");
+        window.WaitForElement("[data-testid='arc42-surface-explorer']", Patience);
+
+        await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
+        menu.SetResult();
+
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+        Assert.Equal("containers", window.FindComponent<C4ZoomExplorer>().Instance.ViewKey);
+    }
+
+    /// <summary>The view the panel of the next repository opens on is no pick of the reader's.</summary>
+    [Fact]
+    public async Task A_chapter_asked_for_in_another_repository_opens_when_its_architecture_draws_before_its_menu()
+    {
+        await using var host = new Host();
+        foreach (var alias in new[] { "docs", "backlog" })
+        {
+            host.WriteModel(alias);
+            host.ShowFolders(alias, ".arc42");
+        }
+
+        host.AddReviewFolders("backlog", "defaults");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(".arc42/workspace.dsl#landscape")}");
+        window.WaitForElement("[data-testid='arc42-surface-explorer']", Patience);
+
+        // In the picture: a view picked from the list is asked for again in the next repository.
+        var explorer = window.FindComponent<C4ZoomExplorer>();
+        await explorer.InvokeAsync(() => explorer.Instance.ZoomIn(C4MermaidWriter.AliasOf("app"), "landscape"));
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+
+        var menu = host.HoldMenuAt("defaults");
+        await window.InvokeAsync(() => AskAsync(host, Query(("scope", "backlog"), ("chapter", "defaults/alpha.md"))));
+        await Polling.WaitUntilAsync(() => window.InvokeAsync(() =>
+            window.FindComponents<Arc42DevbookPanel>().SingleOrDefault()?.Instance.RepositoryAlias == "backlog"
+            && window.FindAll("[data-testid='arc42-loading']").Count == 0
+            && window.FindAll("[data-testid='arc42-surface-explorer']").Count == 1));
+        menu.SetResult();
+
+        // The text first: a window says what it was asked for before the pane has shown it.
+        window.WaitForAssertion(() => Assert.Contains("The alpha guide.", window.Markup, StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "devbook", "chapter=defaults/alpha.md;scope=backlog");
+    }
+
+    /// <summary>Search takes the Architecture panel off screen; the view it opens on once back is
+    /// no pick of the reader's.</summary>
+    [Fact]
+    public async Task A_search_result_pressed_while_the_menu_reloads_opens_after_a_view_was_picked()
+    {
+        await using var host = new Host();
+        host.Context.Services.AddSingleton<IDevbookSearch>(new CaptureSearch());
+        host.WriteModel("docs");
+        host.ShowFolders("docs", ".arc42", ".domain");
+        host.AddReviewFolders("docs", "defaults");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(".arc42/workspace.dsl#landscape")}");
+        window.WaitForElement("[data-testid='arc42-surface-explorer']", Patience);
+        var explorer = window.FindComponent<C4ZoomExplorer>();
+        await explorer.InvokeAsync(() => explorer.Instance.ZoomIn(C4MermaidWriter.AliasOf("app"), "landscape"));
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+
+        await PressAsync(window, "[data-testid='devbook-search-toggle']", "Search");
+        window.WaitForElement("[data-testid='devbook-search-input'] input", Patience);
+        await window.InvokeAsync(() => window.Find("[data-testid='devbook-search-input'] input").InputAsync(new ChangeEventArgs { Value = "capture" }));
+        window.WaitForElement(".devbook-search__open", Patience);
+        var menu = await host.ReloadMenuHeldAtAsync("defaults");
+        await PressAsync(window, ".devbook-search__open", "Capture");
+        window.WaitForElement("[data-testid='arc42-surface-explorer']", Patience);
+        await window.InvokeAsync(() => { });
+        menu.SetResult();
+
+        AssertReports(window, host, "devbook", "chapter=.domain/tasks/features.md#capture;scope=docs");
+    }
+
+    [Fact]
+    public async Task A_C4_view_opened_from_a_document_while_the_menu_loads_ends_the_wait_of_a_chapter()
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        host.ShowFolders("docs", ".arc42");
+        host.AddReviewFolders("docs", "defaults");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        await ArchitectureIsReadAsync(window, "docs");
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+
+        var menu = await host.ReloadMenuHeldAtAsync("defaults");
+        await window.InvokeAsync(() => AskAsync(host, Query(("scope", "docs"), ("chapter", "defaults/alpha.md"))));
+        await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
+        menu.SetResult();
+
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+        Assert.Equal("containers", window.FindComponent<C4ZoomExplorer>().Instance.ViewKey);
     }
 
     /// <summary>What the panel falls back on is no pick of the reader's.</summary>
@@ -1957,6 +2079,13 @@ public sealed class DevbookWindowTests
     private static string[] Pressed(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='surface-window-scope-option'][aria-pressed='true']").Select(chip => chip.TextContent.Trim())];
 
+    /// <summary>A search that finds one chapter, whatever is asked.</summary>
+    private sealed class CaptureSearch : IDevbookSearch
+    {
+        public DevbookSearchAnswer Search(string? query, string? repositoryAlias = null, string? scope = null, int limit = 30) =>
+            DevbookSearchAnswer.For([new DevbookSearchHit(new DevbookChapterAddress(".devbook/domain/tasks/features.md", "capture", "Capture", "domain"), "Write a task down.", 1)]);
+    }
+
     /// <summary>The shell's window over the real Devbook surface, a real registry and a real
     /// task store whose every read by a window is counted.</summary>
     private sealed class Host : IAsyncDisposable
@@ -2054,6 +2183,25 @@ public sealed class DevbookWindowTests
 
         public void BringFolderBack(string alias, string folder) =>
             MoveClone($"{alias}/{folder}-away", $"{alias}/{folder}");
+
+        /// <summary>Holds the menu load of a repository with this review folder until the
+        /// returned source is set.</summary>
+        public TaskCompletionSource HoldMenuAt(string reviewFolder)
+        {
+            var menu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _harness.RepositoryFolders.HeldListing = (DevbookTabKeys.ReviewTabKey(reviewFolder), menu.Task);
+            return menu;
+        }
+
+        /// <summary>Has the menu read again, and returns once that load waits as
+        /// <see cref="HoldMenuAt"/> says.</summary>
+        public async Task<TaskCompletionSource> ReloadMenuHeldAtAsync(string reviewFolder)
+        {
+            var menu = HoldMenuAt(reviewFolder);
+            _harness.RepositoryFolders.NotifyContentChanged();
+            await Polling.WaitUntilAsync(() => Task.FromResult(_harness.RepositoryFolders.ListingsHeld > 0));
+            return menu;
+        }
 
         /// <summary>Turns off every devbook folder of a repository but these.</summary>
         public void ShowFolders(string alias, params string[] keys)

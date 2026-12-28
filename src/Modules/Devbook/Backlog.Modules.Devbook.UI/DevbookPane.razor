@@ -1404,10 +1404,10 @@
     private (string? Alias, string? View) _shownC4View;
 
     /// <summary>
-    /// What the architecture surface shows. A move from one view to another is the reader's pick,
-    /// and ends the wait of a chapter whose folder cannot be read; the view the surface opens on is
-    /// not. A chapter the surface let go with its repository is let go here too, for the one it
-    /// shows instead.
+    /// What the architecture surface shows. A move to a view is the reader's pick, and ends any
+    /// wait, for the menu or for a folder; the view the surface opens on is not. A
+    /// chapter the surface let go with its repository is let go here too, for the one it shows
+    /// instead.
     /// </summary>
     private void TakeShownArchitecture(Arc42Shown shown)
     {
@@ -1421,14 +1421,7 @@
 
         if (shown.LetGo) _closedArchitecture = null;
 
-        if (_waitsForFolderOf is not null
-            && view is not null
-            && _shownC4View is { View: { } before } said
-            && said.Alias == ActiveRepositoryAlias
-            && before != view)
-        {
-            ForgetPending();
-        }
+        if (shown.Moved) ForgetPending();
 
         _shownC4View = (ActiveRepositoryAlias, view);
     }

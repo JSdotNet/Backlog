@@ -265,10 +265,11 @@ internal sealed class TestBrainSettings(string? folder) : IBrainSettings
 }
 
 /// <summary>The repository devbook source, counting every question it is asked.</summary>
-// Differs from StubFolderSource: wraps another source and counts every question.
+// Differs from StubFolderSource: wraps another source and counts every question, and can hold one key's listing.
 internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : IDevbookFolderSource
 {
     private int _calls;
+    private int _listingsHeld;
 
     /// <summary>How many times anything asked for a folder.</summary>
     public int Calls => Volatile.Read(ref _calls);
@@ -298,12 +299,6 @@ internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : I
     /// <summary>What a listing of the alias it is given waits for; null for nothing.</summary>
     public Func<string?, Task>? BeforeListing { get; set; }
 
-    public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
-    {
-        if (BeforeListing is { } before) await before(repositoryAlias);
-        return Resolve(key, repositoryAlias);
-    }
-
     /// <summary>What a read of the folder and alias it is given waits for; null for nothing.</summary>
     public Func<string, string?, Task>? BeforeContent { get; set; }
 
@@ -314,6 +309,26 @@ internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : I
         CancellationToken cancellationToken = default)
     {
         if (BeforeContent is { } before) await before(key, repositoryAlias);
+        return Resolve(key, repositoryAlias);
+    }
+
+    /// <summary>When set, the listing of that key waits for the task; the pane's menu load is what
+    /// lists a review folder, so holding one holds the menu alone.</summary>
+    public (string Key, Task Release)? HeldListing { get; set; }
+
+    /// <summary>How many listings have waited on <see cref="HeldListing"/>.</summary>
+    public int ListingsHeld => Volatile.Read(ref _listingsHeld);
+
+    public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
+    {
+        if (BeforeListing is { } before) await before(repositoryAlias);
+
+        if (HeldListing is { } held && held.Key == key)
+        {
+            Interlocked.Increment(ref _listingsHeld);
+            await held.Release.WaitAsync(cancellationToken);
+        }
+
         return Resolve(key, repositoryAlias);
     }
 
