@@ -381,6 +381,33 @@ public class ContinuousIntegrationWorkflowTests
     }
 
     /// <summary>
+    /// A desktop build without the Blazor script never ships: the release checks the package it
+    /// staged before it uploads it, and a pull request checks the head it built.
+    /// </summary>
+    [Fact]
+    public void A_desktop_build_is_checked_for_the_blazor_script_before_it_ships()
+    {
+        const string check = "./build/Test-DesktopPackage.ps1 -Path";
+
+        var desktop = JobText(ReleaseWorkflow, "desktop");
+        Assert.Contains($"{check} $stagedMsix", Step(desktop, "Stage MSIX and generate App Installer"), StringComparison.Ordinal);
+        Assert.True(
+            desktop.IndexOf(check, StringComparison.Ordinal)
+            < desktop.IndexOf("- name: Upload the desktop packages", StringComparison.Ordinal),
+            "The package is checked after it is uploaded.");
+
+        var heads = JobText(PullRequestWorkflow, "app-heads");
+        Assert.Contains(
+            $"{check} src/App/Backlog.Desktop/bin/Release/net11.0-windows10.0.26100.0/win-x64",
+            Step(heads, "Check the Windows head's web files"),
+            StringComparison.Ordinal);
+        Assert.True(
+            heads.IndexOf("- name: Build the Windows head", StringComparison.Ordinal)
+            < heads.IndexOf(check, StringComparison.Ordinal),
+            "The head is checked before it is built.");
+    }
+
+    /// <summary>
     /// Two runs never compute the same number: the version is read from the tags
     /// before the run publishes its own, so the whole workflow is one queue, not one
     /// queue per ref, and a queued run waits rather than cancelling one that is
@@ -413,6 +440,7 @@ public class ContinuousIntegrationWorkflowTests
         Assert.Contains("'build/DevPCs.appinstaller.template'", gate, StringComparison.Ordinal);
         Assert.Contains("'.github/workflows/release-all.yml'", gate, StringComparison.Ordinal);
         Assert.Contains("'build/Get-NextReleaseVersion.ps1'", gate, StringComparison.Ordinal);
+        Assert.Contains("'build/Test-DesktopPackage.ps1'", gate, StringComparison.Ordinal);
     }
 
     /// <summary>
