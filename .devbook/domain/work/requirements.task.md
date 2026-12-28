@@ -2296,6 +2296,35 @@ The system SHALL apply a synced change to an entry being edited only once the ed
 - **When** a newer copy of that task arrives
 - **Then** the body under the caret is unchanged until the editing ends
 
+### Requirement: The Tasks pane re-reads after a sync
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_pull_that_applies_a_task_reloads_the_tasks_pane, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_applied_a_task_is_shown_once_when_an_idle_cycle_ends_before_the_renderer_is_free, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_applied_a_task_is_shown_while_the_next_cycle_is_still_in_flight]
+```
+
+The system SHALL re-read the main window's Tasks pane after a sync cycle that applied changes, also when the next cycle starts or ends before the screen is free.
+
+#### Scenario: A sync pull that applies a task reloads the Tasks pane
+
+- **Given** the Tasks pane open without a task another device made
+- **When** a sync brings the task in
+- **Then** the pane holds it
+
+#### Scenario: An idle cycle ends before the screen is free
+
+- **Given** a cycle that brought in a task while the screen was busy
+- **And** a next cycle that ended with nothing new
+- **When** the screen is free
+- **Then** the pane holds the task
+
+#### Scenario: A sync cycle that applied a task is shown while the next cycle is still in flight
+
+- **Given** a cycle that brought in a task while the screen was busy
+- **And** a next cycle still running
+- **When** the screen is free
+- **Then** the pane holds the task
+
 ## Saving one task from two places
 
 ```meta

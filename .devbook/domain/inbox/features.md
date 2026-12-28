@@ -11,7 +11,7 @@ type: features
 
 ```meta
 type: feature
-related: [.devbook/domain/capture/features.md#normalized-delivery, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/inbox/requirements.md#columns]
+related: [.devbook/domain/capture/features.md#normalized-delivery, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/inbox/requirements.md#columns, .devbook/domain/inbox/requirements.md#incoming-queue]
 ```
 
 **Capture intake and acknowledgement**
@@ -69,7 +69,9 @@ Each row leads with its [content kind](domain.md#content-kind) and its
 [source](domain.md#source), so the reader sees what a thing is and who sent it
 before deciding. The chosen item opens beside the rows, in a detail shaped by
 its kind, and a row with a [suggestion](#classification-and-enrichment) to take
-says **suggested**.
+says **suggested**. A loaded Inbox re-reads when
+[changes sync](requirements.md#requirement-a-loaded-inbox-re-reads-after-a-sync) or
+[a sync fails](requirements.md#requirement-a-loaded-inbox-re-reads-after-a-failed-sync).
 
 ### Add by hand
 
