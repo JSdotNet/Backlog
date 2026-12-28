@@ -19,7 +19,12 @@ public sealed record SetupGuideSection(
     int Level,
     string Anchor,
     string Body,
-    IReadOnlyList<string> Links);
+    IReadOnlyList<string> Links)
+{
+    /// <summary>Those of <see cref="Links"/> the part names as troubleshooting: on a line that starts with "When it
+    /// fails, see".</summary>
+    public IReadOnlyList<string> ProblemLinks { get; init; } = [];
+}
 
 /// <summary>
 /// The setup guide, <c>.tools/developer-pc-guide.md</c>, cut into its headings so the app shows the part a
@@ -34,6 +39,9 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
 
     /// <summary>Where a person reads the whole guide outside the app: the file on this repository's main branch.</summary>
     public const string WebAddress = "https://github.com/JSdotNet/Backlog/blob/main/.tools/developer-pc-guide.md";
+
+    /// <summary>How a line that links a part's troubleshooting starts.</summary>
+    private const string WhenItFails = "When it fails, see";
 
     /// <summary>A guide with no headings, for a list that came without one.</summary>
     public static SetupGuide Empty { get; } = new([]);
@@ -61,7 +69,10 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
             if (open is { } heading)
             {
                 var text = body.ToString().Trim('\r', '\n');
-                sections.Add(new SetupGuideSection(heading.Heading, heading.Level, UniqueAnchor(heading.Heading), text, LinksIn(text)));
+                sections.Add(new SetupGuideSection(heading.Heading, heading.Level, UniqueAnchor(heading.Heading), text, LinksIn(text))
+                {
+                    ProblemLinks = LinksIn(string.Join('\n', text.Split('\n').Where(line => line.TrimStart().StartsWith(WhenItFails, StringComparison.OrdinalIgnoreCase))))
+                });
             }
 
             body.Clear();
@@ -126,16 +137,17 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
     public SetupGuideSection? FindAnchor(string anchor) =>
         Sections.FirstOrDefault(section => string.Equals(section.Anchor, anchor.TrimStart('#'), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The troubleshooting for the step under <paramref name="heading"/>: the parts its text links to that have
-    /// text of their own, in the order it links them. Empty when the heading is gone or links to none.</summary>
+    /// <summary>The troubleshooting for the step under <paramref name="heading"/>: the parts its "When it fails, see"
+    /// lines link to that have text of their own, in the order it links them. Empty when the heading is gone or has none.</summary>
     public IReadOnlyList<SetupGuideSection> ProblemsFor(string? heading) =>
         Find(heading) is { } step
-            ? [.. step.Links.Select(FindAnchor).OfType<SetupGuideSection>().Where(problem => problem.Body.Length > 0 && problem != step).Distinct()]
+            ? [.. step.ProblemLinks.Select(FindAnchor).OfType<SetupGuideSection>().Where(problem => problem.Body.Length > 0 && problem != step).Distinct()]
             : [];
 
     /// <summary>
     /// The guide's parts with text, split by who does them: a part a by-hand row names is the person's, a part only
-    /// the app's rows name is the app's, a part another part links to is troubleshooting, and the rest is the guide's own.
+    /// the app's rows name is the app's, a part another part links to for when it fails is troubleshooting, and the
+    /// rest is the guide's own. A row that only checks leaves its part to the app when a script row names it too.
     /// </summary>
     /// <param name="rows">The list's rows, for the heading each names and whether the app or the person does it.</param>
     public SetupGuideOutline Outline(IEnumerable<DevToolInfo> rows)
@@ -144,6 +156,8 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
 
         var person = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var app = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var checkedOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var scripted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
             if (row.Setup?.GuideHeading is not { } heading || Find(heading) is not { } section)
@@ -151,10 +165,16 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
                 continue;
             }
 
-            (IsByHand(row) ? person : app).Add(section.Anchor);
+            (!IsByHand(row) ? app : IsCheckOnly(row) ? checkedOnly : person).Add(section.Anchor);
+            if (row.Setup.Script is not null)
+            {
+                scripted.Add(section.Anchor);
+            }
         }
 
-        var linked = Sections.SelectMany(section => section.Links).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        person.UnionWith(checkedOnly.Except(scripted, StringComparer.OrdinalIgnoreCase));
+
+        var linked = Sections.SelectMany(section => section.ProblemLinks).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var withText = Sections.Where(section => section.Body.Length > 0).ToList();
 
         return new SetupGuideOutline(
@@ -164,14 +184,21 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
             [.. withText.Where(section => !linked.Contains(section.Anchor) && !person.Contains(section.Anchor) && !app.Contains(section.Anchor))]);
     }
 
-    /// <summary>Whether the person does <paramref name="row"/>: an application or setting nothing installs, which runs
-    /// no script. A row of another kind is the app's: an MCP server has nothing to install, yet the run registers it.</summary>
-    /// <remarks>The same split the setup run's check makes: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
+    /// <summary>Whether the person does <paramref name="row"/>: an application or setting the app does not install, which
+    /// runs no script, whatever this PC can install now. A row of another kind is the app's: an MCP server has nothing to
+    /// install, yet the run registers it.</summary>
+    /// <remarks>Not the split the setup run's Review makes: an extension whose program is switched off is by hand there,
+    /// and its part of the guide stays the app's.
+    /// Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-the-guide-page-says-who-does-what</remarks>
     public static bool IsByHand(DevToolInfo row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return row is { Kind: DevToolKind.Application, Installable: false, Setup: null or { Script: null } };
+        return row is { Kind: DevToolKind.Application, InstalledByApp: false, Setup: null or { Script: null } };
     }
+
+    /// <summary>Whether <paramref name="row"/>, which is by hand, only looks at the PC: a command row with nothing to install.</summary>
+    private static bool IsCheckOnly(DevToolInfo row) =>
+        string.Equals(row.Source, DevToolConfiguration.ProviderName(DevToolProvider.Command), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The anchor GitHub gives <paramref name="heading"/>: lower case, spaces as hyphens, and only letters,
     /// digits, hyphens and underscores kept.</summary>
@@ -218,7 +245,7 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
 /// <summary>The guide's parts with text, split by who does them, each in the guide's order.</summary>
 /// <param name="ByPerson">The parts a by-hand row names: what the person does.</param>
 /// <param name="ByApp">The parts only the app's rows name: what the app does.</param>
-/// <param name="Problems">The parts another part links to: what to do when something fails.</param>
+/// <param name="Problems">The parts another part links to for when it fails: what to do then.</param>
 /// <param name="Other">The rest: before the start, the check of the finished PC, upkeep and references.</param>
 public sealed record SetupGuideOutline(
     IReadOnlyList<SetupGuideSection> ByPerson,

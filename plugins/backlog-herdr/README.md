@@ -58,7 +58,7 @@ It needs the Backlog app. Until a tick has found it, the tick opens with
 | `not-running` | `settings.json` records the grant, and the headers helper is missing or finds no token broker | says "Backlog is not running: start the Backlog app." once and waits for its next tick |
 | `not-answering` | the broker gives a token, and nothing answers JSON-RPC on the app's MCP port; or no token comes for another reason, such as a broker that does not answer in time | says "Backlog is running but does not answer on its MCP port 5757: another program may hold that port.", with the port in use, or "Backlog gave no manager token:" and the reason, once and waits for its next tick |
 | `no-grant` | `settings.json` records no such grant (`BACKLOG_MCP_TOKEN` does not stand in) | says "Backlog has made no manager grant: restart the Backlog app, and update it if that does not help." and ends the loop |
-| `not-installed` | no `settings.json` | says "This needs the Backlog app, which is not set up on this machine." and ends the loop |
+| `not-installed` | no `settings.json`, neither the installed app's nor a Debug build's (`Backlog.Debug`), which counts where it stands alone | says "This needs the Backlog app, which is not set up on this machine." and ends the loop |
 
 | Port operation | herdr |
 | --- | --- |

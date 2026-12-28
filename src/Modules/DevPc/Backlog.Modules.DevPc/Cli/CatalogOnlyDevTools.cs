@@ -629,7 +629,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             manual || checklist ? DevToolOutput.NoVersion : DevToolOutput.Unknown,
             installed: false,
             enabled: application.Enabled,
-            installable: !manual && !application.DetectOnly && (application.Provider is not DevToolProvider.Command || application.Install is not null),
+            installable: application.InstalledByApp,
             acknowledged: application.Acknowledged,
             note: application.Note,
             download: application.Download,

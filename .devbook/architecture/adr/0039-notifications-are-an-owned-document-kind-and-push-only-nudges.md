@@ -1,7 +1,7 @@
 # ADR 0039: Notifications are an owned document kind on their own replica container, and the realtime channel only nudges
 
 ```meta
-date: 2026-12-01
+date: 2026-12-24
 related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#9-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/05-building-block-view.md#cloud-service", ".devbook/architecture/06-runtime-view.md#notification-reply", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
 ```
 

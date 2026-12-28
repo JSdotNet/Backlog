@@ -3,8 +3,8 @@ namespace Backlog.Modules.Sync.Contracts.Services;
 /// <summary>
 /// What a screen outside Sync may read of the task exchange's loop: that a cycle started or
 /// ended, and what the last one applied. Sync declares it and answers it over the loop; the
-/// desktop shell's Home reloads the Tasks pane and the Inbox on it, so the shell sees no sync
-/// adapter (local ADR 0085 §5). A head without task replication registers none.
+/// desktop shell's windows reload the task list on it, and Home the Inbox too, so the shell sees
+/// no sync adapter (local ADR 0085 §5). A head without task replication registers none.
 /// </summary>
 public interface ITaskSyncCycles
 {

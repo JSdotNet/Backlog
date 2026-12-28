@@ -264,8 +264,8 @@ related: [.devbook/domain/dev-pc-management/requirements.md#claude-steps]
 ```
 
 Do for Claude and the herdr accounts what a plugin row does not, each a script step: close the
-programs that lock plugin files, follow a renamed or moved marketplace, install herdr's plugins,
-add the list's allow and deny rules, and remove a plugin a project installs a second time. The
+programs that lock plugin files, follow a renamed or moved marketplace, install herdr's plugins
+and [MCP servers](requirements.md#requirement-herdrs-accounts-hold-the-mcp-servers-that-are-on-for-herdr), add the list's allow and deny rules, and remove a project's second plugin install. The
 rules wait for the [step that brings their plugin](#ai-tools-steps).
 
 ### Setup guide in the app
@@ -338,7 +338,8 @@ Set what is this PC's own, beside where the list comes from, the disk limits and
 
 - [Different on this PC](requirements.md#requirement-settings-lists-what-this-pc-switched-itself)
   lists each entry this PC switched on or off itself. A switch on the tool list page keeps this
-  PC's choice whatever the list says later, even when the two agree.
+  PC's choice whatever the list says later. Switching on an entry with named hosts
+  [follows the list](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names).
   [Follow the list](requirements.md#requirement-follow-the-list-takes-this-pcs-choice-out) gives
   the entry back to the list; what is then missing or left over shows on the Overview.
 - [App updates](requirements.md#requirement-settings-says-whether-dev-pcs-is-up-to-date) says
@@ -358,11 +359,14 @@ related: [.devbook/domain/dev-pc-management/requirements.md#disk-space, .devbook
 
 Notice a drive running full and free space without losing work. The app checks each drive on
 start and every hour while open, and warns under Needs you below a limit per drive: 15% free
-at first, a guess the person can change in settings. The warning opens the worktrees that can
+until the person changes it. The warning opens the worktrees that can
 go, each with its size, beside those that stay and why. The person chooses and confirms; the
 app shows the space freed and what it could not remove, to try again. It deletes nothing by
-itself, and the branches stay. A worktree can go when it has no open changes and its branch
-is merged or gone on the remote.
+itself, and the branches stay. A worktree can go with no open changes and its branch
+merged or gone on the remote, unless
+[another repository](requirements.md#requirement-a-worktree-with-another-repository-inside-it-is-kept) or, with an older
+Git, [a folder link](requirements.md#requirement-a-worktree-with-a-folder-link-is-kept-while-git-may-follow-the-link)
+is inside it.
 
 ### Worktrees in use
 

@@ -132,7 +132,7 @@ public sealed class ElevatedStepRunner
             return new SetupStepOutcome(SetupStepResult.Failed, "The step ended without writing its result.", output);
         }
 
-        return new SetupStepOutcome(SetupExitCodes.ToResult(code), SetupExitCodes.Describe(code), output);
+        return SetupExitCodes.ToOutcome(code, output);
     }
 
     private static string Quote(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";

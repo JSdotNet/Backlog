@@ -118,8 +118,8 @@ internal sealed class BrainScenario : IAsyncDisposable
     {
         try
         {
-            // One by one: a tab that goes with its browser stays open to the harness for minutes, and the
-            // next test's header would say that the Brain's window is open.
+            // Before the header below is opened: the harness counts a tab as open until its connection
+            // drops, and a Brain tab still open would have that header say so.
             foreach (var page in _browser.Contexts.SelectMany(context => context.Pages).ToList()) await page.CloseAsync();
 
             // The test's own token: a failed step does not cancel it, so this still

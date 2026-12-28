@@ -2436,16 +2436,22 @@ The system SHALL apply a synced change to an entry being edited only once the ed
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_pull_that_applies_a_task_reloads_the_tasks_pane, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_applied_a_task_is_shown_once_when_an_idle_cycle_ends_before_the_renderer_is_free, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_applied_a_task_is_shown_while_the_next_cycle_is_still_in_flight]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_pull_that_applies_a_task_reloads_the_tasks_pane, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_applied_a_task_is_shown_once_when_an_idle_cycle_ends_before_the_renderer_is_free, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_applied_a_task_is_shown_while_the_next_cycle_is_still_in_flight, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_sync_cycle_that_applied_a_task_shows_it_in_the_open_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_sync_cycle_that_applied_a_task_is_read_once_in_the_window_when_an_idle_cycle_ends_before_the_renderer_is_free, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_sync_cycle_that_applied_a_task_shows_it_in_the_window_while_the_next_cycle_is_in_flight]
 ```
 
-The system SHALL re-read the main window's Tasks pane after a sync cycle that applied changes, also when the next cycle starts or ends before the screen is free.
+The system SHALL re-read the task list in the main window and in every popped-out window that shows it after a sync cycle that applied changes, also when the next cycle starts or ends before the screen is free.
 
 #### Scenario: A sync pull that applies a task reloads the Tasks pane
 
 - **Given** the Tasks pane open without a task another device made
 - **When** a sync brings the task in
 - **Then** the pane holds it
+
+#### Scenario: A sync cycle that applied a task shows it in the open window
+
+- **Given** Tasks or Board open in a popped-out window without a task another device made
+- **When** a sync brings the task in
+- **Then** the window shows it
 
 #### Scenario: An idle cycle ends before the screen is free
 

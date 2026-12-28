@@ -1,6 +1,7 @@
 @attribute [Route(SurfaceWindowRoute.Template)]
 @implements IDisposable
 @using Backlog.Modules.Repositories.Contracts.Services
+@using Backlog.Modules.Sync.Contracts.Services
 @using Backlog.Modules.Work.UI.Tasks
 @inject ISurfaceCatalog Catalog
 @inject ISurfaceNavigator Navigator
@@ -232,6 +233,8 @@
         {
             _state.Changed += HandleStateChanged;
             _state.WrittenElsewhere += HandleTasksWrittenElsewhere;
+            _taskSync = AppliedSyncCycles.Resolve(Services);
+            if (_taskSync is not null) _taskSync.Changed += HandleTaskSyncChanged;
         }
 
         // This window's own Inbox state, which its Inbox surface loads when shown.
@@ -642,7 +645,27 @@
     /// writer's thread, and coalesced, because an agent's burst is one signal per
     /// write. The reload raises <c>Changed</c>, which renders the window again.
     /// </summary>
-    private void HandleTasksWrittenElsewhere() => _ = InvokeAsync(async () =>
+    private void HandleTasksWrittenElsewhere() => _ = InvokeAsync(ReloadTasksAsync);
+
+    /// <summary>The task exchange's loop, or null in a host that composes none or no task list.</summary>
+    private ITaskSyncCycles? _taskSync;
+
+    /// <summary>The applied cycles this window's list was reloaded for. Only touched on the
+    /// renderer's dispatcher.</summary>
+    private readonly AppliedSyncCycles _appliedCycles = new();
+
+    /// <summary>Reloads this window's list for a sync cycle that applied something new. The result
+    /// is read on the raise: the next cycle may replace it before the renderer is free.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-tasks-pane-re-reads-after-a-sync</remarks>
+    private void HandleTaskSyncChanged()
+    {
+        var lastCycle = _taskSync?.LastCycle;
+        _ = InvokeAsync(() => _appliedCycles.IsNew(lastCycle) ? ReloadTasksAsync() : Task.CompletedTask);
+    }
+
+    /// <summary>Reloads this window's list, coalesced. A failure is said in a toast: neither
+    /// caller awaits it.</summary>
+    private async Task ReloadTasksAsync()
     {
         if (_state is not { } state) return;
 
@@ -656,9 +679,9 @@
                 $"The task list in this window could not be refreshed after a change made outside it: {exception.Message}",
                 ReloadFailedTestId));
         }
-    });
+    }
 
-    /// <summary>The reload <see cref="HandleTasksWrittenElsewhere"/> runs, and the
+    /// <summary>The reload <see cref="ReloadTasksAsync"/> runs, and the
     /// one owed behind it. Only touched on the renderer's dispatcher.</summary>
     private readonly CoalescedReload _tasksReload = new();
 
@@ -704,6 +727,7 @@
         if (_features is not null) _features.Changed -= HandleFeaturesChanged;
         Navigator.ShowRequested -= HandleShowRequested;
         if (_devbook is not null) _devbook.Shown -= HandleShown;
+        if (_taskSync is not null) _taskSync.Changed -= HandleTaskSyncChanged;
         if (_state is not null)
         {
             _state.Changed -= HandleStateChanged;

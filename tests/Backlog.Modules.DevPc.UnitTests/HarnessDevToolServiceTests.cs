@@ -175,6 +175,17 @@ public sealed class HarnessDevToolServiceTests : IDisposable
         Assert.False(await IsEnabledAsync(tools, key));
     }
 
+    [Fact]
+    public async Task A_row_switched_off_and_on_again_is_on_for_the_hosts_its_list_names()
+    {
+        var tools = CreateService("""{ "plugins": [ { "name": "qa", "source": "o/r:plugins/qa", "hosts": [ "claude", "copilot" ], "enabled": [ "claude" ] } ] }""");
+
+        await tools.DisableAsync("plugin:qa", TestContext.Current.CancellationToken);
+        await tools.EnableAsync("plugin:qa", TestContext.Current.CancellationToken);
+
+        Assert.Equal(DevToolHosts.Claude, (await FindAsync(tools, "plugin:qa")).EnabledHosts);
+    }
+
     /// <summary>Switching one row off is not an opinion about the row beside it.
     /// A dictionary keyed on the wrong thing would take the whole sample spread
     /// down with the one row that was clicked.</summary>
