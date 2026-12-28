@@ -98,6 +98,10 @@ above the slowest with no other window; a minus means it was faster.
 - **Measured on** a Debug build with 2,000 tasks, on an AMD Ryzen 9 9950X3D with 64 GB of memory and
   Windows 11 Pro. The two builds took turns, in the order before, after, after, before.
 - **The runs are noisy:** the slowest press with no other window differs by up to 160 milliseconds.
+- **Memory:** the served page costs up to about 70 MB while a page is open, and nothing measurable while
+  the window is idle. With the Behaviour page open, the app and its WebView2 processes held 1,162 MB
+  against 1,094 MB before. These are medians of three starts with garbage collection set to run often.
+  With normal settings, the same case differs by up to 1.4 GB between starts, in both builds.
 - **Not met on 2026-12-26:** the Behaviour page was 408 and 653 milliseconds over. A press took about
   1,200 milliseconds then, before the list was made faster.
 
