@@ -12,9 +12,16 @@ namespace Backlog.Desktop.UI.Shell;
 /// tab has no browser to speak to.
 /// </summary>
 /// <remarks>Decision: local ADR 0098 §10</remarks>
-public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalog) : IShellWindows
+/// <param name="js">The tab's browser.</param>
+/// <param name="catalog">The surfaces a tab can show.</param>
+/// <param name="tabs">What every tab of the host shows, shared by their circuits; null in a host
+/// where no page asks which are open.</param>
+public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalog, SingleSurfaceWindows? tabs = null) : IShellWindows
 {
     private const string AppTitle = "Backlog";
+
+    /// <summary>This tab among <c>tabs</c>: no head names it.</summary>
+    private readonly string _tab = Guid.NewGuid().ToString("N");
 
     /// <inheritdoc />
     public void Open(string surfaceId, IReadOnlyDictionary<string, string>? query = null) => _ = OpenAsync(surfaceId, query);
@@ -35,9 +42,10 @@ public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalo
 
     /// <inheritdoc />
     /// <remarks>Finds the tab this opened before, by its name, and never one opened by
-    /// <see cref="OpenAsync"/>, which names none.</remarks>
-    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) =>
-        AskAsync("backlogShellWindow.openNamed", SurfaceWindowRoute.PathFor(surfaceId, query), TabName(surfaceId), false);
+    /// <see cref="OpenAsync"/>, which names none. A tab that turns to the query is loaded again,
+    /// also when it already shows it.</remarks>
+    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query, bool show = false) =>
+        AskAsync("backlogShellWindow.openNamed", SurfaceWindowRoute.PathFor(surfaceId, query), TabName(surfaceId), show);
 
     private static string TabName(string surfaceId) => $"backlog-{surfaceId}";
 
@@ -52,6 +60,31 @@ public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalo
             return false;
         }
     }
+
+    /// <inheritdoc />
+    /// <remarks>A tab opened by typing the address counts too, though
+    /// <see cref="OpenAsync"/> does not find that one.</remarks>
+    public bool IsOpen(string surfaceId) => tabs?.KeyOf(surfaceId) is not null;
+
+    /// <inheritdoc />
+    public event Action? OpenChanged
+    {
+        add
+        {
+            if (tabs is not null) tabs.Changed += value;
+        }
+
+        remove
+        {
+            if (tabs is not null) tabs.Changed -= value;
+        }
+    }
+
+    /// <inheritdoc />
+    public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query) => tabs?.Showing(_tab, surfaceId);
+
+    /// <inheritdoc />
+    public void ReportGone(string windowKey) => tabs?.Forget(_tab);
 
     /// <summary>A tab's title: the surface's, then the app's — what
     /// <see cref="SetTitle"/> writes and a popped-out page's <c>PageTitle</c> says.</summary>

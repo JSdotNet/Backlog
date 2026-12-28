@@ -297,7 +297,7 @@
                            CssClass="header-group__option--brain"
                            id="brain-window-button"
                            TestId="brain-window-button"
-                           title="Open the Brain"
+                           title="@BrainButtonTitle"
                            data-opens-window
                            OnClick="OpenBrainWindowAsync">@BrainScope.Name</AppButton>
 
@@ -689,6 +689,7 @@
     {
         _linkedWork = BuildLinkedWork();
         _shellWindows = Services.GetService<IShellWindows>();
+        if (_shellWindows is not null) _shellWindows.OpenChanged += HandleWindowsOpenChanged;
         _jumps = new ShellWindowJumps(Services);
 
         // Reopen on the surface the reader was last looking at rather than
@@ -1463,6 +1464,13 @@
     /// <summary>The jumps out of this window; asked before it shows anything itself.</summary>
     private ShellWindowJumps _jumps = default!;
 
+    private void HandleWindowsOpenChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>What a press on the Brain button will do.</summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open</remarks>
+    private string BrainButtonTitle =>
+        _shellWindows?.IsOpen(BrainSurfaceRegistration.SurfaceId) == true ? "Show the Brain window" : "Open the Brain";
+
     /// <summary>The ⧉ button's name: what its press opens, named as the option is.</summary>
     private string PopOutName(ShellSurface surface) => $"Open {surface.Title} in a new window";
 
@@ -2184,6 +2192,7 @@
             wiring.LinkedWork = null;
         }
         State.Changed -= HandleStateChanged;
+        if (_shellWindows is not null) _shellWindows.OpenChanged -= HandleWindowsOpenChanged;
         if (_brainSettings is not null) _brainSettings.Changed -= HandleBrainSettingsChanged;
         if (_brainFolders is not null && _brainTaskLinks is not null) _brainFolders.Changed -= HandleBrainFoldersChanged;
         State.WrittenElsewhere -= HandleTasksWrittenElsewhere;

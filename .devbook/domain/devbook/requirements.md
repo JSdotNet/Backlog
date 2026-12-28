@@ -153,6 +153,76 @@ The system SHALL show the devbook of exactly one repository in a Devbook window 
 - **When** the reader opens a Devbook window
 - **Then** its chips are `web` and `docs`
 
+### Requirement: An open Devbook window's chips follow the registry
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#requirement-pickers-and-the-scope-hide-an-archived-repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_added_archived_or_removed_changes_the_chips_of_an_open_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_relabelled_repository_stays_the_one_the_window_shows]
+```
+
+The system SHALL change the chips of an open Devbook window when a repository is added, renamed, archived or removed, and keep showing the repository that was renamed.
+
+#### Scenario: A repository added archived or removed changes the chips of an open window
+
+- **Given** an open Devbook window with the chips `web`, `backlog` and `docs`
+- **When** the person adds `api`, archives `web` and removes `docs`
+- **Then** the window's chips are `backlog` and `api`
+
+#### Scenario: A relabelled repository stays the one the window shows
+
+- **Given** a Devbook window on `docs`
+- **When** the person renames `docs` to `handbook`
+- **Then** the window still shows that repository
+- **And** the chip of `handbook` is pressed
+
+### Requirement: A Devbook window says when its repository is not configured
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/repositories/requirements.md#requirement-pickers-and-the-scope-hide-an-archived-repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_mistyped_repository_in_a_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_repository_is_added_while_the_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.An_archived_repository_named_by_a_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_added_while_the_window_is_open_is_the_windows_scope_too, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_repository_on_screen_removed_is_said_as_not_configured, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_on_screen_gives_way_to_an_unreadable_registry_and_comes_back_with_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_named_while_the_registry_cannot_be_read_is_not_said_as_not_configured]
+```
+
+The system SHALL say in a Devbook window that no repository by the name it was opened with is configured, and offer the shown repositories instead.
+
+#### Scenario: A mistyped repository in a link
+
+- **Given** the repositories `web`, `backlog` and `docs`
+- **When** the reader opens a Devbook window from a link that names `JSdotNet/Dosc`
+- **Then** the window says "No repository called JSdotNet/Dosc is configured."
+- **And** it offers its chips with none pressed, and shows no devbook
+
+#### Scenario: The repository is added while the window is open
+
+- **Given** a Devbook window that says `JSdotNet/Api` is not configured
+- **When** the person adds that repository
+- **Then** the window shows its devbook, with its chip pressed
+
+#### Scenario: An archived repository named by a link
+
+- **Given** `backlog` is archived and hidden
+- **When** the reader opens a Devbook window from a link that names it
+- **Then** the window shows the devbook of `backlog`
+- **And** no chip is pressed
+
+### Requirement: A jump to a repository that is not configured is refused
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.What_is_not_available_says_so_and_opens_no_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.An_entrys_reference_to_a_repository_not_registered_here_says_so_and_opens_no_window]
+```
+
+The system SHALL open no window for a jump to the Devbook of a repository that is not configured, and say that none by that name is.
+
+#### Scenario: A task's reference to a repository not configured here
+
+- **Given** a task that names a chapter in `elsewhere`, which is not configured
+- **When** the person follows that reference
+- **Then** no window opens
+- **And** the window it was followed in says "No repository called elsewhere is configured, so this reference cannot be opened."
+
 ### Requirement: A Devbook window reads no tasks
 
 ```meta

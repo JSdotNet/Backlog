@@ -60,6 +60,35 @@ public sealed class HomeDevbookPaneTests
         AssertTheBoardStays(component);
     }
 
+    /// <summary>.devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Brain_window_opens()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Open the Brain", BrainTooltip(component));
+
+        windows.SetOpen("brain", true);
+
+        component.WaitForAssertion(() => Assert.Equal("Show the Brain window", BrainTooltip(component)));
+    }
+
+    /// <summary>.devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Brain_window_closes()
+    {
+        var windows = new RecordingShellWindows();
+        windows.SetOpen("brain", true);
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Show the Brain window", BrainTooltip(component));
+
+        windows.SetOpen("brain", false);
+
+        component.WaitForAssertion(() => Assert.Equal("Open the Brain", BrainTooltip(component)));
+    }
+
     /// <summary>With nothing scoped and with another surface over the view, both are there,
     /// named by their word, and neither is a toggle.</summary>
     [Fact]
@@ -107,6 +136,8 @@ public sealed class HomeDevbookPaneTests
     private const string DevbookButton = "[data-testid='devbook-window-button']";
 
     private const string BrainButton = "[data-testid='brain-window-button']";
+
+    private static string? BrainTooltip(IRenderedComponent<Home> component) => component.Find(BrainButton).GetAttribute("title");
 
     private static IRenderedComponent<Home> RenderBoard(Harness harness, RecordingShellWindows windows)
     {
