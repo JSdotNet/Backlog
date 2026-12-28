@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.DevPc.FileSystem;
+using Backlog.Modules.DevPc.Setup;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.DevPc.Cli;
@@ -3417,6 +3418,7 @@ public sealed partial class DevToolService : IDevToolService
             // heard of it.
             Hosts = DevToolHosts.None,
             Installable = Installable,
+            InstalledByApp = application.InstalledByApp,
             Acknowledged = application.Acknowledged,
             ConfirmedByHand = application.Provider is DevToolProvider.Manual,
 
@@ -3484,9 +3486,14 @@ public sealed partial class DevToolService : IDevToolService
         var spec = DevToolCommands.WingetInstall(application.Id, application.InstallerType);
         var result = await RunAsync(spec, log, ct, InstallTimeout).ConfigureAwait(false);
 
-        return result.ExitCode == 0
-            ? DevToolActionResult.Ok($"{application.Id} installed.")
-            : DevToolActionResult.Failed(DescribeInstallFailure(application.Id, spec, result, log));
+        return SetupExitCodes.ToResult(result.ExitCode) switch
+        {
+            SetupStepResult.Done => DevToolActionResult.Ok($"{application.Id} installed."),
+            SetupStepResult.RestartNeeded when result.ExitCode is SetupExitCodes.WingetRestartThenTryAgain =>
+                DevToolActionResult.Failed($"{application.Id} is not installed yet. Restart this PC, then try again.") with { RestartNeeded = true },
+            SetupStepResult.RestartNeeded => DevToolActionResult.Ok($"{application.Id} installed. Restart this PC to finish.") with { RestartNeeded = true },
+            SetupStepResult.Failed => DevToolActionResult.Failed(DescribeInstallFailure(application.Id, spec, result, log))
+        };
     }
 
     private static async Task<DevToolActionResult> ApplyExtensionApplicationAsync(DevToolApplication application, CommandLog log, CancellationToken ct)

@@ -147,6 +147,49 @@ public sealed class DevToolEnabledOverrideTests : IDisposable
         Assert.False(DevToolConfiguration.IsEnabled(DevToolConfiguration.EntryOf(read.Root, "plugin:qa")));
     }
 
+    [Theory]
+    [InlineData("plugin:qa", """{ "plugins": [ { "name": "qa", "enabled": [ "claude" ] } ] }""")]
+    [InlineData("mcp:Owner.Mcp", """{ "mcpServers": [ { "packageId": "Owner.Mcp", "name": "owner", "hosts": [ "claude", "copilot" ], "enabled": [ "claude" ] } ] }""")]
+    public async Task A_row_switched_off_and_on_again_is_on_for_the_hosts_its_list_names(string key, string list)
+    {
+        List(list);
+
+        await DevToolConfiguration.WriteEnabledOverrideAsync(Paths, key, enabled: false, Ct);
+        await DevToolConfiguration.WriteEnabledOverrideAsync(Paths, key, enabled: true, Ct);
+
+        var entry = DevToolConfiguration.EntryOf((await DevToolConfiguration.ReadAsync(Paths, Ct)).Root, key);
+        Assert.Equal(DevToolHosts.Claude, DevToolConfiguration.EnabledHosts(entry, DevToolHosts.Claude | DevToolHosts.Copilot | DevToolHosts.Herdr));
+    }
+
+    [Fact]
+    public async Task A_row_switched_on_again_is_on_for_a_host_its_list_adds_later()
+    {
+        List("""{ "applications": [ { "id": "tool", "enabled": [ "claude" ] } ] }""");
+        await DevToolConfiguration.WriteEnabledOverrideAsync(Paths, "app:tool", enabled: false, Ct);
+        await DevToolConfiguration.WriteAcknowledgementAsync(Paths, "app:tool", acknowledged: true, Ct);
+
+        await DevToolConfiguration.WriteEnabledOverrideAsync(Paths, "app:tool", enabled: true, Ct);
+        List("""{ "applications": [ { "id": "tool", "enabled": [ "claude", "herdr" ] } ] }""");
+
+        var entry = DevToolConfiguration.EntryOf((await DevToolConfiguration.ReadAsync(Paths, Ct)).Root, "app:tool");
+        Assert.Equal(DevToolHosts.Claude | DevToolHosts.Herdr, DevToolConfiguration.EnabledHosts(entry, DevToolHosts.Claude | DevToolHosts.Copilot | DevToolHosts.Herdr));
+        AssertChoices("""{ "applications": [ { "id": "tool", "acknowledged": true } ] }""");
+    }
+
+    /// <summary>A host list that names no host is off, so writing it back would leave the row off.</summary>
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    [InlineData("[]")]
+    public async Task A_row_whose_list_names_no_hosts_is_switched_on_for_every_host(string inList)
+    {
+        List($$"""{ "plugins": [ { "name": "qa", "enabled": {{inList}} } ] }""");
+
+        await DevToolConfiguration.WriteEnabledOverrideAsync(Paths, "plugin:qa", enabled: true, Ct);
+
+        AssertChoices("""{ "plugins": [ { "name": "qa", "enabled": true } ] }""");
+    }
+
     private void List(string json) => File.WriteAllText(Paths.CatalogPath, json);
 
     private void Choices(string json) => File.WriteAllText(Paths.PcConfigPath, json);

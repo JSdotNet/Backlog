@@ -3,6 +3,7 @@ using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.DevPc.Cli.Setup;
 using Backlog.Modules.DevPc.Setup;
 using Backlog.Modules.DevPc.UI.DevPcs;
+using Backlog.Modules.DevPc.UnitTests.Setup;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -211,6 +212,75 @@ public sealed class DevPcsSetupScreenTests : IDisposable
             StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_step_not_installed_before_the_restart_reads_as_not_installed_yet_and_is_not_counted_as_done()
+    {
+        using var context = Context(ShownRun.Of(running: true, Step("Git") with { Status = SetupStepStatus.Done }, NotInstalledYet("Runtime")));
+
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        var word = screen.Find("[data-testid='devpcs-setup-step-app:Runtime'] .devpcs-setup__word");
+        Assert.Equal("Runtime is not installed yet. Restart this PC, then try again.", word.TextContent.Trim());
+        Assert.DoesNotContain("devpcs-setup__word--done", word.ClassList);
+        Assert.StartsWith("1 of 2 done.", screen.Find("[data-testid=devpcs-setup-run-summary]").TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal("1", screen.Find("[role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.Single(screen.FindAll(".devpcs-setup__seg--done"));
+    }
+
+    [Fact]
+    public void The_restart_says_which_step_is_not_installed_yet()
+    {
+        using var context = Context(ShownRun.Of(running: false, NotInstalledYet("Runtime")));
+
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        Assert.Equal("Runtime is not installed yet. It runs again after the restart.", screen.Find("[data-testid=devpcs-setup-runs-again]").TextContent.Trim());
+        Assert.Contains("0 of 1 done.", screen.Markup, StringComparison.Ordinal);
+        Assert.Contains("Dev PCs opens and continues with Runtime.", screen.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("to finish Runtime", screen.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_run_without_a_list_says_why_and_continues_once_there_is_one()
+    {
+        using var pc = new SavedRunOnThisPc();
+        var (run, list) = pc.OpenApp();
+        using var context = Context(run, list);
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        var problem = screen.WaitForElement("[data-testid=devpcs-setup-list-problem]", TimeSpan.FromSeconds(10));
+        Assert.Contains("There is no folder", problem.TextContent, StringComparison.Ordinal);
+        Assert.Contains("No copy of the list was kept on this PC yet.", problem.TextContent, StringComparison.Ordinal);
+        Assert.Empty(screen.FindAll("[data-testid^=devpcs-setup-failed-]"));
+
+        pc.WriteList();
+        screen.Find("[data-testid=devpcs-setup-continue]").Click();
+
+        screen.WaitForElement("[data-testid=devpcs-setup-done-heading]", TimeSpan.FromSeconds(10));
+        Assert.Equal("Worktree folders", screen.Find("[data-testid=devpcs-setup-done-list]").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Steps_that_wait_for_a_restart_put_off_leave_the_run_at_its_end()
+    {
+        var features = Step("Features") with { Status = SetupStepStatus.RestartNeeded };
+        using var context = Context(ShownRun.Of(running: false, deferred: true, features, Step("Docker") with { Needs = [features.Key] }));
+
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        Assert.NotNull(screen.Find("[data-testid=devpcs-setup-done-restart]"));
+    }
+
+    private static SetupStepRecord Step(string id) => new($"app:{id}", id, SetupStepGroup.Installs, [], null, "winget");
+
+    /// <summary>A step winget could not install before a restart, as the tools service words it.</summary>
+    private static SetupStepRecord NotInstalledYet(string id) => Step(id) with
+    {
+        Status = SetupStepStatus.RestartNeeded,
+        RunsAgainAfterRestart = true,
+        Message = $"{id} is not installed yet. Restart this PC, then try again."
+    };
+
     /// <summary>A repository with a marketplace and two plugins to install and one to take off, and two command-line tools.</summary>
     private static IReadOnlyList<DevToolInfo> AiTools()
     {
@@ -273,9 +343,82 @@ public sealed class DevPcsSetupScreenTests : IDisposable
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<ISetupRun>(run);
+        context.Services.AddSingleton<IDevPcsToolList>(new NoToolList());
         context.Services.AddSingleton<ISetupGuideSource>(new FixedGuide(guide is null ? null : SetupGuide.Parse(guide)));
 
         return context;
+    }
+
+    private static BunitContext Context(ISetupRun run, IDevPcsToolList? list = null)
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddSingleton(run);
+        context.Services.AddSingleton(list ?? new NoToolList());
+        context.Services.AddSingleton<ISetupGuideSource>(new FixedGuide(null));
+
+        return context;
+    }
+
+    /// <summary>A run that only stands where it is told to.</summary>
+    private sealed class ShownRun(SetupRunState state, bool running) : ISetupRun
+    {
+        public SetupRunState? Current => state;
+
+        public bool IsRunning => running;
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        /// <summary>A run of <paramref name="steps"/>, with a restart asked for when a step waits for one.</summary>
+        public static ShownRun Of(bool running, params SetupStepRecord[] steps) => Of(running, deferred: false, steps);
+
+        /// <inheritdoc cref="Of(bool, SetupStepRecord[])"/>
+        public static ShownRun Of(bool running, bool deferred, params SetupStepRecord[] steps) =>
+            new(
+                new SetupRunState(DateTimeOffset.UnixEpoch, steps, [], [])
+                {
+                    RestartRequestedAt = steps.Any(step => step.Status is SetupStepStatus.RestartNeeded) ? DateTimeOffset.UnixEpoch : null,
+                    RestartDeferred = deferred
+                },
+                running);
+
+        public Task<bool> ResumeAsync(CancellationToken ct = default) => Task.FromResult(true);
+
+        public Task<SetupReview> ReviewAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task StartAsync(SetupReview review, IReadOnlyCollection<string> leftOut, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task RetryAsync(string key, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public void RequestStop() => throw new NotSupportedException();
+
+        public Task<(bool Restarting, string Message)> RestartNowAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task RestartLaterAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task SetHandDoneAsync(string key, bool done, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task DiscardAsync(CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
+    /// <summary>A tool list never read.</summary>
+    private sealed class NoToolList : IDevPcsToolList
+    {
+        public ToolListReading? Current => null;
+
+        public event Action? Reloaded
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<ToolListReading> ReloadAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<DevToolCatalog> PeekAsync(CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private static DevToolInfo Scripted(string id, string name, string script, DevToolCommandSpec? check = null) =>

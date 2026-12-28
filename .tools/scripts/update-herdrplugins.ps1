@@ -5,6 +5,11 @@ param(
   [string]$ThisPcPath = $(if ($env:DEVPCS_THIS_PC) { $env:DEVPCS_THIS_PC } else { Join-Path $env:LOCALAPPDATA 'DevPCs\this-pc.json' }),
   # The Claude CLI; found on PATH, else in Claude Desktop's folder, when left out.
   [string]$Claude,
+  # Where a plugin's published manifest is read, as <this>/<owner>/<repository>/HEAD/<path>; or a folder.
+  [string]$Manifests = 'https://raw.githubusercontent.com',
+  # The GitHub CLI, asked for a manifest that address does not give, as in a private repository; found on
+  # PATH when left out.
+  [string]$Gh,
   # Changes nothing: ends with exit 0 when there is nothing to do, else 1.
   [switch]$Check
 )
@@ -23,12 +28,23 @@ if ($PSVersionTable.PSVersion.Major -lt 6) {
 # a plugin on for herdr is installed, updated and switched on, one off for herdr is uninstalled, and
 # a plugin the list does not name is left alone. This PC's own on and off choices go before the list's.
 # A marketplace registered from another source than the list's is added again, with its plugins.
-# Claude's own folder is not touched: the Dev PCs app's plugin rows look after that one.
+# The list's MCP servers that are on for herdr are registered in each account too, and again when the
+# list has another command, arguments or URL. One that is off stays registered: it may be the person's own.
+# So does one that differs and holds more than the list knows, such as an env; both are noted.
+# The check compares each plugin's version with the one its source publishes; for a private repository that
+# needs the GitHub CLI (gh), signed in. A version it cannot read is noted and does not fail the check.
+# Claude's own folder is not touched: the Dev PCs app's rows look after that one.
 # A setup step of the Dev PCs app: asks nothing, can run again without harm, and ends with
 # exit 0 (done) or 1 (failed). With -Check it is that row's check command and only reads.
 
 # The app starts this script with the PATH it started with; an earlier step may have added to it.
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+
+# Windows PowerShell may offer only TLS versions GitHub refuses.
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  Add-Type -AssemblyName System.Net.Http
+}
 
 # Claude prints its JSON as UTF-8, and a project path in it may hold any letter.
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -88,13 +104,22 @@ function Read-ClaudeList {
   return $entries
 }
 
+# Whether this PC's choice is about the row: by the first property that names one, as the Dev PCs app has it.
+function Test-SameRow {
+  param($Choice, $Row)
+  foreach ($property in @('packageId', 'name', 'command')) {
+    if ($Choice.$property) { return $Choice.$property -eq $Row.$property }
+  }
+  return $false
+}
+
 # On, off or $null when the row is not for herdr. A row without 'hosts' is for every host.
 function Get-HerdrState {
-  param($Plugin, $Choices)
-  if ($Plugin.kind -in @('repository-skills', 'repository-canvases')) { return $null }
-  if ($Plugin.hosts -and $Plugin.hosts -notcontains 'herdr') { return $null }
-  $choice = $Choices | Where-Object { $_.name -eq $Plugin.name -and $null -ne $_.enabled } | Select-Object -First 1
-  $enabled = if ($choice) { $choice.enabled } else { $Plugin.enabled }
+  param($Row, $Choices)
+  if ($Row.kind -in @('repository-skills', 'repository-canvases')) { return $null }
+  if ($Row.hosts -and $Row.hosts -notcontains 'herdr') { return $null }
+  $choice = $Choices | Where-Object { $null -ne $_.enabled -and (Test-SameRow $_ $Row) } | Select-Object -First 1
+  $enabled = if ($choice) { $choice.enabled } else { $Row.enabled }
   if ($enabled -is [bool]) { return $enabled }
   return $enabled -contains 'herdr'
 }
@@ -216,6 +241,166 @@ function Restore-Plugins {
   }
 }
 
+# Where a plugin's manifest is published, as <owner>/<repository>/HEAD/<path>; nothing for a source
+# that is not on GitHub.
+function Get-ManifestPath {
+  param([string]$Source)
+  if ($Source.Trim() -notmatch '^(?:https://github\.com/)?([^/:]+)/([^/:]+?)(?:\.git)?(?::(.+?)|/(?:tree|blob)/[^/]+/(.+?))?/?$') { return }
+  $folder = "$($Matches[3])$($Matches[4])".Trim('/')
+  return (@($Matches[1], $Matches[2], 'HEAD', $folder, '.claude-plugin/plugin.json') | Where-Object { $_ }) -join '/'
+}
+
+# What an address gives; nothing when that takes too long. The limit is on the whole read: that of
+# Invoke-WebRequest ends once the answer starts, and one that stops halfway is then waited for.
+$web = New-Object System.Net.Http.HttpClient
+$web.Timeout = [TimeSpan]::FromSeconds(5)
+function Read-Address {
+  param([string]$Address, [int]$Milliseconds)
+  $reading = $web.GetStringAsync($Address)
+  if ($reading.Wait($Milliseconds)) { return $reading.Result }
+}
+
+# A manifest as the signed-in GitHub CLI gives it; nothing when gh is not there, fails or takes too long.
+# Started by hand: '&' has no time limit, and Windows PowerShell stops on what a program writes to stderr.
+function Read-WithGh {
+  param([string]$Path, [int]$Milliseconds)
+  if (-not $ghPath -or $Milliseconds -le 0 -or $Path -notmatch '^[\w./-]+$') { return }
+  $start = New-Object System.Diagnostics.ProcessStartInfo
+  $start.FileName = $ghPath
+  $start.Arguments = "api $($Path -replace '^([^/]+/[^/]+)/HEAD/', 'repos/$1/contents/') -H ""Accept: application/vnd.github.raw"""
+  $start.UseShellExecute = $false
+  $start.CreateNoWindow = $true
+  $start.RedirectStandardInput = $true
+  $start.RedirectStandardOutput = $true
+  $start.RedirectStandardError = $true
+  $start.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+  $start.EnvironmentVariables['GH_PROMPT_DISABLED'] = '1'
+
+  $process = [System.Diagnostics.Process]::Start($start)
+  try {
+    $process.StandardInput.Close()
+    $output = $process.StandardOutput.ReadToEndAsync()
+    # Read too, as a full pipe would hold gh up.
+    $null = $process.StandardError.ReadToEndAsync()
+    if (-not $process.WaitForExit($Milliseconds)) {
+      # It would hang for the next plugin as well.
+      $script:ghPath = $null
+      & taskkill.exe /PID $process.Id /T /F *> $null
+      return
+    }
+    if ($process.ExitCode -eq 0 -and $output.Wait(1000)) { return $output.Result }
+  } finally {
+    $process.Dispose()
+  }
+}
+
+function Get-ManifestVersion {
+  param([string]$Text)
+  if ($Text) { return [string]($Text | ConvertFrom-Json).version }
+}
+
+# The version a plugin's source publishes, or nothing when it cannot be read: from the address anyone can
+# read, else through gh, which can read a private repository. Each is read once. No read starts once all
+# of them together took 20 seconds, as the app gives this whole check a minute.
+$published = @{}
+$publishedTime = New-Object System.Diagnostics.Stopwatch
+function Get-PublishedVersion {
+  param([string]$Source)
+  $path = Get-ManifestPath $Source
+  if (-not $path) { return }
+  if (-not $published.ContainsKey($path)) {
+    $published[$path] = $null
+    if ($publishedTime.Elapsed.TotalSeconds -lt 20) {
+      $publishedTime.Start()
+      # Whatever goes wrong with either read, the check says that it cannot tell.
+      try {
+        $address = "$Manifests/$path"
+        $text = if ($Manifests -match '^https?://') {
+          Read-Address $address ([Math]::Min(5000, 20000 - $publishedTime.ElapsedMilliseconds))
+        } else {
+          [System.IO.File]::ReadAllText($address)
+        }
+        $published[$path] = Get-ManifestVersion $text
+      } catch { }
+      try {
+        if (-not $published[$path]) {
+          $left = 20000 - $publishedTime.ElapsedMilliseconds
+          $published[$path] = Get-ManifestVersion (Read-WithGh $path ([Math]::Min(5000, $left)))
+        }
+      } catch { }
+      $publishedTime.Stop()
+    }
+  }
+  return $published[$path]
+}
+
+# Whether one dotted version is newer than another, a missing part being 0; nothing when either is not one.
+function Test-Newer {
+  param([string]$Version, [string]$Than)
+  $dotted = '^\d{1,9}(\.\d{1,9}){0,3}$'
+  if ($Version -notmatch $dotted -or $Than -notmatch $dotted) { return }
+  $new = @("$Version.0.0.0".Split('.')[0..3] | ForEach-Object { [int]$_ })
+  $old = @("$Than.0.0.0".Split('.')[0..3] | ForEach-Object { [int]$_ })
+  return (New-Object version $new) -gt (New-Object version $old)
+}
+
+# The MCP servers registered in an account for every project, by name. Claude keeps them beside its
+# sign-in, so no error may quote the file.
+function Get-RegisteredServers {
+  param([string]$Folder)
+  $path = Join-Path $Folder '.claude.json'
+  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return @{} }
+  try {
+    $text = [System.IO.File]::ReadAllText($path)
+    # The file names folders that may differ only in case, which a plain ConvertFrom-Json refuses.
+    if ($PSVersionTable.PSVersion.Major -lt 6) {
+      Add-Type -AssemblyName System.Web.Extensions
+      $reader = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+      $reader.MaxJsonLength = [int]::MaxValue
+      $reader.RecursionLimit = 1000
+      $root = $reader.DeserializeObject($text)
+    } else {
+      $root = $text | ConvertFrom-Json -AsHashtable
+    }
+    $servers = $root['mcpServers']
+  } catch {
+    throw "$path cannot be read."
+  }
+  if ($null -eq $servers) { return @{} }
+  return $servers
+}
+
+function Get-Arguments {
+  param($Values)
+  return @($Values | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { [string]$_ })
+}
+
+function Test-SameServer {
+  param($Registered, $Server)
+  if ($Server.Url) { return ([string]$Registered.url).TrimEnd('/') -eq $Server.Url.TrimEnd('/') }
+  if ($Registered.url -or [string]$Registered.command -ne $Server.Command) { return $false }
+  return (@(Get-Arguments $Registered.args) -join "`n") -ceq ($Server.Arguments -join "`n")
+}
+
+# What a registration holds that the list does not know, such as an env: adding it again would lose that.
+function Get-OwnSettings {
+  param($Registered)
+  if ($Registered -isnot [System.Collections.IDictionary]) { return }
+  foreach ($setting in $Registered.GetEnumerator()) {
+    if ($setting.Key -in @('type', 'command', 'args', 'url')) { continue }
+    if ($null -eq $setting.Value -or '' -eq $setting.Value) { continue }
+    if ($setting.Value -is [System.Collections.ICollection] -and $setting.Value.Count -eq 0) { continue }
+    $setting.Key
+  }
+}
+
+function Register-Server {
+  param([string]$Folder, $Registered, $Server)
+  if ($Registered -and -not (Invoke-Claude $Folder @('mcp', 'remove', $Server.Name, '--scope', 'user'))) { return $false }
+  if ($Server.Url) { return Invoke-Claude $Folder @('mcp', 'add', '--transport', 'http', '--scope', 'user', $Server.Name, $Server.Url) }
+  return Invoke-Claude $Folder (@('mcp', 'add', '--scope', 'user', $Server.Name, '--', $Server.Command) + $Server.Arguments)
+}
+
 $accounts = @(Get-HerdrAccounts)
 if ($accounts.Count -eq 0) {
   Write-Host 'This PC names no herdr account folder in Dev PCs'' Settings; nothing to do.' -ForegroundColor Green
@@ -228,16 +413,52 @@ if (-not $claudePath) {
   exit 1
 }
 
+$ghPath = $Gh
+if (-not $ghPath) {
+  $ghPath = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Path
+}
+
 $list = Read-Json $ConfigPath
 $marketplaces = @($list.claude.marketplaces)
-$choices = (Read-Json $ThisPcPath).plugins
+$thisPc = Read-Json $ThisPcPath
 
 $plugins = @(foreach ($plugin in $list.plugins) {
-    $on = Get-HerdrState $plugin $choices
+    $on = Get-HerdrState $plugin $thisPc.plugins
     if ($null -eq $on) { continue }
     $name = if ($plugin.claudeName) { $plugin.claudeName } else { $plugin.name }
     $marketplace = if ($plugin.claudeMarketplace) { $plugin.claudeMarketplace } else { $marketplaces[0].name }
-    [pscustomobject]@{ Id = "$name@$marketplace"; Marketplace = $marketplace; On = $on }
+    [pscustomobject]@{ Id = "$name@$marketplace"; Marketplace = $marketplace; On = $on; Source = [string]$plugin.source }
+  })
+
+$servers = @(foreach ($server in $list.mcpServers) {
+    $on = Get-HerdrState $server $thisPc.mcpServers
+    if ($null -eq $on) { continue }
+    $claudeRow = $server.claude
+    $name = if ($claudeRow.name) { $claudeRow.name } else { $server.name }
+    if ($on) {
+      $left = if (-not $claudeRow) {
+        'the list has no claude section for it'
+      } elseif (-not $claudeRow.command -and -not $claudeRow.url) {
+        'the list names no command or URL for it'
+      } elseif ($claudeRow.headers -or $claudeRow.headersHelper -or "$($claudeRow.command) $($claudeRow.args) $($claudeRow.url)" -like '*${*') {
+        'it needs headers or a value filled in, which this script does not do'
+      } elseif ($claudePath -match '\.(cmd|bat)$' -and "$name $($claudeRow.command) $($claudeRow.args) $($claudeRow.url)" -match '[&|^%<>"]') {
+        "the Claude CLI found is a command file, which cannot take one of & | ^ % < > "" in an argument or URL"
+      }
+      if ($left) {
+        Write-Host "MCP server $name skipped: $left."
+        continue
+      }
+    }
+    $url = ''
+    if ($claudeRow.type -eq 'http' -or -not $claudeRow.command) { $url = ([string]$claudeRow.url).Trim() }
+    [pscustomobject]@{
+      Name = $name
+      On = $on
+      Url = $url
+      Command = [string]$claudeRow.command
+      Arguments = @(Get-Arguments $claudeRow.args)
+    }
   })
 
 $problems = @()
@@ -245,6 +466,30 @@ foreach ($account in $accounts) {
   Write-Host "herdr account $account"
   $installed = Get-InstalledPlugins $account
   $registered = @(Read-ClaudeList $account @('plugin', 'marketplace', 'list', '--json'))
+
+  if ($servers.Count -gt 0) {
+    try { $registeredServers = Get-RegisteredServers $account } catch {
+      $problems += [string]$_
+      $registeredServers = $null
+    }
+    foreach ($server in $servers) {
+      if ($null -eq $registeredServers) { break }
+      $known = $registeredServers[$server.Name]
+      if (-not $server.On) {
+        if ($known) { Write-Host "MCP server $($server.Name) is off for herdr, and is left registered in $account." }
+      } elseif ($known -and (Test-SameServer $known $server)) {
+        continue
+      } elseif ($own = @(Get-OwnSettings $known)) {
+        Write-Host "MCP server $($server.Name) in $account differs from the list, and is left as it is because it also holds $($own -join ', ')."
+      } elseif (-not $Check) {
+        if (-not (Register-Server $account $known $server)) { $problems += "MCP server $($server.Name) in $account" }
+      } elseif ($known) {
+        $problems += "MCP server $($server.Name) in $account is registered otherwise than the list has it"
+      } else {
+        $problems += "MCP server $($server.Name) is not registered in $account"
+      }
+    }
+  }
 
   if ($Check) {
     foreach ($marketplace in $marketplaces) {
@@ -260,6 +505,12 @@ foreach ($account in $accounts) {
       $entry = $installed[$plugin.Id]
       if ($plugin.On -and (-not $entry -or $entry.enabled -eq $false)) { $problems += "$($plugin.Id) is not on in $account" }
       if (-not $plugin.On -and $entry) { $problems += "$($plugin.Id) is still installed in $account" }
+      if ($plugin.On -and $entry) {
+        $newest = Get-PublishedVersion $plugin.Source
+        $newer = Test-Newer $newest ([string]$entry.version)
+        if ($newer) { $problems += "$($plugin.Id) in $account is version $($entry.version), its source has $newest" }
+        if ($null -eq $newer) { Write-Host "Cannot tell whether $($plugin.Id) is up to date in ${account}: its version there or at its source is not known." }
+      }
     }
     continue
   }
@@ -337,5 +588,5 @@ if ($problems.Count -gt 0) {
   exit 1
 }
 
-Write-Host "The list's plugins are in place in $($accounts.Count) herdr account(s)." -ForegroundColor Green
+Write-Host "The list's plugins and MCP servers are in place in $($accounts.Count) herdr account(s)." -ForegroundColor Green
 exit 0

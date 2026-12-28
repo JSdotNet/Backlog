@@ -1,4 +1,7 @@
 using Backlog.Modules.DevPc.Disk;
+using Backlog.Modules.DevPc.Extensions;
+using Backlog.Modules.DevPc.FileSystem;
+using Backlog.Modules.DevPc.UnitTests.Setup;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.DevPc.UnitTests.Disk;
@@ -8,7 +11,7 @@ namespace Backlog.Modules.DevPc.UnitTests.Disk;
 /// are checked on start and every hour, a low drive lists the worktrees, a worktree in use is never
 /// offered, and a removal passes the script exactly the worktrees the person confirmed.
 /// </summary>
-public sealed class DiskSpaceCoordinatorTests
+public sealed class DiskSpaceCoordinatorTests : IDisposable
 {
     private const long Gb = 1_000_000_000;
     private const string Root = @"D:\Repos\Backlog";
@@ -20,6 +23,9 @@ public sealed class DiskSpaceCoordinatorTests
     private readonly RecordingWorktreeScript _script = new();
     private readonly FakeSessionLogs _logs = new();
     private readonly FakeSettings _settings = new();
+    private readonly TemporaryDirectory _temp = new("devpcs-disk");
+
+    public void Dispose() => _temp.Dispose();
 
     [Fact]
     public void The_drives_are_checked_when_the_app_starts_and_again_every_hour()
@@ -261,6 +267,161 @@ public sealed class DiskSpaceCoordinatorTests
         Assert.Contains("The script went away.", reading.ListProblem, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_first_listing_that_fails_leaves_what_a_drive_would_free_unknown()
+    {
+        _drives.Set("D:", free: 60 * Gb, total: 500 * Gb);
+        _script.Problems[@"D:\"] = "The tool list names no worktree script.";
+        using var disk = Coordinator();
+
+        var reading = await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(Assert.Single(reading.LowDrives).FreeableBytes);
+        Assert.Null(reading.Worktrees);
+        Assert.Null(reading.ListedAt);
+        Assert.Equal("The tool list names no worktree script.", reading.ListProblem);
+    }
+
+    [Fact]
+    public async Task Only_a_drive_that_was_never_read_is_unknown()
+    {
+        _drives.Set("C:", free: 20 * Gb, total: 500 * Gb);
+        _drives.Set("D:", free: 60 * Gb, total: 500 * Gb);
+        _script.ReportUnder(@"C:\");
+        _script.Problems[@"D:\"] = "The worktree script did not finish.";
+        using var disk = new DiskSpaceCoordinator(_settings, _drives, _script, _logs, _time, ["C:", "D:"]);
+
+        var reading = await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([("C:", 0L), ("D:", null)], reading.Drives.Select(drive => (drive.Name, drive.FreeableBytes)));
+    }
+
+    [Fact]
+    public async Task A_drive_that_was_never_read_counts_the_worktrees_found_there_through_another_drive()
+    {
+        _drives.Set("C:", free: 20 * Gb, total: 500 * Gb);
+        _drives.Set("D:", free: 60 * Gb, total: 500 * Gb);
+        _script.ReportUnder(@"C:\", Removable("far-heron", 7 * Gb));
+        _script.Problems[@"D:\"] = "The worktree script did not finish.";
+        using var disk = new DiskSpaceCoordinator(_settings, _drives, _script, _logs, _time, ["C:", "D:"]);
+
+        var reading = await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(7 * Gb, reading.Drives.Single(drive => drive.Name == "D:").FreeableBytes);
+    }
+
+    [Fact]
+    public async Task Worktrees_that_could_not_be_listed_are_listed_once_the_tool_list_is_read()
+    {
+        _drives.Set("D:", free: 60 * Gb, total: 500 * Gb);
+        _script.Report(Removable("quiet-otter", 12 * Gb));
+        _script.Problems[@"D:\"] = "The tool list names no worktree script.";
+        WriteToolList();
+        var app = App();
+        using var disk = app.DiskSpace(_drives, _script, _logs, _time);
+        await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        _script.Problems.Clear();
+        await app.ToolService.ReloadAsync(TestContext.Current.CancellationToken);
+        await disk.Completion;
+
+        Assert.Equal(["quiet-otter"], disk.Current.Removable.Select(worktree => worktree.Name));
+        Assert.Null(disk.Current.ListProblem);
+    }
+
+    [Fact]
+    public async Task A_tool_list_read_while_a_listing_fails_lists_the_worktrees_again()
+    {
+        _drives.Set("D:", free: 60 * Gb, total: 500 * Gb);
+        _script.Report(Removable("quiet-otter", 12 * Gb));
+        _script.Problems[@"D:\"] = "The tool list names no worktree script.";
+        WriteToolList();
+        var app = App();
+        _script.AfterReport = async () =>
+        {
+            _script.AfterReport = null;
+            _script.Problems.Clear();
+            await app.ToolService.ReloadAsync(TestContext.Current.CancellationToken);
+        };
+        using var disk = app.DiskSpace(_drives, _script, _logs, _time);
+
+        var reading = await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["quiet-otter"], reading.Removable.Select(worktree => worktree.Name));
+    }
+
+    [Fact]
+    public async Task A_tool_list_read_after_every_drive_was_listed_lists_nothing_again()
+    {
+        _drives.Set("D:", free: 60 * Gb, total: 500 * Gb);
+        WriteToolList();
+        var app = App();
+        using var disk = app.DiskSpace(_drives, _script, _logs, _time);
+        await disk.ListAsync(TestContext.Current.CancellationToken);
+
+        await app.ToolService.ReloadAsync(TestContext.Current.CancellationToken);
+        await disk.Completion;
+
+        Assert.Equal([@"D:\"], _script.ReportedRoots);
+    }
+
+    [Fact]
+    public async Task A_listing_opens_the_tool_list_that_names_the_worktree_script()
+    {
+        ScriptProcess.RequireScripts();
+        WriteToolList();
+
+        var report = await App().WorktreeScript().ReportAsync(@"D:\", TestContext.Current.CancellationToken);
+
+        Assert.Null(report.Problem);
+        Assert.Empty(report.Worktrees);
+    }
+
+    [Fact]
+    public async Task A_listing_without_a_tool_list_says_so_and_the_next_one_opens_it_once_it_is_there()
+    {
+        ScriptProcess.RequireScripts();
+        var script = App().WorktreeScript();
+
+        var without = await script.ReportAsync(@"D:\", TestContext.Current.CancellationToken);
+        WriteToolList();
+        var with = await script.ReportAsync(@"D:\", TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("The tool list could not be opened: There is no folder", without.Problem, StringComparison.Ordinal);
+        Assert.Null(with.Problem);
+    }
+
+    [Fact]
+    public async Task A_listing_without_a_tool_list_ends_and_says_so_once()
+    {
+        _drives.Set("C:", free: 20 * Gb, total: 500 * Gb);
+        _drives.Set("D:", free: 60 * Gb, total: 500 * Gb);
+        var app = App();
+        using var disk = app.DiskSpace(_drives, app.WorktreeScript(), _logs, _time);
+
+        var reading = await disk.ListAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.Equal($"The tool list could not be opened: {app.ToolService.Current!.Message}", reading.ListProblem);
+        Assert.False(disk.Current.IsListing);
+    }
+
+    private void WriteToolList()
+    {
+        var tools = _temp.Combine("checkout", ".tools");
+        Directory.CreateDirectory(Path.Combine(tools, "scripts"));
+        File.WriteAllText(Path.Combine(tools, "scripts", "list.ps1"), "Write-Output '[]'");
+        File.WriteAllText(Path.Combine(tools, "ai-tools.json"), """{ "format": 2, "diskSpace": { "worktreeScript": "list.ps1" } }""");
+    }
+
+    /// <summary>The app's own composition over a temporary checkout, with nothing read yet.</summary>
+    private DevPcsComposition App()
+    {
+        var folders = new DevPcsFolders(_temp.Combine("DevPCs"));
+        Assert.True(new DevPcsSettingsStore(folders.SettingsPath).Save(new DevPcsSettings { Source = ToolListSource.Checkout, CheckoutPath = _temp.Combine("checkout") }));
+
+        return DevPcsComposition.Create(folders, new HttpClient(), paths => DevToolService.CatalogOnly(paths.CatalogPath, TestMachine.DevPc, paths.PcConfigPath));
+    }
+
     private DiskSpaceCoordinator Coordinator() => new(_settings, _drives, _script, _logs, _time, ["D:"]);
 
     private static string PathOf(string name) => $@"D:\worktrees\Backlog\{name}";
@@ -305,6 +466,9 @@ public sealed class DiskSpaceCoordinatorTests
 
         public Exception? ReportFailure { get; set; }
 
+        /// <summary>What happens once a root's answer is made and before it is given.</summary>
+        public Func<Task>? AfterReport { get; set; }
+
         public Dictionary<string, string> Failing { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Action? OnRemove { get; set; }
@@ -319,13 +483,17 @@ public sealed class DiskSpaceCoordinatorTests
             _worktrees = [];
         }
 
-        public Task<WorktreeReport> ReportAsync(string root, CancellationToken ct = default)
+        public async Task<WorktreeReport> ReportAsync(string root, CancellationToken ct = default)
         {
             ReportedRoots.Add(root);
             if (ReportFailure is { } failure) throw failure;
-            if (Problems.TryGetValue(root, out var problem)) return Task.FromResult(new WorktreeReport([], problem));
 
-            return Task.FromResult(new WorktreeReport([.. _byRoot.GetValueOrDefault(root) ?? _worktrees]));
+            var report = Problems.TryGetValue(root, out var problem)
+                ? new WorktreeReport([], problem)
+                : new WorktreeReport([.. _byRoot.GetValueOrDefault(root) ?? _worktrees]);
+            if (AfterReport is { } after) await after();
+
+            return report;
         }
 
         public Task<IReadOnlyList<WorktreeRemoval>> RemoveAsync(string root, IReadOnlyList<string> worktrees, DateTimeOffset inUseSince, CancellationToken ct = default)

@@ -17,6 +17,9 @@ public sealed class DevToolListFieldsTests : IDisposable
 
     private static JsonNode Parse(string json) => JsonNode.Parse(json)!;
 
+    private static JsonNode ServerWithArgs(string args) =>
+        Parse($$"""{ "mcpServers": [ { "name": "a", "args": {{args}} } ] }""");
+
     private const DevToolHosts AllThree = DevToolHosts.Copilot | DevToolHosts.Claude | DevToolHosts.Herdr;
 
     [Theory]
@@ -89,6 +92,55 @@ public sealed class DevToolListFieldsTests : IDisposable
     [InlineData("""{ "plugins": [ { "name": "a", "source": "Owner/Repo" } ] }""")]
     public void A_reference_to_a_secret_is_not_a_secret(string list) =>
         Assert.Empty(DevToolListSecrets.Find(Parse(list)));
+
+    [Theory]
+    [InlineData("""["--header", "Authorization: Bearer made-up"]""", 2)]
+    [InlineData("""["-H", "X-Api-Key: made-up"]""", 2)]
+    [InlineData("""["--header=Authorization: Bearer made-up"]""", 1)]
+    [InlineData("""["run", "-e", "API_KEY=made-up"]""", 3)]
+    [InlineData("""["run", "--env", "API_KEY=made-up"]""", 3)]
+    [InlineData("""["run", "--env=API_KEY=made-up"]""", 2)]
+    [InlineData("""["run", "-epwd=made-up"]""", 2)]
+    [InlineData("""["https://someone:made-up@example.test/mcp"]""", 1)]
+    [InlineData("""["--url", "https://example.test/mcp?api_key=made-up"]""", 2)]
+    [InlineData("""["--url=https://someone:made-up@example.test/mcp"]""", 1)]
+    public void A_credential_written_out_in_an_argument_is_found_at_that_argument(string args, int argument) =>
+        Assert.Equal([$"mcpServers[1].args[{argument}]"], DevToolListSecrets.Find(ServerWithArgs(args)));
+
+    [Theory]
+    [InlineData("""["--header", "Authorization: Bearer ${API_TOKEN}"]""")]
+    [InlineData("""["-H", "X-Api-Key: %API_KEY%"]""")]
+    [InlineData("""["--header=Authorization:${AUTH_HEADER}"]""")]
+    [InlineData("""["run", "-e", "API_KEY=${API_KEY}"]""")]
+    [InlineData("""["run", "-e", "API_KEY"]""")]
+    [InlineData("""["run", "--env", "API_KEY=${API_KEY}"]""")]
+    [InlineData("""["run", "--env=API_KEY=${API_KEY}"]""")]
+    [InlineData("""["run", "-epwd=${API_PASSWORD}"]""")]
+    [InlineData("""["https://${API_USER}:${API_PASSWORD}@example.test/mcp"]""")]
+    [InlineData("""["https://someone:${API_PASSWORD}@example.test/mcp"]""")]
+    [InlineData("""["--url", "https://example.test/mcp?api_key=${API_KEY}"]""")]
+    [InlineData("""["--url=https://someone:${API_PASSWORD}@example.test/mcp"]""")]
+    public void A_reference_to_a_credential_in_an_argument_is_not_a_secret(string args) =>
+        Assert.Empty(DevToolListSecrets.Find(ServerWithArgs(args)));
+
+    [Theory]
+    [InlineData("""["--header", "Accept: application/json"]""")]
+    [InlineData("""["run", "-e", "LOG_LEVEL=debug"]""")]
+    [InlineData("""["-e", "const key = 1"]""")]
+    [InlineData("""["-h", "auth:8080"]""")]
+    [InlineData("""["git+ssh://git@example.test/owner/repo.git"]""")]
+    public void An_argument_that_carries_no_credential_is_not_a_secret(string args) =>
+        Assert.Empty(DevToolListSecrets.Find(ServerWithArgs(args)));
+
+    [Fact]
+    public void A_refused_argument_is_named_by_its_path_and_never_by_its_value()
+    {
+        var refusal = DevToolListSecrets.Refusal(ServerWithArgs("""["--header", "Authorization: Bearer plain-value-1"]"""), "read");
+
+        Assert.NotNull(refusal);
+        Assert.Contains("mcpServers[1].args[2]", refusal, StringComparison.Ordinal);
+        Assert.DoesNotContain("plain-value-1", refusal, StringComparison.Ordinal);
+    }
 
     [Theory]
     [InlineData("""{ "mcpServers": [ { "name": "a", "env": { "GIT_AUTHOR_NAME": "Someone" } } ] }""")]

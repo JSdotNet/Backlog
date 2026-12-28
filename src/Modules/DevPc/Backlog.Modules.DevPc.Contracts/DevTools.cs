@@ -263,6 +263,14 @@ public sealed record DevToolApplication(
     /// installed, or <see langword="null"/> when any will do.</summary>
     public string? ProbeAtLeast { get; init; }
 
+    /// <inheritdoc cref="DevToolInfo.InstalledByApp" />
+    public bool InstalledByApp => !DetectOnly && Provider switch
+    {
+        DevToolProvider.Winget or DevToolProvider.VsCodeExtension => true,
+        DevToolProvider.Command => Install is not null,
+        DevToolProvider.Manual => false
+    };
+
     /// <inheritdoc cref="DevToolInfo.Download" />
     public string? Download { get; init; }
 
@@ -625,6 +633,18 @@ public sealed record DevToolInfo(
     /// a package that cannot install unattended, which are reported but offer no Install. Defaults to true.</summary>
     public bool Installable { get; init; } = true;
 
+    /// <summary>Whether the app is what installs this row, whatever this PC can do now: true for a VS Code
+    /// extension while VS Code is still to come, which <see cref="Installable"/> is not. Follows
+    /// <see cref="Installable"/> when unset.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-the-review-says-what-the-app-does-and-what-the-person-does</remarks>
+    public bool InstalledByApp
+    {
+        get => _installedByApp ?? Installable;
+        init => _installedByApp = value;
+    }
+
+    private readonly bool? _installedByApp;
+
     /// <summary>Whether an update can be run although the newest version is not known. Never part of
     /// <see cref="CanUpdate"/>, so Update all leaves the row.</summary>
     public bool UpdatesItself { get; init; }
@@ -961,6 +981,9 @@ public sealed record DevToolCatalog(
 
 public sealed record DevToolActionResult(bool Succeeded, string Message)
 {
+    /// <summary>Whether this PC has to restart: to finish what succeeded, or before what failed can be tried again.</summary>
+    public bool RestartNeeded { get; init; }
+
     /// <inheritdoc cref="DevToolCatalog.Commands" />
     public IReadOnlyList<DevToolCommand> Commands { get; init; } = [];
 
@@ -2432,10 +2455,34 @@ public static partial class DevToolConfiguration
         };
     }
 
+    /// <summary>Records, in the per-PC file, whether the row is on for this machine. Switching on a row the list
+    /// has on for named hosts takes this machine's choice out instead, so the row follows the list's hosts.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names</remarks>
     /// <exception cref="InvalidOperationException"><paramref name="key" /> names a
     /// marketplace, which has no <c>enabled</c> to set on one machine.</exception>
-    public static Task WriteEnabledOverrideAsync(DevToolConfigurationPaths paths, string key, bool enabled, CancellationToken ct = default) =>
-        WritePcOverrideAsync(paths, key, "enabled", enabled, ct);
+    public static async Task WriteEnabledOverrideAsync(DevToolConfigurationPaths paths, string key, bool enabled, CancellationToken ct = default)
+    {
+        if (enabled && KindOf(key) is not DevToolKind.Marketplace && await ListNamesHostsAsync(paths, key, ct).ConfigureAwait(false))
+        {
+            await FollowListAsync(paths, key, ct).ConfigureAwait(false);
+            return;
+        }
+
+        await WritePcOverrideAsync(paths, key, EnabledName, enabled, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether the list's own entry is on for hosts it names in <c>enabled</c>.</summary>
+    private static async Task<bool> ListNamesHostsAsync(DevToolConfigurationPaths paths, string key, CancellationToken ct)
+    {
+        if (!File.Exists(paths.CatalogPath))
+        {
+            return false;
+        }
+
+        var entry = EntryOf(await ReadCatalogAsync(paths.CatalogPath, ct).ConfigureAwait(false), key);
+
+        return entry?[EnabledName] is JsonArray && IsEnabled(entry);
+    }
 
     /// <summary>
     /// Records, in the per-PC file, that the person has done what a manual row asks for on this

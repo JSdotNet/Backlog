@@ -406,7 +406,15 @@ the list never names them. Then run:
 
 It adds the marketplaces to each account, installs, updates and switches on the plugins that are on
 for herdr, and uninstalls those that are off. A marketplace that got another source in the list is
-added again from there, with its plugins on or off as they were. Run it again to update them later.
+added again from there, with its plugins on or off as they were.
+
+It also registers the MCP servers that are on for herdr in each account, and again when the list has
+another command, arguments or URL. A server that is off stays registered: to remove it,
+run `claude mcp remove` with its name in that account. One that differs from the list and holds more,
+such as an `env`, is left as it is and named in the output.
+
+Dev PCs offers this step again when a plugin has a newer version or a server is missing. To see
+a newer version in a private repository it needs the GitHub CLI (`gh`), signed in.
 
 ### Merge Claude's allow and deny rules
 
@@ -464,8 +472,8 @@ When it fails, see [install-herdr says sh is not on PATH](#install-herdr-says-sh
 ```
 
 It checks the Dev Drive, the cache folders and settings, the worktree folders, `dotnet`, `git`,
-herdr and its mods, and at least one container workflow, with `docker run hello-world` when
-Docker is there. Pass `-DevDrive` and `-CacheRoot` for another drive, and
+herdr with its mods and worktree folder, and at least one container workflow, with
+`docker run hello-world` when Docker is there. Pass `-DevDrive` and `-CacheRoot` for another drive, and
 `-SkipDockerHelloWorld` or `-SkipContainerSmokeTest` to skip the container run. `-Step` with a
 row's id, such as `-Step herdr`, checks that one step only: the Dev PCs app runs it as that row's
 check.
@@ -581,7 +589,7 @@ remove the ones you choose, with `-WhatIf` first; each is checked again before i
 - The output names the plugin that is not installed, and the folder it is missing from.
 - In Claude's own folder: its step was left out of the run, or the plugin was taken off since. Install
   it on the Dev PCs app's Overview.
-- In a herdr account's folder: run the step `Plugins in herdr's accounts`.
+- In a herdr account's folder: run the step `Plugins and MCP servers in herdr's accounts`.
 - Then try the step again.
 
 ### Coreutils commands behave differently in PowerShell

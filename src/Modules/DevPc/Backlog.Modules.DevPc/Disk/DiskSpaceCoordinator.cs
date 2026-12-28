@@ -22,7 +22,15 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
     private readonly ISessionLogTimes _sessionLogs;
     private readonly TimeProvider _time;
     private readonly IReadOnlyList<string> _watched;
+    private readonly IDevPcsToolList? _toolList;
     private readonly Lock _gate = new();
+
+    // The roots some listing read, so what is on them is known; every other root's worktrees are not.
+    private readonly HashSet<string> _readRoots = new(StringComparer.OrdinalIgnoreCase);
+
+    // Whether the last listing could not read a root, and whether the tool list was read while it ran.
+    private bool _rootUnread;
+    private bool _toolListRead;
     private DiskSpaceReading _current = DiskSpaceReading.None;
     private Task<DiskSpaceReading>? _listing;
     private ITimer? _timer;
@@ -33,13 +41,16 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
     /// <param name="sessionLogs">When a worktree's session logs were written.</param>
     /// <param name="time">The clock of the hourly check and the in-use rule.</param>
     /// <param name="watched">The drives to check; <see cref="DiskLimits.WatchedDrives"/> when null.</param>
+    /// <param name="toolList">The list that names the script: a listing that could not read a drive runs again
+    /// once this is read; null when the script needs no list.</param>
     public DiskSpaceCoordinator(
         IDevPcsSettingsStore settings,
         IDriveSpaceReader drives,
         IWorktreeScript script,
         ISessionLogTimes sessionLogs,
         TimeProvider time,
-        IReadOnlyList<string>? watched = null)
+        IReadOnlyList<string>? watched = null,
+        IDevPcsToolList? toolList = null)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _drives = drives ?? throw new ArgumentNullException(nameof(drives));
@@ -47,6 +58,8 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
         _sessionLogs = sessionLogs ?? throw new ArgumentNullException(nameof(sessionLogs));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _watched = [.. (watched ?? DiskLimits.WatchedDrives).Select(DiskLimits.DriveOf)];
+        _toolList = toolList;
+        if (_toolList is not null) _toolList.Reloaded += OnToolListRead;
     }
 
     public DiskSpaceReading Current
@@ -171,6 +184,8 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
 
     public void Dispose()
     {
+        if (_toolList is not null) _toolList.Reloaded -= OnToolListRead;
+
         lock (_gate)
         {
             _timer?.Dispose();
@@ -223,11 +238,13 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
     {
         lock (_gate)
         {
-            if (_listing is { IsCompleted: false } running)
+            // The task may still be raising its last change when its listing is over.
+            if (_current.IsListing && _listing is { } running)
             {
                 return running;
             }
 
+            _toolListRead = false;
             _current = _current with { IsListing = true };
             _listing = Task.Run(ListWorktreesAsync);
         }
@@ -240,9 +257,51 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
         }
     }
 
+    /// <summary>Lists the worktrees again when the last listing could not read a drive. A listing still running
+    /// does it itself when it ends: its script may have asked for the list before it was there. A read that found
+    /// no list changes nothing, and a listing makes such reads itself, so listing again for one would never end.</summary>
+    private void OnToolListRead()
+    {
+        if (_toolList?.Current is not { Found: true })
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (_current.IsListing)
+            {
+                _toolListRead = true;
+                return;
+            }
+
+            if (!_rootUnread)
+            {
+                return;
+            }
+        }
+
+        BeginListing();
+    }
+
+    /// <summary>Lists the worktrees, and once more when a drive could not be read and the tool list was read
+    /// meanwhile.</summary>
+    private async Task<DiskSpaceReading> ListWorktreesAsync()
+    {
+        var reading = await ListWorktreesOnceAsync().ConfigureAwait(false);
+
+        bool again;
+        lock (_gate)
+        {
+            again = _rootUnread && _toolListRead;
+        }
+
+        return again ? await BeginListing().ConfigureAwait(false) : reading;
+    }
+
     /// <summary>Lists the worktrees; whatever fails, the listing ends with its problem recorded, so
     /// <see cref="DiskSpaceReading.IsListing"/> never stays set and a removal never waits on a faulted listing.</summary>
-    private async Task<DiskSpaceReading> ListWorktreesAsync()
+    private async Task<DiskSpaceReading> ListWorktreesOnceAsync()
     {
         try
         {
@@ -271,6 +330,7 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
     {
         var found = new List<WorktreeCandidate>();
         var problems = new List<string>();
+        var read = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var unread = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var drive in Current.Drives)
@@ -285,12 +345,21 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
                     problems.Add(problem);
                     unread.Add(root);
                 }
+                else
+                {
+                    read.Add(root);
+                }
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {
                 problems.Add($"The worktrees on {drive.Name} could not be listed: {exception.Message}");
                 unread.Add(root);
             }
+        }
+
+        lock (_gate)
+        {
+            _rootUnread = unread.Count > 0;
         }
 
         // A report that failed says nothing about its root, so what was listed there before still stands.
@@ -312,11 +381,15 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
         DiskSpaceReading reading;
         lock (_gate)
         {
+            // Nothing was read, now or before: the worktrees are unknown, not none.
+            var unknown = _current.Worktrees is null && read.Count == 0 && unread.Count > 0;
+            _readRoots.UnionWith(read);
+
             reading = WithFreeable(_current with
             {
-                Worktrees = worktrees,
-                ListedAt = now,
-                ListProblem = problems.Count > 0 ? string.Join(" ", problems) : null,
+                Worktrees = unknown ? null : worktrees,
+                ListedAt = unknown ? _current.ListedAt : now,
+                ListProblem = problems.Count > 0 ? string.Join(" ", problems.Distinct(StringComparer.Ordinal)) : null,
                 IsListing = false
             });
             _current = reading;
@@ -351,22 +424,27 @@ public sealed class DiskSpaceCoordinator : IDiskSpace, IDisposable
         ];
     }
 
-    private static DiskSpaceReading WithFreeable(DiskSpaceReading reading) =>
+    /// <summary>The reading with what the worktrees that can go hold on each drive: null on a drive no listing
+    /// read, unless one is known there through another drive. The caller holds the lock.</summary>
+    private DiskSpaceReading WithFreeable(DiskSpaceReading reading) =>
         reading.Worktrees is not { } worktrees
             ? reading
             : reading with
             {
                 Drives =
                 [
-                    .. reading.Drives.Select(drive => drive with
-                    {
-                        FreeableBytes = worktrees
-                            .Where(worktree => worktree.Verdict is WorktreeVerdict.Removable
-                                && string.Equals(worktree.Drive, drive.Name, StringComparison.OrdinalIgnoreCase))
-                            .Sum(worktree => worktree.SizeBytes)
-                    })
+                    .. reading.Drives.Select(drive => drive with { FreeableBytes = FreeableOn(drive.Name, worktrees) })
                 ]
             };
+
+    private long? FreeableOn(string drive, IReadOnlyList<WorktreeCandidate> worktrees)
+    {
+        var there = worktrees
+            .Where(worktree => worktree.Verdict is WorktreeVerdict.Removable && string.Equals(worktree.Drive, drive, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        return there.Count > 0 || _readRoots.Contains($"{drive}\\") ? there.Sum(worktree => worktree.SizeBytes) : null;
+    }
 
     private static long SizeOf(Dictionary<string, WorktreeCandidate> listed, string path) =>
         listed.TryGetValue(path, out var worktree) ? worktree.SizeBytes : 0;
