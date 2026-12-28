@@ -177,7 +177,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
 - **`devbook-sweep`** — levels a repository's devbook chapters and its code in the direction
   Backlog keeps for each sync unit: `pull` carries code into chapters, `push` builds agreed
   chapters. Copied from `delivery-schedule`'s `schedule-devbook-sweep` when devbook's branch-true
-  decision took the `sync` field out of the chapter (`JSdotNet/devbook:.devbook/arc42/adr/chapter-schema.md#schedules-and-sync`),
+  decision took the `sync` field out of the chapter (`JSdotNet/devbook:.devbook/architecture/adr/0088-chapter-schema.md#schedules-and-sync`),
   with its three workflow scripts, its `report.md`, and `devbook-sweep-contract.md` beside it.
   The direction is Backlog's direction map, set in the devbook view and read through the
   `backlog` MCP server's `list_sync_directions`; `units.mjs` still groups the chapters, and

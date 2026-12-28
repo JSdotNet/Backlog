@@ -167,7 +167,7 @@ internal static class FileFixtures
         > Treat the devbook folders as task-scoped context, not baseline
         > context.
 
-        1. Architecture workflows may load `.devbook/arc42/`, one chapter at a time.
+        1. Architecture workflows may load `.devbook/architecture/`, one chapter at a time.
         2. Domain workflows may load `.devbook/domain/`, one bounded context at a time.
         3. UI workflows should consult `.devbook/design/` when the change touches visual
            design, interaction, content editing or accessibility.

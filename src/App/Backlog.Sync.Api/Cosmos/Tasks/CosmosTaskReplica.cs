@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Sync.Api.Cosmos.Tasks;
 
 /// <summary>
-/// The task replica, in Cosmos DB (.devbook/arc42/adr/0087): one container, partitioned on
+/// The task replica, in Cosmos DB (.devbook/architecture/adr/0087): one container, partitioned on
 /// <c>/ownerId</c>, whole documents in and out, a relay between one person's devices. Nothing reads
 /// a task's fields except the inbox projection.
 /// <para>

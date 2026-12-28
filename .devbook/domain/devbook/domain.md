@@ -90,7 +90,7 @@ kept by the app rather than by the chapter. It holds:
 
 It exists because devbook's branch-true decision took workflow state out of the
 chapter's `meta` block
-(`JSdotNet/devbook:.devbook/arc42/adr/chapter-schema.md#branch-true-devbook`). A
+(`JSdotNet/devbook:.devbook/architecture/adr/0088-chapter-schema.md#branch-true-devbook`). A
 branch states what is true of its code. Whether a debt record is planned or a
 proposal approved is a fact about the work around the chapter. So the host that
 runs the workflow keeps it, under the names the `devbook.decision@1` contract

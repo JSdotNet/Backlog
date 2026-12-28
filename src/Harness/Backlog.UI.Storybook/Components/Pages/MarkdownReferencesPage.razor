@@ -132,7 +132,7 @@ The label is the heading's words or the page's title, which only a host that rea
                                       OnRemove="RemoveChip"
                                       TestId="devbook-references-chip-outside" />
                 <DevbookReferenceChip role="listitem"
-                                      Reference=".devbook/arc42/09-decisions.md"
+                                      Reference=".devbook/architecture/09-decisions.md"
                                       Title="Architecture decisions"
                                       TestId="devbook-references-chip-read-only" />
             </div>
@@ -150,7 +150,7 @@ Resolved — the alias is configured on this machine and its devbook shows the c
                 <RepoLinkChip role="listitem"
                               Alias="backlog"
                               Label="building blocks"
-                              Reference="repo:backlog/.devbook/arc42/05-building-block-view.md"
+                              Reference="repo:backlog/.devbook/architecture/05-building-block-view.md"
                               Resolved="true"
                               OnOpen="@((string? reference) => _repoLinkAct = $"Open {reference}")"
                               TestId="devbook-references-repo-link-resolved" />
@@ -438,7 +438,7 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
     private const string RepoLinkCode = """
         <RepoLinkChip Alias="backlog"
                       Label="building blocks"
-                      Reference="repo:backlog/.devbook/arc42/05-building-block-view.md"
+                      Reference="repo:backlog/.devbook/architecture/05-building-block-view.md"
                       Resolved="true"
                       OnOpen="OpenRepositoryChapter" />
         <RepoLinkChip Alias="specmanager"

@@ -161,7 +161,7 @@ public partial class AgentContextPointerTests
     {
         Assert.False(
             Directory.Exists(Path.Combine(Repository.Root.FullName, ".claude", "design")),
-            ".claude/design/ exists; a decision belongs in .devbook/arc42/adr/, not beside the agent context files.");
+            ".claude/design/ exists; a decision belongs in .devbook/architecture/adr/, not beside the agent context files.");
     }
 
     /// <summary>

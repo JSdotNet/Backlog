@@ -25,7 +25,7 @@ public sealed record DevbookSubjectArgument(
     [property: Description("A proposal's change folder name under openspec/changes/, e.g. add-decision-tools. A proposal only.")]
     string? Name = null,
     [property: Description(
-        "A decision or debt record's repository path, e.g. .devbook/arc42/adr/0044-x.md or .devbook/arc42/tdr/0003-x.md. "
+        "A decision or debt record's repository path, e.g. .devbook/architecture/adr/0044-x.md or .devbook/architecture/tdr/0003-x.md. "
         + "A decision or debt record only.")]
     string? Path = null,
     [property: Description("The pull request a decision record is decided in. A decision record only, and required for one.")]

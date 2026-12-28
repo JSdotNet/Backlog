@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Devbook;
 
 using ModelContextProtocol;
 
@@ -80,14 +81,14 @@ public sealed class SyncDirectionToolsTests
     {
         var tools = Tools(out var store);
         store.Set("backlog", "domain/tasks/domain.md", "sync", "DEV-TOWER");
-        store.Set("backlog", "arc42/05-building-block-view.md", "push", "DEV-TOWER");
+        store.Set("backlog", DevbookPaths.ArchitectureArea + "/05-building-block-view.md", "push", "DEV-TOWER");
 
         var answer = tools.ListSyncDirectionsOf(Repository, [".devbook/domain/tasks/domain.md#task", ".devbook/arc42/building-blocks/sync.md"]);
 
         Assert.Equal(
             [
                 new SyncUnitPayload(".devbook/domain/tasks/domain.md#task", "sync", ".devbook/domain/tasks/domain.md", "page"),
-                new SyncUnitPayload(".devbook/arc42/building-blocks/sync.md", "push", ".devbook/arc42/05-building-block-view.md", "folder"),
+                new SyncUnitPayload(".devbook/arc42/building-blocks/sync.md", "push", ".devbook/" + DevbookPaths.ArchitectureArea + "/05-building-block-view.md", "folder"),
             ],
             answer.Units);
     }

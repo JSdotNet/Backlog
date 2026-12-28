@@ -24,7 +24,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class DevbookWindowTests
 {
     private const string WindowKey = "window-1";
-    private const string BuildingBlocks = ".devbook/arc42/05-building-block-view.md";
+    private const string BuildingBlocks = ".devbook/architecture/05-building-block-view.md";
     private const string Capture = ".devbook/domain/tasks/features.md#capture";
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -1025,7 +1025,7 @@ public sealed class DevbookWindowTests
         private string WriteClone(string alias)
         {
             var clone = Path.Combine(_harness.Root, "clones", alias);
-            Write(clone, ".devbook/arc42/01-introduction-and-goals.md", "# Introduction\n");
+            Write(clone, ".devbook/architecture/01-introduction-and-goals.md", "# Introduction\n");
             Write(clone, BuildingBlocks, $"# Building block view\n\nThe blocks of {alias}.\n");
             Write(clone, ".devbook/domain/tasks/domain.md", "# Tasks\n\n```meta\ntype: domain\n```\n\n## Task\n\n```meta\ntype: aggregate\n```\n\nAn item.\n");
             Write(clone, ".devbook/domain/tasks/features.md", "# Features\n\n```meta\ntype: features\n```\n\n## Capture\n\n```meta\ntype: feature\n```\n\nWrite a task down.\n");

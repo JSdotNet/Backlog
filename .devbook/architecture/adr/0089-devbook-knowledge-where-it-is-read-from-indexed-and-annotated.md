@@ -96,8 +96,8 @@ as the legacy layout. Why this repository follows the convention is
   a person's settings store it.
 - **A root-level key is an identifier, not a path.** `.arc42` is how a section and a stored
   remark are keyed, whichever layout the files are in.
-- **The architecture folder has two names.** devbook renamed `.devbook/architecture` to
-  `.devbook/architecture`, and repositories migrate at different times. Both are the area keyed
+- **The architecture folder has two names.** devbook renamed `arc42` under `.devbook/` to
+  `architecture`, and repositories migrate at different times. Both are the area keyed
   `.arc42`, and `architecture` is read when a repository holds both
   ([the requirement](../../domain/devbook/requirements.md#requirement-the-architecture-area-is-read-under-either-folder-name)).
 

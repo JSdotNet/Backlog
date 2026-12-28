@@ -135,7 +135,7 @@
     /// <summary>The block Focus counts down, or null when there is none to focus on:
     /// ticked off, untimed, or carried over from an earlier day — a slot belongs to
     /// the day it was set for, so a carried task has none today
-    /// (.devbook/arc42/adr/0088 §9).</summary>
+    /// (.devbook/architecture/adr/0088 §9).</summary>
     private AgendaTime? FocusSlot(TaskViewRow row) =>
         TodayPlan.IsTicked(row) ? null : row.AgendaTimeOn(View.Today);
 

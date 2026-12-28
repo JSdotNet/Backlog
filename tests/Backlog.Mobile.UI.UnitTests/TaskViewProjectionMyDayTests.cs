@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// Clear My Day overnight on the phone (.devbook/arc42/adr/0088 §9): the
+/// Clear My Day overnight on the phone (.devbook/architecture/adr/0088 §9): the
 /// projection keeps the preferences document a desktop synced, later stamp first, in
 /// the same write as the page that carried it, and reads My Day under the one rule both
 /// heads share. No document means the switch is on, which is the rule as it was.
