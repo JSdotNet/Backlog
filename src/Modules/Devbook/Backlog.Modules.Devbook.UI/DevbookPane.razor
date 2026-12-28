@@ -970,6 +970,8 @@
 
     private const string ArchitectureArea = "arc42";
 
+    private const string TechnologyArea = "tech";
+
     /// <summary>
     /// The mode's strip action wrote a note: the pane opens it, on the tab whose
     /// folder holds it. Selected before the menu is read again rather than after,
@@ -1531,12 +1533,12 @@
         return (focus.Focus.Anchor, focus.Focus.File ?? SelectedChapterPath);
     }
 
-    /// <summary>The AI and Design folders read their chapters through
+    /// <summary>The AI, Design and Technology folders read their chapters through
     /// <see cref="DocumentDevbookView"/>, which is handed the focus, resolves the
     /// anchor to the heading of its selected document and asks the same script
     /// itself once that document's text is on screen; asking again from here would
     /// reveal the heading twice.</summary>
-    private static bool PanelRevealsItsOwnHeading(string areaKey) => areaKey is "ai" or "design";
+    private static bool PanelRevealsItsOwnHeading(string areaKey) => areaKey is "ai" or "design" or TechnologyArea;
 
     private async Task RevealHeadingAsync(string anchor, string? path)
     {
@@ -1583,7 +1585,7 @@
         VisibleAreas.Where(area => area.Key != DevbookQualityView.Key && Scope.SuppliedTab(area.Key) is null);
 
     /// <summary>Whether the tab is drawn whole: no chapter menu beside it.</summary>
-    private bool DrawnWhole(string key) => key is "tech" or DevbookQualityView.Key || Scope.SuppliedTab(key) is not null;
+    private bool DrawnWhole(string key) => key is TechnologyArea or DevbookQualityView.Key || Scope.SuppliedTab(key) is not null;
 
     private string SectionClass(string key) =>
         _searchOpen || _reviewOpen ? "devbook-stack__section devbook-stack__section--reading"
@@ -2128,8 +2130,11 @@
     /// never had a menu to begin with.</summary>
     private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeDrawsActiveTab;
 
+    /// <summary>The chapter open in the section on screen, or null for none. Technology
+    /// has no menu and can still have one, opened by a reference; without one it
+    /// shows its views.</summary>
     private string? SelectedChapterPath =>
-        SectionUsesMenu && _selectedChapterPaths.TryGetValue(EffectiveSection, out var path) ? path : null;
+        (SectionUsesMenu || EffectiveSection == TechnologyArea) && _selectedChapterPaths.TryGetValue(EffectiveSection, out var path) ? path : null;
 
     private void SelectSection(string key)
     {
@@ -2138,10 +2143,24 @@
         _focus = null;
         _selectedSection = key;
         _folderOpenError = null;
+        if (key == TechnologyArea) _selectedChapterPaths.Remove(TechnologyArea);
         if (SectionUsesMenu)
         {
             EnsureSelectedChapter();
         }
+    }
+
+    /// <summary>Back from a technology's chapter to the views. Answers once the editor
+    /// that closed with the chapter has written its file, which the views read next.</summary>
+    private async Task CloseTechnologyChapterAsync()
+    {
+        ForgetPending();
+        _selectedChapterPaths.Remove(TechnologyArea);
+        _focus = null;
+
+        // The render that closes the editor comes first, then its write.
+        await Task.Yield();
+        if (_edits is { } edits) await edits.SavedAsync(FoldersOf(ActiveRepositoryAlias, [TechnologyArea]));
     }
 
     private void SelectMenuNode(DevbookMenuNode node)
@@ -2852,6 +2871,14 @@
         // selected only when the reader, a reference or a search asks for one.
         if (SurfaceOwnsMenu) return;
 
+        // Technology opens on its views, so no chapter is picked for it. One the reader
+        // opened is let go only when a folder that can be read no longer lists it.
+        if (root.AreaKey == TechnologyArea)
+        {
+            if (root.Available && SelectedChapterPath is { } open && !ContainsPath(root, open)) _selectedChapterPaths.Remove(TechnologyArea);
+            return;
+        }
+
         var selectedPath = SelectedChapterPath;
         if (selectedPath is not null && !ContainsPath(root, selectedPath) && UnitHostIn(root, selectedPath) is { } host)
         {
@@ -2949,7 +2976,13 @@
                                            PanelWidthRemChanged="rem => _architecturePanelWidthRem = rem" />,
             @* The Domain area read by unit (local ADR 0090 §4). *@
             "domain" => @<DomainView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("domain", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
-            "tech" => @<TechnologyDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" OnNavigateToChapter="SelectChapter" />,
+            @* Its own path rather than SelectedChapterPath: a panel still mounted while
+               the tab switches would be handed the next section's. *@
+            TechnologyArea => @<TechnologyDevbookPanel RepositoryAlias="@ActiveRepositoryAlias"
+                                                       SelectedPath="@_selectedChapterPaths.GetValueOrDefault(TechnologyArea)"
+                                                       Focus="@FocusFor(TechnologyArea, _selectedChapterPaths.GetValueOrDefault(TechnologyArea))"
+                                                       OnCloseChapter="CloseTechnologyChapterAsync"
+                                                       OnNavigateToChapter="SelectChapter" />,
             @* Not a folder: the claims of Domain and Architecture against the testing
                level, each opening its chapter with the Proof fold open. *@
             DevbookQualityView.Key => @<DevbookQualityView RepositoryAlias="@ActiveRepositoryAlias" OnOpenClaim="OpenClaim" />,

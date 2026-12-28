@@ -43,6 +43,7 @@ public static class DevbookModuleRegistration
 
         services.AddSingleton<DesignDevbookProvider>();
         services.AddSingleton<AiDevbookProvider>();
+        services.AddSingleton<TechnologyDocumentProvider>();
         services.AddSingleton<TechnologyDevbookService>();
         // The adapter behind the open-folder button: disk only and the same in every host,
         // so it is registered here rather than with the adapters a host builds from its settings.

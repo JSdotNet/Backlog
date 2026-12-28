@@ -96,6 +96,24 @@ public sealed class DevbookPaneRefreshTests
         pane.WaitForAssertion(() => Assert.Contains("The chapter being read.", pane.Markup, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task An_open_technology_chapter_stays_open_when_it_still_exists()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var pane = harness.Render();
+        await OpenAsync(pane, "Technology");
+        pane.WaitForElement("[data-testid='technology-inspector-open-chapter']");
+        await pane.InvokeAsync(() => pane.Find("[data-testid='technology-inspector-open-chapter']").Click());
+        pane.WaitForAssertion(() => Assert.Contains("The runtime, first.", TechnologyChapter(pane), StringComparison.Ordinal));
+        await harness.SettleAsync();
+        harness.PushSecondCommit();
+
+        await PressAsync(pane);
+
+        pane.WaitForAssertion(() => Assert.Equal("Updated to the latest main.", pane.Find("[data-testid='devbook-refresh-status']").TextContent.Trim()));
+        pane.WaitForAssertion(() => Assert.Contains("The runtime, second.", TechnologyChapter(pane), StringComparison.Ordinal));
+    }
+
     /// <summary>Scenario: Refreshing offline.</summary>
     [Fact]
     public async Task A_refused_fetch_is_reported_and_keeps_what_is_on_screen()
@@ -234,6 +252,9 @@ public sealed class DevbookPaneRefreshTests
     private static Task OpenAsync(IRenderedComponent<DevbookPane> pane, string tab) =>
         pane.InvokeAsync(() => pane.FindAll("[role='tab']").Single(candidate => candidate.TextContent.Trim() == tab).Click());
 
+    private static string TechnologyChapter(IRenderedComponent<DevbookPane> pane) =>
+        pane.Find("[data-testid='tech-chapter-file'] .file-view__body").TextContent;
+
     private static string Navigation(IRenderedComponent<DevbookPane> pane) =>
         string.Join(" | ", pane.FindAll("[data-testid='arc42-surface-nav']").Select(nav => nav.TextContent));
 
@@ -277,7 +298,8 @@ public sealed class DevbookPaneRefreshTests
                 [".devbook/arc42/01-introduction.md"] = $"# {Kept}\n",
                 [".devbook/arc42/adr/0001-old.md"] = $"# ADR 0001: {OldName}\n",
                 [".devbook/domain/shop/context.md"] = "# Domain, first\n",
-                [".devbook/tech/runtime.md"] = "# Technology, first\n",
+                [".devbook/tech/technology-graph.md"] = "# Technology graph\n",
+                [".devbook/tech/runtime.md"] = "# Technology, first\n\n```meta\ntype: layer\n```\n\n## .NET\n\n```meta\ntype: runtime\n```\n\nThe runtime, first.\n",
                 [".devbook/design/kept.md"] = "# Kept\n\nThe chapter being read.\n",
                 [".devbook/design/another.md"] = "# Design, first\n",
                 [".devbook/ai/adoption-map.md"] = "# AI, first\n"
@@ -288,7 +310,8 @@ public sealed class DevbookPaneRefreshTests
                 [".devbook/arc42/adr/0001-renamed.md"] = $"# ADR 0001: {Renamed}\n",
                 [".devbook/arc42/building-blocks/added.md"] = $"# {Added}\n",
                 [".devbook/domain/shop/context.md"] = "# Domain, second\n",
-                [".devbook/tech/runtime.md"] = "# Technology, second\n",
+                [".devbook/tech/technology-graph.md"] = "# Technology graph\n",
+                [".devbook/tech/runtime.md"] = "# Technology, second\n\n```meta\ntype: layer\n```\n\n## .NET\n\n```meta\ntype: runtime\n```\n\nThe runtime, second.\n",
                 [".devbook/design/kept.md"] = "# Kept\n\nThe chapter being read.\n",
                 [".devbook/design/another.md"] = "# Design, second\n",
                 [".devbook/ai/adoption-map.md"] = "# AI, second\n"
@@ -398,6 +421,7 @@ public sealed class DevbookPaneRefreshTests
             services.AddSingleton<TechnologyDevbookService>();
             services.AddSingleton<DesignDevbookProvider>();
             services.AddSingleton<AiDevbookProvider>();
+            services.AddSingleton<TechnologyDocumentProvider>();
             services.AddSingleton(new DevbookCopilotCli(new UnavailableCopilotCliLauncher()));
             services.AddSingleton<DevbookMenu>();
             services.AddSingleton<DevbookScope>();

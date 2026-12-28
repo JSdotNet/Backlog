@@ -38,6 +38,7 @@ public sealed partial class DevbookModuleRegistrationTests
         "DevbookFolderSource",
         "DesignDevbookProvider",
         "AiDevbookProvider",
+        "TechnologyDocumentProvider",
         "TechnologyDevbookService",
         "DevbookAtlasService",
         "IDevbookSearch",
