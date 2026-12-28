@@ -643,6 +643,23 @@ public sealed class FactorySequencingTests
     }
 
     [Theory]
+    [InlineData(false, "create", "Plan", "plan")]
+    [InlineData(true, "create", "Structure", "structure")]
+    [InlineData(true, "defect", "Reproduce", "reproduce")]
+    public async Task The_first_phase_answers_the_index_of_the_stage_named_as_the_file_names_it(bool next, string kind, string stage, string step)
+    {
+        _configurations.Hold(Alias, next ? FactoryContracts.NextLanes : SequencerFixtures.DefaultLanes, commit: "c3");
+        _records.Record = _records.Record! with { Stages = ["Update Base", "Scope", stage, "Implement"] };
+        await StartAsync();
+        await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
+
+        var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, kind, Cancellation);
+
+        Assert.Equal(step, answer["step"]!.GetValue<string>());
+        Assert.Equal(2, answer["stageIndex"]?.GetValue<int>());
+    }
+
+    [Theory]
     [InlineData("new-functionality", "feature")]
     [InlineData("bug-fix", "bug")]
     [InlineData("defect", "bug")]

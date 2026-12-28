@@ -21,7 +21,7 @@ related: [.devbook/domain/factory/domain.md#factory-configuration, .devbook/doma
 ```meta
 type: invariant
 rule: factory.factory-configuration.passes-only-without-a-refusal
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.An_edit_that_fails_the_checker_is_never_committed_and_never_reaches_github, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_stored_configuration_the_checker_refuses_is_not_exported, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_committed_file_the_checker_refuses_is_never_pinned, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_vector_agrees_with_the_checker, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists]
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.An_edit_that_fails_the_checker_is_never_committed_and_never_reaches_github, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_stored_configuration_the_checker_refuses_is_not_exported, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_committed_file_the_checker_refuses_is_never_pinned, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_vector_agrees_with_the_checker, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryBlockNamesTests.The_earlier_name_beside_a_new_one_is_refused_at_its_step_alone]
 ```
 
 A configuration passes only when it breaks none of the factory contract's refusals:
@@ -29,7 +29,7 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | Code | A configuration that |
 | --- | --- |
 | `shape` | breaks the schema, or is not JSON |
-| `unknown-block` | names a phase outside delivery's blocks for the lane's flow |
+| `unknown-block` | names a phase outside delivery's blocks for the lane's flow, or `phase-plan` beside `phase-structure` or `phase-reproduce` |
 | `prompt-text` | carries prompt text on a phase or check step |
 | `missing-required-block` | has a lane without a block its flow requires |
 | `kind-unclaimed` | leaves a kind of either flow unclaimed |

@@ -142,6 +142,33 @@ public sealed class FactoryMapTests
         Assert.Equal(seed.Lane("feature")!.Steps.Select(s => s.Id), Read(removed).Lane("feature")!.Steps.Select(s => s.Id));
     }
 
+    /// <summary>The step after the gate runs with Implement again, so the session it continues
+    /// still names the model a later step in it names.</summary>
+    [Theory]
+    [InlineData("continue")]
+    [InlineData("together")]
+    [InlineData("sliced")]
+    public void A_removed_gate_leaves_what_the_next_step_runs_with(string mode)
+    {
+        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var steps = configuration["lanes"]!["bug"]!["steps"]!;
+        steps["implement"]!["model"] = "opus";
+        steps["review"]!["withPrevious"] = mode;
+        if (mode == "continue")
+        {
+            steps["build-test"]!["withPrevious"] = mode;
+            steps["build-test"]!["model"] = "opus";
+        }
+
+        AssertValid(configuration.ToJsonString());
+        var (gated, id) = Read(configuration.ToJsonString()).InsertGate("bug", "implement", FactoryGates.Approval);
+
+        var removed = Read(gated).RemoveStep("bug", id);
+
+        AssertValid(removed);
+        Assert.True(JsonNode.DeepEquals(configuration, JsonNode.Parse(removed)), removed);
+    }
+
     [Fact]
     public void Leaving_Plan_out_starts_the_lane_on_Implement()
     {
@@ -149,6 +176,39 @@ public sealed class FactoryMapTests
 
         AssertValid(removed);
         Assert.Equal("implement", Read(removed).Lane("feature")!.Steps[0].Id);
+    }
+
+    [Theory]
+    [InlineData("phase-plan", "Structure")]
+    [InlineData("phase-structure", "Structure")]
+    [InlineData("phase-reproduce", "Reproduce")]
+    [InlineData("phase-reproduce:api", "Reproduce (api)")]
+    public void A_step_before_Implement_is_named_for_what_it_does(string phase, string name)
+    {
+        Assert.Equal(name, FactoryMap.PhaseName(phase));
+    }
+
+    [Theory]
+    [InlineData("feature", "structure")]
+    [InlineData("bug", "reproduce")]
+    public void Leaving_a_new_block_out_starts_the_lane_on_Implement(string lane, string step)
+    {
+        var removed = Read(FactoryContracts.NextLanes).RemoveStep(lane, step);
+
+        AssertValid(removed);
+        Assert.Equal("implement", Read(removed).Lane(lane)!.Steps[0].Id);
+    }
+
+    [Theory]
+    [MemberData(nameof(FactoryContracts.OneSetOfNames), MemberType = typeof(FactoryContracts))]
+    public void An_edit_keeps_every_block_name_as_the_file_writes_it(string configuration)
+    {
+        var edited = Read(configuration).SetBudget("bug", "review", 5);
+
+        AssertValid(edited);
+        Assert.Equal(Phases(configuration), Phases(edited));
+
+        static IEnumerable<string?> Phases(string text) => Read(text).Lanes.SelectMany(lane => lane.Steps).Select(step => step.Phase);
     }
 
     [Fact]
@@ -351,6 +411,182 @@ public sealed class FactoryMapTests
         AssertValid(Read(taken).RenameLane(id, "Hotfix"));
     }
 
+    [Fact]
+    public void A_new_lane_leaves_Reproduce_out_of_the_copy()
+    {
+        var (configuration, id) = Read(FactoryContracts.NextLanes).AddLane();
+
+        var map = Read(configuration);
+        Assert.Equal("reproduce", map.Lane("bug")!.Steps[0].Id);
+        Assert.Equal(map.Lane("bug")!.Steps.Skip(1).Select(step => step.Id), map.Lane(id)!.Steps.Select(step => step.Id));
+        AssertValid(map.MoveKind("refactor", id));
+    }
+
+    /// <summary>The first step has none before it to run with, and the map offers no control to
+    /// clear a pairing there.</summary>
+    [Theory]
+    [InlineData("continue")]
+    [InlineData("together")]
+    public void A_new_lane_that_starts_after_Reproduce_drops_what_its_first_step_ran_with(string mode)
+    {
+        var paired = Read(FactoryContracts.NextLanes).SetWithPrevious("bug", "implement", mode);
+        AssertValid(paired);
+
+        var (configuration, id) = Read(paired).AddLane();
+
+        AssertValid(Read(configuration).MoveKind("refactor", id));
+        Assert.Equal(mode, Read(configuration).Lane("bug")!.Step("implement")!.WithPrevious);
+    }
+
+    [Theory]
+    [InlineData(true, "bug", "reproduce", "continue")]
+    [InlineData(true, "bug", "reproduce", "together")]
+    [InlineData(false, "feature", "plan", "continue")]
+    public void Leaving_the_first_step_out_drops_what_the_next_one_ran_with(bool next, string lane, string first, string mode)
+    {
+        var paired = Read(FactoryContracts.Lanes(next)).SetWithPrevious(lane, "implement", mode);
+        AssertValid(paired);
+
+        var removed = Read(paired).RemoveStep(lane, first);
+
+        AssertValid(removed);
+        Assert.Null(Read(removed).Lane(lane)!.Steps[0].WithPrevious);
+    }
+
+    /// <summary>The next default lanes with an approval first in the Bug lane, before Reproduce,
+    /// and Implement run with Reproduce by <paramref name="mode"/>.</summary>
+    private static FactoryMap GateBeforeReproduce(string mode)
+    {
+        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var bug = configuration["lanes"]!["bug"]!;
+        bug["steps"]!["hold"] = JsonNode.Parse("""{ "gate": { "kind": "approval" }, "next": { "approve": "reproduce", "revise": "scope", "decline": "summary" } }""");
+        bug["steps"]!["implement"]!["withPrevious"] = mode;
+        bug["first"] = "hold";
+        AssertValid(configuration.ToJsonString());
+        return Read(configuration.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("continue")]
+    [InlineData("together")]
+    public void A_new_lane_with_a_gate_before_Reproduce_drops_what_Implement_ran_with(string mode)
+    {
+        var (configuration, id) = GateBeforeReproduce(mode).AddLane();
+
+        AssertValid(Read(configuration).MoveKind("refactor", id));
+        Assert.Null(Read(configuration).Lane(id)!.Step("implement")!.WithPrevious);
+    }
+
+    [Theory]
+    [InlineData("continue")]
+    [InlineData("together")]
+    public void Leaving_Reproduce_out_after_a_gate_drops_what_Implement_ran_with(string mode)
+    {
+        var removed = GateBeforeReproduce(mode).RemoveStep("bug", "reproduce");
+
+        AssertValid(removed);
+        Assert.Null(Read(removed).Lane("bug")!.Step("implement")!.WithPrevious);
+    }
+
+    [Fact]
+    public void Leaving_Verify_out_after_a_gate_drops_what_Spec_check_ran_with()
+    {
+        var (gated, _) = Read(FactoryContracts.NextLanes).InsertGate("bug", "build-test", FactoryGates.Approval);
+        var paired = Read(gated).SetWithPrevious("bug", "spec-check", "continue");
+        AssertValid(paired);
+
+        var removed = Read(paired).RemoveStep("bug", "verify");
+
+        AssertValid(removed);
+        Assert.Null(Read(removed).Lane("bug")!.Step("spec-check")!.WithPrevious);
+    }
+
+    [Fact]
+    public void Leaving_a_later_step_out_makes_the_next_one_take_turns()
+    {
+        var paired = Read(FactoryContracts.NextLanes).SetWithPrevious("bug", "spec-check", "continue");
+
+        var removed = Read(paired).RemoveStep("bug", "verify");
+
+        AssertValid(removed);
+        Assert.Null(Read(removed).Lane("bug")!.Step("spec-check")!.WithPrevious);
+    }
+
+    [Theory]
+    [InlineData("continue")]
+    [InlineData("together")]
+    public void Leaving_Verify_out_between_a_pair_and_Spec_check_passes_the_checker(string mode)
+    {
+        var overlapping = Read(FactoryContracts.NextLanes).SetWithPrevious("bug", "build-test", "together");
+        var paired = Read(overlapping).SetWithPrevious("bug", "spec-check", mode);
+        AssertValid(paired);
+
+        AssertValid(Read(paired).RemoveStep("bug", "verify"));
+    }
+
+    /// <summary>The next default lanes with Reproduce on <c>opus</c>, Implement in its session, and
+    /// Review in that session too, naming the model.</summary>
+    private static FactoryMap OneSessionFromReproduce()
+    {
+        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var steps = configuration["lanes"]!["bug"]!["steps"]!;
+        steps["reproduce"]!["model"] = "opus";
+        steps["implement"]!["withPrevious"] = "continue";
+        steps["review"]!["withPrevious"] = "continue";
+        steps["review"]!["model"] = "opus";
+        AssertValid(configuration.ToJsonString());
+        return Read(configuration.ToJsonString());
+    }
+
+    [Fact]
+    public void Leaving_Reproduce_out_keeps_the_model_the_session_ran_on()
+    {
+        var removed = OneSessionFromReproduce().RemoveStep("bug", "reproduce");
+
+        AssertValid(removed);
+        Assert.Equal("opus", Read(removed).Lane("bug")!.Step("implement")!.Model);
+    }
+
+    [Fact]
+    public void A_new_lane_keeps_the_model_the_session_ran_on()
+    {
+        var (configuration, id) = OneSessionFromReproduce().AddLane();
+
+        AssertValid(Read(configuration).MoveKind("refactor", id));
+        Assert.Equal("opus", Read(configuration).Lane(id)!.Step("implement")!.Model);
+    }
+
+    /// <summary>Every arrangement the checker accepts is reached by setting one step at a time,
+    /// since setting a mode on another step never lifts a refusal. The steps after the ready check
+    /// are left as they are: none can be taken out, and the check comes between them and the rest.</summary>
+    [Fact]
+    public void Leaving_any_step_out_of_any_accepted_arrangement_passes_the_checker()
+    {
+        string[] modes = [FactoryMap.InTurns, FactoryMap.Together, FactoryMap.Sliced, FactoryMap.Continue];
+        var bug = Read(FactoryContracts.NextLanes).Lane("bug")!;
+        var accepted = bug.Steps
+            .TakeWhile(step => step.Kind == FactoryStepKind.Phase)
+            .Aggregate(
+                new List<string> { FactoryContracts.NextLanes },
+                (held, step) => [.. held
+                    .SelectMany(configuration => modes.Select(mode => Read(configuration).SetWithPrevious("bug", step.Id, mode)))
+                    .Where(configuration => FactoryChecker.Check(configuration).Count == 0)]);
+
+        var refused = accepted
+            .SelectMany(configuration => bug.Steps.Where(step => step.Removable).Select(step => (step.Id, Before: configuration, After: Read(configuration).RemoveStep("bug", step.Id))))
+            .Select(edit => (edit.Id, Modes: Modes(edit.Before), Refusals: string.Join("; ", FactoryChecker.Check(edit.After))))
+            .Where(edit => edit.Refusals.Length > 0)
+            .Select(edit => $"{edit.Id} out of [{edit.Modes}]: {edit.Refusals}")
+            .ToList();
+
+        Assert.True(accepted.Count > 50, $"Only {accepted.Count} arrangements were accepted.");
+        Assert.Empty(refused);
+
+        static string Modes(string configuration) => string.Join(", ", Read(configuration).Lane("bug")!.Steps
+            .Where(step => step.WithPrevious is not null)
+            .Select(step => $"{step.Id} {step.WithPrevious}"));
+    }
+
     [Theory]
     [InlineData("3 days", "P3D")]
     [InlineData("2 hours", "PT2H")]
@@ -394,6 +630,29 @@ public sealed class FactoryMapTests
         Assert.Equal(
             "The kind defect has no lane.",
             FactoryProblems.Describe(map, new FactoryRefusal(FactoryRefusalCodes.KindUnclaimed, "flow-code/defect")));
+    }
+
+    [Fact]
+    public void A_file_that_mixes_the_block_names_says_so_and_what_to_use()
+    {
+        var map = Read(FactoryContracts.NextLanes.Replace(
+            "\"phase\": \"phase-structure\"", "\"phase\": \"phase-plan\"", StringComparison.Ordinal));
+
+        Assert.Equal("Structure", map.Lane("feature")!.Step("structure")!.Name);
+        Assert.Equal(
+            "Feature lane, Structure names phase-plan in a configuration that also uses the new block names. Old and new names cannot be mixed: use phase-structure, which reports structured instead of planned.",
+            FactoryProblems.Describe(map, new FactoryRefusal(FactoryRefusalCodes.UnknownBlock, "lanes.feature.steps.structure")));
+    }
+
+    [Fact]
+    public void A_block_delivery_does_not_have_is_said_as_one_in_a_file_with_the_new_names()
+    {
+        var map = Read(FactoryContracts.NextLanes.Replace(
+            "\"phase\": \"phase-verify\"", "\"phase\": \"phase-polish\"", StringComparison.Ordinal));
+
+        Assert.Equal(
+            "Feature lane, phase-polish names a block delivery does not have.",
+            FactoryProblems.Describe(map, new FactoryRefusal(FactoryRefusalCodes.UnknownBlock, "lanes.feature.steps.verify")));
     }
 
     [Fact]

@@ -8,29 +8,17 @@ namespace Backlog.Modules.Factory.UnitTests;
 /// The checker held to devbook's factory contract vectors
 /// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/conformance/*.json</c>), copied to
 /// <c>tests/Fixtures/factory-conformance/</c> at the release <see cref="FactoryContractPinTests"/>
-/// pins. A valid vector trips nothing; an invalid one trips exactly its refusal and nothing else.
+/// pins, and those of the next one in <see cref="FactoryContracts"/>. A valid vector trips nothing; an invalid one trips exactly its refusal and nothing else.
 /// </summary>
 public sealed class FactoryConformanceVectorTests
 {
-    private static readonly string Folder =
-        Path.Combine(RepositoryRoot.Root.FullName, "tests", "Fixtures", "factory-conformance");
-
-    public static TheoryData<string> Vectors()
-    {
-        var data = new TheoryData<string>();
-        foreach (var file in Directory.EnumerateFiles(Folder, "*.json").Order(StringComparer.Ordinal))
-        {
-            data.Add(Path.GetFileName(file));
-        }
-
-        return data;
-    }
+    public static TheoryData<bool, string> Vectors() => FactoryContracts.Vectors(FactoryContracts.Conformance);
 
     [Theory]
     [MemberData(nameof(Vectors))]
-    public void Every_vector_agrees_with_the_checker(string file)
+    public void Every_vector_agrees_with_the_checker(bool next, string file)
     {
-        var vector = JsonNode.Parse(File.ReadAllText(Path.Combine(Folder, file)))!.AsObject();
+        var vector = JsonNode.Parse(File.ReadAllText(Path.Combine(FactoryContracts.Conformance(next), file)))!.AsObject();
 
         Assert.False(string.IsNullOrWhiteSpace(vector["description"]?.GetValue<string>()));
 
@@ -46,10 +34,12 @@ public sealed class FactoryConformanceVectorTests
         }
     }
 
-    [Fact]
-    public void Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists(bool next)
     {
-        var vectors = Directory.EnumerateFiles(Folder, "*.json")
+        var vectors = Directory.EnumerateFiles(FactoryContracts.Conformance(next), "*.json")
             .Select(path => JsonNode.Parse(File.ReadAllText(path))!.AsObject())
             .ToList();
 
@@ -66,7 +56,7 @@ public sealed class FactoryConformanceVectorTests
     [Fact]
     public void The_embedded_default_lanes_are_the_valid_default_vector()
     {
-        var vector = JsonNode.Parse(File.ReadAllText(Path.Combine(Folder, "valid-default-lanes.json")))!;
+        var vector = JsonNode.Parse(File.ReadAllText(Path.Combine(FactoryContracts.Conformance(next: false), "valid-default-lanes.json")))!;
         var lanes = JsonNode.Parse(FactoryContractResources.DefaultLanes)!.AsObject();
 
         // The seed names its schema; the vector carries the configuration alone.

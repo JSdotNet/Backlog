@@ -1391,10 +1391,11 @@
                                                 if (slots.Absent(lane.Id, s))
                                                 {
                                                     var role = slots.Slots[s];
+                                                    var roleName = slots.AbsentName(lane.Id, s);
                                                     <li class="factory-slot factory-slot--absent" style="@SlotPlacement(s, 1)"
-                                                        title="@($"The {FactoryMap.LaneLabel(lane)} has no {role.Name} step")"
+                                                        title="@($"The {FactoryMap.LaneLabel(lane)} has no {roleName} step")"
                                                         data-testid="@($"factory-slot-{lane.Id}-{role.Id}")">
-                                                        <span class="factory-slot__name">@role.Name</span>
+                                                        <span class="factory-slot__name">@roleName</span>
                                                     </li>
                                                 }
 

@@ -64,6 +64,8 @@ public sealed class FactorySequencing(
         ["phase-update-base"] = "Update Base",
         ["phase-scope"] = "Scope",
         ["phase-plan"] = "Plan",
+        ["phase-structure"] = "Structure",
+        ["phase-reproduce"] = "Reproduce",
         ["phase-implement"] = "Implement",
         ["phase-review"] = "Review",
         ["phase-build-test"] = "Build & Test",

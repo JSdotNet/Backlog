@@ -1673,10 +1673,10 @@ a draft on this device. The blocks above the map say where the edits stand.
 Factory map   [ Map | Grid ]   [ Horizontal | Vertical ]
 
 Queue → start steps → ◇ Which lane?
-                        ├ (route pill) Lane A   Plan  Implement  Review   …  (Ready ↺ 3)  Personal Validation
-                        ├ (route pill) Lane B   Plan  ┆Implement┆ Review   …  (Ready ↺ 3)  Personal Validation
-                        └ (route pill) Lane C   Plan  Drafting   Check review … ┆Ready check┆ Personal Validation
-                                                └──── loop brackets, nested by track ────┘
+                        ├ (route pill) Lane A   Structure    Implement  Review   …  (Ready ↺ 3)  Personal Validation
+                        ├ (route pill) Lane B   Reproduce    ┆Implement┆ Review   …  (Ready ↺ 3)  Personal Validation
+                        └ (route pill) Lane C   ┆Structure┆  Drafting   Check review … ┆Ready check┆ Personal Validation
+                                                       └──── loop brackets, nested by track ────┘
 Merge band, or the ship flow at Dark
 ```
 
@@ -1691,11 +1691,12 @@ lane's name inside, steps top to bottom.
 | Start | Queue and the start steps flow in the lanes' direction into Which lane? |
 | Branches | One pill per lane names its route; its title holds the whole label |
 | Slots | Every lane lays its steps on the same slots, one per role, in run order |
-| Skipped role | A dashed slot carrying the role's name; not a card, not focusable |
+| Skipped role | A dashed slot carrying the role's name; not a card, not focusable. The first reads Reproduce in a lane that takes `defect` and not `create`, else Structure |
 | Scroll | Horizontal: a row never wraps, and the map scrolls sideways |
 | Last | The merge band, or the ship flow at Dark |
 
 - **Slots by role:** a role sits in the same column, or row, in every lane.
+  Structure and Reproduce share the first slot.
   Drafting takes Implement's slot and Check review takes Review's, so the spec lane
   lines up with the code lanes. An added gate, or a second phase of one kind, gets
   its own slot right after the step it follows, and the other lanes leave it blank.
