@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
 /// The <c>mcpServers</c> array holds two kinds of server, and only one of them
@@ -15,8 +15,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// by package id was an array that dropped it silently.</para>
 ///
 /// <para>These are the facts a row of the second kind rests on, pinned in the
-/// abstraction both the desktop head and the harness read them through: the
-/// desktop head lives in <c>src/App/Backlog.Desktop</c>, which no test project
+/// abstraction both the Dev PCs app and its harness read them through: the
+/// app lives in <c>src/App/Backlog.DevPcs</c>, which no test project
 /// references, so a decision that has to be proven by a test has to be made
 /// here.</para>
 /// </summary>

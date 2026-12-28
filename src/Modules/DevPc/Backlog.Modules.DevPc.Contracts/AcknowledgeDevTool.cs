@@ -5,7 +5,7 @@ namespace Backlog.Modules.DevPc.Contracts;
 /// <summary>Acknowledges a row's requirement, or withdraws the acknowledgement (<see cref="IDevToolService.AcknowledgeAsync"/>).</summary>
 public static class AcknowledgeDevTool
 {
-    /// <summary>The request the tools pane sends.</summary>
+    /// <summary>The request the Overview sends.</summary>
     /// <param name="Key">The catalog key of the row.</param>
     /// <param name="Acknowledged">Whether the row's requirement is acknowledged or the acknowledgement withdrawn.</param>
     [OutsideUnitOfWork(DevPcUseCases.AFileOfItsOwn)]

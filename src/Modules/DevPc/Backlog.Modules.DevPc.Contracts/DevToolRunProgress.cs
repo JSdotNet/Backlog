@@ -23,7 +23,7 @@ public enum DevToolRunStepState
 
 /// <summary>One tool's place in a run that is still going: what it is, the versions it is taken
 /// from and to, where it stands, and once finished its duration and any failure.</summary>
-/// <param name="Key">The row's catalog key, so the pane can put a failure back on the row it belongs to.</param>
+/// <param name="Key">The row's catalog key, so a failure can be put back on the row it belongs to.</param>
 /// <param name="Name">The row's display name, as it read when the run started.</param>
 /// <param name="FromVersion">The version the machine had, or <see langword="null"/> for an install.</param>
 /// <param name="ToVersion">The version the step is taking it to.</param>
@@ -55,8 +55,8 @@ public sealed record DevToolRunQueueItem(
     /// state.</summary>
     public string? Error { get; init; }
 
-    /// <summary>Whether Update all takes this row. The port runs by it and the pane draws its queue
-    /// by it, so the two cannot disagree about what a run holds.</summary>
+    /// <summary>Whether Update all takes this row. The port runs by it and the
+    /// Overview counts by it, so the two cannot disagree about what a run holds.</summary>
     public static bool InUpdateAll(DevToolInfo tool)
     {
         ArgumentNullException.ThrowIfNull(tool);

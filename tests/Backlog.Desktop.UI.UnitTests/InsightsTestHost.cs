@@ -1,4 +1,3 @@
-using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.Modules.Insights.Contracts.Services;

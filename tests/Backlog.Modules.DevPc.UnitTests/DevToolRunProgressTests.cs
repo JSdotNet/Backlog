@@ -14,6 +14,7 @@ public sealed class DevToolRunProgressTests
 
         Assert.True(DevToolRunQueueItem.InUpdateAll(Marketplace(known: false)));
         Assert.False(DevToolRunQueueItem.InUpdateAll(Marketplace(known: true)));
+        Assert.True(DevToolRunQueueItem.InUpdateAll(Marketplace(known: true) with { MarketplaceMoved = true }));
 
         Assert.True(DevToolRunQueueItem.InUpdateAll(Application(installable: true)));
         Assert.False(DevToolRunQueueItem.InUpdateAll(Application(installable: false)));

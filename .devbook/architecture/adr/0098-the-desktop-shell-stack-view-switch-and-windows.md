@@ -308,7 +308,8 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
   logged without its token (ADR 0093 §11).
 - **The installed app registers the `backlog` protocol.** A `backlog://window/…` link opens a
   native window in the running app. It carries no token, so a brief or a digest read days later
-  still opens it.
+  still opens it. `backlog://open` shows the main window and opens no other; Dev PCs uses it
+  (ADR 0103 §8).
 - **No feature flag** gates pop-out, the routes or the tool; a surface's own flag hides it
   everywhere the catalog is read.
 

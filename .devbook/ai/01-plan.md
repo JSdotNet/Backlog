@@ -65,8 +65,10 @@ The devbook plugin's `plan-write` turns an agreed specification into a plan, wri
 plan format, which Backlog imports
 ([local ADR 0096](../architecture/adr/0096-entry-text-import-and-the-roadmap.md#decision)). An agent
 session runs its `prompt` steps; a person does the rest. Once every step has landed, `plan-check`
-compares the result with the plan. A plan may also name a project note in the person's Brain by its
-address ([local ADR 0092 §13](../architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md)).
+compares the result with the plan. In the session that designed the work, `final-check` from
+`backlog-tools` does this and first compares the result with that session's artifacts. A plan may also
+name a project note in the person's Brain by its address
+([local ADR 0092 §13](../architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md)).
 
 - **Used for** — breaking a multi-session feature into roadmap items and the prompts that
   deliver them, with a review page beside the raw plan.
@@ -74,8 +76,8 @@ address ([local ADR 0092 §13](../architecture/adr/0092-the-brain-a-personal-dev
 - **Evidence** — the roadmap import decision (local ADR 0096) and the plans run through it,
   `devbook-adoption` among them. Those were written with `import-plan`, the `backlog-tools` skill
   that `plan-write` replaced on 2026-12-26.
-- **Limits** — both skills are user-invoked only (`disable-model-invocation`): an agent never writes
-  a plan on its own initiative, and `plan-write` never writes to the app.
+- **Limits** — all three skills are user-invoked only (`disable-model-invocation`): an agent never
+  writes a plan on its own initiative, and `plan-write` never writes to the app.
 
 ## Estimate against landed work
 

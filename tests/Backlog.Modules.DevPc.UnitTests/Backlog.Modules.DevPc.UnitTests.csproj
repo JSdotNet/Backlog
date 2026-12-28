@@ -41,11 +41,9 @@
     <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
   </ItemGroup>
 
-  <!-- The pane-header shape the tools pane shares with the shell panes in
-       Backlog.Desktop.UI.UnitTests, and bUnit's default wait for this process,
-       set before any test runs; the file says why. -->
+  <!-- bUnit's default wait for this process, set before any test runs; the file
+       says why. -->
   <ItemGroup>
-    <Compile Include="..\Shared\PaneHeaderAssertions.cs" Link="Shared\PaneHeaderAssertions.cs" />
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
   </ItemGroup>
 

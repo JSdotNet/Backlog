@@ -25,10 +25,9 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// <summary>
     /// Stand-ins for the dozen processes the desktop head runs to answer a
     /// check. This fake starts none, so nothing real could be reported here —
-    /// but the pane's command log is a browser-testable surface and this harness
+    /// but the output of a run is a browser-testable surface and this harness
     /// is the only place a browser can reach it, so it gets two entries that say
-    /// out loud what they are. One of them failed, because the failing one is
-    /// the entire reason the log exists.
+    /// out loud what they are, one of them failed.
     /// </summary>
     private static readonly DevToolCommand[] SampleCommands =
     [
@@ -102,7 +101,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         var paths = Paths;
         if (!DevToolConfiguration.CatalogExists(paths))
         {
-            _loadedStamp = null;
+            // No file has a stamp too, so a write made for "no list" stops when one appeared since.
+            _loadedStamp = string.Empty;
 
             // The path travels with the "not found" answer: it is what the pane
             // names in its empty state, and what the create button is offering to
@@ -203,7 +203,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             tools.Add(Sampled(CatalogApplication(application), DevToolConfiguration.EntryOf(config.Root, application.Key)));
         }
 
-        tools.AddRange(DevToolConfiguration.ReadCliTools(config.Root).Select(DevToolService.DescribeCliTool));
+        tools.AddRange(DevToolConfiguration.ReadCliTools(config.Root)
+            .Select(tool => CatalogCliTool(tool, DevToolConfiguration.EntryOf(config.Root, tool.Key))));
 
         for (var index = 0; index < tools.Count; index++)
         {
@@ -251,6 +252,15 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     public Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default) =>
         SetEnabledAsync(key, enabled: false, ct);
+
+    public Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default) =>
+        EditCatalogAsync(
+            async paths =>
+            {
+                await DevToolConfiguration.FollowListAsync(paths, key, ct).ConfigureAwait(false);
+                _enabled.Remove(key);
+            },
+            _ => $"{DevToolConfiguration.ParseKey(key).IdValue} follows the list again.");
 
     /// <summary>Done for real, like the enable override beside it: it is a small
     /// write to the per-PC file and nothing else, and the harness is the only
@@ -304,7 +314,11 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// have.</summary>
     public Task<DevToolActionResult> CreateCatalogFromMachineAsync(CancellationToken ct = default) =>
         EditCatalogAsync(
-            paths => DevToolConfiguration.CreateCatalogAsync(paths, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.CreateCatalogAsync(paths, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             paths => $"Created an empty tool catalog at {paths.CatalogPath}: this host cannot see what is installed, so nothing was seeded.");
 
     public Task<DevToolActionResult> AddAsync(DevToolDraft draft, CancellationToken ct = default) =>
@@ -409,8 +423,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// <summary>The entry's <c>cachedVersions</c> — <c>{ "version", "installs" }</c>
     /// objects, or bare version strings for one nothing uses — less whatever this
     /// session removed. Sample data, like the two versions beside it: the harness
-    /// has no Claude cache to walk, and the pane's cache chips are a browser
-    /// surface this is the only way to reach.</summary>
+    /// has no Claude cache to walk, and the Overview's stale cache count is a
+    /// browser surface this is the only way to reach.</summary>
     private IReadOnlyList<DevToolCachedVersion> CachedVersions(JsonNode plugin, string key)
     {
         var versions = new List<DevToolCachedVersion>();
@@ -572,6 +586,19 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         entry is null || GetString(entry, "installedVersion") is not { Length: > 0 } installed
             ? row
             : row with { Installed = true, InstalledVersion = installed, AvailableVersion = VersionOr(entry, "availableVersion", installed) };
+
+    /// <summary>A command-line tool entry as a row: missing unless the entry carries sample versions.</summary>
+    private static DevToolInfo CatalogCliTool(DevToolCliTool tool, JsonNode? entry)
+    {
+        if (!tool.Enabled)
+        {
+            return DevToolService.DescribeCliTool(tool);
+        }
+
+        var row = Sampled(DevToolService.FoundCliTool(tool, version: null), entry);
+
+        return row.Installed ? DevToolService.FoundCliTool(tool, row.InstalledVersion, row.AvailableVersion) : row;
+    }
 
     /// <summary>
     /// A real catalog entry as a row, without running anything for it.

@@ -11,7 +11,6 @@ using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Devbook.FileSystem.Documents;
 using Backlog.Modules.Devbook.FileSystem.Instructions;
@@ -42,7 +41,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The shell shows one surface at a time. The workspace is one of them: the main
-/// view the view switch picks — Tasks or Roadmap — alone. Tools, the Dashboard,
+/// view the view switch picks — Tasks or Roadmap — alone. The Dashboard,
 /// Sessions, Pull requests, the Inbox and the Devbook are takeovers: opening one
 /// takes the screen and hides every other domain concern, and closing it puts the
 /// reader back exactly where they were.
@@ -55,28 +54,6 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class HomeWorkspaceSurfaceTests
 {
-    [Fact]
-    public void Opening_tools_replaces_the_roadmap_and_every_pane()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        // Start on the roadmap, so the test also proves one takeover replaces
-        // another rather than stacking on it.
-        OpenTheRoadmap(component);
-
-        component.Find("[data-testid='tools-toggle-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='tools-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='tools-panel']"));
-            Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
-            Assert.Empty(component.FindAll("[data-testid='workspace']"));
-            Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-        });
-    }
-
     [Fact]
     public void Opening_the_dashboard_replaces_the_roadmap_and_every_pane()
     {
@@ -248,7 +225,6 @@ public sealed class HomeWorkspaceSurfaceTests
             ("sessions", "sessions-toggle-button", "Sessions"),
             ("pull-requests", "pull-requests-toggle-button", "Pull requests"),
             ("insights", "insights-toggle-button", "Insights"),
-            ("tools", "tools-toggle-button", "Tools"),
         ];
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tasks-pop-out']")));
@@ -411,7 +387,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='view-switch']")));
 
-        foreach (var surface in new[] { "tools", "insights", "sessions", "pull-requests" })
+        foreach (var surface in new[] { "insights", "sessions", "pull-requests" })
         {
             component.Find($"[data-testid='{surface}-toggle-button']").Click();
 
@@ -438,78 +414,10 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// dev-pc-management requirements, "Escape closes a dialog before the pane": with
-    /// the Tools pane's Add tool dialog open, Escape closes the dialog and leaves the
-    /// pane on screen. bUnit bubbles the key from the dialog towards the shell's
-    /// surface handler, so it is the dialog's own boundary that keeps the pane open.
-    /// </summary>
-    [Fact]
-    public async Task Dialog_open()
-    {
-        // Given the Tools pane open with its Add tool dialog open
-        using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
-        using var harness = CreateHarness(configureServices: services =>
-            services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
-        var component = Render(harness);
-        component.Find("[data-testid='tools-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface'] [data-testid='tools-add-open']")));
-        component.FindAll("[data-testid='tools-add-open']")[0].Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-add-dialog']")));
-
-        // When the person presses Escape in the dialog
-        await component.Find("[data-testid='tools-add-dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
-
-        // Then the dialog closes and the pane stays open
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='tools-add-dialog']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='tools-surface']"));
-            Assert.Equal("true", component.Find("[data-testid='tools-toggle-button']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>The same Escape with no dialog open closes the Tools pane itself.</summary>
-    [Fact]
-    public async Task No_dialog()
-    {
-        // Given the Tools pane open with no dialog
-        using var catalog = new TemporaryDirectory("backlog-tools-escape-tests");
-        using var harness = CreateHarness(configureServices: services =>
-            services.AddSingleton<IDevToolService>(CatalogOnlyTools(catalog.Path)));
-        var component = Render(harness);
-        component.Find("[data-testid='tools-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tools-surface'] [data-testid='tools-add-open']")));
-
-        // When the person presses Escape in the pane
-        await component.Find("[data-testid='tools-surface']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
-
-        // Then the pane closes
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='tools-surface']"));
-            Assert.Equal("false", component.Find("[data-testid='tools-toggle-button']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>The harness's own tools adapter over an empty catalog, so the pane draws
-    /// its Add tool button rather than the unsupported-host message.</summary>
-    private static DevToolService CatalogOnlyTools(string root)
-    {
-        Directory.CreateDirectory(Path.Combine(root, ".tools"));
-        File.WriteAllText(
-            Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
-            """{ "plugins": [], "mcpServers": [] }""");
-
-        return DevToolService.CatalogOnly(
-            Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
-            TestMachine.DevPc);
-    }
-
-    /// <summary>
     /// The header's nav, left to right, as the design draws it: the Inbox toggle, the
     /// fused view switch, the repository scope, the Devbook and Brain buttons, the Calendar tab;
     /// then the fused Sessions group —
-    /// Sessions and Pull requests — and the loose Dashboard and Tools; last, the link to
+    /// Sessions and Pull requests — and the loose Dashboard; last, the link to
     /// the Dev PCs app (local ADR 0103 §8). No Tasks pane
     /// toggle, and no "Workspace" option anywhere.
     /// </summary>
@@ -543,7 +451,7 @@ public sealed class HomeWorkspaceSurfaceTests
                 ["sessions-toggle-button", "pull-requests-toggle-button"],
                 GroupOptionIds(component, "sessions-switcher"));
             Assert.Equal(
-                ["insights-toggle-button", "tools-toggle-button"],
+                ["insights-toggle-button"],
                 GroupOptionIds(component, "workspace-surface-switcher"));
 
             // Fused where the design fuses, loose where it does not.
@@ -572,7 +480,7 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness();
         var component = Render(harness);
 
-        string[] surfaces = ["tools", "insights", "sessions", "pull-requests", "tools"];
+        string[] surfaces = ["insights", "sessions", "pull-requests", "insights"];
 
         foreach (var surface in surfaces)
         {
@@ -627,10 +535,10 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(shellNavigation: shellNavigation);
         var component = Render(harness);
 
-        component.Find("[data-testid='tools-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.Equal("tools", shellNavigation.LastSurface));
+        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.WaitForAssertion(() => Assert.Equal("insights", shellNavigation.LastSurface));
 
-        component.Find("[data-testid='tools-toggle-button']").Click();
+        component.Find("[data-testid='insights-toggle-button']").Click();
 
         component.WaitForAssertion(() => Assert.Null(shellNavigation.LastSurface));
     }
@@ -847,19 +755,19 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() =>
             Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed")));
 
-        component.Find("[data-testid='tools-toggle-button']").Click();
+        component.Find("[data-testid='insights-toggle-button']").Click();
         component.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(component.FindAll("[data-testid='tools-surface']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
             Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
         });
 
         // The header toggle pressed again closes it; the surface draws no ✕ of its own.
-        component.Find("[data-testid='tools-toggle-button']").Click();
+        component.Find("[data-testid='insights-toggle-button']").Click();
 
         component.WaitForAssertion(() =>
         {
-            Assert.Empty(component.FindAll("[data-testid='tools-surface']"));
+            Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
             Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='backlog-pane']"));
             Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
         });
@@ -1462,18 +1370,8 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
-    [Fact]
-    public void No_choice_stored()
-    {
-        using var harness = CreateHarness(systemToolsSwitchedOn: false);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='workspace']")));
-        Assert.Empty(component.FindAll("[data-testid='tools-toggle-button']"));
-    }
-
-    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
+    /// <summary>A device that last showed the tools pane, which left Backlog (local ADR 0103 §9),
+    /// opens on the workspace.</summary>
     [Fact]
     public void The_pane_was_open_last()
     {
@@ -1481,43 +1379,11 @@ public sealed class HomeWorkspaceSurfaceTests
         var shellNavigation = new ShellNavigationStore(temp.Combine("shell", "shell-navigation.json"));
         shellNavigation.SetLastSurface("Tools");
 
-        using var harness = CreateHarness(shellNavigation: shellNavigation, systemToolsSwitchedOn: false);
+        using var harness = CreateHarness(shellNavigation: shellNavigation);
         var component = Render(harness);
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='workspace']")));
         Assert.Empty(component.FindAll("[data-testid='tools-surface']"));
-    }
-
-    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
-    [Fact]
-    public void Switched_on()
-    {
-        using var harness = CreateHarness(systemToolsSwitchedOn: true);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='tools-toggle-button']")));
-    }
-
-    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says</remarks>
-    [Fact]
-    public void The_pane_is_off()
-    {
-        using var harness = CreateHarness(systemToolsSwitchedOn: false);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='dev-pcs-link']")));
-        Assert.Empty(component.FindAll("[data-testid='tools-toggle-button']"));
-    }
-
-    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says</remarks>
-    [Fact]
-    public void The_pane_is_on()
-    {
-        using var harness = CreateHarness(systemToolsSwitchedOn: true);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='tools-toggle-button']")));
-        Assert.Single(component.FindAll("[data-testid='dev-pcs-link']"));
     }
 
     /// <summary>
@@ -1539,9 +1405,6 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             Assert.NotEmpty(component.FindAll("[data-testid='dashboard-panel']"));
             Assert.Empty(component.FindAll("[data-testid='sessions-panel']"));
-
-            // The other takeover is untouched: one flag, one area.
-            Assert.NotEmpty(component.FindAll("[data-testid='tools-toggle-button']"));
         });
     }
 
@@ -1936,7 +1799,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>A permanent area is the ordinary case and the header stays quiet
     /// about it — otherwise the flag would be wallpaper rather than a warning.
-    /// Roadmap and Dashboard carry no switch and so no mark; Tools is Dev
+    /// Roadmap and Dashboard carry no switch and so no mark; Sessions is Dev
     /// and is the control group.</summary>
     [Fact]
     public void A_permanent_area_adds_no_flag_to_the_header()
@@ -1954,7 +1817,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
             // Present and flagged — proving the absence above is the status
             // talking rather than the badge being broken everywhere.
-            Assert.Single(component.FindAll("[data-testid='tools-feature-status']"));
+            Assert.Single(component.FindAll("[data-testid='sessions-feature-status']"));
         });
     }
 
@@ -2273,7 +2136,6 @@ public sealed class HomeWorkspaceSurfaceTests
     /// </para>
     /// </summary>
     [Theory]
-    [InlineData("tools-toggle-button", "tools-surface")]
     [InlineData("insights-toggle-button", "insights-surface")]
     [InlineData("sessions-toggle-button", "sessions-surface")]
     [InlineData("pull-requests-toggle-button", "pull-requests-surface")]
@@ -2307,7 +2169,6 @@ public sealed class HomeWorkspaceSurfaceTests
     /// the ✕ each one drew is gone, and its option pressed again is the way back.
     /// </summary>
     [Theory]
-    [InlineData("tools-toggle-button", "tools-surface", "Close tools pane")]
     [InlineData("insights-toggle-button", "insights-surface", "Close dashboard")]
     [InlineData("sessions-toggle-button", "sessions-surface", "Close sessions pane")]
     [InlineData("pull-requests-toggle-button", "pull-requests-surface", "Close pull requests pane")]
@@ -3257,8 +3118,7 @@ public sealed class HomeWorkspaceSurfaceTests
         string? seed = null,
         Action<IServiceCollection>? configureServices = null,
         string[]? moreSeeds = null,
-        TimeProvider? clock = null,
-        bool systemToolsSwitchedOn = true)
+        TimeProvider? clock = null)
     {
         var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
         var root = temp.Path;
@@ -3279,9 +3139,7 @@ public sealed class HomeWorkspaceSurfaceTests
         shellNavigation ??= new ShellNavigationStore(Path.Combine(root, "shell", "shell-navigation.json"));
 
         // The switchable surfaces under test are on; everything that would put extra
-        // chrome or a network call in the way is off. System tools left out stores no
-        // choice for it, so the catalog's default decides.
-        if (systemToolsSwitchedOn) _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
+        // chrome or a network call in the way is off.
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, true);
         _ = featureSettings.SetEnabled(RepositoriesFeatures.PullRequests, true);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
@@ -3319,7 +3177,6 @@ public sealed class HomeWorkspaceSurfaceTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
-        context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test
         // asking whether the takeover replaced the panes should not also be reading

@@ -14,7 +14,8 @@ namespace Backlog.ArchitectureTests;
 /// runs and the last-run record it keeps, and a row's status wording — in
 /// <c>Backlog.Modules.DevPc</c>, and the code that starts processes and reads
 /// the CLIs' answers in its <c>Cli/</c> folder, since the adapters folded into the
-/// module (local ADR 0085 §8). Both hosts compose that one adapter, and the contract
+/// module (local ADR 0085 §8). The Dev PCs app and its harness compose that one adapter, and
+/// no other app does (local ADR 0103 §1), and the contract
 /// project holds contracts: the catalog types, the port, its null object and the
 /// records a caller receives.</para>
 /// </summary>
@@ -156,6 +157,23 @@ public class DevPcAdapterTests
         Assert.True(forbidden.Count == 0, $"{name} references {string.Join(", ", forbidden)}.");
     }
 
+    /// <summary>The modules are Dev PCs' alone (local ADR 0103 §1): no other project under
+    /// <c>src/</c> references one.</summary>
+    [Fact]
+    public void Only_dev_pcs_and_the_dev_pc_modules_reference_dev_pc_management()
+    {
+        var referencing = Repository.ProjectsUnder("src")
+            .Where(project => Repository.ReferencedProjectNames(project).Any(IsDevPcModule))
+            .Select(project => Path.GetFileNameWithoutExtension(project.Name))
+            .Where(name => !IsDevPcModule(name))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["Backlog.DevPcs", "Backlog.DevPcs.WebHarness"], referencing);
+    }
+
+    private static bool IsDevPcModule(string project) =>
+        project.StartsWith(Module, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The exhaustive-switch settings the switches over <c>DevToolKind</c>
     /// and <c>DevToolProvider</c> rely on — the adapter and the module have more of
     /// them than the contract does. They are set once in the root
@@ -188,8 +206,8 @@ public class DevPcAdapterTests
     [Fact]
     public void The_web_harness_composes_the_shared_adapter_rather_than_its_own()
     {
-        var harness = new DirectoryInfo(PathOf("src", "Harness", "Backlog.Desktop.WebHarness"));
-        Assert.True(harness.Exists, $"{harness.FullName} is not where the desktop web harness lives any more.");
+        var harness = new DirectoryInfo(PathOf("src", "Harness", "Backlog.DevPcs.WebHarness"));
+        Assert.True(harness.Exists, $"{harness.FullName} is not where the Dev PCs web harness lives any more.");
 
         var implementations = harness
             .EnumerateFiles("*.cs", SearchOption.AllDirectories)
@@ -206,7 +224,7 @@ public class DevPcAdapterTests
         var program = File.ReadAllText(Path.Combine(harness.FullName, "Program.cs"));
         Assert.Contains("DevToolService.CatalogOnly(", program, StringComparison.Ordinal);
 
-        var references = Repository.ReferencedProjectNames(new FileInfo(Path.Combine(harness.FullName, "Backlog.Desktop.WebHarness.csproj")));
+        var references = Repository.ReferencedProjectNames(new FileInfo(Path.Combine(harness.FullName, "Backlog.DevPcs.WebHarness.csproj")));
         Assert.Contains(Module, references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain(FoldedAdapter, references, StringComparer.OrdinalIgnoreCase);
     }

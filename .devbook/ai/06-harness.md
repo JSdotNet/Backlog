@@ -159,8 +159,8 @@ This repository's own plugin, `plugins/backlog-tools`. Its skills speak Backlog'
 grammar and MCP tools, so they ship with the product rather than in a general-purpose
 marketplace.
 
-- **Used for** — twelve skills:
-  - plans: `run-plan-item`, `execute-plan`, `catch-up`, `close-merged`;
+- **Used for** — thirteen skills:
+  - plans: `run-plan-item`, `execute-plan`, `final-check`, `catch-up`, `close-merged`;
   - the Inbox: `import-inbox`;
   - the devbook: `handle-remarks`, `devbook-sweep`;
   - sessions: `dispatch-sessions`;

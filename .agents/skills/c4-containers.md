@@ -24,7 +24,7 @@ and says no person edits it. Each container sits inside `!element <system> { …
 knows it by. Nothing else under `generated/` is this level's.
 
 What a person writes for the generator to read, such as a mapping file, sits in
-`.devbook/arc42/c4/`, never in `generated/`.
+`.devbook/architecture/c4/`, never in `generated/`.
 
 ## Report
 

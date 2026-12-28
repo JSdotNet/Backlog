@@ -40,7 +40,7 @@ public sealed class DevToolListingTests : IDisposable
     }
 
     private DevToolService Service(ScriptedRunner runner, int concurrency, TimeSpan? probeTimeout = null) =>
-        new(_catalogPath, runner, concurrency, probeTimeout, _desktopConfig) { Pc = TestMachine.DevPc };
+        new(_catalogPath, runner, concurrency, probeTimeout, _desktopConfig) { Pc = TestMachine.DevPc, ClaudeFolder = _temp.Combine("claude") };
 
     public void Dispose() => _temp.Dispose();
 
