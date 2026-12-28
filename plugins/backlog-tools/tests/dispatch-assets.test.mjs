@@ -393,6 +393,8 @@ test("the fixer's brief names only the repository, the number and the commit", (
     assert.match(brief, /never merge/);
     assert.match(brief, /Keep this session's title/);
     assert.match(brief, /Hold this run for the person: it runs at autonomy level `manual`/);
+    const draft = brief.indexOf("gh pr ready 1938 --undo -R JSdotNet/Backlog");
+    assert.ok(draft > 0 && draft < brief.indexOf("Push the fix"), "a ready pull request merges on green, so it is a draft before the push");
     assert.equal(brief, fixBrief("JSdotNet/Backlog", 1938, "a68212e"));
 });
 

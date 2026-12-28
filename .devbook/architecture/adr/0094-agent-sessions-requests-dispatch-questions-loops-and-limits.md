@@ -295,7 +295,12 @@ With the queue empty, not paused, and room left, the dispatcher starts a **fixer
 - **The brief is fixed,** from the repository, the number and the head commit alone. The fixer works
   on the pull request's own branch, through the repository's gate. It stops at Personal Validation,
   opens no second pull request and never merges.
-- **Its gate is the person's** (§17), so its brief holds the run at Manual, whatever the size of the fix.
+- **Its gate is the person's** (§17), so its brief holds the run at Manual, whatever the size of the change.
+- **A bot's pull request becomes a draft before its fixer pushes.** It was ready for review, so the
+  repository's auto-merge would merge the fix as soon as the checks passed. The person's approval
+  marks it ready again. A draft gets no further fixer, so one its fixer left waits for the person.
+- **An update fixer leaves a ready pull request ready.** It was approved already, and a branch update
+  after the approval has only the required checks before it (§17).
 - **At most two start in one tick.**
 - **Only the orchestrator starts update fixers,** in the project manager's merge order, else oldest
   first.
@@ -935,7 +940,8 @@ reads a size a session reports. The gate stays for a change it cannot measure, a
 fixer's run, which its brief holds at Manual through `start_run`'s `level`, for a path the repository's record protects, and for the paths devbook's engine never counts as small. The run
 records the skip with its size and commit, never as an approval. Every lane of this repository sets it for
 tests alone: at most 3 files and 30 lines, all under `tests/`. A machine needs Backlog 0.1.182 and delivery
-1.51.0 or later, since an older one refuses the file.
+1.51.0 or later, since an older one refuses the file. A fixer's hold also needs a delivery release after
+1.52.0 and a Backlog release that takes `level`: an earlier one can still pass a fixer's small change.
 
 **Personal Validation applies to work into `main` only.** Each lane limits it to the default branch. A
 plan entry's run skips it, runs its checks as before, and ends as a draft that `execute-plan` lands on
@@ -974,6 +980,9 @@ through a pull request, and pauses the repository until the target is green agai
 - **Failures in a row.** Runs that end blocked pause the repository at the limit, and only the person's
   Resume lifts it. Only runs pinned at Factory or Dark count; a lower one neither counts nor breaks
   the row. A red target's pause sits beneath this one and never replaces it.
+
+A fixer's run is held at Manual, so neither limit counts or stops it: a repository at its limit still
+needs its red default branch repaired.
 
 **At Factory the ship flow queues no session.** A failing check, a conflict or a trusted comment stops
 the watch and goes to the person. The **spot-check share** asks the person **Looks right** or
