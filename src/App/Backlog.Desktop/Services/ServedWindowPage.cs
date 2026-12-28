@@ -36,6 +36,10 @@ internal sealed record ServedWindowHead(
 /// <see cref="Reported"/>.</remarks>
 internal sealed partial class ServedWindowPage : ContentPage, IDisposable
 {
+    /// <summary>How long a load broken off waits for the reload that did it, which may be told of
+    /// after it, and for more of them: one new load then answers a whole burst.</summary>
+    private static readonly TimeSpan BrokenOffDelay = TimeSpan.FromMilliseconds(100);
+
     private readonly IMcpEndpointSource _listener;
     private readonly ServedWindowHead _head;
     private readonly ILogger _log;
@@ -286,19 +290,28 @@ internal sealed partial class ServedWindowPage : ContentPage, IDisposable
 
         _navigationId = null;
         var load = _load;
-        var loaded = args.IsSuccess && args.HttpStatusCode < 400;
-
-        // A reload held back while the page loads may break the load off. Whether a page came of it
-        // is for the report to say.
-        if (loaded || args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled)
+        if (args.IsSuccess && args.HttpStatusCode < 400)
         {
-            if (loaded) _loading.IsVisible = false;
+            _loading.IsVisible = false;
             _loads.Loaded();
             WatchReport(load);
             return;
         }
 
-        LogLoadFailed(_log, args.WebErrorStatus, args.HttpStatusCode);
+        var error = args.WebErrorStatus;
+        LogLoadFailed(_log, error, args.HttpStatusCode);
+        if (error is CoreWebView2WebErrorStatus.OperationCanceled or CoreWebView2WebErrorStatus.ConnectionAborted)
+        {
+            Dispatcher.DispatchDelayed(BrokenOffDelay, () =>
+            {
+                if (load != _load) return;
+
+                Take(() => _loads.BrokenOff(connectionLost: error == CoreWebView2WebErrorStatus.ConnectionAborted));
+                WatchReport(load);
+            });
+            return;
+        }
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
             if (load == _load) Take(_loads.Failed);

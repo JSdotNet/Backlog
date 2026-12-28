@@ -153,6 +153,85 @@ public sealed class ServedWindowLoadsTests
         Assert.Equal(ServedWindowStep.Load, _loads.LoadAgain());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Loads_that_reloads_broke_off_start_again_at_once_and_none_counts_as_failed(bool connectionLost)
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+
+        foreach (var _ in Enumerable.Range(0, 3)) Assert.Equal(ServedWindowStep.Load, BreakOff(connectionLost));
+
+        Assert.Equal(ServedWindowStep.Load, _loads.Failed());
+    }
+
+    [Fact]
+    public void After_ten_loads_broken_off_in_a_row_the_window_waits_for_the_report()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        foreach (var _ in Enumerable.Range(0, 10)) Assert.Equal(ServedWindowStep.Load, BreakOff());
+
+        Assert.Equal(ServedWindowStep.Keep, BreakOff());
+        Assert.Equal(TimeSpan.FromSeconds(10), _loads.ReportLeft);
+
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(ServedWindowStep.Load, _loads.CheckReport());
+    }
+
+    [Fact]
+    public void A_report_starts_the_count_of_loads_broken_off_again()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        foreach (var _ in Enumerable.Range(0, 10)) BreakOff();
+        _loads.Reported();
+        _loads.LoadAgain();
+
+        Assert.Equal(ServedWindowStep.Load, BreakOff());
+    }
+
+    [Fact]
+    public void A_load_whose_connection_is_lost_with_no_reload_held_back_has_failed()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        BreakOff();
+
+        Assert.Equal(ServedWindowStep.Load, _loads.BrokenOff(connectionLost: true));
+        Assert.Equal(ServedWindowStep.ShowInProcess, _loads.BrokenOff(connectionLost: true));
+    }
+
+    [Fact]
+    public void A_load_cancelled_with_no_reload_held_back_waits_for_the_report()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+
+        Assert.Equal(ServedWindowStep.Keep, _loads.BrokenOff(connectionLost: false));
+        Assert.Equal(TimeSpan.FromSeconds(10), _loads.ReportLeft);
+    }
+
+    /// <summary>The page may be drawn already when its load is broken off.</summary>
+    [Fact]
+    public void A_page_that_reported_stays_when_a_reload_held_back_broke_its_load_off()
+    {
+        _listener.IsListening = true;
+        _loads.Look();
+        _loads.LoadAgain();
+        _loads.Reported();
+
+        Assert.Equal(ServedWindowStep.Keep, _loads.BrokenOff(connectionLost: true));
+    }
+
+    /// <summary>A reload while the page loads, which the web view then breaks off.</summary>
+    private ServedWindowStep BreakOff(bool connectionLost = true)
+    {
+        _loads.LoadAgain();
+        return _loads.BrokenOff(connectionLost);
+    }
+
     [Fact]
     public void A_page_that_loads_and_reports_nothing_for_ten_seconds_has_failed()
     {

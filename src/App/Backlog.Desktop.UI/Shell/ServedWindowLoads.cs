@@ -38,10 +38,16 @@ public sealed class ServedWindowLoads(IMcpEndpointSource listener, TimeProvider 
     /// <summary>How many loads in a row may end without the page reporting before the window gives up on it.</summary>
     private const int FailureLimit = 2;
 
+    /// <summary>How many loads in a row a held-back reload may break off before the window stops loading
+    /// at once and waits for the report instead.</summary>
+    private const int BrokenOffLimit = 10;
+
     private long? _waitingSince;
     private long? _loadedAt;
     private long? _processEndedAt;
     private int _failures;
+    private int _brokenOff;
+    private bool _reloadHeldBack;
     private bool _reported;
     private bool _inProcess;
 
@@ -81,6 +87,7 @@ public sealed class ServedWindowLoads(IMcpEndpointSource listener, TimeProvider 
             _waitingSince = null;
             _loadedAt = null;
             _reported = false;
+            _reloadHeldBack = false;
             return ServedWindowStep.Load;
         }
 
@@ -94,11 +101,38 @@ public sealed class ServedWindowLoads(IMcpEndpointSource listener, TimeProvider 
     /// <summary>The page is reloaded, by the person or by itself. Until it reported what it shows, the
     /// load under way goes on: a reload pressed again and again costs nothing, and a page that reloads
     /// itself as it starts runs into <see cref="ReportLimit"/> instead of going round for ever.</summary>
-    public ServedWindowStep LoadAgain() => _reported || Port is null ? LookAfresh() : ServedWindowStep.Keep;
+    public ServedWindowStep LoadAgain()
+    {
+        if (_reported || Port is null) return LookAfresh();
+
+        _reloadHeldBack = true;
+        return ServedWindowStep.Keep;
+    }
 
     /// <summary>The page goes to another window address. Before it reported, that counts as a failed
     /// load.</summary>
     public ServedWindowStep LoadLink() => _reported ? LookAfresh() : Failed();
+
+    /// <summary>The web view broke the load off. A reload held back does that, though it is cancelled,
+    /// so the page is loaded again at once and nothing failed.</summary>
+    /// <param name="connectionLost">Whether the connection ended, rather than the load being cancelled.
+    /// With no reload held back, that is a failed load.</param>
+    public ServedWindowStep BrokenOff(bool connectionLost)
+    {
+        if (_inProcess || Port is null) return Look();
+
+        if (_reloadHeldBack && _reported) return ServedWindowStep.Keep;
+        if (_reloadHeldBack && _brokenOff < BrokenOffLimit)
+        {
+            _brokenOff++;
+            return LookAfresh();
+        }
+
+        if (!_reloadHeldBack && connectionLost) return Failed();
+
+        Loaded();
+        return ServedWindowStep.Keep;
+    }
 
     /// <summary>The page's document loaded, so its report is due. Nothing changes when it made one already.</summary>
     public void Loaded() => _loadedAt ??= clock.GetTimestamp();
@@ -130,6 +164,7 @@ public sealed class ServedWindowLoads(IMcpEndpointSource listener, TimeProvider 
     {
         _reported = true;
         _failures = 0;
+        _brokenOff = 0;
     }
 
     private ServedWindowStep LookAfresh()
