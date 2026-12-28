@@ -1236,10 +1236,86 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal(MdBlockDigest.Of(MarkdownPreview.ParseDocument(Decision), prose), added.BlockHash);
     }
 
+    // ---- a table in a record's parts -----------------------------------------------
+
+    private const string PartTable = "[data-testid='decision-record'] .arc42-decision__part table";
+
+    [Fact]
+    public async Task Rejected_counts_its_alternatives()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, decision:
+            "# ADR 0001: Test decision\n\nChoice.\n\n## Rejected\n\n| Option | Reason |\n| --- | --- |\n| A | Slow. |\n| B | Costly. |\n| C | Closed. |\n");
+
+        var component = await OpenRecordAsync(harness);
+
+        Assert.EndsWith("Rejected (3)", component.Find("[data-testid='decision-record-rejected']").TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_table_in_rejected_is_drawn_as_a_table()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, decision:
+            "# ADR 0001: Test decision\n\nChoice.\n\n## Rejected\n\n| Option | Reason |\n| --- | --- |\n| A | Slow. |\n| B | Costly. |\n");
+
+        var component = await OpenRecordAsync(harness);
+
+        var table = Assert.Single(component.FindAll(PartTable));
+        Assert.Equal(["Option", "Reason"], table.QuerySelectorAll("th[scope='col']").Select(cell => cell.TextContent));
+        Assert.Equal(["A", "Slow.", "B", "Costly."], table.QuerySelectorAll("td").Select(cell => cell.TextContent));
+        Assert.DoesNotContain("|", component.Find("[data-testid='decision-record']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_table_in_a_part_is_drawn_in_its_place()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, decision:
+            "# ADR 0001: Test decision\n\nChoice.\n\n## Why\n\nBefore.\n\n| Force | Weight |\n| --- | --- |\n| Offline | High |\n\nAfter.\n");
+
+        var component = await OpenRecordAsync(harness);
+
+        Assert.Equal(
+            ["Before.", "Offline", "High", "After."],
+            component.FindAll("[data-testid='decision-record-why'] :is(td, [data-testid='decision-record-why-text'])").Select(element => element.TextContent.Trim()));
+        Assert.Equal(2, component.FindAll("[data-testid='decision-record-why-item']").Count);
+    }
+
+    [Theory]
+    [InlineData("Why", "decision-record-why")]
+    [InlineData("Consequences", "decision-record-consequences")]
+    public async Task A_part_that_is_only_a_table_is_drawn(string heading, string testId)
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, decision:
+            $"# ADR 0001: Test decision\n\nChoice.\n\n## {heading}\n\n| Name | Meaning |\n| --- | --- |\n| One | First |\n");
+
+        var component = await OpenRecordAsync(harness);
+
+        Assert.Equal(["One", "First"], component.FindAll($"[data-testid='{testId}'] td").Select(cell => cell.TextContent));
+    }
+
+    /// <summary>The bullet links the same record, so the missing badge is the table's and not
+    /// a debt record nobody found.</summary>
+    [Fact]
+    public async Task A_debt_link_in_a_table_has_no_badge()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withIndex: false, decision:
+            "# ADR 0001: Test decision\n\nChoice.\n\n## Consequences\n\n- A bullet takes on [the debt](../tdr/0001-debt.md).\n\n| Cost | Record |\n| --- | --- |\n| Slow | [the same debt](../tdr/0001-debt.md) |\n");
+        var debt = Path.Combine(harness.Root, ".arc42", "tdr", "0001-debt.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(debt)!);
+        await File.WriteAllTextAsync(debt, "# TDR 0001: Debt\n\n```meta\nseverity: high\n```\n\nThe debt.\n", TestContext.Current.CancellationToken);
+
+        var component = await OpenRecordAsync(harness);
+
+        Assert.Single(component.FindAll("[data-testid='decision-record-consequences'] li [data-testid='decision-record-debt']"));
+        var table = Assert.Single(component.FindAll("[data-testid='decision-record-consequences'] table"));
+        Assert.Equal("the same debt", Assert.Single(table.QuerySelectorAll("td button, td a")).TextContent.Trim());
+        Assert.Empty(table.QuerySelectorAll("[data-testid^='decision-record-debt']"));
+    }
+
     // ---- a remark started from a record's parts -----------------------------------
 
     /// <summary>A record holding every part the view draws, with one paragraph written
-    /// twice and a Why that is a paragraph and a list.</summary>
+    /// twice, a Why that is a paragraph, a table and a list, and a Consequences that ends on a
+    /// table.</summary>
     private const string FullDecision = """
         # ADR 0001: Test decision
 
@@ -1269,6 +1345,10 @@ public sealed class Arc42DevbookPanelTests : IDisposable
 
         The reasons, shortly.
 
+        | Force | Weight |
+        | --- | --- |
+        | Offline work | High |
+
         - The app is the only writer.
         - A backup is one file to copy.
 
@@ -1280,6 +1360,10 @@ public sealed class Arc42DevbookPanelTests : IDisposable
 
         - Hand-editing is gone.
         - A backup is one copy.
+
+        | Cost | Who pays |
+        | --- | --- |
+        | A migration | The app |
 
         ## Proposed
 

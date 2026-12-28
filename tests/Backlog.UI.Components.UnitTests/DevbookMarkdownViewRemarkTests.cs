@@ -9,7 +9,10 @@ public sealed class DevbookMarkdownViewRemarkTests
         new DevbookHeadingBlock(3, "What the `schema` is", DevbookMeta.Empty) { BlockIndex = 3 },
         new DevbookParagraphBlock(MarkdownPreview.ParseInlines("One **database**.")) { BlockIndex = 5 },
         new DevbookListBlock(false, [MarkdownPreview.ParseInlines("First."), MarkdownPreview.ParseInlines("Second.")]) { BlockIndex = 6 },
-        new DevbookTableBlock([MarkdownPreview.ParseInlines("Name | Meaning"), MarkdownPreview.ParseInlines("one | the first")]) { BlockIndex = 7 },
+        new DevbookTableBlock(new MdTable(
+            new MdTableRow([new(MarkdownPreview.ParseInlines("Name")), new(MarkdownPreview.ParseInlines("Meaning"))]),
+            [new MdTableRow([new(MarkdownPreview.ParseInlines("one")), new(MarkdownPreview.ParseInlines("the first"))])],
+            [])) { BlockIndex = 7 },
         new DevbookCodeBlock("annotation", "author: someone\ndate: 2026-12-24\nbody: Is this so?") { BlockIndex = 8 },
         new DevbookCodeBlock("csharp", "var x = 1;") { BlockIndex = 9 },
         new DevbookDividerBlock { BlockIndex = 10 },

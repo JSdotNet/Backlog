@@ -189,6 +189,6 @@ public sealed record DevbookCodeBlock(string Language, string Text) : DevbookBlo
 
 public sealed record DevbookDiagramBlock(string Language, string Text, string Title) : DevbookBlock;
 
-public sealed record DevbookTableBlock(IReadOnlyList<IReadOnlyList<MdInline>> Rows) : DevbookBlock;
+public sealed record DevbookTableBlock(MdTable Table) : DevbookBlock;
 
 public sealed record DevbookDividerBlock : DevbookBlock;

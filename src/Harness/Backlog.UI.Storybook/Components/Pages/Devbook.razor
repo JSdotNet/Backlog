@@ -265,6 +265,13 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
         new DevbookHeadingBlock(2, "Context", new DevbookMeta("active", ["architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md"])),
         new DevbookParagraphBlock(MarkdownPreview.ParseInlines("The Brain's screens reach Devbook's viewer through **a shared component**.")),
         new DevbookListBlock(false, [MarkdownPreview.ParseInlines("The pane draws the tabs."), MarkdownPreview.ParseInlines("The mode supplies the source.")]),
+        new DevbookTableBlock(new MdTable(
+            new MdTableRow([new(MarkdownPreview.ParseInlines("Part")), new(MarkdownPreview.ParseInlines("Owner"))]),
+            [
+                new MdTableRow([new(MarkdownPreview.ParseInlines("`DevbookMarkdownView`")), new(MarkdownPreview.ParseInlines("The component library"))]),
+                new MdTableRow([new(MarkdownPreview.ParseInlines("The chapter parser")), new(MarkdownPreview.ParseInlines("Devbook"))]),
+            ],
+            [])),
         new DevbookCodeBlock("csharp", "var document = DevbookMarkdownParser.Parse(path, text);"),
     ];
 
