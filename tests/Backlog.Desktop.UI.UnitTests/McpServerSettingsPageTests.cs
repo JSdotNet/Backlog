@@ -227,18 +227,14 @@ public sealed class McpServerSettingsPageTests
         Assert.Equal("settings/mcp-server", SettingsPages.Href(section.Id));
     }
 
-    /// <summary>Offered on a screen where every optional feature is off - System
-    /// tools included, which is about installing tools and not about this server -
-    /// and again with System tools on.</summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void The_page_is_offered_under_Workspace_whatever_the_features_say(bool systemTools)
+    /// <summary>Offered with every optional feature off: the page is behind none of them.</summary>
+    [Fact]
+    public void The_page_is_offered_under_Workspace()
     {
         using var settings = SettingsSectionRenderingTests.RenderSettings(services =>
             services.AddSingleton<IMcpEndpointSource>(new FakeMcpServer { IsListening = true }));
         var features = settings.TestContext.Services.GetRequiredService<IAppFeatureSettings>();
-        _ = features.SetEnabled(DevPcFeatures.SystemTools, systemTools);
+        Assert.All(AppFeatures.All, feature => Assert.Null(features.SetEnabled(feature.Key, false)));
 
         Assert.Equal(SettingsSectionRenderingTests.AppWidePages, SettingsMenu.Pages(settings.Component));
         Assert.Equal("MCP server", SettingsSectionRenderingTests.AppWidePages[^1]);

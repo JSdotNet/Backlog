@@ -3,14 +3,15 @@ using Backlog.Modules.DevPc.Contracts;
 namespace Backlog.Modules.DevPc.Setup;
 
 /// <summary>
-/// The check of this PC before a setup run: which of the list's application rows the app runs,
-/// in which order, which the person does by hand, and which are done already.
+/// The check of this PC before a setup run: which steps the list's rows make for the app, in which
+/// order, which the person does by hand, and which are done already.
 /// </summary>
 /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
 public static class SetupPlan
 {
-    /// <summary>Groups the enabled application rows of <paramref name="tools"/> by who does them and orders
-    /// the app's steps by their needs, keeping the list's order where the needs allow any.</summary>
+    /// <summary>Groups the enabled application rows of <paramref name="tools"/> by who does them, adds the few
+    /// steps of <see cref="SetupToolSteps"/>, and orders the app's steps by their needs, keeping the list's
+    /// order where the needs allow any.</summary>
     /// <param name="tools">The listing of this PC against the list.</param>
     /// <param name="wingetAvailable">Whether winget answered.</param>
     /// <param name="message">What the listing said.</param>
@@ -61,17 +62,25 @@ public static class SetupPlan
             }
         }
 
-        var keys = rows.ToDictionary(row => row.Key, StringComparer.OrdinalIgnoreCase);
         var waitable = steps.Select(step => step.Key)
             .Concat(byHand.Select(hand => hand.Key))
+            .ToDictionary(key => key, StringComparer.OrdinalIgnoreCase);
+
+        // A program that only has an update answers already, so the listing of its tools holds.
+        var toCome = rows
+            .Where(row => waitable.ContainsKey(row.Key) && DevToolStates.Of(row) is not DevToolState.Update)
+            .Select(row => row.Key)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var toolSteps = SetupToolSteps.Of(tools, need => Application(need) is { } key && toCome.Contains(key) ? key : null);
+        done.AddRange(toolSteps.Where(step => step.InPlace).Select(step => step.Name));
 
         var records = steps
             .Select(row => new SetupStepRecord(
                 row.Key,
                 row.Name,
                 row.Setup?.NeedsAdmin == true ? SetupStepGroup.Administrator : SetupStepGroup.Installs,
-                NeedsOf(row, keys, waitable),
+                NeedsOf(row.Key, [row]),
                 row.Setup?.Script,
                 row.Source ?? string.Empty)
             {
@@ -81,25 +90,40 @@ public static class SetupPlan
             })
             .ToList();
 
+        // Before the first step that names a plugin, else last: after the steps that close programs and follow
+        // renamed marketplaces, without being held back when one of those fails.
+        var namesPlugin = steps.FindIndex(row => row.Setup?.Needs.Any(need => Application(need) is null && tools.Any(tool => SetupToolSteps.IsPlugin(tool, need))) == true);
+        records.InsertRange(
+            namesPlugin < 0 ? records.Count : namesPlugin,
+            toolSteps
+                .Where(step => step.Taken.Count > 0)
+                .Select(step => new SetupStepRecord(step.Key, step.Name, SetupStepGroup.Installs, NeedsOf(step.Key, step.Taken), Script: null, Provider: string.Empty)
+                {
+                    GuideHeading = step.GuideHeading,
+                    Rows = [.. step.Taken.Select(SetupToolSteps.RowOf)]
+                }));
+
         return new SetupReview(wingetAvailable, Order(records), byHand, done, message);
-    }
 
-    /// <summary>The keys of the rows <paramref name="row"/> needs that still have to happen: a step of
-    /// the run or an outstanding step by hand. A need on a row found done, switched off or not in the
-    /// list is met already.</summary>
-    private static IReadOnlyList<string> NeedsOf(DevToolInfo row, Dictionary<string, DevToolInfo> keys, HashSet<string> waitable)
-    {
-        if (row.Setup?.Needs is not { Count: > 0 } needs)
-        {
-            return [];
-        }
+        // The key of the application a need names, by its id or key; null when it names none.
+        string? Application(string need) => tools
+            .FirstOrDefault(tool => tool.Kind is DevToolKind.Application
+                && (string.Equals(tool.Key, need, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(tool.Key, DevToolConfiguration.KeyFor(DevToolKind.Application, need), StringComparison.OrdinalIgnoreCase)))
+            ?.Key;
 
-        return needs
-            .Select(need => keys.ContainsKey(need) ? need : DevToolConfiguration.KeyFor(DevToolKind.Application, need))
-            .Where(waitable.Contains)
-            .Select(key => keys[key].Key)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        // The keys of what the rows of one step need that still has to happen: a step of the run or an
+        // outstanding step by hand. A need on a row found done, switched off or not in the list is met already.
+        IReadOnlyList<string> NeedsOf(string stepKey, IReadOnlyList<DevToolInfo> stepRows) =>
+        [
+            .. stepRows
+                .SelectMany(row => row.Setup?.Needs ?? [])
+                .Select(need => Application(need) is { } application
+                    ? waitable.GetValueOrDefault(application)
+                    : toolSteps.FirstOrDefault(step => step.Key != stepKey && step.Brings(need, [.. stepRows.SelectMany(row => row.Setup?.Needs ?? []).Select(Application).OfType<string>()]))?.Key)
+                .OfType<string>()
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+        ];
     }
 
     /// <summary>

@@ -1,8 +1,7 @@
 @* The shell is the composition root: it is the one place allowed to see every
-   context at once, because wiring them together is its whole job. Dev PC
-   Management and Sessions are here for their panes and nothing else — the
-   shell names no tool type and no session type, so it takes each module's
-   abstractions only for the feature key it gates on. Work and Insights are
+   context at once, because wiring them together is its whole job. Sessions is
+   here for its pane and nothing else — the shell names no session type, so it
+   takes the module's abstractions only for the feature key it gates on. Work and Insights are
    here on the same terms, for the roadmap band and the Insights view: each brings one component
    and one feature key. *@
 @using Backlog.Desktop.UI.Shell
@@ -10,7 +9,6 @@
 @using Backlog.Modules.Inbox.UI
 @using Backlog.Modules.Work.UI.Tasks
 @using Backlog.Desktop.UI.Devbook
-@using Backlog.Modules.DevPc.UI
 @using Backlog.Modules.Sessions.UI
 @* Repositories' published surface, for the feature key its pull requests list is
    offered under. *@
@@ -32,7 +30,6 @@
 @using Backlog.SharedKernel
 @using Backlog.Modules.Work.Contracts.Tasks
 @using Backlog.Modules.Devbook.Contracts
-@using Backlog.Modules.DevPc.Contracts
 @using Backlog.Modules.Work.Contracts.Plans
 @using Backlog.Modules.Sessions.Contracts
 @* The Brain's published surface (local ADR 0092 §7): Home reads its folder,

@@ -235,6 +235,19 @@ public sealed class DevToolTests : IDisposable
         Assert.Equal(before, await File.ReadAllBytesAsync(paths.CatalogPath, TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A folder with the list's name is not a list, and no list can be moved over it.</summary>
+    [Fact]
+    public async Task Creating_a_catalog_that_cannot_be_put_in_place_leaves_nothing_behind()
+    {
+        var paths = DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc);
+        Directory.CreateDirectory(paths.CatalogPath);
+
+        var refused = await Record.ExceptionAsync(() => DevToolConfiguration.CreateCatalogAsync(paths, TestContext.Current.CancellationToken));
+
+        Assert.True(refused is IOException or UnauthorizedAccessException, refused?.ToString());
+        Assert.Equal([paths.CatalogPath], Directory.GetFileSystemEntries(Path.GetDirectoryName(paths.CatalogPath)!));
+    }
+
     [Fact]
     public async Task Adding_a_tool_lands_in_the_catalog_and_never_in_the_pc_config()
     {
@@ -598,6 +611,26 @@ public class ClaudeToolOutputTests
         Assert.Contains("JSdotNet-Copilot", names);
         Assert.Contains("anthropic-skills", names);
     }
+
+    [Theory]
+    [InlineData(""" "source": "github", "repo": "Owner/One" """, "Owner/One")]
+    [InlineData(""" "source": "git", "url": "https://github.com/Owner/One.git" """, "https://github.com/Owner/One.git")]
+    [InlineData(""" "source": "directory", "path": "C:/one" """, "")]
+    public void A_configured_marketplace_names_its_repository_or_else_its_url(string source, string registered) =>
+        Assert.Equal(registered, DevToolOutput.ParseClaudeMarketplaceList($$"""[ { "name": "market", {{source}} } ]""")["market"]);
+
+    [Theory]
+    [InlineData("https://github.com/Owner/Old.git", "https://github.com/Owner/New.git", true)]
+    [InlineData("Owner/One", "https://github.com/Owner/One.git", true)]
+    [InlineData(" https://github.com/owner/ONE.git ", "https://github.com/Owner/One.git", false)]
+    [InlineData("https://github.com/Owner/One.git", "https://github.com/Owner/One.git#release", false)]
+    [InlineData("https://github.com/Owner/One.git", "https://github.com/Owner/One", false)]
+    [InlineData("https://github.com/Owner/One/", "https://github.com/Owner/One.git", false)]
+    [InlineData("Owner/One", "https://github.com/Owner/One", true)]
+    [InlineData("", "https://github.com/Owner/One.git", false)]
+    [InlineData("https://github.com/Owner/One.git", null, false)]
+    public void A_marketplace_moved_when_its_registered_source_is_not_the_lists(string registered, string? listed, bool moved) =>
+        Assert.Equal(moved, DevToolOutput.IsMarketplaceMoved(registered, listed));
 
     [Theory]
     [InlineData("")]

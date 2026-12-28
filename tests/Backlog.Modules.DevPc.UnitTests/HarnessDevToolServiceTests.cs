@@ -1,10 +1,10 @@
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
-/// The tools pane's Disable and Enable, through the adapter a browser session
-/// actually talks to.
+/// The tool list's Disable and Enable, through the adapter a browser session
+/// of the Dev PCs harness actually talks to.
 ///
-/// <para>The desktop head is a MAUI window no driver can reach, so the harness is
+/// <para>The Dev PCs app is a MAUI window no driver can reach, so its harness is
 /// the only place these two buttons are ever pressed — and its adapter answers
 /// from JSON alone, which is why they are pinned here rather than only in a
 /// Playwright pass. A row that keeps its old label after being switched off is
@@ -16,11 +16,7 @@ public sealed class HarnessDevToolServiceTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var temp in _temps)
-        {
-            TestDatabases.Release(temp.Path);
-            temp.Dispose();
-        }
+        foreach (var temp in _temps) temp.Dispose();
     }
 
     /// <summary>The harness reads no host's manifests, so "Create from this
@@ -92,6 +88,21 @@ public sealed class HarnessDevToolServiceTests : IDisposable
         Assert.DoesNotContain(DisabledStatus, row.Status, StringComparison.Ordinal);
     }
 
+    /// <summary>The Overview's buttons on a command line can only be looked at through the harness.</summary>
+    [Theory]
+    [InlineData(""", "enabled": true """, DevToolState.Missing, false)]
+    [InlineData(""", "installedVersion": "1.0.0", "availableVersion": "1.1.0", "enabled": true """, DevToolState.Update, true)]
+    [InlineData(""", "installedVersion": "1.0.0", "availableVersion": "unknown", "enabled": true """, DevToolState.Unknown, true)]
+    [InlineData(""", "enabled": false """, DevToolState.Off, false)]
+    public async Task A_command_line_tool_is_missing_unless_its_entry_carries_versions(string fields, DevToolState state, bool updatesItself)
+    {
+        var tools = CreateService($$"""{ "cliTools": [ { "name": "cli", "command": "some-cli", "updateArgs": [ "update" ], "installScript": "https://example.org/install.ps1" {{fields}} } ] }""");
+
+        var row = await FindAsync(tools, "cli:cli");
+
+        Assert.Equal((state, updatesItself), (DevToolStates.Of(row), row.UpdatesItself));
+    }
+
     /// <summary>What switching a row off is actually for. Git.Git is the sample
     /// row that is behind, so it is the one where an override that never arrived
     /// leaves the pane still offering to update something this machine has said
@@ -145,6 +156,22 @@ public sealed class HarnessDevToolServiceTests : IDisposable
 
         await tools.DisableAsync(key, TestContext.Current.CancellationToken);
 
+        Assert.False(await IsEnabledAsync(tools, key));
+    }
+
+    /// <summary>One row the list has off, and one of the samples, which no list holds.</summary>
+    [Theory]
+    [InlineData("app:Vendor.Tool")]
+    [InlineData("app:JetBrains.ReSharper")]
+    public async Task A_row_that_follows_the_list_again_reads_back_the_lists_value(string key)
+    {
+        var tools = CreateService("""{ "applications": [ { "id": "Vendor.Tool", "name": "Tool", "provider": "winget", "enabled": false } ] }""");
+        await tools.EnableAsync(key, TestContext.Current.CancellationToken);
+        Assert.True(await IsEnabledAsync(tools, key));
+
+        var followed = await tools.FollowListAsync(key, TestContext.Current.CancellationToken);
+
+        Assert.True(followed.Succeeded, followed.Message);
         Assert.False(await IsEnabledAsync(tools, key));
     }
 
@@ -576,11 +603,8 @@ public sealed class HarnessDevToolServiceTests : IDisposable
     /// <summary>
     /// The adapter over a catalog of its own, in a folder of its own.
     ///
-    /// <para>Composed the way the harness composes it — a workspace settings file,
-    /// the backlog store over it, the adapter over that — because the storage root
-    /// is what decides where <c>.tools</c> is, and a test that pointed the adapter
-    /// at the real one would write per-PC overrides into somebody's synced
-    /// folder.</para>
+    /// <para>Catalog-only, as the harness composes it. A test that pointed the adapter
+    /// at a real list would write per-PC overrides beside it.</para>
     /// </summary>
     private DevToolService CreateService(string catalog) =>
         CreateServiceWith(catalog).Tools;
@@ -598,6 +622,6 @@ public sealed class HarnessDevToolServiceTests : IDisposable
             catalog);
 
         var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
-        return (DevToolService.CatalogOnly(paths.CatalogPath, TestMachine.DevPc), paths);
+        return (DevToolService.CatalogOnly(paths.CatalogPath, TestMachine.DevPc, paths.PcConfigPath), paths);
     }
 }

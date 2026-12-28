@@ -62,13 +62,13 @@ the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 
 | Plugin | Holds | Install in |
 | --- | --- | --- |
-| `plugins/backlog-tools` | the ten skills and the telemetry hook every host runs | Claude Desktop and herdr |
+| `plugins/backlog-tools` | the eleven skills and the telemetry hook every host runs | Claude Desktop and herdr |
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
 | `plugins/backlog-herdr` | `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, `execute-plan`, which runs a plan through child sessions of its herdr tab, and `sequencer`, a `delivery.sequencer@1` provider that relays to Backlog | herdr, with `herdr-ide` and `backlog-tools`, its dependencies |
 
 The herdr IDE, `herdr-ide`, is a plugin of JSdotNet/herdr-ide and installs from its own marketplace, `jsdotnet-herdr`.
 
-Each README says what it holds. None of their sixteen skills, nor their hooks, is a flow or adds
+Each README says what it holds. None of their seventeen skills, nor their hooks, is a flow or adds
 an execution path beside the gate: one that changes this repository does it through the matching
 flow. `.agents/rules/plugin-skills.md` says what each may change and who starts it; read it
 before invoking one of them or editing under `plugins/`.
@@ -83,10 +83,12 @@ when the tools are present but erroring.
 
 Never skip Personal Validation, and never mark a pull request ready or a flow complete without
 explicit user approval, or a project manager's delegated approval of work the person queued (local
-ADR 0094 §17). The draft the review handoff opens needs neither. One approval covers marking the
-pull request ready and the merge that follows: never ask for either again. Personal Validation
-applies to work into `main`; a plan entry is validated in its plan's closing pull request, and only
-`execute-plan` takes that entry out of draft.
+ADR 0094 §17). The one exception is a skip the sequencer itself answers with `small`: that change
+needs no approval to be marked ready (local ADR 0094 §26). Never judge a change small yourself.
+The draft the review handoff opens needs neither. One approval covers marking the pull request
+ready and the merge that follows: never ask for either again. Personal Validation applies to work
+into `main`; a plan entry is validated in its plan's closing pull request, and only `execute-plan`
+takes that entry out of draft.
 
 ## Runtime configuration
 
@@ -190,6 +192,7 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   - `plugins/backlog-tools/skills/catch-up/SKILL.md`
   - `plugins/backlog-tools/skills/close-merged/SKILL.md`
   - `plugins/backlog-tools/skills/devbook-sweep/SKILL.md`
+  - `plugins/backlog-tools/skills/final-check/SKILL.md`
   - `plugins/backlog-tools/skills/handle-remarks/SKILL.md`
   - `plugins/backlog-tools/skills/import-inbox/SKILL.md`
   - `plugins/backlog-tools/skills/run-plan-item/SKILL.md`

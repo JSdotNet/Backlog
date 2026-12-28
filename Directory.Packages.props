@@ -143,12 +143,14 @@
       any other SDK (a newer runner image, an older local install) rewrites the lock
       file or fails CI's locked restore with NU1004. An explicit PackageReference of
       the same id replaces the implicit one, so the version is this line's.
-      Only the three web projects under src/Harness and the desktop head, whose MCP
-      listener serves the pop-out pages, reference it, PrivateAssets="all" as the
-      implicit one was. The scripts may run a patch apart from the runtime,
-      which these undeployed harnesses can afford, and so can the head while its
-      pages are served in a Debug build only (local ADR 0098 §10); keep the version at the ASP.NET
-      Core patch of the SDK CI installs, and regenerate the lock files with it.
+      Only the four web projects under src/Harness and the two desktop heads reference
+      it, PrivateAssets="all" as the implicit one was. Backlog.Desktop ships its
+      blazor.web.js: the installed app serves the pop-out pages as interactive server
+      pages (local ADR 0098 §10). The server half is the ASP.NET Core runtime the PC has,
+      so the major must match the head's target framework, and a patch apart is accepted.
+      Keep the version at the ASP.NET Core patch of the SDK CI installs, and regenerate
+      the lock files with it. A version that moves the script inside the package fails
+      Backlog.Desktop's build, whose CopyBlazorWebScript target names the path.
     -->
     <PackageVersion Include="Microsoft.AspNetCore.App.Internal.Assets" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />

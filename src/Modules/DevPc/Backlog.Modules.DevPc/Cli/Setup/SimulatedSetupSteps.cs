@@ -1,4 +1,5 @@
 using Backlog.Modules.DevPc.Contracts;
+using Backlog.Modules.DevPc.Setup;
 
 namespace Backlog.Modules.DevPc.Cli.Setup;
 
@@ -20,7 +21,8 @@ public sealed class SimulatedSetupSteps : ISetupStepRunner, ISetupRestart, IWing
 
     /// <param name="time">The clock.</param>
     /// <param name="delay">How long each step takes.</param>
-    /// <param name="failing">The ids or keys of the rows whose step fails.</param>
+    /// <param name="failing">The ids or keys of the rows whose step fails, or the key of a step of several rows,
+    /// such as <c>plugins:JSdotNet/Backlog</c>; its first row fails then.</param>
     /// <param name="wingetAvailable">Whether the winget check answers.</param>
     public SimulatedSetupSteps(TimeProvider time, TimeSpan delay, IEnumerable<string>? failing = null, bool wingetAvailable = true)
     {
@@ -42,6 +44,14 @@ public sealed class SimulatedSetupSteps : ISetupStepRunner, ISetupRestart, IWing
         var id = step.Key.StartsWith("app:", StringComparison.Ordinal) ? step.Key["app:".Length..] : step.Key;
         var how = step.NeedsAdmin ? "as administrator, simulated" : "simulated";
 
+        if (_failing.Contains(step.Key) && step.Rows.Count > 0)
+        {
+            return new SetupStepOutcome(
+                SetupStepResult.Failed,
+                SetupRowFailures.Describe([(step.Rows[0].Name, "The harness was told this step fails.")], step.Rows.Count),
+                Rows(step, how));
+        }
+
         if (_failing.Contains(id) || _failing.Contains(step.Key))
         {
             return new SetupStepOutcome(SetupStepResult.Failed, "Failed with exit code 1", $"{step.Name}: {how}. The harness was told this step fails.");
@@ -52,8 +62,11 @@ public sealed class SimulatedSetupSteps : ISetupStepRunner, ISetupRestart, IWing
             return new SetupStepOutcome(SetupStepResult.RestartNeeded, "Done, restart needed", $"{step.Name}: {how}. A restart is needed.");
         }
 
-        return new SetupStepOutcome(SetupStepResult.Done, "Done", $"{step.Name}: {how}.");
+        return new SetupStepOutcome(SetupStepResult.Done, "Done", step.Rows.Count > 0 ? Rows(step, how) : $"{step.Name}: {how}.");
     }
+
+    private static string Rows(SetupStepRecord step, string how) =>
+        string.Join(Environment.NewLine, step.Rows.Select(row => $"{row.Name}: {how}."));
 
     /// <summary>Every check answers not done, so each step of the list runs, simulated.</summary>
     public Task<SetupCheckResult> CheckAsync(DevToolCommandSpec check, CancellationToken ct = default) =>

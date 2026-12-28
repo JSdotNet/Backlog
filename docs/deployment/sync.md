@@ -650,7 +650,7 @@ own job:
 | --- | --- | --- |
 | `version` | `<Version>` in `Backlog.Sync.Api.csproj` (`0.1.0`) | every desktop and phone: the compatibility check below |
 | `release` | the release number Release All deployed the build under (`0.1.123`), `null` when none did | Release All's post-deploy check, and anyone asking which release is live |
-| `commit` | the sha the build was cut from | `build/Get-SyncServiceVersion.ps1` and the System tools row: is a deploy due |
+| `commit` | the sha the build was cut from | `build/Get-SyncServiceVersion.ps1` and the Dev PCs row: is a deploy due |
 
 `version` is the compatibility number, not the SDK default and not the release number. Every desktop and phone compares it with its own app version, numerically, a
 missing part counting as zero. When the service's is higher, the app stops syncing:
@@ -811,17 +811,18 @@ fastest way to check a change to it:
 az bicep build --file infra\sync\main.bicep --stdout
 ```
 
-## Run from the System tools pane
+## Run from Dev PCs
 
-The pane is off by default. Switch **System tools** on in **Settings › Features** to get the
-**Tools** option in the header.
+Dev PCs can carry the sync service as a row on its Overview: whether the deployed build is
+behind the repository, and an **Update** that runs the local deploy above. It is a `command`
+application in the tool list, with the one property that only this row uses — `available`,
+the command that answers which build the service *should* be running. `detect` and
+`available` each print one short commit sha; Dev PCs compares the two and offers Update
+when they differ.
 
-The desktop app's System tools pane can carry the sync service as a row: whether the
-deployed build is behind the repository, and an **Update** that runs the local deploy
-above. It is a `command` application in the tools catalog, with the one property that
-only this row uses — `available`, the command that answers which build the service
-*should* be running. `detect` and `available` each print one short commit sha; the pane
-compares the two and offers Update when they differ.
+Dev PCs edits the list only in a local checkout: point it at one in its Settings, and add the
+row to `.tools/ai-tools.json` there. The repository is public, so keep the row, which holds
+your subscription and owner ids, out of every commit.
 
 ```json
 {
@@ -857,7 +858,7 @@ values. The scripts have no default for any of them.
   ships does not read as an update due.
 
 A service deployed before the root endpoint reported its commit answers without one, and
-the row reads *not installed* with the script's message in the pane's transcript. One
+the row reads as not installed. One
 deploy by hand — or pressing Install, which runs the same thing — brings it onto a build
 that reports.
 

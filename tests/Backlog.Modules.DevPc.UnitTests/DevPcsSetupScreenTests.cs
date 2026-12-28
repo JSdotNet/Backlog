@@ -169,6 +169,73 @@ public sealed class DevPcsSetupScreenTests : IDisposable
     }
 
     [Fact]
+    public void The_review_says_what_an_ai_tools_step_installs_and_what_it_takes_off()
+    {
+        using var context = Context(wingetAvailable: true, extra: AiTools());
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        var plugins = screen.WaitForElement("[data-testid='devpcs-setup-pick-plugins:JSdotNet/Backlog']").TextContent;
+
+        Assert.Contains("Plugins from JSdotNet/Backlog", plugins, StringComparison.Ordinal);
+        Assert.Contains("Installs or updates 1 marketplace and 2 plugins. Takes old off Claude. After Git", plugins, StringComparison.Ordinal);
+        Assert.Contains("Installs or updates openspec and playwright-cli", screen.Find("[data-testid='devpcs-setup-pick-cli-tools']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_failed_ai_tools_step_shows_its_part_of_the_guide()
+    {
+        using var context = Context(
+            wingetAvailable: true,
+            failing: ["plugins:JSdotNet/Backlog"],
+            extra: AiTools(),
+            guide: """
+                # Setup
+
+                ### Install the plugins
+
+                When it fails, see [A plugin is not installed](#a-plugin-is-not-installed).
+
+                ### A plugin is not installed
+
+                Install Claude Code first.
+                """);
+        var screen = context.Render<DevPcsSetupScreen>();
+        screen.WaitForElement("[data-testid=devpcs-setup-start]").Click();
+
+        var help = screen.WaitForElement("[data-testid='devpcs-setup-help-plugins:JSdotNet/Backlog']", TimeSpan.FromSeconds(10));
+
+        Assert.Contains("Install Claude Code first.", help.TextContent, StringComparison.Ordinal);
+        Assert.Contains(
+            "1 of 4 failed. jsdotnet-backlog: The harness was told this step fails. No other step needs it",
+            screen.Find("[data-testid='devpcs-setup-failed-plugins:JSdotNet/Backlog']").TextContent,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>A repository with a marketplace and two plugins to install and one to take off, and two command-line tools.</summary>
+    private static IReadOnlyList<DevToolInfo> AiTools()
+    {
+        return
+        [
+            Tool("marketplace:jsdotnet-backlog", DevToolKind.Marketplace, "jsdotnet-backlog", "JSdotNet/Backlog") with
+            {
+                Setup = new DevToolSetupStep(["Git.Git"], false, false, null, null, "Install the plugins")
+            },
+            Tool("plugin:backlog-tools", DevToolKind.Plugin, "backlog-tools", "JSdotNet/Backlog:plugins/backlog-tools"),
+            Tool("plugin:backlog-desktop", DevToolKind.Plugin, "backlog-desktop", "JSdotNet/Backlog:plugins/backlog-desktop"),
+            Tool("plugin:old", DevToolKind.Plugin, "old", "JSdotNet/Backlog:plugins/old") with
+            {
+                ConfiguredEnabled = false,
+                HostStates = [new(DevToolHosts.Claude, true, "1.0", "1.0", "")]
+            },
+            Tool("cli:openspec", DevToolKind.CliTool, "openspec", "openspec"),
+            Tool("cli:playwright-cli", DevToolKind.CliTool, "playwright-cli", "playwright-cli")
+        ];
+
+        static DevToolInfo Tool(string key, DevToolKind kind, string name, string source) =>
+            new(key, kind, name, source, ConfiguredEnabled: true, Installed: false, "not installed", "1.0", "Not installed") { Hosts = DevToolHosts.Claude };
+    }
+
+    [Fact]
     public void A_failed_step_the_guide_has_no_troubleshooting_for_shows_only_the_output()
     {
         using var context = Context(wingetAvailable: true, failing: ["Git.Git"], guide: Guide);

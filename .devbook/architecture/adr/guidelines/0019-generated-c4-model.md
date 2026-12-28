@@ -41,5 +41,4 @@ The app keeps these inputs:
 
 - Only the fourteen main module projects have a `<Description>`
   ([0004](0004-solution-structure.md#deviations-and-gaps)).
-- `aspire-map.json` has no entry for the `factoryConfigurations` container, `devpcs` or
-  `devpcs-web-harness`.
+- `aspire-map.json` has no entry for the `factoryConfigurations` container.

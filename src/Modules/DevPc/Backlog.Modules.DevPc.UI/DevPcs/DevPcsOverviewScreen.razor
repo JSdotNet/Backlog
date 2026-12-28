@@ -462,7 +462,7 @@
     }
 
     /// <summary>Deletes every cached version nothing loads, kept as this PC's last run.</summary>
-    /// <remarks>The dialog stays open while the delete runs, as the tools pane's does.</remarks>
+    /// <remarks>The dialog stays open while the delete runs.</remarks>
     private async Task ClearStaleCacheAsync()
     {
         _busy = true;
@@ -479,7 +479,7 @@
         await LoadAsync();
     }
 
-    /// <summary>Runs an update and keeps it as this PC's last run, as the tools pane does
+    /// <summary>Runs an update and keeps it as this PC's last run
     /// (.devbook/domain/dev-pc-management/domain.md#last-tool-run).</summary>
     /// <param name="tool">The row a single Update or Install acted on; null for Update all.</param>
     private async Task<DevToolActionResult> RecordRunAsync(DevToolRunKind kind, Func<Task<DevToolActionResult>> run, DevToolInfo? tool = null)

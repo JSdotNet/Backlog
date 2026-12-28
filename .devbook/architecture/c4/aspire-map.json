@@ -5,6 +5,7 @@
     "ui-storybook",
     "mobile-web-harness",
     "desktop-web-harness",
+    "devpcs-web-harness",
     "mobile-tunnel",
     "mobile-tunnel-*",
     "chat"
@@ -13,7 +14,13 @@
     "desktop": {
       "element": "backlog.desktop",
       "name": "Desktop App",
-      "description": "Windows client, and the only channel that runs the capture sources and manages every domain.",
+      "description": "Windows client, and the only channel that runs the capture sources and manages every domain but Dev PC Management.",
+      "technology": ".NET MAUI Blazor Hybrid"
+    },
+    "devpcs": {
+      "element": "backlog.devPcs",
+      "name": "Dev PCs",
+      "description": "The second Windows app: sets up the PC it runs on from one tool list, keeps it up to date, and runs without Backlog.",
       "technology": ".NET MAUI Blazor Hybrid"
     },
     "mobile-android": {

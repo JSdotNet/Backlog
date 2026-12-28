@@ -80,7 +80,7 @@ public sealed class WindowsSetupStepTests : IDisposable
     public void An_administrator_step_runs_its_script_from_the_lists_scripts_folder_or_else_its_winget_package()
     {
         var catalog = _temp.Combine("list", "ai-tools.json");
-        var runner = new WindowsSetupStepRunner(DevToolService.CatalogOnly(catalog, new PcFolder("pc-1", "DEV-PC")), () => catalog, new ElevatedStepRunner(_temp.Combine("elevated")));
+        var runner = new WindowsSetupStepRunner(DevToolService.CatalogOnly(catalog, new PcFolder("pc-1", "DEV-PC"), _temp.Combine("this-pc.json")), () => catalog, new ElevatedStepRunner(_temp.Combine("elevated")));
         var scripted = Record("app:wsl2", SetupStepGroup.Administrator, script: "enable-wsl2prerequisites.ps1");
         var outside = Record("app:evil", SetupStepGroup.Administrator, script: @"..\evil.ps1");
         var package = Record("app:Docker.DockerDesktop", SetupStepGroup.Administrator);

@@ -56,7 +56,8 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   default, each into one integration branch, by default `plan/<tag without its +>`, that the
   orchestrator merges into, ending in a single pull request to the base branch; and
   *stacked*, each cut from and targeting its predecessor's branch, so a chain runs before
-  anything merges and the person merges bottom-up. Each entry parks at a gate that applies to it, or
+  anything merges and the person merges bottom-up. Once the closing pull request has merged, the
+  integration branch is retired: later entries run stacked, onto the base branch. Each entry parks at a gate that applies to it, or
   runs through when Personal Validation is limited to the default branch, and lands as a
   draft pull request whose body is the review handoff, so the whole plan runs without anyone
   present and Personal Validation happens on the drafts — in branch mode once, on the closing draft

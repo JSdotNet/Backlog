@@ -38,7 +38,8 @@ public enum DevToolKind
     Application,
 
     /// <summary>A command-line tool from the list's <c>cliTools</c> array, installed through npm,
-    /// as a .NET tool or by its own script. Listed and switched on or off; not installed here yet.</summary>
+    /// as a .NET tool or by its own script.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-command-line-tool-is-installed-the-way-its-row-names</remarks>
     CliTool
 }
 
@@ -590,6 +591,11 @@ public sealed record DevToolInfo(
     /// <summary>The Claude permission rules a plugin row brings, or <see langword="null"/>.</summary>
     public DevToolClaudePermissions? ClaudePermissions { get; init; }
 
+    /// <summary>Whether Claude has this marketplace from another source than the list's, or a move from one is
+    /// not finished; false for another kind.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-moved-marketplace-is-followed-with-its-plugins</remarks>
+    public bool MarketplaceMoved { get; init; }
+
     /// <summary>The names a marketplace was known by before; empty for every other row.</summary>
     public IReadOnlyList<string> PreviousNames { get; init; } = [];
 
@@ -618,6 +624,10 @@ public sealed record DevToolInfo(
     /// <summary>Whether there is a mechanism behind this row at all: false for a checklist row and for
     /// a package that cannot install unattended, which are reported but offer no Install. Defaults to true.</summary>
     public bool Installable { get; init; } = true;
+
+    /// <summary>Whether an update can be run although the newest version is not known. Never part of
+    /// <see cref="CanUpdate"/>, so Update all leaves the row.</summary>
+    public bool UpdatesItself { get; init; }
 
     /// <summary>The setup script that installs, updates and switches this row instead of the app, which
     /// then leaves the row as it is; <see langword="null"/> when the app manages it.</summary>
@@ -661,7 +671,7 @@ public sealed record DevToolInfo(
     /// version behind is worth a button even when the Copilot copy is current.</summary>
     public bool CanUpdate => Installable && ConfiguredEnabled && (HostStates.Count > 0
         ? ActionableStates.Any(state => state.Installed && state.ReportsUpdate)
-        : Installed && UpdateAvailable);
+        : Installed && (MarketplaceMoved || UpdateAvailable));
 
     /// <summary>
     /// A registration that exists and points at the wrong thing, on any targeted host — the one
@@ -943,15 +953,10 @@ public sealed record DevToolCatalog(
     /// catalog's entries are switched on and off in. Empty from a host that has
     /// no such file.
     ///
-    /// <para>Init-only for the same reason as <see cref="Commands"/>: the pane
-    /// names the file in its footer, and a host that cannot write one still
-    /// constructs this without saying where it would be.</para></summary>
+    /// <para>Init-only for the same reason as <see cref="Commands"/>: a host
+    /// that cannot write the file still constructs this without saying where it
+    /// would be.</para></summary>
     public string PcConfigPath { get; init; } = "";
-
-    /// <summary>Why this list cannot be edited here, in a sentence the pane shows above it; null
-    /// says nothing. Backlog's pane answers that the list is changed in Dev PCs (local ADR 0103,
-    /// Consequences), so only one app writes it.</summary>
-    public string? ReadOnlyReason { get; init; }
 }
 
 public sealed record DevToolActionResult(bool Succeeded, string Message)
@@ -1863,7 +1868,7 @@ public static partial class DevToolConfiguration
             root["plugins"] ??= new JsonArray();
             root[McpServersArrayName] ??= new JsonArray();
 
-            await WriteCatalogAsync(paths.CatalogPath, root, ct).ConfigureAwait(false);
+            await WriteCatalogAsync(paths.CatalogPath, root, ct, replace: false).ConfigureAwait(false);
         }
         finally
         {
@@ -2241,12 +2246,13 @@ public static partial class DevToolConfiguration
         {
             EnsureUnchanged(paths.CatalogPath, expectedStamp);
 
-            if (File.Exists(paths.CatalogPath))
+            var replace = File.Exists(paths.CatalogPath);
+            if (replace)
             {
                 File.Copy(paths.CatalogPath, paths.CatalogPath + ".bak", overwrite: true);
             }
 
-            await WriteCatalogAsync(paths.CatalogPath, root, ct).ConfigureAwait(false);
+            await WriteCatalogAsync(paths.CatalogPath, root, ct, replace).ConfigureAwait(false);
         }
         finally
         {
@@ -2550,11 +2556,7 @@ public static partial class DevToolConfiguration
                 continue;
             }
 
-            var catalogObject = idNames
-                .Select(name => GetString(pcObject, name) is { Length: > 0 } idValue ? FindObject(catalogArray, name, idValue) : null)
-                .FirstOrDefault(match => match is not null);
-
-            if (catalogObject is null)
+            if (ListEntryFor(catalogArray, pcObject, idNames) is not { } catalogObject)
             {
                 continue;
             }
@@ -2565,6 +2567,13 @@ public static partial class DevToolConfiguration
             }
         }
     }
+
+    /// <summary>The list entry a per-PC entry applies to: the one matching the first of
+    /// <paramref name="idNames"/> that finds any; <see langword="null"/> when none does.</summary>
+    private static JsonObject? ListEntryFor(JsonArray catalogArray, JsonObject pcObject, IReadOnlyList<string> idNames) =>
+        idNames
+            .Select(name => GetString(pcObject, name) is { Length: > 0 } idValue ? FindObject(catalogArray, name, idValue) : null)
+            .FirstOrDefault(match => match is not null);
 
     /// <summary>
     /// The array at a dotted path, making every object along the way.
@@ -2942,11 +2951,13 @@ public static partial class DevToolConfiguration
 
     /// <summary>
     /// Writes the whole catalog through a temp file and moves it into place, so a failure part-way
-    /// leaves the catalog as it was rather than truncated.
+    /// leaves the catalog as it was rather than truncated, and no temp file behind.
     /// </summary>
+    /// <param name="replace">False for a new catalog: one that another process wrote meanwhile stays, and
+    /// the write fails.</param>
     /// <exception cref="InvalidOperationException">The list would hold a secret or a script outside its
     /// folder; nothing is written.</exception>
-    private static async Task WriteCatalogAsync(string catalogPath, JsonNode root, CancellationToken ct)
+    private static async Task WriteCatalogAsync(string catalogPath, JsonNode root, CancellationToken ct, bool replace = true)
     {
         if (ListRefusal(root, "written") is { } refusal)
         {
@@ -2957,12 +2968,32 @@ public static partial class DevToolConfiguration
 
         var tempPath = catalogPath + ".tmp";
 
-        await using (var stream = File.Create(tempPath))
+        try
         {
-            await JsonSerializer.SerializeAsync(stream, root, JsonOptions, ct).ConfigureAwait(false);
-        }
+            await using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer.SerializeAsync(stream, root, JsonOptions, ct).ConfigureAwait(false);
+            }
 
-        File.Move(tempPath, catalogPath, overwrite: true);
+            File.Move(tempPath, catalogPath, overwrite: replace);
+        }
+        catch
+        {
+            TryDeleteFile(tempPath);
+            throw;
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The failure that left the file is the one to say; the next write replaces the file.
+        }
     }
 }
 
@@ -2992,6 +3023,13 @@ public interface IDevToolService
     /// not toggled, so two racing presses cannot land on a state neither asked for.
     /// </summary>
     Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default);
+
+    /// <summary>
+    /// Takes this PC's own on-or-off choice for a row out of its choices file, so the row follows the
+    /// list again. It changes that file and nothing else: it installs, updates and removes nothing.
+    /// </summary>
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-follow-the-list-takes-this-pcs-choice-out</remarks>
+    Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default);
 
     /// <summary>Writes the empty catalog a machine with none starts from. The
     /// one act that is available when <see cref="DevToolCatalog.CatalogExists"/>
@@ -3088,6 +3126,9 @@ public sealed class UnsupportedDevToolService : IDevToolService
         Task.FromResult(DevToolActionResult.Failed(Message));
 
     public Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default) =>
+        Task.FromResult(DevToolActionResult.Failed(Message));
+
+    public Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default) =>
         Task.FromResult(DevToolActionResult.Failed(Message));
 
     public Task<DevToolActionResult> CreateCatalogAsync(CancellationToken ct = default) =>

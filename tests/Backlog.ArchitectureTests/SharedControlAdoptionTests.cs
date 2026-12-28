@@ -146,7 +146,7 @@ public class SharedControlAdoptionTests
     ///
     /// <para>Matched as whole words after splitting on <c>-</c>, so
     /// <c>folder-devbook__action-error</c> is a finding and
-    /// <c>tools-inventory__meta</c> is not. Read off the modifier as well as the
+    /// <c>tools-inventory__note</c> is not. Read off the modifier as well as the
     /// element, because the highest-value copies in this repository are written as
     /// modifiers rather than elements — <c>setting__status--error</c> is the
     /// inline alert, and a rule reading only element halves finds nothing at

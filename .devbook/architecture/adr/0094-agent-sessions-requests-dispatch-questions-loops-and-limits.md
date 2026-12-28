@@ -1,7 +1,7 @@
 # ADR 0094: Agent sessions: requests, dispatch, questions, loops and limits
 
 ```meta
-date: 2026-12-26
+date: 2026-12-28
 related: [".devbook/architecture/adr/0104-the-herdr-ide-moves-to-its-own-repository.md", ".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/architecture/01-introduction-and-goals.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/08-crosscutting-concepts.md#feature-enablement", ".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/10-quality-requirements.md", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/interaction-guidelines.md#factory-map", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
 c4: [backlog.desktop.sessions, backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -189,7 +189,9 @@ second dispatch does no harm.
   the queue like any other, so a paused queue holds it and the person orders and cancels it.
 - **A plan brief ends in its landing mode, `branch`.** Entries land on the plan's integration branch,
   and `execute-plan` runs unattended: each entry ends as a draft pull request, which `execute-plan`
-  lands on that branch. The person validates the plan once, on its closing pull request (§26).
+  lands on that branch. The person validates the plan once, on its closing pull request (§26). Once
+  that pull request has merged, the plan's branch is retired: whatever landing the brief names, each
+  later entry is a draft of its own, cut from `main` or from the unmerged entry it waits on.
 - **A host's own `execute-plan` may replace the shared one,** with the tag and the landing kept, as
   herdr's does.
 
@@ -931,14 +933,17 @@ default-branch condition: the most files, the most lines, and the paths such a c
 within the caps devbook's contract sets. Backlog measures the committed change with git and never
 reads a size a session reports. The gate stays for a change it cannot measure, at Manual, for a path
 the repository's record protects, and for the paths devbook's engine never counts as small. The run
-records the skip with its size and commit, never as an approval. No lane of this repository sets it yet: the
-app and the delivery plugin on every machine must know the key first, or they refuse the file.
+records the skip with its size and commit, never as an approval. Every lane of this repository sets it for
+tests alone: at most 3 files and 30 lines, all under `tests/`. A machine needs Backlog 0.1.182 and delivery
+1.51.0 or later, since an older one refuses the file.
 
 **Personal Validation applies to work into `main` only.** Each lane limits it to the default branch. A
 plan entry's run skips it, runs its checks as before, and ends as a draft that `execute-plan` lands on
 the plan's branch. The closing pull request lists every entry merged without it and every criterion no
-requirement or invariant states, and only the person merges that one. A run whose target branch is
-unknown keeps the gate.
+requirement or invariant states, and only the person merges that one. After that merge, a
+later entry cut from `main` meets the gate, and an unmerged entry moved or restacked onto `main`,
+approved or not, stays a draft until the person takes it out. A run whose target branch is unknown
+keeps the gate.
 
 ### 27. Backlog's merge queue merges, and no agent does
 
