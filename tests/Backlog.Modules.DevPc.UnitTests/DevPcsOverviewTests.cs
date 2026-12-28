@@ -309,6 +309,26 @@ public sealed class DevPcsOverviewTests
         Assert.EndsWith(" Checked 12 minutes ago.", overview.Find("[data-testid='devpcs-overview-summary']").TextContent, StringComparison.Ordinal);
     }
 
+    /// <summary>The Overview can redraw while its window closes, when the window's services can no
+    /// longer be asked for anything. How long ago the check was still counts up.</summary>
+    [Fact]
+    public async Task The_last_check_still_ages_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var clock = new FakeTimeProvider(Now);
+        using var context = OverviewContext(FakeDevToolService.With(Behind("Git.Git", "Git")));
+        window.Add<TimeProvider>(context.Services, clock);
+        var overview = context.Render<DevPcsOverviewScreen>();
+        Assert.EndsWith(" Checked just now.", overview.Find("[data-testid='devpcs-overview-summary']").TextContent, StringComparison.Ordinal);
+
+        window.Close();
+        clock.Advance(TimeSpan.FromMinutes(12));
+        overview.Render();
+
+        Assert.EndsWith(" Checked 12 minutes ago.", overview.Find("[data-testid='devpcs-overview-summary']").TextContent, StringComparison.Ordinal);
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-a-running-update-all-locks-update-all-and-the-row-buttons</remarks>
     [Fact]
     public void A_running_update_all_locks_update_all_and_the_row_buttons()

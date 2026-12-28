@@ -298,6 +298,73 @@ public sealed class DevPcsSettingsSectionsTests : IDisposable
             settings.Find("[data-testid='devpcs-settings-backlog-problem']").TextContent.Trim()));
     }
 
+    // Settings can redraw while its window closes, when the window's services can no longer be
+    // asked for anything. Each section below still draws what it drew.
+
+    [Fact]
+    public async Task App_updates_still_redraw_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        window.Add<IDevPcsAppUpdate>(_context.Services, new FakeAppUpdate(AppUpdateCheckResult.UpToDate()));
+        var fields = _context.Render<AppUpdateFields>();
+
+        window.Close();
+        fields.Render();
+
+        Assert.Contains("Dev PCs is up to date", fields.Find("[data-testid='devpcs-settings-update']").TextContent, StringComparison.Ordinal);
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
+    }
+
+    [Fact]
+    public async Task A_folder_field_still_offers_Browse_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        window.Add<IDevPcsFolderPicker>(_context.Services, new CancelledPicker());
+        var field = _context.Render<FolderField>(parameters => parameters
+            .Add(p => p.Label, "Folder")
+            .Add(p => p.BrowseTestId, "browse"));
+
+        window.Close();
+        field.Render();
+
+        Assert.Equal("Browse", field.Find("[data-testid='browse']").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
+    }
+
+    [Fact]
+    public async Task The_MCP_server_still_redraws_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var server = new FakeMcpServer { Address = new Uri("http://localhost:5010/mcp") };
+        window.Add<IDevPcsMcpServer>(_context.Services, server);
+        window.Add<IDevPcsClaudeRegistration>(_context.Services, new RegisteredInClaude());
+        var fields = _context.Render<McpServerFields>();
+
+        window.Close();
+        server.Address = new Uri("http://localhost:5011/mcp");
+        fields.Render();
+
+        Assert.Contains("Listening on http://localhost:5011/mcp", fields.Markup, StringComparison.Ordinal);
+        Assert.Equal("Registered.", fields.Find("[data-testid='devpcs-settings-mcp-claude']").TextContent);
+        Assert.NotNull(fields.Find("[data-testid='devpcs-settings-mcp-remove']"));
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
+    }
+
+    [Fact]
+    public async Task The_MCP_server_is_let_go_of_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var server = new FakeMcpServer();
+        window.Add<IDevPcsMcpServer>(_context.Services, server);
+        _context.Render<McpServerFields>();
+        Assert.Equal(1, server.Listeners);
+
+        window.Close();
+        await _context.DisposeComponentsAsync();
+
+        Assert.Equal(0, server.Listeners);
+    }
+
     private async Task<IRenderedComponent<DevPcsSettingsScreen>> OpenAsync(string? list, string? choices)
     {
         if (list is not null) File.WriteAllText(ListPath, list);
@@ -377,6 +444,39 @@ public sealed class DevPcsSettingsSectionsTests : IDisposable
 
             return results[Math.Min(_checks++, results.Length - 1)];
         }
+    }
+
+    private sealed class CancelledPicker : IDevPcsFolderPicker
+    {
+        public Task<string?> PickFolderAsync(CancellationToken ct = default) => Task.FromResult<string?>(null);
+    }
+
+    /// <summary>A server that counts who listens to it.</summary>
+    private sealed class FakeMcpServer : IDevPcsMcpServer
+    {
+        public Uri? Address { get; set; }
+
+        public string? LastError => null;
+
+        public int Listeners { get; private set; }
+
+        public event Action? Changed
+        {
+            add => Listeners++;
+            remove => Listeners--;
+        }
+    }
+
+    private sealed class RegisteredInClaude : IDevPcsClaudeRegistration
+    {
+        private static readonly Task<DevPcsClaudeOutcome> Registered =
+            Task.FromResult(new DevPcsClaudeOutcome(DevPcsClaudeState.Registered, "Registered."));
+
+        public Task<DevPcsClaudeOutcome> DescribeAsync(CancellationToken ct = default) => Registered;
+
+        public Task<DevPcsClaudeOutcome> RegisterAsync(CancellationToken ct = default) => Registered;
+
+        public Task<DevPcsClaudeOutcome> RemoveAsync(CancellationToken ct = default) => Registered;
     }
 
     private sealed class FakeBacklog : IBacklogLauncher

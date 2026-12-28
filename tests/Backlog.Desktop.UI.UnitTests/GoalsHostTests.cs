@@ -9,6 +9,7 @@ using Backlog.Tests;
 using Backlog.UI.Components.Goals;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -151,6 +152,28 @@ public sealed class GoalsHostTests : IDisposable
             Assert.True(_standUp.Reads > before);
             Assert.Empty(host.FindAll("[data-testid='two-week-start-dialog']"));
         });
+    }
+
+    /// <summary>The view can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. The start it offers is still this week's Monday.</summary>
+    [Fact]
+    public async Task The_offered_start_still_moves_on_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 14, 12, 0, 0, TimeSpan.Zero));
+        window.Add<TimeProvider>(_context.Services, clock);
+        var host = Render();
+        host.WaitForAssertion(() => host.Find("[data-testid='goals-board-iteration-twoweeks']"));
+
+        window.Close();
+        clock.Advance(TimeSpan.FromDays(7));
+        host.Render();
+        await host.Find("[data-testid='goals-board-iteration-twoweeks']").ClickAsync(new());
+
+        host.WaitForAssertion(() => Assert.Equal(
+            "2026-10-19",
+            host.Find("[data-testid='two-week-start-dialog-start'] input").GetAttribute("value")));
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
     }
 
     [Fact]

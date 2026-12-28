@@ -301,6 +301,10 @@
     /// desktop head composes one, and without it the page draws no badge.</summary>
     private IMcpEndpointSource? _mcp;
 
+    /// <summary>The Events map's key, asked here only whether the host composes a store for it:
+    /// null where it does not, and the menu then offers no Events page.</summary>
+    private IEventMapKey? _eventMapKey;
+
     /// <summary>The agents' requests for access (local ADR 0093 §12), for the MCP server badge's
     /// "1 waiting"; null in a host that keeps none.</summary>
     private Backlog.SharedKernel.Mcp.IMcpAccessRequestStore? _accessRequests;
@@ -352,7 +356,7 @@
 
         // The map's key is all the page holds: with Events off there is no map, and
         // a host that composes no Azure Maps store has no key to keep.
-        SettingsPages.Events => Features.IsEnabled(EventsFeatures.Events) && Services.GetService<IEventMapKey>() is not null,
+        SettingsPages.Events => Features.IsEnabled(EventsFeatures.Events) && _eventMapKey is not null,
         _ => false
     };
 
@@ -397,6 +401,10 @@
 
     protected override Task OnInitializedAsync()
     {
+        // Read once, up front: the menu can redraw as its window closes, when the
+        // window's services are gone.
+        _eventMapKey = Services.GetService<IEventMapKey>();
+
         _screen = new SettingsScreenContext(
             GitHubSettingsState.From(Services, () => Features.IsEnabled(TasksFeatures.GitHubIntegration), StateHasChanged),
             () =>

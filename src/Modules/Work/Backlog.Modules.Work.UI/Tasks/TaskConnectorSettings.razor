@@ -174,9 +174,9 @@
                                            Syncing="@_syncing.Contains(KeyOf(target))"
                                            SyncMessage="@_syncMessages.GetValueOrDefault(KeyOf(target))"
                                            OnChange="options => Change(target, options)"
-                                           OnSyncNow="@(Sync is null ? default(EventCallback<ConnectedTargetOptions>) : EventCallback.Factory.Create<ConnectedTargetOptions>(this, _ => SyncNowAsync(target)))"
+                                           OnSyncNow="@(_sync is null ? default(EventCallback<ConnectedTargetOptions>) : EventCallback.Factory.Create<ConnectedTargetOptions>(this, _ => SyncNowAsync(target)))"
                                            OnRemove="_ => RemoveAsync(target)"
-                                           OnRestoreDeleted="@(Deleted is null ? default(EventCallback<ConnectedTargetOptions>) : EventCallback.Factory.Create<ConnectedTargetOptions>(this, _ => _restoring = target))"
+                                           OnRestoreDeleted="@(_deletedTasks is null ? default(EventCallback<ConnectedTargetOptions>) : EventCallback.Factory.Create<ConnectedTargetOptions>(this, _ => _restoring = target))"
                                            TestId="task-connector-target-card"
                                            IdPrefix="@IdPrefixOf(target)" />
                 }
@@ -297,15 +297,15 @@
     private IConnectedTargets? Targets => Sources.Targets;
 
     /// <summary>The sync, for "Sync now", or null in a host that runs none.</summary>
-    private ILinkedTaskSync? Sync => Services.GetService<ILinkedTaskSync>();
+    private ILinkedTaskSync? _sync;
 
     /// <summary>What lists and deletes the tasks a disconnected source left behind,
     /// or null in a host that has no such port or keeps no connected targets.</summary>
-    private IDisconnectedLinkedTasks? Disconnected => Targets is null ? null : Services.GetService<IDisconnectedLinkedTasks>();
+    private IDisconnectedLinkedTasks? _disconnectedTasks;
 
     /// <summary>What counts and restores the deleted tasks of a connected target, or
     /// null in a host that has no such port or keeps no connected targets.</summary>
-    private IDeletedLinkedTasks? Deleted => Targets is null ? null : Services.GetService<IDeletedLinkedTasks>();
+    private IDeletedLinkedTasks? _deletedTasks;
 
     /// <summary>The sources with deleted tasks, as last listed, connected or not;
     /// each card reads its own count from here.</summary>
@@ -385,12 +385,13 @@
     /// in the registry: only for a connector whose target is a repository.</summary>
     private bool IsArchivedRepositoryTarget(string target) =>
         Sources.TargetIsRepository(_connectorId)
-        && RepositoryDirectory?.Resolve(target) is { IsArchived: true };
+        && _repositoryDirectory?.Resolve(target) is { IsArchived: true };
 
     /// <summary>Whether this device shows archived repositories; false in a host that
     /// keeps no such switch.</summary>
-    private bool ShowArchived =>
-        Services.GetService<global::Backlog.SharedKernel.IShowArchivedRepositories>()?.Shown == true;
+    private bool ShowArchived => _showArchived?.Shown == true;
+
+    private global::Backlog.SharedKernel.IShowArchivedRepositories? _showArchived;
 
     private static string KeyOf(ConnectedTarget target) => $"{target.ConnectorId}/{target.Target}";
 
@@ -413,6 +414,14 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Read once, up front: a card can redraw as its window closes, when the window's
+        // services are gone.
+        _sync = Services.GetService<ILinkedTaskSync>();
+        _disconnectedTasks = Targets is null ? null : Services.GetService<IDisconnectedLinkedTasks>();
+        _deletedTasks = Targets is null ? null : Services.GetService<IDeletedLinkedTasks>();
+        _showArchived = Services.GetService<global::Backlog.SharedKernel.IShowArchivedRepositories>();
+        _repositoryDirectory = Services.GetService<IRepositoryDirectory>();
+
         _connectorId = Sources.Descriptors.FirstOrDefault()?.Id ?? string.Empty;
         if (Targets is not null) Targets.Changed += OnExternalChange;
         foreach (var (descriptor, signIn) in Sources.SignIns)
@@ -600,7 +609,7 @@
 
         var request = ++_disconnectedRequest;
         _listedAgainst = Targets?.List() ?? [];
-        if (Disconnected is not { } disconnected)
+        if (_disconnectedTasks is not { } disconnected)
         {
             _disconnected = [];
             return;
@@ -635,7 +644,7 @@
         if (_disposed) return;
 
         var request = ++_deletedRequest;
-        if (Deleted is not { } deleted)
+        if (_deletedTasks is not { } deleted)
         {
             _deleted = [];
             return;
@@ -762,13 +771,13 @@
     /// switch - so it gets no second reason.</summary>
     private string? PausedReasonOf(ConnectedTarget target) =>
         target.Enabled
-        && target.ArchivedRepository(Sources.TargetIsRepository(target.ConnectorId), RepositoryDirectory) is { } repository
+        && target.ArchivedRepository(Sources.TargetIsRepository(target.ConnectorId), _repositoryDirectory) is { } repository
             ? $"Paused while {repository.Id} is archived."
             : null;
 
     /// <summary>Where the registry's repositories come from, or null in a host that
     /// keeps none.</summary>
-    private IRepositoryDirectory? RepositoryDirectory => Services.GetService<IRepositoryDirectory>();
+    private IRepositoryDirectory? _repositoryDirectory;
 
     /// <summary>
     /// The registry's repositories a target may be filed under, stored by
@@ -784,7 +793,7 @@
 
         return
         [
-            .. (RepositoryDirectory?.Repositories ?? [])
+            .. (_repositoryDirectory?.Repositories ?? [])
                 .Where(repository =>
                     !repository.IsArchived
                     || shown
@@ -951,7 +960,7 @@
         _deleting = null;
 
         var key = KeyOf(source);
-        if (Disconnected is not { } disconnected || !_deletingKeys.Add(key)) return;
+        if (_disconnectedTasks is not { } disconnected || !_deletingKeys.Add(key)) return;
 
         string message;
         try
@@ -1011,7 +1020,7 @@
         if (_restoring is not { } target) return;
         _restoring = null;
 
-        if (Deleted is not { } deleted) return;
+        if (_deletedTasks is not { } deleted) return;
 
         string message;
         try
@@ -1045,7 +1054,7 @@
     private async Task SyncNowAsync(ConnectedTarget target)
     {
         var key = KeyOf(target);
-        if (Sync is not { } sync || !_syncing.Add(key)) return;
+        if (_sync is not { } sync || !_syncing.Add(key)) return;
 
         _syncMessages.Remove(key);
         string message;

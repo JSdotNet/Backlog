@@ -223,6 +223,31 @@ public sealed class DevbookPaneBrainJournalTests
             StringComparison.Ordinal);
     }
 
+    /// <summary>The box can be drawn again while its window closes, when the window's services can no
+    /// longer be asked for anything. The day and the life it names still move.</summary>
+    [Fact]
+    public async Task An_open_jot_box_still_redraws_once_the_windows_services_are_gone()
+    {
+        await using var harness = Create(out _, out var clock);
+        var window = new ClosingWindow();
+        window.Add<IBrainJournal>(harness.Context.Services, new BrainJournalStore(harness.Brain, (_, _, _) => Task.FromResult<string?>(null)));
+        window.Add<IBrainLifeLensChoice>(harness.Context.Services, harness.LifeLens);
+        window.Add<TimeProvider>(harness.Context.Services, clock);
+        var component = harness.Context.Render<BrainQuickJot>();
+        await component.InvokeAsync(() => component.Instance.OnCtrlShortcutAsync("j"));
+        component.WaitForAssertion(() => Assert.Contains(
+            "Appended to journal/2026/11/2026-11-30.md.", component.Find("[data-testid='brain-quick-jot']").TextContent, StringComparison.Ordinal));
+
+        window.Close();
+        clock.SetUtcNow(Now.AddDays(1));
+        harness.LifeLens.SetLens(BrainLifeLens.Work);
+        component.Render();
+
+        Assert.Contains(
+            "Appended to journal/2026/12/2026-12-01.md, tagged #work.", component.Find("[data-testid='brain-quick-jot']").TextContent, StringComparison.Ordinal);
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
     private static DevbookPaneBrainHarness Create(out List<string> captures) => Create(out captures, out _);
 
     private static DevbookPaneBrainHarness Create(out List<string> captures, out FakeTimeProvider time, Func<IBrainJournal, IBrainJournal>? wrap = null)

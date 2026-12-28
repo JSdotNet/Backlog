@@ -3303,6 +3303,25 @@ public sealed class PullRequestsPaneTests : PullRequestsPaneFixture
         Assert.Empty(pane.FindAll("[data-testid='pull-request-evidence']"));
     }
 
+    /// <summary>The pane can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. A host without a manifest reader keeps its rows, without a chip.</summary>
+    [Fact]
+    public async Task Without_a_manifest_reader_the_rows_still_redraw_once_the_windows_services_are_gone()
+    {
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1)));
+        var window = new ClosingWindow();
+        window.Add<IDeliveryRunEvidence>(context.Services, null!);
+        var pane = context.Render<PullRequestsPane>();
+        pane.WaitForAssertion(() => Assert.Single(pane.FindAll("[data-testid='pull-request-row']")));
+
+        window.Close();
+        pane.Render();
+
+        Assert.Single(pane.FindAll("[data-testid='pull-request-row']"));
+        Assert.Empty(pane.FindAll("[data-testid='pull-request-evidence-chip']"));
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     /// <summary>A manifest reader that knows the branches it was given, each with a failed
     /// frame and a passed one, and records what it was asked.</summary>
     private sealed class StubBranchEvidence(params (string Repository, string Branch)[] published) : IDeliveryRunEvidence

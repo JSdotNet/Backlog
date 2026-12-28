@@ -47,6 +47,24 @@ public sealed class SettingsEventsMapKeyTests
         Assert.DoesNotContain("Events", SettingsMenu.Pages(noStore.Settings.Component));
     }
 
+    /// <summary>The screen can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. The menu still offers the page.</summary>
+    [Fact]
+    public async Task The_menu_still_offers_the_page_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        using var page = Render(eventsOn: true, window: window);
+        SettingsMenu.Open(page.Settings.Component, "Events");
+        Assert.Equal("Events", SettingsMenu.Current(page.Settings.Component));
+
+        window.Close();
+        SettingsMenu.Open(page.Settings.Component, "Features");
+
+        Assert.Equal("Features", SettingsMenu.Current(page.Settings.Component));
+        Assert.Contains("Events", SettingsMenu.Pages(page.Settings.Component));
+        await ClosingWindow.AssertNoRedrawFailedAsync(page.Settings.TestContext);
+    }
+
     /// <summary>A stored secret that renders back into an input is one screenshot away from
     /// being shared, so the placeholder says a key is there and nothing else does.</summary>
     [Fact]
@@ -275,7 +293,8 @@ public sealed class SettingsEventsMapKeyTests
         bool withStore = true,
         string? storedKey = null,
         bool unwritable = false,
-        AzureMapsSettingsStore? sharedStore = null)
+        AzureMapsSettingsStore? sharedStore = null,
+        ClosingWindow? window = null)
     {
         var temp = new TemporaryDirectory("backlog-settings-events-tests");
         var path = Path.Combine(temp.Path, "azure-maps.json");
@@ -296,6 +315,7 @@ public sealed class SettingsEventsMapKeyTests
             _ = features.SetEnabled(EventsFeatures.Events, eventsOn);
 
             if (withStore) services.AddSingleton(store);
+            window?.Add<IEventMapKey>(services, store);
             pass.Register(services);
         });
 

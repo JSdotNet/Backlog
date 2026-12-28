@@ -42,8 +42,15 @@
     public EventCallback OnClose { get; set; }
 
     private SessionsSurfaceWiring? _wiring;
+    private global::Backlog.SharedKernel.ISurfaceNavigator? _navigator;
 
-    protected override void OnInitialized() => _wiring = Services.GetService<SessionsSurfaceWiring>();
+    // Read once, up front: the surface can redraw as its window closes, when the window's
+    // services are gone.
+    protected override void OnInitialized()
+    {
+        _wiring = Services.GetService<SessionsSurfaceWiring>();
+        _navigator = Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>();
+    }
 
     private string? FocusSessionId =>
         Query is not null && Query.TryGetValue(SessionsSurfaceRegistration.SessionKey, out var session) && session.Length > 0
@@ -75,7 +82,7 @@
     /// <summary>Only while the catalog offers Insights, so See usage never opens
     /// nothing; without it a Holding card offers none.</summary>
     private EventCallback SeeUsageCallback =>
-        Catalog.TryGet(InsightsSurfaceId, out _) && Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>() is { } navigator
+        Catalog.TryGet(InsightsSurfaceId, out _) && _navigator is { } navigator
             ? EventCallback.Factory.Create(this, () => navigator.Show(
                 InsightsSurfaceId,
                 new Dictionary<string, string>(StringComparer.Ordinal) { [InsightsTabKey] = InsightsSessionsTab }))
@@ -85,7 +92,7 @@
     /// action never opens nothing: the view, narrowed to that session (local ADR 0086 §7).</summary>
     private EventCallback<string> OpenChangesCallback =>
         Catalog.TryGet(global::Backlog.SharedKernel.Changes.ChangesSurfaceQuery.SurfaceId, out _)
-        && Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>() is { } navigator
+        && _navigator is { } navigator
             ? EventCallback.Factory.Create<string>(this, session => navigator.Show(
                 global::Backlog.SharedKernel.Changes.ChangesSurfaceQuery.SurfaceId,
                 new Dictionary<string, string>(StringComparer.Ordinal)

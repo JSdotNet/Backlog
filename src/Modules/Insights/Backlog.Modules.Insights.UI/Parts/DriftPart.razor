@@ -289,8 +289,18 @@
     /// <remarks>The local now, so <see cref="InsightsFormat.Ago"/> counts days on the
     /// person's calendar: a check at 01:30 is "8 h ago" at 10:00 the same day east of
     /// UTC, not "yesterday" because UTC's date was the day before.</remarks>
-    private DateTimeOffset Now =>
-        (Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System).GetLocalNow();
+    private DateTimeOffset Now => _clock.GetLocalNow();
+
+    private TimeProvider _clock = TimeProvider.System;
+
+    protected override void OnInitialized()
+    {
+        // Read once, up front: the part can redraw as its window closes, when the window's
+        // services are gone.
+        _clock = Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+
+        base.OnInitialized();
+    }
 
     private static string Count(int count, string singular, string plural) =>
         count == 1 ? $"1 {singular}" : $"{MetricFormat.Compact(count)} {plural}";

@@ -36,6 +36,8 @@
        projects reference bUnit. -->
   <ItemGroup>
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
+    <!-- A window whose services are gone, for what a component still draws then. -->
+    <Compile Include="..\Shared\ClosingWindow.cs" Link="Shared\ClosingWindow.cs" />
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
   </ItemGroup>
 

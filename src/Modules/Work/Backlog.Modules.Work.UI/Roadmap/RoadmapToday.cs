@@ -7,6 +7,11 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// </summary>
 internal static class RoadmapToday
 {
-    public static DateOnly From(IServiceProvider services) =>
-        DateOnly.FromDateTime((services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System).GetLocalNow().DateTime);
+    public static DateOnly From(IServiceProvider services) => From(ClockOf(services));
+
+    public static DateOnly From(TimeProvider clock) => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+    /// <summary>The clock itself, for a component that reads today again on a redraw.</summary>
+    public static TimeProvider ClockOf(IServiceProvider services) =>
+        services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
 }

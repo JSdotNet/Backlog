@@ -293,9 +293,10 @@
 
     private int Updatable => Rows.Count(DevToolRunQueueItem.InUpdateAll);
 
-    private TimeProvider Time => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+    private TimeProvider _clock = TimeProvider.System;
 
-    private IToolsViewPreferences? Preferences => Services.GetService(typeof(IToolsViewPreferences)) as IToolsViewPreferences;
+    /// <summary>Null where the host keeps none.</summary>
+    private IToolsViewPreferences? _preferences;
 
     private string Heading => _catalog is null
         ? "Checking this PC"
@@ -327,6 +328,11 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Read once, up front: the screen can redraw as its window closes, when the window's
+        // services are gone.
+        _clock = Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+        _preferences = Services.GetService(typeof(IToolsViewPreferences)) as IToolsViewPreferences;
+
         DevTools.Changed += OnChanged;
         Disk.Changed += OnDiskChanged;
         await LoadAsync();
@@ -358,7 +364,7 @@
         {
             _catalog = await SendListTools.Handle(new ListDevTools.Query());
             _lastRun = await SendReadLastRun.Handle(new ReadDevToolLastRun.Query());
-            _checkedAt = Time.GetUtcNow();
+            _checkedAt = _clock.GetUtcNow();
         }
         finally
         {
@@ -484,9 +490,9 @@
     /// <param name="tool">The row a single Update or Install acted on; null for Update all.</param>
     private async Task<DevToolActionResult> RecordRunAsync(DevToolRunKind kind, Func<Task<DevToolActionResult>> run, DevToolInfo? tool = null)
     {
-        var startedAt = Time.GetLocalNow();
+        var startedAt = _clock.GetLocalNow();
         var result = await run();
-        var finishedAt = Time.GetLocalNow();
+        var finishedAt = _clock.GetLocalNow();
 
         IReadOnlyList<DevToolRunStep> steps = tool is null
             ? result.Steps
@@ -500,7 +506,7 @@
     private async Task OpenToolsAsync(string? tab)
     {
         _undo = null;
-        if (tab is not null) Preferences?.SetTab(tab);
+        if (tab is not null) _preferences?.SetTab(tab);
 
         await OpenTools.InvokeAsync(tab);
     }
@@ -550,7 +556,7 @@
 
     private string Ago(DateTimeOffset at)
     {
-        var minutes = (int)Math.Max(0, (Time.GetUtcNow() - at).TotalMinutes);
+        var minutes = (int)Math.Max(0, (_clock.GetUtcNow() - at).TotalMinutes);
 
         return minutes switch
         {

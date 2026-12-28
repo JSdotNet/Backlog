@@ -1647,6 +1647,43 @@ public sealed class TaskConnectorSettingsTests
             ConnectOptionLabels(reopened));
     }
 
+    /// <summary>The page can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. Each card still offers what it did, and show archived still
+    /// decides which repositories are offered.</summary>
+    [Fact]
+    public async Task The_cards_still_redraw_once_the_windows_services_are_gone()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var store = new InMemoryTargets([
+            new ConnectedTarget(ListingConnector.Id, "budget") { RepositoryId = "innovadis-dev/Budgetbeheer" },
+            new ConnectedTarget(ListingConnector.Id, "unfiled")]);
+        var showArchived = new ShowArchivedRepositories(store: null);
+        var window = new ClosingWindow();
+        context.Services.AddSingleton(new LinkedTaskSources([new ListingConnector(_ => Task.FromResult<IReadOnlyList<SourceStatus>>([]))], store));
+        window.Add<ILinkedTaskSync>(context.Services, new RecordingSync());
+        window.Add<IDeletedLinkedTasks>(context.Services, new FakeDeleted(store, [new DeletedLinkedSource(ListingConnector.Id, "budget", 3)]));
+        window.Add<IRepositoryDirectory>(context.Services, new OneArchived());
+        window.Add<IShowArchivedRepositories>(context.Services, showArchived);
+        var page = context.Render<TaskConnectorSettings>();
+        page.WaitForElement("[data-testid='task-connector-target-card-restore']");
+        Assert.Equal(["None", "budgetbeheer (archived)", "backlog", "None", "backlog"], RepositoryOptionLabels(page));
+
+        window.Close();
+        showArchived.SetShown(true);
+        page.Render();
+
+        Assert.Equal(2, page.FindAll("[data-testid='task-connector-target-card-sync']").Count);
+        Assert.Single(page.FindAll("[data-testid='task-connector-target-card-restore']"));
+        Assert.Equal(
+            "Paused while innovadis-dev/Budgetbeheer is archived.",
+            Assert.Single(page.FindAll("[data-testid='task-connector-target-card-paused']")).TextContent);
+        Assert.Equal(
+            ["None", "budgetbeheer (archived)", "backlog", "None", "budgetbeheer (archived)", "backlog"],
+            RepositoryOptionLabels(page));
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     private static IReadOnlyList<string> ConnectOptionLabels(IRenderedComponent<TaskConnectorSettings> page) =>
         [.. page.FindAll("select#task-connector-target option")
             .Where(option => option.GetAttribute("value") != string.Empty)

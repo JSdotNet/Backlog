@@ -177,7 +177,7 @@
             @* The goal the stored plan counts toward, beside the tag it is attached by. Only
                for a stored tag: a goal holds a plan by its tag, and a tag still being typed
                names no plan yet. *@
-            @if (GoalsOffered && !string.IsNullOrWhiteSpace(Item?.Tag))
+            @if (_goalsOffered && !string.IsNullOrWhiteSpace(Item?.Tag))
             {
                 <div class="roadmap-editor__goal" data-testid="roadmap-editor-goal">
                     @WorkGoalControl.For(GoalSubject.ForPlan(Item.Tag))
@@ -434,7 +434,7 @@
     /// <summary>Whether the goal control is drawn for a stored item's plan: read in
     /// process, since a goal is Work's own (local ADR 0097 §1). With no goal port
     /// composed, the dialog is what it was.</summary>
-    private bool GoalsOffered => WorkGoalControl.IsOffered(Services);
+    private bool _goalsOffered;
 
     /// <summary>Where on the chart new work was asked for, when it was — read only
     /// while <see cref="Item"/> is null. Null opens on the plain defaults.</summary>
@@ -712,6 +712,10 @@
 
     protected override void OnInitialized()
     {
+        // Asked once, up front: the dialog can redraw as its window closes, when the window's
+        // services are gone.
+        _goalsOffered = WorkGoalControl.IsOffered(Services);
+
         // A host that passes no Today gets the one its clock says.
         if (Today == default) Today = RoadmapToday.From(Services);
     }

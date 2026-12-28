@@ -20,9 +20,9 @@
 @inject IServiceProvider Services
 
 @* Only when the host keeps the rules somewhere. *@
-@if (InboxRoutingRules is not null)
+@if (_inboxRoutingRules is not null)
 {
-    <SettingsHeadline>@Headline(InboxRoutingRules.Current.Count)</SettingsHeadline>
+    <SettingsHeadline>@Headline(_inboxRoutingRules.Current.Count)</SettingsHeadline>
 
     @* In the grid every settings page lays its cards out in, so the one card
        keeps the grid's width cap rather than stretching across the page. *@
@@ -81,24 +81,30 @@
 
     /// <summary>Where the Inbox keeps its routing rules, or null in a host that
     /// keeps none — then the field is not drawn.</summary>
-    private IInboxRoutingRules? InboxRoutingRules => Services.GetService<IInboxRoutingRules>();
+    private IInboxRoutingRules? _inboxRoutingRules;
 
     private string _draftRoutingRules = string.Empty;
     private string? _routingRulesError;
 
     /// <summary>The line under the field: why the rules were not kept, or how many
     /// are in use.</summary>
-    private string RoutingRulesMessage => _routingRulesError ?? (InboxRoutingRules?.Current.Count ?? 0) switch
+    private string RoutingRulesMessage => _routingRulesError ?? (_inboxRoutingRules?.Current.Count ?? 0) switch
     {
         0 => "No rules yet — items are offered only the tags and destination their own text suggests.",
         1 => "1 rule is in use.",
         var count => $"{count} rules are in use."
     };
 
-    protected override void OnInitialized() =>
-        _draftRoutingRules = InboxRoutingRules is { } routingRules
+    protected override void OnInitialized()
+    {
+        // Read once, up front: the page can redraw as its window closes, when the
+        // window's services are gone.
+        _inboxRoutingRules = Services.GetService<IInboxRoutingRules>();
+
+        _draftRoutingRules = _inboxRoutingRules is { } routingRules
             ? InboxRoutingRule.Format(routingRules.Current)
             : string.Empty;
+    }
 
     /// <summary>Keeps what the field says when it reads as rules, and says which
     /// line does not when it does not — keeping nothing, so the rules in use stay
@@ -106,7 +112,7 @@
     /// reader fixes the line rather than retyping the set.</summary>
     private void ApplyRoutingRules()
     {
-        if (InboxRoutingRules is not { } rules) return;
+        if (_inboxRoutingRules is not { } rules) return;
 
         _routingRulesError = rules.SetRules(_draftRoutingRules);
         if (_routingRulesError is null)

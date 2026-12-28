@@ -13,7 +13,7 @@
                Disabled="@Disabled"
                InputCssClass="devpcs-source__path"
                TestId="@TestId" />
-    @if (Picker is not null)
+    @if (_picker is not null)
     {
         <AppButton Variant="ButtonVariant.Secondary" Disabled="@Disabled" OnClick="BrowseAsync" TestId="@BrowseTestId">Browse</AppButton>
     }
@@ -47,13 +47,18 @@
     [Parameter]
     public string? BrowseTestId { get; set; }
 
-    private IDevPcsFolderPicker? Picker => Services.GetService(typeof(IDevPcsFolderPicker)) as IDevPcsFolderPicker;
+    private IDevPcsFolderPicker? _picker;
+
+    // Read once, up front: the field can redraw as its window closes, when the window's
+    // services are gone.
+    protected override void OnInitialized() =>
+        _picker = Services.GetService(typeof(IDevPcsFolderPicker)) as IDevPcsFolderPicker;
 
     private Task OnTypedAsync(string? folder) => ValueChanged.InvokeAsync(folder);
 
     private async Task BrowseAsync()
     {
-        if (Picker is { } picker && await picker.PickFolderAsync() is { Length: > 0 } folder)
+        if (_picker is { } picker && await picker.PickFolderAsync() is { Length: > 0 } folder)
         {
             await ValueChanged.InvokeAsync(folder);
         }

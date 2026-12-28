@@ -1042,6 +1042,10 @@
 
     protected override void OnInitialized()
     {
+        // Asked once, up front: the pane can redraw as its window closes, when the window's
+        // services are gone.
+        _goalsOffered = WorkGoalControl.IsOffered(Services);
+
         _pickerEntry = State.SelectedRow;
         State.Changed += HandleStateChanged;
         Features.Changed += HandleFeaturesChanged;
@@ -2419,9 +2423,11 @@
     /// id and a row not yet saved has none to hold, and only while a goal port is
     /// composed, so the panel draws no empty line.</summary>
     private RenderFragment? GoalFor(EntryRow row) =>
-        WorkGoalControl.IsOffered(Services) && row.IsPersisted && row.Id is { } id
+        _goalsOffered && row.IsPersisted && row.Id is { } id
             ? WorkGoalControl.For(GoalSubject.ForTask(id))
             : null;
+
+    private bool _goalsOffered;
 
     /// <summary>
     /// The owner's Brain notes that name an entry in their <c>tasks</c> field (local

@@ -186,6 +186,8 @@
        says why. Linked per project because only the bUnit projects reference bUnit. -->
   <ItemGroup>
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
+    <!-- A window whose services are gone, for what a component still draws then. -->
+    <Compile Include="..\Shared\ClosingWindow.cs" Link="Shared\ClosingWindow.cs" />
   </ItemGroup>
 
   <!-- Decision and debt records copied from .devbook/arc42 on 2026-12-16, for

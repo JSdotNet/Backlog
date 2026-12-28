@@ -189,6 +189,29 @@ public sealed class SettingsDevicesTests
             Assert.Equal("Expires in 4 minutes.", context.Component.Find("[data-testid='devices-code-expiry']").TextContent.Trim()));
     }
 
+    /// <summary>The countdown can redraw the page while its window closes, when the window's services
+    /// can no longer be asked for anything. The time left still counts down.</summary>
+    [Fact]
+    public async Task A_pairing_code_still_counts_down_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow.AddMinutes(6.5));
+        using var context = RenderSettings(syncEnabled: true, paired: true, time: clock, window: window);
+        OpenDevicesTab(context.Component);
+        context.Component.WaitForAssertion(() =>
+            Assert.Single(context.Component.FindAll("[data-testid='devices-generate-code']")));
+        context.Component.Find("[data-testid='devices-generate']").Click();
+        context.Component.WaitForAssertion(() =>
+            Assert.Equal("Expires in 4 minutes.", context.Component.Find("[data-testid='devices-code-expiry']").TextContent.Trim()));
+
+        window.Close();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        context.Component.FindComponent<DevicesSettings>().Render();
+
+        Assert.Equal("Expires in 3 minutes.", context.Component.Find("[data-testid='devices-code-expiry']").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(context.TestContext);
+    }
+
     [Fact]
     public void Pairing_sends_the_code_normalized_and_stores_what_comes_back()
     {
@@ -1745,7 +1768,8 @@ public sealed class SettingsDevicesTests
         IDeviceKeyStore? keys = null,
         bool keyBound = false,
         IUserConsent? consent = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        ClosingWindow? window = null)
     {
         var temp = new TemporaryDirectory("backlog-settings-devices-tests");
         var root = temp.Path;
@@ -1905,6 +1929,7 @@ public sealed class SettingsDevicesTests
         if (registerSection) testContext.Services.AddSyncSettings();
 
         if (time is not null) testContext.Services.AddSingleton(time);
+        if (time is not null) window?.Add(testContext.Services, time);
 
         var component = testContext.Render<Settings>();
         return new SettingsRenderContext(

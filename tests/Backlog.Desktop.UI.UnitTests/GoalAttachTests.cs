@@ -308,6 +308,28 @@ public sealed class GoalAttachTests : IDisposable
         Assert.Empty(fresh.FindAll("[data-testid=roadmap-editor-goal]"));
     }
 
+    /// <summary>The editor can redraw while its window closes, when the window's services can no
+    /// longer be asked for anything. It keeps the stored plan's goal line.</summary>
+    [Fact]
+    public async Task The_roadmap_item_editor_still_draws_the_goal_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        window.AddServiceCheck(_context.Services);
+        Compose(new FakeGoals(Goal("Launch", holds: GoalItemDto.ForPlan("sync"))));
+        var editor = _context.Render<RoadmapItemEditor>(parameters => parameters
+            .Add(p => p.Open, true)
+            .Add(p => p.Item, Item("sync")));
+        editor.WaitForElement("[data-testid=roadmap-editor-goal] [data-testid=goal-control-open]");
+
+        window.Close();
+        editor.Render();
+
+        Assert.Equal(
+            "Launch",
+            editor.Find("[data-testid=roadmap-editor-goal] [data-testid=goal-control-open]").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
+    }
+
     [Fact]
     public void Without_a_goal_port_the_roadmap_item_editor_draws_no_goal_line()
     {
