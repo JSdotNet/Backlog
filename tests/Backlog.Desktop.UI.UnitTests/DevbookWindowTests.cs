@@ -134,6 +134,21 @@ public sealed class DevbookWindowTests
         Assert.Equal(("devbook", "scope=backlog"), host.Windows.LastShowing);
     }
 
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Fact]
+    public async Task Another_repository_pressed_does_not_open_its_chapter_of_the_same_name()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+
+        await PressAsync(window, "backlog");
+
+        await ArchitectureIsReadAsync(window, "backlog");
+        Assert.Contains("Introduction", ChapterText(window), StringComparison.Ordinal);
+        Assert.DoesNotContain("The blocks of", ChapterText(window), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_pressed_repository_pressed_again()
     {
@@ -670,6 +685,21 @@ public sealed class DevbookWindowTests
         Assert.Equal("handbook", ShownRepository(window));
     }
 
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-an-open-devbook-windows-chips-follow-the-registry</remarks>
+    [Fact]
+    public async Task A_relabelled_repository_keeps_its_open_architecture_chapter()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+
+        Assert.IsType<Ok>(host.Settings.SetRepositories(host.Settings.Current.Repositories
+            .Select(repository => repository.Alias == "docs" ? repository with { Alias = "handbook" } : repository)).Value);
+
+        await ArchitectureIsReadAsync(window, "handbook");
+        Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Another_repository_picked_in_a_Devbook_window()
     {
@@ -960,6 +990,15 @@ public sealed class DevbookWindowTests
 
     private static string ChapterText(IRenderedComponent<SurfaceWindow> window) =>
         window.Find("[data-testid='arc42-chapter-file'] .file-view__body").TextContent;
+
+    /// <summary>Waits for the Architecture panel to have read the folder of <paramref name="alias"/>.
+    /// Checked in one turn of the renderer: between turns the panel can have the alias while the
+    /// last repository's chapter is still drawn.</summary>
+    private static Task ArchitectureIsReadAsync(IRenderedComponent<SurfaceWindow> window, string alias) =>
+        Polling.WaitUntilAsync(() => window.InvokeAsync(() =>
+            window.FindComponents<Arc42DevbookPanel>().SingleOrDefault()?.Instance.RepositoryAlias == alias
+            && window.FindAll("[data-testid='arc42-loading']").Count == 0
+            && window.FindAll("[data-testid='arc42-chapter-file']").Count == 1));
 
     private static string[] Rows(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
