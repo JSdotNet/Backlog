@@ -31,6 +31,10 @@ namespace Backlog.HostComposition.UnitTests;
 /// <item>Every per-machine file the harness takes from a <c>BACKLOG_*</c>
 /// variable goes to one temporary folder per process; see
 /// <see cref="HarnessIsolation"/>.</item>
+/// <item>GitHub: every API call is refused and <c>gh</c> is never started; see
+/// <see cref="GitHubIsolation"/>. <c>git</c> itself is not covered: a test that
+/// fetches, pulls or clones through <c>ILocalGitRepositoryService</c> reaches the
+/// remote.</item>
 /// <item>Not redirected: <c>usage-reset.settings.json</c>,
 /// <c>planning-velocity.settings.json</c> and <c>spend-budgets.settings.json</c>,
 /// which the harness names with no variable and which still land in this
@@ -74,6 +78,8 @@ internal abstract class IsolatedHarnessFactory<TEntryPoint> : WebApplicationFact
         // whatever a subclass does above: the last registration is the one resolved.
         builder.ConfigureTestServices(services =>
         {
+            services.IsolateGitHub();
+
             if (!services.Any(descriptor => descriptor.ServiceType == typeof(WorkspaceSettingsStore))) return;
 
             services.RemoveAll<WorkspaceSettingsStore>();

@@ -209,23 +209,17 @@ public class WebHarnessHostTests
     /// The factory is swapped for one that writes down what it was asked for, and
     /// the credential resolver for one that binds every path to an account, so
     /// the call leaves over the token route without a <c>gh</c> CLI or a
-    /// configured token. The transport itself is the harness's own registration;
-    /// nothing here restates it.
+    /// configured token. The transport is built by the harness's own registration,
+    /// taken before <see cref="GitHubIsolation"/> replaces it; nothing here restates it.
     /// </para>
     /// </summary>
     [Fact]
     public async Task The_desktop_harness_github_transport_asks_the_factory_for_a_client_on_send()
     {
         var factory = new RecordingHttpClientFactory();
-        using var harness = new Harness<DesktopHarness::Program>();
-        using var recorded = harness.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
-            {
-                services.AddSingleton<IHttpClientFactory>(factory);
-                services.AddSingleton<Backlog.Infrastructure.GitHub.IGitHubCredentialResolver>(new BoundCredentialResolver());
-            }));
+        using var harness = new RecordedGitHubHarness(factory);
 
-        var transport = recorded.Services.GetRequiredService<Backlog.Infrastructure.GitHub.ResolvingGitHubTransport>();
+        var transport = harness.BuildOwnTransport();
 
         Assert.DoesNotContain(Backlog.Infrastructure.GitHub.TokenTransport.HttpClientName, factory.Names);
 
@@ -233,6 +227,30 @@ public class WebHarnessHostTests
 
         Assert.Equal(1, factory.Names.Count(name => name == Backlog.Infrastructure.GitHub.TokenTransport.HttpClientName));
         Assert.Equal(1, factory.Handler.RequestCount);
+    }
+
+    /// <summary>The desktop harness over a recording client factory, keeping the transport
+    /// registration the harness made; the host itself resolves the isolated one.</summary>
+    private sealed class RecordedGitHubHarness(IHttpClientFactory factory) : IsolatedHarnessFactory<DesktopHarness::Program>
+    {
+        private ServiceDescriptor? _own;
+
+        public Backlog.Infrastructure.GitHub.ResolvingGitHubTransport BuildOwnTransport()
+        {
+            var services = Services;
+
+            Assert.NotNull(_own?.ImplementationFactory);
+            return Assert.IsType<Backlog.Infrastructure.GitHub.ResolvingGitHubTransport>(_own.ImplementationFactory(services));
+        }
+
+        protected override void ConfigureHarness(IWebHostBuilder builder) =>
+            builder.ConfigureTestServices(services =>
+            {
+                _own = services.Single(descriptor => descriptor.ServiceType == typeof(Backlog.Infrastructure.GitHub.ResolvingGitHubTransport));
+
+                services.AddSingleton(factory);
+                services.AddSingleton<Backlog.Infrastructure.GitHub.IGitHubCredentialResolver>(new BoundCredentialResolver());
+            });
     }
 
     private sealed class RecordingHttpClientFactory : IHttpClientFactory
