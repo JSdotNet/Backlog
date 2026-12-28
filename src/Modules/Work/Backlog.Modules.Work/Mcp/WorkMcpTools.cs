@@ -30,7 +30,7 @@ public static class WorkMcpTools
 
     /// <summary>
     /// The tracker operations — find, read, transition, mark blocked or unblock, comment, link,
-    /// create, and set or list an entry's Devbook references — always listed, as <see cref="Work"/> is.
+    /// create, import a plan, and set or list an entry's Devbook references — always listed, as <see cref="Work"/> is.
     /// </summary>
     public static IReadOnlyList<McpToolGroup> Tracker { get; } =
     [
@@ -42,6 +42,7 @@ public static class WorkMcpTools
         Group(typeof(LinkChange.Tool), LinkChange.Tool.Name),
         Group(typeof(LinkSession.Tool), LinkSession.Tool.Name),
         Group(typeof(CreateItem.Tool), CreateItem.Tool.Name),
+        Group(typeof(ImportPlanForAgent.Tool), ImportPlanForAgent.Tool.Name),
         Group(typeof(SetItemDevbookReferences.Tool), SetItemDevbookReferences.Tool.Name),
         Group(typeof(ListItemDevbookReferences.Tool), ListItemDevbookReferences.Tool.Name),
     ];
@@ -83,6 +84,8 @@ public static class WorkMcpTools
             [GetRoadmap.Tool.Name] = McpScopes.WorkRead,
 
             [CreateItem.Tool.Name] = McpScopes.WorkWrite,
+            // Not work:admin, though it is a bulk change (local ADR 0093 §11).
+            [ImportPlanForAgent.Tool.Name] = McpScopes.WorkWrite,
             [CommentOnItem.Tool.Name] = McpScopes.WorkWrite,
             [TransitionItem.Tool.Name] = McpScopes.WorkWrite,
             [SetItemBlocked.Tool.Name] = McpScopes.WorkWrite,
@@ -103,6 +106,7 @@ public static class WorkMcpTools
             [LinkChange.Tool.Name] = TaskChanges,
             [LinkSession.Tool.Name] = TaskChanges,
             [CreateItem.Tool.Name] = TaskChanges,
+            [ImportPlanForAgent.Tool.Name] = TaskChanges,
             [SetItemDevbookReferences.Tool.Name] = TaskChanges,
             [StartEntrySession.Tool.Name] = SessionRequests.PolledNotice,
         });

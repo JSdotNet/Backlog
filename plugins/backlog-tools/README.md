@@ -71,7 +71,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   against it: a published artifact is read back by URL, edited where stale and republished to the
   same URL (also the way back to a source the scratch directory lost); a plan `/devbook:plan-write`
   wrote is updated against the plan format as it is now, with every `id:` and its `+tag` kept and its
-  review page republished to the same link; the branch's diff is checked for duplicates of or contradictions
+  review page republished to the same link, and on the person's yes the plan Backlog holds is updated
+  through `import_plan`; the branch's diff is checked for duplicates of or contradictions
   with what landed; an open pull request for conflicts, checks and a description that no longer
   matches. It reports one table: what moved, the output it touches, what changed or why nothing
   did. Model- or user-invoked; it is no flow, and any repository change it makes runs through the

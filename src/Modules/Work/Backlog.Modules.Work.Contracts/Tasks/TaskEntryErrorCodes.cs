@@ -34,7 +34,7 @@ public static class TaskEntryErrorCodes
     /// Entry text whose first line after the title is a metadata line written without
     /// backticks. The grammar reads it as body prose, so the entry would lose its type,
     /// status, plan tag and id without a word; a caller that files text on someone's
-    /// behalf (<c>create_item</c>) refuses it instead, naming the line rewritten with
+    /// behalf (<c>create_item</c>, <c>import_plan</c>) refuses it instead, naming the line rewritten with
     /// backticks (<see cref="EntryTextParser.BareMetadataLine"/>). The pane does not:
     /// a person's typing stays tolerant.
     /// </summary>

@@ -7,6 +7,19 @@ namespace Backlog.Modules.Work.Contracts.Tasks;
 /// <c>ImportPlanHandler</c> (local ADR 0085 §6, §7).</summary>
 public static class ImportPlan
 {
+    /// <summary>What an import does with the plan's stored steps nobody has started: draft or ready, and not ticked off.</summary>
+    /// <remarks>Decision: local ADR 0096 §2</remarks>
+    public enum UnstartedSteps
+    {
+        /// <summary>Tombstone them all and write this version's entries anew.</summary>
+        Replace,
+
+        /// <summary>Update each one this version lists under its own id and archive the rest. Matching
+        /// needs both ids, so an entry with no <c>id:</c> or no <c>+</c> plan tag refuses the document, as
+        /// does a step held only by an entry no import brought in or one filed under another plan id.</summary>
+        UpdateInPlace
+    }
+
     /// <summary>Brings in a plan as backlog entries in one step, the way a multi-entry paste does,
     /// adding only same-document <c>after:</c> resolution and replacing the plan's previous version.</summary>
     /// <remarks>Decision: local ADR 0096. Rule: .devbook/domain/work/features.task.md#re-importing-an-updated-plan</remarks>
@@ -23,13 +36,15 @@ public static class ImportPlan
     /// <param name="SourceInboxIds">Per-entry provenance for a batch of inbox items: an entry's
     /// <c>id:</c> mapped to its inbox item. A created entry whose <c>id:</c> is no key takes
     /// <paramref name="SourceInboxId"/>.</param>
+    /// <param name="Unstarted">What happens to the plan's stored steps nobody has started.</param>
     public sealed record Command(
         string RawText,
         string? DefaultRepo = null,
         IReadOnlyDictionary<string, string>? RepoMatches = null,
         string? SourceInboxId = null,
         bool LayOutOnRoadmap = false,
-        IReadOnlyDictionary<string, string>? SourceInboxIds = null);
+        IReadOnlyDictionary<string, string>? SourceInboxIds = null,
+        UnstartedSteps Unstarted = UnstartedSteps.Replace);
 
     /// <summary>
     /// What bringing in a plan produced: one count per outcome for the task half, <see cref="Roadmap"/> for the plan half.
@@ -39,14 +54,19 @@ public static class ImportPlan
     /// <remarks>Rule: .devbook/domain/work/features.task.md#re-importing-an-updated-plan (local ADR 0096)</remarks>
     /// <param name="Created">Entries newly written to the backlog.</param>
     /// <param name="Replaced">Prompts already held, rewritten from this version.</param>
-    /// <param name="Updated">Prompts already under way, brought up to date.</param>
+    /// <param name="Updated">Prompts brought up to date in place: those already under way and, with
+    /// <see cref="UnstartedSteps.UpdateInPlace"/>, those nobody has started.</param>
     /// <param name="Skipped">Finished prompts the plan mentions, left alone.</param>
-    /// <param name="Removed">Unstarted prompts this version drops.</param>
+    /// <param name="Removed">Unstarted prompts this version drops, tombstoned or, with
+    /// <see cref="UnstartedSteps.UpdateInPlace"/>, archived.</param>
     /// <param name="Entries">The entries the run wrote, as they now stand.</param>
     /// <param name="Roadmap">The roadmap half, or null when nothing in the run crossed to it.</param>
     /// <param name="UnresolvedTaskDependencies">Task-level <c>after:</c> values that named a <c>plan</c> entry, dropped.</param>
     /// <param name="ArchivedRepositories">The <c>owner/name</c> ids of the archived repositories the run filed
     /// entries under, or null when none; they stay archived (local ADR 0102).</param>
+    /// <param name="UpdatedEntries">The ones among <paramref name="Entries"/> updated in place, or null when none.</param>
+    /// <param name="ArchivedEntries">The entries the run archived, or null when none.</param>
+    /// <param name="SkippedEntries">The settled entries the plan mentions, as they stand, or null when none.</param>
     public sealed record Response(
         int Created,
         int Replaced,
@@ -56,5 +76,8 @@ public static class ImportPlan
         IReadOnlyList<TaskView> Entries,
         RoadmapIntakeResultDto? Roadmap = null,
         IReadOnlyList<ImportUnresolvedDependencyDto>? UnresolvedTaskDependencies = null,
-        IReadOnlyList<string>? ArchivedRepositories = null);
+        IReadOnlyList<string>? ArchivedRepositories = null,
+        IReadOnlyList<TaskView>? UpdatedEntries = null,
+        IReadOnlyList<TaskView>? ArchivedEntries = null,
+        IReadOnlyList<TaskView>? SkippedEntries = null);
 }

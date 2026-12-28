@@ -205,7 +205,7 @@ The host binds the question, so one row asks at a time: asking on one row puts t
     private static readonly IReadOnlyList<AgentScopeOption> Options =
     [
         new("work:read", "Find and read items, goals, the roadmap"),
-        new("work:write", "Create, comment, transition, block"),
+        new("work:write", "Create, comment, transition, block, import plans"),
         new("devbook:read", "Chapters, notes, states"),
         new("devbook:write", "Post and resolve notes, set to draft"),
         new("notify:ask", "Ask you a question, tell you something"),
@@ -236,7 +236,7 @@ The host binds the question, so one row asks at a time: asking on one row puts t
     private static readonly IReadOnlyList<AgentScopeOption> RequestOptions =
     [
         new("work:read", "Find and read items, goals, the roadmap"),
-        new("work:write", "Create, comment, transition, block"),
+        new("work:write", "Create, comment, transition, block, import plans"),
         new("devbook:read", "Chapters, notes, states"),
         new("agents:grant", "Grant other agents a subset of its own scopes; Windows Hello to switch on")
     ];
@@ -295,7 +295,7 @@ The host binds the question, so one row asks at a time: asking on one row puts t
     private static readonly IReadOnlyList<AgentScopeOption> UnauthenticatedOptions =
     [
         new("work:read", "Find and read items, goals, the roadmap"),
-        new("work:write", "Create, comment, transition, block"),
+        new("work:write", "Create, comment, transition, block, import plans"),
         new("work:admin", "Never without a token: deletes and bulk changes need a grant", Locked: true),
         new("devbook:read", "Chapters, notes, states"),
         new("devbook:write", "Post and resolve notes, set to draft"),

@@ -44,7 +44,8 @@ calls an `execute-plan` run makes.
   transitions an entry.
 - **`catch-up`** — model- or user-invoked in a session that has already produced work: it brings the
   branch level with its base, then re-checks that session's artifacts, plans, branch and pull
-  requests against what landed and republishes a stale artifact or plan view to its same link. A
+  requests against what landed and republishes a stale artifact or plan view to its same link. On the
+  person's yes it updates a plan Backlog already holds, through `import_plan`. A
   merge conflict it resolves is part of updating the branch; any other repository change it makes
   runs through the gate.
 - **`close-merged`** — model-invoked when asked to close the merged items; it only moves the entries

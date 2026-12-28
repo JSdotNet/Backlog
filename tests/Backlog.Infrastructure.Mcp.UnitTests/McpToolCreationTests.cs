@@ -179,6 +179,7 @@ public class McpToolCreationTests
                 SurfaceTools.FinishRun,
                 NotificationTools.GetAnswer,
                 GrantTools.GrantAgent,
+                ImportPlanForAgent.Tool.Name,
                 LinkChange.Tool.Name,
                 LinkSession.Tool.Name,
                 LinkToImpediment.Tool.Name,
@@ -304,6 +305,8 @@ public class McpToolCreationTests
         Assert.Equal(["id", "repository", "externalId", "sessionId", "expectedUpdatedAt"], schemas["link_change"]);
         Assert.Equal(["id", "repository", "sessionId", "expectedUpdatedAt"], schemas["link_session"]);
         Assert.Equal(["rawText", "repository", "sessionId"], schemas["create_item"]);
+        Assert.Equal(["rawText", "repository", "sessionId"], schemas["import_plan"]);
+        Assert.Equal(["rawText"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "import_plan")));
         Assert.Equal(["id", "repository", "references", "sessionId", "expectedUpdatedAt"], schemas["set_devbook_references"]);
         Assert.Equal(
             ["title", "series", "start", "end", "online", "venue", "link", "whatToLearn", "ticket", "costAmount", "costCurrency", "sessionId"],
