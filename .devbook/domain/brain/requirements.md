@@ -312,7 +312,7 @@ The system SHALL bring the open Brain window forward when the Brain is asked for
 ```meta
 type: requirement
 related: [.devbook/design/interaction-guidelines.md#shell-header]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_chip_scopes_and_the_arrow_beside_it_opens_the_window]
 ```
 
 The system SHALL offer the Brain button, the ↗ beside the main window's Brain chip, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
@@ -324,6 +324,14 @@ The system SHALL offer the Brain button, the ↗ beside the main window's Brain 
 - **When** the person presses the Brain button
 - **Then** the Brain window comes forward and no second one opens
 - **And** the main window still shows the Board
+
+#### Scenario: The Brain chip scopes and the arrow beside it opens the window
+
+- **Given** the Board with one repository in scope
+- **When** the person presses the ↗ beside the Brain chip
+- **Then** the Brain window opens and the repository stays in scope
+- **When** the person presses the Brain chip
+- **Then** the scope becomes the Brain and no window opens
 
 ### Requirement: The Brain button's tooltip says whether its window is open
 
