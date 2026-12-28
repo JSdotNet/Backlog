@@ -401,6 +401,66 @@ public sealed class TechnologyViewTests : IDisposable
     }
 
     [Fact]
+    public async Task A_status_that_landed_says_so_when_the_area_cannot_be_read_again()
+    {
+        await using var harness = CreateHarness(TrialLayer());
+        var folders = UnreadableDevbookFolderSource.Install(harness.Context);
+        var component = await harness.RenderOverviewAsync();
+        Row(component, "Azure Cosmos DB").Click();
+
+        folders.MakeContentUnreadable("backlog");
+        await component.Find(OverviewStatusSelect).ChangeAsync(new() { Value = "adopted" });
+
+        Assert.Contains("rating: adopted", await File.ReadAllTextAsync(Path.Combine(harness.TechFolder, Shared), TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Equal(
+            "The status was saved, but the technology area could not be read again. The devbook folder moved while it was being read.",
+            component.Find(OverviewStatusError).TextContent.Trim());
+        Assert.NotNull(Row(component, "Azure Cosmos DB"));
+    }
+
+    [Fact]
+    public async Task A_status_that_could_not_be_written_says_why_and_not_that_it_was_saved()
+    {
+        await using var harness = CreateHarness(TrialLayer());
+        var component = await harness.RenderOverviewAsync();
+        Row(component, "Azure Cosmos DB").Click();
+
+        File.Delete(Path.Combine(harness.TechFolder, Shared));
+        await component.Find(OverviewStatusSelect).ChangeAsync(new() { Value = "adopted" });
+
+        var message = component.Find(OverviewStatusError).TextContent;
+        Assert.Contains(Shared, message, StringComparison.Ordinal);
+        Assert.DoesNotContain("was saved", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_re_read_that_fails_after_another_repository_opened_says_nothing_there()
+    {
+        await using var harness = CreateHarness(TrialLayer());
+        var folders = UnreadableDevbookFolderSource.Install(harness.Context);
+        var component = await harness.RenderOverviewAsync();
+        Row(component, "Azure Cosmos DB").Click();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        folders.MakeContentUnreadable("backlog", release.Task);
+
+        var picking = component.Find(OverviewStatusSelect).ChangeAsync(new() { Value = "adopted" });
+        component.Render(parameters => parameters.Add(panel => panel.RepositoryAlias, "fork"));
+        component.WaitForAssertion(() => Assert.Equal(".NET Runtime", OverviewInspectorTitle(component)));
+        release.SetResult();
+        await picking;
+
+        Assert.Empty(component.FindAll(OverviewStatusError));
+        Assert.NotNull(Row(component, "Azure Cosmos DB"));
+    }
+
+    private const string OverviewStatusSelect = "[data-testid='technology-overview-panel'] [data-testid='technology-inspector-state-select'] select";
+    private const string OverviewStatusError = "[data-testid='technology-overview-panel'] [data-testid='technology-inspector-state-error']";
+
+    private static (string File, string Text) TrialLayer() => Layer(Shared, "Shared",
+        Chapter(".NET Runtime", "runtime"),
+        Chapter("Azure Cosmos DB", "service", status: "trial", dependsOn: [Id(Shared, ".NET Runtime")]));
+
+    [Fact]
     public async Task A_source_that_cannot_be_written()
     {
         // Given: the pane reads a branch snapshot.
@@ -1143,10 +1203,11 @@ public sealed class TechnologyViewTests : IDisposable
         }
 
         var gitHubSettings = new GitHubSettingsStore(Path.Combine(temp.Path, "github.json"));
-        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
+        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog\nfork = someone/Backlog");
         Assert.Empty(errors);
         Assert.IsType<Ok>(gitHubSettings.SetRepositories(repositories).Value);
         gitHubSettings.SetCloneDirectory("backlog", repository);
+        gitHubSettings.SetCloneDirectory("fork", repository);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;

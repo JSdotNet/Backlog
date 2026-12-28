@@ -2,6 +2,7 @@ using Backlog.Infrastructure.GitHub;
 
 using Bunit;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
@@ -75,6 +76,181 @@ public sealed class DomainViewAsWrittenTests : IDisposable
         Assert.Empty(component.FindAll("textarea"));
     }
 
+    /// <summary>.devbook/design/interaction-guidelines.md#scoped-loading</summary>
+    [Fact]
+    public async Task Text_saved_while_editing_stays_in_the_editor_when_the_folder_cannot_be_read_again()
+    {
+        using var harness = CreateHarness();
+        var component = await RenderEditorAsync(harness);
+
+        harness.Folders.MakeContentUnreadable(harness.First);
+        await component.Find("textarea").InputAsync(new() { Value = Typed });
+        await component.Find("textarea").BlurAsync(new());
+
+        Assert.Empty(component.FindAll("[data-testid='domain-view-written-problem']"));
+        Assert.Equal(Typed, component.Find("textarea").GetAttribute("value"));
+        Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Text_saved_on_leaving_the_editor_is_what_shows_and_what_edit_opens_when_the_folder_cannot_be_read()
+    {
+        using var harness = CreateHarness();
+        var component = await RenderEditorAsync(harness);
+
+        harness.Folders.MakeContentUnreadable(harness.First);
+        await component.Find("textarea").InputAsync(new() { Value = Typed });
+        await component.Find("[data-testid='domain-chapter-file-done']").ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Contains("Typed over the map.", Body(component), StringComparison.Ordinal), Patience);
+        Assert.Empty(component.FindAll("textarea"));
+
+        await component.Find("[data-testid='domain-chapter-file-edit']").ClickAsync(new());
+
+        Assert.Equal(Typed, component.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task Leaving_the_editor_of_a_file_another_program_holds_says_it_could_not_be_read()
+    {
+        using var harness = CreateHarness();
+        var component = await RenderEditorAsync(harness);
+
+        harness.Folders.MakeContentUnreadable(harness.First);
+        await using var held = new FileStream(Path.Combine(FirstFolder(harness), "context-map.md"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        await component.Find("[data-testid='domain-chapter-file-done']").ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Contains("The file could not be read", Problem(component), StringComparison.Ordinal), Patience);
+    }
+
+    [Fact]
+    public async Task Leaving_the_editor_of_a_folder_that_is_gone_says_the_file_could_not_be_read()
+    {
+        using var harness = CreateHarness();
+        var component = await RenderEditorAsync(harness);
+
+        harness.Folders.MakeContentUnreadable(harness.First);
+        Directory.Delete(FirstFolder(harness), recursive: true);
+        await component.Find("[data-testid='domain-chapter-file-done']").ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Contains("The file could not be read", Problem(component), StringComparison.Ordinal), Patience);
+    }
+
+    /// <summary>The page's first chapter read is overtaken by a reference to its companion file.</summary>
+    [Fact]
+    public async Task A_companion_opened_before_the_page_was_in_stays_in_the_editor_when_the_folder_cannot_be_read_again()
+    {
+        using var harness = CreateHarness();
+        AddPageWithCompanion(harness);
+        var reader = new HeldChapterFileReader("domain.md");
+        harness.Context.Services.AddSingleton<DevbookChapterFileReader>(reader);
+        var component = harness.Render(harness.First, PagePath);
+        await reader.Started.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        component.Render(parameters => parameters.Add(view => view.Focus, Companion));
+        component.WaitForAssertion(() => Assert.Contains("The companion's rule.", Body(component), StringComparison.Ordinal), Patience);
+        reader.Release();
+        await component.Find("[data-testid='domain-chapter-file-edit']").ClickAsync(new());
+
+        harness.Folders.MakeContentUnreadable(harness.First);
+        await component.Find("textarea").InputAsync(new() { Value = Typed });
+        await component.Find("textarea").BlurAsync(new());
+
+        Assert.Empty(component.FindAll("[data-testid='domain-view-written-problem']"));
+        Assert.Equal(Typed, component.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_companion_opened_while_another_repository_is_read_does_not_hide_that_it_cannot_be()
+    {
+        using var harness = CreateHarness();
+        AddPageWithCompanion(harness);
+        var component = harness.Render(harness.First, PagePath);
+        component.WaitForAssertion(() => Assert.Contains("The page's model.", Body(component), StringComparison.Ordinal), Patience);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        harness.Folders.MakeContentUnreadable(harness.Second, release.Task);
+
+        component.Render(parameters => parameters.Add(view => view.RepositoryAlias, harness.Second));
+        component.Render(parameters => parameters.Add(view => view.Focus, Companion));
+        component.WaitForAssertion(() => Assert.Contains("The companion's rule.", Body(component), StringComparison.Ordinal), Patience);
+        release.SetResult();
+
+        component.WaitForAssertion(() => Assert.Contains("The file could not be read", Problem(component), StringComparison.Ordinal), Patience);
+    }
+
+    [Fact]
+    public async Task A_companion_opened_once_the_folder_is_gone_leaves_the_message_that_it_cannot_be_read()
+    {
+        using var harness = CreateHarness();
+        AddPageWithCompanion(harness);
+        var component = harness.Render(harness.First, PagePath);
+        component.WaitForAssertion(() => Assert.Contains("The page's model.", Body(component), StringComparison.Ordinal), Patience);
+        harness.Folders.MakeContentUnreadable(harness.First);
+        Directory.Delete(FirstFolder(harness), recursive: true);
+        harness.Folders.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Contains("The file could not be read", Problem(component), StringComparison.Ordinal), Patience);
+
+        // Awaited to its end: the message is already up, so waiting for it proves nothing.
+        await component.InvokeAsync(() => component.Instance.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(DomainViewAsWritten.Focus)] = Companion
+        })));
+
+        Assert.Contains("The file could not be read", Problem(component), StringComparison.Ordinal);
+    }
+
+    private const string PagePath = "tasks/domain.md";
+
+    private static readonly DevbookFocus Companion = new("rule", 1) { File = "tasks/domain.invariants.md" };
+
+    private static void AddPageWithCompanion(Harness harness)
+    {
+        var context = Directory.CreateDirectory(Path.Combine(FirstFolder(harness), "tasks")).FullName;
+        File.WriteAllText(Path.Combine(context, "domain.md"), "# Tasks\n\nThe page's model.\n");
+        File.WriteAllText(Path.Combine(context, "domain.invariants.md"), "# Invariants\n\nThe companion's rule.\n");
+    }
+
+    private static string FirstFolder(Harness harness) => harness.Folders.Resolve(".domain", harness.First).FullPath!;
+
+    [Fact]
+    public void A_first_read_that_fails_says_the_file_could_not_be_read()
+    {
+        using var harness = CreateHarness();
+        harness.Folders.MakeContentUnreadable(harness.First);
+
+        var component = harness.Render(harness.First);
+
+        component.WaitForAssertion(() => Assert.Contains("The file could not be read", Problem(component), StringComparison.Ordinal), Patience);
+    }
+
+    [Fact]
+    public void Another_repository_that_cannot_be_read_does_not_keep_the_first_ones_file_on_screen()
+    {
+        using var harness = CreateHarness();
+        var component = harness.Render(harness.First);
+        component.WaitForAssertion(() => Assert.Contains("The first repository's map.", Body(component), StringComparison.Ordinal), Patience);
+
+        harness.Folders.MakeContentUnreadable(harness.Second);
+        component.Render(parameters => parameters.Add(view => view.RepositoryAlias, harness.Second));
+
+        component.WaitForAssertion(() => Assert.Contains("The file could not be read", Problem(component), StringComparison.Ordinal), Patience);
+        Assert.DoesNotContain("The first repository's map.", component.Markup, StringComparison.Ordinal);
+    }
+
+    private const string Typed = "# Context Map\n\nTyped over the map.\n";
+
+    private static string Problem(IRenderedComponent<DomainViewAsWritten> component) =>
+        component.Find("[data-testid='domain-view-written-problem']").TextContent;
+
+    private static async Task<IRenderedComponent<DomainViewAsWritten>> RenderEditorAsync(Harness harness)
+    {
+        var component = harness.Render(harness.First);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-chapter-file-edit']")), Patience);
+        await component.Find("[data-testid='domain-chapter-file-edit']").ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("textarea")), Patience);
+        return component;
+    }
+
     /// <summary>The reading can redraw while its window closes, when the window's services can no
     /// longer be asked for anything.</summary>
     [Fact]
@@ -112,7 +288,7 @@ public sealed class DomainViewAsWrittenTests : IDisposable
         var history = new StubGitFileHistory(path => GitFileAtRevisionResult.Committed(
             $"# Context Map\n\n{(path.StartsWith(first, StringComparison.OrdinalIgnoreCase) ? FirstCommit : SecondCommit)}\n"));
 
-        var folders = new DevbookFolderSource(gitHub, settings);
+        var folders = new UnreadableDevbookFolderSource(new DevbookFolderSource(gitHub, settings));
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(settings);
@@ -139,12 +315,12 @@ public sealed class DomainViewAsWrittenTests : IDisposable
         foreach (var temp in _temps) temp.Dispose();
     }
 
-    private sealed record Harness(BunitContext Context, IDevbookFolderSource Folders, string First, string Second) : IDisposable
+    private sealed record Harness(BunitContext Context, UnreadableDevbookFolderSource Folders, string First, string Second) : IDisposable
     {
-        public IRenderedComponent<DomainViewAsWritten> Render(string alias) =>
+        public IRenderedComponent<DomainViewAsWritten> Render(string alias, string path = "context-map.md") =>
             Context.Render<DomainViewAsWritten>(parameters => parameters
                 .Add(view => view.RepositoryAlias, alias)
-                .Add(view => view.SelectedPath, "context-map.md"));
+                .Add(view => view.SelectedPath, path));
 
         public void Dispose() => Context.Dispose();
     }

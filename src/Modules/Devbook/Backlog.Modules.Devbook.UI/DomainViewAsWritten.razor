@@ -137,7 +137,14 @@
     private DevbookChapterFileReader _reader = DevbookChapterFileReader.Disk;
 
     private DomainDevbookView? _view;
+
+    /// <summary>The page <see cref="_view"/> was read for: behind <see cref="_loaded"/> while
+    /// another page's read is out.</summary>
+    private (string? Alias, string? Path)? _viewOf;
     private (string? Alias, string? Path)? _loaded;
+
+    /// <summary>Whether a reading of the page <see cref="_loaded"/> names is on screen.</summary>
+    private bool _landed;
 
     /// <summary>The primary file and its companions the folder holds, the primary
     /// first.</summary>
@@ -243,6 +250,7 @@
         }
 
         _loaded = (RepositoryAlias, SelectedPath);
+        _landed = false;
         _shownPath = SelectedPath;
         await ReloadAsync();
     }
@@ -261,7 +269,8 @@
     }
 
     /// <summary>The folder, the page's files and the file shown, read again: on
-    /// arrival, after a save, and when the folder changed.</summary>
+    /// arrival, after a save, and when the folder changed. A folder that cannot be
+    /// read is the page's problem only while no reading of the page is on screen.</summary>
     private async Task ReloadAsync()
     {
         var alias = RepositoryAlias;
@@ -278,9 +287,30 @@
             return;
         }
 
-        DomainDevbookView view;
-        IReadOnlyList<string> files;
+        try
+        {
+            await ReadPageAsync(_store, alias, primary);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (!Current(alias, primary)) return;
 
+            var problem = $"The file could not be read: {ex.Message}";
+            if (!_landed)
+            {
+                _problem = problem;
+            }
+            else if (!_editing)
+            {
+                // The file can hold a save the folder read does not know of, and Edit
+                // must not open on older text.
+                await RereadChapterTextAsync(alias, primary, problem);
+            }
+        }
+    }
+
+    private async Task ReadPageAsync(DomainDevbookStore store, string? alias, string primary)
+    {
         // The page can have been drawn afresh while its last editor still writes this file.
         if (_edits is { } edits
             && _folders?.Resolve(DevbookAreaCatalog.FolderKey("domain"), alias) is { Available: true, FullPath: { } folder })
@@ -288,25 +318,46 @@
             await edits.SavedAsync(folder);
         }
 
-        try
-        {
-            view = await _store.LoadAsync(alias);
-            files = await Task.Run(() => ExistingFiles(view, primary));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            if (Current(alias, primary)) _problem = $"The file could not be read: {ex.Message}";
-            return;
-        }
-
+        var view = await store.LoadAsync(alias);
+        var files = await Task.Run(() => ExistingFiles(view, primary));
         if (!Current(alias, primary)) return;
 
         _view = view;
+        _viewOf = (alias, primary);
         _files = files;
         _problem = view.Error ?? (files.Count == 0 ? $"No file at {primary}." : null);
         if (TakeWantedFile() is { } wanted) _shownPath = wanted;
         if (_shownPath is null || !files.Contains(_shownPath, StringComparer.OrdinalIgnoreCase)) _shownPath = files.FirstOrDefault();
-        if (_problem is null) await LoadChapterAsync();
+        if (_problem is not null)
+        {
+            _landed = false;
+            return;
+        }
+
+        await LoadChapterAsync();
+    }
+
+    /// <summary>Reads the shown file's own text and nothing else, for a folder that could not be
+    /// read; a file that cannot be read either is <paramref name="problem"/>.</summary>
+    private async Task RereadChapterTextAsync(string? alias, string primary, string problem)
+    {
+        // Another of the page's files is on its way in, and that read has the answer.
+        if (_view is not { } view || !string.Equals(DocumentPath, _chapterOf, StringComparison.OrdinalIgnoreCase)) return;
+
+        var read = ++_read;
+        var chapter = await DevbookChapterContent.LoadAsync("domain", view.RootPath, DocumentPath, view.CanEdit, reader: _reader);
+        if (read != _read || !Current(alias, primary)) return;
+
+        if (chapter.Chapter is null || chapter.Text is null)
+        {
+            _problem = problem;
+            _landed = false;
+            _editor = null;
+            return;
+        }
+
+        _chapter = chapter;
+        _title = Title(chapter.Text, _shownPath!);
     }
 
     private bool Current(string? alias, string? primary) =>
@@ -329,6 +380,7 @@
     {
         if (_view is not { } view || _shownPath is null) return;
 
+        var page = _viewOf;
         var documentPath = DocumentPath;
         // The same path under another root is another file: another repository's
         // copy, or the branch snapshot of this one's. A baseline or an edit mode
@@ -368,6 +420,13 @@
 
         // A component reference outlives the component it pointed at.
         if (_chapter.Chapter is null) _editor = null;
+
+        if (page == _loaded && chapter.Text is not null)
+        {
+            // A read that failed while this one was out had nothing on screen to keep.
+            _landed = true;
+            _problem = null;
+        }
 
         BeginCommittedBaselineRead();
     }

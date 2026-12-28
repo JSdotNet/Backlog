@@ -22,10 +22,12 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// with what it finds.
 /// </para>
 /// </summary>
-// Differs from StubFolderSource: wraps another source and can make every read throw.
+// Differs from StubFolderSource: wraps another source and can make every read, or one repository's content reads, throw.
 internal sealed class UnreadableDevbookFolderSource(IDevbookFolderSource inner) : IDevbookFolderSource
 {
     private bool _unreadable;
+    private string? _contentUnreadableOf;
+    private Task _contentFailsAfter = Task.CompletedTask;
 
     /// <summary>Wraps the folder source the harness registered and registers the
     /// wrapper in its place, so every store the panel resolves afterwards reads
@@ -40,6 +42,16 @@ internal sealed class UnreadableDevbookFolderSource(IDevbookFolderSource inner) 
     }
 
     internal void MakeUnreadable() => _unreadable = true;
+
+    /// <summary>Fails only the content reads of one repository. Where the folder is stays
+    /// answered, which is what a write asks, so a write lands and the read after it fails.</summary>
+    /// <param name="repositoryAlias">The repository whose content cannot be read.</param>
+    /// <param name="after">Keeps each of those reads out until it completes; they fail at once when omitted.</param>
+    internal void MakeContentUnreadable(string repositoryAlias, Task? after = null)
+    {
+        _contentUnreadableOf = repositoryAlias;
+        _contentFailsAfter = after ?? Task.CompletedTask;
+    }
 
     public event Action? Changed
     {
@@ -65,14 +77,20 @@ internal sealed class UnreadableDevbookFolderSource(IDevbookFolderSource inner) 
         return inner.PrepareListingAsync(key, repositoryAlias, cancellationToken);
     }
 
-    public Task<DevbookFolderLocation> PrepareContentAsync(
+    public async Task<DevbookFolderLocation> PrepareContentAsync(
         string key,
         string? repositoryAlias = null,
         IReadOnlyCollection<string>? relativePaths = null,
         CancellationToken cancellationToken = default)
     {
         ThrowIfUnreadable();
-        return inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+        if (_contentUnreadableOf is { } unreadable && string.Equals(unreadable, repositoryAlias, StringComparison.Ordinal))
+        {
+            await _contentFailsAfter;
+            throw Moved();
+        }
+
+        return await inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
     }
 
     public IDevbookFileTree FileTree(DevbookFolderLocation location) => inner.FileTree(location);
@@ -81,6 +99,8 @@ internal sealed class UnreadableDevbookFolderSource(IDevbookFolderSource inner) 
 
     private void ThrowIfUnreadable()
     {
-        if (_unreadable) throw new DirectoryNotFoundException("The devbook folder moved while it was being read.");
+        if (_unreadable) throw Moved();
     }
+
+    private static DirectoryNotFoundException Moved() => new("The devbook folder moved while it was being read.");
 }

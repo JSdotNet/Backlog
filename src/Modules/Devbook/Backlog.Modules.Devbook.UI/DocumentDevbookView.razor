@@ -877,11 +877,24 @@
         // no "No status" entry — and a blank is no write.
         if (string.IsNullOrWhiteSpace(status)) return;
 
+        var alias = RepositoryAlias;
         _statusError = null;
         try
         {
-            await Provider.UpdateStatusAsync(RepositoryAlias, itemPath, status);
-            await ReloadAsync();
+            await Provider.UpdateStatusAsync(alias, itemPath, status);
+
+            var read = ++_folderRead;
+            try
+            {
+                await ReloadAsync(read);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A scope left behind, or a failure a newer read answered.
+                if (!IsCurrentScope(alias) || _folderAnswered > read) return;
+
+                _statusError = $"The status was saved, but the {Folder.DisplayName} area could not be read again. {ex.Message}";
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {

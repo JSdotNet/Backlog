@@ -60,6 +60,16 @@
     private DevbookChapterRef? _loadedChapter;
     private string _buffer = string.Empty;
     private string? _seenInitialText;
+
+    /// <summary>The texts this editor has landed and the host has not handed back yet,
+    /// oldest first. A re-read can arrive after a later save, so any of them is this
+    /// editor's own past and never news.</summary>
+    private readonly List<string> _landedTexts = [];
+
+    /// <summary>The chapters with a write out, one entry per write. Not the save state, which an
+    /// earlier write ends while a later one still waits its turn.</summary>
+    private readonly List<DevbookChapterRef> _writesOut = [];
+
     private string? _error;
     private SaveState _saveState = SaveState.Idle;
     private bool _editing;
@@ -160,7 +170,9 @@
     public EventCallback<DevbookReference> OnDevbookNavigate { get; set; }
 
     /// <summary>Raised after a write lands, so a panel can re-read whatever it
-    /// derived from the chapter — a status badge, a heading list, a diagram.</summary>
+    /// derived from the chapter — a status badge, a heading list, a diagram. An
+    /// <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> thrown
+    /// from here is that re-read failing, never reported as a failed save.</summary>
     [Parameter]
     public EventCallback OnSaved { get; set; }
 
@@ -227,7 +239,10 @@
             if (!string.Equals(_seenInitialText, InitialText, StringComparison.Ordinal))
             {
                 _seenInitialText = InitialText;
-                if (!_editing && !_pendingSave) LoadBuffer();
+
+                // A write that is out carries newer text than anything read before it lands.
+                var writing = _writesOut.Exists(chapter => IsSameChapter(chapter, _loadedChapter));
+                if (!TakeLandedText(InitialText) && !_editing && !_pendingSave && !writing) LoadBuffer();
             }
 
             return;
@@ -244,6 +259,17 @@
         LoadBuffer();
     }
 
+    /// <summary>Whether the host handed back a save of this editor's own; it and the saves
+    /// before it are then no longer waited for.</summary>
+    private bool TakeLandedText(string? text)
+    {
+        var index = _landedTexts.FindIndex(landed => string.Equals(landed, text, StringComparison.Ordinal));
+        if (index < 0) return false;
+
+        _landedTexts.RemoveRange(0, index + 1);
+        return true;
+    }
+
     /// <summary>Takes the chapter as it is on disk, and remembers the status it
     /// arrived with. That baseline is what makes the writer's merge decidable
     /// later: without it, "still says draft" and "was changed to draft" are the
@@ -252,6 +278,7 @@
     {
         _buffer = InitialText ?? string.Empty;
         _seenInitialText = InitialText;
+        _landedTexts.Clear();
         _baseline = ReadBaseline(_buffer);
         _saveState = SaveState.Idle;
         _error = null;
@@ -345,15 +372,24 @@
         try
         {
             DevbookChapterWriteResult result;
-            using (_edits?.Saving(chapter.FullPath))
+            _writesOut.Add(chapter);
+            try
             {
-                result = await WriteSerializedAsync(chapter, written, baseline);
+                using (_edits?.Saving(chapter.FullPath))
+                {
+                    result = await WriteSerializedAsync(chapter, written, baseline);
+                }
+            }
+            finally
+            {
+                _writesOut.Remove(chapter);
             }
 
+            if (IsSameChapter(chapter, _loadedChapter)) _landedTexts.Add(result.Text);
             AdoptWrite(written, result);
             _saveState = SaveState.Saved;
 
-            if (!_disposed) await OnSaved.InvokeAsync();
+            if (!_disposed) await RaiseSavedAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -365,6 +401,21 @@
         finally
         {
             Interlocked.Decrement(ref _saving);
+        }
+    }
+
+    /// <summary>Raises <see cref="OnSaved"/>. A folder the host cannot read again says nothing
+    /// about the write, which has landed, so the chapter stays saved; any other failure is a
+    /// defect in the host and is left to surface.</summary>
+    private async Task RaiseSavedAsync()
+    {
+        try
+        {
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The host keeps the content it last read.
         }
     }
 
@@ -393,14 +444,15 @@
     /// Takes the text that actually landed, which is how a status the file won
     /// comes back into the editor instead of being re-proposed, stale, by the next
     /// keystroke. Only while the buffer is still the text that was written: otherwise
-    /// the write would put its text back over newer typing.
+    /// the write would put its text back over newer typing. <c>_seenInitialText</c> stays
+    /// what the host handed in: set here, the host's older text would count as new and
+    /// be loaded over the save.
     /// </summary>
     private void AdoptWrite(string written, DevbookChapterWriteResult result)
     {
         if (!string.Equals(_buffer, written, StringComparison.Ordinal)) return;
 
         _buffer = result.Text;
-        _seenInitialText = result.Text;
         _baseline = result.Status;
     }
 

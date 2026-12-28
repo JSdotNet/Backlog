@@ -118,6 +118,61 @@ public sealed class AiDevbookViewTests : IDisposable
     }
 
     [Fact]
+    public async Task A_status_that_landed_says_so_when_the_area_cannot_be_read_again()
+    {
+        await using var harness = CreateHarness();
+        var folders = UnreadableDevbookFolderSource.Install(harness.Context);
+        var component = harness.Render(selectedPath: null);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(StatusSelect)));
+
+        folders.MakeContentUnreadable("backlog");
+        await component.Find(StatusSelect).ChangeAsync(new() { Value = "adopted" });
+
+        Assert.Contains("rating: adopted", await File.ReadAllTextAsync(Path.Combine(harness.AiFolder, "01-specify.md"), TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Equal(
+            "The status was saved, but the AI area could not be read again. The devbook folder moved while it was being read.",
+            component.Find(".folder-devbook__message").TextContent.Trim());
+        Assert.NotEmpty(component.FindAll(StatusSelect));
+    }
+
+    [Fact]
+    public async Task A_status_that_could_not_be_written_says_why_and_not_that_it_was_saved()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render(selectedPath: null);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(StatusSelect)));
+
+        File.Delete(Path.Combine(harness.AiFolder, "01-specify.md"));
+        await component.Find(StatusSelect).ChangeAsync(new() { Value = "adopted" });
+
+        var message = component.Find(".folder-devbook__message").TextContent;
+        Assert.Contains("01-specify.md", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("was saved", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_re_read_that_fails_after_another_repository_opened_says_nothing_there()
+    {
+        await using var harness = CreateHarness();
+        var folders = UnreadableDevbookFolderSource.Install(harness.Context);
+        var component = harness.Render(selectedPath: null);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(StatusSelect)));
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        folders.MakeContentUnreadable("backlog", release.Task);
+
+        var picking = component.Find(StatusSelect).ChangeAsync(new() { Value = "adopted" });
+        component.Render(parameters => parameters.Add(view => view.RepositoryAlias, "fork"));
+        component.WaitForAssertion(() => Assert.Equal("adopted", component.Find(StatusSelect).GetAttribute("value")));
+        release.SetResult();
+        await picking;
+
+        Assert.Empty(component.FindAll(".folder-devbook__message"));
+        Assert.NotEmpty(component.FindAll(StatusSelect));
+    }
+
+    private const string StatusSelect = ".folder-section .devbook-record select";
+
+    [Fact]
     public async Task A_selected_stage_file_is_read_through_the_file_view_with_the_ai_vocabulary()
     {
         await using var harness = CreateHarness();
@@ -256,10 +311,11 @@ public sealed class AiDevbookViewTests : IDisposable
         File.WriteAllText(Path.Combine(ai, "01-specify.md"), Specify);
 
         var gitHubSettings = new GitHubSettingsStore(Path.Combine(root, "github.json"));
-        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
+        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog\nfork = someone/Backlog");
         Assert.Empty(errors);
         Assert.IsType<Ok>(gitHubSettings.SetRepositories(repositories).Value);
         gitHubSettings.SetCloneDirectory("backlog", repository);
+        gitHubSettings.SetCloneDirectory("fork", repository);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
