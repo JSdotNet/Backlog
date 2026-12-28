@@ -68,11 +68,14 @@ public sealed record ShellSurface(
 /// <param name="OneRepository">Whether the window shows one repository of its own: the one its
 /// <c>scope</c> names, asked for while it names none, picked on chips that leave the Brain
 /// out. Such a window reads no task.</param>
+/// <param name="Served">Whether the desktop app's window loads the page its loopback listener serves,
+/// so the surface renders off the window's own thread. See local ADR 0098 §10.</param>
 public sealed record ShellSurfaceWindow(
     bool Single = false,
     bool RepositoryChips = true,
     bool ShowInMainWindow = true,
-    bool OneRepository = false);
+    bool OneRepository = false,
+    bool Served = false);
 
 /// <summary>
 /// The two kinds of surface the shell header lists (local ADR 0098 §2), in the

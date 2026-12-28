@@ -93,6 +93,36 @@ public sealed class DevbookSourceSelectionTests : IDisposable
         Assert.True(selection.HasBranches("backlog"));
     }
 
+    /// <summary>Every window's pane reads and loads through the one selection, each on a thread of
+    /// its own.</summary>
+    [Fact]
+    public async Task Branches_typed_in_several_windows_at_once_are_all_offered_while_others_read_the_list()
+    {
+        var typed = Enumerable.Range(0, 2_000).Select(number => $"feature/{number}").ToList();
+        var catalog = new StubBranchCatalog { Heads = typed.ToDictionary(branch => branch, branch => new GitHubBranchHead(branch, "sha")) };
+        var selection = Selection(Settings(), catalog);
+
+        await Parallel.ForEachAsync(typed, TestContext.Current.CancellationToken, async (branch, cancellationToken) =>
+        {
+            await selection.ResolveTypedBranchAsync("backlog", branch, cancellationToken);
+            selection.Options("backlog");
+        });
+
+        Assert.Empty(typed.Except(selection.Options("backlog").Select(option => option.Value)));
+    }
+
+    [Fact]
+    public async Task Every_load_asked_for_in_several_windows_at_once_moves_the_list()
+    {
+        const int loads = 5_000;
+        var selection = Selection(Settings(), new StubBranchCatalog { Branches = { "main" } });
+
+        await Parallel.ForEachAsync(Enumerable.Range(0, loads), TestContext.Current.CancellationToken, async (_, cancellationToken) =>
+            await selection.LoadBranchesAsync("backlog", cancellationToken));
+
+        Assert.Equal(loads, selection.ListGeneration("backlog"));
+    }
+
     /// <summary>A pane opened offline shows the choice somebody made rather than
     /// quietly falling back to the default entry and looking like it was never
     /// made.</summary>

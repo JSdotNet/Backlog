@@ -38,6 +38,20 @@ public sealed class TakeoverSurfaceRegistrationTests
         { "atlas", "Atlas", DevbookFeatures.LobesAtlas, ["layout", "scope"] },
     };
 
+    [Fact]
+    public void Only_the_devbook_and_the_brain_are_served_into_their_windows()
+    {
+        var served = new ServiceCollection().AddShellSurfaces()
+            .Select(descriptor => descriptor.ImplementationInstance)
+            .OfType<ShellSurface>()
+            .SelectMany(surface => surface.WhileOff is { } off ? new[] { surface, off } : [surface])
+            .Where(surface => surface.Window.Served)
+            .Select(surface => surface.Id)
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["brain", "devbook"], served);
+    }
+
     [Theory]
     [MemberData(nameof(Takeovers))]
     public void Each_takeover_registers_in_the_takeover_group_behind_its_flag(string id, string title, string? feature, string[] keys)

@@ -77,6 +77,16 @@ public sealed class SingleSurfaceWindows
         return show is null ? Task.CompletedTask : DeliverAsync(show, request);
     }
 
+    /// <summary>The page in the window <paramref name="windowKey"/> names went and the window did
+    /// not, as when it loads again: a request made from now on waits for the next page.</summary>
+    public void PageWent(string windowKey)
+    {
+        lock (_gate)
+        {
+            _pages.Remove(windowKey);
+        }
+    }
+
     /// <summary>Drops the window <paramref name="windowKey"/> names, which closed.</summary>
     public void Forget(string windowKey)
     {

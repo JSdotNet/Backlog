@@ -90,6 +90,11 @@ internal sealed class RecordingShellWindows(Task<bool>? answer = null) : IShellW
         public void Dispose() => detach();
     }
 
+    /// <summary>The keys of the windows open here.</summary>
+    public HashSet<string> Keys { get; } = new(StringComparer.Ordinal);
+
+    public bool HasWindow(string windowKey) => Keys.Contains(windowKey);
+
     public void Close(string windowKey) => Closed.Add(windowKey);
 
     public void SetTitle(string windowKey, string title) => Titles[windowKey] = title;
