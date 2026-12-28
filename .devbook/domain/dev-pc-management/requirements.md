@@ -285,8 +285,216 @@ type: requirements
 related: [.devbook/domain/dev-pc-management/features.md#setup-run, .devbook/domain/dev-pc-management/features.md#ai-tools-steps]
 ```
 
-> The requirements of the steps that install the list's AI tools, and of what a failed step does to
-> the others.
+> The requirements of a setup run: the order of its steps, the administrator steps, the restart, the
+> AI tools it installs, and what a failed step does to the others.
+
+### Requirement: The Review says what the app does and what the person does
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_check_groups_the_rows_into_installs_administrator_and_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_groups_the_steps_and_counts_what_the_app_can_do]
+```
+
+The Review SHALL show the steps the app installs by itself, those that need an administrator and those the person does by hand, and leave out what is already done or off on this PC.
+
+#### Scenario: The check groups the rows into installs administrator and by hand
+
+- **Given** a list with programs that are missing, installed or off here
+- **When** the person checks the PC
+- **Then** each missing one that is on stands in its own group
+
+#### Scenario: The review groups the steps and counts what the app can do
+
+- **Given** three steps the app can do and one by hand
+- **When** the Review opens
+- **Then** it says Dev PCs can do 3 of the 4 steps
+
+### Requirement: Nothing starts without winget
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.Without_winget_the_review_links_to_it_and_starts_nothing]
+```
+
+While winget does not answer, the Review SHALL link to its download and keep the run from starting.
+
+#### Scenario: Without winget the review links to it and starts nothing
+
+- **Given** a PC without winget
+- **When** the Review opens
+- **Then** it links to the winget download with Start setup switched off
+
+### Requirement: A step runs only after every step it needs
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_run_in_the_order_their_needs_give_and_the_lists_order_otherwise, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_run_takes_each_step_only_once_every_step_it_needs_is_done, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_whose_needs_go_round_in_a_circle_are_held_back_last]
+```
+
+A setup run SHALL start a step only once every step it needs is done, and otherwise follow the order of the list.
+
+#### Scenario: Steps run in the order their needs give and the lists order otherwise
+
+- **Given** a list that names Docker before the WSL it needs
+- **When** the person checks the PC
+- **Then** WSL comes before Docker with the other steps in the order of the list
+
+#### Scenario: The run takes each step only once every step it needs is done
+
+- **Given** a program whose need stands later in the list
+- **When** the run goes on
+- **Then** the need is done before the program starts
+
+#### Scenario: Steps whose needs go round in a circle are held back last
+
+- **Given** two steps that need each other
+- **When** the person checks the PC
+- **Then** both stand last as held back
+
+### Requirement: A step by hand holds back what needs it until it is ticked
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_waiting_for_a_step_by_hand_runs_once_the_person_ticks_it]
+```
+
+A step that needs one the person does by hand SHALL say what it waits for and run once the person ticks that step.
+
+#### Scenario: A step waiting for a step by hand runs once the person ticks it
+
+- **Given** a step held back by the Dev Drive the person creates
+- **When** the person ticks the Dev Drive
+- **Then** the step runs with every step that waited for it
+
+### Requirement: An administrator step runs in an elevated process of its own
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_starts_powershell_through_the_shell_with_runas, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.Saying_no_to_windows_fails_the_step_without_a_result]
+```
+
+Each administrator step SHALL run in an elevated process of its own that Windows asks the person about, with its output and result read back by the app.
+
+#### Scenario: An administrator step starts powershell through the shell with runas
+
+- **Given** a step that needs an administrator
+- **When** the step starts
+- **Then** Windows is asked to run that one process as administrator
+
+#### Scenario: An administrator step writes its output to a file the app reads back
+
+- **Given** an administrator step that ends with restart needed
+- **When** its process ends
+- **Then** the app shows its output with that result
+
+#### Scenario: Saying no to windows fails the step without a result
+
+- **Given** an administrator step
+- **When** the person says no to Windows
+- **Then** the step fails and says that Windows was not given permission
+
+### Requirement: A run stops for a restart with its place saved
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_asks_for_a_restart_stops_the_run_with_its_place_saved, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_the_list_says_restarts_the_pc_asks_for_it_whatever_its_exit_code, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_start_after_sign_in_is_arranged_before_a_step_that_may_restart_the_pc_itself]
+```
+
+When a step needs a restart, the run SHALL stop there with its place saved and ask the person for the restart.
+
+#### Scenario: A step that asks for a restart stops the run with its place saved
+
+- **Given** a step that ends with restart needed
+- **When** the run reaches it
+- **Then** no later step starts and the saved run waits for the restart
+
+#### Scenario: A step the list says restarts the pc asks for it whatever its exit code
+
+- **Given** a row marked as needing a restart
+- **When** its step ends without asking for one
+- **Then** the run asks for the restart
+
+#### Scenario: The start after sign in is arranged before a step that may restart the pc itself
+
+- **Given** a row marked as needing a restart
+- **When** its step starts
+- **Then** Dev PCs is already set to open after sign-in
+
+### Requirement: A run continues after the restart
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_continues_after_the_restart_where_it_stopped, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_opened_before_the_restart_keeps_waiting_for_it, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_restarted_the_pc_itself_runs_again_without_asking_for_a_second_restart]
+```
+
+When Dev PCs opens after the restart, it SHALL continue the saved run with the first step that is not done.
+
+#### Scenario: A saved run continues after the restart where it stopped
+
+- **Given** a run that stopped for a restart with two steps to go
+- **When** the person restarts the PC and signs in
+- **Then** the run does those two steps without repeating the first
+
+#### Scenario: A saved run opened before the restart keeps waiting for it
+
+- **Given** a run that waits for a restart
+- **When** the person opens Dev PCs again without restarting
+- **Then** the run still waits for the restart
+
+#### Scenario: A step that restarted the pc itself runs again without asking for a second restart
+
+- **Given** a step that restarted the PC before it ended
+- **When** the run continues after sign-in
+- **Then** the step runs again without asking for another restart
+
+### Requirement: Restarting later holds back only what needs the restart
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Restarting_later_runs_the_steps_that_do_not_need_the_restart]
+```
+
+When the person chooses to restart later, the run SHALL go on with every step that does not need the restart.
+
+#### Scenario: Restarting later runs the steps that do not need the restart
+
+- **Given** a restart that WSL needs and Git does not
+- **When** the person chooses to restart later
+- **Then** Git is installed while WSL waits
+
+### Requirement: Stopping a run lets the running step end
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Asking_to_stop_ends_the_run_after_the_step_that_is_running]
+```
+
+When the person stops a run, Dev PCs SHALL let the running step end and start no other.
+
+#### Scenario: Asking to stop ends the run after the step that is running
+
+- **Given** a run with Git running and Node.js waiting
+- **When** the person asks to stop
+- **Then** Git ends done with Node.js still waiting
+
+### Requirement: A run ends on what is done, failed and left by hand
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_run_with_a_failure_ends_on_what_is_done_what_failed_and_the_checklist]
+```
+
+A finished run SHALL show what is done, each failed step with a way to try it again and what it held back, and the steps left for the person.
+
+#### Scenario: A run with a failure ends on what is done what failed and the checklist
+
+- **Given** a run where the Windows features for WSL 2 fail
+- **When** the run ends
+- **Then** it shows Git done, the features to try again, WSL held back and the Dev Drive to do
 
 ### Requirement: A setup run installs the AI tools
 
@@ -432,6 +640,156 @@ A failed step of the AI tools SHALL show the part of the setup guide that says w
 - **When** a plugin step fails
 - **Then** the step shows that part
 
+## Script steps
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#script-steps]
+```
+
+> The requirements of a step that runs a script from the list. Which scripts a list may name is
+> [the tool list's own rule](#requirement-a-rows-script-stays-in-the-lists-scripts-folder).
+
+### Requirement: A script is read before its first run and after a change
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_review_shows_a_script_before_its_first_run_and_again_after_it_changed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_shows_the_scripts_to_read_and_starts_only_once_they_are_read, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_check_that_runs_a_script_not_read_yet_does_not_run_and_shows_the_script, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_only_a_left_out_step_runs_is_not_shown_to_read]
+```
+
+The Review SHALL show each script that is new or changed since the person read it, and start no run that uses it until the person says it is read.
+
+#### Scenario: The review shows a script before its first run and again after it changed
+
+- **Given** a script the person read and ran once
+- **When** its content changes
+- **Then** the next Review shows it again as changed
+
+#### Scenario: The review shows the scripts to read and starts only once they are read
+
+- **Given** a step whose script the person has not read
+- **When** the Review opens
+- **Then** Start setup stays off until the person ticks that the scripts are read
+
+#### Scenario: A check that runs a script not read yet does not run and shows the script
+
+- **Given** a check that runs an unread script
+- **When** the person checks the PC
+- **Then** the check does not run and the Review shows its script
+
+#### Scenario: A script only a left out step runs is not shown to read
+
+- **Given** an unread script that one step runs
+- **When** the person leaves that step out
+- **Then** the person is not asked to read the script
+
+### Requirement: A script changed since it was read does not run
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_changed_since_it_was_read_fails_its_step_without_running]
+```
+
+A step SHALL fail without running when its script changed after the person read it.
+
+#### Scenario: A script changed since it was read fails its step without running
+
+- **Given** a run started on a script the person read
+- **When** the script changes before its step starts
+- **Then** the step fails and says that its script changed
+
+### Requirement: A step already done does not run
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_row_whose_check_answers_done_is_done_already_and_does_not_run, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_its_check_finds_done_before_it_runs_ends_done_without_running_or_a_restart, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.ScriptStepTests.A_check_is_done_when_it_exits_0_and_prints_what_it_expects]
+```
+
+A step SHALL count as done without running when its check says so, both in the Review and just before the step would start.
+
+#### Scenario: A row whose check answers done is done already and does not run
+
+- **Given** a script step whose check answers done
+- **When** the person checks the PC
+- **Then** the Review counts it as already done
+
+#### Scenario: A step its check finds done before it runs ends done without running or a restart
+
+- **Given** a step that somebody did after the Review
+- **When** the run reaches it
+- **Then** it ends done without running or asking for a restart
+
+#### Scenario: A check is done when it exits 0 and prints what it expects
+
+- **Given** a check that ends well but does not print the text its row expects
+- **When** the check runs
+- **Then** the step is not done
+
+### Requirement: A step without a check is left to the person
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_script_step_without_a_check_waits_for_the_person_to_tick_it]
+```
+
+The Review SHALL leave a script step without a check unticked and say that Dev PCs cannot tell whether it is done.
+
+#### Scenario: A script step without a check waits for the person to tick it
+
+- **Given** a script step whose row has no check
+- **When** the Review opens
+- **Then** the step is not ticked and says why
+
+### Requirement: A step ends done, failed or restart needed
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_exit_code_reads_as_its_result, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.A_step_that_ended_without_its_result_file_failed]
+```
+
+A step SHALL end as done, failed or restart needed, read from the exit code of what it ran, and as failed when it left no result.
+
+#### Scenario: An administrator step writes its output to a file the app reads back
+
+- **Given** an administrator step whose script ends with exit code 3010
+- **When** its process ends
+- **Then** the step reads restart needed
+
+#### Scenario: An exit code reads as its result
+
+- **Given** a script that ends with exit code 1
+- **When** its step ends
+- **Then** the step reads failed
+
+#### Scenario: A step that ended without its result file failed
+
+- **Given** an administrator step whose process left no result
+- **When** its step ends
+- **Then** the step reads failed
+
+### Requirement: Plugin rows are read-only while a script manages them
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.ScriptStepTests.Plugin_rows_are_read_only_while_the_list_runs_the_ai_tools_script_as_a_step, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.ScriptStepTests.Plugin_rows_are_the_apps_again_once_the_ai_tools_step_is_switched_off]
+```
+
+While the AI tools script is a step that is on, Dev PCs SHALL offer no install or update of a plugin row and refuse to switch or remove it, with the reason.
+
+#### Scenario: Plugin rows are read only while the list runs the ai tools script as a step
+
+- **Given** a list with the AI tools script on
+- **When** the person switches a plugin off
+- **Then** the switch is refused with the reason
+
+#### Scenario: Plugin rows are the apps again once the ai tools step is switched off
+
+- **Given** a list with the AI tools script off
+- **When** the person opens the list
+- **Then** no plugin row is held by the script
+
 ## Claude steps
 
 ```meta
@@ -540,6 +898,114 @@ A setup run SHALL leave the step that closes programs out until the person ticks
 - **Given** a named program, one in the tools folder and another program
 - **When** the step runs
 - **Then** the first two are closed and the other still runs
+
+## Setup guide in the app
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app]
+```
+
+> The requirements of showing the setup guide beside the steps and on a page of its own.
+
+### Requirement: A step by hand shows how to do it
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.How_to_do_this_shows_the_guides_part_for_a_step_by_hand]
+```
+
+A step the person does by hand SHALL show the part of the setup guide its row names.
+
+#### Scenario: How to do this shows the guides part for a step by hand
+
+- **Given** a guide with a part on the Dev Drive
+- **When** the Review shows the Dev Drive step
+- **Then** the step shows that part of the guide
+
+### Requirement: A heading the guide lost opens the whole guide
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_step_by_hand_whose_heading_is_gone_links_to_the_whole_guide, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsGuideScreenTests.A_heading_that_is_gone_opens_the_whole_guide_and_says_so]
+```
+
+When the guide has no part under the heading a step names, Dev PCs SHALL say so and offer the whole guide.
+
+#### Scenario: A step by hand whose heading is gone links to the whole guide
+
+- **Given** a step that names a heading the guide no longer has
+- **When** the person opens the guide from the step
+- **Then** the whole guide opens
+
+#### Scenario: A heading that is gone opens the whole guide and says so
+
+- **Given** a heading the guide no longer has
+- **When** the Guide page opens at it
+- **Then** the page names the heading with every part listed
+
+### Requirement: A failed step shows what to try
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_failed_step_shows_the_guides_troubleshooting_and_keeps_the_output_behind_a_button, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_failed_step_the_guide_has_no_troubleshooting_for_shows_only_the_output]
+```
+
+A failed step SHALL show the problems its part of the guide links to, with the output one press away, or the output itself when the guide has none.
+
+#### Scenario: A failed step shows the guides troubleshooting and keeps the output behind a button
+
+- **Given** a step whose part links to a known problem
+- **When** the step fails
+- **Then** it shows what to try with a button for the output
+
+#### Scenario: A failed step the guide has no troubleshooting for shows only the output
+
+- **Given** a step whose part links to no problem
+- **When** the step fails
+- **Then** it shows its output
+
+### Requirement: The Guide page says who does what
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsGuideScreenTests.The_guide_page_splits_the_guide_into_what_you_do_and_what_the_app_does, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsGuideScreenTests.The_guide_page_opens_at_the_heading_it_is_given]
+```
+
+The Guide page SHALL show the whole guide, split into what the person does, what the app does, the problems and the rest.
+
+#### Scenario: The guide page splits the guide into what you do and what the app does
+
+- **Given** a guide with a part by hand and a part the app installs
+- **When** the person opens the Guide page
+- **Then** each part stands under who does it
+
+#### Scenario: The guide page opens at the heading it is given
+
+- **Given** a step that names the part on Git
+- **When** the person opens the guide from it
+- **Then** the page opens at Git
+
+### Requirement: The guide holds every part the list names
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupGuideTests.Every_guide_heading_the_tool_list_names_is_in_the_guide, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupGuideTests.Every_link_inside_the_guide_reaches_one_of_its_headings]
+```
+
+The setup guide in this repository SHALL have a part for every heading its tool list names and for every link inside the guide.
+
+#### Scenario: Every guide heading the tool list names is in the guide
+
+- **Given** the tool list and the guide of this repository
+- **When** a row names a heading
+- **Then** the guide has a part under it
+
+#### Scenario: Every link inside the guide reaches one of its headings
+
+- **Given** the guide of this repository
+- **When** a part links to another
+- **Then** the guide has that part
 
 ## Tool list page
 
@@ -1528,6 +1994,339 @@ On a host that only reads the catalog, the Overview SHALL refuse an Update all b
 - **When** the person starts Update all
 - **Then** the last run says it failed with no tool steps
 
+## Disk space
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#disk-space]
+```
+
+> The requirements of watching the drives and removing the worktrees that can go.
+
+### Requirement: Drives are checked on start and every hour
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.The_drives_are_checked_when_the_app_starts_and_again_every_hour]
+```
+
+While it is open, Dev PCs SHALL check each drive when it starts and every hour after that.
+
+#### Scenario: The drives are checked when the app starts and again every hour
+
+- **Given** Dev PCs just started
+- **When** an hour passes
+- **Then** the drives are checked a second time
+
+### Requirement: A drive is low below its own limit
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskRuleTests.A_drive_is_low_only_when_its_free_share_is_below_its_limit, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_limit_changed_in_Settings_applies_at_the_next_check]
+```
+
+A drive SHALL count as low when its free share is below its limit, which is 15% until the person sets another.
+
+#### Scenario: A drive is low only when its free share is below its limit
+
+- **Given** a drive with exactly 15% free and a limit of 15%
+- **When** the drives are checked
+- **Then** the drive is not low
+
+#### Scenario: A limit changed in Settings applies at the next check
+
+- **Given** a drive with 19% free and no limit set
+- **When** the person sets its limit to 20
+- **Then** the next check finds it low
+
+### Requirement: A drive's limit is set in Settings
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskLimitFieldsTests.A_changed_limit_is_saved_and_the_drives_are_checked_against_it, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskLimitFieldsTests.A_limit_outside_1_to_99_is_refused_and_nothing_is_saved]
+```
+
+Settings SHALL take a limit from 1 to 99 per drive, save it at once and check the drives against it, and refuse any other value.
+
+#### Scenario: A changed limit is saved and the drives are checked against it
+
+- **Given** a drive with 23% free
+- **When** the person sets its limit to 25
+- **Then** the limit is saved with the drive now low
+
+#### Scenario: A limit outside 1 to 99 is refused and nothing is saved
+
+- **Given** a drive in Settings
+- **When** the person types 100
+- **Then** the field says which values it takes with nothing saved
+
+### Requirement: A low drive needs the person
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.A_low_drive_is_the_first_needs_you_row_and_is_counted_in_the_heading, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.Without_a_low_drive_the_overview_has_no_disk_row]
+```
+
+The Overview SHALL show each low drive first under Needs you, with its free space, what the person can free and a way to do it.
+
+#### Scenario: A low drive is the first needs you row and is counted in the heading
+
+- **Given** drive D: with 12% free and 38.4 GB of worktrees that can go
+- **When** the person opens the Overview
+- **Then** its first row offers to free 38.4 GB on D:
+
+#### Scenario: Without a low drive the overview has no disk row
+
+- **Given** no drive below its limit
+- **When** the person opens the Overview
+- **Then** it shows nothing about disk space
+
+### Requirement: The Disk space screen says what can be freed where
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.The_list_shows_each_drive_against_its_limit, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.The_lead_does_not_promise_space_on_a_low_drive_whose_worktrees_are_elsewhere]
+```
+
+The Disk space screen SHALL show each drive against its limit and promise free space only on the drive that holds the worktrees.
+
+#### Scenario: The list shows each drive against its limit
+
+- **Given** drive D: with 12% free and a limit of 15%
+- **When** the person opens the Disk space screen
+- **Then** D: reads 12%, below your limit of 15%
+
+#### Scenario: The lead does not promise space on a low drive whose worktrees are elsewhere
+
+- **Given** a low drive C: with the only removable worktree on D:
+- **When** the person opens the Disk space screen
+- **Then** it says no worktree on C: can go now
+
+### Requirement: A worktree can go only without open changes and with its branch merged or gone
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.The_report_gives_each_worktree_the_verdict_its_keep_rules_give, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_a_folder_that_cannot_be_read_is_not_offered_and_not_removed]
+```
+
+Dev PCs SHALL offer a worktree for removal only when it has no open changes, is not locked, can be read in full, and its branch is merged or gone on the remote.
+
+#### Scenario: The report gives each worktree the verdict its keep rules give
+
+- **Given** worktrees that are merged, gone on the remote, changed, locked and not merged
+- **When** the worktrees are listed
+- **Then** only the first two can go while each other one shows its reason
+
+#### Scenario: A worktree with a folder that cannot be read is not offered and not removed
+
+- **Given** a merged worktree with a folder Dev PCs cannot read
+- **When** the worktrees are listed
+- **Then** it stays with that reason
+
+### Requirement: No worktree is removed without a confirmation
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.Listing_removes_nothing, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.The_confirmation_lists_each_path_and_size_what_it_frees_and_the_three_notes, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.Keep_them_goes_back_and_removes_nothing, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.The_confirm_press_passes_exactly_the_ticked_worktrees, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.A_listing_that_ends_while_the_confirmation_is_open_keeps_the_persons_choice, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_worktree_that_was_not_offered_is_not_passed_to_the_script]
+```
+
+Dev PCs SHALL remove only the worktrees the person ticked and then confirmed on a list of their paths and sizes.
+
+#### Scenario: Listing removes nothing
+
+- **Given** a low drive with worktrees that can go
+- **When** the worktrees are listed
+- **Then** none of them is removed
+
+#### Scenario: The confirmation lists each path and size what it frees and the three notes
+
+- **Given** four ticked worktrees
+- **When** the person asks to remove them
+- **Then** the confirmation names each path and size with what they free
+
+#### Scenario: A worktree that was not offered is not passed to the script
+
+- **Given** a worktree that stays on this PC
+- **When** a removal is asked for it
+- **Then** it is kept
+
+#### Scenario: Keep them goes back and removes nothing
+
+- **Given** the confirmation of four worktrees
+- **When** the person keeps them
+- **Then** the list is back with nothing removed
+
+#### Scenario: The confirm press passes exactly the ticked worktrees
+
+- **Given** one of four worktrees unticked
+- **When** the person confirms
+- **Then** only the other three are removed
+
+#### Scenario: A listing that ends while the confirmation is open keeps the persons choice
+
+- **Given** an open confirmation of three worktrees
+- **When** a new listing finds a fourth
+- **Then** the confirmation still removes only the three
+
+### Requirement: A removal keeps the branch
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_removal_removes_exactly_the_worktrees_passed_and_keeps_their_branches]
+```
+
+Removing a worktree SHALL leave its branch in the repository.
+
+#### Scenario: A removal removes exactly the worktrees passed and keeps their branches
+
+- **Given** a merged worktree the person confirmed
+- **When** it is removed
+- **Then** its branch is still in the repository
+
+### Requirement: A worktree that changed since the list is kept
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_passed_that_gained_changes_since_the_report_is_kept_with_its_reason]
+```
+
+A removal SHALL keep a worktree that got open changes after it was listed, and say so.
+
+#### Scenario: A worktree passed that gained changes since the report is kept with its reason
+
+- **Given** a confirmed worktree that got a new file after the listing
+- **When** the removal reaches it
+- **Then** it stays with the reason that it has open changes
+
+### Requirement: Another PC's worktree is left alone
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.The_record_of_a_worktree_on_another_pc_is_never_pruned]
+```
+
+Dev PCs SHALL never offer a worktree whose folder is on another PC or remove its record.
+
+#### Scenario: The record of a worktree on another pc is never pruned
+
+- **Given** a repository that records a worktree on another PC
+- **When** a removal is asked for it
+- **Then** its record stays with the reason that its folder is on another PC
+
+### Requirement: A removal shows what came free and what is left
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.The_done_screen_shows_the_space_freed_the_drive_before_and_after_and_what_was_not_removed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.Try_again_removes_the_worktree_left_and_adds_it_to_what_came_free]
+```
+
+After a removal Dev PCs SHALL show the space that came free on the drive, and each worktree it could not remove with the reason and a way to try again.
+
+#### Scenario: The done screen shows the space freed the drive before and after and what was not removed
+
+- **Given** a removal of four worktrees where one is in use by a program
+- **When** the removal ends
+- **Then** it shows the space freed with the fourth and its reason
+
+#### Scenario: Try again removes the worktree left and adds it to what came free
+
+- **Given** a worktree that could not be removed
+- **When** the person tries again
+- **Then** its space is added to what came free
+
+### Requirement: A listing that fails says so and keeps the list before it
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_root_whose_report_has_a_problem_keeps_the_worktrees_it_listed_before, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_report_that_does_not_end_by_its_deadline_is_stopped_and_reported_as_a_problem]
+```
+
+When the worktrees cannot be listed in time, Dev PCs SHALL say what went wrong and keep the worktrees it listed before.
+
+#### Scenario: A root whose report has a problem keeps the worktrees it listed before
+
+- **Given** worktrees listed on D:
+- **When** the next listing of D: fails
+- **Then** the screen names the problem beside the worktrees listed before
+
+#### Scenario: A report that does not end by its deadline is stopped and reported as a problem
+
+- **Given** a listing that hangs
+- **When** its deadline passes
+- **Then** the listing is stopped with a problem that says so
+
+## Worktrees in use
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#worktrees-in-use]
+```
+
+> The requirements of leaving alone a worktree somebody is working in.
+
+### Requirement: A worktree in use is never offered
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskRuleTests.A_worktree_is_in_use_when_a_file_or_a_session_log_changed_in_the_last_24_hours, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_removable_worktree_with_a_session_log_from_the_last_day_stays_as_used, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.A_worktree_in_use_stays_with_its_reason, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.SessionLogTimesTests.A_claude_log_is_found_in_the_project_folder_named_after_the_path, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.SessionLogTimesTests.A_copilot_session_is_found_by_the_path_its_workspace_names]
+```
+
+When a file in a worktree, or a Claude or Copilot session log for its folder, changed in the last 24 hours, Dev PCs SHALL show the worktree under what stays and never offer it.
+
+#### Scenario: A worktree is in use when a file or a session log changed in the last 24 hours
+
+- **Given** a worktree with old files and a Claude session log from an hour ago
+- **When** the worktrees are listed
+- **Then** it counts as in use
+
+#### Scenario: A removable worktree with a session log from the last day stays as used
+
+- **Given** a merged worktree with a session log from three hours ago
+- **When** the worktrees are listed
+- **Then** it stays as used in the last 24 hours
+
+#### Scenario: A claude log is found in the project folder named after the path
+
+- **Given** a Claude session that ran in a worktree
+- **When** Dev PCs looks for its session logs
+- **Then** the time of that log is found
+
+#### Scenario: A copilot session is found by the path its workspace names
+
+- **Given** a Copilot session whose workspace names a worktree
+- **When** Dev PCs looks for its session logs
+- **Then** the time of that session is found
+
+#### Scenario: A worktree in use stays with its reason
+
+- **Given** a merged worktree used today
+- **When** the person opens the Disk space screen
+- **Then** it stands under what stays, as used in the last 24 hours
+
+### Requirement: A worktree is asked again just before its removal
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_worktree_used_since_the_list_was_made_is_not_passed_to_the_script, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_passed_with_an_ignored_file_written_since_the_cut_off_is_kept_as_used]
+```
+
+A removal SHALL keep a confirmed worktree that came into use after it was listed, and say so.
+
+#### Scenario: A worktree used since the list was made is not passed to the script
+
+- **Given** a confirmed worktree where a session started after the listing
+- **When** the removal runs
+- **Then** it stays as used in the last 24 hours
+
+#### Scenario: A worktree passed with an ignored file written since the cut off is kept as used
+
+- **Given** a confirmed worktree that was built after the listing
+- **When** the removal reaches it
+- **Then** it stays as used in the last 24 hours
+
 ## Docker data
 
 ```meta
@@ -1677,3 +2476,216 @@ Every call to Docker SHALL end within its deadline, and a Docker that is missing
 - **Given** a Docker that stopped after the screen read it
 - **When** the person confirms a clean-up
 - **Then** every step is reported not done
+
+## MCP server
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#mcp-server]
+```
+
+> The requirements of Dev PCs' own MCP server, which AI sessions on this PC read and edit the list
+> through.
+
+### Requirement: No MCP tool starts an install
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.The_server_serves_six_tools_and_none_installs_updates_or_runs_a_step]
+```
+
+The MCP server SHALL offer no tool that installs or updates anything, or runs a setup step.
+
+#### Scenario: The server serves six tools and none installs updates or runs a step
+
+- **Given** an AI session connected to Dev PCs
+- **When** it asks which tools there are
+- **Then** it gets three that read and three that edit the list
+
+### Requirement: An AI session reads the list with its state on this PC
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.List_entries_answers_each_entry_with_its_state_on_this_pc_and_the_lists_stamp, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.List_entries_narrows_by_kind_and_by_host]
+```
+
+The MCP server SHALL answer the entries of the list, by kind and by host when asked, each with its state on this PC as the app shows it.
+
+#### Scenario: List entries answers each entry with its state on this pc and the lists stamp
+
+- **Given** a list with a program that is off here
+- **When** a session lists the entries
+- **Then** that program reads off and needs nothing
+
+#### Scenario: List entries narrows by kind and by host
+
+- **Given** plugins that are on for Claude only
+- **When** a session lists the plugins for Copilot
+- **Then** those plugins are not in the answer
+
+### Requirement: An AI session reads this PC's status and the last run
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.Read_status_counts_the_states_and_names_the_list_and_the_last_run, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.Read_step_output_answers_one_step_and_the_runs_transcript]
+```
+
+The MCP server SHALL answer this PC's status with its last run, and the output of one step or the whole run.
+
+#### Scenario: Read status counts the states and names the list and the last run
+
+- **Given** a PC whose last run partly failed
+- **When** a session reads the status
+- **Then** it gets the count per state and that run with its steps
+
+#### Scenario: Read step output answers one step and the runs transcript
+
+- **Given** a last run where one step failed
+- **When** a session asks for the output of that step
+- **Then** it gets the step as failed with its output
+
+### Requirement: An AI session edits the list in place
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.An_entry_is_added_to_a_list_read_from_a_checkout, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.An_entry_is_changed_in_place_and_keeps_its_neighbours, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.An_entry_is_removed]
+```
+
+The MCP server SHALL add, change or remove one entry of a list read from a checkout and leave every other entry as it was.
+
+#### Scenario: An entry is added to a list read from a checkout
+
+- **Given** a list read from a checkout
+- **When** a session adds a program
+- **Then** the list in the checkout holds it
+
+#### Scenario: An entry is changed in place and keeps its neighbours
+
+- **Given** a list with two programs
+- **When** a session renames the first
+- **Then** the second stands where it stood
+
+#### Scenario: An entry is removed
+
+- **Given** a list with a command-line tool
+- **When** a session removes it
+- **Then** the other entries are still there
+
+### Requirement: A list that is not from a checkout is never edited
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.A_list_not_read_from_a_checkout_is_never_edited, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.A_checkout_without_a_list_has_nothing_to_edit]
+```
+
+The MCP server SHALL refuse every edit, with the reason, of a list that was not read from a checkout.
+
+#### Scenario: A list not read from a checkout is never edited
+
+- **Given** a list read from GitHub
+- **When** a session adds, changes or removes an entry
+- **Then** the edit is refused with the list unchanged
+
+#### Scenario: A checkout without a list has nothing to edit
+
+- **Given** a checkout that holds no list
+- **When** a session adds an entry
+- **Then** the edit is refused with no list written
+
+### Requirement: An edit over MCP keeps the rules of the screens
+
+```meta
+type: requirement
+related: [.devbook/domain/dev-pc-management/requirements.md#requirement-no-list-the-app-reads-or-writes-holds-a-secret, .devbook/domain/dev-pc-management/requirements.md#requirement-a-write-stops-when-the-list-changed-since-it-was-read]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.An_entry_holding_a_secret_is_refused_and_the_list_is_left_as_it_was, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.A_write_stops_when_the_list_changed_since_it_was_read, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.A_plugin_entry_is_read_only_while_the_ai_tools_step_is_on, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.An_entry_with_no_id_another_entrys_id_or_an_unknown_key_is_refused]
+```
+
+The MCP server SHALL refuse an edit that the app itself would refuse, with the reason, and leave the list as it was.
+
+#### Scenario: An entry holding a secret is refused and the list is left as it was
+
+- **Given** an entry with a token in its headers
+- **When** a session adds it
+- **Then** the edit is refused because of the secret
+
+#### Scenario: A write stops when the list changed since it was read
+
+- **Given** a list somebody edited after the session read it
+- **When** the session removes an entry
+- **Then** the edit is refused with that change kept
+
+#### Scenario: A plugin entry is read only while the ai tools step is on
+
+- **Given** a list with the AI tools script on
+- **When** a session changes a plugin
+- **Then** the edit is refused with the reason
+
+#### Scenario: An entry with no id another entrys id or an unknown key is refused
+
+- **Given** a list that has the program already
+- **When** a session adds it a second time
+- **Then** the edit is refused with the reason
+
+### Requirement: A removed or renamed entry loses this PC's switch
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.Removing_or_renaming_an_entry_takes_this_pcs_own_switch_with_it]
+```
+
+When a session removes or renames an entry, the MCP server SHALL clear this PC's own choice for it.
+
+#### Scenario: Removing or renaming an entry takes this pcs own switch with it
+
+- **Given** a program this PC switched off
+- **When** a session removes it from the list
+- **Then** this PC's choice for it is gone too
+
+### Requirement: Registering with Claude changes only Dev PCs' own entry
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Registering_writes_the_user_scope_entry_without_the_token_and_keeps_the_rest, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Removing_takes_the_entry_out_and_nothing_else, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_settings_file_that_is_not_json_is_left_as_it_was]
+```
+
+Registering or removing the server SHALL change only Dev PCs' own entry in Claude's settings, and never write the token there.
+
+#### Scenario: Registering writes the user scope entry without the token and keeps the rest
+
+- **Given** Claude's settings with Backlog's server in them
+- **When** the person registers Dev PCs
+- **Then** both servers are there without Dev PCs' token
+
+#### Scenario: Removing takes the entry out and nothing else
+
+- **Given** Claude's settings with both servers
+- **When** the person removes Dev PCs
+- **Then** only Backlog's server is left
+
+#### Scenario: A settings file that is not json is left as it was
+
+- **Given** Claude's settings that cannot be read
+- **When** the person registers Dev PCs
+- **Then** the registration fails with the file unchanged
+
+### Requirement: A registration that no longer works is not shown as registered
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.An_entry_for_another_port_reads_as_pointing_elsewhere_until_registered_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_registration_whose_token_is_gone_does_not_read_as_registered]
+```
+
+Dev PCs SHALL not read as registered with Claude when the entry names another port or the token is gone.
+
+#### Scenario: An entry for another port reads as pointing elsewhere until registered again
+
+- **Given** an entry that names another port
+- **When** the person registers again
+- **Then** Dev PCs reads as registered
+
+#### Scenario: A registration whose token is gone does not read as registered
+
+- **Given** a registration whose token file is gone
+- **When** Settings reads it
+- **Then** it does not read as registered
