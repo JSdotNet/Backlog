@@ -232,10 +232,12 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 // already closing.
 builder.Services.AddBacklogMcpServer(McpAudit.HarnessCaller).WithHttpTransport();
 // The ⧉ on a header item opens /window/{surfaceId} in a new browser tab (local ADR
-// 0098 §10). Each tab is its own circuit and so its own scope; nothing more is needed
-// for a tab to be a window with view state of its own. It is the same class the
-// desktop app's served pages use; this host opens no tab under a window key, so
-// SurfaceWindow never asks it to close or retitle one.
+// 0098 §10). Each tab is its own circuit and so its own scope, a window with view state
+// of its own. It is the same class the desktop app's served pages use; this host opens
+// no tab under a window key, so SurfaceWindow never asks it to close or retitle one. The
+// tabs share what each shows, so the main window's Brain button knows whether its tab is
+// open.
+builder.Services.AddSingleton<SingleSurfaceWindows>();
 builder.Services.AddScoped<IShellWindows, BrowserTabShellWindows>();
 // What open_window opens and links to: no native window, and this harness's own
 // /window/{surfaceId} page at the address it listens on, with no token.

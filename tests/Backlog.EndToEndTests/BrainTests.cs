@@ -420,6 +420,7 @@ public sealed class BrainTests
     /// Work is untouched by the windows its header opens: two Devbook windows and the Brain's
     /// one, each opened, used and closed, and the Tasks view keeps its open entry, its scroll
     /// position, its scope and filters, in the page and the list it was drawn in.
+    /// Scenario: The Brain window opens, and The Brain window closes — in browser tabs.
     /// </summary>
     [Fact(Timeout = 10 * 60 * 1000)]
     public async Task A_Devbook_window_and_the_Brain_window_open_and_close()
@@ -455,6 +456,7 @@ public sealed class BrainTests
         await StaysAsync("work-with-a-repository-chosen-in-one");
         var brain = await main.OpenFromHeaderAsync(main.BrainButton, "brain");
         await Expect(brain.BrainNote("Plan")).ToBeVisibleAsync();
+        await Expect(main.BrainButton).ToHaveAttributeAsync("title", "Show the Brain window", new() { Timeout = 30_000 });
         await scenario.Evidence.ScreenshotAsync(brain.Page, "brain-window");
         Assert.Equal(4, main.Page.Context.Pages.Count);
         await StaysAsync("work-with-the-brain-window-too");
@@ -462,6 +464,7 @@ public sealed class BrainTests
         await first.Page.CloseAsync();
         await second.Page.CloseAsync();
         await brain.Page.CloseAsync();
+        await Expect(main.BrainButton).ToHaveAttributeAsync("title", "Open the Brain", new() { Timeout = 30_000 });
         await Task.Delay(1_000, cancellationToken); // what closing would undo has begun by now
 
         // Then

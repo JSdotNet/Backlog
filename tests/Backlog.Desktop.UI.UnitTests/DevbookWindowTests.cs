@@ -148,18 +148,110 @@ public sealed class DevbookWindowTests
         Assert.Equal(before, host.Windows.LastShowing);
     }
 
-    [Theory]
-    [InlineData("nowhere", "nowhere")]
-    [InlineData("backlog", "backlog")]
-    public async Task A_repository_with_no_chip_named_by_the_address_is_shown_and_nothing_is_pressed(string scope, string shown)
+    [Fact]
+    public async Task An_archived_repository_named_by_a_link()
     {
         await using var host = new Host();
         Archive(host, "backlog");
 
-        var window = host.Render("devbook", $"?scope={scope}");
+        var window = host.Render("devbook", "?scope=backlog");
 
-        Assert.Equal(shown, ShownRepository(window));
+        Assert.Equal("backlog", ShownRepository(window));
         Assert.Empty(Pressed(window));
+        Assert.Null(Unknown(window));
+    }
+
+    [Fact]
+    public async Task A_mistyped_repository_in_a_link()
+    {
+        await using var host = new Host();
+
+        var window = host.Render("devbook", "?scope=JSdotNet/Dosc");
+
+        Assert.Equal("No repository called JSdotNet/Dosc is configured.", Unknown(window));
+        Assert.Equal(["web", "backlog", "docs"], Chips(window));
+        Assert.Empty(Pressed(window));
+        Assert.Empty(window.FindComponents<DevbookPane>());
+
+        await PressAsync(window, "docs");
+
+        Assert.Equal("docs", ShownRepository(window));
+        Assert.Null(Unknown(window));
+    }
+
+    [Fact]
+    public async Task The_repository_is_added_while_the_window_is_open()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=JSdotNet/Api");
+        Assert.Equal("No repository called JSdotNet/Api is configured.", Unknown(window));
+
+        Assert.IsType<Ok>(host.Settings.AddRepository(Assert.Single(GitHubSettings.ParseText("api = JSdotNet/Api").Item1)).Value);
+
+        window.WaitForAssertion(() => Assert.Equal(["api"], Pressed(window)), Patience);
+        Assert.Equal("api", ShownRepository(window));
+        Assert.Null(Unknown(window));
+    }
+
+    /// <summary>The scope is read by the surface the window turns to next.</summary>
+    [Fact]
+    public async Task A_repository_added_while_the_window_is_open_is_the_windows_scope_too()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=JSdotNet/Api");
+        Assert.IsType<Ok>(host.Settings.AddRepository(Assert.Single(GitHubSettings.ParseText("api = JSdotNet/Api").Item1)).Value);
+        window.WaitForAssertion(() => Assert.Equal(["api"], Pressed(window)), Patience);
+
+        await window.InvokeAsync(() => host.Navigator.Show("rows"));
+
+        window.WaitForAssertion(() => Assert.Equal(("rows", "scope=api"), host.Windows.LastShowing), Patience);
+    }
+
+    [Fact]
+    public async Task A_repository_on_screen_gives_way_to_an_unreadable_registry_and_comes_back_with_it()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=docs");
+        Assert.Equal("docs", ShownRepository(window));
+        var registry = await File.ReadAllTextAsync(host.Settings.RegistryPath, TestContext.Current.CancellationToken);
+
+        await ReplaceRegistryAsync("{ not json");
+        window.WaitForAssertion(() => Assert.Equal("The repository list could not be read.", Unknown(window)), Patience);
+        Assert.Empty(window.FindComponents<DevbookPane>());
+
+        await ReplaceRegistryAsync(registry);
+        window.WaitForAssertion(() => Assert.Equal("docs", ShownRepository(window)), Patience);
+        Assert.Equal(["docs"], Pressed(window));
+        Assert.Null(Unknown(window));
+        Assert.DoesNotContain("Turn on Devbook in Settings", window.Markup, StringComparison.Ordinal);
+
+        async Task ReplaceRegistryAsync(string content)
+        {
+            await File.WriteAllTextAsync(host.Settings.RegistryPath, content, TestContext.Current.CancellationToken);
+            host.Settings.Reload();
+        }
+    }
+
+    [Fact]
+    public async Task The_repository_on_screen_removed_is_said_as_not_configured()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", "?scope=docs");
+
+        Assert.IsType<Ok>(host.Settings.RemoveRepository("docs").Value);
+
+        window.WaitForAssertion(() => Assert.Equal("No repository called docs is configured.", Unknown(window)), Patience);
+        Assert.Empty(window.FindComponents<DevbookPane>());
+    }
+
+    [Fact]
+    public async Task A_repository_named_while_the_registry_cannot_be_read_is_not_said_as_not_configured()
+    {
+        await using var host = new Host(unreadableRegistry: true);
+
+        var window = host.Render("devbook", "?scope=docs");
+
+        Assert.Equal("The repository list could not be read.", Unknown(window));
     }
 
     [Fact]
@@ -317,6 +409,23 @@ public sealed class DevbookWindowTests
         await atlas.InvokeAsync(() => host.Navigator.Show("atlas", Query(("layout", "ghost:elsewhere"))));
 
         atlas.WaitForAssertion(() => Assert.Equal(("atlas", "layout=ghost:elsewhere;scope=brain"), host.Windows.LastShowing), Patience);
+    }
+
+    /// <summary>The window's half: the head brings it forward and asks its page.</summary>
+    [Fact]
+    public async Task Atlas_already_open_on_another_scope()
+    {
+        await using var host = new Host();
+        host.TurnLobesAtlas(on: true);
+        var atlas = host.Render("atlas", "?scope=docs");
+        var state = host.Context.Services.GetRequiredService<TasksDesktopState>();
+        Assert.Equal(["docs"], state.SelectedRepositoryAliases);
+
+        await atlas.InvokeAsync(() => host.Windows.Attached[WindowKey](new SurfaceRequest("atlas", Query(("scope", "brain")))));
+
+        atlas.WaitForAssertion(() => Assert.Equal([BrainScope.Value], state.SelectedRepositoryAliases), Patience);
+        Assert.Equal(("atlas", "scope=brain"), host.Windows.LastShowing);
+        Assert.Equal("true", atlas.Find("[data-testid='surface-window-brain-scope-option']").GetAttribute("aria-pressed"));
     }
 
     [Fact]
@@ -656,6 +765,21 @@ public sealed class DevbookWindowTests
         Assert.True(state.FollowsTaskList);
     }
 
+    /// <summary>Scenario: The Brain window opens, and The Brain window closes — what a tab reports.
+    /// A harness tab has no key, and its host cannot see it close.</summary>
+    [Fact]
+    public async Task A_window_no_head_names_says_what_it_shows_and_that_it_went()
+    {
+        await using var host = new Host();
+        host.RenderInLayout("window/devbook?scope=docs", windowKey: null, Window("devbook"));
+        Assert.Equal(("devbook", "scope=docs"), host.Windows.LastShowing);
+        Assert.Empty(host.Windows.Gone);
+
+        await host.Context.DisposeComponentsAsync();
+
+        Assert.Equal([string.Empty], host.Windows.Gone);
+    }
+
     [Fact]
     public async Task A_window_turned_into_the_work_loads_the_list_it_never_read()
     {
@@ -827,6 +951,9 @@ public sealed class DevbookWindowTests
 
     private static string? Ask(IRenderedComponent<SurfaceWindow> window) =>
         window.FindAll("[data-testid='devbook-surface'] [data-testid='surface-window-ask']").SingleOrDefault()?.TextContent.Trim();
+
+    private static string? Unknown(IRenderedComponent<SurfaceWindow> window) =>
+        window.FindAll("[data-testid='devbook-surface'] [data-testid='surface-window-unknown-repository']").SingleOrDefault()?.TextContent.Trim();
 
     private static string? ShownRepository(IRenderedComponent<SurfaceWindow> window) =>
         window.FindComponents<DevbookPane>().SingleOrDefault()?.Instance.RepositoryAlias;

@@ -34,8 +34,12 @@ public interface IShellWindows
 
     /// <summary>Brings forward a popped-out window that shows <paramref name="surfaceId"/>,
     /// whatever it shows of it, or opens one on <paramref name="query"/> when none does, and
-    /// answers whether one is on screen. A window brought forward keeps what it shows.</summary>
-    Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query) => OpenAsync(surfaceId, query);
+    /// answers whether one is on screen.</summary>
+    /// <param name="surfaceId">The surface to bring forward.</param>
+    /// <param name="query">What a window opened for this shows.</param>
+    /// <param name="show">Whether a window brought forward turns to <paramref name="query"/> too;
+    /// without it, that window keeps what it shows.</param>
+    Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query, bool show = false) => OpenAsync(surfaceId, query);
 
     /// <summary>Closes the popped-out window <paramref name="windowKey"/> names. The
     /// main window is never closed this way.</summary>
@@ -86,9 +90,30 @@ public interface IShellWindows
     }
 
     /// <summary>What the popped-out window <paramref name="windowKey"/> names shows
-    /// now, after a jump or a scope change: what a remembered window reopens on.</summary>
+    /// now, after a jump or a scope change: what a remembered window reopens on. An empty key
+    /// is a window no head names, such as a browser's tab.</summary>
     void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query)
     {
+    }
+
+    /// <summary>The page in the window <paramref name="windowKey"/> names, empty as for
+    /// <see cref="ReportShowing"/>, stopped showing. Only a host that cannot see its windows
+    /// close needs it.</summary>
+    void ReportGone(string windowKey)
+    {
+    }
+
+    /// <summary>Whether a popped-out window shows <paramref name="surfaceId"/>, so asking for a
+    /// surface with a single window brings that one forward. False from a host that cannot
+    /// tell.</summary>
+    bool IsOpen(string surfaceId) => false;
+
+    /// <summary>Raised when <see cref="IsOpen"/> may answer differently, on whatever thread
+    /// changed it.</summary>
+    event Action? OpenChanged
+    {
+        add { }
+        remove { }
     }
 
     /// <summary>The page in the window <paramref name="windowKey"/> names offers to show what
