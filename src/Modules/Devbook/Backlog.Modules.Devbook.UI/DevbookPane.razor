@@ -911,6 +911,7 @@
         _remarkStore = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
         _remarkStore.Changed += OnRemarksChanged;
         _folders = Services.GetService<IDevbookFolderSource>();
+        _edits = Services.GetService<PendingEdits>();
         _scenarioImages = new DevbookScenarioImages(_scenarioStore);
 
         _openRepositoryChapter = EventCallback.Factory.Create<DevbookRepositoryChapter>(this, OpenRepositoryChapterAsync);
@@ -1079,6 +1080,7 @@
 
     private IDevbookAnnotationStore _remarkStore = null!;
     private IDevbookFolderSource? _folders;
+    private PendingEdits? _edits;
 
     /// <summary>The remarks each row of the menu is marked with, tallied once per
     /// menu load, store change or source switch — never on a render, which comes
@@ -2767,7 +2769,7 @@
                 // The render that closes the last repository's editors comes first, then their
                 // writes: a file being replaced is briefly missing from a clone two aliases share.
                 await Task.Yield();
-                if (Services.GetService<PendingEdits>() is { } edits) await edits.SavedAsync(FoldersOf(repositoryAlias, visibleKeys));
+                if (_edits is { } edits) await edits.SavedAsync(FoldersOf(repositoryAlias, visibleKeys));
                 if (load != _menuLoadSequence) return;
             }
 
