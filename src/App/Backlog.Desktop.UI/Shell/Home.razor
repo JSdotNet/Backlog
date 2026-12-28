@@ -1763,21 +1763,26 @@
     /// loaded), and the Inbox after a failed cycle too, which may have merged pages part-way.
     /// A reload under a live caret is owed until the caret goes.
     /// <para>
-    /// Not awaited, so a failure goes to the toast; the catch sits inside the
-    /// <c>InvokeAsync</c> callback so an unobserved exception cannot take the circuit down.
+    /// The result is read on the raise: by the time the renderer is free the next cycle may
+    /// have replaced it. The raise opening a cycle still carries the previous one's, so it is
+    /// not skipped. The callback is not awaited, so it catches its own failures.
     /// </para></summary>
-    private void HandleTaskSyncChanged() => _ = InvokeAsync(async () =>
+    private void HandleTaskSyncChanged()
     {
-        if (_taskSync is not { IsSyncing: false } sync) return;
+        if (_taskSync is not { } sync) return;
 
-        // Read once: the worker writes it from its own thread.
-        var summary = sync.LastCycle;
-        var applied = summary is { Applied: > 0 } && summary.At != _lastAppliedSyncAt;
+        var lastCycle = sync.LastCycle;
         var failed = sync.LastFailed;
+        _ = InvokeAsync(() => ReloadAfterSyncAsync(lastCycle, failed));
+    }
+
+    private async Task ReloadAfterSyncAsync(TaskSyncCycle? lastCycle, bool failed)
+    {
+        var applied = lastCycle is { Applied: > 0 } && lastCycle.At != _lastAppliedSyncAt;
 
         if (applied)
         {
-            _lastAppliedSyncAt = summary!.At;
+            _lastAppliedSyncAt = lastCycle!.At;
 
             try
             {
@@ -1800,11 +1805,11 @@
         {
             Toasts.Publish(ToastMessage.Error($"The Inbox could not be refreshed after a sync: {ex.Message}", InboxReloadErrorTestId));
         }
-    });
+    }
 
     /// <summary>The cycle whose applied changes the Tasks pane and the Inbox last
-    /// reloaded for, so the other raise of that same cycle — and every raise for a
-    /// cycle that applied nothing since — reloads neither a second time.</summary>
+    /// reloaded for, so a later raise that still carries it, the one opening the next
+    /// cycle included, reloads neither a second time.</summary>
     private DateTimeOffset? _lastAppliedSyncAt;
 
     /// <summary>

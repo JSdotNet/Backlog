@@ -300,6 +300,106 @@ public sealed class HomeInboxWiringTests
         component.WaitForAssertion(() => Assert.True(Volatile.Read(ref reads) >= 1));
     }
 
+    [Fact]
+    public async Task A_sync_cycle_that_applied_a_task_is_shown_once_when_an_idle_cycle_ends_before_the_renderer_is_free()
+    {
+        var pulled = new TaskItem("Pulled while the renderer was busy", string.Empty, EntryType.Task);
+        using var harness = CreateHarness(pull: pulled);
+        var component = Render(harness);
+        await OpenInboxAsync(component);
+        var reads = 0;
+        harness.Inbox.BeforeSnapshot = () =>
+        {
+            Interlocked.Increment(ref reads);
+            return Task.CompletedTask;
+        };
+        var worker = harness.Context.Services.GetRequiredService<TaskSyncWorker>();
+
+        await using (HeldRenderer.Hold(component))
+        {
+            await RunCycleToItsLastRaiseAsync(worker);
+            Assert.Equal(1, worker.LastSummary?.Applied);
+            await RunCycleToItsLastRaiseAsync(worker);
+            Assert.Equal(0, worker.LastSummary?.Applied);
+        }
+
+        await WaitForRowAsync(component, harness, "Pulled while the renderer was busy");
+        await WaitForReadAsync(() => Volatile.Read(ref reads));
+        await component.InvokeAsync(() => { });
+        Assert.Equal(1, Volatile.Read(ref reads));
+    }
+
+    [Fact]
+    public async Task A_sync_cycle_that_applied_a_task_is_shown_while_the_next_cycle_is_still_in_flight()
+    {
+        var pulled = new TaskItem("Pulled before the next cycle began", string.Empty, EntryType.Task);
+        using var harness = CreateHarness(pull: pulled);
+        var component = Render(harness);
+        await OpenInboxAsync(component);
+        var worker = harness.Context.Services.GetRequiredService<TaskSyncWorker>();
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var nextCycle = Task.CompletedTask;
+
+        try
+        {
+            await using (HeldRenderer.Hold(component))
+            {
+                await RunCycleToItsLastRaiseAsync(worker);
+                Assert.Equal(1, worker.LastSummary?.Applied);
+
+                harness.Replica!.BeforeAnswer = () =>
+                {
+                    asked.TrySetResult();
+                    return answer.Task;
+                };
+                nextCycle = RunCycleToItsLastRaiseAsync(worker, TimeSpan.FromSeconds(30));
+                await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            }
+
+            await WaitForRowAsync(component, harness, "Pulled before the next cycle began");
+            Assert.True(worker.IsSyncing);
+        }
+        finally
+        {
+            answer.TrySetResult();
+            await nextCycle;
+        }
+    }
+
+    [Fact]
+    public async Task A_sync_cycle_that_failed_rereads_the_inbox_when_the_next_one_succeeds_before_the_renderer_is_free()
+    {
+        using var harness = CreateHarness(pull: new TaskItem("Already here", string.Empty, EntryType.Task));
+        var component = Render(harness);
+        await OpenInboxAsync(component);
+        var worker = harness.Context.Services.GetRequiredService<TaskSyncWorker>();
+        await RunCycleAsync(component, worker);
+        component.WaitForAssertion(
+            () => Assert.Contains(State(harness).Rows, row => row.PreviewTitle == "Already here"),
+            TimeSpan.FromSeconds(10));
+        var reads = 0;
+
+        await using (HeldRenderer.Hold(component))
+        {
+            harness.Inbox.BeforeSnapshot = () =>
+            {
+                Interlocked.Increment(ref reads);
+                return Task.CompletedTask;
+            };
+            harness.Replica!.Failing = true;
+            await RunCycleToItsLastRaiseAsync(worker);
+            Assert.NotNull(worker.LastError);
+
+            harness.Replica.Failing = false;
+            await RunCycleToItsLastRaiseAsync(worker);
+            Assert.Null(worker.LastError);
+            Assert.Equal(0, worker.LastSummary?.Applied);
+        }
+
+        await WaitForReadAsync(() => Volatile.Read(ref reads));
+    }
+
     /// <summary>
     /// The third writer from outside the pane: the app's own MCP server, which an
     /// agent uses to move an entry along while the person watches the list. It
@@ -540,6 +640,14 @@ public sealed class HomeInboxWiringTests
     /// </summary>
     private static async Task RunCycleAsync(IRenderedComponent<Home> component, TaskSyncWorker worker)
     {
+        await RunCycleToItsLastRaiseAsync(worker);
+        await component.InvokeAsync(() => { });
+    }
+
+    /// <summary>One whole sync cycle without a dispatch to the shell, so it can run while
+    /// the renderer is held.</summary>
+    private static async Task RunCycleToItsLastRaiseAsync(TaskSyncWorker worker, TimeSpan? patience = null)
+    {
         var raises = 0;
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -552,14 +660,58 @@ public sealed class HomeInboxWiringTests
         try
         {
             worker.RequestSync();
-            await finished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            await finished.Task.WaitAsync(patience ?? TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         }
         finally
         {
             worker.Changed -= OnChanged;
         }
+    }
 
-        await component.InvokeAsync(() => { });
+    private static Task WaitForRowAsync(IRenderedComponent<Home> component, Harness harness, string title) =>
+        Polling.WaitUntilAsync(
+            () => component.InvokeAsync(() => State(harness).Rows.Any(row => row.PreviewTitle == title)),
+            () => $"The Tasks pane never showed \"{title}\".");
+
+    /// <summary>Polled, not awaited on a render: a re-read that finds nothing new may draw nothing.</summary>
+    private static Task WaitForReadAsync(Func<int> reads) =>
+        Polling.WaitUntilAsync(() => Task.FromResult(reads() >= 1), () => "The Inbox was never re-read.");
+
+    /// <summary>
+    /// The renderer kept busy until disposed, so whatever the shell dispatches meanwhile
+    /// queues. An idle bUnit dispatcher may run a dispatch inline, on the raising thread.
+    /// </summary>
+    private sealed class HeldRenderer : IAsyncDisposable
+    {
+        private readonly ManualResetEventSlim _released = new();
+        private readonly Task _holding;
+
+        private HeldRenderer(IRenderedComponent<Home> component, ManualResetEventSlim occupied) =>
+            // A thread of its own: a blocked pool thread could starve the cycles run meanwhile.
+            _holding = Task.Factory.StartNew(
+                () => component.InvokeAsync(() =>
+                {
+                    occupied.Set();
+                    Assert.True(_released.Wait(TimeSpan.FromSeconds(60)), "The renderer was never released.");
+                }),
+                TestContext.Current.CancellationToken,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default).Unwrap();
+
+        public static HeldRenderer Hold(IRenderedComponent<Home> component)
+        {
+            using var occupied = new ManualResetEventSlim();
+            var held = new HeldRenderer(component, occupied);
+            Assert.True(occupied.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "The renderer was never free to be held.");
+            return held;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _released.Set();
+            await _holding.WaitAsync(TimeSpan.FromSeconds(10));
+            _released.Dispose();
+        }
     }
 
     private static TasksDesktopState State(Harness harness) =>
@@ -715,28 +867,33 @@ public sealed class HomeInboxWiringTests
 
     /// <summary>A replica with one task to give: every push is accepted and
     /// the first pull hands the task back, on a cursor that then stays put —
-    /// until it is told to fail, when every pull is refused.</summary>
+    /// until it is told to fail, when every pull is refused. Every request waits
+    /// for <see cref="BeforeAnswer"/> first, when it is set.</summary>
     private sealed class OnePullReplica(TaskItem task) : HttpMessageHandler
     {
         public bool Failing { get; set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        public Func<Task>? BeforeAnswer { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (BeforeAnswer is { } before) await before().WaitAsync(cancellationToken);
+
             if (Failing && request.Method != HttpMethod.Post)
             {
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+                return new HttpResponseMessage(HttpStatusCode.InternalServerError);
             }
 
             if (request.Method == HttpMethod.Post)
             {
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                return new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = JsonContent.Create(new { accepted = 0 })
-                });
+                };
             }
 
             var firstPull = !request.RequestUri!.Query.Contains("since=cursor-1", StringComparison.Ordinal);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = JsonContent.Create(new
                 {
@@ -746,7 +903,7 @@ public sealed class HomeInboxWiringTests
                     since = "cursor-1",
                     hasMore = false
                 })
-            });
+            };
         }
     }
 
