@@ -318,7 +318,7 @@ public sealed class SetupRunTests : IDisposable
             "app:features",
             new SetupStepOutcome(SetupStepResult.RestartNeeded, "Done, restart needed", "output"),
             Noon);
-        state = state with { Steps = [state.Steps[0], state.Steps[1] with { InPlace = true }] };
+        state = state with { Steps = [state.Steps[0], state.Steps[1] with { InPlace = true }], NotChecked = ["Docker Desktop"] };
 
         Assert.True(store.Save(state));
         var read = store.Load()!;
@@ -328,6 +328,19 @@ public sealed class SetupRunTests : IDisposable
             read.Steps.Select(step => (step.Key, step.Status, step.Group, step.NeedsRestart, step.Output)));
         Assert.Equal(["app:features"], read.Steps[1].Needs);
         Assert.Equal([false, true], read.Steps.Select(step => step.InPlace));
+        Assert.Equal(["Docker Desktop"], read.NotChecked);
+    }
+
+    [Fact]
+    public async Task A_run_saved_without_saying_what_was_not_checked_names_nothing_as_not_checked()
+    {
+        var store = new SetupRunStore(Folders.SetupRunPath);
+        store.Save(SetupRunEngine.Start(SetupPlan.Review([Missing("git")], true), [], Noon));
+        var saved = JsonNode.Parse(await File.ReadAllTextAsync(Folders.SetupRunPath, Ct))!.AsObject();
+        Assert.True(saved.Remove("notChecked"));
+        await File.WriteAllTextAsync(Folders.SetupRunPath, saved.ToJsonString(), Ct);
+
+        Assert.Empty(store.Load()!.NotChecked);
     }
 
     [Fact]
@@ -661,6 +674,82 @@ public sealed class SetupRunTests : IDisposable
     }
 
     [Fact]
+    public async Task A_step_in_place_that_waits_for_the_person_is_still_checked_and_holds_nothing_back()
+    {
+        var runner = new ScriptedSteps { CheckedDone = { "powershell" } };
+        var run = Coordinator(runner, [Manual("bios"), UncheckedInPlace("docker", needs: "bios"), Missing("pc-check", needs: ["docker"])], UnreadCheck("docker.ps1"));
+
+        await StartAndWaitAsync(run);
+
+        var docker = run.Current!.Find("app:docker")!;
+        Assert.Equal((SetupStepStatus.Done, false), (docker.Status, docker.InPlace));
+        Assert.Equal(["app:pc-check"], runner.Ran);
+        Assert.True(run.Current.Finished);
+    }
+
+    [Fact]
+    public async Task A_step_in_place_left_to_do_waits_for_the_person_before_its_script_runs()
+    {
+        var runner = new ScriptedSteps();
+        var run = Coordinator(runner, [Manual("bios"), UncheckedInPlace("docker", needs: "bios")], UnreadCheck("docker.ps1"));
+
+        await StartAndWaitAsync(run);
+        var held = Assert.Single(run.Current!.Steps);
+        var ranBefore = runner.Ran.ToList();
+        await run.SetHandDoneAsync("app:bios", done: true, Ct);
+        await run.Completion;
+
+        Assert.Equal((SetupStepStatus.HeldBack, "Waits for you: bios."), (held.Status, held.Message));
+        Assert.Empty(ranBefore);
+        Assert.Equal(["app:docker"], runner.Ran);
+    }
+
+    [Theory]
+    [InlineData(true, SetupStepStatus.Done)]
+    [InlineData(false, SetupStepStatus.HeldBack)]
+    public async Task A_step_in_place_whose_need_failed_ends_as_its_check_answers_without_running(bool done, SetupStepStatus status)
+    {
+        var runner = new ScriptedSteps { Failing = { "app:wsl" } };
+        if (done) runner.CheckedDone.Add("powershell");
+        var run = Coordinator(runner, [Missing("wsl"), UncheckedInPlace("docker", needs: "wsl")], UnreadCheck("docker.ps1"));
+
+        await StartAndWaitAsync(run);
+
+        Assert.Equal(["powershell"], runner.Checked);
+        Assert.Equal(["app:wsl"], runner.Ran);
+        Assert.Equal(status, run.Current!.Find("app:docker")!.Status);
+        Assert.True(run.Current.Finished);
+    }
+
+    [Fact]
+    public async Task A_step_in_place_is_checked_only_after_the_step_it_needs_ran()
+    {
+        var runner = new ScriptedSteps();
+        var checkedBefore = new List<int>();
+        runner.OnRun = _ => checkedBefore.Add(runner.Checked.Count);
+        var run = Coordinator(runner, [UncheckedInPlace("docker", needs: "wsl"), Missing("wsl")], UnreadCheck("docker.ps1"));
+
+        await StartAndWaitAsync(run);
+
+        Assert.Equal(["app:wsl", "app:docker"], runner.Ran);
+        Assert.Equal([0, 1], checkedBefore);
+    }
+
+    [Fact]
+    public async Task A_step_in_place_that_needs_a_restart_put_off_waits_for_it_without_its_check()
+    {
+        var runner = new ScriptedSteps { Restarting = { "app:wsl" } };
+        var run = Coordinator(runner, [Missing("wsl"), UncheckedInPlace("docker", needs: "wsl")], UnreadCheck("docker.ps1"));
+
+        await StartAndWaitAsync(run);
+        await run.RestartLaterAsync(Ct);
+        await run.Completion;
+
+        Assert.Empty(runner.Checked);
+        Assert.Equal(SetupStepStatus.Waiting, run.Current!.Find("app:docker")!.Status);
+    }
+
+    [Fact]
     public async Task A_row_confirmed_by_hand_is_done_without_its_check()
     {
         var runner = new ScriptedSteps();
@@ -698,6 +787,21 @@ public sealed class SetupRunTests : IDisposable
     /// <summary><paramref name="row"/> as a program the listing finds on this PC in its newest version.</summary>
     private static DevToolInfo UpToDate(DevToolInfo row) =>
         row with { Installed = true, InstalledVersion = "1.0", AvailableVersion = "1.0" };
+
+    /// <summary>A row in place that is a step of the run, because its check's script is not read yet.</summary>
+    private static DevToolInfo UncheckedInPlace(string id, string needs)
+    {
+        var row = UpToDate(Scripted(id, check: "powershell", checkArgs: ["-File", "test-pc.ps1"]));
+        return row with { Setup = row.Setup! with { Needs = [needs] } };
+    }
+
+    /// <summary><see cref="ReadScripts"/>, with the check's own script not read yet.</summary>
+    private static FakeScripts UnreadCheck(params string[] read)
+    {
+        var scripts = ReadScripts(read);
+        scripts.Content["test-pc.ps1"] = "Test-Path D:\\";
+        return scripts;
+    }
 
     /// <summary>A scripts folder holding <paramref name="names"/>, each read already in its present content.</summary>
     private static FakeScripts ReadScripts(params string[] names)
@@ -771,7 +875,7 @@ public sealed class SetupRunTests : IDisposable
 
         public List<string> Ran { get; } = [];
 
-        public Action<SetupStepRecord>? OnRun { get; init; }
+        public Action<SetupStepRecord>? OnRun { get; set; }
 
         /// <summary>The checks that answer done, by their command; every other check answers not done.</summary>
         public HashSet<string> CheckedDone { get; } = [];

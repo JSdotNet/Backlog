@@ -308,8 +308,10 @@ public sealed class SetupRunCoordinator : ISetupRun
                 }
 
                 Changed?.Invoke();
-                var outcome = await RunStepAsync(step).ConfigureAwait(false);
-                Update(state => SetupRunEngine.Complete(state, step.Key, outcome, _time.GetUtcNow()));
+                if (await RunStepAsync(step).ConfigureAwait(false) is { } outcome)
+                {
+                    Update(state => SetupRunEngine.Complete(state, step.Key, outcome, _time.GetUtcNow()));
+                }
             }
         }
         finally
@@ -368,9 +370,10 @@ public sealed class SetupRunCoordinator : ISetupRun
 
     /// <summary>
     /// Runs one step. The start after sign-in is arranged before a step the list says restarts the PC, and
-    /// as soon as any step asks for one: an installer or a script may restart the PC itself.
+    /// as soon as any step asks for one: an installer or a script may restart the PC itself. Null when only the
+    /// check ran and the step still waits for what it needs.
     /// </summary>
-    private async Task<SetupStepOutcome> RunStepAsync(SetupStepRecord step)
+    private async Task<SetupStepOutcome?> RunStepAsync(SetupStepRecord step)
     {
         try
         {
@@ -382,6 +385,10 @@ public sealed class SetupRunCoordinator : ISetupRun
             if (step.InPlace)
             {
                 Update(state => SetupRunEngine.CheckedNotDone(state, step.Key));
+                if (Current?.Find(step.Key) is not { Status: SetupStepStatus.Running })
+                {
+                    return null;
+                }
             }
 
             if (step.NeedsRestart)
@@ -426,7 +433,7 @@ public sealed class SetupRunCoordinator : ISetupRun
         return (runnable ? await _runner.CheckAsync(check).ConfigureAwait(false) : SetupCheckResult.NotRun) switch
         {
             SetupCheckResult.Done => new SetupStepOutcome(SetupStepResult.Done, "Done already: its check passed") { AlreadyDone = true },
-            SetupCheckResult.NotRun when step.InPlace => new SetupStepOutcome(SetupStepResult.Done, "Done, not checked: it is on this PC, but its check could not run") { AlreadyDone = true },
+            SetupCheckResult.NotRun when step.InPlace => new SetupStepOutcome(SetupStepResult.Done, "Done, not checked: it is on this PC, but its check could not run") { AlreadyDone = true, NotChecked = true },
             _ => null
         };
     }

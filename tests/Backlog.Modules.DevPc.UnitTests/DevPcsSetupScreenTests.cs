@@ -123,6 +123,50 @@ public sealed class DevPcsSetupScreenTests : IDisposable
             screen.WaitForElement("[data-testid=devpcs-setup-already]").TextContent.Trim());
     }
 
+    [Fact]
+    public void The_done_screen_names_a_step_that_ended_without_an_answer_from_its_check_as_not_checked()
+    {
+        var review = new SetupReview(true, [Step("Git"), Step("Docker Desktop") with { InPlace = true }], [], [], string.Empty);
+        var state = SetupRunEngine.Start(review, [], DateTimeOffset.UnixEpoch);
+        state = SetupRunEngine.Complete(state, "app:Git", new SetupStepOutcome(SetupStepResult.Done, "Done"), DateTimeOffset.UnixEpoch);
+        state = SetupRunEngine.Complete(state, "app:Docker Desktop", new SetupStepOutcome(SetupStepResult.Done, "Done, not checked") { AlreadyDone = true, NotChecked = true }, DateTimeOffset.UnixEpoch);
+        using var context = Context(new ShownRun(state, running: false));
+
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        Assert.Equal("Git", screen.Find("[data-testid=devpcs-setup-done-list]").TextContent.Trim());
+        Assert.StartsWith("Docker Desktop.", screen.Find("[data-testid=devpcs-setup-not-checked]").TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal("Dev PCs finished 1 of its 2 steps. 1 not checked.", screen.Find("[data-testid=devpcs-setup-done-summary]").TextContent.Trim());
+    }
+
+    [Fact]
+    public void The_done_screen_names_a_step_the_review_could_not_check_as_not_checked()
+    {
+        var folders = WriteScript("other.ps1", "# another script");
+        using var context = Context(wingetAvailable: true, extra: [InPlace("docker", "Docker Desktop", checkScript: "gone.ps1")], catalogPath: folders);
+        var screen = context.Render<DevPcsSetupScreen>();
+        screen.WaitForElement("[data-testid=devpcs-setup-start]").Click();
+
+        screen.WaitForElement("[data-testid=devpcs-setup-done-heading]", TimeSpan.FromSeconds(10));
+
+        Assert.DoesNotContain("Docker Desktop", screen.Find("[data-testid=devpcs-setup-done-list]").TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("Docker Desktop.", screen.Find("[data-testid=devpcs-setup-not-checked]").TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, "Restarts this PC once if its script runs")]
+    [InlineData(false, "Restarts this PC once")]
+    public void The_restart_of_a_step_whose_check_runs_first_is_only_possible(bool inPlace, string note)
+    {
+        var folders = WriteScript("test-pc.ps1", "Test-Path D:\\worktrees");
+        var row = inPlace ? InPlace("wsl2", "WSL 2", checkScript: "test-pc.ps1") : Scripted("wsl2", "WSL 2", "wsl2.ps1", new DevToolCommandSpec("check", []));
+        using var context = Context(wingetAvailable: true, extra: [row with { Setup = row.Setup! with { NeedsRestart = true } }], catalogPath: folders);
+
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        Assert.EndsWith(note, screen.WaitForElement("[data-testid='devpcs-setup-pick-app:wsl2'] small").TextContent.Trim(), StringComparison.Ordinal);
+    }
+
     private static DevToolInfo InPlace(string id, string name, string checkScript) =>
         Scripted(id, name, $"{id}.ps1", new DevToolCommandSpec("powershell", ["-File", checkScript])) with { Installed = true, InstalledVersion = "1.0" };
 

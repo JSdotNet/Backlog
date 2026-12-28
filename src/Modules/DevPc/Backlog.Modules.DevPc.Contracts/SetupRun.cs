@@ -59,6 +59,10 @@ public sealed record SetupStepOutcome(SetupStepResult Result, string Message, st
     /// <summary>Whether the step's check found it done, so nothing ran and no restart follows.</summary>
     public bool AlreadyDone { get; init; }
 
+    /// <summary>Whether the step counts as done on the listing's word alone, because its check gave no answer;
+    /// only with <see cref="AlreadyDone"/>.</summary>
+    public bool NotChecked { get; init; }
+
     /// <summary>Whether the restart comes before the step can finish, so it runs again after it; only with
     /// <see cref="SetupStepResult.RestartNeeded"/>.</summary>
     public bool RunsAgainAfterRestart { get; init; }
@@ -109,8 +113,9 @@ public sealed record SetupStepRecord(
     /// and again just before the step, so a run continued after a restart skips what is done.</summary>
     public DevToolCommandSpec? Check { get; init; }
 
-    /// <summary>Whether the listing found the row's program on this PC and no check has answered since: its
-    /// script then runs only once its check answers not done. Cleared before the script runs.</summary>
+    /// <summary>Whether the listing found the row's program on this PC and no check has answered since. Still
+    /// set on a done step, it says the step ended unchecked.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-step-in-place-that-no-check-answered-for-does-not-run</remarks>
     public bool InPlace { get; init; }
 
     /// <summary>Whether the row has a check command. A script step without one runs only when the person
@@ -164,6 +169,10 @@ public sealed record SetupRunState(
     IReadOnlyList<SetupHandStep> ByHand,
     IReadOnlyList<string> AlreadyDone)
 {
+    /// <summary>The names in <see cref="AlreadyDone"/> whose check could not run on the Review; empty in a run
+    /// saved before this was kept.</summary>
+    public IReadOnlyList<string> NotChecked { get; init; } = [];
+
     /// <summary>When a step asked for a restart that has not happened yet; null when none waits.</summary>
     public DateTimeOffset? RestartRequestedAt { get; init; }
 
