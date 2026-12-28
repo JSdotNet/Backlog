@@ -192,7 +192,7 @@ related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.Enabled_is_yes_no_or_the_hosts_it_names, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_whose_enabled_names_hosts_loads, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_row_on_only_for_a_host_it_is_not_for_offers_nothing_to_install, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_host_the_row_is_off_for_is_no_reason_to_install, integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneListFormatTests.A_host_the_list_leaves_off_reads_off_on_the_rows_chip]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.Enabled_is_yes_no_or_the_hosts_it_names, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_whose_enabled_names_hosts_loads, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_row_on_only_for_a_host_it_is_not_for_offers_nothing_to_install, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_host_the_row_is_off_for_is_no_reason_to_install, integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneListFormatTests.A_host_the_list_leaves_off_reads_off_on_the_rows_chip, seam:dotnet:Backlog.Modules.DevPc.UnitTests.HarnessDevToolServiceTests.A_row_switched_off_and_on_again_is_on_for_the_hosts_its_list_names]
 ```
 
 Dev PCs SHALL treat a row as on for every host it is for when its `enabled` is yes, for the hosts it names when `enabled` is a list of hosts, and for none when it is no.
@@ -202,6 +202,12 @@ Dev PCs SHALL treat a row as on for every host it is for when its `enabled` is y
 - **Given** a plugin for Copilot and Claude whose `enabled` names Claude
 - **When** the reader opens the Plugins tab
 - **Then** the row's Copilot chip reads off and nothing offers to install it for Copilot
+
+#### Scenario: A row switched off and on again is on for the hosts its list names
+
+- **Given** a plugin for Copilot and Claude whose `enabled` names Claude
+- **When** the person switches it off and on again
+- **Then** it is on for Claude only
 
 ### Requirement: A list newer than the app is refused
 
@@ -428,7 +434,7 @@ When a step needs a restart, the run SHALL stop there with its place saved and a
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_continues_after_the_restart_where_it_stopped, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_opened_before_the_restart_keeps_waiting_for_it, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_restarted_the_pc_itself_runs_again_without_asking_for_a_second_restart]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_continues_after_the_restart_where_it_stopped, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_opened_before_the_restart_keeps_waiting_for_it, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_restarted_the_pc_itself_runs_again_without_asking_for_a_second_restart, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_could_not_finish_before_the_restart_runs_again_after_it]
 ```
 
 When Dev PCs opens after the restart, it SHALL continue the saved run with the first step that is not done.
@@ -450,6 +456,40 @@ When Dev PCs opens after the restart, it SHALL continue the saved run with the f
 - **Given** a step that restarted the PC before it ended
 - **When** the run continues after sign-in
 - **Then** the step runs again without asking for another restart
+
+#### Scenario: A step that could not finish before the restart runs again after it
+
+- **Given** a program that cannot be installed before a restart
+- **When** the run continues after the restart
+- **Then** its step runs again before the steps that need it
+
+### Requirement: A run without a list fails no step
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunListTests.Without_a_list_no_step_fails_and_the_run_continues_once_the_list_can_be_read, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunListTests.The_kept_copy_of_the_list_is_enough_to_continue, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_run_without_a_list_says_why_and_continues_once_there_is_one]
+```
+
+When the tool list cannot be opened, the run SHALL leave every step waiting, say why, and go on once the person continues with a list that opens.
+
+#### Scenario: Without a list no step fails and the run continues once the list can be read
+
+- **Given** a saved run whose list cannot be read
+- **When** the person continues it
+- **Then** its steps keep waiting until the list can be read
+
+#### Scenario: The kept copy of the list is enough to continue
+
+- **Given** a saved run whose list is gone, with a copy kept on this PC
+- **When** the person continues it
+- **Then** its steps run from that copy
+
+#### Scenario: A run without a list says why and continues once there is one
+
+- **Given** a run that waits for its list
+- **When** the person opens Set up this PC
+- **Then** it says why the list did not open and offers Continue
 
 ### Requirement: Restarting later holds back only what needs the restart
 
@@ -726,6 +766,33 @@ A step SHALL count as done without running when its check says so, both in the R
 - **When** the check runs
 - **Then** the step is not done
 
+### Requirement: herdr's step is done only with its worktrees on the Dev Drive
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_fails_while_herdrs_settings_file_is_missing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_fails_while_herdr_makes_its_worktrees_in_another_folder, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.HerdrScriptTests.The_check_passes_once_herdr_makes_its_worktrees_on_the_dev_drive]
+```
+
+The check of the step that installs herdr SHALL fail while herdr's settings are missing, cannot be read, or name another worktrees folder than herdr's on the Dev Drive.
+
+#### Scenario: The check fails while herdrs settings file is missing
+
+- **Given** an installed herdr that never opened
+- **When** the check runs
+- **Then** the check fails with the advice to open herdr once
+
+#### Scenario: The check fails while herdr makes its worktrees in another folder
+
+- **Given** herdr settings that name another worktrees folder
+- **When** the check runs
+- **Then** the step is not done
+
+#### Scenario: The check passes once herdr makes its worktrees on the dev drive
+
+- **Given** herdr settings that name herdr's worktrees folder on the Dev Drive
+- **When** the check runs
+- **Then** the step is done
+
 ### Requirement: A step without a check is left to the person
 
 ```meta
@@ -746,10 +813,10 @@ The Review SHALL leave a script step without a check unticked and say that Dev P
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_exit_code_reads_as_its_result, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.A_step_that_ended_without_its_result_file_failed]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_exit_code_reads_as_its_result, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.A_step_that_ended_without_its_result_file_failed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_asks_for_a_restart_again_after_the_one_it_asked_for_ends_failed_with_its_output]
 ```
 
-A step SHALL end as done, failed or restart needed, read from the exit code of what it ran, and as failed when it left no result.
+A step SHALL end as done, failed or restart needed, read from the exit code of what it ran, and as failed when it left no result or asks again for a restart it already got.
 
 #### Scenario: An administrator step writes its output to a file the app reads back
 
@@ -768,6 +835,12 @@ A step SHALL end as done, failed or restart needed, read from the exit code of w
 - **Given** an administrator step whose process left no result
 - **When** its step ends
 - **Then** the step reads failed
+
+#### Scenario: A step that asks for a restart again after the one it asked for ends failed with its output
+
+- **Given** a step that runs again after the restart it asked for
+- **When** it asks for that restart again
+- **Then** it ends failed with its output
 
 ### Requirement: Plugin rows are read-only while a script manages them
 
@@ -816,7 +889,7 @@ The rules step SHALL add the allow and deny rules of each installed plugin that 
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_plugins_on_for_herdr_and_loses_those_that_are_off
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_plugins_on_for_herdr_and_loses_those_that_are_off, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.The_check_notices_a_plugin_its_source_has_a_newer_version_of, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.The_check_only_notes_a_version_it_cannot_read]
 ```
 
 The herdr step SHALL, in each account folder this machine names, install, update and switch on the plugins on for herdr, uninstall those that are off, and leave a plugin the list does not name.
@@ -826,6 +899,57 @@ The herdr step SHALL, in each account folder this machine names, install, update
 - **Given** two herdr accounts, one with a plugin that is off for herdr and one of the person's own
 - **When** the step runs
 - **Then** both accounts hold the plugins on for herdr, the one that is off is gone and the person's own stays
+
+#### Scenario: The check notices a plugin its source has a newer version of
+
+- **Given** an account with an older version of a plugin than its source publishes
+- **When** the person checks the PC
+- **Then** the step is not done
+
+#### Scenario: The check only notes a version it cannot read
+
+- **Given** a plugin whose published version cannot be read
+- **When** the person checks the PC
+- **Then** the check says so and does not fail for it
+
+### Requirement: herdr's accounts hold the MCP servers that are on for herdr
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_servers_on_for_herdr, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_registered_otherwise_than_the_list_has_it_is_registered_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_that_holds_more_than_the_list_knows_is_named_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_registered_server_that_is_off_for_herdr_is_noted_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_a_command_file_would_read_wrong_is_skipped_with_a_note]
+```
+
+The herdr step SHALL register in each account folder this machine names every MCP server on for herdr that the list gives in full, and leave one that is off or holds settings the list does not know.
+
+#### Scenario: Each herdr account gets the servers on for herdr
+
+- **Given** two herdr accounts without the MCP servers that are on for herdr
+- **When** the check finds them missing and the step runs
+- **Then** both accounts have those servers
+
+#### Scenario: A server registered otherwise than the list has it is registered again
+
+- **Given** an account whose server has another command, arguments or URL than the list
+- **When** the step runs
+- **Then** the server is registered as the list has it
+
+#### Scenario: A server that holds more than the list knows is named and left alone
+
+- **Given** a server that differs from the list and also holds an `env` of the person's own
+- **When** the step runs
+- **Then** the output names it as left alone, without the values
+
+#### Scenario: A registered server that is off for herdr is noted and left alone
+
+- **Given** an account with a server that is off for herdr
+- **When** the PC is checked
+- **Then** the check says it stays registered and does not fail for it
+
+#### Scenario: A server a command file would read wrong is skipped with a note
+
+- **Given** a server with a character in its URL that the Claude CLI found here cannot take
+- **When** the step runs
+- **Then** the output says it was skipped
 
 ### Requirement: A renamed marketplace brings its plugins along
 
@@ -948,10 +1072,10 @@ When the guide has no part under the heading a step names, Dev PCs SHALL say so 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_failed_step_shows_the_guides_troubleshooting_and_keeps_the_output_behind_a_button, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_failed_step_the_guide_has_no_troubleshooting_for_shows_only_the_output]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_failed_step_shows_the_guides_troubleshooting_and_keeps_the_output_behind_a_button, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.A_failed_step_the_guide_has_no_troubleshooting_for_shows_only_the_output, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupGuideTests.A_link_outside_when_it_fails_see_is_not_troubleshooting]
 ```
 
-A failed step SHALL show the problems its part of the guide links to, with the output one press away, or the output itself when the guide has none.
+A failed step SHALL show the problems its part of the guide names for when it fails, with the output one press away, or the output itself when the guide has none.
 
 #### Scenario: A failed step shows the guides troubleshooting and keeps the output behind a button
 
@@ -964,6 +1088,12 @@ A failed step SHALL show the problems its part of the guide links to, with the o
 - **Given** a step whose part links to no problem
 - **When** the step fails
 - **Then** it shows its output
+
+#### Scenario: A link outside when it fails see is not troubleshooting
+
+- **Given** a step whose part only links to another part in passing
+- **When** the step fails
+- **Then** that other part is not shown as what to try
 
 ### Requirement: The Guide page says who does what
 
@@ -1472,7 +1602,7 @@ Dev PCs SHALL list in its Settings every entry of the list this PC switched on o
 
 #### Scenario: A choice equal to the list is listed too
 
-- **Given** an entry this PC switched off and on again, which the list has on
+- **Given** an entry this PC switched off and on again, which the list has on for every host
 - **When** Settings opens
 - **Then** the entry shows as on by this PC's own choice, with Follow the list
 
@@ -2065,10 +2195,10 @@ Settings SHALL take a limit from 1 to 99 per drive, save it at once and check th
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.A_low_drive_is_the_first_needs_you_row_and_is_counted_in_the_heading, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.Without_a_low_drive_the_overview_has_no_disk_row]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.A_low_drive_is_the_first_needs_you_row_and_is_counted_in_the_heading, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.Without_a_low_drive_the_overview_has_no_disk_row, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.No_screen_says_that_no_worktree_can_go_before_the_worktrees_were_listed]
 ```
 
-The Overview SHALL show each low drive first under Needs you, with its free space, what the person can free and a way to do it.
+The Overview SHALL show each low drive first under Needs you, with its free space, what the person can free once that is known, and a way to do it.
 
 #### Scenario: A low drive is the first needs you row and is counted in the heading
 
@@ -2081,6 +2211,12 @@ The Overview SHALL show each low drive first under Needs you, with its free spac
 - **Given** no drive below its limit
 - **When** the person opens the Overview
 - **Then** it shows nothing about disk space
+
+#### Scenario: No screen says that no worktree can go before the worktrees were listed
+
+- **Given** a low drive whose worktrees could not be listed
+- **When** the person opens the Overview
+- **Then** its row shows the free space and no amount to free
 
 ### Requirement: The Disk space screen says what can be freed where
 
@@ -2107,7 +2243,7 @@ The Disk space screen SHALL show each drive against its limit and promise free s
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.The_report_gives_each_worktree_the_verdict_its_keep_rules_give, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_a_folder_that_cannot_be_read_is_not_offered_and_not_removed]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.The_report_gives_each_worktree_the_verdict_its_keep_rules_give, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_a_folder_that_cannot_be_read_is_not_offered_and_not_removed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_file_git_does_not_know_keeps_the_worktree_when_git_is_set_not_to_show_it, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_file_git_was_told_not_to_check_keeps_the_worktree]
 ```
 
 Dev PCs SHALL offer a worktree for removal only when it has no open changes, is not locked, can be read in full, and its branch is merged or gone on the remote.
@@ -2123,6 +2259,60 @@ Dev PCs SHALL offer a worktree for removal only when it has no open changes, is 
 - **Given** a merged worktree with a folder Dev PCs cannot read
 - **When** the worktrees are listed
 - **Then** it stays with that reason
+
+#### Scenario: A file git does not know keeps the worktree when git is set not to show it
+
+- **Given** a merged worktree with a new file, in a repository set not to show new files
+- **When** the worktrees are listed
+- **Then** it stays with the reason that it has open changes
+
+#### Scenario: A file git was told not to check keeps the worktree
+
+- **Given** a merged worktree with a file Git was told not to check for changes
+- **When** the worktrees are listed
+- **Then** it stays with that reason
+
+### Requirement: A worktree with another repository inside it is kept
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_another_worktree_inside_it_is_kept, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_a_clone_inside_it_is_kept]
+```
+
+Dev PCs SHALL keep a worktree that has another repository or worktree anywhere inside it, and say so.
+
+#### Scenario: A worktree with another worktree inside it is kept
+
+- **Given** a merged worktree with another worktree inside it
+- **When** a removal is asked for it
+- **Then** both stay
+
+#### Scenario: A worktree with a clone inside it is kept
+
+- **Given** a merged worktree with a clone in a folder Git ignores
+- **When** a removal is asked for it
+- **Then** both stay
+
+### Requirement: A worktree with a folder link is kept while Git may follow the link
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_with_a_folder_link_is_kept_when_git_would_follow_it, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_worktree_can_go_without_a_folder_link_or_with_a_git_that_leaves_links_alone]
+```
+
+Dev PCs SHALL keep a worktree with a folder link inside it unless Git is known to be 2.54.0 or later, because an older one may delete what the link leads to.
+
+#### Scenario: A worktree with a folder link is kept when git would follow it
+
+- **Given** a merged worktree with a folder link and Git 2.53.0
+- **When** a removal is asked for it
+- **Then** it stays with the advice to update Git
+
+#### Scenario: A worktree can go without a folder link or with a git that leaves links alone
+
+- **Given** a merged worktree with a folder link and Git 2.54.0
+- **When** the worktrees are listed
+- **Then** it can go
 
 ### Requirement: No worktree is removed without a confirmation
 
@@ -2235,6 +2425,46 @@ After a removal Dev PCs SHALL show the space that came free on the drive, and ea
 - **Given** a worktree that could not be removed
 - **When** the person tries again
 - **Then** its space is added to what came free
+
+### Requirement: What a removal left behind goes only while nothing in it changed
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.Trying_again_removes_what_a_file_held_open_left_behind, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.What_a_removal_left_behind_is_listed_as_one_that_can_go, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.A_folder_the_script_was_not_removing_is_kept, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.What_a_removal_left_behind_is_kept_when_a_file_in_it_was_changed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.WorktreeScriptTests.What_a_removal_left_behind_is_kept_when_the_folder_was_made_again]
+```
+
+Dev PCs SHALL remove a folder an unfinished removal left behind only while it is the folder noted before that removal, with nothing new or changed in it.
+
+#### Scenario: Trying again removes what a file held open left behind
+
+- **Given** a removal that failed because a program held a file open
+- **When** the person closes the program and tries again
+- **Then** the folder is gone and its branch stays
+
+#### Scenario: What a removal left behind is listed as one that can go
+
+- **Given** a folder an unfinished removal left behind
+- **When** the worktrees are listed
+- **Then** it can go, as an earlier removal that did not finish
+
+#### Scenario: A folder the script was not removing is kept
+
+- **Given** a folder left behind by a removal outside Dev PCs
+- **When** a removal is asked for it
+- **Then** it stays
+
+#### Scenario: What a removal left behind is kept when a file in it was changed
+
+- **Given** a folder left behind, with a file changed since
+- **When** a removal is asked for it
+- **Then** it stays with that reason
+
+#### Scenario: What a removal left behind is kept when the folder was made again
+
+- **Given** a folder made again where one was left behind
+- **When** a removal is asked for it
+- **Then** it stays with that reason
 
 ### Requirement: A listing that fails says so and keeps the list before it
 
