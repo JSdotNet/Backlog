@@ -617,6 +617,28 @@ public sealed class DevbookPanelLoadStatesTests
         component.WaitForAssertion(() => Assert.Contains(typed, component.Find("textarea").GetAttribute("value"), StringComparison.Ordinal));
     }
 
+    /// <summary>.devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary</summary>
+    [Theory]
+    [MemberData(nameof(EditingPanels))]
+    public async Task Text_saved_while_editing_stays_in_the_editor_when_the_folder_cannot_be_read_again(string panel)
+    {
+        const string typed = "# Rewritten\n\nTyped and still editing.\n";
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders);
+        await using var context = Context(workspace, folders);
+        var component = await RenderEditorAsync(context, panel);
+
+        folders.FailuresLeft = 1;
+        await component.Find("textarea").InputAsync(new() { Value = typed });
+        await component.Find("textarea").BlurAsync(new());
+
+        Assert.Equal(0, folders.FailuresLeft);
+        Assert.Contains("Typed and still editing.", await File.ReadAllTextAsync(ChapterFile(workspace, panel), TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+        Assert.Equal(typed, component.Find("textarea").GetAttribute("value"));
+        Assert.Empty(component.FindAll($"[data-testid='{panel}-load-error']"));
+    }
+
     /// <summary>What each panel shows once its folder did read. The workspace
     /// writes a design folder, and neither an architecture nor a
     /// technology one, so those two answer with their own "no folder here" state —

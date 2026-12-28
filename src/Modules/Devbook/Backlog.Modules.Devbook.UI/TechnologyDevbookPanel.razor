@@ -329,12 +329,25 @@
     /// its layer file, then the folder read again so every figure follows.</summary>
     private async Task ChangeTechnologyStatusAsync(TechnologyStatusChange change)
     {
+        var alias = RepositoryAlias;
         _statusError = null;
 
         try
         {
-            await TechnologyDevbook.UpdateStatusAsync(RepositoryAlias, change.ItemPath, change.Status);
-            await LoadAsync();
+            await TechnologyDevbook.UpdateStatusAsync(alias, change.ItemPath, change.Status);
+
+            var read = ++_folderRead;
+            try
+            {
+                await LoadAsync(read);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A scope left behind, or a failure a newer read answered.
+                if (!IsCurrentScope(alias) || _folderAnswered > read) return;
+
+                _statusError = $"The status was saved, but the technology area could not be read again. {ex.Message}";
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {

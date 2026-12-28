@@ -1,5 +1,7 @@
 using Bunit;
 
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -295,6 +297,208 @@ public sealed class DevbookChapterEditorTests : IDisposable
             TimeSpan.FromSeconds(5));
     }
 
+    /// <summary>.devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary</summary>
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public async Task A_landed_write_is_saved_when_the_host_cannot_read_the_folder_again(Type failure)
+    {
+        const string Typed = "# Notes\n\nTyped.\n";
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = context.Render<DevbookChapterEditor>(parameters => parameters
+            .Add(editor => editor.Chapter, chapter)
+            .Add(editor => editor.InitialText, "# Notes\n\nProse.\n")
+            .Add(editor => editor.OnSaved, () => throw (Exception)Activator.CreateInstance(failure)!));
+
+        component.Find("[data-testid='devbook-chapter-edit']").Click();
+        component.Find("textarea").Input(Typed);
+        await component.Find("textarea").BlurAsync(new FocusEventArgs());
+
+        Assert.Equal(Typed, await File.ReadAllTextAsync(chapter.FullPath, TestContext.Current.CancellationToken));
+        Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+        Assert.Empty(component.FindAll("[data-testid='devbook-chapter-save-error']"));
+    }
+
+    [Fact]
+    public async Task Typing_after_a_failed_re_read_adds_to_the_saved_text()
+    {
+        const string Typed = "# Notes\n\nTyped.\n";
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = context.Render<HostThatCannotReadAgain>(parameters => parameters
+            .Add(host => host.Chapter, chapter)
+            .Add(host => host.Text, "# Notes\n\nProse.\n"));
+
+        component.Find("textarea").Input(Typed);
+        await component.Find("textarea").BlurAsync(new FocusEventArgs());
+
+        var shown = component.Find("textarea").GetAttribute("value");
+        Assert.Equal(Typed, shown);
+
+        component.Find("textarea").Input(shown + "More.\n");
+        await component.Find("textarea").BlurAsync(new FocusEventArgs());
+
+        Assert.Equal(Typed + "More.\n", await File.ReadAllTextAsync(chapter.FullPath, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_earlier_save_read_again_during_the_next_write_leaves_the_newer_text()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", Original);
+        var component = RenderBare(context, chapter);
+        await SaveAsync(component, First);
+
+        component.Find("textarea").Input(Second);
+        // One dispatcher turn: the write is out, and its continuation waits behind the hand-in.
+        await component.InvokeAsync(async () =>
+        {
+            var writing = component.Instance.FlushAsync();
+            await HandInAsync(component, First);
+            await writing;
+        });
+
+        Assert.Equal(Second, component.Find("textarea").GetAttribute("value"));
+        await SaveAsync(component, component.Find("textarea").GetAttribute("value") + "More.\n");
+        Assert.Equal(Second + "More.\n", await File.ReadAllTextAsync(chapter.FullPath, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_earlier_save_read_again_after_a_failed_write_leaves_the_failure_and_its_text()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", Original);
+        var component = RenderBare(context, chapter);
+        await SaveAsync(component, First);
+
+        File.Delete(chapter.FullPath);
+        await SaveAsync(component, Second);
+        await component.InvokeAsync(() => HandInAsync(component, First));
+
+        Assert.Equal("Could not save", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+        Assert.Equal(Second, component.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task An_earlier_save_read_again_after_a_later_one_leaves_the_later_text()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", Original);
+        var component = RenderBare(context, chapter);
+        await SaveAsync(component, First);
+        await SaveAsync(component, Second);
+
+        await component.InvokeAsync(() => HandInAsync(component, First));
+
+        Assert.Equal(Second, component.Find("textarea").GetAttribute("value"));
+        Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task A_chapter_changed_outside_the_editor_after_a_save_is_taken_over()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", Original);
+        var component = RenderBare(context, chapter);
+        await SaveAsync(component, First);
+
+        await component.InvokeAsync(() => HandInAsync(component, Outside));
+
+        Assert.Equal(Outside, component.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_chapter_changed_outside_the_editor_during_a_write_leaves_the_text_being_written()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", Original);
+        var component = RenderBare(context, chapter);
+
+        component.Find("textarea").Input(Second);
+        // One dispatcher turn: the write is out, and its continuation waits behind the hand-in.
+        await component.InvokeAsync(async () =>
+        {
+            var writing = component.Instance.FlushAsync();
+            await HandInAsync(component, Outside);
+            await writing;
+            await HandInAsync(component, Second);
+        });
+
+        Assert.Equal(Second, component.Find("textarea").GetAttribute("value"));
+        await SaveAsync(component, component.Find("textarea").GetAttribute("value") + "More.\n");
+        Assert.Equal(Second + "More.\n", await File.ReadAllTextAsync(chapter.FullPath, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_chapter_changed_outside_the_editor_leaves_a_write_that_waited_its_turn()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", Original);
+        IRenderedComponent<DevbookChapterEditor>? component = null;
+        // The first save's re-read reads the outside change while the second write is out.
+        var reread = new Queue<string>([Outside, Second]);
+        component = context.Render<DevbookChapterEditor>(parameters => parameters
+            .Add(editor => editor.Chapter, chapter)
+            .Add(editor => editor.InitialText, Original)
+            .Add(editor => editor.Bare, true)
+            .Add(editor => editor.OnSaved, () => HandInAsync(component!, reread.Dequeue())));
+
+        await component.InvokeAsync(async () =>
+        {
+            component.Find("textarea").Input(First);
+            var first = component.Instance.FlushAsync();
+            component.Find("textarea").Input(Second);
+            await Task.WhenAll(first, component.Instance.FlushAsync());
+        });
+
+        Assert.Empty(reread);
+        Assert.Equal(Second, component.Find("textarea").GetAttribute("value"));
+        Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+    }
+
+    private const string Outside = "# Notes\n\nWritten elsewhere.\n";
+    private const string Original = "# Notes\n\nProse.\n";
+    private const string First = "# Notes\n\nTyped first.\n";
+    private const string Second = "# Notes\n\nTyped second.\n";
+
+    private static IRenderedComponent<DevbookChapterEditor> RenderBare(BunitContext context, DevbookChapterRef chapter) =>
+        context.Render<DevbookChapterEditor>(parameters => parameters
+            .Add(editor => editor.Chapter, chapter)
+            .Add(editor => editor.InitialText, Original)
+            .Add(editor => editor.Bare, true));
+
+    private static async Task SaveAsync(IRenderedComponent<DevbookChapterEditor> component, string text)
+    {
+        component.Find("textarea").Input(text);
+        await component.Find("textarea").BlurAsync(new FocusEventArgs());
+    }
+
+    /// <summary>What a host's re-read does once it is in.</summary>
+    private static Task HandInAsync(IRenderedComponent<DevbookChapterEditor> component, string text) =>
+        component.Instance.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(DevbookChapterEditor.InitialText)] = text
+        }));
+
+    [Fact]
+    public async Task A_host_handing_the_saved_text_back_leaves_the_chapter_saying_saved()
+    {
+        const string Typed = "# Notes\n\nTyped.\n";
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = context.Render<DevbookChapterEditor>(parameters => parameters
+            .Add(editor => editor.Chapter, chapter)
+            .Add(editor => editor.InitialText, "# Notes\n\nProse.\n")
+            .Add(editor => editor.Bare, true));
+
+        component.Find("textarea").Input(Typed);
+        await component.Find("textarea").BlurAsync(new FocusEventArgs());
+        component.Render(parameters => parameters.Add(editor => editor.InitialText, Typed));
+
+        Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+    }
+
     [Fact]
     public async Task A_reload_of_the_same_chapter_does_not_take_the_text_being_typed()
     {
@@ -467,6 +671,33 @@ public sealed class DevbookChapterEditorTests : IDisposable
     public void Dispose()
     {
         foreach (var temp in _temps) temp.Dispose();
+    }
+
+    /// <summary>A panel showing one chapter whose folder cannot be read again after a save, so it
+    /// goes on handing in the text it first read.</summary>
+    private sealed class HostThatCannotReadAgain : ComponentBase
+    {
+        [Parameter]
+        public DevbookChapterRef? Chapter { get; set; }
+
+        [Parameter]
+        public string? Text { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<DevbookChapterEditor>(0);
+            builder.AddAttribute(1, nameof(DevbookChapterEditor.Chapter), Chapter);
+            builder.AddAttribute(2, nameof(DevbookChapterEditor.InitialText), Text);
+            builder.AddAttribute(3, nameof(DevbookChapterEditor.Bare), true);
+            builder.AddAttribute(4, nameof(DevbookChapterEditor.OnSaved), EventCallback.Factory.Create(this, ReadAgainAsync));
+            builder.CloseComponent();
+        }
+
+        private static async Task ReadAgainAsync()
+        {
+            await Task.Yield();
+            throw new IOException("The folder moved while it was being read.");
+        }
     }
 
     /// <summary>Waits until the chapter's text satisfies <paramref name="holds"/>. Polled,
