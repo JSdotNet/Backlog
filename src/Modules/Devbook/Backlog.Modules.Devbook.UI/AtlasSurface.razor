@@ -6,12 +6,11 @@
     The Lobes atlas as a shell surface (local ADR 0098 §2, §5 and §7;
     .devbook/domain/brain/features.md#lobes-atlas): what it draws is the window's
     repository scope, read through the window's AtlasSurfaceWiring, and a row or
-    its card asks that wiring for one member alone. Its one query key is a ghost
-    to step into, as Register repository left it. Every jump out of it — a Brain
+    its card asks that wiring for one member alone. It reads one of its query keys, a ghost
+    to step into, as Register repository left it; the window reads the other, its scope. Every jump out of it — a Brain
     note, a repository's chapter, a scope card's Devbook — goes through the window's
-    ISurfaceNavigator to the Devbook surface, so it lands in the window it was
-    pressed in. Where its way
-    back leads — the surface it was opened over — is the shell's to answer, so its
+    ISurfaceNavigator to the Devbook surface; the shell opens it in a window of its own,
+    and the atlas stays. Where its way back leads — the surface it was opened over — is the shell's to answer, so its
     empty states' Back is the callback the shell hands it: none in a window of its
     own, where the Back is not drawn.
 *@
@@ -28,8 +27,8 @@
     /// <summary>The surface's id in the catalog.</summary>
     public const string SurfaceId = AtlasSurfaceRegistration.SurfaceId;
 
-    /// <summary>The query the surface was shown with; its one key is
-    /// <see cref="AtlasSurfaceRegistration.ScopeKey"/>.</summary>
+    /// <summary>The query the surface was shown with; it reads
+    /// <see cref="AtlasSurfaceRegistration.ScopeKey"/> of it.</summary>
     [Parameter]
     public IReadOnlyDictionary<string, string>? Query { get; set; }
 
@@ -50,7 +49,7 @@
     private string? Scope =>
         Query is not null && Query.TryGetValue(AtlasSurfaceRegistration.ScopeKey, out var scope) ? scope : null;
 
-    /// <summary>A Brain note followed out of the atlas: the Devbook on the Brain, at it.</summary>
+    /// <summary>A Brain note followed out of the atlas: the Brain, at it.</summary>
     private void OpenNote(string notePath) => ShowDevbook(DevbookSurfaceQuery.Brain, notePath);
 
     /// <summary>A repository chapter followed out of the atlas: that repository's

@@ -110,13 +110,14 @@ internal sealed class JourneyRun
     }
 
     /// <summary>The screenshot a <c>shot:</c> label takes: the viewport, never the
-    /// full page (<see cref="Evidence"/> says why).</summary>
+    /// full page (<see cref="Evidence"/> says why). It shows <paramref name="page"/>, or the
+    /// journey's own page when none is named.</summary>
 #pragma warning disable VSTHRD200 // devbook's check reads the label from a Shot("…") call.
-    public async Task Shot(string label)
+    public async Task Shot(string label, IPage? page = null)
 #pragma warning restore VSTHRD200
     {
         var path = Path.Combine(Folder, $"{label}.png");
-        await _page.ScreenshotAsync(new PageScreenshotOptions { Path = path, FullPage = false });
+        await (page ?? _page).ScreenshotAsync(new PageScreenshotOptions { Path = path, FullPage = false });
         _captured[label] = path;
         TestContext.Current.SendDiagnosticMessage($"shot {label}: {path}");
     }

@@ -7,13 +7,14 @@ namespace Backlog.EndToEndTests.Journeys;
 /// <summary>
 /// The journey <c>.devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it</c>:
 /// a person with no Brain sets one up from the Brain chip, files an Inbox capture
-/// into it, and follows a note's <c>repo:</c> link into <c>backlog</c>'s devbook and back.
+/// into it, and follows a note's <c>repo:</c> link into <c>backlog</c>'s devbook, which opens
+/// beside the Brain.
 ///
 /// <para>It brings its own Brain folder under the temp folder and puts the harness's
 /// setting back afterwards, pass or fail (<see cref="BrainScenario"/>), so it runs in
 /// the Brain tests' collection, never beside them.</para>
 /// </summary>
-[Journey(".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it", "cae6d18b")]
+[Journey(".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it", "ba7dfd81")]
 [Collection(BrainCollection.Name)]
 public sealed partial class SetUpABrainAndFileIntoItJourney
 {
@@ -23,6 +24,10 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
     private const string AdrSentence = "The Brain is the person's own notes.";
 
     private static readonly string[] ParaFolders = ["_inbox", "projects", "areas", "resources", "someday", "archive"];
+
+    /// <summary>The tabs of the areas Create conventions declares, in their order; tabs
+    /// that are no area, such as the journal, follow them.</summary>
+    private static readonly string[] Areas = ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive"];
 
     private static readonly string[] Templates = ["meeting-note.md", "book.md", "journal.md"];
 
@@ -51,9 +56,9 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
             });
             await run.StepAsync("Then only the tasks with no repository are listed", () =>
                 Expect(desktop.BrainChip).ToHaveAttributeAsync("aria-pressed", "true"));
-            await run.StepAsync("And the Devbook pane on the Brain asks for a folder", async () =>
+            await run.StepAsync("And the Brain window asks for a folder", async () =>
             {
-                await desktop.ShowDevbookAsync();
+                await desktop.ShowBrainAsync();
                 await Expect(desktop.Page.GetByTestId("devbook-brain-first-use")).ToBeVisibleAsync();
             });
             await run.Shot("brain-asks-for-folder");
@@ -84,19 +89,20 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
                 await desktop.ShowAllTasksAsync();
                 await Expect(desktop.BrainChip).ToHaveTextAsync("Brain");
                 await desktop.ClearScopeAsync();
-                await desktop.ShowDevbookAsync();
+            });
+            await run.StepAsync("And the Brain window shows a tab per area", async () =>
+            {
+                await desktop.ShowBrainAsync();
                 await Expect(desktop.BrainBadge).ToHaveTextAsync("Brain");
+                for (var area = 0; area < Areas.Length; area++) await Expect(desktop.BrainAreaTabs.Nth(area)).ToHaveTextAsync(Areas[area]);
             });
             await run.Shot("conventions-created");
         });
 
         await run.PartAsync("a-capture-filed-to-brain-is-a-note-in-the-inbox-area", async () =>
         {
-            await run.StepAsync("Given the Inbox holds a captured article titled \"Event sourcing in practice\"", async () =>
-            {
-                await desktop.CloseDevbookAsync();
-                await desktop.CaptureIntoInboxAsync(article);
-            });
+            await run.StepAsync("Given the Inbox holds a captured article titled \"Event sourcing in practice\"", () =>
+                desktop.CaptureIntoInboxAsync(article));
             await run.StepAsync("When the person routes it To Brain", async () =>
             {
                 await desktop.OpenInboxItemAsync(article);
@@ -105,11 +111,11 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
             });
             await run.StepAsync("Then the item leaves the queue as routed", () =>
                 Expect(desktop.Page.Locator("#inbox-pane").GetByText(article).First).ToBeVisibleAsync());
-            await run.StepAsync("And the Brain's `_inbox` area lists a note with that title", async () =>
+            await run.StepAsync("And the `_inbox` area of the Brain window lists a note with that title", async () =>
             {
                 var note = Assert.Single(scenario.NotesIn("_inbox"));
                 Assert.StartsWith($"# {article}", await File.ReadAllTextAsync(note, cancellationToken), StringComparison.Ordinal);
-                await desktop.ShowDevbookAsync();
+                await desktop.ShowBrainAsync();
                 await desktop.OpenAreaAsync(await InboxAreaAsync(desktop));
                 var queue = desktop.DevbookPane.GetByRole(AriaRole.Region, new LocatorGetByRoleOptions { Name = "Inbox queue" });
                 await Expect(queue.GetByRole(AriaRole.Button).Filter(new LocatorFilterOptions { HasText = article })).ToBeVisibleAsync(new() { Timeout = 30_000 });
@@ -117,16 +123,13 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
             await run.Shot("filed-to-brain");
         });
 
+        DesktopHarness? devbook = null;
         await run.PartAsync("a-repo-link-opens-the-repository-chapter", async () =>
         {
             await run.StepAsync("Given a Brain note linking `repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`", async () =>
             {
                 scenario.Write("projects/plan.md", $"# Plan\n\nSee [the Brain decision](repo:backlog/{Adr}).\n");
-                await desktop.CloseDevbookAsync();
-                await desktop.ShowAllTasksAsync();
-                await desktop.ClearScopeAsync();
-                await desktop.PressScopeChipAsync(desktop.BrainChip);
-                await desktop.ShowDevbookAsync();
+                await desktop.ShowBrainAsync();
                 var projects = (await desktop.BrainAreasAsync()).First(area => ProjectsArea().IsMatch(area));
                 await Interactive.EventuallyAsync(
                     async () =>
@@ -138,26 +141,26 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
                     "the new note to show in its area");
                 await Expect(desktop.Page.GetByTestId("brain-repo-link")).ToHaveAttributeAsync("data-resolved", "true");
             });
-            await run.StepAsync("When the person follows the link's chip", () => desktop.FollowRepoLinkAsync());
-            await run.StepAsync("Then the Devbook pane shows that chapter of `backlog`", async () =>
+            await run.StepAsync("When the person follows the link's chip", async () => devbook = await desktop.FollowRepoLinkAsync());
+            await run.StepAsync("Then a new Devbook window shows that chapter of `backlog`", async () =>
             {
-                await Expect(desktop.DevbookPane).ToContainTextAsync(AdrSentence);
-                await Expect(desktop.BrainBadge).ToHaveCountAsync(0);
+                await Expect(devbook!.DevbookPane).ToContainTextAsync(AdrSentence, new() { Timeout = 30_000 });
+                await Expect(devbook.BrainBadge).ToHaveCountAsync(0);
             });
-            await run.Shot("repo-link-opened");
+            await run.Shot("repo-link-opened", devbook!.Page);
         });
 
-        await run.PartAsync("the-brain-chip-brings-the-brain-back", async () =>
+        await run.PartAsync("the-brain-window-stays-on-its-note", async () =>
         {
             await run.StepAsync("Given the person followed the note's link into `backlog`", () =>
-                Expect(desktop.BrainChip).ToHaveAttributeAsync("aria-pressed", "true"));
-            await run.StepAsync("When they press the Brain chip", () => desktop.BrainChip.ClickAsync());
-            await run.StepAsync("Then the Devbook pane shows the Brain again", async () =>
+                Expect(devbook!.DevbookPane).ToBeVisibleAsync());
+            await run.StepAsync("When they go back to the Brain window", () => desktop.Page.BringToFrontAsync());
+            await run.StepAsync("Then it still shows the note they left", async () =>
             {
                 await Expect(desktop.BrainBadge).ToHaveTextAsync("Brain");
-                await Expect(desktop.DevbookPane).Not.ToContainTextAsync(AdrSentence);
+                await Expect(desktop.BrainNote("Plan")).ToBeVisibleAsync();
             });
-            await run.Shot("brain-back");
+            await run.Shot("brain-stayed");
         });
 
         await run.FinishAsync(cancellationToken);

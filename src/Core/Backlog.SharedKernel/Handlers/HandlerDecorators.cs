@@ -8,6 +8,10 @@ using Microsoft.Extensions.Validation;
 namespace Backlog.SharedKernel.Handlers;
 
 /// <summary>A step of the handler pipeline, and the handler or step it wraps.</summary>
+/// <remarks>
+/// A step takes what it needs from the provider in its constructor and resolves anything later from a
+/// scope of its own: the scope it was built in can end before the call does (local ADR 0085 §12).
+/// </remarks>
 public interface IHandlerDecorator
 {
     /// <summary>The next step inward: another decorator, or the handler itself.</summary>
@@ -114,8 +118,10 @@ internal sealed class TracingDecorator<TCommand>(object inner, IServiceProvider 
 internal sealed class ValidationDecorator<TRequest, TResult>(object inner, IServiceProvider services)
     : HandlerStep<TRequest, TResult>(inner)
 {
+    private readonly IServiceScopeFactory _scopes = services.GetRequiredService<IServiceScopeFactory>();
+
     public override async Task<TResult> Handle(TRequest request, CancellationToken cancellationToken = default) =>
-        await HandlerValidation.ValidateAsync(request, services, cancellationToken).ConfigureAwait(false) is { } invalid
+        await HandlerValidation.ValidateAsync(request, _scopes, cancellationToken).ConfigureAwait(false) is { } invalid
             ? ResultShape<TResult>.From(invalid)
             : await Next(request, cancellationToken).ConfigureAwait(false);
 }
@@ -124,9 +130,11 @@ internal sealed class ValidationDecorator<TRequest, TResult>(object inner, IServ
 internal sealed class ValidationDecorator<TCommand>(object inner, IServiceProvider services)
     : HandlerStep<TCommand>(inner)
 {
+    private readonly IServiceScopeFactory _scopes = services.GetRequiredService<IServiceScopeFactory>();
+
     public override async Task Handle(TCommand command, CancellationToken cancellationToken = default)
     {
-        if (await HandlerValidation.ValidateAsync(command, services, cancellationToken).ConfigureAwait(false) is { } invalid)
+        if (await HandlerValidation.ValidateAsync(command, _scopes, cancellationToken).ConfigureAwait(false) is { } invalid)
         {
             throw new InvalidOperationException(
                 $"{typeof(TCommand).Name} is validatable, but its handler answers nothing and cannot return the failure. Answer a Result.");
@@ -264,7 +272,7 @@ internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceP
             return result;
         }
 
-        if (await HandlerEvents.HandOnAsync(tracked, _scopes, cancellationToken).ConfigureAwait(false) is not { } refused)
+        if (await DomainEventDispatcher.DispatchAsync(tracked, _scopes, cancellationToken).ConfigureAwait(false) is not { } refused)
         {
             return result;
         }
@@ -301,7 +309,7 @@ internal sealed class EventsDecorator<TCommand>(object inner, IServiceProvider s
             throw;
         }
 
-        if (await HandlerEvents.HandOnAsync(tracked, _scopes, cancellationToken).ConfigureAwait(false) is { } refused)
+        if (await DomainEventDispatcher.DispatchAsync(tracked, _scopes, cancellationToken).ConfigureAwait(false) is { } refused)
         {
             throw new DomainEventRefusedException(typeof(TCommand), refused);
         }
@@ -334,21 +342,6 @@ internal static class HandlerEvents
     /// command makes.</summary>
     public static TrackedAggregates BeginOwn() => s_draining.Value = TrackedAggregates.BeginWithoutUnitOfWork();
 
-    /// <summary>Hands the events on to handlers resolved from a scope of their own: a window's last edit is
-    /// written while the window's scope, which the command came from, is being disposed.</summary>
-    /// <returns>Null, or the first handler's refusal.</returns>
-    public static async Task<Failure?> HandOnAsync(
-        TrackedAggregates tracked,
-        IServiceScopeFactory scopes,
-        CancellationToken cancellationToken)
-    {
-        var scope = scopes.CreateAsyncScope();
-        await using (scope.ConfigureAwait(false))
-        {
-            return await DomainEventDispatcher.DispatchAsync(tracked, scope.ServiceProvider, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
     /// <summary>
     /// Hands on the events of a command that ran in no unit of work and ended in a failure or an
     /// exception: its writes are stored as it made them, so what they raised is still handed on, as a
@@ -359,7 +352,7 @@ internal static class HandlerEvents
     {
         try
         {
-            _ = await HandOnAsync(tracked, scopes, CancellationToken.None).ConfigureAwait(false);
+            _ = await DomainEventDispatcher.DispatchAsync(tracked, scopes, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -394,11 +387,13 @@ internal static class HandlerUnitOfWork
 internal static class HandlerValidation
 {
     /// <summary>The <see cref="Failure"/> that refuses <paramref name="request"/>, or null when it passes or is not validatable.</summary>
-    public static async Task<Failure?> ValidateAsync<TRequest>(TRequest request, IServiceProvider services, CancellationToken cancellationToken)
+    public static async Task<Failure?> ValidateAsync<TRequest>(TRequest request, IServiceScopeFactory scopes, CancellationToken cancellationToken)
     {
         if (!Validatable<TRequest>.Is) return null;
 
-        return await CommandValidator.ValidateAsync(request, services, cancellationToken).ConfigureAwait(false) is Failure invalid
+        var scope = scopes.CreateAsyncScope();
+        await using var disposing = scope.ConfigureAwait(false);
+        return await CommandValidator.ValidateAsync(request, scope.ServiceProvider, cancellationToken).ConfigureAwait(false) is Failure invalid
             ? invalid
             : null;
     }

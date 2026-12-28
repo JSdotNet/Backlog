@@ -35,6 +35,20 @@ public sealed class BacklogLinkActivationTests
     }
 
     [Fact]
+    public void An_older_brain_link_opens_the_brain_on_its_note()
+    {
+        var activation = new BacklogLinkActivation(_windows, DevbookAndBrainCatalog.With(factoryOn: false), _logger);
+        activation.Started();
+
+        activation.Activate("backlog://window/devbook?chapter=work%2Fplan.md&scope=brain");
+
+        var opened = Assert.Single(_windows.Opened);
+        Assert.Equal("brain", opened.SurfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["chapter"] = "work/plan.md" }, opened.Query);
+        Assert.Empty(_logger.Warnings);
+    }
+
+    [Fact]
     public void A_link_brings_a_hidden_main_window_back_before_it_opens_its_window()
     {
         // A link redirected to an app whose main window is hidden to the tray
@@ -159,7 +173,7 @@ public sealed class BacklogLinkActivationTests
     [Fact]
     public void An_older_factory_link_opens_the_devbook_tab()
     {
-        var activation = new BacklogLinkActivation(_windows, FactoryCatalog.With(factoryOn: true), _logger);
+        var activation = new BacklogLinkActivation(_windows, DevbookAndBrainCatalog.With(factoryOn: true), _logger);
         activation.Started();
 
         activation.Activate("backlog://window/factory?scope=JSdotNet%2FBacklog");
@@ -173,7 +187,7 @@ public sealed class BacklogLinkActivationTests
     [Fact]
     public void An_older_factory_link_opens_nothing_and_warns_while_its_flag_is_off()
     {
-        var activation = new BacklogLinkActivation(_windows, FactoryCatalog.With(factoryOn: false), _logger);
+        var activation = new BacklogLinkActivation(_windows, DevbookAndBrainCatalog.With(factoryOn: false), _logger);
         activation.Started();
 
         activation.Activate("backlog://window/factory");

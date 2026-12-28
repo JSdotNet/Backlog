@@ -627,7 +627,7 @@ public static partial class DomainUnits
     /// The chapter each typed chapter of <paramref name="files"/> is in a class
     /// diagram, by the name the model gives it (<see cref="DomainMember.ModelName"/>'s
     /// reading): what lets a part of the Model page's diagram find the chapter its
-    /// Brain notes link to. A term or a grouping is no class, so only the model's
+    /// remarks are on. A term or a grouping is no class, so only the model's
     /// own chapters answer; the first to claim a name keeps it.
     /// </summary>
     public static IReadOnlyDictionary<string, string> ModelReferences(IEnumerable<DomainChapterFile> files)

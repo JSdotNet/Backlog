@@ -136,15 +136,20 @@ internal static class DomainEventDispatcher
     private const int MaxRounds = 16;
 
     /// <summary>Runs every in-process handler of each event <paramref name="tracked"/> holds, and queues
-    /// each durable one's row; then the events those handlers' own commands raised, until none is left.</summary>
+    /// each durable one's row; then the events those handlers' own commands raised, until none is left.
+    /// The handlers are resolved from a scope of this call's own, which ends before a unit of work runs
+    /// what they queued with <see cref="UnitOfWork.AfterCommit"/>.</summary>
     /// <returns>Null, or the first handler's refusal, which stops the rest.</returns>
     /// <exception cref="InvalidOperationException">A durable handler is registered and the host keeps no
     /// outbox, or event handlers keep raising events.</exception>
     public static async Task<Failure?> DispatchAsync(
         TrackedAggregates tracked,
-        IServiceProvider services,
+        IServiceScopeFactory scopes,
         CancellationToken cancellationToken)
     {
+        var scope = scopes.CreateAsyncScope();
+        await using var disposing = scope.ConfigureAwait(false);
+
         var outermost = tracked.BeginHandingOn();
         Failure? refused = null;
         try
@@ -152,7 +157,7 @@ internal static class DomainEventDispatcher
             for (var round = 0; refused is null && tracked.DequeueEvents() is { Count: > 0 } events; round++)
             {
                 if (round == MaxRounds) throw new InvalidOperationException("Event handlers kept raising events: a loop.");
-                refused = await DispatchRoundAsync(events, services, cancellationToken).ConfigureAwait(false);
+                refused = await DispatchRoundAsync(events, scope.ServiceProvider, cancellationToken).ConfigureAwait(false);
             }
         }
         finally

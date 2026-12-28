@@ -396,7 +396,7 @@ internal static class StorybookIndex
             // After Remark marks, whose mark it stands beside a card: it draws that
             // DevbookRemarkMark and MarkdownView from Content, both introduced above,
             // and its own control and selection scope.
-            new("devbook/domain-card-remarks", "Card remarks", "DomainCardRemarks: the person's own remarks on a Domain view card's chapter — the open count and the comment icon beside its heading, and the remarked passages with their threads where the card's From your Brain box goes, read only on an archive. DomainRemarkSelection starts one on the words selected."),
+            new("devbook/domain-card-remarks", "Card remarks", "DomainCardRemarks: the person's own remarks on a Domain view card's chapter — the open count and the comment icon beside its heading, and the remarked passages with their threads under what the card says, read only on an archive. DomainRemarkSelection starts one on the words selected."),
 
             // After Review notes, last in the chapter: the Brain is a devbook of the
             // person's own (local ADR 0092 §1), and this is where its folder is chosen.
@@ -409,7 +409,7 @@ internal static class StorybookIndex
             // draws Badge, ButtonGroup, ToggleButton, Alert, EmptyState and
             // AppButton, all introduced in groups above this one, and no
             // component of its own: the pane is a module's and cannot render here.
-            new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the Brain | repository switch, the life lens, the Brain setup popover, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
+            new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the life lens, the Brain setup popover, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
 
             // The five Brain tabs that draw a whole surface of their own (local ADR
             // 0092 §2), after the pane whose tab strip opens them: the inbox's clarify

@@ -44,10 +44,8 @@ public static class DevbookModuleRegistration
         services.AddSingleton<DesignDevbookProvider>();
         services.AddSingleton<AiDevbookProvider>();
         services.AddSingleton<TechnologyDevbookService>();
-        // The adapters behind the atlas's graph-file fallback and the open-folder button:
-        // disk only and the same in every host, so they are registered here rather than
-        // with the adapters a host builds from its settings.
-        services.AddSingleton<IDevbookGraphDocuments, DevbookGraphDocuments>();
+        // The adapter behind the open-folder button: disk only and the same in every host,
+        // so it is registered here rather than with the adapters a host builds from its settings.
         services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         services.AddSingleton<DevbookAtlasService>();
         services.AddSingleton<InstructionSourceDiscovery>();

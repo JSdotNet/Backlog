@@ -73,22 +73,6 @@ public interface IDevbookPaneMode
     /// <summary>The body while there is no tab to show.</summary>
     RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message);
 
-    /// <summary>Under a repository chapter: this devbook's notes that link to it;
-    /// null draws none.</summary>
-    RenderFragment? BelowRepositoryChapter(string repositoryAlias, string chapterPath, EventCallback<string> onOpenNote);
-
-    /// <summary>Every link this devbook's notes hold into the repository
-    /// <paramref name="repositoryAlias"/>, one per note, chapter file and heading —
-    /// what the Domain view reads once to show each unit, feature and term the
-    /// notes linking to it (local ADR 0090 §4). None by default.</summary>
-    Task<IReadOnlyList<DevbookChapterNote>> ChapterNotesAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<DevbookChapterNote>>([]);
-
-    /// <summary>The box listing <paramref name="notes"/>, already read through
-    /// <see cref="ChapterNotesAsync"/>, under a Domain view page; null draws none,
-    /// as it does by default.</summary>
-    RenderFragment? NotesBox(string repositoryAlias, IReadOnlyList<DevbookNote> notes, EventCallback<string> onOpenNote) => null;
-
     /// <summary>The atlas over this devbook.</summary>
     Task<DevbookAtlasGraph> ReadAtlasAsync(CancellationToken cancellationToken = default);
 
@@ -96,21 +80,6 @@ public interface IDevbookPaneMode
     /// or null.</summary>
     DevbookRepositoryChapter? RepositoryChapterFor(string raw);
 }
-
-/// <summary>One link from a note of the mode's devbook into a repository chapter
-/// (<see cref="IDevbookPaneMode.ChapterNotesAsync"/>).</summary>
-/// <param name="ChapterPath">The chapter file, repository-relative, as the note
-/// writes it, in either devbook layout's spelling.</param>
-/// <param name="Slug">The heading linked to; null for the whole file.</param>
-/// <param name="Note">The note that links.</param>
-public sealed record DevbookChapterNote(string ChapterPath, string? Slug, DevbookNote Note);
-
-/// <summary>A note of the mode's devbook as a Domain view page lists it.</summary>
-/// <param name="NotePath">Its path from the devbook's root.</param>
-/// <param name="Title">Its title.</param>
-/// <param name="Heading">The note heading the link sits under; null for the note
-/// as a whole.</param>
-public sealed record DevbookNote(string NotePath, string Title, string? Heading);
 
 /// <summary>What the pane hands <see cref="IDevbookPaneMode.StripAction"/> and
 /// <see cref="IDevbookPaneMode.StripTrailing"/>.</summary>
@@ -124,7 +93,7 @@ public sealed record DevbookPaneModeContext(bool Readable, Func<string, string, 
     /// reader and editor, outside every tab — a file no tab lists, such as one in
     /// a folder the mode keeps out of the tabs. The tab strip keeps its tab, the
     /// tree beside it selects nothing, and pressing a tab or a tree row goes back.
-    /// Closes search, the atlas and the review, and re-renders the pane. Null where
+    /// Closes search and the review, and re-renders the pane. Null where
     /// the pane offers no such view.</summary>
     public Func<string, Task>? OpenFileAsync { get; init; }
 }

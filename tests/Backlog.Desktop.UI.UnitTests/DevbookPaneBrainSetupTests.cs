@@ -285,7 +285,7 @@ public sealed class DevbookPaneBrainSetupTests
         harness.WriteNote(BrainConventions.FileName, Areas);
         harness.WriteNote("_templates/recipe.md", "# Recipe\n");
         harness.WriteNote("projects/plan.md", "# Plan\n\nThe plan.\n");
-        var component = _component = harness.RenderBrain(harness.RepositoryAlias);
+        var component = _component = harness.RenderBrain();
         component.WaitForAssertion(() =>
             Assert.Equal("projects/plan.md", component.Find("[data-testid='brain-note-file'] .file-view__path").TextContent.Trim()));
 

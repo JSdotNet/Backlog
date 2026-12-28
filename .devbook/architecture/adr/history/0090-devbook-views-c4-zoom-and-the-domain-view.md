@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-v
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §4: the Domain view no longer lists the tasks naming a feature or requirement, nor the Brain notes linking to a chapter. Built. | The Devbook opens in its own window and links to nothing outside it (plan `devbook-brain-windows`). |
 | 2026-12-25 | §2 reads supersession from `adr/history/` before the record's own `## History`. | devbook moved the history table to a file of its own. |
 | 2026-12-20 | One record for the devbook views, merging ADRs 0046 and 0047. | Plan `backlog-solution-refactor`. |
 | 2026-11-18 | The surface replaces the C4 tab, always on. | The owner compared the two and chose the surface. |

@@ -56,11 +56,9 @@ public sealed partial class BrainModuleBoundaryTests
     /// </summary>
     public static TheoryData<string, string> AcceptedResidue() => new()
     {
-        { "ShowsBrainChanged", $"{DevbookUi}/DevbookPane.razor" },
         { "BrainMode", $"{DevbookUi}/DevbookPane.razor" },
         { "OnOpenRepositoryChapter", $"{DevbookUi}/DevbookPane.razor" },
         { "BrainOffered", $"{DevbookUi}/DevbookScope.cs" },
-        { "IsBrain", $"{DevbookUi}/DevbookAtlas.cs" },
         { "IsBrain", $"{DevbookUi}/DevbookSearchMerge.cs" },
         { "ForBrainNote", $"{DevbookUi}/DevbookChapterLink.cs" },
         { "LoadBrainAsync", $"{DevbookUi}/DevbookMenu.cs" },

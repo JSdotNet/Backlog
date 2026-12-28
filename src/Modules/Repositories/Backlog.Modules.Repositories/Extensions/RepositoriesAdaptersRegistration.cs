@@ -1,6 +1,7 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.GitHub;
+using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -30,6 +31,10 @@ public static class RepositoriesAdaptersRegistration
         // issue the feedback report files.
         services.TryAddSingleton<IPullRequestRepositories>(sp =>
             new GitHubPullRequestRepositories(sp.GetRequiredService<GitHubIntegration>()));
+        // The registry as a window that picks its own repository reads it (local ADR 0098 §9).
+        services.TryAddSingleton<IShownRepositories>(sp => new GitHubShownRepositories(
+            sp.GetRequiredService<GitHubSettingsStore>(),
+            sp.GetService<IShowArchivedRepositories>()));
         services.TryAddSingleton<IIssueFiling>(sp => new GitHubIssueFiling(sp.GetRequiredService<GitHubIntegration>()));
         // Who the repository trusts said something on a pull request, and when: what a ship
         // flow reads as a review comment (local ADR 0094 §2).

@@ -1,0 +1,103 @@
+using Bunit;
+
+namespace Backlog.Desktop.UI.UnitTests;
+
+/// <summary>
+/// The pane's own parameter contract: one pane handed the Brain, a repository and the Brain
+/// again keeps what each had open apart.
+/// </summary>
+public sealed class DevbookPaneBrainFlipTests
+{
+    /// <summary>Flipping the pane over and back keeps each side's own tab: the
+    /// two sides' keys never meet, so neither selection leaks into the other.</summary>
+    [Fact]
+    public async Task Flipping_over_and_back_returns_to_the_tab_that_side_had_open()
+    {
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n- Home life — `home`\n");
+        harness.WriteNote("work/standup.md", "# Standup\n");
+        harness.WriteNote("home/garden.md", "# Garden\n\nTomatoes.\n");
+
+        var component = harness.RenderBrain();
+        // The first note on screen, not merely the tabs: the strip is drawn before
+        // the menu load lands, and a press on a tab from that render is a press on
+        // a handler the next render has already replaced.
+        component.WaitForAssertion(() => Assert.Equal("Standup", component.Find("[data-testid='brain-note-file'] .file-view__name").TextContent.Trim()));
+        DevbookPaneBrainHarness.PressTab(component, "Home life");
+        component.WaitForAssertion(() => Assert.Contains("Tomatoes.", component.Markup, StringComparison.Ordinal));
+
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='devbook-brain-badge']"));
+
+            // The repository's menu, not the Brain's: a row under the open tab
+            // exists only once the repository's own load has landed.
+            Assert.NotEmpty(component.FindAll(".devbook-menu__item"));
+        });
+
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, string.Empty));
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("Home life", component.Find(".devbook-stack__nav-item--active").TextContent.Trim());
+            Assert.Contains("Tomatoes.", component.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>Pressed twice before the repository's menu is in: whichever load
+    /// finishes last, the pane ends on the Brain it was asked for last.</summary>
+    [Fact]
+    public async Task Flipping_back_before_the_repository_has_loaded_keeps_the_brain()
+    {
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
+        harness.WriteNote("work/standup.md", "# Standup\n\nToday.\n");
+
+        var component = harness.RenderBrain();
+        component.WaitForAssertion(() => Assert.Contains("Today.", component.Markup, StringComparison.Ordinal));
+
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, string.Empty));
+
+        // Long enough for the repository's walk to have landed, had it been let.
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Work"], DevbookPaneBrainHarness.Tabs(component));
+            Assert.Equal("Standup", component.Find(".devbook-menu__item--file").TextContent.Trim());
+            Assert.Contains("Today.", component.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>The search, opened on the repository, does not follow the pane onto the
+    /// Brain: a flip is the reader choosing what to read, so it closes the search and the
+    /// Brain opens on its note menu.</summary>
+    [Fact]
+    public async Task A_search_open_on_the_repository_is_closed_by_the_flip_to_the_brain()
+    {
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
+        harness.WriteNote("work/standup.md", "# Standup\n\nToday.\n");
+
+        var component = harness.Render(harness.RepositoryAlias);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
+
+        await component.InvokeAsync(() => component.Find("[data-testid='devbook-search-toggle']").Click());
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-stack__section--reading")));
+
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, string.Empty));
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains("Today.", component.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal);
+            Assert.NotEmpty(component.FindAll("[data-testid='devbook-menu-heading']"));
+            Assert.Empty(component.FindAll(".devbook-stack__section--reading"));
+        });
+
+        // And back on the repository, the reading is not waiting there either.
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item")));
+        Assert.Empty(component.FindAll(".devbook-stack__section--reading"));
+    }
+}

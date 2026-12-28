@@ -48,7 +48,7 @@ public static class AppFeatures
         new(
             DevbookFeatures.LobesAtlas,
             "Lobes atlas",
-            "Offer the Atlas in the header: the Brain and every registered devbook drawn as brains in one full-window map, with a scope switch for each. The Devbook's own Atlas button opens it at the scope it is reading.",
+            "Offer the Atlas in the header: the Brain and every registered devbook drawn as brains in one full-window map, with a scope switch for each. The Brain's own Atlas button opens it on the Brain.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(

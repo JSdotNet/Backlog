@@ -657,16 +657,16 @@ The system SHALL keep a saved cost as it was, and say a currency is needed, when
 ```meta
 type: requirement
 related: [.devbook/domain/events/features.md#linking-notes, .devbook/domain/events/domain.md#note-link]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_opens_the_inbox_on_that_note, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_opens_the_inbox_on_that_note, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_brain_note_opens_in_the_one_brain_window]
 ```
 
-The system SHALL open a linked Brain note in the Devbook on the Brain side, and a linked Talk note in the Inbox on that note when the host has an Inbox.
+The system SHALL open a linked Brain note in the Brain window, and a linked Talk note in the Inbox on that note when the host has an Inbox.
 
-#### Scenario: A Brain note opens in the Devbook
+#### Scenario: A Brain note opens in the Brain window
 
 - **Given** an event linking the Brain note "Techorama takeaways"
 - **When** the person opens the link
-- **Then** the Devbook shows "Techorama takeaways" on the Brain side
+- **Then** the Brain window shows "Techorama takeaways"
 
 #### Scenario: A talk note opens the inbox on that note
 

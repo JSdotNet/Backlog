@@ -33,7 +33,7 @@ public partial class ShellSurfaceRegistrationTests
         {
             "DevbookSurface", "TasksSurface", "BoardSurface", "CalendarSurface", "RoadmapSurface", "GoalsSurface",
             "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "PullRequestsSurface", "InsightsSurface", "NotificationsSurface", "ToolsSurface", "AtlasSurface",
-            "DevbookDemoSurface",
+            "DevbookDemoSurface", "DevbookAtlasSurface",
         })
         {
             Assert.Contains(components, component => component.Name == expected);

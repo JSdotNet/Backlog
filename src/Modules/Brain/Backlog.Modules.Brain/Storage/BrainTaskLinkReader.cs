@@ -10,7 +10,7 @@ namespace Backlog.Modules.Brain.Storage;
 /// (local ADR 0092 §3 and §4): the <c>tasks</c> values the builder stored as node
 /// attributes, read forwards for a note and in reverse for a task.
 /// <para>
-/// Opened per question, as <see cref="BrainBacklinkReader"/> is, so a rebuild
+/// Opened per question, as every reader of the database is, so a rebuild
 /// landing underneath is never blocked; no Brain, no database, or one that will not
 /// answer all read as no link.
 /// </para>

@@ -24,8 +24,8 @@ public sealed class DevbookRemarkNarrowTests
     /// <summary>The paragraph the two remarks are left on.</summary>
     private const int Block = 3;
 
-    /// <summary>A window, in px, whose file view stays wider than the breakpoint beside the
-    /// Architecture page's two side columns at their starting widths.</summary>
+    /// <summary>Wide enough that the chapter, between the architecture surface's two side
+    /// columns, is wider than the breakpoint.</summary>
     private const int WideWindow = 1920;
 
     [Fact(Timeout = 10 * 60 * 1000)]
@@ -48,10 +48,7 @@ public sealed class DevbookRemarkNarrowTests
         try
         {
             // Given: a paragraph with two remarks read with remarks in the margin.
-            await desktop.ShowAllTasksAsync();
-            await desktop.ClearScopeAsync();
-            await desktop.PressScopeChipAsync(desktop.RepositoryChip("backlog"));
-            await desktop.ShowDevbookAsync();
+            await desktop.ShowDevbookAsync("backlog");
             await desktop.OpenArchitectureChapterAsync(Chapter);
 
             before = await desktop.RemarkIdsAsync();

@@ -1,6 +1,5 @@
 @implements IDisposable
 @inject IServiceProvider Services
-@using Backlog.UI.Components.Brain
 @using Microsoft.JSInterop
 
 @*
@@ -25,15 +24,7 @@
     only while the Devbook status switch is on, cascaded to them as a
     DomainStatusDisplay.
 
-    Every page reads the same Brain and task links, cascaded as DomainChapterLinks:
-    the owner's Brain notes linking to each chapter, read once per repository
-    (local ADR 0092 §10), and the tasks whose Devbook references name it, asked of
-    the shell (ADR 0092 §3). Teal is the Brain's alone
-    (.devbook/design/color-scheme.md#the-brains-accent): the From your Brain box
-    and the notes badge wear it, the task chips are gold, and nothing else here
-    does.
-
-    Beside them every card is handed its chapter's remarks, cascaded as
+    Every card is handed its chapter's remarks, cascaded as
     DomainChapterRemarks: the person's remarks on each file of the page's context,
     kept per branch and only read on an archived repository, written through the
     same DomainViewRemarks As written writes through
@@ -59,7 +50,6 @@ else if (_asWritten && WrittenFile is { } written)
 else
 {
 <CascadingValue Value="@StatusDisplay" IsFixed="false">
-<CascadingValue Value="@Links" IsFixed="false">
 <CascadingValue Value="@Remarks" IsFixed="false">
 <DomainRemarkSelection>
     @if (Page == DomainViewPage.ContextMap)
@@ -131,7 +121,6 @@ else
 </DomainRemarkSelection>
 </CascadingValue>
 </CascadingValue>
-</CascadingValue>
 }
 </section>
 
@@ -158,39 +147,9 @@ else
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
 
-    /// <summary>Every task's Devbook references, for the repository the view
-    /// reads — asked of the shell, since the tasks are another module's. Unset, no
-    /// page shows a task.</summary>
-    [Parameter]
-    public Func<string, IReadOnlyList<DevbookTaskReferences>>? TaskReferencesFor { get; set; }
-
-    /// <summary>The title of the task with this id in this backlog, or null —
-    /// a task chip then reads "not in this backlog".</summary>
-    [Parameter]
-    public Func<string, string?>? TaskTitleFor { get; set; }
-
-    /// <summary>Raised with a task id when the reader follows a task chip.</summary>
-    [Parameter]
-    public EventCallback<string> OnOpenTask { get; set; }
-
-    /// <summary>Raised with a Brain note's path when the reader follows one out of
-    /// a From your Brain box or a notes badge. Unset, notes are listed as text.</summary>
-    [Parameter]
-    public EventCallback<string> OnOpenNote { get; set; }
-
     private DomainViewPage Page => DomainViewUnit.PageFor(SelectedPath);
 
-    private IDevbookPaneMode? _mode;
-    private static readonly IReadOnlyDictionary<string, IReadOnlyList<DevbookNote>> NoNotes = new Dictionary<string, IReadOnlyList<DevbookNote>>();
-    private IReadOnlyDictionary<string, IReadOnlyList<DevbookNote>> _notes = NoNotes;
-    private IReadOnlyDictionary<string, IReadOnlyList<BrainNoteLink>> _noteLinks = DomainChapterLinks.None.Notes;
-    private CancellationTokenSource? _reading;
-    private string? _notesFor;
-    private bool _notesLoaded;
-    private int _notesRead;
     private bool _disposed;
-    private DomainChapterLinks Links { get; set; } = DomainChapterLinks.None;
-    private static readonly RenderFragment NoBox = _ => { };
 
     /// <summary>Whether the selected row is read as written rather than by unit:
     /// the reading the page shows, and the one under a demo while one shows.</summary>
@@ -397,11 +356,6 @@ else
             return Task.CompletedTask;
         });
 
-        // The notes are the pane mode's (local ADR 0092 §8): the Brain supplies
-        // them, and a rebuilt Brain is announced on the mode's own source.
-        _mode = Services.GetService<IDevbookPaneMode>();
-        if (_mode is not null) _mode.Source.Changed += OnBrainChanged;
-
         // Resolved rather than injected, as the pages resolve the store.
         _store = Services.GetService<DomainDevbookStore>();
         if (_store is not null) _store.Changed += OnStoreChanged;
@@ -433,18 +387,6 @@ else
         // A claim held on the Behaviour row offers no demo, so one shown gives way to
         // the reading under it rather than standing with no option pressed.
         if (_demoShown is not null && DemoShown is null) _demoShown = null;
-
-        if (!_notesLoaded || !string.Equals(_notesFor, RepositoryAlias, StringComparison.OrdinalIgnoreCase))
-        {
-            // Another repository's notes never stand on this one's chapters while its
-            // own are read: the keys are relative to the domain folder, so they would
-            // land on the same-named chapter.
-            if (_notesLoaded) (_notes, _noteLinks, Links) = (NoNotes, DomainChapterLinks.None.Notes, BuildLinks());
-
-            (_notesLoaded, _notesFor) = (true, RepositoryAlias);
-            await LoadNotesAsync();
-            Links = BuildLinks();
-        }
 
         await demos;
         await remarked;
@@ -501,93 +443,10 @@ else
         });
     }
 
-    /// <summary>Only the latest read lands, as in the box: a repository changed
-    /// while the Brain was being read must not show the previous one's notes.</summary>
-    private async Task LoadNotesAsync()
-    {
-        var read = ++_notesRead;
-        var alias = RepositoryAlias;
-        _reading?.Cancel();
-        _reading?.Dispose();
-        _reading = null;
-
-        IReadOnlyList<DevbookChapterNote> links = [];
-        if (_mode is not null && !string.IsNullOrWhiteSpace(alias))
-        {
-            var reading = _reading = new CancellationTokenSource();
-            try
-            {
-                links = await _mode.ChapterNotesAsync(alias, reading.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
-            {
-                links = [];
-            }
-        }
-
-        if (read != _notesRead || _disposed) return;
-        _notes = DomainViewLinks.NotesByChapter(links);
-        _noteLinks = DomainViewLinks.NoteLinks(_notes);
-    }
-
-    /// <summary>The links every page reads: the notes as read, the tasks as the
-    /// shell holds them now, and the host's box and ways to open a note or task.</summary>
-    private DomainChapterLinks BuildLinks()
-    {
-        var tasks = RepositoryAlias is { Length: > 0 } alias && TaskReferencesFor is { } references
-            ? DomainViewLinks.TasksByChapter(references(alias), TaskTitleFor)
-            : null;
-        var notes = _notes;
-        var mode = _mode;
-        var repository = RepositoryAlias;
-
-        return new DomainChapterLinks
-        {
-            Notes = _noteLinks,
-            Tasks = tasks ?? DomainChapterLinks.None.Tasks,
-            NotesBox = mode is not null && repository is { Length: > 0 }
-                ? covered => mode.NotesBox(repository, DomainViewLinks.NotesOn(notes, covered), OnOpenNote) ?? NoBox
-                : null,
-            OnOpenNote = OnOpenNote.HasDelegate
-                ? EventCallback.Factory.Create<BrainNoteLink>(this, note => OnOpenNote.InvokeAsync(note.Path))
-                : default,
-            OnOpenTask = OnOpenTask
-        };
-    }
-
-    private async void OnBrainChanged()
-    {
-        if (_disposed) return;
-
-        try
-        {
-            await InvokeAsync(async () =>
-            {
-                if (_disposed) return;
-                await LoadNotesAsync();
-                Links = BuildLinks();
-                StateHasChanged();
-            });
-        }
-        catch (Exception)
-        {
-            // An async void handler, as the box's: a note count is not worth the
-            // process. The next change or repository reads again.
-        }
-    }
-
     public void Dispose()
     {
         _disposed = true;
         _switches?.Dispose();
-        _reading?.Cancel();
-        _reading?.Dispose();
-        _reading = null;
-        if (_mode is not null) _mode.Source.Changed -= OnBrainChanged;
         if (_store is not null) _store.Changed -= OnStoreChanged;
         _annotations.Changed -= OnAnnotationsChanged;
     }
@@ -754,10 +613,6 @@ else
 
     private void OnParametersSetCore()
     {
-        // The shell's tasks move on every render it makes; the notes are read
-        // only when the repository or the Brain does.
-        Links = BuildLinks();
-
         // The reader moved somewhere other than where the link asked to go.
         if (!string.Equals(_shownPath, SelectedPath, StringComparison.OrdinalIgnoreCase) && Asked is null) _asked = null;
         // Another row took the reader on: a focus owed to the group is not theirs now.

@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-o
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §8: the Brain opens in one window of its own, not as a side of the Devbook. §9: the scope only filters. §10: a repository chapter no longer shows **From your Brain**, and a repo link opens a new Devbook window. Built. | The repository owner wants the Work view to stay in place while reading (plan `devbook-brain-windows`). |
 | 2026-12-20 | One record for the Brain, merging ADRs 0026, 0027, 0040, 0052, 0053 and 0076. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The link writer no longer appends a Roadmap Tag. | Its only writer needed a hosted model (ADR 0095 §1). |
 | 2026-12-01 | `meta` over front matter, filing from the app and the journal (was ADR 0076). | A thought had nowhere quick to go, and filing happened outside the app. |

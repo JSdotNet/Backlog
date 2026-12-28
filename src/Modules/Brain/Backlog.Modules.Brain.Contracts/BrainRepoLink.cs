@@ -1,9 +1,7 @@
-using Backlog.SharedKernel.Devbook;
-
 namespace Backlog.Modules.Brain.Contracts;
 
 /// <summary>A link from a Brain note into a repository devbook, written <c>repo:&lt;alias&gt;/&lt;devbook path&gt;[#slug]</c> in a note's <c>related</c> or its body.</summary>
-/// <remarks>Term: .devbook/domain/brain/domain.md#repo-link; local ADR 0092 §10. Read here once for the note's chip, the resolver and the backlink query.
+/// <remarks>Term: .devbook/domain/brain/domain.md#repo-link; local ADR 0092 §10. Read here once for the note's chip and the resolver.
 /// The alias is everything before the first <c>/</c>: an alias never holds one, while the devbook path after it always does.</remarks>
 /// <param name="Raw">The link as it was written, scheme included.</param>
 /// <param name="Alias">The repository alias, as written.</param>
@@ -58,14 +56,6 @@ public sealed record BrainRepoLink(string Raw, string Alias, string Path, string
 
         return alias.Length == 0 || path.Length == 0 ? null : new BrainRepoLink(raw, alias, path, slug);
     }
-
-    /// <summary>Whether this link names the chapter file at
-    /// <paramref name="chapterPath"/> in the repository
-    /// <paramref name="repositoryAlias"/> — either devbook layout's spelling, any
-    /// heading in it.</summary>
-    public bool Names(string repositoryAlias, string chapterPath) =>
-        string.Equals(Alias, repositoryAlias, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(DevbookPaths.ConventionalPath(Path), DevbookPaths.ConventionalPath(chapterPath), StringComparison.OrdinalIgnoreCase);
 
     private static string Unquote(string text)
     {

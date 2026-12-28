@@ -40,8 +40,6 @@ public sealed partial class DevbookModuleRegistrationTests
         "AiDevbookProvider",
         "TechnologyDevbookService",
         "DevbookAtlasService",
-        "IDevbookGraphDocuments",
-        "DevbookGraphDocuments",
         "IDevbookSearch",
         "InstructionSourceDiscovery",
         "DevbookMenu",
@@ -165,7 +163,6 @@ public sealed partial class DevbookModuleRegistrationTests
     [InlineData(DevbookModule, "Roslyn/CSharpCodeReader.cs")]
     [InlineData(DevbookModule, "FileSystem/DevbookFileCache.cs")]
     [InlineData(DevbookModule, "FileSystem/DevbookFolderFinder.cs")]
-    [InlineData(DevbookModule, "FileSystem/DevbookGraphDocuments.cs")]
     [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterResolver.cs")]
     [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterFileReader.cs")]
     [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterWriter.cs")]

@@ -21,6 +21,8 @@ using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Sessions.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Goals.FileSystem;
@@ -90,6 +92,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.NotNull(provider.GetRequiredService<TaskSyncSession>());
         Assert.NotNull(provider.GetRequiredService<TaskSyncWorker>());
         Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Services.LinkedTaskSyncWorker>());
+        Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IShownRepositories>());
         Assert.Contains(
             provider.GetServices<Backlog.Modules.Work.Contracts.Tasks.Connectors.ITaskConnector>(),
             connector => connector is Backlog.Modules.Work.GitHub.GitHubConnector);
@@ -376,6 +379,61 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // Backlog's pane reads the list through the head's tools service and never writes it: the
         // list is changed in Dev PCs (local ADR 0103, Consequences).
         Assert.IsType<Backlog.Modules.DevPc.ToolList.ListChangedInDevPcsToolService>(provider.GetRequiredService<IDevToolService>());
+    }
+
+    /// <summary>
+    /// A window closed right after typing keeps the edit: its state writes the waiting save as the
+    /// window's scope ends, through the handlers the head composed, and the next window reads it.
+    /// </summary>
+    [Fact]
+    public async Task The_maui_head_saves_what_was_typed_just_before_a_window_closes()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        await using var provider = BuildMauiShaped(validateScopes: true);
+
+        var closing = provider.CreateAsyncScope();
+        var state = closing.ServiceProvider.GetRequiredService<TasksDesktopState>();
+        await state.InitializeAsync();
+        state.NewRow();
+        var row = state.Rows[^1];
+        state.OnRawTextInput(row, "# Pack the demo laptop\n`task` `!draft`\n");
+        await state.EndEditAsync(row);
+        state.OnRawTextInput(row, row.RawText + "\n- [ ] Charge the clicker\n");
+
+        await closing.DisposeAsync();
+
+        await using var opened = provider.CreateAsyncScope();
+        var next = opened.ServiceProvider.GetRequiredService<TasksDesktopState>();
+        await next.InitializeAsync();
+        Assert.Contains("Charge the clicker", Assert.Single(next.Rows, other => other.Id == row.Id).RawText, StringComparison.Ordinal);
+    }
+
+    /// <summary>A command the pipeline validates is refused by its rule, not by the container, when the
+    /// window it was resolved from has closed.</summary>
+    [Fact]
+    public async Task The_maui_head_still_validates_a_command_once_its_window_closed()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        await using var provider = BuildMauiShaped(validateScopes: true);
+        var closing = provider.CreateAsyncScope();
+        var plan = closing.ServiceProvider.GetRequiredService<ICommandHandler<SetPlannedHours.Command, Result<SetPlannedHours.Response>>>();
+        await closing.DisposeAsync();
+
+        var answer = await plan.Handle(
+            new SetPlannedHours.Command(Guid.NewGuid(), [new PlannedHoursDto(new DateOnly(2026, 3, 4), 25m)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(PlannedHoursRules.WithinADay.Id, Assert.IsType<Failure>(answer.Value).Error.Code);
     }
 
     /// <summary>

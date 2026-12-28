@@ -249,33 +249,6 @@ public sealed partial class DevbookDatabase : IDisposable
             reader => new DevbookEdgeRow(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
 
     /// <summary>
-    /// Every edge a Brain note draws into a repository devbook — a <c>repo:</c>
-    /// entry in <c>related</c>, or a <c>repo:</c> link in prose (local ADR 0092
-    /// §10) — with the note it comes from: the source node's type, path, label and
-    /// line, and the title of the file it is in. In note path, then line order.
-    /// Empty for a repository's database, which stores no such edge.
-    /// </summary>
-    public IReadOnlyList<DevbookRepoLinkRow> RepoLinks() =>
-        Query(
-            """
-            SELECT edge.type, edge.source, edge.target, node.type, node.path, node.label, node.line,
-                   (SELECT chapter.title FROM chapter WHERE chapter.path = node.path AND chapter.level = 1 ORDER BY chapter.line LIMIT 1)
-            FROM edge
-            JOIN node ON node.id = edge.source
-            WHERE edge.target LIKE 'repo:%' AND edge.type IN ('related', 'repo-link')
-            ORDER BY coalesce(node.path, edge.source), coalesce(node.line, 0), edge.rowid
-            """,
-            _ => { },
-            reader => new DevbookRepoLinkRow(
-                reader.GetString(0),
-                reader.GetString(1),
-                reader.GetString(2),
-                reader.GetString(3),
-                Text(reader, 4) ?? reader.GetString(1),
-                Text(reader, 5),
-                Text(reader, 7)));
-
-    /// <summary>
     /// Every task a Brain note names in a <c>tasks</c> field (local ADR 0092 §3),
     /// with the note it is in: the file's path and title, whichever of the file's
     /// blocks carried the field. In note path, then line, then the field's own

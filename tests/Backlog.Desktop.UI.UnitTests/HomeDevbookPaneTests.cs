@@ -16,342 +16,225 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 public sealed class HomeDevbookPaneTests
 {
+    /// <summary>.devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time</summary>
     [Fact]
-    public async Task Clicking_knowledge_pane_renders_without_throwing()
+    public async Task Pressed_twice_with_a_repository_in_scope()
     {
+        // Given: the main window shows the Board, scoped to a repository.
+        var windows = new RecordingShellWindows();
         await using var harness = CreateHarness();
-        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-
-        var component = harness.Context.Render<Home>();
-
-        // The option is offered only once a repository is scoped: a devbook
-        // belongs to a repository, and the storage folder is never read as one.
-        component.WaitForElement("[data-testid='repository-filter-option']");
-        Assert.Empty(component.FindAll("[data-testid='devbook-pane-option']"));
-
-        component.Find("[data-testid='repository-filter-option']").Click();
-        var devbookButton = component.WaitForElement("[data-testid='devbook-pane-option']");
-        devbookButton.Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
-            Assert.NotEmpty(component.FindAll(".devbook-menu__item"));
-        });
-    }
-
-    /// <summary>
-    /// A task's Devbook reference pressed in the Tasks pane opens the Devbook pane
-    /// on that chapter — and reads the entry's own repository, even with nothing
-    /// scoped in the header, where the pane would otherwise have no repository to
-    /// read and its option is not even offered.
-    /// </summary>
-    [Fact]
-    public async Task Pressing_an_entry_s_devbook_reference_opens_it_in_the_devbook_pane()
-    {
-        await using var harness = CreateHarness();
-        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='repository-filter-option']");
-        Assert.Empty(component.FindAll("[data-testid='devbook-pane-option']"));
-
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-        var alias = Assert.Single(state.Repositories).Alias;
-
-        await component.InvokeAsync(async () =>
-        {
-            state.NewRow();
-            var row = state.Rows[^1];
-            state.OnRawTextInput(row, $"# Read the task chapter\n`task` `repo:{alias}`\n\nRead it first.\n");
-            await state.EndEditAsync(row);
-            await state.SetDevbookReferencesAsync(row, [".devbook/domain/tasks/domain.md#task"]);
-            await state.SelectAsync(row);
-        });
-
-        component.WaitForElement(ReferenceChip);
-        await component.ClickAsync(ReferenceChip);
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
-            Assert.EndsWith("tasks/domain.md", DomainPath(component), StringComparison.Ordinal);
-        });
-
-        // The scope the reader chose is left alone: the list still shows every
-        // repository, and the pane reads the entry's.
-        Assert.Empty(state.SelectedRepositoryAliases);
-    }
-
-    /// <summary>
-    /// A reference opened once is opened once. The shell used to hand the pane the
-    /// last request for good, and a pane mounted again — the Devbook pane hidden and
-    /// shown — followed it again and jumped back to the task's chapter.
-    /// </summary>
-    [Fact]
-    public async Task Hiding_and_reshowing_the_devbook_pane_does_not_reopen_the_last_reference()
-    {
-        await using var harness = CreateHarness();
-        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='repository-filter-option']");
-
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-        var alias = Assert.Single(state.Repositories).Alias;
-
-        await component.InvokeAsync(async () =>
-        {
-            state.NewRow();
-            var row = state.Rows[^1];
-            state.OnRawTextInput(row, $"# Read the task chapter\n`task` `repo:{alias}`\n\nRead it first.\n");
-            await state.EndEditAsync(row);
-            await state.SetDevbookReferencesAsync(row, [".devbook/domain/tasks/domain.md#task"]);
-            await state.SelectAsync(row);
-        });
-
-        component.WaitForElement(ReferenceChip);
-        await component.ClickAsync(ReferenceChip);
-        component.WaitForAssertion(() =>
-            Assert.EndsWith("tasks/domain.md", DomainPath(component), StringComparison.Ordinal));
-
-        // Hidden: pressing its toggle closes it.
-        await component.ClickAsync("[data-testid='devbook-pane-option']");
-
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-stack']")));
-
-        await component.ClickAsync("[data-testid='devbook-pane-option']");
-
-        // Back, with its menu loaded — the moment a request it was still handed
-        // would be followed — and on whatever it opens on by itself.
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
-            Assert.NotEmpty(component.FindAll(".devbook-menu__item--active"));
-        });
-
-        // The jump, when it happened, landed a moment after the pane's own first
-        // file: so this waits for it, and passes only if it never comes.
-        Assert.Throws<Bunit.Extensions.WaitForHelpers.WaitForFailedException>(() => component.WaitForAssertion(
-            () => Assert.EndsWith("tasks/domain.md", DomainPath(component) ?? string.Empty, StringComparison.Ordinal),
-            TimeSpan.FromSeconds(2)));
-    }
-
-    /// <summary>.devbook/design/interaction-guidelines.md#shell-header</summary>
-    [Fact]
-    public async Task The_header_offers_the_devbook_for_a_supplied_tab_alone()
-    {
-        await using var harness = CreateHarness();
-        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-        _ = harness.Context.Services.AddFactoryPage();
-        harness.Context.Services.LeaveNoDevbookFolder();
-
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='repository-filter-option']");
+        var component = RenderBoard(harness, windows);
         await component.ClickAsync("[data-testid='repository-filter-option']");
-        component.WaitForAssertion(() => Assert.Equal("true", component.Find("[data-testid='repository-filter-option']").GetAttribute("aria-pressed")));
-        Assert.Empty(component.FindAll("[data-testid='devbook-pane-option']"));
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        var scope = Assert.Single(state.SelectedRepositoryAliases);
 
-        harness.Context.Services.SetFactory(true);
+        // When
+        await component.ClickAsync(DevbookButton);
+        await component.ClickAsync(DevbookButton);
 
-        component.WaitForElement("[data-testid='devbook-pane-option']");
-        await component.ClickAsync("[data-testid='devbook-pane-option']");
-        component.WaitForElement("[data-testid='factory-pane']");
-        Assert.Empty(component.FindAll("[data-testid='factory-pane-option']"));
+        // Then: two windows with nothing chosen, and the Board where it was.
+        component.WaitForAssertion(() => Assert.Equal(["devbook", "devbook"], windows.Opened.Select(opened => opened.SurfaceId)));
+        Assert.All(windows.Opened, opened => Assert.Empty(opened.Query));
+        Assert.Empty(windows.Focused);
+        AssertTheBoardStays(component);
+        Assert.Equal([scope], state.SelectedRepositoryAliases);
     }
 
-    /// <summary>The panel, then the selection, then the Devbook
-    /// (.devbook/design/interaction-guidelines.md#map-keys).</summary>
+    /// <summary>.devbook/domain/brain/requirements.md#requirement-the-brain-button-opens-the-brain-window</summary>
     [Fact]
-    public async Task Escape_serves_the_map_and_then_closes_the_devbook()
+    public async Task Pressed_while_the_Brain_window_is_open()
     {
-        const string card = "[data-testid='factory-pick-feature-implement']";
+        // Given: the main window shows the Board, and its button opened the Brain window.
+        var windows = new RecordingShellWindows();
         await using var harness = CreateHarness();
-        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-        _ = harness.Context.Services.AddFactoryPage();
-        harness.Context.Services.SetFactory(true);
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='repository-filter-option']");
-        await component.ClickAsync("[data-testid='repository-filter-option']");
-        component.WaitForElement("[data-testid='devbook-pane-option']");
-        await component.ClickAsync("[data-testid='devbook-pane-option']");
-        component.WaitForElement("#tab-factory");
-        await component.ClickAsync("#tab-factory");
-        component.WaitForElement(card);
+        harness.Context.Services.AddSingleton<IBrainFolderSource>(new BrainFolderSource(() => null));
+        var component = RenderBoard(harness, windows);
+        await component.ClickAsync(BrainButton);
 
-        await component.KeyDownAsync(card, "Escape");
-        component.WaitForElement("[data-testid='factory-panel-expand']");
-        Assert.Equal("true", component.Find(card).GetAttribute("aria-pressed"));
+        // When
+        await component.ClickAsync(BrainButton);
 
-        await component.KeyDownAsync(card, "Escape");
-        component.WaitForAssertion(() => Assert.Equal("false", component.Find(card).GetAttribute("aria-pressed")));
-        Assert.NotEmpty(component.FindAll("[data-testid='devbook-stack']"));
-
-        await component.KeyDownAsync(card, "Escape");
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-stack']")));
+        // Then: each press asked for the one Brain window, on no note.
+        component.WaitForAssertion(() => Assert.Equal(["brain", "brain"], windows.Focused));
+        Assert.All(windows.Opened, opened => Assert.Empty(opened.Query));
+        AssertTheBoardStays(component);
     }
 
-    private const string FactoryPage = "[data-testid='factory-pane']";
-    private const string DevbookStack = "[data-testid='devbook-stack']";
-
-    /// <summary>local ADR 0098 §7</summary>
+    /// <summary>With nothing scoped and with another surface over the view, both are there,
+    /// named by their word, and neither is a toggle.</summary>
     [Fact]
-    public async Task An_older_last_surface_opens_the_factory_tab()
+    public async Task The_devbook_and_brain_buttons_are_always_there_and_never_pressed()
     {
-        await using var harness = CreateFactoryHarness(factoryOn: true);
-        Navigation(harness).SetLastSurface("factory");
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, new RecordingShellWindows());
 
-        var component = harness.Context.Render<Home>();
+        AssertButtons();
+        await component.ClickAsync("[data-testid='inbox-pane-option']");
+        component.WaitForElement("[data-testid='inbox-surface']");
+        AssertButtons();
 
-        component.WaitForElement(FactoryPage);
-        Assert.NotEmpty(component.FindAll(DevbookStack));
-        component.WaitForAssertion(() => Assert.Equal("devbook", Navigation(harness).LastSurface));
-    }
-
-    /// <summary>The web harness renders the page twice over one store: a prerender, which never
-    /// reaches its after-render, then the page the reader uses.</summary>
-    [Fact]
-    public async Task A_prerender_leaves_the_older_last_surface_for_the_page_that_follows()
-    {
-        await using var harness = CreateFactoryHarness(factoryOn: true);
-        Navigation(harness).SetLastSurface("factory");
-
-        await PrerenderAsync(harness);
-        Assert.Equal("factory", Navigation(harness).LastSurface);
-        var component = harness.Context.Render<Home>();
-
-        component.WaitForElement(FactoryPage);
-        component.WaitForAssertion(() => Assert.Equal("devbook", Navigation(harness).LastSurface));
-        Assert.NotEmpty(component.FindAll(FactoryPage));
-    }
-
-    [Fact]
-    public async Task A_prerender_leaves_the_atlas_its_older_way_back()
-    {
-        await using var harness = CreateFactoryHarness(factoryOn: true);
-        _ = ((AppFeatureSettingsStore)harness.Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, true);
-        Navigation(harness).SetLastSurface("atlas");
-        Navigation(harness).SetAtlasPlace("factory", null);
-
-        await PrerenderAsync(harness);
-        Assert.Equal("factory", Navigation(harness).AtlasReturnSurface);
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='atlas-surface']");
-        component.WaitForAssertion(() => Assert.Equal("devbook", Navigation(harness).AtlasReturnSurface));
-        await component.KeyDownAsync("[data-testid='atlas-surface']", "Escape");
-
-        component.WaitForElement(FactoryPage);
-    }
-
-    /// <summary>The page as a server prerenders it: in a scope of its own, to its end, with no
-    /// after-render.</summary>
-    private static async Task PrerenderAsync(Harness harness)
-    {
-        await using var scope = harness.Context.Services.CreateAsyncScope();
-        await using var renderer = new HtmlRenderer(scope.ServiceProvider, NullLoggerFactory.Instance);
-        var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<Home>()).ToHtmlString());
-        Assert.Contains("-surface\"", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task An_older_last_surface_opens_the_workspace_while_its_flag_is_off()
-    {
-        await using var harness = CreateFactoryHarness(factoryOn: false);
-        Navigation(harness).SetLastSurface("factory");
-
-        var component = harness.Context.Render<Home>();
-
-        component.WaitForElement("[data-testid='devbook-pane-option']");
-        Assert.Empty(component.FindAll(DevbookStack));
-    }
-
-    [Fact]
-    public async Task The_atlas_opened_over_the_older_surface_goes_back_to_the_factory_tab()
-    {
-        await using var harness = CreateFactoryHarness(factoryOn: true);
-        _ = ((AppFeatureSettingsStore)harness.Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, true);
-        Navigation(harness).SetLastSurface("atlas");
-        Navigation(harness).SetAtlasPlace("factory", null);
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='atlas-surface']");
-
-        await component.KeyDownAsync("[data-testid='atlas-surface']", "Escape");
-
-        component.WaitForElement(FactoryPage);
-        Assert.Equal("devbook", Navigation(harness).LastSurface);
-    }
-
-    /// <summary>local ADR 0098 §7</summary>
-    [Fact]
-    public async Task Opening_the_tab_stores_devbook()
-    {
-        await using var harness = CreateFactoryHarness(factoryOn: true);
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='devbook-pane-option']");
-
-        Navigator(harness).Show("factory");
-
-        component.WaitForElement(FactoryPage);
-        Assert.Equal("devbook", Navigation(harness).LastSurface);
-        Assert.DoesNotContain("factory", File.ReadAllText(NavigationFile(harness)), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task The_older_factory_id_opens_nothing_while_its_flag_is_off()
-    {
-        await using var harness = CreateFactoryHarness(factoryOn: false);
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='devbook-pane-option']");
-
-        await component.InvokeAsync(() => Navigator(harness).Show("factory"));
-
-        Assert.Empty(component.FindAll(DevbookStack));
-        Assert.Null(Navigation(harness).LastSurface);
-    }
-
-    [Fact]
-    public async Task The_newest_of_a_tab_and_a_chapter_asked_for_is_the_one_that_opens()
-    {
-        await using var harness = CreateFactoryHarness(factoryOn: true);
-        var component = harness.Context.Render<Home>();
-        component.WaitForElement("[data-testid='devbook-pane-option']");
-        var alias = Assert.Single(harness.Context.Services.GetRequiredService<TasksDesktopState>().Repositories).Alias;
-
-        Show(new() { [DevbookSurfaceQuery.Tab] = "factory" });
-        component.WaitForElement(FactoryPage);
-        Show(new() { [DevbookSurfaceQuery.Chapter] = ".devbook/domain/tasks/domain.md" });
-        component.WaitForAssertion(() => Assert.EndsWith("tasks/domain.md", DomainPath(component), StringComparison.Ordinal));
-        Show(new() { [DevbookSurfaceQuery.Tab] = "factory" });
-        component.WaitForElement(FactoryPage);
-
-        void Show(Dictionary<string, string> query)
+        void AssertButtons()
         {
-            query[DevbookSurfaceQuery.Scope] = alias;
-            Navigator(harness).Show(DevbookSurfaceQuery.SurfaceId, query);
+            foreach (var (selector, word) in new[] { (DevbookButton, "Devbook"), (BrainButton, "Brain") })
+            {
+                var button = component.Find(selector);
+                Assert.Equal((word, "BUTTON"), (button.TextContent.Trim(), button.TagName));
+                Assert.False(button.HasAttribute("aria-pressed"));
+                Assert.False(button.HasAttribute("disabled"));
+                Assert.Null(button.Closest(".header-surface-item"));
+                Assert.Equal(word == "Brain", button.ClassList.Contains("header-group__option--brain"));
+            }
+
+            Assert.Empty(component.FindAll("[data-testid='devbook-pop-out'], [data-testid='brain-pop-out']"));
         }
     }
 
-    private static ISurfaceNavigator Navigator(Harness harness) => harness.Context.Services.GetRequiredService<ISurfaceNavigator>();
-
-    private static ShellNavigationStore Navigation(Harness harness) => harness.Context.Services.GetRequiredService<ShellNavigationStore>();
-
-    private static string NavigationFile(Harness harness) => Path.Combine(harness.Temp.Path, "shell", "shell-navigation.json");
-
-    /// <summary>The shell with its one repository scoped, and the Factory's page supplied.</summary>
-    private static Harness CreateFactoryHarness(bool factoryOn)
+    /// <summary>The button stays where no Brain is composed, so its press has to answer.</summary>
+    [Fact]
+    public async Task Pressing_Brain_on_a_host_without_one_says_so_and_opens_no_window()
     {
-        var harness = CreateHarness();
-        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
-        _ = harness.Context.Services.AddFactoryPage();
-        harness.Context.Services.SetFactory(factoryOn);
-        Navigation(harness).SetRepositoryScope([Assert.Single(harness.Context.Services.GetRequiredService<GitHubSettingsStore>().Current.Repositories).Alias]);
-        return harness;
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+
+        await component.ClickAsync(BrainButton);
+
+        component.WaitForAssertion(() => Assert.Single(harness.Context.Services.GetRequiredService<ToastChannel>().Visible));
+        Assert.Empty(windows.Opened);
+        AssertTheBoardStays(component);
     }
 
-    /// <summary>The Domain chapter the Devbook pane has open; null while no Domain
-    /// view is drawn or it has nothing selected.</summary>
-    private static string? DomainPath(IRenderedComponent<Home> component) =>
-        component.FindComponents<DomainView>().SingleOrDefault()?.Instance.SelectedPath;
+    private const string DevbookButton = "[data-testid='devbook-window-button']";
+
+    private const string BrainButton = "[data-testid='brain-window-button']";
+
+    private static IRenderedComponent<Home> RenderBoard(Harness harness, RecordingShellWindows windows)
+    {
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        harness.Context.Services.AddSingleton<IShellWindows>(windows);
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='repository-filter-option']");
+        component.Find("[data-testid='board-view-option']").Click();
+        component.WaitForElement("[data-testid='task-board']");
+        return component;
+    }
+
+    private static void AssertTheBoardStays(IRenderedComponent<Home> component)
+    {
+        Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='task-board']"));
+        Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
+        Assert.Empty(component.FindAll("[data-testid='devbook-stack']"));
+    }
+
+    /// <summary>Pressing either button takes the focus out of the open entry, which otherwise
+    /// closes it. The stand-in for <c>backlogFocusOutside</c> answers for the pressed control
+    /// against the rendered page, so the selectors the pane sends decide.</summary>
+    /// <remarks>.devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain</remarks>
+    [Fact]
+    public async Task Pressing_Devbook_or_Brain_beside_an_open_entry_keeps_it_open()
+    {
+        await using var harness = CreateHarness();
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        harness.Context.Services.AddSingleton<IShellWindows>(new RecordingShellWindows());
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='repository-filter-option']");
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        await component.InvokeAsync(async () =>
+        {
+            state.NewRow();
+            var row = state.Rows[^1];
+            state.OnRawTextInput(row, "# Read the task chapter\n`task`\n");
+            await state.EndEditAsync(row);
+            await state.SelectAsync(row);
+        });
+
+        var focused = string.Empty;
+        bool FocusIsOutside(JSRuntimeInvocation invocation) =>
+            !invocation.Arguments.Cast<string>().Any(selector => component.FindAll(selector).Any(region => region.Matches(focused)));
+        harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", FocusIsOutside).SetResult(true);
+        harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", invocation => !FocusIsOutside(invocation)).SetResult(false);
+
+        foreach (var button in new[] { DevbookButton, BrainButton })
+        {
+            await FocusOutToAsync(button);
+            await component.ClickAsync(button);
+            Assert.Equal("Read the task chapter", state.SelectedRow?.PreviewTitle);
+        }
+
+        // A header control that opens no window is still leaving the entry.
+        await FocusOutToAsync("[data-testid='inbox-pane-option']");
+        component.WaitForAssertion(() => Assert.Null(state.SelectedRow));
+
+        Task FocusOutToAsync(string control)
+        {
+            focused = control;
+            return component.Find("[data-testid='backlog-pane']").TriggerEventAsync("onfocusout", new FocusEventArgs());
+        }
+    }
+
+    /// <summary>A reference opens even with nothing scoped in the header, where this window
+    /// has no repository of its own to read. Every press opens one more window, also on a
+    /// chapter another window shows.</summary>
+    [Fact]
+    public async Task Pressing_an_entry_s_devbook_reference_opens_one_more_devbook_window_each_time()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        harness.Context.Services.AddSingleton<IShellWindows>(windows);
+
+        var component = harness.Context.Render<Home>();
+        component.WaitForElement("[data-testid='repository-filter-option']");
+
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        var alias = Assert.Single(state.Repositories).Alias;
+
+        await component.InvokeAsync(async () =>
+        {
+            state.NewRow();
+            var row = state.Rows[^1];
+            state.OnRawTextInput(row, $"# Read the task chapter\n`task` `repo:{alias}`\n\nRead it first.\n");
+            await state.EndEditAsync(row);
+            await state.SetDevbookReferencesAsync(row, [Reference]);
+            await state.SelectAsync(row);
+        });
+
+        component.WaitForElement(ReferenceChip);
+        await component.ClickAsync(ReferenceChip);
+        await component.ClickAsync(ReferenceChip);
+
+        component.WaitForAssertion(() => Assert.Equal(2, windows.Opened.Count));
+        Assert.All(windows.Opened, opened =>
+        {
+            Assert.Equal("devbook", opened.SurfaceId);
+            Assert.Equal((alias, Reference), (opened.Query[DevbookSurfaceQuery.Scope], opened.Query[DevbookSurfaceQuery.Chapter]));
+        });
+        Assert.Empty(windows.Focused);
+
+        // The list stays, and so does its scope.
+        Assert.Empty(component.FindAll("[data-testid='devbook-surface']"));
+        Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
+        Assert.Empty(state.SelectedRepositoryAliases);
+    }
+
+    private const string Reference = ".devbook/domain/tasks/domain.md#task";
+
+    /// <summary>local ADR 0098 §4: read by its older id anywhere but in the stored last screen,
+    /// the Factory is a new Devbook window on its tab, which asks for a repository.</summary>
+    [Fact]
+    public async Task The_older_factory_id_opens_a_devbook_window_on_the_tab_and_leaves_the_board()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        harness.Context.Services.SetFactory(true);
+
+        await component.InvokeAsync(() => harness.Context.Services.GetRequiredService<ISurfaceNavigator>().Show("factory"));
+
+        component.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(windows.Opened).SurfaceId));
+        Assert.Equal(new Dictionary<string, string> { ["tab"] = "factory" }, windows.Opened[0].Query);
+        AssertTheBoardStays(component);
+    }
 
     private const string ReferenceChip = "[data-testid='entry-devbook-reference'] button.devbook-chip__label";
 

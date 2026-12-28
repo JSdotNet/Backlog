@@ -43,6 +43,9 @@ public sealed class ShellWindows(
     /// per-surface bounds are kept for the surface.</summary>
     private readonly Dictionary<string, ShellWindowBounds> _placed = new(StringComparer.Ordinal);
 
+    /// <summary>Which window shows a surface that has one, and the pages to ask.</summary>
+    private readonly SingleSurfaceWindows _single = new();
+
     private readonly object _gate = new();
     private Window? _main;
 
@@ -218,43 +221,79 @@ public sealed class ShellWindows(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
 
-        return Open(surfaceId, query, Guid.NewGuid().ToString("N"), reopening: null);
+        var request = catalog.Read(surfaceId, query);
+        return HasSingleWindow(request.SurfaceId)
+            ? ShowSingleAsync(request)
+            : Open(request.SurfaceId, request.Query, NewKey(), reopening: null);
     }
+
+    private static string NewKey() => Guid.NewGuid().ToString("N");
+
+    private bool HasSingleWindow(string surfaceId) => catalog.TryGet(surfaceId, out var surface) && surface.Window.Single;
+
+    /// <summary>Brings forward the one window of <paramref name="request"/>'s surface, on what
+    /// the request asks for when it asks for something, or opens it.</summary>
+    private Task<bool> ShowSingleAsync(SurfaceRequest request) => ShowAnyAsync(request, ask: request.Query.Count > 0);
+
+    /// <summary>
+    /// Brings forward a window that shows <paramref name="request"/>'s surface, whatever it
+    /// shows of it, or opens one on the request. Looked up and built in one turn of the main
+    /// thread, so two asks at once never open two windows.
+    /// </summary>
+    /// <param name="request">What a window opened for this shows.</param>
+    /// <param name="ask">Whether a window already open is asked to show the request.</param>
+    private Task<bool> ShowAnyAsync(SurfaceRequest request, bool ask) => OnMainThreadAsync(application =>
+    {
+        if (_single.KeyOf(request.SurfaceId) is { } key && Popped(key) is { } open)
+        {
+            BringForward(open);
+            if (ask) _ = _single.AskAsync(key, request);
+            return true;
+        }
+
+        return BuildAndOpen(application, request.SurfaceId, request.Query, SurfaceWindowRoute.PathFor(request.SurfaceId, request.Query), NewKey(), reopening: null);
+    });
+
+    /// <inheritdoc />
+    public IDisposable? Attach(string windowKey, Func<SurfaceRequest, Task> show) => _single.Attach(windowKey, show);
 
     /// <inheritdoc />
     /// <remarks>The window found is the one whose surface and query, as it last reported them,
-    /// are these; it is activated on the main thread. A window that has gone is opened afresh.</remarks>
+    /// are these, or for a surface with a single window that window; it is brought forward on the
+    /// main thread. A window that has gone is opened afresh.</remarks>
     public Task<bool> FocusOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
         ArgumentNullException.ThrowIfNull(query);
 
-        var now = catalog.Resolve(surfaceId, query);
+        var request = catalog.Read(surfaceId, query);
+        if (HasSingleWindow(request.SurfaceId)) return ShowSingleAsync(request);
+
         Window? open;
         lock (_gate)
         {
             open = _showing
-                .Where(pair => string.Equals(pair.Value.SurfaceId, now.SurfaceId, StringComparison.Ordinal) && SameQuery(pair.Value.Query, now.Query))
+                .Where(pair => string.Equals(pair.Value.SurfaceId, request.SurfaceId, StringComparison.Ordinal) && SameQuery(pair.Value.Query, request.Query))
                 .Select(pair => _popped.GetValueOrDefault(pair.Key))
                 .FirstOrDefault(window => window is not null);
         }
 
-        if (open is null) return OpenAsync(now.SurfaceId, now.Query);
+        if (open is null) return OpenAsync(request.SurfaceId, request.Query);
 
-        var shown = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        OnMainThread(() =>
+        return OnMainThreadAsync(_ =>
         {
-            if (Application.Current is not { } application)
-            {
-                shown.TrySetResult(false);
-                return;
-            }
-
-            application.ActivateWindow(open);
-            shown.TrySetResult(true);
+            BringForward(open);
+            return true;
         });
+    }
 
-        return shown.Task;
+    /// <inheritdoc />
+    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
+        ArgumentNullException.ThrowIfNull(query);
+
+        return ShowAnyAsync(catalog.Read(surfaceId, query), ask: false);
     }
 
     private static bool SameQuery(IReadOnlyDictionary<string, string> left, IReadOnlyDictionary<string, string> right) =>
@@ -262,25 +301,33 @@ public sealed class ShellWindows(
         && left.All(pair => right.TryGetValue(pair.Key, out var value) && string.Equals(value, pair.Value, StringComparison.Ordinal));
 
     /// <summary>
-    /// Reopens every remembered window whose surface the catalog still offers, beside
-    /// the main window, and forgets the ones whose surface it does not offer (local
-    /// ADR 0098 §7). Each opens on its own: one that fails to build leaves the others,
-    /// and the main window, as they were. Called once, after the main window is created.
+    /// Reopens every remembered window the plan opens (<see cref="ShellWindowReopenPlan"/>),
+    /// beside the main window, and forgets the ones it drops (local ADR 0098 §7). Each opens
+    /// on its own: one that fails to build leaves the others, and the main window, as they
+    /// were. Called once, after the main window is created.
     /// </summary>
     public void ReopenRemembered()
     {
         var plan = ShellWindowReopenPlan.For(windowBounds.Remembered, catalog);
         foreach (var key in plan.Drop) windowBounds.Forget(key);
 
-        foreach (var window in plan.Open)
+        foreach (var (window, request) in plan.Open)
         {
             // A window already open under the key is the one remembered: asked twice,
             // nothing opens again.
             if (Popped(window.Key) is not null) continue;
 
+            // The surface's one window was opened before this: it takes the choice over.
+            if (HasSingleWindow(request.SurfaceId) && _single.KeyOf(request.SurfaceId) is { } open)
+            {
+                SetRemembered(open, true);
+                windowBounds.Forget(window.Key);
+                continue;
+            }
+
             try
             {
-                _ = Open(window.SurfaceId, window.Query, window.Key, window);
+                _ = Open(request.SurfaceId, request.Query, window.Key, window);
             }
             catch (Exception)
             {
@@ -292,46 +339,42 @@ public sealed class ShellWindows(
     }
 
     /// <summary>Opens a window under <paramref name="key"/>: a fresh one, or the
-    /// remembered window <paramref name="reopening"/> at its own bounds. An older id opens
-    /// what it stands for now, and the window is known by that.</summary>
-    private Task<bool> Open(string surfaceId, IReadOnlyDictionary<string, string>? query, string key, RememberedShellWindow? reopening)
+    /// remembered window <paramref name="reopening"/> at its own bounds.</summary>
+    /// <remarks>Built on the main thread as well as opened there: the page and its
+    /// BlazorWebView are controls, and a caller from outside the user interface asks from
+    /// wherever it runs.</remarks>
+    private Task<bool> Open(string surfaceId, IReadOnlyDictionary<string, string> query, string key, RememberedShellWindow? reopening)
     {
-        (surfaceId, query) = catalog.Resolve(surfaceId, query ?? new Dictionary<string, string>(StringComparer.Ordinal));
-        var title = catalog.TryGet(surfaceId, out var surface) ? surface.Title : AppTitle;
+        // Before the main thread is asked, so a request that makes no address fails here.
         var path = SurfaceWindowRoute.PathFor(surfaceId, query);
+        return OnMainThreadAsync(application => BuildAndOpen(application, surfaceId, query, path, key, reopening));
+    }
 
-        // Asynchronous continuations: the caller resumes off the main thread, never
-        // inside the window's construction.
-        var built = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        // Built on the main thread as well as opened there: the page and its
-        // BlazorWebView are controls, and a caller from outside the user interface
-        // asks from wherever it runs.
-        OnMainThread(() =>
+    /// <summary>Builds a window and opens it, answering false for one that failed to build,
+    /// which is then forgotten. Called on the main thread.</summary>
+    private bool BuildAndOpen(
+        Application application,
+        string surfaceId,
+        IReadOnlyDictionary<string, string> query,
+        string path,
+        string key,
+        RememberedShellWindow? reopening)
+    {
+        try
         {
-            if (Application.Current is not { } application)
+            var title = catalog.TryGet(surfaceId, out var surface) ? surface.Title : AppTitle;
+            application.OpenWindow(Build(surfaceId, query, key, path, title, reopening));
+            return true;
+        }
+        catch (Exception)
+        {
+            lock (_gate)
             {
-                built.TrySetResult(false);
-                return;
+                Forget(key);
             }
 
-            try
-            {
-                application.OpenWindow(Build(surfaceId, query, key, path, title, reopening));
-                built.TrySetResult(true);
-            }
-            catch (Exception)
-            {
-                lock (_gate)
-                {
-                    Forget(key);
-                }
-
-                built.TrySetResult(false);
-            }
-        });
-
-        return built.Task;
+            return false;
+        }
     }
 
     /// <summary>A popped-out window on <paramref name="path"/>, known under
@@ -379,6 +422,7 @@ public sealed class ShellWindows(
         {
             _popped[key] = window;
             _showing[key] = (surfaceId, new Dictionary<string, string>(query ?? new Dictionary<string, string>(), StringComparer.Ordinal));
+            _single.Showing(key, surfaceId);
             _surfaceOf[key] = surfaceId;
             _captions[key] = caption;
             if (catalog.TryGet(surfaceId, out _)) _available.Add(key);
@@ -419,6 +463,7 @@ public sealed class ShellWindows(
         _onTop.Remove(key);
         _captions.Remove(key);
         _available.Remove(key);
+        _single.Forget(key);
     }
 
     /// <inheritdoc />
@@ -473,6 +518,7 @@ public sealed class ShellWindows(
         {
             if (!_popped.ContainsKey(windowKey)) return;
             _showing[windowKey] = showing;
+            _single.Showing(windowKey, surfaceId);
 
             // Only a surface the window shows is reported, so the window can be
             // remembered from here on.
@@ -515,6 +561,9 @@ public sealed class ShellWindows(
     }
 
     /// <inheritdoc />
+    public bool CanActivateMainWindow => true;
+
+    /// <inheritdoc />
     public void ActivateMainWindow()
     {
         Window? main;
@@ -534,22 +583,7 @@ public sealed class ShellWindows(
         // in main window (local ADR 0098 §7).
         if (main is not null) OnMainThread(() =>
         {
-#if WINDOWS
-            var platformWindow = main.Handler?.PlatformView as Microsoft.UI.Xaml.Window;
-            if (platformWindow?.AppWindow is { } appWindow)
-            {
-                appWindow.Show();
-                if (appWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)
-                    presenter.Restore();
-            }
-#endif
-            Application.Current?.ActivateWindow(main);
-#if WINDOWS
-            // Activating alone leaves a window shown behind the foreground one, or only
-            // flashing in the taskbar; the launch that asked granted this process the
-            // foreground (AllowSetForegroundWindow), and the tray's own click owns it.
-            if (platformWindow is not null) _ = SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(platformWindow));
-#endif
+            BringForward(main);
 
             if (!reopen) return;
 
@@ -562,6 +596,28 @@ public sealed class ShellWindows(
                 // As at start: the main window is up, and the next start tries again.
             }
         });
+    }
+
+    /// <summary>Shows <paramref name="window"/> when it is hidden, restores it when it is
+    /// minimised, and puts it in front. Called on the main thread.</summary>
+    private static void BringForward(Window window)
+    {
+#if WINDOWS
+        var platformWindow = window.Handler?.PlatformView as Microsoft.UI.Xaml.Window;
+        if (platformWindow?.AppWindow is { } appWindow)
+        {
+            appWindow.Show();
+            if (appWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)
+                presenter.Restore();
+        }
+#endif
+        Application.Current?.ActivateWindow(window);
+#if WINDOWS
+        // Activating alone leaves a window shown behind the foreground one, or only
+        // flashing in the taskbar; the launch that asked granted this process the
+        // foreground (AllowSetForegroundWindow), and the tray's own click owns it.
+        if (platformWindow is not null) _ = SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(platformWindow));
+#endif
     }
 
     /// <inheritdoc />
@@ -644,6 +700,7 @@ public sealed class ShellWindows(
 
             _quitting = true;
             others = [.. _popped.Values];
+            foreach (var key in _popped.Keys) _single.Forget(key);
             _popped.Clear();
             _surfaceOf.Clear();
             _onTop.Clear();
@@ -867,6 +924,28 @@ public sealed class ShellWindows(
 #else
         title;
 #endif
+
+    /// <summary>What <paramref name="ask"/> answers on the main thread; false with no
+    /// application to ask, or when it threw.</summary>
+    private static Task<bool> OnMainThreadAsync(Func<Application, bool> ask)
+    {
+        // Asynchronous continuations: the caller resumes off the main thread, never
+        // inside a window's construction.
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        OnMainThread(() =>
+        {
+            try
+            {
+                answer.TrySetResult(Application.Current is { } application && ask(application));
+            }
+            catch (Exception)
+            {
+                answer.TrySetResult(false);
+            }
+        });
+
+        return answer.Task;
+    }
 
     private static void OnMainThread(Action action)
     {

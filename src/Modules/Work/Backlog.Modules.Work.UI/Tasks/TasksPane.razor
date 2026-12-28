@@ -974,7 +974,10 @@
         // The column is narrow because an entry is open beside it; a focus landing
         // in the menu is the reader narrowing the list, not leaving the entry, and
         // closing it would widen the column and fold the menu away under them.
-        $"#backlog-pane {FilterMenuSelector}"
+        $"#backlog-pane {FilterMenuSelector}",
+        // A control that opens a window beside this one, such as the header's Devbook button:
+        // the reader goes on reading next to the entry.
+        "[data-opens-window]"
     ];
 
     /// <summary>Which of the selected entry's scheduling rows currently has its

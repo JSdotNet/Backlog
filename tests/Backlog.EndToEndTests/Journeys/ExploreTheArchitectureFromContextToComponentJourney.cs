@@ -14,7 +14,7 @@ namespace Backlog.EndToEndTests.Journeys;
 /// marks the selected one <c>aria-pressed</c>. The walk changes nothing it has to
 /// put back.</para>
 /// </summary>
-[Journey(".devbook/domain/devbook/scenarios.md#explore-the-architecture-from-context-to-component", "2ca0edd4")]
+[Journey(".devbook/domain/devbook/scenarios.md#explore-the-architecture-from-context-to-component", "58fe4701")]
 [Collection(ScenarioEvidenceCollection.Name)]
 public sealed class ExploreTheArchitectureFromContextToComponentJourney
 {
@@ -48,13 +48,9 @@ public sealed class ExploreTheArchitectureFromContextToComponentJourney
                     "This worktree's devbook carries no generated C4 model.");
                 return Task.CompletedTask;
             });
-            await run.StepAsync("When the reader opens the Architecture area of its devbook", async () =>
+            await run.StepAsync("When the reader opens the Architecture area of its devbook in a Devbook window", async () =>
             {
-                await desktop.CloseDevbookAsync();
-                await desktop.ShowAllTasksAsync();
-                await desktop.ClearScopeAsync();
-                await desktop.PressScopeChipAsync(desktop.RepositoryChip(Alias));
-                await desktop.ShowDevbookAsync();
+                await desktop.ShowDevbookAsync(Alias);
                 await desktop.OpenAreaAsync("Architecture");
             });
             await run.StepAsync("Then it shows the zoom bar, a left navigation headed by a find field and the System context view", async () =>

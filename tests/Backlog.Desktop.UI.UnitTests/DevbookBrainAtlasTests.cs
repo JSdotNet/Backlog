@@ -144,19 +144,13 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         Assert.Equal(["Projects", "Work"], graph.Nodes.Select(node => node.Group).Order());
     }
 
-    /// <summary>The repository atlas never sees a <c>repo-link</c> edge — a
-    /// repository's database stores none — so what it draws is unchanged: no label
-    /// and no dash on any edge.</summary>
     [Fact]
-    public void The_repository_atlas_draws_no_label_and_no_dash()
+    public void A_link_between_two_notes_carries_no_label_and_no_dash()
     {
-        var graph = DevbookAtlasReader.Read(
-            DevbookAtlasScope.All,
-            [
-                new DevbookAtlasSourceNode(".domain/a.md", "A", "domain", "file", "active", ".domain/a.md", false),
-                new DevbookAtlasSourceNode(".domain/b.md", "B", "domain", "file", "active", ".domain/b.md", false)
-            ],
-            [new DevbookAtlasSourceEdge("related", ".domain/a.md", ".domain/b.md")]);
+        var graph = ReadBrain(
+            [Note("projects/plan.md", "Plan", "projects"), Note("work/standup.md", "Standup", "work")],
+            [new DevbookAtlasSourceEdge("related", "projects/plan.md", "work/standup.md")],
+            Resolves("backlog"));
 
         var edge = Assert.Single(graph.Edges);
         Assert.Null(edge.Label);
@@ -176,7 +170,6 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         var graph = await service.ReadBrainAsync(new FixedBrain(brain), TestContext.Current.CancellationToken);
 
         Assert.True(graph.Available);
-        Assert.True(graph.Scope.IsBrain);
 
         var solid = Assert.Single(graph.Edges, edge => edge.Label is "backlog" or "Backlog");
         Assert.Equal("projects/plan.md", solid.Source);
@@ -204,13 +197,12 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         Assert.Equal(BrainAtlas.BrainIndexMissing, unbuilt.Message);
     }
 
-    // ----- The pane ------------------------------------------------------------------
+    // ----- The surface ---------------------------------------------------------------
 
-    /// <summary>The Brain offers the atlas; opened, it draws the Brain's map, and a
-    /// repository chapter in it opens that repository's devbook the way a chip in
-    /// a note does.</summary>
+    /// <summary>The atlas draws the Brain's map, and a repository chapter in it opens that
+    /// repository's devbook the way a chip in a note does.</summary>
     [Fact]
-    public async Task The_brain_pane_offers_the_atlas_and_a_repository_chapter_in_it_opens_that_repository()
+    public async Task The_brain_atlas_opens_a_repository_chapter_and_says_why_one_elsewhere_cannot()
     {
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote(BrainConventions.FileName, TwoAreas);
@@ -219,14 +211,7 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         BuildDatabase(harness.BrainFolder);
         harness.Context.Services.AddSingleton(sp => new BrainAtlas(sp.GetRequiredService<IDevbookFolderSource>()) { DatabaseFor = DatabaseFor });
 
-        DevbookRepositoryChapter? opened = null;
-        var component = harness.Context.Render<DevbookPane>(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, string.Empty)
-            .Add(pane => pane.OnOpenRepositoryChapter, (DevbookRepositoryChapter link) => opened = link));
-
-        component.WaitForAssertion(() => Assert.Contains("Projects", DevbookPaneBrainHarness.Tabs(component)));
-
-        component.Find("[data-testid='devbook-atlas-toggle']").Click();
+        var (component, opened) = RenderAtlas(harness);
 
         component.WaitForAssertion(() =>
         {
@@ -246,16 +231,14 @@ public sealed class DevbookBrainAtlasTests : IDisposable
 
         component.Find("[data-testid='devbook-atlas-repo-link'] button").Click();
 
-        Assert.NotNull(opened);
-        Assert.Equal(harness.RepositoryAlias, opened.Alias);
-        Assert.Equal(".arc42/01-introduction-and-goals.md", opened.Reference);
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-atlas']")));
+        AssertChapter(harness.RepositoryAlias, ".arc42/01-introduction-and-goals.md", Assert.Single(opened));
+        Assert.NotEmpty(component.FindAll("[data-testid='devbook-atlas']"));
     }
 
-    // ----- The pane, scenario by scenario ------------------------------------------------
+    // ----- The surface, scenario by scenario ---------------------------------------------
     //
     // A real Brain folder and the database the builder writes from it, read by the
-    // pane the hosts compose; what the atlas draws is the model the pane hands the
+    // surface the hosts compose; what the atlas draws is the model it hands the
     // renderer, as JSON.
 
     /// <summary>A resolved repo link is an edge to the repository chapter.</summary>
@@ -322,11 +305,9 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         component.Find($"[data-testid='graph-atlas-index-option'][data-node-id^='repo:{harness.RepositoryAlias}/']").Click();
         component.WaitForAssertion(() => component.Find("[data-testid='devbook-atlas-repo-link'] button").Click());
 
-        // Then that chapter opens and the atlas closes
-        var chapter = Assert.Single(opened);
-        Assert.Equal(harness.RepositoryAlias, chapter.Alias);
-        Assert.Equal(".arc42/01-introduction-and-goals.md", chapter.Reference);
-        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='devbook-atlas']")));
+        // Then that chapter is asked for and the atlas stays
+        AssertChapter(harness.RepositoryAlias, ".arc42/01-introduction-and-goals.md", Assert.Single(opened));
+        Assert.NotEmpty(component.FindAll("[data-testid='devbook-atlas']"));
     }
 
     /// <summary>An unresolved repo link is drawn dashed, to a hollow ring.</summary>
@@ -357,27 +338,36 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='devbook-atlas-repo-link'] button"));
     }
 
-    /// <summary>The notes written so far indexed into the Brain's database, the pane
-    /// opened on the Brain, and its atlas toggled on; every repository chapter it
-    /// opens is recorded.</summary>
-    private (IRenderedComponent<DevbookPane> Component, List<DevbookRepositoryChapter> Opened) OpenBrainAtlas(DevbookPaneBrainHarness harness)
+    private static void AssertChapter(string alias, string reference, SurfaceRequest asked) =>
+        Assert.Equal(
+            (DevbookSurfaceQuery.SurfaceId, DevbookSurfaceQuery.ScopeFor(alias), reference),
+            (asked.SurfaceId, asked.Value(DevbookSurfaceQuery.Scope), asked.Value(DevbookSurfaceQuery.Chapter)));
+
+    /// <summary>The Brain's atlas as the Atlas window draws it while the Lobes atlas is off,
+    /// and every surface it asks its window for.</summary>
+    private static (IRenderedComponent<DevbookAtlasSurface> Component, List<SurfaceRequest> Asked) RenderAtlas(DevbookPaneBrainHarness harness)
+    {
+        var navigator = new SurfaceNavigator();
+        var asked = new List<SurfaceRequest>();
+        navigator.ShowRequested += asked.Add;
+        harness.Context.Services.AddSingleton<ISurfaceNavigator>(navigator);
+        return (harness.Context.Render<DevbookAtlasSurface>(), asked);
+    }
+
+    /// <summary>The notes written so far indexed into the Brain's database, and its atlas
+    /// opened; every surface it asks for is recorded.</summary>
+    private (IRenderedComponent<DevbookAtlasSurface> Component, List<SurfaceRequest> Asked) OpenBrainAtlas(DevbookPaneBrainHarness harness)
     {
         harness.WriteNote(BrainConventions.FileName, TwoAreas);
         BuildDatabase(harness.BrainFolder);
         harness.Context.Services.AddSingleton(sp => new BrainAtlas(sp.GetRequiredService<IDevbookFolderSource>()) { DatabaseFor = DatabaseFor });
 
-        var opened = new List<DevbookRepositoryChapter>();
-        var component = harness.Context.Render<DevbookPane>(parameters => parameters
-            .Add(pane => pane.RepositoryAlias, string.Empty)
-            .Add(pane => pane.OnOpenRepositoryChapter, (DevbookRepositoryChapter link) => opened.Add(link)));
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-atlas-toggle']")));
-
-        component.Find("[data-testid='devbook-atlas-toggle']").Click();
+        var (component, asked) = RenderAtlas(harness);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='graph-atlas-index-option'][data-node-id^='repo:']")));
-        return (component, opened);
+        return (component, asked);
     }
 
-    /// <summary>The model the pane last handed the atlas renderer, once it holds
+    /// <summary>The model the surface last handed the atlas renderer, once it holds
     /// nodes. The renderer is called after a render lands, on the renderer's
     /// dispatcher, so the calls are read there too.</summary>
     private static async Task<JsonElement> AtlasModelAsync(DevbookPaneBrainHarness harness)
@@ -393,14 +383,12 @@ public sealed class DevbookBrainAtlasTests : IDisposable
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }
 
-        Assert.Fail("The pane never handed the atlas renderer a model with nodes.");
+        Assert.Fail("The surface never handed the atlas renderer a model with nodes.");
         return default;
     }
 
-    /// <summary>A Brain note followed out of the map opens in the pane, on its own
-    /// area's tab.</summary>
     [Fact]
-    public async Task A_note_opened_from_the_brain_atlas_opens_in_the_pane()
+    public async Task A_note_opened_from_the_brain_atlas_is_asked_for_on_the_brain()
     {
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote(BrainConventions.FileName, TwoAreas);
@@ -409,20 +397,14 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         BuildDatabase(harness.BrainFolder);
         harness.Context.Services.AddSingleton(sp => new BrainAtlas(sp.GetRequiredService<IDevbookFolderSource>()) { DatabaseFor = DatabaseFor });
 
-        var component = harness.RenderBrain();
-        component.WaitForAssertion(() => Assert.Contains("Work", DevbookPaneBrainHarness.Tabs(component)));
-
-        component.Find("[data-testid='devbook-atlas-toggle']").Click();
+        var (component, asked) = RenderAtlas(harness);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='graph-atlas-index-option'][data-node-id='work/standup.md']")));
 
         component.Find("[data-testid='graph-atlas-index-option'][data-node-id='work/standup.md']").Click();
         component.WaitForAssertion(() => component.Find("[data-testid='devbook-atlas-open-note']").Click());
 
-        component.WaitForAssertion(() =>
-        {
-            Assert.Empty(component.FindAll("[data-testid='devbook-atlas']"));
-            Assert.Contains("Today.", component.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal);
-        });
+        AssertChapter(DevbookSurfaceQuery.Brain, "work/standup.md", Assert.Single(asked));
+        Assert.NotEmpty(component.FindAll("[data-testid='devbook-atlas']"));
     }
 
     // ----- Fixtures --------------------------------------------------------------
@@ -431,7 +413,7 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         IReadOnlyList<DevbookAtlasSourceNode> nodes,
         IReadOnlyList<DevbookAtlasSourceEdge> edges,
         Func<BrainRepoLink, BrainRepoLinkResolution> resolve) =>
-        BrainAtlasReader.ReadBrain(DevbookAtlasScope.Brain, nodes, edges, resolve);
+        BrainAtlasReader.ReadBrain(nodes, edges, resolve);
 
     private static DevbookAtlasSourceNode Note(string path, string label, string folder) =>
         new(path, label, folder, "file", string.Empty, path, false);

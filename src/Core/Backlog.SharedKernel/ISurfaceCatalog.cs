@@ -5,7 +5,7 @@ namespace Backlog.SharedKernel;
 /// <summary>
 /// Every <see cref="ShellSurface"/> registered in the container, as the shell offers
 /// them (local ADR 0098 §2): ordered by group, then by <see cref="ShellSurface.Order"/>,
-/// and without a surface whose feature is switched off.
+/// and, for a surface whose feature is switched off, <see cref="ShellSurface.WhileOff"/> or nothing.
 /// </summary>
 public interface ISurfaceCatalog
 {
@@ -15,32 +15,39 @@ public interface ISurfaceCatalog
     IReadOnlyList<ShellSurface> Surfaces { get; }
 
     /// <summary>
-    /// The surface with this id, when it is registered and its feature is on.
+    /// The surface with this id, when it is registered and its feature is on, or what it is
+    /// while that is off (<see cref="ShellSurface.WhileOff"/>).
     /// Answers false — not available — for an id nothing registered, for a surface
-    /// whose feature is off, and for <see cref="ShellSurface.ProposalsId"/> until the
+    /// whose feature is off and that is nothing then, and for <see cref="ShellSurface.ProposalsId"/> until the
     /// pane it is reserved for registers.
     /// </summary>
     bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface);
 
     /// <summary>
-    /// What <paramref name="surfaceId"/> asked with <paramref name="query"/> opens now: the
-    /// surface and query an <see cref="OlderSurfaceId"/> stands for, or both as given for any
-    /// other id. Asked wherever an id is read from outside the app or from a file, before
-    /// <see cref="TryGet"/>.
+    /// The request <paramref name="surfaceId"/> and <paramref name="query"/> make now: the one
+    /// an <see cref="OlderSurfaceId"/> stands for while its surface is on offer, else the
+    /// request as given. Asked wherever an id is read from outside the app or from a file,
+    /// before <see cref="TryGet"/>, which says whether its surface is on offer.
     /// </summary>
-    SurfaceWindowLink Resolve(string surfaceId, IReadOnlyDictionary<string, string> query) => new(surfaceId, query);
+    /// <remarks>Decision: local ADR 0098 §4</remarks>
+    SurfaceRequest Read(string surfaceId, IReadOnlyDictionary<string, string>? query)
+    {
+        ArgumentNullException.ThrowIfNull(surfaceId);
+
+        return new SurfaceRequest(surfaceId, query ?? new Dictionary<string, string>(StringComparer.Ordinal));
+    }
 }
 
 /// <summary>
 /// The catalog over what the container holds. Refuses at construction a second
 /// surface with an id already registered, so two modules cannot both claim one, and an older
-/// id a surface or another older id has.
+/// id that a surface has, or that is registered twice.
 /// </summary>
 public sealed class SurfaceCatalog : ISurfaceCatalog
 {
     private readonly IReadOnlyList<ShellSurface> _registered;
     private readonly IAppFeatureSettings _features;
-    private readonly Dictionary<string, OlderSurfaceId> _older = new(StringComparer.Ordinal);
+    private readonly List<OlderSurfaceId> _older = [];
 
     /// <param name="surfaces">The registered surfaces.</param>
     /// <param name="features">The feature switches.</param>
@@ -63,12 +70,15 @@ public sealed class SurfaceCatalog : ISurfaceCatalog
 
         foreach (var id in older ?? [])
         {
-            if (registered.Exists(surface => string.Equals(surface.Id, id.Id, StringComparison.OrdinalIgnoreCase)) || !_older.TryAdd(id.Id, id))
+            var taken = id.Asked.Count == 0 && registered.Exists(surface => string.Equals(surface.Id, id.Id, StringComparison.OrdinalIgnoreCase));
+            if (taken || _older.Exists(id.IsAskedAs))
             {
                 throw new InvalidOperationException(
                     $"The older surface id '{id.Id}' is already taken. It opens another surface, so no surface and no "
                     + "other older id may have it.");
             }
+
+            _older.Add(id);
         }
 
         _registered = [.. registered
@@ -77,28 +87,36 @@ public sealed class SurfaceCatalog : ISurfaceCatalog
         _features = features;
     }
 
-    public IReadOnlyList<ShellSurface> Surfaces => [.. _registered.Where(IsOffered)];
+    public IReadOnlyList<ShellSurface> Surfaces => [.. _registered.Select(Offered).OfType<ShellSurface>()];
 
     public bool TryGet(string surfaceId, [NotNullWhen(true)] out ShellSurface? surface)
     {
-        surface = _registered.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, surfaceId, StringComparison.Ordinal) && IsOffered(candidate));
+        surface = _registered.FirstOrDefault(candidate => string.Equals(candidate.Id, surfaceId, StringComparison.Ordinal)) is { } registered
+            ? Offered(registered)
+            : null;
         return surface is not null;
     }
 
-    public SurfaceWindowLink Resolve(string surfaceId, IReadOnlyDictionary<string, string> query)
+    /// <inheritdoc />
+    public SurfaceRequest Read(string surfaceId, IReadOnlyDictionary<string, string>? query)
     {
         ArgumentNullException.ThrowIfNull(surfaceId);
-        ArgumentNullException.ThrowIfNull(query);
 
-        if (!_older.TryGetValue(surfaceId, out var older) || !IsOn(older.FeatureKey)) return new(surfaceId, query);
+        var request = new SurfaceRequest(surfaceId, query ?? new Dictionary<string, string>(StringComparer.Ordinal));
 
-        var now = new Dictionary<string, string>(query, StringComparer.Ordinal);
-        foreach (var (key, value) in older.Query) now[key] = value;
-        return new(older.SurfaceId, now);
+        // What one older id stands for may be another's: the Factory asked for on the Brain is
+        // the Devbook on it, which is the Brain. Each is read once, so two never go round.
+        for (var read = 0; read < _older.Count; read++)
+        {
+            if (_older.Find(id => id.Names(request) && IsOn(id.FeatureKey) && TryGet(id.SurfaceId, out _)) is not { } older) break;
+
+            request = older.Now(request);
+        }
+
+        return request;
     }
 
-    private bool IsOffered(ShellSurface surface) => IsOn(surface.FeatureKey);
+    private ShellSurface? Offered(ShellSurface surface) => IsOn(surface.FeatureKey) ? surface : surface.WhileOff;
 
     private bool IsOn(string? featureKey) => featureKey is null || _features.IsEnabled(featureKey);
 }

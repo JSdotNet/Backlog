@@ -14,7 +14,6 @@ public sealed class DevbookSuppliedTabTests
     private const string FactoryTab = "#tab-factory";
     private const string FactoryPage = "[data-testid='factory-pane']";
     private const string MenuColumn = ".devbook-stack__menu-column";
-    private const string AtlasToggle = "[data-testid='devbook-atlas-toggle']";
     private const string SearchToggle = "[data-testid='devbook-search-toggle']";
 
     /// <summary>After every tab of the Devbook's own, Quality included.</summary>
@@ -85,8 +84,7 @@ public sealed class DevbookSuppliedTabTests
         Assert.Empty(pane.FindAll(SearchToggle));
     }
 
-    /// <summary>No chapter menu beside it and no atlas over it, however it is reached; the
-    /// pane's own search stays offered.</summary>
+    /// <summary>No chapter menu beside it; the pane's own search stays offered.</summary>
     [Fact]
     public async Task A_supplied_tab_draws_whole()
     {
@@ -94,48 +92,21 @@ public sealed class DevbookSuppliedTabTests
         harness.Context.Services.SetFactory(true);
         var pane = harness.Render(harness.RepositoryAlias).OpenSection("instructions");
         pane.WaitForElement(MenuColumn);
-        await pane.ClickAsync(AtlasToggle);
-        pane.WaitForAssertion(() => Assert.Equal("true", pane.Find(AtlasToggle).GetAttribute("aria-expanded")));
 
         pane.OpenSection("factory");
 
         pane.WaitForElement(FactoryPage);
         Assert.Empty(pane.FindAll(MenuColumn));
-        Assert.Empty(pane.FindAll(AtlasToggle));
         Assert.NotEmpty(pane.FindAll(SearchToggle));
     }
 
-    /// <summary>The switch turned off and on again while the reader opened the atlas on the tab
-    /// the strip fell back to.</summary>
-    [Fact]
-    public async Task A_supplied_tab_that_comes_back_closes_the_atlas()
-    {
-        await using var harness = CreateHarness();
-        harness.Context.Services.SetFactory(true);
-        var pane = harness.Render(harness.RepositoryAlias).OpenSection("domain");
-        // A load that lands while the tab is away picks another one for good.
-        pane.WaitForElement(".devbook-menu__item");
-        pane.OpenSection("factory").WaitForElement(FactoryPage);
-        harness.Context.Services.SetFactory(false);
-        pane.WaitForElement(AtlasToggle);
-        await pane.ClickAsync(AtlasToggle);
-        pane.WaitForAssertion(() => Assert.Equal("true", pane.Find(AtlasToggle).GetAttribute("aria-expanded")));
-
-        harness.Context.Services.SetFactory(true);
-
-        pane.WaitForAssertion(() => Assert.Equal("true", pane.Find(FactoryTab).GetAttribute("aria-selected")));
-        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll(FactoryPage)));
-        Assert.Empty(pane.FindAll(AtlasToggle));
-    }
-
-    /// <summary>Opened on a <c>scope</c> in a window scoped to another repository.</summary>
+    /// <summary>Opened on one repository's <c>scope</c>, then on another's.</summary>
     [Fact]
     public async Task The_page_follows_the_panes_repository()
     {
         await using var harness = CreateHarness();
         harness.Context.Services.AddDevbookSurface();
         harness.Context.Services.AddScoped<ISurfaceNavigator, SurfaceNavigator>();
-        harness.Context.Services.AddSingleton<IDevbookWindowScope>(new FixedWindowScope(harness.RepositoryAlias));
         harness.Context.Services.SetFactory(true);
         var other = AddRepository(harness, "JSdotNet/lets-bbq");
 
