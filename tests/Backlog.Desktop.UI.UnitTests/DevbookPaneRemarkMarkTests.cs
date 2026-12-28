@@ -171,7 +171,7 @@ public sealed class DevbookPaneRemarkMarkTests : IDisposable
     }
 
     private static IReadOnlyList<string[]> Revealed(Harness harness) =>
-        [.. harness.Context.JSInterop.Invocations[DevbookPane.RevealRemarkFunction].Select(call => (string[])call.Arguments[1]!)];
+        [.. harness.Context.RecordedCalls(DevbookPane.RevealRemarkFunction).Select(call => (string[])call.Arguments[1]!)];
 
     private static AngleSharp.Dom.IElement RowOf(IRenderedComponent<DevbookPane> component, string label) =>
         component.FindAll(".devbook-menu__row > [role='treeitem']")
