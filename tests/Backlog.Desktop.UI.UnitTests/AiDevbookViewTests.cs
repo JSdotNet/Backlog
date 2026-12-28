@@ -290,6 +290,28 @@ public sealed class AiDevbookViewTests : IDisposable
         Assert.Empty(component.FindAll(".folder-devbook--chapter"));
     }
 
+    /// <summary>A folder change can redraw the picture while its window closes, when the window's
+    /// services can no longer be asked for anything. The tabs are drawn from the folder as it is now.</summary>
+    [Fact]
+    public async Task The_tabs_still_follow_the_folder_once_the_windows_services_are_gone()
+    {
+        await using var harness = CreateHarness();
+        var window = new ClosingWindow();
+        window.Add<IDevbookFolderSource>(harness.Context.Services, harness.Folders);
+        var component = harness.Render(selectedPath: null);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='ai-tabs']")));
+
+        window.Close();
+        File.WriteAllText(
+            Path.Combine(harness.AiFolder, "01-specify.md"),
+            Specify.Replace("## Devbook skills", "## Drafting skills", StringComparison.Ordinal));
+        harness.Folders.NotifyContentChanged();
+
+        component.WaitForAssertion(() => Assert.Contains(
+            "Drafting skills", component.Find("[data-testid='ai-adoption-view']").TextContent, StringComparison.Ordinal));
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
     public void Dispose()
     {
         foreach (var temp in _temps) temp.Dispose();
@@ -319,11 +341,12 @@ public sealed class AiDevbookViewTests : IDisposable
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings));
+        var folders = new DevbookFolderSource(gitHubSettings);
+        context.Services.AddSingleton<IDevbookFolderSource>(folders);
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<DevbookChapterWriter>();
 
-        return new Harness(context, ai);
+        return new Harness(context, folders, ai);
     }
 
     /// <summary>The root: a file-level block and no per-chapter ones, as
@@ -395,7 +418,7 @@ public sealed class AiDevbookViewTests : IDisposable
         Load only the chapters the task needs.
         """;
 
-    private sealed record Harness(BunitContext Context, string AiFolder) : IAsyncDisposable
+    private sealed record Harness(BunitContext Context, DevbookFolderSource Folders, string AiFolder) : IAsyncDisposable
     {
         public IRenderedComponent<AiDevbookView> Render(string? selectedPath) =>
             Context.Render<AiDevbookView>(parameters => parameters

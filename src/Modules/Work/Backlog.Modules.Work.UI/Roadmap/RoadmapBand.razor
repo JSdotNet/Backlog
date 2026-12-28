@@ -377,7 +377,9 @@
 
     /// <summary>The date the band treats as today: <see cref="Today"/> when given, else the
     /// host's clock (app-defaults ADR 0007), or the system's where none is registered.</summary>
-    private DateOnly TodayOrNow => Today ?? RoadmapToday.From(Services);
+    private DateOnly TodayOrNow => Today ?? RoadmapToday.From(_clock);
+
+    private TimeProvider _clock = TimeProvider.System;
 
     /// <summary>
     /// Asks the host to show an item's plan in the task list — its plan tag, scoped to
@@ -444,6 +446,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Kept rather than asked for on each redraw: the band can redraw as its window closes,
+        // when the window's services are gone.
+        _clock = RoadmapToday.ClockOf(Services);
+
         Repositories.Changed += OnRepositoriesChanged;
         PlanChanges.Changed += OnPlanChanged;
         WorkChanges.Changed += OnWorkChanged;

@@ -6,7 +6,7 @@
     Dev PCs' own MCP server in Settings (local ADR 0103 §6): where it answers, and the registration in
     Claude's user settings, made and taken out here. A host that composes no server draws nothing.
 *@
-@if (Server is { } server)
+@if (_server is { } server)
 {
     <section aria-labelledby="devpcs-settings-mcp" data-testid="devpcs-settings-mcp">
         <h2 id="devpcs-settings-mcp" class="devpcs-card__title">MCP server</h2>
@@ -16,7 +16,7 @@
                 <p class="devpcs-quiet" data-testid="devpcs-settings-mcp-status">@(server.LastError ?? "AI sessions can read the list and this PC's status, and edit a list read from a checkout. Installing stays a click here.")</p>
             </div>
         </div>
-        @if (Registration is not null)
+        @if (_registration is not null)
         {
             <div class="devpcs-row">
                 <div class="devpcs-row__text">
@@ -40,14 +40,18 @@
     private DevPcsClaudeOutcome? _claude;
     private bool _busy;
 
-    private IDevPcsMcpServer? Server => Services.GetService(typeof(IDevPcsMcpServer)) as IDevPcsMcpServer;
-
-    private IDevPcsClaudeRegistration? Registration => Services.GetService(typeof(IDevPcsClaudeRegistration)) as IDevPcsClaudeRegistration;
+    private IDevPcsMcpServer? _server;
+    private IDevPcsClaudeRegistration? _registration;
 
     protected override async Task OnInitializedAsync()
     {
-        if (Server is { } server) server.Changed += OnServerChanged;
-        if (Registration is { } registration) _claude = await registration.DescribeAsync();
+        // Read once, up front: the section can redraw, and is disposed, as its window closes,
+        // when the window's services are gone.
+        _server = Services.GetService(typeof(IDevPcsMcpServer)) as IDevPcsMcpServer;
+        _registration = Services.GetService(typeof(IDevPcsClaudeRegistration)) as IDevPcsClaudeRegistration;
+
+        if (_server is not null) _server.Changed += OnServerChanged;
+        if (_registration is { } registration) _claude = await registration.DescribeAsync();
     }
 
     private async Task RegisterAsync() => await RunAsync(registration => registration.RegisterAsync());
@@ -56,7 +60,7 @@
 
     private async Task RunAsync(Func<IDevPcsClaudeRegistration, Task<DevPcsClaudeOutcome>> act)
     {
-        if (Registration is not { } registration) return;
+        if (_registration is not { } registration) return;
 
         _busy = true;
         try
@@ -73,6 +77,6 @@
 
     public void Dispose()
     {
-        if (Server is { } server) server.Changed -= OnServerChanged;
+        if (_server is not null) _server.Changed -= OnServerChanged;
     }
 }

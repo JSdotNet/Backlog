@@ -302,9 +302,10 @@
             _ => null
         };
 
+    private TimeProvider _clock = TimeProvider.System;
+
     private string MonthName =>
-        (Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System)
-            .GetLocalNow().ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture);
+        _clock.GetLocalNow().ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture);
 
     [Inject]
     private IServiceProvider Services { get; set; } = default!;
@@ -433,10 +434,12 @@
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        var time = Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+        // Kept rather than asked for on each redraw: the pane can redraw as its window closes,
+        // when the window's services are gone.
+        _clock = Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
 
         _machineOptions = MachineFilterOptions.From(
-            await Machines.GetMachinesAsync(time.GetUtcNow() - InsightsScope.Horizon));
+            await Machines.GetMachinesAsync(_clock.GetUtcNow() - InsightsScope.Horizon));
     }
 
     /// <summary>Focuses one machine, or all of them when the empty option is chosen.

@@ -15,7 +15,7 @@
     composes no journal.
 *@
 
-@if (Journal is not null)
+@if (_journal is not null)
 {
     <Modal Open="@_open"
            OpenChanged="OnOpenChanged"
@@ -59,26 +59,34 @@
     private string? _draft;
     private string? _error;
 
-    private IBrainJournal? Journal => Services.GetService<IBrainJournal>();
+    // The first two are null where the host composed none.
+    private IBrainJournal? _journal;
+    private IBrainLifeLensChoice? _lifeLens;
+    private TimeProvider _clock = TimeProvider.System;
 
-    private IBrainLifeLensChoice? LifeLens => Services.GetService<IBrainLifeLensChoice>();
-
-    private TimeProvider Clock => Services.GetService<TimeProvider>() ?? TimeProvider.System;
-
-    private BrainLifeLens Lens => LifeLens?.Lens ?? BrainLifeLens.All;
+    private BrainLifeLens Lens => _lifeLens?.Lens ?? BrainLifeLens.All;
 
     private string Help
     {
         get
         {
-            var path = BrainJournalText.DayPath(DateOnly.FromDateTime(Clock.GetLocalNow().DateTime));
+            var path = BrainJournalText.DayPath(DateOnly.FromDateTime(_clock.GetLocalNow().DateTime));
             return Lens.Life() is { } life ? $"Appended to {path}, tagged #{life}." : $"Appended to {path}.";
         }
     }
 
+    protected override void OnInitialized()
+    {
+        // Read once, up front: the box can redraw as its window closes, when the window's
+        // services are gone.
+        _journal = Services.GetService<IBrainJournal>();
+        _lifeLens = Services.GetService<IBrainLifeLensChoice>();
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || Journal is null) return;
+        if (!firstRender || _journal is null) return;
 
         _self = DotNetObjectReference.Create(this);
         try
@@ -95,7 +103,7 @@
     [JSInvokable]
     public Task OnCtrlShortcutAsync(string key)
     {
-        if (!string.Equals(key, Key, StringComparison.OrdinalIgnoreCase) || Journal is null) return Task.CompletedTask;
+        if (!string.Equals(key, Key, StringComparison.OrdinalIgnoreCase) || _journal is null) return Task.CompletedTask;
 
         return InvokeAsync(() =>
         {
@@ -109,19 +117,19 @@
     {
         // Closing keeps what was typed: an Escape pressed by mistake should not
         // cost the thought.
-        _open = open && Journal is not null;
+        _open = open && _journal is not null;
         return Task.CompletedTask;
     }
 
     private async Task JotAsync()
     {
-        if (_busy || Journal is null || string.IsNullOrWhiteSpace(_draft)) return;
+        if (_busy || _journal is null || string.IsNullOrWhiteSpace(_draft)) return;
 
         _busy = true;
         _error = null;
         try
         {
-            var appended = await SendAppend.Handle(new AppendJournalEntry.Command(new BrainJournalEntry(Clock.GetLocalNow().DateTime, _draft, Lens.Life(), _isTask)));
+            var appended = await SendAppend.Handle(new AppendJournalEntry.Command(new BrainJournalEntry(_clock.GetLocalNow().DateTime, _draft, Lens.Life(), _isTask)));
             if (!appended.Written)
             {
                 _error = appended.Error;

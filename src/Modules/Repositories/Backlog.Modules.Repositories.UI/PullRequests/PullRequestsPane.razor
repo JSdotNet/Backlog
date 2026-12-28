@@ -541,6 +541,10 @@
         _pins = Services.GetService<IPullRequestPins>();
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
+        // Kept even when there is none: a row can redraw as its window closes, when the
+        // window's services are gone.
+        _evidencePort = Services.GetService<IDeliveryRunEvidence>();
+
         // A pin or a label filter changed — here or in Settings — redraws the rows
         // from what was read; only a pin nothing read yet costs a read. A pull request
         // acted on elsewhere — merged from a task's row — redraws its repository's rows
@@ -1852,6 +1856,8 @@
         </section>
     };
 
+    /// <summary>The manifest reader, where the host registered one; a host without it
+    /// shows no chip.</summary>
     private IDeliveryRunEvidence? _evidencePort;
 
     /// <summary>Whether a branch has a published manifest, by repository and branch.</summary>
@@ -1865,10 +1871,6 @@
 
     private readonly HashSet<string> _framesReading = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The manifest reader, where the host registered one; a host without it
-    /// shows no chip.</summary>
-    private IDeliveryRunEvidence? EvidencePort => _evidencePort ??= Services.GetService(typeof(IDeliveryRunEvidence)) as IDeliveryRunEvidence;
-
     private static string EvidenceKey(BoardRow row) => $"{row.RepositoryFullName}\n{row.HeadRefName}";
 
     /// <summary>
@@ -1879,7 +1881,7 @@
     /// </summary>
     private bool HasEvidence(BoardRow row)
     {
-        if (EvidencePort is null || string.IsNullOrWhiteSpace(row.HeadRefName)) return false;
+        if (_evidencePort is null || string.IsNullOrWhiteSpace(row.HeadRefName)) return false;
 
         var key = EvidenceKey(row);
         if (_hasEvidence.TryGetValue(key, out var has)) return has;
@@ -1896,7 +1898,7 @@
         DeliveryBranchEvidence? found;
         try
         {
-            found = await EvidencePort!.BranchEvidenceAsync(repository, branch);
+            found = await _evidencePort!.BranchEvidenceAsync(repository, branch);
         }
         catch (Exception)
         {
@@ -1926,7 +1928,7 @@
         DeliveryBranchFrames? frames;
         try
         {
-            frames = await EvidencePort!.BranchFramesAsync(repository, branch);
+            frames = await _evidencePort!.BranchFramesAsync(repository, branch);
         }
         catch (Exception)
         {

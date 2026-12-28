@@ -655,10 +655,12 @@
         }
     }
 
+    private TimeProvider _clock = TimeProvider.System;
+
     /// <summary>When the scope's index was last built, coarse — "4 minutes ago" —
     /// or that it has not been.</summary>
     private string Indexed(DevbookLobesScope scope) => scope.IndexedAt is { } at
-        ? $"Indexed {DevbookAnnotationComments.Ago(at, (Services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow())}"
+        ? $"Indexed {DevbookAnnotationComments.Ago(at, _clock.GetUtcNow())}"
         : "Not indexed yet";
 
     private string CardAction => CurrentScope?.Kind switch
@@ -668,7 +670,14 @@
         _ => "Open devbook"
     };
 
-    protected override void OnInitialized() => Lobes.Changed += OnLobesChanged;
+    protected override void OnInitialized()
+    {
+        // Read once, up front: the card can redraw as its window closes, when the window's
+        // services are gone.
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+        Lobes.Changed += OnLobesChanged;
+    }
 
     /// <summary>Every render the host makes hands the scope in again; the atlas lays
     /// out again only when what it draws changed, since a fresh model repaints.</summary>

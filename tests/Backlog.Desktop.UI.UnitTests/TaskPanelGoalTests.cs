@@ -37,6 +37,29 @@ public sealed class TaskPanelGoalTests
         Assert.Equal(0, hooked);
     }
 
+    /// <summary>The pane can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. The open entry's panel keeps its goal line.</summary>
+    [Fact]
+    public async Task The_panel_still_draws_the_goal_once_the_windows_services_are_gone()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var window = new ClosingWindow();
+        window.AddServiceCheck(host.Context.Services);
+        var row = await host.WriteEntryAsync(Entry);
+        new GoalAttachTests.FakeGoals(
+            GoalAttachTests.Goal("Launch the desktop app", holds: GoalItemDto.ForTask(row.Id!.Value))).AddTo(host.Context.Services);
+        var pane = host.Render();
+        pane.WaitForElement("[data-testid=entry-panel-goal] [data-testid=goal-control-open]");
+
+        window.Close();
+        pane.Render();
+
+        Assert.Equal(
+            "Launch the desktop app",
+            pane.Find("[data-testid=entry-panel-goal] [data-testid=goal-control-open]").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(host.Context);
+    }
+
     [Fact]
     public async Task Without_a_goal_port_the_panel_draws_no_goal_line()
     {

@@ -345,6 +345,26 @@ public sealed class InsightsDriftPartTests
         Assert.All(part.FindAll("[data-testid='dashboard-drift-unit-checked']"), cell => Assert.Equal("2 h ago", cell.TextContent.Trim()));
     }
 
+    /// <summary>The part can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. How long ago still moves on.</summary>
+    [Fact]
+    public async Task Checked_still_moves_on_once_the_windows_services_are_gone()
+    {
+        using var context = Context(new ScriptedUnits(Sessions), new ScriptedIssues());
+        var window = new ClosingWindow();
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(Checked.AddHours(2));
+        window.Add<TimeProvider>(context.Services, clock);
+        var part = context.Render<DriftPart>(parameters => parameters.Add(p => p.Scope, InsightsScope.Default));
+        Assert.Equal("2 h ago", part.Find("[data-testid='dashboard-drift-unit-checked']").TextContent.Trim());
+
+        window.Close();
+        clock.Advance(TimeSpan.FromHours(1));
+        part.Render();
+
+        Assert.Equal("3 h ago", part.Find("[data-testid='dashboard-drift-unit-checked']").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     /// <summary>
     /// Days are counted on the person's calendar (review, Batch D): east of UTC a check at
     /// 01:30 local is "8 h ago" at 10:00 the same morning, though UTC's date for it was the

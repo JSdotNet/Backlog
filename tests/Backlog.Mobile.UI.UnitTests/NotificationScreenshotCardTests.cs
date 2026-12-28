@@ -30,17 +30,19 @@ public sealed class NotificationScreenshotCardTests : IDisposable
     private readonly BunitContext _context = new();
     private readonly Dictionary<Guid, byte[]> _store = [];
     private readonly List<Guid> _fetched = [];
+    private readonly NotificationAttachmentSource _source;
 
     public NotificationScreenshotCardTests()
     {
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
         _context.Services.AddSingleton<ISpeechTranscriber>(new ScriptedSpeechTranscriber { Supported = true });
-        _context.Services.AddSingleton<INotificationAttachmentSource>(new NotificationAttachmentSource((id, _, _) =>
+        _source = new NotificationAttachmentSource((id, _, _) =>
         {
             _fetched.Add(id);
             return Task.FromResult(_store.TryGetValue(id, out var bytes) ? bytes : null);
-        }));
+        });
+        _context.Services.AddSingleton<INotificationAttachmentSource>(_source);
     }
 
     public void Dispose() => _context.Dispose();
@@ -109,6 +111,24 @@ public sealed class NotificationScreenshotCardTests : IDisposable
 
         Assert.Equal("board.png", card.Find("[data-testid='notification-body'] .md-image--inert").TextContent);
         Assert.Empty(_fetched);
+    }
+
+    /// <summary>The card can redraw while its page closes, when the page's services can no longer be
+    /// asked for anything. The screenshots stay.</summary>
+    [Fact]
+    public async Task The_screenshots_still_show_once_the_pages_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        window.Add<INotificationAttachmentSource>(_context.Services, _source);
+        var board = Stored("board.png", Board);
+        var card = Render(Now.AddMinutes(-5), [board], [board]);
+        card.WaitForElement("[data-testid='notification-body'] img.md-image");
+
+        window.Close();
+        card.Render();
+
+        Assert.Equal("board.png", card.Find("[data-testid='notification-body'] img.md-image").GetAttribute("alt"));
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
     }
 
     /// <summary>Without the hook — every other Markdown view — the scheme is refused as an image

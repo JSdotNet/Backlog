@@ -7,7 +7,7 @@
     draws nothing. The 8 hours are what the installer file asks Windows for
     (build/DevPCs.appinstaller.template).
 *@
-@if (Update is not null)
+@if (_update is not null)
 {
     <section aria-labelledby="devpcs-settings-update" data-testid="devpcs-settings-update">
         <h2 id="devpcs-settings-update" class="devpcs-card__title">App updates</h2>
@@ -31,7 +31,7 @@
     private AppUpdateCheckResult? _result;
     private bool _checking;
 
-    private IDevPcsAppUpdate? Update => Services.GetService(typeof(IDevPcsAppUpdate)) as IDevPcsAppUpdate;
+    private IDevPcsAppUpdate? _update;
 
     private string Title => _result?.Availability switch
     {
@@ -49,11 +49,18 @@
         _ => _result?.Message
     };
 
-    protected override async Task OnInitializedAsync() => await CheckAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        // Read once, up front: the section can redraw as its window closes, when the window's
+        // services are gone.
+        _update = Services.GetService(typeof(IDevPcsAppUpdate)) as IDevPcsAppUpdate;
+
+        await CheckAsync();
+    }
 
     private async Task CheckAsync()
     {
-        if (Update is not { } update || _checking) return;
+        if (_update is not { } update || _checking) return;
 
         _checking = true;
         try

@@ -56,6 +56,26 @@ public class RoadmapBandDatesAndColoursTests : RoadmapBandHarness
         Assert.Equal(new DateOnly(2026, 10, 5), DateEditor(band).Today);
     }
 
+    /// <summary>The band can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. Its "now" line still moves to the next day.</summary>
+    [Fact]
+    public async Task WithoutATodayTheBandStillMovesOnOnceTheWindowsServicesAreGone()
+    {
+        using var context = Context();
+        var window = new ClosingWindow();
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 5, 12, 0, 0, TimeSpan.Zero));
+        window.Add<TimeProvider>(context.Services, clock);
+        var band = await PlannedAsync(context);
+        Assert.Equal(new DateOnly(2026, 10, 5), band.FindComponent<RoadmapTimeline>().Instance.Today);
+
+        window.Close();
+        clock.Advance(TimeSpan.FromDays(1));
+        band.Render();
+
+        Assert.Equal(new DateOnly(2026, 10, 6), band.FindComponent<RoadmapTimeline>().Instance.Today);
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     /// <summary>A date editor rendered on its own, with no Today, falls back to the same
     /// clock rather than the static one.</summary>
     [Fact]

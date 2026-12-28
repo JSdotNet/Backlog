@@ -902,6 +902,8 @@
         _ => $"{count - 1} other devices are paired."
     };
 
+    private TimeProvider _clock = TimeProvider.System;
+
     /// <summary>
     /// Whole minutes, rounded up. The number is read while somebody types eight
     /// characters on another device, so "expires in 4 minutes" is the useful
@@ -910,7 +912,7 @@
     /// </summary>
     private string PairingCodeExpiry(PairingCodeResponse code)
     {
-        var remaining = code.ExpiresAt - (Services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var remaining = code.ExpiresAt - _clock.GetUtcNow();
 
         if (remaining <= TimeSpan.Zero) return "This code has expired. Generate another one.";
 
@@ -1419,6 +1421,9 @@
 
     protected override void OnInitialized()
     {
+        // Kept rather than asked for on each redraw: the countdown can redraw the page as
+        // its window closes, when the window's services are gone.
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         _devicePairing = Services.GetService<DevicePairingClient>();
         _deviceCredentials = Services.GetService<IDeviceCredentialStore>();
         _deviceKeys = Services.GetService<IDeviceKeyStore>();

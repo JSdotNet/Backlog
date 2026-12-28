@@ -1077,6 +1077,26 @@ public sealed class SessionsPaneAgentsTests
         Assert.Equal("sessions", request.Value("tab"));
     }
 
+    /// <summary>The surface can redraw while its window closes, when the window's services can no
+    /// longer be asked for anything. The ways to the other views stay.</summary>
+    [Theory]
+    [InlineData("insights", "sessions-loop-see-usage")]
+    [InlineData("changes", "sessions-row-changes")]
+    public async Task The_surface_still_offers_the_way_to_another_view_once_the_windows_services_are_gone(string offered, string way)
+    {
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher, activity: LoopActivity.Holding);
+        var window = new ClosingWindow();
+        var surface = context.RenderSurface(window, offered);
+        surface.WaitForElement($"[data-testid='{way}']");
+
+        window.Close();
+        surface.Render();
+
+        Assert.NotNull(surface.Find($"[data-testid='{way}']"));
+        await context.AssertNoRedrawFailedAsync();
+    }
+
     [Fact]
     public void The_surface_offers_no_See_usage_while_Insights_is_off()
     {
@@ -1445,10 +1465,23 @@ public sealed class SessionsPaneAgentsTests
         {
             Compose();
             _context.Services.AddSingleton(navigator);
-            _context.Services.AddSingleton<ISurfaceCatalog>(new Catalog(offersInsights));
+            _context.Services.AddSingleton<ISurfaceCatalog>(offersInsights ? new Catalog("insights") : new Catalog());
 
             return _context.Render<SessionsSurface>();
         }
+
+        /// <summary>The surface in <paramref name="window"/>, whose navigator goes with it, with a
+        /// catalog that offers the one view.</summary>
+        public IRenderedComponent<SessionsSurface> RenderSurface(ClosingWindow window, string offered)
+        {
+            Compose();
+            window.Add<ISurfaceNavigator>(_context.Services, new SurfaceNavigator());
+            _context.Services.AddSingleton<ISurfaceCatalog>(new Catalog(offered));
+
+            return _context.Render<SessionsSurface>();
+        }
+
+        public Task AssertNoRedrawFailedAsync() => ClosingWindow.AssertNoRedrawFailedAsync(_context);
 
         public IRenderedComponent<SessionsPane> Render(string view = "live", Action? seeUsage = null)
         {
@@ -1488,16 +1521,15 @@ public sealed class SessionsPaneAgentsTests
 
         public void Dispose() => _context.Dispose();
 
-        /// <summary>A catalog that offers the Dashboard, or nothing.</summary>
-        private sealed class Catalog(bool offersInsights) : ISurfaceCatalog
+        /// <summary>A catalog that offers the views named, or nothing.</summary>
+        private sealed class Catalog(params string[] offered) : ISurfaceCatalog
         {
-            private static readonly ShellSurface Insights = new("insights", "Insights", ShellSurfaceGroup.Takeover, 50, typeof(object));
-
-            public IReadOnlyList<ShellSurface> Surfaces => offersInsights ? [Insights] : [];
+            public IReadOnlyList<ShellSurface> Surfaces { get; } =
+                [.. offered.Select(id => new ShellSurface(id, id, ShellSurfaceGroup.Takeover, 50, typeof(object)))];
 
             public bool TryGet(string surfaceId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ShellSurface? surface)
             {
-                surface = offersInsights && surfaceId == Insights.Id ? Insights : null;
+                surface = Surfaces.FirstOrDefault(candidate => candidate.Id == surfaceId);
                 return surface is not null;
             }
         }

@@ -1007,6 +1007,34 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
         Assert.EndsWith("/settings/repositories", _context.Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
+    /// <summary>The atlas can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. The card still says how long ago a scope was indexed.</summary>
+    [Fact]
+    public async Task The_scope_card_still_redraws_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var clock = new FakeTimeProvider(Now);
+        window.Add<IDevbookLobesSource>(_context.Services, _lobes);
+        window.Add<TimeProvider>(_context.Services, clock);
+        var graph = SampleGraph();
+        _lobes.Graph = graph with { Scopes = [.. graph.Scopes.Select(scope => scope with { IndexedAt = Now.AddMinutes(-4) })] };
+        var component = Render("brain");
+        component.WaitForAssertion(() => Assert.Contains("Indexed 4 minutes ago", CardLines(component)));
+
+        window.Close();
+        clock.Advance(TimeSpan.FromMinutes(5));
+        component.Render();
+        Assert.Contains("Indexed 9 minutes ago", CardLines(component));
+
+        ShellScope(component, "backlog");
+        component.WaitForAssertion(() => Assert.Contains("3 chapters", CardLines(component)));
+        Assert.Contains("Indexed 9 minutes ago", CardLines(component));
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
+    }
+
+    private static List<string> CardLines(IRenderedComponent<LobesAtlasTakeover> component) =>
+        [.. component.FindAll(".lobes-atlas__card-line").Select(line => line.TextContent.Trim())];
+
     // ----- The foot ------------------------------------------------------------------
 
     [Fact]

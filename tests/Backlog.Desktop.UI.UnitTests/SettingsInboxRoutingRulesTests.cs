@@ -162,6 +162,23 @@ public sealed class SettingsInboxRoutingRulesTests
         Assert.NotNull(card.QuerySelector("[data-testid='inbox-routing-rules-input']"));
     }
 
+    /// <summary>The page can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. It still counts the rules in force.</summary>
+    [Fact]
+    public async Task The_section_still_redraws_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        using var section = RenderSection(existing: "#design => JSdotNet/Design", window: window);
+        Assert.Equal("1 rule is in use.", section.Component.Find("[data-testid='inbox-routing-rules-result']").TextContent.Trim());
+
+        window.Close();
+        Assert.Null(section.Rules.SetRules("#design => JSdotNet/Design\n@alice => JSdotNet/Backlog"));
+        section.Component.Render();
+
+        Assert.Equal("2 rules are in use.", section.Component.Find("[data-testid='inbox-routing-rules-result']").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(section.TestContext);
+    }
+
     private static string Headline(IRenderedComponent<Settings> component) =>
         component.Find("[data-testid='settings-headline']").TextContent.Trim();
 
@@ -180,7 +197,7 @@ public sealed class SettingsInboxRoutingRulesTests
     private static void OpenTab(IRenderedComponent<Settings> component, string title) =>
         SettingsMenu.Open(component, title);
 
-    private static SectionRenderContext RenderSection(bool withRules = true, string? existing = null)
+    private static SectionRenderContext RenderSection(bool withRules = true, string? existing = null, ClosingWindow? window = null)
     {
         var temp = new TemporaryDirectory("backlog-settings-routing-rules-tests");
         var root = temp.Path;
@@ -194,6 +211,7 @@ public sealed class SettingsInboxRoutingRulesTests
         context.Services.AddShellStorePorts();
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         if (withRules) context.Services.AddSingleton<IInboxRoutingRules>(rules);
+        window?.Add<IInboxRoutingRules>(context.Services, rules);
 
         return new SectionRenderContext(temp, context, context.Render<InboxSettings>(), rules);
     }

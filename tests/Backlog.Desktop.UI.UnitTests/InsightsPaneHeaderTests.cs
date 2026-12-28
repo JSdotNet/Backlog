@@ -192,6 +192,27 @@ public sealed class InsightsPaneHeaderTests
         Assert.True(pane.Find("[data-testid='dashboard-machine-filter'] select").HasAttribute("disabled"));
     }
 
+    /// <summary>The pane can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything. It still names the month it is.</summary>
+    [Fact]
+    public async Task The_cost_tab_still_names_the_month_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var clock = new FakeTimeProvider(Now);
+        using var context = Context(services => window.Add<TimeProvider>(services, clock));
+        var pane = context.Render<InsightsPane>();
+        pane.Find("[data-testid='dashboard-tab-cost']").Click();
+        pane.WaitForAssertion(() =>
+            Assert.Equal("October", pane.Find("[data-testid='dashboard-scope-note']").TextContent.Trim()));
+
+        window.Close();
+        clock.SetUtcNow(Now.AddMonths(1));
+        pane.Render();
+
+        Assert.Equal("November", pane.Find("[data-testid='dashboard-scope-note']").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     /// <summary>
     /// AC5's guards bUnit can hold: the tab strip keeps its tablist in one row that
     /// scrolls sideways rather than wrapping, and the Tasks split never asks a column for

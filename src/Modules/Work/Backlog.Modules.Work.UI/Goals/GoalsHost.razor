@@ -204,11 +204,15 @@ else
 
     private bool Available => _goals is not null;
 
-    private DateOnly Today =>
-        DateOnly.FromDateTime(((Services.GetService(typeof(TimeProvider)) as TimeProvider) ?? TimeProvider.System).GetLocalNow().DateTime);
+    private TimeProvider _clock = TimeProvider.System;
+
+    private DateOnly Today => DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
 
     protected override void OnInitialized()
     {
+        // Kept rather than asked for on each redraw: the view can redraw as its window closes,
+        // when the window's services are gone.
+        _clock = Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
         _goals = GoalsDesktopHandlers.From(Services);
         _impediments = ImpedimentsDesktopHandlers.From(Services);
         _goalsChanged = _goals is null ? null : Services.GetService(typeof(IGoalChangeNotice)) as IGoalChangeNotice;
