@@ -84,25 +84,33 @@
         }
     </section>
 
-    @if (Parts.Why is { Items.Count: > 0 } why)
+    @if (Parts.Why is { Passages.Count: > 0 } why)
     {
         <section class="arc42-decision__part" aria-labelledby="@PartId("why")">
             <h3 class="arc42-decision__heading" id="@PartId("why")">Why</h3>
             <div class="arc42-decision__groups" data-testid="decision-record-why">
-                @foreach (var group in why.ItemGroups)
+                @foreach (var passage in why.Passages)
                 {
-                    <MarkdownRemarkPassage BlockIndex="@group.BlockIndex" Label="@LabelOf(why.Items[group.FirstItem])">
-                        <ul class="arc42-decision__why">
-                            @foreach (var item in Enumerable.Range(group.FirstItem, group.ItemCount))
-                            {
-                                <li class="arc42-decision__constraint">
-                                    <Checkbox Checked="@_ticked.Contains(item)"
-                                              CheckedChanged="@(isChecked => Tick(item, isChecked))"
-                                              TestId="decision-record-why-item"><span class="arc42-decision__constraint" data-testid="decision-record-why-text">@MarkdownRender.Inlines(why.Items[item], InlineTarget)</span></Checkbox>
-                                </li>
-                            }
-                        </ul>
-                    </MarkdownRemarkPassage>
+                    @switch (passage)
+                    {
+                        case DevbookItemGroup group:
+                            <MarkdownRemarkPassage BlockIndex="@group.BlockIndex" Label="@LabelOf(why.Items[group.FirstItem])">
+                                <ul class="arc42-decision__why">
+                                    @foreach (var item in Enumerable.Range(group.FirstItem, group.ItemCount))
+                                    {
+                                        <li class="arc42-decision__constraint">
+                                            <Checkbox Checked="@_ticked.Contains(item)"
+                                                      CheckedChanged="@(isChecked => Tick(item, isChecked))"
+                                                      TestId="decision-record-why-item"><span class="arc42-decision__constraint" data-testid="decision-record-why-text">@MarkdownRender.Inlines(why.Items[item], InlineTarget)</span></Checkbox>
+                                        </li>
+                                    }
+                                </ul>
+                            </MarkdownRemarkPassage>
+                            break;
+                        case DevbookTablePassage table:
+                            @TableOf(table)
+                            break;
+                    }
                 }
             </div>
         </section>
@@ -111,7 +119,7 @@
     @if (Parts.Rejected is { } rejected)
     {
         <section class="arc42-decision__part">
-            <FoldControl Label="@($"Rejected ({rejected.Items.Count})")"
+            <FoldControl Label="@($"Rejected ({rejected.EntryCount})")"
                          HeadingLevel="3"
                          HeadingCssClass="arc42-decision__heading"
                          @bind-Expanded="_rejectedOpen"
@@ -121,36 +129,44 @@
         </section>
     }
 
-    @if (Parts.Consequences is { ItemGroups.Count: > 0 } consequences)
+    @if (Parts.Consequences is { Passages.Count: > 0 } consequences)
     {
         <section class="arc42-decision__part" aria-labelledby="@PartId("consequences")">
             <h3 class="arc42-decision__heading" id="@PartId("consequences")">Consequences</h3>
             <div class="arc42-decision__groups" data-testid="decision-record-consequences">
-                @foreach (var group in consequences.ItemGroups)
+                @foreach (var passage in consequences.Passages)
                 {
-                    <MarkdownRemarkPassage BlockIndex="@group.BlockIndex" Label="@LabelOf(consequences.Items[group.FirstItem])">
-                        <ul class="arc42-decision__consequences">
-                            @foreach (var consequence in Parts.ConsequenceItems.Skip(group.FirstItem).Take(group.ItemCount))
-                            {
-                                <li class="arc42-decision__consequence">
-                                    <span>@MarkdownRender.Inlines(consequence.Content, InlineTarget)</span>
-                                    @foreach (var badge in consequence.DebtLinks.Select(link => DebtBadge?.Invoke(link)).OfType<DecisionDebtBadge>())
+                    @switch (passage)
+                    {
+                        case DevbookItemGroup group:
+                            <MarkdownRemarkPassage BlockIndex="@group.BlockIndex" Label="@LabelOf(consequences.Items[group.FirstItem])">
+                                <ul class="arc42-decision__consequences">
+                                    @foreach (var consequence in Parts.ConsequenceItems.Skip(group.FirstItem).Take(group.ItemCount))
                                     {
-                                        <span class="arc42-decision__debt" data-testid="decision-record-debt" data-path="@badge.Path">
-                                            @if (badge.Severity is { } severity)
+                                        <li class="arc42-decision__consequence">
+                                            <span>@MarkdownRender.Inlines(consequence.Content, InlineTarget)</span>
+                                            @foreach (var badge in consequence.DebtLinks.Select(link => DebtBadge?.Invoke(link)).OfType<DecisionDebtBadge>())
                                             {
-                                                <Badge Kind="severity" Slug="@SeveritySlug(severity)" TestId="decision-record-debt-severity">@severity</Badge>
+                                                <span class="arc42-decision__debt" data-testid="decision-record-debt" data-path="@badge.Path">
+                                                    @if (badge.Severity is { } severity)
+                                                    {
+                                                        <Badge Kind="severity" Slug="@SeveritySlug(severity)" TestId="decision-record-debt-severity">@severity</Badge>
+                                                    }
+                                                    @if (badge.Lifecycle is { } lifecycle)
+                                                    {
+                                                        <Badge BaseClass="arc42-decision__rung" Kind="" TestId="decision-record-debt-rung">@DevbookDebtRungs.Label(lifecycle)</Badge>
+                                                    }
+                                                </span>
                                             }
-                                            @if (badge.Lifecycle is { } lifecycle)
-                                            {
-                                                <Badge BaseClass="arc42-decision__rung" Kind="" TestId="decision-record-debt-rung">@DevbookDebtRungs.Label(lifecycle)</Badge>
-                                            }
-                                        </span>
+                                        </li>
                                     }
-                                </li>
-                            }
-                        </ul>
-                    </MarkdownRemarkPassage>
+                                </ul>
+                            </MarkdownRemarkPassage>
+                            break;
+                        case DevbookTablePassage table:
+                            @TableOf(table)
+                            break;
+                    }
                 }
             </div>
         </section>
@@ -299,6 +315,11 @@
     /// One past <see cref="FileBlocks"/> names no passage and is dropped.</summary>
     private Task StartRemarkAsync(MarkdownCommentStart start) =>
         start.BlockIndex < FileBlocks.Count ? OnAddComment.InvokeAsync(start) : Task.CompletedTask;
+
+    /// <summary>Drawn outside a passage of the part's own: the view wraps each block it draws
+    /// in one.</summary>
+    private RenderFragment TableOf(DevbookTablePassage passage) =>
+        @<DevbookMarkdownView Blocks="@([passage.Table])" InlineTarget="@InlineTarget" OnDevbookNavigate="@OnDevbookNavigate" ShowStatus="@ShowStatus" />;
 
     private static string LabelOf(IReadOnlyList<MdInline> content) => MarkdownRemarkPassage.LabelFor(MarkdownRender.PlainText(content));
 

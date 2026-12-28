@@ -326,6 +326,64 @@ public sealed class DecisionRecordPartsTests
         Assert.Equal(["Lead in.", "One.", "Nested.", "Two.", "Closing."], document.Decision.Why.Items.Select(Text));
     }
 
+    /// <summary>One entry per flattened bullet, per paragraph and per body row; a table's
+    /// header is none.</summary>
+    [Theory]
+    [InlineData("| Option | Reason |\n| --- | --- |\n| A | 1 |\n| B | 2 |\n| C | 3 |", 3)]
+    [InlineData("- One.\n  - Nested.\n- Two.", 3)]
+    [InlineData("One.\n\nTwo.", 2)]
+    [InlineData("Lead in.\n\n| Option |\n| --- |\n| A |\n| B |\n\n- One.\n\n| Option |\n| --- |\n| C |", 5)]
+    [InlineData("| Option |\n| --- |", 0)]
+    public void A_section_counts_its_items_and_its_table_rows(string body, int entries)
+    {
+        var document = DevbookMarkdownParser.Parse(".devbook/arc42/adr/0088-x.md", $"# X\n\nChoice.\n\n## Rejected\n\n{body}\n");
+
+        Assert.Equal(entries, document.Decision!.Rejected!.EntryCount);
+    }
+
+    /// <summary>The second choice holds lone carriage returns, so no block has a place and
+    /// only the order is left to tell the two tables apart.</summary>
+    [Theory]
+    [InlineData("Choice.")]
+    [InlineData("One.\r\rTwo.")]
+    public void A_table_keeps_its_place_among_a_sections_passages(string choice)
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0087-x.md",
+            $"# X\n\n{choice}\n\n## Why\n\nLead in.\n\n| First |\n| --- |\n| A |\n\n- One.\n- Two.\n\n| Second |\n| --- |\n| B |\n");
+        var why = document.Decision!.Why!;
+
+        Assert.Collection(
+            why.Passages,
+            passage => Assert.Equal((0, 1), ItemsOf(passage)),
+            passage => Assert.Equal("First", HeaderOf(passage)),
+            passage => Assert.Equal((1, 2), ItemsOf(passage)),
+            passage => Assert.Equal("Second", HeaderOf(passage)));
+        Assert.Equal(["Lead in.", "One.", "Two."], why.Items.Select(Text));
+        Assert.Equal(2, why.ItemGroups.Count);
+
+        static (int, int) ItemsOf(DevbookDecisionPassage passage)
+        {
+            var group = Assert.IsType<DevbookItemGroup>(passage);
+            return (group.FirstItem, group.ItemCount);
+        }
+
+        static string HeaderOf(DevbookDecisionPassage passage) =>
+            Text(Assert.Single(Assert.IsType<DevbookTablePassage>(passage).Table.Table.Header.Cells).Content);
+    }
+
+    [Fact]
+    public void A_table_keeps_its_cells_and_their_alignment()
+    {
+        var document = DevbookMarkdownParser.Parse("x.md", "| Option | Cost |\n| :-- | --: |\n| `A` | 1 |\n");
+
+        var table = Assert.IsType<DevbookTableBlock>(Assert.Single(document.Blocks)).Table;
+
+        Assert.Equal(["Option", "Cost"], table.Header.Cells.Select(cell => Text(cell.Content)));
+        Assert.Equal(["A", "1"], Assert.Single(table.Rows).Cells.Select(cell => Text(cell.Content)));
+        Assert.Equal([MdAlign.Left, MdAlign.Right], table.Alignment);
+    }
+
     /// <summary>The file view reads a lone carriage return as text and this parser as a line
     /// break, so the two can count differently and no place is claimed.</summary>
     [Fact]
@@ -355,7 +413,16 @@ public sealed class DecisionRecordPartsTests
         var parts = document.Decision!;
         if (parts.Choice.Headline.Count > 0) yield return parts.Choice.HeadlineBlockIndex;
         foreach (var block in parts.Lead.Concat(parts.Choice.Detail)) yield return block.BlockIndex;
-        foreach (var group in (parts.Why?.ItemGroups ?? []).Concat(parts.Consequences?.ItemGroups ?? [])) yield return group.BlockIndex;
+        foreach (var passage in (parts.Why?.Passages ?? []).Concat(parts.Consequences?.Passages ?? []))
+        {
+            yield return passage switch
+            {
+                DevbookItemGroup group => group.BlockIndex,
+                DevbookTablePassage table => table.Table.BlockIndex,
+                _ => throw new InvalidOperationException($"Unknown passage {passage}."),
+            };
+        }
+
         foreach (var block in new[] { parts.Rejected, parts.Proposed }.OfType<DevbookDecisionSection>().Concat(parts.OtherSections).SelectMany(section => section.Blocks)) yield return block.BlockIndex;
         if (document.History.Count > 0) yield return document.HistoryBlockIndex;
     }
@@ -370,7 +437,7 @@ public sealed class DecisionRecordPartsTests
         DevbookListBlock list => string.Concat(list.Items.Select(Text)),
         DevbookCodeBlock code => code.Text,
         DevbookDiagramBlock diagram => diagram.Text,
-        DevbookTableBlock table => Text(table.Rows[0]).Replace("|", string.Empty, StringComparison.Ordinal),
+        DevbookTableBlock table => string.Concat(table.Table.Header.Cells.Select(cell => Text(cell.Content))),
         _ => string.Empty,
     });
 

@@ -77,12 +77,11 @@ public static partial class DevbookMarkdownParser
 
                 case MdTable table:
                 {
-                    var tableLines = DevbookHistoryRows.TableLines(lines, table);
-                    blocks.Add(new DevbookTableBlock([.. tableLines.Select(ParseTableRow)]) { BlockIndex = place });
+                    blocks.Add(new DevbookTableBlock(table) { BlockIndex = place });
 
                     if (history.Count == 0 && string.Equals(section, "History", StringComparison.OrdinalIgnoreCase))
                     {
-                        history.AddRange(DevbookHistoryRows.OfTable(tableLines));
+                        history.AddRange(DevbookHistoryRows.OfTable(DevbookHistoryRows.TableLines(lines, table)));
                         if (history.Count > 0) historyPlace = place;
                     }
 
@@ -192,7 +191,4 @@ public static partial class DevbookMarkdownParser
         var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("title ", StringComparison.OrdinalIgnoreCase));
         return title is null ? $"Architecture diagram {number}" : title["title ".Length..].Trim();
     }
-
-    private static IReadOnlyList<MdInline> ParseTableRow(string line) =>
-        MarkdownPreview.ParseInlines(string.Join(" | ", line.Trim().Trim('|').Split('|', StringSplitOptions.TrimEntries)));
 }

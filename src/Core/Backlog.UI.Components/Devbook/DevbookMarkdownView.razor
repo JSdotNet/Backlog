@@ -3,9 +3,8 @@
     each record is mapped onto the shared block record it is a subset of and handed
     to MarkdownBlockView, which wears this panel's class names through its hooks.
 
-    Two arms stay. A heading here is a whole section — a real `h2`-`h5`, a title,
-    and a metadata line under it — and an arc42 table is a `div role="table"` of
-    single-cell rows; neither is an MdTable or MetadataView with other names.
+    One arm stays. A heading here is a whole section — a real `h2`-`h5`, a title,
+    and a metadata line under it — and not a MetadataView with other names.
 
     A devbook `annotation` fence is drawn as a review note under the block it is
     about, never as a listing in it.
@@ -43,17 +42,6 @@
                         </p>
                     }
                 </section>
-                break;
-            case DevbookTableBlock table:
-                <div class="devbook-table" role="table">
-                    @for (var rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++)
-                    {
-                        var row = table.Rows[rowIndex];
-                        <div class="devbook-table__row @(rowIndex == 0 ? "devbook-table__row--head" : string.Empty)" role="row">
-                            <span role="@(rowIndex == 0 ? "columnheader" : "cell")">@MarkdownRender.Inlines(row, InlineTarget)</span>
-                        </div>
-                    }
-                </div>
                 break;
             default:
                 // Everything else is the shared record wearing this panel's names.
@@ -172,6 +160,7 @@
         DevbookQuoteBlock quote => new MdQuote(quote.Content),
         DevbookCodeBlock code => new MdCode(code.Text, code.Language),
         DevbookDiagramBlock diagram => new MdCode(diagram.Text, diagram.Language),
+        DevbookTableBlock table => table.Table,
         DevbookDividerBlock => new MdDivider(),
         _ => null
     };
@@ -190,7 +179,7 @@
         DevbookListBlock { Items: [var first, ..] } => MarkdownRender.PlainText(first),
         DevbookFootnotesBlock { Notes: [var first, ..] } => MarkdownRender.PlainText(first.Content),
         DevbookQuoteBlock quote => MarkdownRender.PlainText(quote.Content),
-        DevbookTableBlock { Rows: [var header, ..] } => MarkdownRender.PlainText(header),
+        DevbookTableBlock table => string.Join(" | ", table.Table.Header.Cells.Select(cell => MarkdownRender.PlainText(cell.Content))),
         DevbookDiagramBlock diagram => diagram.Title,
         DevbookCodeBlock listing => listing.Text,
         _ => null,

@@ -68,11 +68,10 @@ internal static class DevbookGoldenSamples
         // parser reads every `c4*` fence as a diagram, and the library's own
         // vocabulary does not.
         new DevbookDiagramBlock("c4context", "C4Context\ntitle System", "System"),
-        new DevbookTableBlock(
-        [
-            MarkdownPreview.ParseInlines("Name | Meaning"),
-            MarkdownPreview.ParseInlines("one | the first")
-        ]),
+        new DevbookTableBlock(new MdTable(
+            new MdTableRow([new(MarkdownPreview.ParseInlines("Name")), new(MarkdownPreview.ParseInlines("Meaning"))]),
+            [new MdTableRow([new(MarkdownPreview.ParseInlines("one")), new(MarkdownPreview.ParseInlines("the first"))])],
+            [])),
         new DevbookDividerBlock()
     ];
 }
