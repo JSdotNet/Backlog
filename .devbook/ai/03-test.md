@@ -156,8 +156,8 @@ related: [".devbook/ai/concepts.md#human-in-the-loop"]
 date: 2026-12-20
 ```
 
-The repository owner looks at the change and approves it in the session before any pull
-request is marked ready or any flow is marked complete. For code, the owner gets the running
+The repository owner looks at the change and approves it before its pull request into `main` is
+marked ready, apart from the cases under Limits. For code, the owner gets the running
 application and the review links; for documentation, a summary of the changed chapters.
 
 - **Used for** — every flow, documentation and code alike.
@@ -166,5 +166,6 @@ application and the review links; for documentation, a summary of the changed ch
 - **Evidence** — the approval and the owner's own words recorded on each run.
 - **Limits** — an unattended run parks at this gate rather than approving itself. For work the
   owner queued, the repository's project manager may approve it instead, and that pull request may
-  then merge unseen by the owner (local
-  [ADR 0094 §17](../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).
+  then merge unseen by the owner. A change of at most 3 files and 30 lines, all under `tests/`, passes
+  without the gate, unless a session started to fix a check made it. A plan's entries are validated together, in the plan's closing pull request (local
+  [ADR 0094 §17](../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first), §17 and §26).
