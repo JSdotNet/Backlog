@@ -807,7 +807,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
 - **Plan task row:** left to right, the completion checkbox, the row button with
   the title over a sub-line of type, points and dependencies or the session's
   stage, the session link, the pull request link in a column of one width, the
-  repository pill in a plan across repositories, then the status pill (local
+  repository pill when the task names a repository, then the status pill (local
   ADR 0097 §13).
   - The checkbox is the one every task row has, per
     [Task Rows](#task-rows); a plan changes nothing about checking a task off.
