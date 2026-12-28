@@ -35,7 +35,8 @@ which runs this skill for the same plan.
   plan gives it, else this repository's owner — is the checkout. None or several → ask
   nothing: Stop and Report list it as waiting on the person, with the candidates found.
 - **What.** One prompt: `/backlog-desktop:execute-plan <tag> <landing>`, with the
-  parallelism when the person named one. It resumes from the plan's state like any invocation.
+  parallelism when the person named one. `<landing>` is what the request gave, never the *stacked*
+  a retired branch causes here. It resumes from the plan's state like any invocation.
 - **How.** Start the session in that folder through the host's way of starting one elsewhere —
   one the person opens with a click counts. Without one, print the prompt in a fenced block
   under the folder's path. Never edit, branch or open a worktree in the other checkout from here.
