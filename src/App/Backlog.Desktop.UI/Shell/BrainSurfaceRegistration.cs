@@ -38,7 +38,7 @@ public static class BrainSurfaceRegistration
             typeof(BrainSurface),
             QueryKeys: [DevbookSurfaceQuery.Chapter])
         {
-            Window = new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false),
+            Window = new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false, Served: true),
         });
 
         // The Devbook on the Brain, before the Brain had a window of its own (local ADR 0098 §4).

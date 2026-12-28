@@ -55,8 +55,10 @@ It needs the Backlog app. Until a tick has found it, the tick opens with
 | `answer` | When | What the orchestrator does |
 | --- | --- | --- |
 | `present` | the app answers under the grant; one that refuses it is running too, and the `sentence` says so | carries on |
-| `not-running` | `settings.json` records the grant and nothing answers | says "Backlog is not running: start the Backlog app." once and waits for its next tick |
-| `not-installed` | no `settings.json`, or no such grant in it (`BACKLOG_MCP_TOKEN` does not stand in) | says "This needs the Backlog app, which is not set up on this machine." and ends the loop |
+| `not-running` | `settings.json` records the grant, and the headers helper is missing or finds no token broker | says "Backlog is not running: start the Backlog app." once and waits for its next tick |
+| `not-answering` | the broker gives a token, and nothing answers JSON-RPC on the app's MCP port; or no token comes for another reason, such as a broker that does not answer in time | says "Backlog is running but does not answer on its MCP port 5757: another program may hold that port.", with the port in use, or "Backlog gave no manager token:" and the reason, once and waits for its next tick |
+| `no-grant` | `settings.json` records no such grant (`BACKLOG_MCP_TOKEN` does not stand in) | says "Backlog has made no manager grant: restart the Backlog app, and update it if that does not help." and ends the loop |
+| `not-installed` | no `settings.json` | says "This needs the Backlog app, which is not set up on this machine." and ends the loop |
 
 | Port operation | herdr |
 | --- | --- |
@@ -219,8 +221,9 @@ read or a `notify` under it; only `list_run_usage`, which it does not reach, goe
 `backlog` MCP server. GitHub it only reads.
 
 It needs the Backlog app, and asks for it as [the orchestrator](#the-orchestrator) does, with the same
-sentences, but under its repository's own grant: `pm-call.mjs present <owner/name>`. A repository the
-app has no grant for, one not registered in it, reads `not-installed` too.
+answers, but under its repository's own grant: `pm-call.mjs present <owner/name>`. A repository the
+app has no grant for reads `no-grant`, and the sentence says to register it in Backlog and restart the
+app, which makes a repository's grant only on start.
 
 ## execute-plan
 
@@ -271,7 +274,7 @@ of the same name and arguments to the app's loopback listener under its "Backlog
 `repository` is the argument when given, else the checkout's `origin`.
 
 It needs the Backlog app. Without it the `reason` is one of [the orchestrator's sentences](#the-orchestrator)
-— not set up, or not running — also where `get_configuration` or `start_run` finds no project manager:
+— not set up, no grant, not running, or not answering — also where `get_configuration` or `start_run` finds no project manager:
 starting one would not help. The runner goes on by itself.
 
 | Case | Answer |

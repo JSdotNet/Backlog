@@ -1,5 +1,6 @@
 using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Modules.Devbook.Contracts;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components.Endpoints;
@@ -80,6 +81,11 @@ internal static partial class SurfaceWindowPages
     /// one could hand out — and the grant tokens and their broker, for the same reason.</summary>
     private static readonly Type[] HostOnlyTypes =
         [typeof(McpServerWorker), typeof(DesktopServiceRegistrations), typeof(WindowLinkTokens), typeof(McpGrantTokens), typeof(McpTokenBroker)];
+
+    /// <summary>The largest message a page may send over its circuit, in bytes. SignalR's own 32 KB
+    /// closes the connection on a keystroke in a larger chapter, whose editor sends its whole
+    /// text.</summary>
+    private const long LargestPageMessage = 8 * 1024 * 1024;
 
     /// <summary>The names a request for a page may arrive under: loopback, as the
     /// listener is bound.</summary>
@@ -195,14 +201,30 @@ internal static partial class SurfaceWindowPages
 
     /// <summary>
     /// The listener's own half of a page: the Razor components and their circuit,
-    /// and <see cref="IShellWindows"/> as a browser has it — a pop-out opens a new
-    /// tab, as in the web harness. Registered before the bridge forwards anything,
-    /// so the desktop container's own windows are never the ones a page reaches.
+    /// and <see cref="IShellWindows"/> as <see cref="ServedShellWindows"/> answers it: a
+    /// browser's tab, or the head's windows for a page in one of them. Registered before
+    /// the bridge forwards anything, so a page never holds the head's own instance.
+    /// <see cref="IDevbookDemoWindows"/> is answered here too, over that same
+    /// <see cref="IShellWindows"/>: the desktop scope's is built over the head's.
     /// </summary>
     public static void AddTo(IServiceCollection listener)
     {
-        listener.AddRazorComponents().AddInteractiveServerComponents();
-        listener.AddScoped<IShellWindows, BrowserTabShellWindows>();
+        listener.AddRazorComponents()
+            .AddInteractiveServerComponents()
+            .AddHubOptions(options => options.MaximumReceiveMessageSize = LargestPageMessage);
+
+        listener.AddScoped<IShellWindows>(page =>
+        {
+            var desktop = page.GetRequiredService<IServiceScope>().ServiceProvider;
+            return new ServedShellWindows(
+                ActivatorUtilities.CreateInstance<BrowserTabShellWindows>(page),
+                desktop.GetService<IShellWindows>(),
+                desktop.GetRequiredService<CurrentShellWindow>());
+        });
+
+        listener.AddScoped<IDevbookDemoWindows>(page => new ShellDevbookDemoWindows(
+            page.GetRequiredService<IShellWindows>(),
+            page.GetRequiredService<IServiceScope>().ServiceProvider.GetRequiredService<CurrentShellWindow>()));
     }
 
     /// <summary>

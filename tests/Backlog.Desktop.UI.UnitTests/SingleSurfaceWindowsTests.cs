@@ -90,6 +90,29 @@ public sealed class SingleSurfaceWindowsTests
         Assert.Equal(["a.md"], _shown);
     }
 
+    /// <summary>The page before is still attached while its window loads again.</summary>
+    [Fact]
+    public async Task A_request_made_while_the_window_loads_again_waits_for_the_next_page()
+    {
+        var before = new List<string?>();
+        var first = _windows.Attach("window", request =>
+        {
+            before.Add(request.Value("chapter"));
+            return Task.CompletedTask;
+        });
+        _windows.Showing("window", "brain");
+
+        _windows.PageWent("window");
+        await _windows.AskAsync("window", Note("a.md"));
+        using var second = _windows.Attach("window", Show);
+        first.Dispose();
+        await _windows.AskAsync("window", Note("b.md"));
+
+        Assert.Empty(before);
+        Assert.Equal(["a.md", "b.md"], _shown);
+        Assert.Equal("window", _windows.KeyOf("brain"));
+    }
+
     [Fact]
     public async Task A_page_that_goes_while_it_is_asked_fails_nothing()
     {

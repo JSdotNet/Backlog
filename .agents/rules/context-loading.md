@@ -47,7 +47,9 @@ judge a change small yourself. The draft the review handoff opens needs neither.
 covers marking the pull request ready and the merge that follows: never ask for either again.
 Personal Validation applies to work into `main`, as `.devbook/factory.json` says; a plan entry is
 validated in its plan's closing pull request, and only `execute-plan` takes that entry out of
-draft.
+draft. Once that pull request has merged, each unmerged entry is validated on its own draft instead,
+under the approval rules above. That draft must target `main` before it leaves draft, and a project
+manager's approval counts only for an entry cut from `main`.
 
 ## What the flows lean on
 

@@ -17,6 +17,11 @@ public static class SurfaceLink
     /// <remarks>Decision: local ADR 0098 §10</remarks>
     public const string Open = Scheme + "://open";
 
+    /// <summary>The query key an address names the head's own window under, for a page served into
+    /// one. No surface registers it, so it never becomes part of what a window shows.</summary>
+    /// <remarks>Decision: local ADR 0098 §10</remarks>
+    public const string WindowQueryKey = "window";
+
     /// <summary>Whether <paramref name="text"/> is <see cref="Open"/>. The case, surrounding whitespace and
     /// quotes, and one trailing slash are ignored: Windows may hand the link over as
     /// <c>backlog://open/</c>.</summary>

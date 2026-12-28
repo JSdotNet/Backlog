@@ -19,7 +19,7 @@ You dispatch, deliver, route and report; every brief and answer is the app's or 
 
 ## Each turn
 
-1. **Check in**. First, until one tick has read `present`, run `node ../../hooks/backlog-present.mjs manager`: `not-installed` → say its `sentence` and end the loop; `not-running` → say its `sentence` once as the whole reply, a quiet tick after that, do no step and end the turn at step 13's 1800 s. Then per `backlog-tools/resources/standing-session.md#check-in`, `sessionId` `${CLAUDE_SESSION_ID}`.
+1. **Check in**. First, until one tick has read `present`, run `node ../../hooks/backlog-present.mjs manager`: `not-installed` or `no-grant` → say its `sentence` and end the loop; `not-running` or `not-answering` → say its `sentence` once as the whole reply, a quiet tick after that, do no step and end the turn at step 13's 1800 s. Then per `backlog-tools/resources/standing-session.md#check-in`, `sessionId` `${CLAUDE_SESSION_ID}`.
    - `state` `holding` if a limit held the last queue, `heartbeatMinutes` step 13's last pace (30 at first); limits `maxSessions` `sessions`, `maxUsagePercent` `usage`, `maxCpuPercent` `cpu`, `minFreeMemoryGb` `memory`; `accountFolder` what `herdr-call.mjs account` answers, left out when null.
    - `command` `stop` is also the **kill switch** (ADR 0094 §20): post step 12's report and end the loop, with no start, resume, delivery, routing or mend.
    - Else write the whole answer to a scratch **limits file** and pass `--limits <that file>` before the command on every `herdr-call.mjs` call: the budget, caps and paused repositories then hold each start.

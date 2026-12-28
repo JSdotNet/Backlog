@@ -7006,9 +7006,8 @@
             }
             @if (repository is not null)
             {
-                @* Which repository the entry is for, named only in a plan that spans
-                   more than one (PlanSections.RepositoryLabels), in the list row's own
-                   repository pill. *@
+                @* Which repository the entry is for (PlanSections.RepositoryLabels), in
+                   the list row's own repository pill. *@
                 <Badge Kind="area" CssClass="plan-sections__row-repo" TestId="plan-section-row-repo" Title="@($"Repository: {repository}")">@repository</Badge>
             }
             @* The list row's status pill, last on the row as it is there, in the

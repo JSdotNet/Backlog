@@ -35,7 +35,7 @@ public static class DevbookSurfaceRegistration
             null,
             DevbookSurfaceQuery.Keys)
         {
-            Window = new ShellSurfaceWindow(ShowInMainWindow: false, OneRepository: true),
+            Window = new ShellSurfaceWindow(ShowInMainWindow: false, OneRepository: true, Served: true),
         });
 
         // Per window, as the window's view state is: which press each window's

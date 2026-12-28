@@ -148,6 +148,24 @@ public sealed class ShellWindowStore
         }
     }
 
+    /// <summary>Changes the remembered window <paramref name="key"/> names to what
+    /// <paramref name="change"/> makes of it, in one step: a window forgotten in between stays
+    /// forgotten, and two changes from different threads both hold. Nothing happens when it is not
+    /// remembered.</summary>
+    /// <param name="key">The window's key, which <paramref name="change"/> leaves as it is.</param>
+    /// <param name="change">Run while the store is held, so it only computes.</param>
+    public void UpdateRemembered(string key, Func<RememberedShellWindow, RememberedShellWindow> change)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(change);
+
+        lock (_gate)
+        {
+            // Remember takes the same gate again, which its own thread may.
+            if (GetRemembered(key) is { } kept) Remember(change(kept));
+        }
+    }
+
     /// <summary>Forgets the remembered window <paramref name="key"/> names, so it does
     /// not reopen. Nothing is written when it was not remembered.</summary>
     public void Forget(string key)

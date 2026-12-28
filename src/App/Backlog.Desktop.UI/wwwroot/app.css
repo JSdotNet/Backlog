@@ -6614,6 +6614,17 @@ a.pull-request-detail-checks__name:hover {
     text-overflow: ellipsis;
 }
 
+/* A served page's placeholder, a sibling before the shell its circuit draws. */
+.surface-window-loading {
+    margin: 0;
+    padding: var(--spacing-md);
+    color: var(--color-text-secondary);
+}
+
+.surface-window-loading:has(~ .app-shell) {
+    display: none;
+}
+
 .surface-window__unavailable {
     padding: var(--spacing-lg);
 }

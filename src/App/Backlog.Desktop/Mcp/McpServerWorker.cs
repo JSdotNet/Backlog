@@ -470,14 +470,16 @@ public sealed partial class McpServerWorker : IDisposable
         // application with a second log. Its own providers are cleared and what
         // matters is written to the head's log: the worker's own lines through
         // _log, and the listener's through HeadLogForwarder. Only the MCP SDK's
-        // categories and Backlog's own reach it, at Warning and above - the SDK's
-        // error for a tool that throws, an audit write that failed - and never
-        // Kestrel's, routing's or hosting's per-request lines.
+        // categories, Backlog's own and the Razor components' reach it, at Warning and
+        // above - the SDK's error for a tool that throws, an audit write that failed, a
+        // page whose circuit broke - and never Kestrel's, routing's or hosting's
+        // per-request lines.
         builder.Logging.ClearProviders();
         builder.Logging.AddProvider(new HeadLogForwarder(_services.GetService<ILoggerFactory>(), _log));
         builder.Logging.AddFilter<HeadLogForwarder>(category: null, LogLevel.None);
         builder.Logging.AddFilter<HeadLogForwarder>("ModelContextProtocol", LogLevel.Warning);
         builder.Logging.AddFilter<HeadLogForwarder>("Backlog", LogLevel.Warning);
+        builder.Logging.AddFilter<HeadLogForwarder>("Microsoft.AspNetCore.Components", LogLevel.Warning);
 
         // Shutdown is a port change here, not a deployment draining traffic.
         // See ShutdownTimeout: the host's own thirty seconds is spent in full
@@ -515,8 +517,8 @@ public sealed partial class McpServerWorker : IDisposable
         builder.Services.AddBacklogMcpServer(McpAudit.SharedTokenCaller).WithHttpTransport();
 
         // The pop-out pages' own services, before the bridge: what the listener
-        // composes itself is never forwarded, so a page's IShellWindows is a
-        // browser's and not the head's windows.
+        // composes itself is never forwarded, so a page's IShellWindows is the
+        // listener's and never the head's own instance.
         SurfaceWindowPages.AddTo(builder.Services);
 
         if (_staticWebAssetsManifest is not null)

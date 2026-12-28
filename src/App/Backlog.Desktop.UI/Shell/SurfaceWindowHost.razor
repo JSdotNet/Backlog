@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject NavigationManager Navigation
 @inject INavigationInterception Interception
+@inject IServiceProvider Services
 
 @*
     The interactive root of a surface served as a web page (local ADR 0098 §10): the
@@ -13,8 +14,9 @@
     which serves /window/{surfaceId} and nothing else. The surface id is read off
     the address instead, the way the route template would bind it.
 
-    The page cascades a window key of its own, as a native window's head does, so
-    the IShellWindows this host composes can retitle and close its own tab.
+    A page in one of the head's windows cascades that window's key and names it to
+    its scope, as Routes does. Any other page cascades a key of its own, so the
+    IShellWindows this host composes can retitle and close its own tab.
 *@
 <CascadingValue Name="@SurfaceWindowRoute.WindowKeyCascade" Value="_windowKey" IsFixed="true">
     <LayoutView Layout="typeof(MainLayout)">
@@ -25,9 +27,19 @@
 @code {
     private const string RoutePrefix = "window/";
 
-    private readonly string _windowKey = Guid.NewGuid().ToString("N");
+    /// <summary>The head's window this page is in; null for a browser's tab.</summary>
+    [Parameter]
+    public string? WindowKey { get; set; }
 
-    protected override void OnInitialized() => Navigation.LocationChanged += HandleLocationChanged;
+    private string _windowKey = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        // Before the surface renders: the scope's IShellWindows answers by it.
+        if (WindowKey is not null && Services.GetService<CurrentShellWindow>() is { } current) current.Key = WindowKey;
+        _windowKey = WindowKey ?? Guid.NewGuid().ToString("N");
+        Navigation.LocationChanged += HandleLocationChanged;
+    }
 
     // With no Router nothing else turns this on, and a link press would load its address
     // without asking the window first.

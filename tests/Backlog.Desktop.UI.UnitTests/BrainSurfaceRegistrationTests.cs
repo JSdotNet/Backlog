@@ -13,7 +13,7 @@ public sealed class BrainSurfaceRegistrationTests
     {
         Assert.True(Catalog().TryGet("brain", out var brain));
 
-        Assert.Equal(new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false), brain.Window);
+        Assert.Equal(new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false, Served: true), brain.Window);
     }
 
     [Fact]
@@ -21,7 +21,7 @@ public sealed class BrainSurfaceRegistrationTests
     {
         Assert.True(Catalog().TryGet("devbook", out var devbook));
 
-        Assert.Equal(new ShellSurfaceWindow(ShowInMainWindow: false, OneRepository: true), devbook.Window);
+        Assert.Equal(new ShellSurfaceWindow(ShowInMainWindow: false, OneRepository: true, Served: true), devbook.Window);
     }
 
     [Theory]

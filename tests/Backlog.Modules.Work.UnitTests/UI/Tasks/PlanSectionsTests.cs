@@ -575,25 +575,17 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public void A_plan_in_one_repository_names_none()
+    public void A_plan_in_one_repository_names_it_on_each_entry_that_has_one()
     {
-        var labels = PlanSections.RepositoryLabels(
-            [InRepositories("1 - A", "acme/app"), InRepositories("2 - B", "acme/app"), InRepositories("3 - C")],
-            _ => null);
+        var first = InRepositories("1 - A", "acme/app");
+        var second = InRepositories("2 - B", "acme/app");
+        var none = InRepositories("3 - C");
 
-        Assert.Empty(labels);
-    }
+        var labels = PlanSections.RepositoryLabels([first, second, none], _ => null);
 
-    [Fact]
-    public void Two_repositories_sharing_a_name_still_count_as_two()
-    {
-        var mine = InRepositories("1 - Mine", "acme/app");
-        var theirs = InRepositories("2 - Theirs", "other/app");
-
-        var labels = PlanSections.RepositoryLabels([mine, theirs], _ => null);
-
-        Assert.Equal("app", labels[mine.Row.TaskId]);
-        Assert.Equal("app", labels[theirs.Row.TaskId]);
+        Assert.Equal("app", labels.GetValueOrDefault(first.Row.TaskId));
+        Assert.Equal("app", labels.GetValueOrDefault(second.Row.TaskId));
+        Assert.False(labels.ContainsKey(none.Row.TaskId));
     }
 
     [Fact]

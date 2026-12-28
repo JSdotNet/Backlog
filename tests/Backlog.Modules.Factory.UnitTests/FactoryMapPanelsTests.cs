@@ -481,7 +481,9 @@ public sealed class FactoryMapPanelsTests : IDisposable
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
         // Each of the two passes reads the figures once on its way in.
         cut.WaitForAssertion(() => Assert.Equal(2, Volatile.Read(ref reads)));
-        
+        // The second read shows before its pass swaps the timers; an advance between the
+        // dispose and the create would find no timer and be lost.
+        cut.WaitForAssertion(() => Assert.Equal(2, _time.Made));
 
         _time.Advance(TimeSpan.FromSeconds(30));
 
@@ -556,6 +558,12 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private sealed class RootedTimeProvider(DateTimeOffset start) : FakeTimeProvider(start)
     {
         private readonly List<ITimer> _made = [];
+
+        /// <summary>Number of timers made so far, disposed ones included.</summary>
+        public int Made
+        {
+            get { lock (_made) return _made.Count; }
+        }
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
