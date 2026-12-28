@@ -13,7 +13,7 @@ did, so nothing cut is lost.
 
 The rule shortens the prose that carries a report. These keep full sentences:
 
-- **Text a fresh session acts on**: a prompt `import-plan` writes, the `execute-plan` entry brief.
+- **Text a fresh session acts on**: a plan's `prompt` step, the `execute-plan` entry brief.
   It cannot ask what was meant.
 - **Stored text read later**, away from this chat: a comment, a reply on a note, a pull request
   body, a commit message, an entry's text, a file the skill writes, a report from a run nobody is

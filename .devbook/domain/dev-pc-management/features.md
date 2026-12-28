@@ -104,7 +104,7 @@ or incompatible.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
+related: [.devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
 ```
 
 Track the plugins, marketplaces, MCP servers, applications and command-line tools
@@ -209,7 +209,7 @@ finishes.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
-related: [.devbook/domain/dev-pc-management/requirements.md#setup-run, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#setup-run, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 ```mermaid
@@ -285,7 +285,7 @@ and what the app does. A heading the guide lost opens the whole guide.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
-related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-page, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-page, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 ```mermaid
@@ -331,7 +331,7 @@ See [what needs the person or the whole list](requirements.md#requirement-the-ov
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
-related: [.devbook/domain/dev-pc-management/requirements.md#settings, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#settings, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 Set what is this PC's own, beside where the list comes from, the disk limits and the MCP server:
@@ -353,7 +353,7 @@ Set what is this PC's own, beside where the list comes from, the disk limits and
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
-related: [.devbook/domain/dev-pc-management/requirements.md#disk-space, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#disk-space, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 Notice a drive running full and free space without losing work. The app checks each drive on
@@ -405,7 +405,7 @@ ticked at first.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
-related: [.devbook/domain/dev-pc-management/requirements.md#mcp-server, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#mcp-server, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 Let an AI session on this PC work with the tool list through Dev PCs' own MCP server, while Dev

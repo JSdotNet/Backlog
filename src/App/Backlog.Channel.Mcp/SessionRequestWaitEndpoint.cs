@@ -131,10 +131,10 @@ public static class SessionRequestWaitEndpoint
 
             byte[]? body = null;
 
-            // Backlog's limits, read on every poll while a reader is composed (its heavy inputs
-            // are cached). The kill switch, or settings that cannot be read, hand out nothing:
-            // no delivery and no request (local ADR 0094 §20).
-            var (reading, stopped, limitsFailure) = await LimitsAsync(limits, cancellationToken).ConfigureAwait(false);
+            // The limits' settings, read on every poll while a reader is composed. The kill switch,
+            // or settings that cannot be read, hand out nothing: no delivery and no request
+            // (local ADR 0094 §20).
+            var (stopped, limitsFailure) = await StoppedAsync(limits, cancellationToken).ConfigureAwait(false);
             keptFailure ??= limitsFailure;
 
             try
@@ -153,9 +153,13 @@ public static class SessionRequestWaitEndpoint
             {
                 if (!stopped)
                 {
-                    body ??= await NextRequestAsync(requests, reading, clock, cancellationToken).ConfigureAwait(false) is { } next
-                        ? RequestItem(SessionRequestPayload.From(next, clock.GetUtcNow()))
-                        : null;
+                    if (body is null)
+                    {
+                        var (next, unread) = await NextRequestAsync(requests, limits, clock, cancellationToken).ConfigureAwait(false);
+                        keptFailure ??= unread;
+
+                        if (next is not null) body = RequestItem(SessionRequestPayload.From(next, clock.GetUtcNow()));
+                    }
                 }
             }
             catch (Exception failure) when (failure is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -173,43 +177,60 @@ public static class SessionRequestWaitEndpoint
         }
     }
 
-    /// <summary>Backlog's limits, null where no reader is composed, and whether the wait hands
-    /// out nothing: the kill switch is on, or the reader failed — the person's settings, the
-    /// kill switch among them, could not be read, so the wait fails closed.</summary>
-    private static async Task<(AgentLimitsReading? Reading, bool Stopped, Exception? Failure)> LimitsAsync(IAgentLimitsReader? limits, CancellationToken cancellationToken)
+    /// <summary>Whether the wait hands out nothing: the kill switch is on, or the person's
+    /// settings, the kill switch among them, could not be read, so the wait fails closed. Never
+    /// where no reader is composed.</summary>
+    private static async Task<(bool Stopped, Exception? Failure)> StoppedAsync(IAgentLimitsReader? limits, CancellationToken cancellationToken)
     {
-        if (limits is null) return (null, false, null);
+        if (limits is null) return (false, null);
 
         try
         {
-            var reading = await limits.ReadAsync(cancellationToken).ConfigureAwait(false);
-
-            return (reading, reading.Settings.KillSwitch, null);
+            return ((await limits.ReadSettingsAsync(cancellationToken).ConfigureAwait(false)).KillSwitch, null);
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
-            return (null, true, failure);
+            return (true, failure);
         }
     }
 
     /// <summary>
     /// The request to hand out: the head of the queue (<see cref="ISessionRequestStore.NextAsync"/>,
     /// none while the queue is paused), or, when Backlog's limits hold it, the first Requested
-    /// one in queue order they do not hold.
+    /// one in queue order they do not hold. None, with the failure, while the limits cannot be read.
     /// </summary>
-    private static async Task<SessionRequest?> NextRequestAsync(
+    /// <remarks>The limits are read only once a request waits: what was spent and what is paused
+    /// takes a listing of every delivery run and session.</remarks>
+    private static async Task<(SessionRequest? Request, Exception? LimitsFailure)> NextRequestAsync(
         ISessionRequestStore requests,
-        AgentLimitsReading? reading,
+        IAgentLimitsReader? limits,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var next = await requests.NextAsync(cancellationToken).ConfigureAwait(false);
 
-        if (next is null || reading is null || reading.HoldOf(next) is null) return next;
+        if (next is null || limits is null) return (next, null);
+
+        AgentLimitsReading reading;
+
+        try
+        {
+            reading = await limits.ReadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            return (null, failure);
+        }
+
+        // Asked again: the limits can take seconds to read, and the request may have been claimed,
+        // or the queue paused, meanwhile.
+        next = await requests.NextAsync(cancellationToken).ConfigureAwait(false);
+
+        if (next is null || reading.HoldOf(next) is null) return (next, null);
 
         var waiting = SessionRequests.Waiting(await requests.ListAsync(null, cancellationToken).ConfigureAwait(false), clock.GetUtcNow());
 
-        return waiting.FirstOrDefault(request => reading.HoldOf(request) is null);
+        return (waiting.FirstOrDefault(request => reading.HoldOf(request) is null), null);
     }
 
     /// <summary>The wait recorded as <paramref name="sessionId"/>'s check-in, when the call

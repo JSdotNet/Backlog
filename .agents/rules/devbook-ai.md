@@ -18,7 +18,7 @@ it works at, so a tool can draw the answer — see
 
 > `ai/` describes how **we build the product**. AI shipped **inside** the
 > product — a model call in a feature, a retrieval pipeline the user hits — is
-> ordinary architecture and belongs in `arc42/`, `domain/`, and `tech/`.
+> ordinary architecture and belongs in `architecture/`, `domain/`, and `tech/`.
 > Cross-link with `related` where the two touch: an agent that reviews our pull requests is `ai/`; an agent the customer talks
 > to is product.
 

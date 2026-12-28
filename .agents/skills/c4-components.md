@@ -1,7 +1,7 @@
 ---
 name: c4-components
-description: "Generate the C4 component level of this repository's arc42 workspace from its module or project graph into .devbook/arc42/c4/generated/components.dsl, against each building block's c4 and code, and report what has no block or description. Use when: devbook:c4-update runs, refresh the component level, the generated components are stale."
-goal: "Write .devbook/arc42/c4/generated/components.dsl from this repository's module graph — one component per building block whose code folder holds a module, reopened under its hand-written container with !element and tagged with its subdomain class where the source carries one, and one relationship per reference between two of them — or say the level was skipped and why; and report every module in no block's code folder and every component with no description, inventing neither."
+description: "Generate the C4 component level of this repository's arc42 workspace from its module or project graph into .devbook/architecture/c4/generated/components.dsl, against each building block's c4 and code, and report what has no block or description. Use when: devbook:c4-update runs, refresh the component level, the generated components are stale."
+goal: "Write .devbook/architecture/c4/generated/components.dsl from this repository's module graph — one component per building block whose code folder holds a module, reopened under its hand-written container with !element and tagged with its subdomain class where the source carries one, and one relationship per reference between two of them — or say the level was skipped and why; and report every module in no block's code folder and every component with no description, inventing neither."
 ---
 
 # C4 Components
@@ -18,7 +18,7 @@ and say `app-defaults` is not installed.
 
 ## Writes
 
-`.devbook/arc42/c4/generated/components.dsl`, opening with a comment that names its generator
+`.devbook/architecture/c4/generated/components.dsl`, opening with a comment that names its generator
 and says no person edits it. Each component sits inside `!element <system>.<container> { … }`,
 under the `c4` element of the building block whose `code` folder holds its module most
 closely. A bounded context hosted as a component carries `Core`, `Supporting`, or `Generic` as

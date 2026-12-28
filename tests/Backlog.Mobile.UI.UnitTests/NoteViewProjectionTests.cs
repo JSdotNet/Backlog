@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// The phone's notes (.devbook/arc42/06-runtime-view.md#mobile-note-sync): a note
+/// The phone's notes (.devbook/architecture/06-runtime-view.md#mobile-note-sync): a note
 /// created or edited here is in the list at once and goes out through the outbox as
 /// a whole note document; a pull folds the desktop's edits in and drops a note the
 /// desktop archived; and the phone never sends a tombstone.

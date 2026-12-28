@@ -149,6 +149,13 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         Assert.Equal(relative, link.RelativePath);
     }
 
+    /// <summary>The heading is the history file's, so the record is opened at its top.</summary>
+    [Theory]
+    [InlineData(".devbook/arc42/adr/history/0004-ladder.md#adr-0004-ladder-history", ".devbook/arc42/adr/0004-ladder.md")]
+    [InlineData(".arc42/adr/history/guidelines/0001-x.md", ".arc42/adr/guidelines/0001-x.md")]
+    public void A_reference_to_a_history_file_is_a_link_to_its_record(string reference, string record) =>
+        Assert.Equal(new DevbookChapterLink("arc42", record, null), DevbookChapterLink.From(reference));
+
     [Theory]
     [InlineData(".devbook/arc42/workspace.dsl#container-view")]
     [InlineData(".arc42/workspace.dsl#container-view")]
@@ -232,33 +239,6 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         var view = new C4ViewEntry(".arc42/workspace.dsl#containers", "workspace.dsl", "Backlog", "containers", default(C4ViewKind), "Containers", string.Empty, [documented]);
 
         Assert.True(view.Documented(chapter));
-    }
-
-    [Fact]
-    public void A_devbook_layout_atlas_groups_by_the_directory_under_its_folder()
-    {
-        static object Node(string id, string label, string type, string path) =>
-            new { data = new { id, label, folder = "arc42", type, status = "active", path, outOfScope = false } };
-
-        var json = System.Text.Json.JsonSerializer.Serialize(new
-        {
-            elements = new
-            {
-                nodes = new object[]
-                {
-                    Node(".devbook/arc42/adr/0001-x.md", "ADR 1", "file", ".devbook/arc42/adr/0001-x.md"),
-                    Node(".devbook/arc42/tdr/0001-y.md", "TDR 1", "file", ".devbook/arc42/tdr/0001-y.md"),
-                    Node(".devbook/arc42/05-building-block-view.md", "Building Block View", "file", ".devbook/arc42/05-building-block-view.md")
-                },
-                edges = Array.Empty<object>()
-            }
-        });
-
-        var graph = DevbookAtlasReader.Read(new DevbookAtlasScope("arc42", "Architecture", ".arc42"), json);
-
-        Assert.Equal("Adr", graph.Nodes.Single(node => node.Id == ".devbook/arc42/adr/0001-x.md").Group);
-        Assert.Equal("Tdr", graph.Nodes.Single(node => node.Id == ".devbook/arc42/tdr/0001-y.md").Group);
-        Assert.Equal("Building Block View", graph.Nodes.Single(node => node.Id == ".devbook/arc42/05-building-block-view.md").Group);
     }
 
     [Fact]

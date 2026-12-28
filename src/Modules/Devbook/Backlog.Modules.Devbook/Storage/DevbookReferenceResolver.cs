@@ -167,25 +167,26 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
             return Answer(DevbookReferenceState.OutsideDevbook, title: null, status: null, folder: null);
         }
 
-        var headings = FromDatabase(database, path) ?? await FromFileAsync(area, alias, path, cancellationToken).ConfigureAwait(false);
+        var lookup = FromDatabase(database, path) ?? await FromFileAsync(area, alias, path, cancellationToken).ConfigureAwait(false);
 
-        return headings switch
+        return lookup switch
         {
             Lookup.Unreadable => Answer(DevbookReferenceState.Unverified, null, null, area.Folder),
             Lookup.Missing => Answer(DevbookReferenceState.UnknownPage, null, null, area.Folder),
-            Lookup.Found found => FromHeadings(found.Headings, area.Folder),
+            Lookup.Found found => FromHeadings(found, area.Folder),
             _ => throw new InvalidOperationException("Every lookup is one of three.")
         };
 
-        ResolvedDevbookReference FromHeadings(IReadOnlyList<Heading> found, string folder)
+        ResolvedDevbookReference FromHeadings(Lookup.Found found, string folder)
         {
-            var pageTitle = PageTitle(found);
+            var pageTitle = PageTitle(found.Headings);
 
-            if (anchor is null) return Answer(DevbookReferenceState.Page, pageTitle, null, folder);
-
-            return FindHeading(found, anchor) is { } heading
-                ? Answer(DevbookReferenceState.Chapter, heading.Text, heading.Status, folder)
+            var answer = anchor is null ? Answer(DevbookReferenceState.Page, pageTitle, null, folder)
+                : FindHeading(found.Headings, anchor) is { } heading ? Answer(DevbookReferenceState.Chapter, heading.Text, heading.Status, folder)
                 : Answer(DevbookReferenceState.UnknownHeading, pageTitle, null, folder);
+
+            // Where the page is, which a reference stored before its folder moved does not say.
+            return answer with { Path = found.Path };
         }
 
         ResolvedDevbookReference Answer(DevbookReferenceState state, string? title, string? status, string? folder) =>
@@ -497,7 +498,7 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
         foreach (var spelling in Spellings(path))
         {
             var rows = database.Chapters(spelling);
-            if (rows.Count > 0) return new Lookup.Found([.. rows.Select(Heading.FromRow)]);
+            if (rows.Count > 0) return new Lookup.Found(spelling, [.. rows.Select(Heading.FromRow)]);
         }
 
         return null;
@@ -526,7 +527,10 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
         try
         {
             var markdown = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
-            return new Lookup.Found([.. DevbookMarkdown.Parse(markdown).Chapters.Select(Heading.FromParsed)]);
+            var actual = string.IsNullOrWhiteSpace(location.RootPath) ? path : Path.GetRelativePath(location.RootPath, file).Replace('\\', '/');
+            return new Lookup.Found(
+                actual.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(actual) ? path : actual,
+                [.. DevbookMarkdown.Parse(markdown).Chapters.Select(Heading.FromParsed)]);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -585,7 +589,7 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
     /// <summary>
     /// The spellings one page may be stored under: as written, then in the root
     /// layout's (<c>.domain/…</c>), then in the devbook layout's
-    /// (<c>.devbook/domain/…</c>). The generator writes whichever layout it found,
+    /// (<c>.devbook/domain/…</c>), under each name the folder may have. The generator writes whichever layout it found,
     /// and a reference written before a repository moved still names the page.
     /// </summary>
     private static IEnumerable<string> Spellings(string path)
@@ -598,15 +602,18 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
 
         if (conventional.StartsWith('.') && conventional.IndexOf('/') is > 1 and var slash)
         {
-            var devbook = $"{DevbookFolderSetting.DevbookRoot}/{conventional[1..slash]}{conventional[slash..]}";
-            if (seen.Add(devbook)) yield return devbook;
+            foreach (var name in DevbookPaths.FolderSpellings(conventional[1..slash]))
+            {
+                var devbook = $"{DevbookFolderSetting.DevbookRoot}/{name}{conventional[slash..]}";
+                if (seen.Add(devbook)) yield return devbook;
+            }
         }
     }
 
     /// <summary>
     /// The adopted devbook folders of a repository and every repository-relative
-    /// prefix each answers to — its configured or default folder and the legacy
-    /// root folder — longest first, so the most specific folder claims a path.
+    /// prefix each answers to
+    /// (<see cref="DevbookFolderSetting.SpelledPaths"/>) — longest first, so the most specific folder claims a path.
     /// Switched-off folders are not adopted, and Instructions, whose root is the
     /// repository itself, is no devbook folder.
     /// </summary>
@@ -614,7 +621,7 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
         [
             .. settings
                 .Where(setting => setting.Enabled && !string.IsNullOrWhiteSpace(setting.DefaultRelativePath))
-                .SelectMany(setting => new[] { setting.EffectivePath, setting.DefaultRelativePath, setting.LegacyRelativePath }
+                .SelectMany(setting => setting.SpelledPaths
                     .Select(Prefix)
                     .Where(prefix => prefix.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -674,7 +681,8 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
     /// <summary>What looking for a page found.</summary>
     private abstract record Lookup
     {
-        public sealed record Found(IReadOnlyList<Heading> Headings) : Lookup;
+        /// <param name="Path">The page's repository-relative path where it was found.</param>
+        public sealed record Found(string Path, IReadOnlyList<Heading> Headings) : Lookup;
 
         public sealed record Missing : Lookup
         {

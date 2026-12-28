@@ -36,7 +36,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private readonly FakeFacts _facts = new();
     private readonly FakeConsent _consent = new();
     private readonly FactoryAutonomy _autonomy;
-    private readonly FactorySurfaceWiring _wiring = new() { RepositoryAlias = () => Repository, Author = () => "Tester" };
+    private readonly FactorySurfaceWiring _wiring = new() { Author = () => "Tester" };
     private readonly RootedTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
 
     public FactoryMapPanelsTests()
@@ -57,7 +57,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
 
     private IRenderedComponent<FactorySurface> RenderTab()
     {
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
         return cut;
     }
@@ -73,6 +73,23 @@ public sealed class FactoryMapPanelsTests : IDisposable
     {
         cut.WaitForElement($"[data-testid='factory-level-{level}']").Click();
         cut.WaitForAssertion(() => Assert.Equal("true", cut.Find($"[data-testid='factory-level-{level}']").GetAttribute("aria-checked")));
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#map-keys</summary>
+    [Fact]
+    public void Every_field_of_the_autonomy_panel_stops_its_keys()
+    {
+        var cut = OpenAutonomy(RenderTab());
+        PickLevel(cut, "factory");
+        cut.WaitForElement("[data-testid='factory-auto-merge']");
+
+        var fields = cut.Find("[data-testid='factory-autonomy-panel']").QuerySelectorAll("input, select, textarea");
+
+        Assert.NotEmpty(fields);
+        Assert.All(fields, field => Assert.True(StopsKeys(field), field.OuterHtml));
+
+        static bool StopsKeys(AngleSharp.Dom.IElement? element) =>
+            element is not null && (element.HasAttribute("blazor:onkeydown:stoppropagation") || StopsKeys(element.ParentElement));
     }
 
     private static string Who(IRenderedComponent<FactorySurface> cut, string laneAndStep) =>
@@ -458,7 +475,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
         var held = new HeldConfigurations(_configurations);
         _context.Services.AddSingleton<IFactoryConfigurations>(held);
 
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
         cut.Render();
         held.Release();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));

@@ -8,8 +8,7 @@ paths:
 # Repository delivery and context policy
 
 `CLAUDE.md` restates the gate for Claude Code; keep both in step. The folder rules themselves
-live in `AGENTS.md`'s devbook section and `.agents/rules/devbook-*.md` and are not restated
-here.
+live in `AGENTS.md`'s devbook section and `.agents/rules/devbook-*.md`.
 
 ## The gate
 
@@ -43,7 +42,10 @@ Apply the gate literally:
 Whatever the engine: never skip Personal Validation, and never mark a pull request ready or
 call a run complete without the person's explicit approval, or a project manager's delegated
 approval of work the person queued (local ADR 0094 §17). The draft the review handoff opens needs
-neither.
+neither. One approval covers marking the pull request ready and the merge that follows: never ask
+for either again. Personal Validation applies to work into `main`, as `.devbook/factory.json` says;
+a plan entry is validated in its plan's closing pull request, and only `execute-plan` takes that
+entry out of draft.
 
 ## What the flows lean on
 
@@ -62,7 +64,8 @@ neither.
 - **Checked-in end-to-end tests** — `tests/Backlog.EndToEndTests` is the repeatable form of
   scenarios QA has already walked, such as `ConferenceDayTests`.
   - Run it in Verify when the change touches a flow it covers:
-    `$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests`. It starts
+    `$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests --no-build`,
+    after building that project. It starts
     and stops its own isolated AppHost, so stop this worktree's first (or set
     `BACKLOG_E2E_ATTACH=1` to use it). Its screenshots and error logs under
     `.qa-workspace/e2e/` are evidence.
@@ -94,8 +97,7 @@ Every edit to a devbook folder routes through `delivery:flow-spec`; say so when 
   dependency or upgrade work may load `.devbook/tech/`, in both cases only the relevant files.
   `flow-spec` on `.devbook/tech/` may add the arc42 chapters that ground a stack choice.
 - Work about how this team works with AI may load `.devbook/ai/`: `adoption-map.md` plus the
-  stage files in scope. Agents do not read `ai/` to decide how to do their own task; it
-  records a way of working, it does not instruct one.
+  stage files in scope. Agents do not read `ai/` to decide how to do their own task.
 - Implementation, bug-fix, package-update, documentation and UX flows do not load
   `.devbook/arc42/` by default. Consult it when the person asks for architecture context or
   the change depends on a specific decision, view, constraint or glossary term.

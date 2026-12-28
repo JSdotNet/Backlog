@@ -81,6 +81,8 @@
        tests/Fixtures beside the telemetry recordings. -->
   <ItemGroup>
     <None Include="..\Fixtures\delivery-runs\*" Link="Fixtures\delivery-runs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The get_run answer the project manager's own tests read, held here to what the tool answers. -->
+    <None Include="..\..\plugins\backlog-herdr\tests\fixtures\get-run.json" Link="Fixtures\backlog-herdr\get-run.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

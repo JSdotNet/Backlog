@@ -31,6 +31,7 @@ public sealed class DevbookSyncAddressTests
     [InlineData(DevbookFolder.Domain, "./.devbook/domain/inbox/context.md", "domain/inbox/context.md")]
     [InlineData(DevbookFolder.Domain, ".devbook\\domain\\inbox\\context.md", "domain/inbox/context.md")]
     [InlineData(DevbookFolder.Arc42, ".devbook/arc42/building-blocks/sync.md", "arc42/building-blocks/sync.md")]
+    [InlineData(DevbookFolder.Arc42, ".devbook/architecture/building-blocks/sync.md", "arc42/building-blocks/sync.md")]
     [InlineData(DevbookFolder.Design, "component-libraries.md#button", "design/component-libraries.md#button")]
     public void An_address_is_the_folder_and_the_path_below_it_with_the_slug_kept(DevbookFolder folder, string path, string expected) =>
         Assert.Equal(expected, DevbookSync.Address(folder, path));
@@ -46,6 +47,7 @@ public sealed class DevbookSyncAddressTests
     [InlineData(".domain/inbox/domain.md#inbox-item", DevbookFolder.Domain, "domain/inbox/domain.md#inbox-item")]
     [InlineData(".devbook/domain/inbox#shared-types", DevbookFolder.Domain, "domain/inbox#shared-types")]
     [InlineData(".devbook/arc42/building-blocks/sync.md", DevbookFolder.Arc42, "arc42/building-blocks/sync.md")]
+    [InlineData(".devbook/architecture/building-blocks/sync.md", DevbookFolder.Arc42, "arc42/building-blocks/sync.md")]
     [InlineData(".arc42/05-building-block-view.md", DevbookFolder.Arc42, "arc42/05-building-block-view.md")]
     [InlineData("design/component-libraries.md#button", DevbookFolder.Design, "design/component-libraries.md#button")]
     [InlineData(".devbook/tech/technology-graph.md", DevbookFolder.Tech, "tech/technology-graph.md")]

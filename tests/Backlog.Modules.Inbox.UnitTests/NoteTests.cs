@@ -10,7 +10,7 @@ namespace Backlog.Modules.Inbox.UnitTests;
 
 /// <summary>
 /// A note, the one Inbox item that syncs both ways with the phone
-/// (.devbook/domain/inbox/domain.md#note, .devbook/arc42/06-runtime-view.md#mobile-note-sync):
+/// (.devbook/domain/inbox/domain.md#note, .devbook/architecture/06-runtime-view.md#mobile-note-sync):
 /// it takes the later copy by its own stamp, it is never acknowledged away when it
 /// is taken in or routed, archiving or deleting it owes the phone a note tombstone,
 /// and only a note is edited after it is captured.

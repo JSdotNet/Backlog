@@ -90,6 +90,50 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
     }
 
     /// <inheritdoc />
+    public async Task<ChangeSize?> ReadChangeSizeAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default)
+    {
+        if (targetBranch is null || !Directory.Exists(worktree)) return null;
+
+        Task<GitOutput> DiffAsync(string form) =>
+            _git(["-C", worktree, "diff", form, "-z", "--no-renames", "--no-textconv", "--no-relative", "--ignore-submodules=none", $"origin/{targetBranch}...HEAD"], cancellationToken);
+
+        var working = await _git(["-C", worktree, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none"], cancellationToken).ConfigureAwait(false);
+        if (working.ExitCode != 0 || working.Output.Length > 0) return null;
+
+        var raw = await DiffAsync("--raw").ConfigureAwait(false);
+        var diff = await DiffAsync("--numstat").ConfigureAwait(false);
+        var head = await _git(["-C", worktree, "rev-parse", "HEAD"], cancellationToken).ConfigureAwait(false);
+        if (raw.ExitCode != 0 || diff.ExitCode != 0 || head.ExitCode != 0) return null;
+
+        // raw -z: ":oldmode newmode oldsha newsha M\0path\0".
+        if (Fields(raw.Output).Where(field => field[0] == ':').Any(field => !IsPlainFile(field[1..].Split(' ')))) return null;
+
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        var lines = 0;
+
+        // numstat -z: "added\tremoved\tpath\0", with "-" for both counts of a binary file.
+        foreach (var row in Fields(diff.Output))
+        {
+            var parts = row.Split('\t', 3);
+            if (parts.Length != 3 || !int.TryParse(parts[0], out var added) || !int.TryParse(parts[1], out var removed)) return null;
+
+            Add(paths, parts[2]);
+            lines += added + removed;
+        }
+
+        return new ChangeSize(paths, lines, head.Output.Trim());
+    }
+
+    /// <summary>Whether a raw diff entry is an ordinary file that keeps its mode, or comes or goes.</summary>
+    private static bool IsPlainFile(string[] entry) =>
+        entry.Length >= 2
+        && entry[0] is NoFile or "100644" or "100755"
+        && entry[1] is NoFile or "100644" or "100755"
+        && (entry[0] == entry[1] || entry[0] == NoFile || entry[1] == NoFile);
+
+    private const string NoFile = "000000";
+
+    /// <inheritdoc />
     public async Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default)
     {
         try

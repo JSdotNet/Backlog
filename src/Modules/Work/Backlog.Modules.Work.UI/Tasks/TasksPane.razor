@@ -974,7 +974,10 @@
         // The column is narrow because an entry is open beside it; a focus landing
         // in the menu is the reader narrowing the list, not leaving the entry, and
         // closing it would widen the column and fold the menu away under them.
-        $"#backlog-pane {FilterMenuSelector}"
+        $"#backlog-pane {FilterMenuSelector}",
+        // A control that opens a window beside this one, such as the header's Devbook button:
+        // the reader goes on reading next to the entry.
+        "[data-opens-window]"
     ];
 
     /// <summary>Which of the selected entry's scheduling rows currently has its
@@ -4962,6 +4965,7 @@
                                 <DevbookReferenceChip role="listitem"
                                                       @key="reference.Reference"
                                                       Reference="@reference.Reference"
+                                                      Address="@DevbookAddress(reference)"
                                                       Title="@ChipTitle(reference)"
                                                       Status="@reference.Status"
                                                       Broken="@reference.IsBroken"
@@ -5145,7 +5149,12 @@
             if (target.Level == 0) page = target.Title;
 
             var hint = target.Level == 0 ? FileNameOf(target.Reference) : page;
-            options.Add(new SelectorOption(target.Reference, target.Title, hint, target.Folder));
+
+            // Offered as the task already holds it, so a page whose folder was renamed since
+            // reads as chosen and is not added a second time under its new path.
+            var held = row.DevbookReferences.FirstOrDefault(reference => string.Equals(
+                DevbookPaths.ConventionalPath(reference), DevbookPaths.ConventionalPath(target.Reference), StringComparison.OrdinalIgnoreCase));
+            options.Add(new SelectorOption(held ?? target.Reference, target.Title, hint, target.Folder));
         }
 
         return options;
@@ -5164,6 +5173,10 @@
     /// reference's own short label, with the whole of it in the tooltip.</summary>
     private static string? ChipTitle(ResolvedDevbookReference reference) =>
         string.Equals(reference.Title, reference.Reference, StringComparison.Ordinal) ? null : reference.Title;
+
+    /// <summary>Where the page is in the repository, anchor included.</summary>
+    private static string DevbookAddress(ResolvedDevbookReference reference) =>
+        reference.Anchor is { } anchor ? $"{reference.Path}#{anchor}" : reference.Path;
 
     /// <summary>Why a broken reference is broken, in the words the chip's mark is
     /// named with. Null for the states that are not broken.</summary>
@@ -6494,8 +6507,8 @@
     }
 
     /// <summary>
-    /// The plan rail (local ADR 0097 §13), top to bottom: Now across plans, then each plan
-    /// with a 2px progress line, done/total and its run state as coloured text, then
+    /// The plan rail (local ADR 0097 §13), top to bottom: Now across plans, then the plans
+    /// as <see cref="PlanRailPlans"/> draws them, those for later last, then
     /// Without plan with its count (§13). No My Day — the bar's My Day is its control. Each
     /// item is a toggle: pressed, the list shows that plan or that list; pressed again,
     /// everything. One item at a time — see
@@ -6506,7 +6519,7 @@
         var plans = RailPlans();
 
         return @<nav class="plan-rail" aria-label="Plans" data-testid="plan-rail">
-            <div class="plan-rail__heading" data-testid="plan-rail-heading">Plans · @plans.Count</div>
+            <div class="plan-rail__heading" data-testid="plan-rail-heading">Plans · @PlanArrangement.Arrange(plans).Active.Count</div>
             <ToggleButton BaseClass="plan-rail__item"
                           PressedCssClass="plan-rail__item--selected"
                           Pressed="@State.IsRailItemSelected(PlanRailItem.NowAcrossPlans)"
@@ -6518,33 +6531,11 @@
                     <Badge BaseClass="plan-rail__count" Kind="" TestId="plan-rail-count">@NowAcrossPlansCount</Badge>
                 </span>
             </ToggleButton>
-            @foreach (var plan in plans)
-            {
-                <ToggleButton @key="plan.Tag"
-                              BaseClass="plan-rail__item plan-rail__item--plan"
-                              PressedCssClass="plan-rail__item--selected"
-                              Pressed="@State.IsRailItemSelected(PlanRailItem.Plan, plan.Tag)"
-                              TestId="plan-rail-plan"
-                              data-plan="@plan.Name"
-                              data-state="@plan.State.ToString()"
-                              aria-label="@RailPlanLabel(plan)"
-                              Title="@($"Show the {plan.Tag} plan")"
-                              PressedChanged="_ => OnRailItemPressed(PlanRailItem.Plan, plan.Tag)">
-                    <span class="plan-rail__line">
-                        <span class="plan-rail__name" data-testid="plan-rail-name">@plan.Name</span>
-                        @if (plan.StateText.Length > 0)
-                        {
-                            <Badge BaseClass="plan-rail__state" Kind="" Slug="@RailStateSlug(plan.State)" Title="@(plan.State == PlanRunState.Blocked ? plan.StateTitle : null)" TestId="plan-rail-state">@plan.StateText</Badge>
-                        }
-                    </span>
-                    <span class="plan-rail__line">
-                        <span class="plan-rail__bar @(plan.State == PlanRunState.Blocked ? "plan-rail__bar--blocked" : null)" aria-hidden="true">
-                            <span class="plan-rail__bar-fill" style="width: @(plan.ProgressPercent)%"></span>
-                        </span>
-                        <span class="plan-rail__progress" data-testid="plan-rail-progress">@plan.Done/@plan.Total</span>
-                    </span>
-                </ToggleButton>
-            }
+            <PlanRailPlans Plans="plans"
+                           Arrangement="PlanArrangement"
+                           ArrangementChanged="OnPlansArrangedAsync"
+                           IsSelected="tag => State.IsRailItemSelected(PlanRailItem.Plan, tag)"
+                           OnSelected="tag => OnRailItemPressed(PlanRailItem.Plan, tag)" />
             <ToggleButton BaseClass="plan-rail__item"
                           PressedCssClass="plan-rail__item--selected"
                           Pressed="@State.IsRailItemSelected(PlanRailItem.WithoutPlan)"

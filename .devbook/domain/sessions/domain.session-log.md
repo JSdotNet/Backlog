@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/sessions/domain.md#machine-registry, .devbook/domain/sessions/dependencies.md, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/sessions/domain.session-log.invariants.md#session-log]
+related: [.devbook/domain/sessions/domain.md#machine-registry, .devbook/domain/sessions/dependencies.md, .devbook/domain/sync/context.md, .devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/sessions/domain.session-log.invariants.md#session-log]
 ```
 
 Everything one environment can say about the agent sessions it has a record of.
@@ -54,7 +54,7 @@ survives, because what replicates is a record, not an authority:
   locally to an agent that leaves no marker. `stalled` claims that something is still
   there and quiet, and no record can tell that apart from something gone.
 - **Only a whitelist travels.** Local
-  [ADR 0087 §6](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#6-session-records-are-single-writer-and-a-whitelist-of-fields)
+  [ADR 0087 §6](../../architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#6-session-records-are-single-writer-and-a-whitelist-of-fields)
   fixes it, and
   [an invariant](domain.session-log.invariants.md#invariant-only-the-published-fields-travel)
   holds every record to it.
@@ -224,7 +224,7 @@ type: value-object
 aliases: [SessionActivityStream, activity stream, session updates]
 ```
 
-> **Not built yet:** no code reads this stream; [TDR 0025](../../arc42/tdr/0025-the-session-activity-stream-is-unbuilt.md) records the debt.
+> **Not built yet:** no code reads this stream; [TDR 0025](../../architecture/tdr/0025-the-session-activity-stream-is-unbuilt.md) records the debt.
 
 Optional externally reported activity about one known session, ordered as that
 session reported it.
@@ -258,7 +258,7 @@ type: value-object
 aliases: [SessionEnrichmentSummary, latest activity, enrichment]
 ```
 
-> **Not built yet:** no code derives this summary; [TDR 0026](../../arc42/tdr/0026-session-activity-enrichment-is-unbuilt.md) records the debt.
+> **Not built yet:** no code derives this summary; [TDR 0026](../../architecture/tdr/0026-session-activity-enrichment-is-unbuilt.md) records the debt.
 
 The one-line answer derived from a `Session Activity Stream`. It holds the latest meaningful
 activity text, when external activity last arrived, and what correlation facts can be
@@ -529,8 +529,8 @@ What a `Session Row`'s title says about the session. It has four parts:
 
 People write the prefixes by hand in the Claude desktop app's sidebar, and the backlog-tools
 skills write the plan run and entry titles. Those formats belong to
-[execute-plan's handoff](../../../plugins/backlog-tools/skills/execute-plan/assets/handoff.md)
-and to [import-plan's step numbers](../../../plugins/backlog-tools/skills/import-plan/assets/backlog-import-grammar.md#step-numbers);
+[execute-plan's handoff](../../../plugins/backlog-tools/resources/execute-plan/assets/handoff.md)
+and to [the session title line](../../../plugins/backlog-tools/resources/plan-extension.md#session-title-line);
 this chapter only reads them.
 
 | The title starts with | Session Purpose | Plan tag | Plan State | Shown title |
@@ -658,7 +658,7 @@ How far along a session is, as far as the evidence goes:
 [An open Waiting Question makes a live session
 Waiting](domain.session-log.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting).
 Local
-[ADR 0094 §8](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#8-a-question-is-registered-through-ask-and-presence-decides-when-backlog-publishes-it)
+[ADR 0094 §8](../../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#8-a-question-is-registered-through-ask-and-presence-decides-when-backlog-publishes-it)
 made the state derivable: the question relay registers every question a session asks.
 
 Starting and failed are left out: neither
@@ -671,7 +671,7 @@ type: enum
 aliases: [reporting status, capability, enabled, degraded]
 ```
 
-> **Not built yet:** no code reads a reporting path; [TDR 0024](../../arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md) records the debt.
+> **Not built yet:** no code reads a reporting path; [TDR 0024](../../architecture/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md) records the debt.
 
 Whether a session can report activity to the optional Collections MCP:
 

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Contracts;
+using Backlog.Modules.Factory.Sequencing;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Factory.Checking;
 
@@ -59,7 +61,7 @@ public static class FactoryChecker
         }
 
         var start = config["start"]!.AsArray();
-        if (start.Count != 2 || Text(start[0]) != "update-base" || Text(start[1]) != "scope")
+        if (start.Count != 2 || Text(start[0]) != "update-base" || StartId(start[1]) != "scope")
         {
             Refuse(FactoryRefusalCodes.SharedStart, "start");
         }
@@ -82,9 +84,11 @@ public static class FactoryChecker
         {
             var lane = laneNode!.AsObject();
             var flow = Text(lane["flow"]);
-            foreach (var kind in lane["kinds"]!.AsArray())
+
+            // A lane naming the architecture kind by both its spellings claims it once.
+            foreach (var kind in lane["kinds"]!.AsArray().Select(kind => DevbookPaths.AreaOf(Text(kind) ?? string.Empty)).Distinct(StringComparer.Ordinal))
             {
-                var key = $"{flow}/{Text(kind)}";
+                var key = $"{flow}/{kind}";
                 claims[key] = claims.GetValueOrDefault(key) + 1;
             }
         }
@@ -134,9 +138,46 @@ public static class FactoryChecker
             if (block == FactoryBlocks.PrChecks) refuse(FactoryRefusalCodes.PrChecksBeforeValidation, $"{where}.steps.{id}");
         }
 
+        CheckChains(first, steps, where, refuse);
         CheckPairs(first, steps, where, refuse);
 
         if (HasUnboundedCycle(steps)) refuse(FactoryRefusalCodes.UnboundedCycle, where);
+    }
+
+    /// <summary>
+    /// The chain rules: a step set <c>continue</c> runs in the session of the one phase step
+    /// before it that leads to it, so it names no other agent, model or effort than its chain,
+    /// and that step is in no overlapping pair, whose two sessions leave none to continue.
+    /// </summary>
+    private static void CheckChains(string first, JsonObject steps, string where, Action<string, string> refuse)
+    {
+        var overlapped = steps
+            .Where(pair => IsPaired(pair.Value as JsonObject))
+            .Select(pair => PreviousOf(steps, first, pair.Key))
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var (id, stepNode) in steps)
+        {
+            var step = stepNode!.AsObject();
+            if (!Continues(step)) continue;
+
+            var at = $"{where}.steps.{id}";
+            if (first == id
+                || PreviousOf(steps, first, id) is not { } previous
+                || IsPaired(steps[previous] as JsonObject)
+                || overlapped.Contains(previous))
+            {
+                refuse(FactoryRefusalCodes.PairBroken, at);
+                continue;
+            }
+
+            var chain = SessionFieldsOf(steps, first, previous);
+            if (FactoryBlocks.SessionFields.Any(field => step.ContainsKey(field)
+                && !(chain.TryGetPropertyValue(field, out var held) && JsonNode.DeepEquals(step[field], held))))
+            {
+                refuse(FactoryRefusalCodes.ContinueDiverges, at);
+            }
+        }
     }
 
     /// <summary>
@@ -162,6 +203,7 @@ public static class FactoryChecker
                 || previous is null
                 || !previous.ContainsKey("phase")
                 || IsPaired(previous)
+                || Continues(previous)
                 || (sliced && OutcomesOf(step).Contains("next-slice") && Edge(step, "next-slice") != into[0]);
 
             if (broken) refuse(FactoryRefusalCodes.PairBroken, at);
@@ -260,13 +302,17 @@ public static class FactoryChecker
     {
         if (condition is not JsonObject when) return;
 
-        if (when.Any(pair => pair.Key is not ("target" or "paths")))
+        if (when.Any(pair => pair.Key is not ("target" or "paths") && !(onValidation && pair.Key == SmallChange.Key)))
         {
             refuse(FactoryRefusalCodes.UnknownCondition, where);
         }
-        else if (onValidation && !(when.Count == 1 && Text(when["target"]) == "default-branch"))
+        else if (onValidation && (when.ContainsKey("paths") || Text(when["target"]) != "default-branch"))
         {
             refuse(FactoryRefusalCodes.PersonalValidationCondition, where);
+        }
+        else if (when.ContainsKey(SmallChange.Key) && !SmallChange.IsWellFormed(when[SmallChange.Key]))
+        {
+            refuse(FactoryRefusalCodes.Shape, where);
         }
     }
 
@@ -339,6 +385,45 @@ public static class FactoryChecker
     /// <summary>Whether a step sets <c>withPrevious</c> to <c>together</c> or <c>sliced</c>.</summary>
     internal static bool IsPaired(JsonObject? step) =>
         step is not null && step.ContainsKey("phase") && Text(step["withPrevious"]) is { } mode && FactoryBlocks.PairModes.Contains(mode);
+
+    /// <summary>Whether a step sets <c>withPrevious</c> to <c>continue</c>.</summary>
+    internal static bool Continues(JsonObject? step) =>
+        step is not null && step.ContainsKey("phase") && Text(step["withPrevious"]) == FactoryBlocks.Continue;
+
+    /// <summary>The step id of a <c>start</c> entry: the string itself, or the <c>step</c> of
+    /// <c>{ step, withPrevious }</c>.</summary>
+    internal static string? StartId(JsonNode? entry) => Text(entry is JsonObject start ? start["step"] : entry);
+
+    /// <summary>The one phase step before <paramref name="stepId"/> that leads straight to it, or
+    /// null. An edge from a gate, the ready check or a later step never counts.</summary>
+    internal static string? PreviousOf(JsonObject steps, string first, string stepId)
+    {
+        var into = Before(steps, first, stepId)
+            .Where(from => steps[from] is JsonObject step && step.ContainsKey("phase") && TargetsOf(step).Contains(stepId))
+            .ToList();
+
+        return into.Count == 1 ? into[0] : null;
+    }
+
+    /// <summary>The agent, model and effort <paramref name="stepId"/> runs on: its own, and for a
+    /// <c>continue</c> step what its chain set before it.</summary>
+    internal static JsonObject SessionFieldsOf(JsonObject steps, string first, string stepId)
+    {
+        var fields = new JsonObject();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var id = stepId; id is not null && seen.Add(id); id = PreviousOf(steps, first, id))
+        {
+            var step = steps[id]!.AsObject();
+            foreach (var field in FactoryBlocks.SessionFields)
+            {
+                if (!fields.ContainsKey(field) && step.TryGetPropertyValue(field, out var value)) fields[field] = value?.DeepClone();
+            }
+
+            if (!Continues(step)) break;
+        }
+
+        return fields;
+    }
 
     /// <summary>The outcome that hands back if the step's block is paired, or null.</summary>
     internal static string? HandsBack(JsonObject step) =>

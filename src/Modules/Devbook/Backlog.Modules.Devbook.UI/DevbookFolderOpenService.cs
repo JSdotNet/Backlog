@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 
-public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolderEditorLauncher launcher)
+public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IDevbookFolderFinder folders, IFolderEditorLauncher launcher)
 {
     public async Task OpenAsync(string areaKey, string? nodePath, string? repositoryAlias = null, CancellationToken cancellationToken = default)
     {
@@ -16,13 +16,16 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
             throw new DevbookFolderOpenException(location.Message ?? $"{AreaLabel(areaKey)} is unavailable.");
         }
 
-        var folderPath = ResolveFolderPath(location.FullPath, areaKey, nodePath);
-        if (!Directory.Exists(folderPath))
+        var folder = folders.Find(location, RelativePath(areaKey, nodePath));
+        switch (folder.State)
         {
-            throw new DevbookFolderOpenException($"The devbook folder was not found at {folderPath}.");
+            case DevbookFoundFolderState.OutsideRoot:
+                throw new DevbookFolderOpenException("The selected devbook folder is outside the configured devbook root.");
+            case DevbookFoundFolderState.Missing:
+                throw new DevbookFolderOpenException($"The devbook folder was not found at {folder.FullPath}.");
         }
 
-        await LaunchAsync(folderPath, cancellationToken).ConfigureAwait(false);
+        await LaunchAsync(folder.FullPath, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -41,7 +44,7 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
             throw new DevbookFolderOpenException(location.Message ?? "The Brain folder is not set.");
         }
 
-        if (!Directory.Exists(location.FullPath))
+        if (folders.Find(location).State is not DevbookFoundFolderState.Found)
         {
             throw new DevbookFolderOpenException($"The Brain folder was not found at {location.FullPath}.");
         }
@@ -66,46 +69,13 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
         }
     }
 
-    private static string ResolveFolderPath(string rootPath, string areaKey, string? nodePath)
-    {
-        if (string.IsNullOrWhiteSpace(nodePath) || IsAreaRoot(areaKey, nodePath))
-        {
-            return rootPath;
-        }
-
-        var relativePath = NormalizeNodePath(areaKey, nodePath);
-        var fullPath = Path.GetFullPath(Path.Combine(rootPath, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));
-        if (!fullPath.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase)
-            && !fullPath.StartsWith(normalizedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new DevbookFolderOpenException("The selected devbook folder is outside the configured devbook root.");
-        }
-
-        if (Directory.Exists(fullPath))
-        {
-            return fullPath;
-        }
-
-        if (string.Equals(areaKey, "instructions", StringComparison.OrdinalIgnoreCase)
-            && (string.Equals(relativePath, ".agent", StringComparison.OrdinalIgnoreCase)
-                || relativePath.StartsWith(".agent/", StringComparison.OrdinalIgnoreCase)))
-        {
-            var fallbackRelativePath = string.Equals(relativePath, ".agent", StringComparison.OrdinalIgnoreCase)
-                ? ".agents"
-                : ".agents/" + relativePath[".agent/".Length..];
-            var fallback = Path.GetFullPath(Path.Combine(rootPath, fallbackRelativePath.Replace('/', Path.DirectorySeparatorChar)));
-            if (Directory.Exists(fallback))
-            {
-                return fallback;
-            }
-        }
-        return fullPath;
-    }
+    /// <summary>The menu node's path beneath its area's folder; null for the area itself.</summary>
+    private static string? RelativePath(string areaKey, string? nodePath) =>
+        string.IsNullOrWhiteSpace(nodePath) || IsAreaRoot(areaKey, nodePath) ? null : NormalizeNodePath(areaKey, nodePath);
 
     private static bool IsAreaRoot(string areaKey, string nodePath) =>
         IsLegacyAreaRoot(areaKey, nodePath)
-        || string.Equals(NormalizeSlashes(nodePath), DevbookLayoutFolder(areaKey), StringComparison.OrdinalIgnoreCase)
+        || DevbookLayoutFolders(areaKey).Any(folder => string.Equals(NormalizeSlashes(nodePath), folder, StringComparison.OrdinalIgnoreCase))
         || string.Equals(NormalizeSlashes(nodePath), AreaFolderName(areaKey), StringComparison.OrdinalIgnoreCase);
 
     private static bool IsLegacyAreaRoot(string areaKey, string nodePath) => areaKey.ToLowerInvariant() switch
@@ -128,10 +98,9 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
         }
 
         // The same folder in the devbook layout, spelled from the repository root.
-        var devbookPrefix = DevbookLayoutFolder(areaKey) + "/";
-        if (normalized.StartsWith(devbookPrefix, StringComparison.OrdinalIgnoreCase))
+        foreach (var devbookFolder in DevbookLayoutFolders(areaKey))
         {
-            return normalized[devbookPrefix.Length..];
+            if (DevbookChapterKey.StartsWithSegment(normalized, devbookFolder)) return normalized[(devbookFolder.Length + 1)..];
         }
 
         var folderPrefix = AreaFolderName(areaKey) + "/";
@@ -141,8 +110,8 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
     }
 
     /// <summary>The area's folder under <c>.devbook/</c>, e.g. <c>.devbook/arc42</c>.</summary>
-    private static string DevbookLayoutFolder(string areaKey) =>
-        $"{DevbookFolderSetting.DevbookRoot}/{FolderKey(areaKey).TrimStart('.')}";
+    private static IEnumerable<string> DevbookLayoutFolders(string areaKey) =>
+        DevbookPaths.FolderSpellings(FolderKey(areaKey).TrimStart('.')).Select(name => $"{DevbookFolderSetting.DevbookRoot}/{name}");
 
     private static string FolderKey(string areaKey) => DevbookAreaCatalog.FolderKey(areaKey);
 

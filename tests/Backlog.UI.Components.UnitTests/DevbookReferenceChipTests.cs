@@ -28,6 +28,22 @@ public sealed class DevbookReferenceChipTests
         Assert.Equal(Chapter, chip.Find(".devbook-chip").GetAttribute("data-reference"));
     }
 
+    /// <summary>A stored reference outlives the folder's name, so the chip shows where the
+    /// page is and still answers for the reference it was given.</summary>
+    [Fact]
+    public void The_address_is_the_tooltip_when_the_page_is_no_longer_where_the_reference_says()
+    {
+        using var context = new BunitContext();
+
+        var chip = context.Render<DevbookReferenceChip>(parameters => parameters
+            .Add(c => c.Reference, ".devbook/arc42/09-decisions.md")
+            .Add(c => c.Address, ".devbook/architecture/09-decisions.md")
+            .Add(c => c.Title, "Decisions"));
+
+        Assert.Equal(".devbook/architecture/09-decisions.md", chip.Find(".devbook-chip__label").GetAttribute("title"));
+        Assert.Equal(".devbook/arc42/09-decisions.md", chip.Find(".devbook-chip").GetAttribute("data-reference"));
+    }
+
     [Fact]
     public void With_no_title_the_reference_reads_as_its_own_label()
     {

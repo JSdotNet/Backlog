@@ -726,12 +726,15 @@
     }
 
     /// <summary>Opens an alert's action in this window: the surface its
-    /// <c>backlog://window/…</c> link names, with the link's query.</summary>
+    /// <c>backlog://window/…</c> link names, with the link's query. A kept alert may name a
+    /// surface by an older name, so the catalog reads the link.</summary>
     private void OpenAction(NotificationCardAction action)
     {
         if (global::Backlog.SharedKernel.SurfaceLink.Parse(action.Target) is not { } link) return;
 
-        Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>()?.Show(link.SurfaceId, link.Query);
+        var request = Services.GetService<global::Backlog.SharedKernel.ISurfaceCatalog>()?.Read(link.SurfaceId, link.Query)
+            ?? new global::Backlog.SharedKernel.SurfaceRequest(link.SurfaceId, link.Query);
+        Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>()?.Show(request.SurfaceId, request.Query);
     }
 
     private async Task AcknowledgeAsync(Guid id)

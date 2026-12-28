@@ -24,27 +24,29 @@ Claude Desktop has those tools: `dispatch-sessions` follows it, and `backlog-too
 
 A skill here names a file of the shared plugin as `backlog-tools/<path>` —
 `resources/standing-session.md`, `resources/chat-reports.md`,
-`resources/repository-conventions.md`, `skills/import-plan/assets/backlog-import-grammar.md`:
+`resources/repository-conventions.md`, `resources/plan-extension.md`:
 `../../../backlog-tools/` in this repository's checkout, the installed `backlog-tools` version
 folder otherwise. `hooks/backlog-grant.mjs` and `tests/fake-backlog-app.mjs` are byte-identical
 copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
 
 - **`execute-plan`** — runs a whole plan, after the pattern of Matt Pocock's
   `implement-spec`. It reads the plan from the `backlog` MCP server by its `+tag`
-  (`get_plan_items`) or from a file `import-plan` wrote, builds the graph its `after:`
-  tokens draw, and changes nothing itself: each `prompt` entry whose prerequisites are done
+  (`get_plan_items`) or from a file in devbook's plan format, builds the graph its `after:`
+  tokens draw, and changes nothing itself but the integration branch's upkeep — merging the base,
+  its conflicts, the closing pull request's red checks: each `prompt` entry whose prerequisites are done
   goes to its own nested session, started with `start_session` in a worktree the host makes and
   briefed by `skills/execute-plan/assets/item-brief.md`, which switches it to the entry's
   branch and runs the entry through `run-plan-item` — so every
-  entry passes the repository's gate and its own Personal Validation. Claude Desktop starts a
+  entry passes the repository's gate, and its own Personal Validation where that applies to it. Claude Desktop starts a
   session only on a turn the person typed or one chained to it by sessions finishing, so a
   start it refuses — on a wake-up, or in a session another started — runs the same brief as a
-  background sub-agent in its own worktree that parks at its gate. Every check watch runs in the
+  background sub-agent in its own worktree that parks at a gate that applies. Every check watch runs in the
   foreground to keep the chain. Entries that wait on
   nothing run in parallel. It always runs unattended and asks the person nothing. Before it
   starts anything it opens every entry's `Read first:` references and linked Devbook chapters,
   and holds each entry that names one it cannot reach — blocked, with a `source not reachable`
-  comment — until a later invocation finds the source again.
+  comment — until a later invocation finds the source again. A Brain note it cannot read is shown
+  with the reason and holds nothing.
   An entry is done when its pull request merges — into `<integration>` in
   branch mode, into the base branch otherwise; the orchestrator
   then moves it to Done and starts what waited on it. It stops at `task` and `test` entries,
@@ -54,10 +56,11 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   default, each into one integration branch, by default `plan/<tag without its +>`, that the
   orchestrator merges into, ending in a single pull request to the base branch; and
   *stacked*, each cut from and targeting its predecessor's branch, so a chain runs before
-  anything merges and the person merges bottom-up. Each entry parks at its gate and lands as a
+  anything merges and the person merges bottom-up. Each entry parks at a gate that applies to it, or
+  runs through when Personal Validation is limited to the default branch, and lands as a
   draft pull request whose body is the review handoff, so the whole plan runs without anyone
-  present and Personal Validation happens on the drafts — in branch mode on the closing draft
-  to the base branch. A failed entry blocks only what depends on
+  present and Personal Validation happens on the drafts — in branch mode once, on the closing draft
+  to the base branch, which lists what no person has accepted. A failed entry blocks only what depends on
   it. It titles its own session `<tag>:execute-plan` and each entry session
   `<n> - <Title>` — the plan tag is already in the parent's name — and a ready entry in
   another repository is handed to a new session in that repository's checkout running the same plan, per
@@ -65,10 +68,14 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   repository's `.devbook/backlog-tools.json`, with an optional ticket the plan supplies and no
   tracker dependency (**Repository conventions** in `landing-modes.md`). The app itself moves an
   entry to Done on a merge only into the default branch or `plan/*` (`PullRequestLanding`); under
-  another integration pattern `execute-plan` and `close-merged` do it. User-invoked only. `backlog-tools`' `UserPromptSubmit` hook
+  another integration pattern `execute-plan` and `close-merged` do it. Started by the person, or by a
+  session whose whole prompt is its invocation — a handoff's, or one the app's session request briefs — and
+  model-invocable for that: such a session reaches it through the Skill tool, which refuses a
+  `disable-model-invocation` skill, so its description confines invocation to those starts and
+  `tests/execute-plan-start.test.mjs` holds it to that. `backlog-tools`' `UserPromptSubmit` hook
   stays quiet on a prompt that names this skill, so a pasted plan is not mistaken for one item.
 - **`dispatch-sessions`** — this machine's Manager session, the first dispatcher of local
-  ADR 0094 §4 (`.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md`).
+  ADR 0094 §4 (`.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md`).
   A person starts it once as `/loop /backlog-desktop:dispatch-sessions` in a pinned Claude
   Desktop session. It works under the app's **Manager** grant (`mcpServer.grants.manager`,
   local ADR 0093 §10), the only grant holding `sessions:dispatch`: the six request and delivery

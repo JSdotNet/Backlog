@@ -417,7 +417,7 @@ html, body {
 }
 
 /* The desktop header's nav, laid out the way the shell lays it out: the
-   workspace's own three controls close together, the takeover groups further
+   workspace's own controls close together, the takeover groups further
    apart, wrapping on a narrow page rather than scrolling. */
 .sb-header-nav,
 .sb-header-nav__workspace {
@@ -440,6 +440,11 @@ html, body {
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-xs);
+}
+
+/* The Brain button's accent, as the shell's `.header-group__option--brain`. */
+.sb-header-nav__brain {
+    box-shadow: inset 0 calc(-1 * var(--border-width-4)) 0 0 var(--color-band-2);
 }
 
 /* A header item and its ⧉, as the shell's `.header-surface-item` places them

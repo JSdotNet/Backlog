@@ -41,7 +41,8 @@ public static class DevbookSubjects
     /// <summary>
     /// The subject kind a chapter path is, or null: a Markdown file directly in
     /// <c>arc42/adr/</c> or <c>arc42/tdr/</c> in either layout, or in an <c>adr</c> or <c>tdr</c>
-    /// folder of a review folder; never <c>adr/guidelines/</c>, an index or a proposal.
+    /// folder of a review folder; never <c>adr/guidelines/</c>,
+    /// <c>adr/history/</c>, an index or a proposal.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state</remarks>
     /// <param name="chapterPath">The chapter's key, as <see cref="DevbookChapterKey.Canonical"/> gives it with the section folders.</param>
@@ -49,10 +50,7 @@ public static class DevbookSubjects
     public static DevbookSubjectKind? Classify(string? chapterPath, IReadOnlyCollection<string>? reviewFolders = null)
     {
         var normalized = DevbookChapterKey.Normalize(chapterPath);
-        var devbook = DevbookFolderSetting.DevbookRoot + "/";
-        var within = normalized.StartsWith(devbook, StringComparison.OrdinalIgnoreCase)
-            ? "." + normalized[devbook.Length..]
-            : normalized;
+        var within = DevbookPaths.ConventionalPath(normalized);
 
         return RecordIn(within, ".arc42/adr/") ? DevbookSubjectKind.Decision
             : RecordIn(within, ".arc42/tdr/") ? DevbookSubjectKind.Debt

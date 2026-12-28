@@ -47,7 +47,7 @@ public static class GetRun
             Idempotent = true,
             OpenWorld = false)]
         [Description(
-            "One run of one worktree, with its stages in order. Answers with nothing when no run of that id is "
+            "One run of one worktree, with its stages in order, each with its last reported output. Answers with nothing when no run of that id is "
             + "recorded there — an absent run is an answer rather than a failure, which is how a caller checks before "
             + "reattaching. Read-only.")]
         public Task<RunPayload?> GetRunAsync(

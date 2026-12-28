@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The project manager's steps, one command each (local ADR 0094 §16 and §17). It queues nothing:
 //
+//   node pm-call.mjs present <owner/name>   whether Backlog is there under its grant: { answer, sentence }
 //   node pm-call.mjs tick <owner/name> --session <id> [--every <min>]   check in, then what this tick acts on
 //   node pm-call.mjs watch <owner/name> @runs.json [--stall <min>]      its stuck sessions and blocked runs
 //   node pm-call.mjs steer <owner/name> <session id> @file              send a steer to its terminal (hc send)
@@ -58,7 +59,7 @@ import { appHomeFrom, claudeFolders, repositoryOfOrigin, settingsFrom, settingsP
 import { labelsOf } from "../../execute-plan/assets/plan-children.mjs";
 import { herdrHost, planParentsOf, sendOutcome } from "../../orchestrator/assets/herdr-host.mjs";
 import { limitsFrom, quotasPath, readQuotas, stoppedBy } from "../../orchestrator/assets/orchestrator-logic.mjs";
-import { callAsProjectManager } from "./pm-grant.mjs";
+import { callAsProjectManager, presenceFor } from "./pm-grant.mjs";
 import {
     CLOSABLE_STATUSES,
     blockedOf,
@@ -85,6 +86,11 @@ import {
     mergedSinceOf,
     passUpOf,
     planChildRecordsOf,
+    branchSlugOf,
+    publishedCommitOf,
+    proofChecksOf,
+    proofOf,
+    reportedTraceOf,
     pullRequestOfRecord,
     releaseEnded,
     releaseLine,
@@ -728,12 +734,62 @@ const judgeOnOf = (rest) => {
     return provider === null && model === null ? null : gateJudgeOf({ provider, model });
 };
 
+// The run's proof (proofChecksOf): the trace.json its latest Spec Check stage reported — or the
+// `trace` path the project manager read off that stage — inside its worktree, the manifest beside it,
+// and the evidence/<branch-slug> commit that published them, when the branch's tip holds the run's
+// folder. A trace outside the worktree, or one that does not parse, reads as none; one written at
+// another commit than `head` or its first parent fails.
+function readProof({ repository, worktree, branch, head, stages, trace: named = null, unchaptered = [] }) {
+    const reported = named || reportedTraceOf(stages);
+    let trace = null;
+    let manifest = null;
+    let folder = null;
+    if (worktree && reported) {
+        const root = path.resolve(worktree);
+        const file = path.resolve(root, reported);
+        const inside = path.relative(root, file);
+        if (inside && !inside.startsWith("..") && !path.isAbsolute(inside)) {
+            try {
+                trace = JSON.parse(fs.readFileSync(file, "utf8"));
+            } catch {
+                trace = null;
+            }
+            try {
+                manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(file), "manifest.json"), "utf8"));
+            } catch {
+                manifest = null;
+            }
+            folder = path.basename(path.dirname(file));
+        }
+    }
+    const parent = trace && head ? run("git", ["-C", worktree, "rev-parse", "--verify", `${head}^1`]) : null;
+    const headParent = parent?.status === 0 ? parent.stdout.trim() || null : null;
+    const checks = proofChecksOf({ trace, branch, head, headParent, stages, unchaptered });
+    let evidenceCommit = null;
+    if (trace && branch && checks.marked.length) {
+        const slug = branchSlugOf(branch);
+        const ref = `refs/heads/evidence/${slug}`;
+        const listed = run("git", ["-C", worktree, "ls-remote", "origin", ref]);
+        const tip = listed.status === 0 ? (listed.stdout.trim().split(/\s+/)[0] || null) : null;
+        // The tip is the last run's push: it holds this run's folder only once this run published.
+        let folders = null;
+        if (tip && run("git", ["-C", worktree, "fetch", "--no-tags", "origin", ref]).status === 0) {
+            const tree = run("git", ["-C", worktree, "ls-tree", "--name-only", tip]);
+            folders = tree.status === 0 ? tree.stdout : null;
+        }
+        evidenceCommit = publishedCommitOf({ tip, listed: folders, folder });
+        if (tip && folders === null) checks.notes.push(`evidence/${slug} at ${tip} could not be read, so its links do not point there`);
+        else if (tip && !evidenceCommit) checks.notes.push(`its evidence folder ${folder} is not on evidence/${slug} at ${tip}, so its links do not point there`);
+    }
+    return { failures: checks.failures, proof: proofOf({ repository, trace, manifest, evidenceCommit, folder, checks }) };
+}
+
 function facts(repository, runId, spec, rest = []) {
-    const { worktree = null, flow = null, stages = null, protectedPaths = [], base = null, itemSpentTokens = null } = spec ? readFileArg(spec) : {};
+    const { worktree = null, flow = null, stages = null, protectedPaths = [], base = null, itemSpentTokens = null, trace = null, unchaptered = [] } = spec ? readFileArg(spec) : {};
     const state = readState(repository);
     const gate = state.held.find((g) => String(g.runId) === String(runId));
     if (!gate) throw new Error(`Run ${runId} stands at no gate held for ${repository} in the last gates.`);
-    const { pr, head } = headAt(repository, worktree);
+    const { pr, head, branch } = headAt(repository, worktree);
     let files = null;
     if (worktree) {
         const listed = pr ? filesOf(pr) : null;
@@ -741,8 +797,11 @@ function facts(repository, runId, spec, rest = []) {
     }
     const failures = gateChecksOf({ files, protectedPaths, flow, pr, stages, limits: state.limits, entryId: gate.entryId, itemSpentTokens });
     if (!head) failures.push("its head commit could not be read, so the checks cannot be tied to what is approved");
+    // The specs it touched are proved by its own trace, else the gate is the person's, unjudged.
+    const proved = readProof({ repository, worktree, branch, head, stages, trace, unchaptered });
+    failures.push(...proved.failures);
     const judgeOn = judgeOnOf(rest) ?? gateJudgeOf();
-    state.facts[gateKey(gate)] = { failures, pr: pr?.number ?? null, head, worktree, judgeOn };
+    state.facts[gateKey(gate)] = { failures, pr: pr?.number ?? null, head, worktree, judgeOn, proof: proved.proof };
     writeState(repository, state);
     return {
         runId: gate.runId,
@@ -753,6 +812,9 @@ function facts(repository, runId, spec, rest = []) {
         pr: pr ? { number: pr.number, url: pr.url ?? null, head: pr.headRefOid ?? null } : null,
         files,
         failures,
+        // The specs it touched, each with its result, flags and the captures that claim it: the judge
+        // reads each one's text against the change.
+        proof: proved.proof,
         // Every scripted check passed and the person queued it: judge it in a fresh context.
         // Otherwise `decide` with no judge passes it to the person now.
         judge: failures.length === 0 && Boolean(gate.approval),
@@ -766,7 +828,25 @@ function facts(repository, runId, spec, rest = []) {
 // The gate decided: decide_gate approves it — the app records that in its digest, delegated under
 // the person's queue approval — only when gateDecisionOf allows; otherwise it is the person's, with
 // every reason, recorded here. It never revises or declines a gate.
+//
+// Backlog holds a gate for one tick, so the next tick is too late for checks still running now:
+// `--wait <seconds>` asks again until they end, that time is up, or the next try would fall after the
+// hold, when the gate is the person's and Backlog asks them. Every try reads the head commit afresh.
 async function decide(repository, runId, spec, rest = []) {
+    const seconds = Number(optionOf(rest, "wait", 0));
+    if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_WAIT_SECONDS) throw new Error(`--wait takes whole seconds, at most ${MAX_WAIT_SECONDS}.`);
+    const until = Date.now() + seconds * 1000;
+    for (;;) {
+        const answer = await decideOnce(repository, runId, spec, rest);
+        if (answer.decision !== "pending") return answer;
+        const heldUntil = Date.parse(readState(repository).held.find((g) => String(g.runId) === String(runId))?.heldUntil ?? "");
+        const pause = Math.min(until - Date.now(), CHECKS_EVERY_MS);
+        if (pause <= 0 || Date.now() + pause >= heldUntil) return answer;
+        await new Promise((done) => setTimeout(done, pause));
+    }
+}
+
+async function decideOnce(repository, runId, spec, rest) {
     const reported = spec ? readFileArg(spec) : null;
     const state = readState(repository);
     const gate = state.held.find((g) => String(g.runId) === String(runId));
@@ -778,7 +858,7 @@ async function decide(repository, runId, spec, rest = []) {
     // What judged it: this call's settings, else facts', else this session's as the judge reported it.
     const judgeOn = judgeOnOf(rest) ?? checked?.judgeOn ?? gateJudgeOf();
     const judge = reported ? { ...reported, provider: judgeOn.provider ?? reported.provider ?? null, model: judgeOn.model ?? reported.model ?? null } : null;
-    let outcome = gateDecisionOf({ gate, failures: checked?.failures ?? [], judge });
+    let outcome = gateDecisionOf({ gate, failures: checked?.failures ?? [], judge, proof: checked?.proof ?? null });
     // The change moved since its checks were read: they no longer speak for it.
     if (outcome.decision === "approve" && headAt(repository, checked.worktree).head !== checked.head) {
         outcome = { decision: "person", reasons: ["its head commit moved since its checks were read"] };
@@ -876,12 +956,18 @@ async function passThrough(repository, tool, spec) {
 }
 
 const GATE_OPTIONS = new Set(["--gate-provider", "--gate-model"]);
+const DECIDE_OPTIONS = new Set([...GATE_OPTIONS, "--wait"]);
+// Under the ten minutes a session's shell call may take.
+const MAX_WAIT_SECONDS = 540;
+const CHECKS_EVERY_MS = 30_000;
 
 async function main([command, repository, ...rest]) {
     if (!command || !repository || !/^[^/\s]+\/[^/\s]+$/.test(repository)) {
-        throw new Error("Usage: node pm-call.mjs <tick|watch|steer|followed|close|release|prs|verdict|noted|gates|facts|decide|answer|up|settle|person|digest|call> <owner/name> [...]");
+        throw new Error("Usage: node pm-call.mjs <present|tick|watch|steer|followed|close|release|prs|verdict|noted|gates|facts|decide|answer|up|settle|person|digest|call> <owner/name> [...]");
     }
     switch (command) {
+        case "present":
+            return presenceFor(repository);
         case "tick":
             return tick(repository, rest);
         case "watch":
@@ -907,8 +993,9 @@ async function main([command, repository, ...rest]) {
             // The judge file, when given, comes before the --gate-provider and --gate-model options;
             // any other option is refused, so a misspelt one never passes for this session's judge.
             const spec = rest[1] && !String(rest[1]).startsWith("--") ? rest[1] : null;
-            const unknown = rest.slice(1).filter((a, i, all) => String(a).startsWith("--") && !GATE_OPTIONS.has(a) && !GATE_OPTIONS.has(all[i - 1]));
-            if (unknown.length) throw new Error(`${command} takes --gate-provider and --gate-model; not ${unknown.join(", ")}.`);
+            const takes = command === "decide" ? DECIDE_OPTIONS : GATE_OPTIONS;
+            const unknown = rest.slice(1).filter((a, i, all) => String(a).startsWith("--") && !takes.has(a) && !takes.has(all[i - 1]));
+            if (unknown.length) throw new Error(`${command} takes ${[...takes].join(", ")}; not ${unknown.join(", ")}.`);
             return (command === "facts" ? facts : decide)(repository, rest[0], spec, rest.slice(1));
         }
         case "answer": {

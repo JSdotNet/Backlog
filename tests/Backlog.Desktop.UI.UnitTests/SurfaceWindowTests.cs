@@ -1,4 +1,6 @@
+using Backlog.Desktop.Composition;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.DeliveryRuns;
 using Backlog.Modules.Sessions.Extensions;
 using Backlog.Modules.Sessions.FileSystem;
@@ -127,6 +129,164 @@ public sealed class SurfaceWindowTests
         Assert.NotEmpty(window.FindAll("[data-testid='beta-body']"));
         Assert.Equal(1, host.Windows.Activations);
     }
+
+    /// <summary>A surface registered as the Brain is draws its title and nothing else in the
+    /// header: no scope chips, the Brain's among them, and no Show in main window.</summary>
+    [Fact]
+    public async Task A_window_without_repository_controls_draws_its_title_alone()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=kept");
+
+        Assert.Equal("Solo", window.Find("[data-testid='surface-window-title']").TextContent.Trim());
+        Assert.Empty(window.FindAll("[data-testid='surface-window-scope-option']"));
+        Assert.Empty(window.FindAll("[data-testid='surface-window-brain-scope-option']"));
+        Assert.Empty(window.FindAll("[data-testid='surface-window-show-in-main']"));
+        Assert.Equal("note=kept", QueryOf(window, "solo"));
+        Assert.Equal("Solo", host.Windows.Titles[WindowKey]);
+    }
+
+    [Fact]
+    public async Task An_address_with_an_older_name_shows_the_surface_that_reads_it()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha", "?note=kept&scope=solo");
+
+        Assert.Equal("note=kept", QueryOf(window, "solo"));
+        Assert.Equal(("solo", "note=kept"), host.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task What_the_head_asks_of_an_open_window_shows_in_it()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=first");
+
+        await host.Windows.Attached[WindowKey](new SurfaceRequest("solo", new Dictionary<string, string> { ["note"] = "second" }));
+
+        window.WaitForAssertion(() => Assert.Equal("note=second", QueryOf(window, "solo")));
+
+        await host.Pane.Context.DisposeComponentsAsync();
+        Assert.Empty(host.Windows.Attached);
+    }
+
+    [Fact]
+    public async Task A_jump_to_a_surface_with_one_window_goes_to_that_window_and_leaves_this_one()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha", "?note=kept");
+
+        await window.InvokeAsync(() => host.Navigator.Show("solo", new Dictionary<string, string> { ["note"] = "asked" }));
+
+        window.WaitForAssertion(() => Assert.Equal(["solo"], host.Windows.Focused));
+        Assert.Equal("asked", Assert.Single(host.Windows.Opened).Query["note"]);
+        Assert.Equal("note=kept", QueryOf(window, "alpha"));
+    }
+
+    [Fact]
+    public async Task A_jump_to_a_surface_with_one_window_says_when_that_window_could_not_be_opened()
+    {
+        using var host = await CreateHostAsync(windowsOpen: false);
+        var toasts = new ToastChannel();
+        host.Pane.Context.Services.AddSingleton<IToastChannel>(toasts);
+        var window = host.Render("alpha", "?note=kept");
+
+        await window.InvokeAsync(() => host.Navigator.Show("solo"));
+
+        window.WaitForAssertion(() => Assert.Equal("The Solo window could not be opened.", Assert.Single(toasts.Visible).Message));
+        Assert.Equal("note=kept", QueryOf(window, "alpha"));
+    }
+
+    [Fact]
+    public async Task A_jump_to_the_single_surface_this_window_shows_stays_in_it()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=first");
+
+        await window.InvokeAsync(() => host.Navigator.Show("solo", new Dictionary<string, string> { ["note"] = "second" }));
+
+        window.WaitForAssertion(() => Assert.Equal("note=second", QueryOf(window, "solo")));
+        Assert.Empty(host.Windows.Opened);
+    }
+
+    /// <summary>The window has no way back, so it never turns into another surface.</summary>
+    [Fact]
+    public async Task A_jump_out_of_a_single_surface_goes_to_the_main_window_and_leaves_this_one()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("solo", "?note=kept");
+
+        await window.InvokeAsync(() => host.Navigator.Show("beta", new Dictionary<string, string> { ["item"] = "7" }));
+
+        window.WaitForAssertion(() => Assert.Equal(1, host.Windows.Activations));
+        Assert.Equal("7", Assert.Single(host.MainWindowRequests).Value("item"));
+        Assert.Equal("note=kept", QueryOf(window, "solo"));
+        Assert.Empty(host.Windows.Opened);
+    }
+
+    /// <summary>The Atlas reads no scope from its address, and opens on the one named there.</summary>
+    [Fact]
+    public async Task An_address_scopes_the_window_of_a_surface_that_reads_no_scope()
+    {
+        using var host = await CreateHostAsync();
+
+        host.Render("beta", "?scope=brain");
+
+        Assert.True(host.Pane.State.BrainInScope);
+        Assert.Equal(("beta", string.Empty), host.Windows.LastShowing);
+    }
+
+    [Theory]
+    [InlineData("settings", "settings")]
+    [InlineData("settings/storage#brain-folder", "settings/storage#brain-folder")]
+    [InlineData("settings/repositories", "settings/repositories")]
+    [InlineData("/Settings?from=window#top", "Settings?from=window#top")]
+    [InlineData("http://localhost/settings/storage#brain-folder", "settings/storage#brain-folder")]
+    public async Task Settings_followed_in_a_window_opens_in_the_main_window_and_leaves_this_one(string target, string opened)
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha", "?note=kept");
+        var address = host.Address;
+
+        await window.InvokeAsync(() => host.Navigation.NavigateTo(target));
+
+        window.WaitForAssertion(() => Assert.Equal([opened], host.MainWindowAddresses));
+        Assert.Equal(1, host.Windows.Activations);
+        Assert.Equal(address, host.Address);
+        Assert.Equal("note=kept", QueryOf(window, "alpha"));
+    }
+
+    [Theory]
+    [InlineData("settingsx")]
+    [InlineData("window/settings")]
+    [InlineData("window/beta?item=7")]
+    [InlineData("https://example.com/settings")]
+    public async Task Any_other_address_followed_in_a_window_is_left_alone(string target)
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha");
+
+        await window.InvokeAsync(() => host.Navigation.NavigateTo(target));
+
+        Assert.Equal(host.Navigation.ToAbsoluteUri(target).ToString(), host.Address);
+        Assert.Empty(host.MainWindowAddresses);
+    }
+
+    [Fact]
+    public async Task A_closed_window_no_longer_sends_settings_to_the_main_window()
+    {
+        using var host = await CreateHostAsync();
+        host.Render("alpha");
+        await host.Pane.Context.DisposeComponentsAsync();
+
+        host.Navigation.NavigateTo("settings");
+
+        Assert.EndsWith("/settings", host.Address, StringComparison.Ordinal);
+        Assert.Empty(host.MainWindowAddresses);
+    }
+
+    private static string? QueryOf(IRenderedComponent<SurfaceWindow> window, string surfaceId) =>
+        window.Find($"[data-testid='{surfaceId}-surface'] [data-testid='{surfaceId}-body']").GetAttribute("data-query");
 
     [Fact]
     public async Task Show_in_main_window_shows_the_surface_there_and_closes_this_window()
@@ -520,17 +680,323 @@ public sealed class SurfaceWindowTests
         Assert.Equal("Show in main window", window.Find("[data-testid='surface-window-show-in-main']").GetAttribute("aria-label"));
     }
 
+    private const string FactoryTab = "#tab-factory";
+    private const string FactoryRepository = "[data-testid='factory-repository']";
+    private const string OtherRepository = "JSdotNet/lets-bbq";
+
+    /// <summary>local ADR 0098 §9</summary>
+    [Fact]
+    public async Task A_tab_opens_in_the_scope_given()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+
+        var window = devbook.Render("devbook", $"?tab=factory&scope={Uri.EscapeDataString(OtherRepository)}");
+
+        AssertFactoryOf(window, devbook.OtherAlias);
+    }
+
+    [Theory]
+    [InlineData("nowhere", true)]
+    [InlineData("factory", false)]
+    public async Task A_tab_nothing_supplies_is_ignored(string tab, bool factoryOn)
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn);
+        var alone = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        var opened = SelectedTab(alone);
+
+        var window = devbook.Render("devbook", $"?tab={tab}&scope=JSdotNet%2FBacklog");
+
+        Assert.Equal(opened, SelectedTab(window));
+        Assert.Empty(window.FindAll(FactoryRepository));
+    }
+
+    /// <summary>local ADR 0098 §4</summary>
+    [Fact]
+    public async Task The_older_factory_address_opens_the_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+
+        var window = devbook.Render("factory", "?scope=JSdotNet%2FBacklog");
+
+        AssertFactoryOf(window, devbook.Alias);
+        Assert.Equal("Devbook", window.Find("[data-testid='surface-window-title']").TextContent);
+        Assert.Equal(("devbook", "scope=JSdotNet/Backlog;tab=factory"), devbook.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task The_older_factory_address_is_not_available_while_its_flag_is_off()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: false);
+
+        var window = devbook.Render("factory");
+
+        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-unavailable']"));
+        Assert.Null(devbook.Windows.LastShowing);
+    }
+
+    /// <summary>local ADR 0098 §4</summary>
+    [Fact]
+    public async Task An_older_factory_link_on_the_Brain_opens_the_Brain()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+
+        var window = devbook.Render("factory", "?scope=brain");
+
+        window.WaitForElement("[data-testid='devbook-brain-badge']");
+        Assert.Empty(window.FindAll(FactoryTab));
+        Assert.Empty(window.FindAll(FactoryRepository));
+    }
+
+    [Fact]
+    public async Task A_jump_by_the_older_factory_id_opens_one_more_window_on_the_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        _ = SelectedTab(window);
+
+        devbook.Context.Services.GetRequiredService<ISurfaceNavigator>()
+            .Show("factory", new Dictionary<string, string> { ["scope"] = OtherRepository });
+
+        window.WaitForAssertion(() => Assert.Equal("devbook", Assert.Single(devbook.Windows.Opened).SurfaceId));
+        Assert.Equal(new Dictionary<string, string> { ["scope"] = devbook.OtherAlias, ["tab"] = "factory" }, devbook.Windows.Opened[0].Query);
+        Assert.Empty(window.FindAll(FactoryRepository));
+    }
+
+    [Fact]
+    public async Task A_jump_by_the_older_factory_id_goes_to_the_main_window_while_its_flag_is_off()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: false);
+        var window = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        var opened = SelectedTab(window);
+
+        devbook.Context.Services.GetRequiredService<ISurfaceNavigator>().Show("factory");
+
+        window.WaitForAssertion(() => Assert.Equal("factory", Assert.Single(devbook.MainWindowRequests).SurfaceId));
+        Assert.Equal(opened, SelectedTab(window));
+    }
+
+    [Fact]
+    public async Task A_scope_press_keeps_the_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?tab=factory&scope=JSdotNet%2FBacklog");
+        AssertFactoryOf(window, devbook.Alias);
+
+        await window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+            .Single(chip => chip.TextContent.Trim() == devbook.OtherAlias).Click());
+
+        AssertFactoryOf(window, devbook.OtherAlias);
+        Assert.Equal(("devbook", $"scope={devbook.OtherAlias};tab=factory"), devbook.Windows.LastShowing);
+    }
+
+    [Fact]
+    public async Task A_scope_press_in_a_window_opened_on_a_chapter_and_a_tab_opens_no_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        // The other repository has folders too, so it has another tab to stay on.
+        var settings = devbook.Context.Services.GetRequiredService<GitHubSettingsStore>();
+        var backlog = settings.Current.Repositories[0];
+        var other = settings.Current.Repositories[1] with { CloneDirectory = backlog.CloneDirectory, DevbookFolders = backlog.DevbookFolders };
+        Assert.IsType<Ok>(settings.SetRepositories([backlog, other]).Value);
+        var window = devbook.Render("devbook", "?chapter=.arc42%2F01-introduction-and-goals.md&tab=factory&scope=JSdotNet%2FBacklog");
+        window.WaitForAssertion(() => Assert.Equal("true", window.Find("#tab-arc42").GetAttribute("aria-selected")));
+
+        await window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+            .Single(chip => chip.TextContent.Trim() == devbook.OtherAlias).Click());
+
+        window.WaitForAssertion(() => Assert.Equal("true", window.Find("#tab-arc42").GetAttribute("aria-selected")));
+        Assert.Empty(window.FindAll(FactoryRepository));
+        Assert.Equal(("devbook", $"scope={devbook.OtherAlias}"), devbook.Windows.LastShowing);
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task A_tab_the_reader_left_is_not_what_the_window_shows()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("factory", "?scope=JSdotNet%2FBacklog");
+        AssertFactoryOf(window, devbook.Alias);
+
+        await window.ClickAsync("#tab-arc42");
+
+        window.WaitForAssertion(() => Assert.Equal(("devbook", "scope=JSdotNet/Backlog"), devbook.Windows.LastShowing));
+    }
+
+    /// <summary>local ADR 0098 §4 and §9</summary>
+    [Fact]
+    public async Task The_older_factory_address_without_a_repository_asks_for_one_and_then_shows_the_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("factory");
+        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-ask']"));
+        Assert.Equal(("devbook", "tab=factory"), devbook.Windows.LastShowing);
+
+        await window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+            .Single(chip => chip.TextContent.Trim() == devbook.OtherAlias).Click());
+
+        AssertFactoryOf(window, devbook.OtherAlias);
+        Assert.Equal(("devbook", $"scope={devbook.OtherAlias};tab=factory"), devbook.Windows.LastShowing);
+    }
+
+    /// <summary>local ADR 0098 §9</summary>
+    [Fact]
+    public async Task A_tab_picked_by_hand_stays_when_another_repository_is_picked()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        _ = SelectedTab(window);
+        await window.ClickAsync(FactoryTab);
+        AssertFactoryOf(window, devbook.Alias);
+
+        await window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+            .Single(chip => chip.TextContent.Trim() == devbook.OtherAlias).Click());
+
+        AssertFactoryOf(window, devbook.OtherAlias);
+        window.WaitForAssertion(() => Assert.Equal(("devbook", $"scope={devbook.OtherAlias};tab=factory"), devbook.Windows.LastShowing));
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task A_tab_the_reader_picked_is_what_the_window_shows()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?scope=JSdotNet%2FBacklog");
+        _ = SelectedTab(window);
+
+        await window.ClickAsync(FactoryTab);
+
+        window.WaitForAssertion(() => Assert.Equal(("devbook", "scope=JSdotNet/Backlog;tab=factory"), devbook.Windows.LastShowing));
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Fact]
+    public async Task A_window_opened_on_a_chapter_keeps_it_when_the_reader_picks_a_tab()
+    {
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("devbook", "?chapter=.arc42%2F01-introduction-and-goals.md&scope=JSdotNet%2FBacklog");
+        window.WaitForAssertion(() => Assert.Equal("true", window.Find("#tab-arc42").GetAttribute("aria-selected")));
+
+        await window.ClickAsync(FactoryTab);
+
+        AssertFactoryOf(window, devbook.Alias);
+        Assert.Equal(("devbook", "chapter=.arc42/01-introduction-and-goals.md;scope=JSdotNet/Backlog"), devbook.Windows.LastShowing);
+    }
+
+    /// <summary>The panel, then the selection, then nothing: the title bar closes the window
+    /// (.devbook/design/interaction-guidelines.md#map-keys).</summary>
+    [Fact]
+    public async Task Escape_serves_the_map_and_then_leaves_the_window_as_it_is()
+    {
+        const string card = "[data-testid='factory-pick-feature-implement']";
+        await using var devbook = CreateDevbookWindow(factoryOn: true);
+        var window = devbook.Render("factory", "?scope=JSdotNet%2FBacklog");
+        window.WaitForElement(card);
+        await window.ClickAsync(card);
+
+        await window.KeyDownAsync(card, "Escape");
+        window.WaitForElement("[data-testid='factory-panel-expand']");
+        Assert.Equal("true", window.Find(card).GetAttribute("aria-pressed"));
+
+        await window.KeyDownAsync(card, "Escape");
+        window.WaitForAssertion(() => Assert.Equal("false", window.Find(card).GetAttribute("aria-pressed")));
+
+        await window.KeyDownAsync(card, "Escape");
+        AssertFactoryOf(window, devbook.Alias);
+    }
+
+    private static void AssertFactoryOf(IRenderedComponent<SurfaceWindow> window, string alias)
+    {
+        window.WaitForAssertion(() => Assert.Equal(alias, window.Find(FactoryRepository).TextContent));
+        Assert.Equal("true", window.Find(FactoryTab).GetAttribute("aria-selected"));
+    }
+
+    /// <summary>The tab the Devbook has open, once its menu is there.</summary>
+    private static string SelectedTab(IRenderedComponent<SurfaceWindow> window)
+    {
+        window.WaitForElement(".devbook-menu__item");
+        return window.Find(".devbook-stack__nav-item[aria-selected='true']").Id ?? string.Empty;
+    }
+
+    /// <summary>Windows on the real Devbook, with the Factory's page supplied, over two
+    /// repositories and a Brain.</summary>
+    private static DevbookWindow CreateDevbookWindow(bool factoryOn)
+    {
+        var harness = DevbookPaneBrainHarness.Create();
+        var services = harness.Context.Services;
+        services.AddShellStorePorts();
+        services.AddShellSurfaces();
+        _ = services.AddFactoryPage();
+        TasksTestHost.AddToastChannel(services);
+        services.AddSingleton(new ShellNavigationStore(Path.Combine(harness.Root, "shell", "shell-navigation.json")));
+        services.AddScoped(sp => TasksTestHost.StateFor(
+            sp.GetRequiredService<WorkspaceSettingsStore>(),
+            new GitHubIntegration(sp.GetRequiredService<GitHubSettingsStore>(), new StubGitHubClient(), new StubProbe()),
+            toasts: sp.GetRequiredService<IToastChannel>()));
+        var windows = new RecordingShellWindows();
+        var main = new MainWindowSurfaces();
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<SurfaceRequest>();
+        main.Attach(request =>
+        {
+            requests.Enqueue(request);
+            return Task.FromResult(true);
+        });
+        services.AddSingleton<IShellWindows>(windows);
+        services.AddSingleton(main);
+        services.SetFactory(factoryOn);
+
+        var settings = services.GetRequiredService<GitHubSettingsStore>();
+        var (parsed, errors) = GitHubSettings.ParseText(OtherRepository);
+        Assert.Empty(errors);
+        var other = Assert.Single(parsed);
+        Assert.IsType<Ok>(settings.SetRepositories([.. settings.Current.Repositories, other]).Value);
+
+        return new DevbookWindow(harness, windows, requests, other.Alias);
+    }
+
+    private sealed class DevbookWindow(
+        DevbookPaneBrainHarness harness,
+        RecordingShellWindows windows,
+        System.Collections.Concurrent.ConcurrentQueue<SurfaceRequest> requests,
+        string otherAlias) : IAsyncDisposable
+    {
+        public BunitContext Context => harness.Context;
+
+        public RecordingShellWindows Windows { get; } = windows;
+
+        public IReadOnlyList<SurfaceRequest> MainWindowRequests => [.. requests];
+
+        public string Alias => harness.RepositoryAlias;
+
+        public string OtherAlias { get; } = otherAlias;
+
+        public IRenderedComponent<SurfaceWindow> Render(string surfaceId, string query = "")
+        {
+            Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"window/{surfaceId}{query}");
+            return Context.Render<SurfaceWindow>(parameters => parameters
+                .Add(window => window.SurfaceId, surfaceId)
+                .AddCascadingValue(SurfaceWindowRoute.WindowKeyCascade, WindowKey));
+        }
+
+        public ValueTask DisposeAsync() => harness.DisposeAsync();
+    }
+
     private static string[] RowTitles(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
 
-    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false)
+    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false, bool windowsOpen = true)
     {
         var pane = await TasksPaneHost.CreateAsync(
             roadmapTags: null,
             ["backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs"],
             taskWrites: taskWrites);
-        var windows = new RecordingShellWindows { CanRemember = canRemember, CanKeepOnTop = canKeepOnTop };
+        var windows = new RecordingShellWindows(Task.FromResult(windowsOpen)) { CanRemember = canRemember, CanKeepOnTop = canKeepOnTop };
         var main = new MainWindowSurfaces();
+        var addresses = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        main.AttachPage(address =>
+        {
+            addresses.Enqueue(address);
+            return Task.CompletedTask;
+        });
         var requests = new List<SurfaceRequest>();
         main.Attach(request =>
         {
@@ -542,19 +1008,30 @@ public sealed class SurfaceWindowTests
         services.AddSingleton(new ShellSurface("alpha", "Alpha", ShellSurfaceGroup.Takeover, 10, typeof(AlphaSurface), QueryKeys: ["note", "scope"]));
         services.AddSingleton(new ShellSurface("beta", "Beta", ShellSurfaceGroup.Takeover, 20, typeof(BetaSurface), QueryKeys: ["item"]));
         services.AddSingleton(new ShellSurface("rows", "Rows", ShellSurfaceGroup.Takeover, 30, typeof(RowsSurface)));
+        // Registered as the Brain is, and reading an older name as the Brain does.
+        services.AddSingleton(new ShellSurface("solo", "Solo", ShellSurfaceGroup.Takeover, 25, typeof(SoloSurface), QueryKeys: ["note"])
+        {
+            Window = new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false),
+        });
+        services.AddSingleton(new OlderSurfaceId("alpha", "solo", new Dictionary<string, string>())
+        {
+            Asked = new Dictionary<string, string> { ["scope"] = "solo" },
+        });
         services.AddSingleton<ISurfaceCatalog, SurfaceCatalog>();
         services.AddScoped<ISurfaceNavigator, SurfaceNavigator>();
         services.AddSingleton<IShellWindows>(windows);
         services.AddSingleton(main);
 
-        return new Host(pane, windows, requests);
+        return new Host(pane, windows, requests, addresses);
     }
 
-    private sealed class Host(TasksPaneHost pane, RecordingShellWindows windows, List<SurfaceRequest> requests) : IDisposable
+    private sealed class Host(TasksPaneHost pane, RecordingShellWindows windows, List<SurfaceRequest> requests, System.Collections.Concurrent.ConcurrentQueue<string> addresses) : IDisposable
     {
         public TasksPaneHost Pane { get; } = pane;
 
         public RecordingShellWindows Windows { get; } = windows;
+
+        public ISurfaceNavigator Navigator => Pane.Context.Services.GetRequiredService<ISurfaceNavigator>();
 
         public IReadOnlyList<SurfaceRequest> MainWindowRequests
         {
@@ -564,9 +1041,17 @@ public sealed class SurfaceWindowTests
             }
         }
 
+        /// <summary>The addresses the main window was sent to.</summary>
+        public IReadOnlyList<string> MainWindowAddresses => [.. addresses];
+
+        public NavigationManager Navigation => Pane.Context.Services.GetRequiredService<NavigationManager>();
+
+        /// <summary>The address of the window itself.</summary>
+        public string Address => Navigation.Uri;
+
         public IRenderedComponent<SurfaceWindow> Render(string surfaceId, string query = "", string? windowKey = WindowKey)
         {
-            Pane.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"window/{surfaceId}{query}");
+            Navigation.NavigateTo($"window/{surfaceId}{query}");
             return Pane.Context.Render<SurfaceWindow>(parameters =>
             {
                 parameters.Add(window => window.SurfaceId, surfaceId);
@@ -626,6 +1111,13 @@ public sealed class SurfaceWindowTests
 
         protected override (string SurfaceId, Dictionary<string, string> Query) JumpTo =>
             ("beta", new Dictionary<string, string>(StringComparer.Ordinal) { ["item"] = "7" });
+    }
+
+    private sealed class SoloSurface : TestSurface
+    {
+        protected override string Id => "solo";
+
+        protected override (string SurfaceId, Dictionary<string, string> Query) JumpTo => ("beta", []);
     }
 
     private sealed class BetaSurface : TestSurface

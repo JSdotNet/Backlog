@@ -10,7 +10,7 @@
       "number": 1,
       "projectIds": [],
       "createdAt": "2026-09-20T08:00:00+02:00",
-      "references": ["arc42/05-building-block-view.md#tasks", "domain/tasks/domain.md"],
+      "references": ["architecture/05-building-block-view.md#tasks", "domain/tasks/domain.md"],
       "labelIds": ["20000000-0000-0000-0000-000000000001", "20000000-0000-0000-0000-000000000003"],
       "assigneeId": "30000000-0000-0000-0000-000000000001",
       "jira": null,

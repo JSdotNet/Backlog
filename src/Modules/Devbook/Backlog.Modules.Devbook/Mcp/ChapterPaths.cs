@@ -78,13 +78,13 @@ internal static class ChapterPaths
     }
 
     /// <summary>The folders a section really reads or keys under, as written: its
-    /// configured path when inside the repository, its devbook default, and its
-    /// legacy root folder. None of the alias spellings <see cref="Prefixes"/> adds.</summary>
+    /// configured path when inside the repository, and every folder it is kept in by
+    /// convention. None of the alias spellings <see cref="Prefixes"/> adds.</summary>
     private static IEnumerable<string> ReadFolders(DevbookFolderSetting folder)
     {
         var seen = new List<string>();
 
-        foreach (var candidate in new[] { folder.EffectivePath, folder.DefaultRelativePath, folder.LegacyRelativePath })
+        foreach (var candidate in folder.SpelledPaths)
         {
             var normalized = Normalize(candidate).TrimEnd('/');
             if (normalized.Length == 0 || Path.IsPathRooted(normalized)) continue;
@@ -118,6 +118,26 @@ internal static class ChapterPaths
             && !segments.Any(DevbookInstructionSources.IsExcludedName);
     }
 
+    /// <summary>Where a chapter's history file sits in its folder, whether or not it exists;
+    /// null for all but a decision record of the architecture section.</summary>
+    internal static string? HistoryOf(DevbookFolderSetting folder, string relativePath) =>
+        InArchitecture(folder, relativePath) is { } path && DevbookDecisionHistory.HistoryPathOf(path) is { } history
+            ? history[ArchitecturePrefix.Length..]
+            : null;
+
+    /// <summary>Whether a chapter is a decision's history file in the architecture section.</summary>
+    internal static bool IsHistoryFile(DevbookFolderSetting folder, string relativePath) =>
+        InArchitecture(folder, relativePath) is { } path && DevbookDecisionHistory.IsHistoryPath(path);
+
+    private const string ArchitecturePrefix = ".arc42/";
+
+    /// <summary>A path of the architecture section as <see cref="DevbookDecisionHistory"/> reads
+    /// it, wherever the folder is configured; null for another folder's.</summary>
+    private static string? InArchitecture(DevbookFolderSetting folder, string relativePath) =>
+        string.Equals(folder.Key + "/", ArchitecturePrefix, StringComparison.OrdinalIgnoreCase)
+            ? ArchitecturePrefix + relativePath
+            : null;
+
     /// <summary>
     /// Whether a path relative to the Brain's root is a note this server will
     /// open: any Markdown file, never under a dot-folder (a notes app's own state)
@@ -147,7 +167,7 @@ internal static class ChapterPaths
     {
         var seen = new List<string>();
 
-        foreach (var candidate in new[] { folder.EffectivePath, folder.Key })
+        foreach (var candidate in folder.SpelledPaths.Append(folder.Key))
         {
             var normalized = Normalize(candidate).TrimEnd('/');
             if (normalized.Length == 0) continue;

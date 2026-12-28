@@ -33,8 +33,7 @@ public static class EventsModuleRegistration
         // What every committed command that saved an event or a series raises, once, after the commit
         // (local ADR 0086 §6), forwarded to the sync loop through IKnowledgeEventReplication.Changed.
         // A singleton: the pane, the policy and the tool write from scopes of their own, the loop
-        // from none, and they must meet on one notice. The event handler is transient, as the loop
-        // sends ApplyAttachmentRequest from the root provider and its event raises one.
+        // from none, and they must meet on one notice.
         services.TryAddSingleton<KnowledgeEventChangeNotice>();
         services.TryAddSingleton<IKnowledgeEventChangeNotice>(sp => sp.GetRequiredService<KnowledgeEventChangeNotice>());
         services.AddEventHandlers(handlers =>

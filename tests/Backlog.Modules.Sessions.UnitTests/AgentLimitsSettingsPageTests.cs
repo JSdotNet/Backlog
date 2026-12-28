@@ -131,5 +131,8 @@ public sealed class AgentLimitsSettingsPageTests
 
             return new AgentLimitsReading(settings, null, new Dictionary<Guid, long>(), paused, DateOnly.FromDateTime(DateTime.UtcNow));
         }
+
+        public Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default) =>
+            store.GetAsync(cancellationToken);
     }
 }

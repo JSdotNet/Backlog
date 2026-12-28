@@ -5,8 +5,8 @@ name: Nightly tests
 # guarantees that only matter in parallel -- the two DisableParallelization
 # collections, WorkspaceSettingsCollection and StoreTimestampCollection, and the
 # environment-variable test from issue #724 -- were only ever exercised on a
-# laptop. This run is the same build and suite as the pull request's dotnet job
-# at default parallelism, so a parallel flake surfaces here first (issue #748).
+# laptop. This run is the same build and suite as the pull request's dotnet-tests
+# shards, at default parallelism, so a parallel flake surfaces here first (issue #748).
 
 on:
   schedule:
@@ -29,7 +29,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Cached on the lock files, like the pull request run; a run here on main
+      # Cached on the lock files, like the pull request's app-heads job; a run here on main
       # also fills the cache pull request runs read.
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0

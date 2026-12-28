@@ -3,8 +3,7 @@
   <!--
     The Brain context's screens, drawn on the Devbook pane as the Brain's feature
     on Devbook's pane (local ADR 0092 §8): the note panel, Capture, the
-    From your Brain box under a repository chapter, the atlas over the Brain,
-    Show hidden, and the mode that hands them all to the pane.
+    atlas over the Brain, Show hidden, and the mode that hands them all to the pane.
 
     Devbook draws the pane; this project conforms to the extension point its UI
     publishes in Backlog.Modules.Devbook.UI - the mode (IDevbookPaneMode), the

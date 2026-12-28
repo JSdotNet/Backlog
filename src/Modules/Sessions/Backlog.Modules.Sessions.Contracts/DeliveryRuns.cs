@@ -274,6 +274,14 @@ public sealed record DeliveryRunStage(string Name, string Status, long? Duration
     public string? Execution { get; init; }
 
     /// <summary>
+    /// What the stage did and produced, as the last <c>update_stage</c> that sent an
+    /// output wrote it: verbatim and uncut, or null where the stage reported none or
+    /// only blank text.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-run-read-back-carries-each-stages-last-output</remarks>
+    public string? Output { get; init; }
+
+    /// <summary>
     /// Every sub-agent call the run's insights recorded in this stage, one per call and
     /// in the order they were recorded — where <see cref="Agents"/> counts them per
     /// agent and model, this keeps each call's own time, tokens and tool calls, which is

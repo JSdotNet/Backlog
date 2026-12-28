@@ -326,9 +326,29 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             // the generated titles are both settled here and handed down the walk.
             var outline = DevbookMenuOutline.Read(fullPath, areaKey);
             var children = EnumerateChildren(tree, fullPath, fullPath, areaKey, outline, cancellationToken, domainUnits: domainUnits, behaviourView: behaviourView);
+            if (string.Equals(areaKey, "arc42", StringComparison.OrdinalIgnoreCase)) children = WithoutHistories(children);
             if (domainUnits) children = await WithContextMapRowAsync(tree, children, fullPath, areaKey, cancellationToken).ConfigureAwait(false);
             return new DevbookMenuNode(areaKey, folder.DisplayName, folder.Key, DevbookMenuNodeKind.Folder, areaKey, children, true);
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The architecture rows without the decisions' history files, which each record
+    /// shows, and without a folder that held nothing else.</summary>
+    private static IReadOnlyList<DevbookMenuNode> WithoutHistories(IReadOnlyList<DevbookMenuNode> nodes)
+    {
+        var kept = new List<DevbookMenuNode>(nodes.Count);
+        foreach (var node in nodes)
+        {
+            if (DevbookDecisionHistory.IsHistoryPath($".arc42/{node.Path}")) continue;
+
+            var children = WithoutHistories(node.Children);
+            var opensAFile = node.Path.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+            if (node.Children.Count > 0 && children.Count == 0 && !opensAFile) continue;
+
+            kept.Add(node with { Children = children });
+        }
+
+        return kept;
     }
 
     private static IReadOnlyList<DevbookMenuNode> EnumerateInstructionRoots(
@@ -597,14 +617,13 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     }
 
     /// <summary>Whether the architecture folder beside a domain folder holds
-    /// <c>workspace.dsl</c>: <c>.devbook/arc42/</c> beside <c>.devbook/domain/</c>, or
-    /// the legacy <c>.arc42/</c> beside <c>.domain/</c>.</summary>
+    /// <c>workspace.dsl</c> (<see cref="DomainDevbookStore.ArchitectureFoldersBeside"/>).</summary>
     private static bool HasWorkspaceBeside(IDevbookFileTree tree, string domainRoot)
     {
-        var full = Path.GetFullPath(domainRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (Path.GetDirectoryName(full) is not { } parent) return false;
-        return tree.FileExists(Path.Combine(parent, "arc42", C4DevbookStore.WorkspaceFile))
-            || tree.FileExists(Path.Combine(parent, ".arc42", C4DevbookStore.WorkspaceFile));
+        return DomainDevbookStore.ArchitectureFoldersBeside(domainRoot)
+            .Where(folder => tree.DirectoryExists(folder.FullPath))
+            .Take(1)
+            .Any(folder => tree.FileExists(Path.Combine(folder.FullPath, C4DevbookStore.WorkspaceFile)));
     }
 
     internal static string AreaKey(string folderKey) => DevbookTabKeys.AreaKey(folderKey);

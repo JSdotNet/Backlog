@@ -159,7 +159,8 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
     /// — but it still opens with its root document, as the database outline
     /// has it (the README declares <c>index: root</c>). With no database the
     /// README is found by name. Either way the README reads first, and the
-    /// records and the nested guidelines folder keep their order behind it.
+    /// records and the nested guidelines folder keep their order behind it. The
+    /// histories have no row: each record shows its own.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -186,6 +187,25 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
         var tdr = Assert.Single(tree.Children, node => node.Label == "TDR");
         Assert.Equal(["tdr/README.md", "tdr/0001-first-debt.md"], tdr.Children.Select(node => node.Path));
 
+    }
+
+    /// <summary>A README is no history file, so it keeps the row that opens it, and the
+    /// folders above it theirs.</summary>
+    [Theory]
+    [InlineData("adr/history/README.md", "adr/history,adr/history/README.md")]
+    [InlineData("adr/history/guidelines/README.md", "adr/history,adr/history/guidelines,adr/history/guidelines/README.md")]
+    public async Task A_readme_among_the_history_files_keeps_its_row(string readme, string rows)
+    {
+        var repo = TempDir();
+        File.WriteAllText(Path.Combine(WriteArc42(repo), readme), "# Histories");
+
+        var tree = await LoadAsync(repo, "arc42");
+
+        Assert.Equal(
+            rows.Split(','),
+            tree.Children.SelectMany(Rows).Where(path => path.StartsWith("adr/history", StringComparison.Ordinal)));
+
+        static IEnumerable<string> Rows(DevbookMenuNode node) => node.Children.SelectMany(Rows).Prepend(node.Path);
     }
 
     /// <summary>
@@ -269,8 +289,11 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
     {
         var arc42 = Path.Combine(repo, ".arc42");
         Directory.CreateDirectory(Path.Combine(arc42, "adr", "guidelines"));
+        Directory.CreateDirectory(Path.Combine(arc42, "adr", "history", "guidelines"));
         Directory.CreateDirectory(Path.Combine(arc42, "tdr"));
 
+        File.WriteAllText(Path.Combine(arc42, "adr", "history", "0001-desktop-stack.md"), "# ADR 0001: Desktop stack History");
+        File.WriteAllText(Path.Combine(arc42, "adr", "history", "guidelines", "0001-adopt-dotnet-10.md"), "# 0001: Adopt .NET 10 History");
         File.WriteAllText(Path.Combine(arc42, "01-introduction-and-goals.md"), "# 01. Introduction and Goals\n\n```meta\nindex: root\n```\n");
         File.WriteAllText(Path.Combine(arc42, "09-architecture-decisions.md"), "# 09. Decisions");
         File.WriteAllText(Path.Combine(arc42, "10-quality-requirements.md"), "# 10. Quality");

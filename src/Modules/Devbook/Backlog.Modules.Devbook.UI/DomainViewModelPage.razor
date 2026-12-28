@@ -135,7 +135,7 @@ else if (_problem is not null)
     /// its relationship notes, and the context's domain services and events — or
     /// why there is nothing to show.</summary>
     /// <param name="References">The domain chapter each class of the diagram is,
-    /// by the name the model gives it, where a part's Brain notes are looked up.</param>
+    /// by the name the model gives it, where a part's remarks and rules are looked up.</param>
     internal sealed record ModelReading(IReadOnlyList<DomainModelFence>? Fences, string Title, string? Problem, string? Notes, DomainChapterReading Chapters, IReadOnlyDictionary<string, string>? References = null)
     {
         /// <summary>The aggregate and entity chapters of every context an id

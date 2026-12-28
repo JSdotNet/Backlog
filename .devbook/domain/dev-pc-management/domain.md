@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/sessions/domain.md#machine-registry, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
+related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/sessions/domain.md#machine-registry, .devbook/architecture/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
 ```
 
 The tool setup of each PC, held against one list for the team. It holds:
@@ -301,7 +301,7 @@ Current state of a machine: `online`, `sleeping`, `offline`.
 
 ```meta
 type: domain-service
-related: [.devbook/arc42/06-runtime-view.md#remote-pc-wake-and-status-update, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure]
+related: [.devbook/architecture/06-runtime-view.md#remote-pc-wake-and-status-update, .devbook/architecture/07-deployment-view.md#cloud-deployment-azure]
 ```
 
 Coordinates out-of-band actions on registered machines:

@@ -24,7 +24,7 @@ public sealed class BacklogRevealHeadingScriptTests
     public void A_heading_that_arrives_late_is_scrolled_to_the_top_of_the_reading()
     {
         var result = Run("""
-            schedule(3, () => setBody(view('.devbook/arc42/01-introduction-and-goals.md', [heading('Requirements Overview', 200), heading('Quality Goals', 500, 'Goal')])));
+            schedule(3, () => setBody(view('.devbook/architecture/01-introduction-and-goals.md', [heading('Requirements Overview', 200), heading('Quality Goals', 500, 'Goal')])));
             reveal('quality-goals', '01-introduction-and-goals.md');
             """);
 
@@ -37,7 +37,7 @@ public sealed class BacklogRevealHeadingScriptTests
     public void An_anchor_written_as_the_heading_reads_still_finds_it()
     {
         var result = Run("""
-            setBody(view('.devbook/arc42/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
+            setBody(view('.devbook/architecture/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
             reveal('Quality Goals', '01-introduction-and-goals.md');
             """);
 
@@ -51,7 +51,7 @@ public sealed class BacklogRevealHeadingScriptTests
     public void The_slug_drops_punctuation_and_keeps_each_space_as_a_hyphen()
     {
         var result = Run("""
-            setBody(view('.devbook/arc42/02-constraints.md', [heading('Why — and when?', 300)]));
+            setBody(view('.devbook/architecture/02-constraints.md', [heading('Why — and when?', 300)]));
             reveal('why--and-when', '02-constraints.md');
             """);
 
@@ -65,7 +65,7 @@ public sealed class BacklogRevealHeadingScriptTests
     {
         var result = Run("""
             hiddenSection.children.push(view('.devbook/domain/context-map.md', [heading('Quality Goals', 900)]));
-            setBody(view('.devbook/arc42/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
+            setBody(view('.devbook/architecture/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
             reveal('quality-goals', '01-introduction-and-goals.md');
             """);
 
@@ -136,7 +136,7 @@ public sealed class BacklogRevealHeadingScriptTests
     public void A_heading_that_never_arrives_stops_being_waited_for()
     {
         var result = Run("""
-            setBody(view('.devbook/arc42/01-introduction-and-goals.md', [heading('Requirements Overview', 500)]));
+            setBody(view('.devbook/architecture/01-introduction-and-goals.md', [heading('Requirements Overview', 500)]));
             reveal('quality-goals', '01-introduction-and-goals.md');
             """);
 
@@ -150,7 +150,7 @@ public sealed class BacklogRevealHeadingScriptTests
     public void Focus_lands_on_the_heading_once_the_reading_settles()
     {
         var result = Run("""
-            setBody(view('.devbook/arc42/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
+            setBody(view('.devbook/architecture/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
             reveal('quality-goals', '01-introduction-and-goals.md');
             report = () => `scrollTop ${container.scrollTop} focus ${focused?.element.textContent} ${focused?.element.attrs.tabindex} ${focused?.preventScroll}`;
             """);
@@ -163,7 +163,7 @@ public sealed class BacklogRevealHeadingScriptTests
     public void The_reader_moving_first_keeps_focus_where_it_is()
     {
         var result = Run("""
-            setBody(view('.devbook/arc42/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
+            setBody(view('.devbook/architecture/01-introduction-and-goals.md', [heading('Quality Goals', 500)]));
             schedule(2, () => section.dispatch('keydown'));
             reveal('quality-goals', '01-introduction-and-goals.md');
             report = () => `focus ${focused === null ? 'none' : 'moved'}`;
@@ -210,7 +210,7 @@ public sealed class BacklogRevealHeadingScriptTests
     public void Inside_a_file_view_only_the_markdown_headings_count()
     {
         var result = Run("""
-            const opened = view('.devbook/arc42/01-introduction-and-goals.md', [node({ tag: 'h3', text: 'Quality Goals', top: 100 }), heading('Quality Goals', 500)]);
+            const opened = view('.devbook/architecture/01-introduction-and-goals.md', [node({ tag: 'h3', text: 'Quality Goals', top: 100 }), heading('Quality Goals', 500)]);
             setBody(opened);
             reveal('quality-goals', '01-introduction-and-goals.md');
             """);

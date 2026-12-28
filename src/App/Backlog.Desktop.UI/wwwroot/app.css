@@ -1,4 +1,4 @@
-﻿/*
+/*
   The design tokens live in the component library, in
   _content/Backlog.UI.Components/components.css, which every host links before
   this file. They used to be repeated here as well, identical value for
@@ -309,10 +309,11 @@ h1, h2, h3 {
 }
 
 /* The workspace's own controls — the Inbox toggle, the view switch, the
-   repository scope, the Devbook toggle and the Calendar tab — sit closer to each
-   other than to the takeover groups: the Inbox and the Devbook take the screen
-   over whichever view the switch shows and return to it, and the scope filters
-   what the views show, so they read as one cluster. */
+   repository scope, the Devbook and Brain buttons and the Calendar tab — sit closer
+   to each other than to the takeover groups: the Inbox takes the screen over
+   whichever view the switch shows and returns to it, the scope filters what the
+   views show, and the two buttons open the reading beside them, so they read as one
+   cluster. */
 .app-header__workspace {
     display: inline-flex;
     align-items: center;
@@ -2006,6 +2007,94 @@ h1, h2, h3 {
 .plan-rail__state--queued { color: var(--color-text-secondary); }
 .plan-rail__state--blocked { color: var(--color-error-text); }
 .plan-rail__state--quiet { color: var(--color-text-disabled); }
+
+/* What waits on the person, and what queueing the plan would start. */
+.plan-rail__state--for-you { color: var(--color-text-primary); font-weight: 600; }
+.plan-rail__state--to-queue { color: var(--color-band-2); }
+
+/* The arrangeable plans: the grip sits in the row's start padding, as large as the
+   guideline's lone grip, and the menu button over its end, shown while the row is
+   pointed at or holds the focus. */
+.plan-rail__plans {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.plan-rail__heading--later {
+    padding-top: var(--spacing-sm);
+}
+
+.plan-rail__row {
+    position: relative;
+}
+
+.plan-rail__row .plan-rail__item {
+    min-height: 2.75rem;
+    padding-inline-start: 1.5rem;
+}
+
+.plan-rail__row--later .plan-rail__name {
+    color: var(--color-text-secondary);
+}
+
+.plan-rail__row--dragging {
+    opacity: 0.6;
+    outline: var(--border-width-2) dashed var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.plan-rail__grip {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    min-height: 2.75rem;
+    color: var(--color-text-disabled);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.plan-rail__grip:hover {
+    color: var(--color-text-secondary);
+}
+
+.plan-rail__menu {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+}
+
+.plan-rail__row--dragging .plan-rail__grip {
+    cursor: grabbing;
+}
+
+@media (hover: hover) {
+    .plan-rail__menu {
+        opacity: 0;
+    }
+
+    .plan-rail__row:hover > .plan-rail__menu,
+    .plan-rail__row:focus-within > .plan-rail__menu {
+        opacity: 1;
+    }
+}
+
+/* Room for the menu button, so it never covers the run state. */
+.plan-rail__row:hover .plan-rail__item,
+.plan-rail__row:focus-within .plan-rail__item {
+    padding-inline-end: 2rem;
+}
+
+@media (hover: none) {
+    .plan-rail__row .plan-rail__item {
+        padding-inline-end: 2rem;
+    }
+}
 
 /* The 2px progress line: done over total. */
 .plan-rail__bar {
@@ -3841,17 +3930,16 @@ h1, h2, h3 {
 
 /* --- Settings -------------------------------------------------------------- */
 
-/* The settings screen's own container. It was 720px wide and named `--narrow`
-   for it, which on a 1600px window spent more than half the screen on margin
-   and pushed tabs that had room to spare into a scrollbar. The cap is now the
-   design system's default container - 1280px, `.devbook/design/typography-and-layout.md`
-   - and the blocks inside a page spread into columns rather than stacking into
-   one long ribbon, so a tab whose content fits shows no scrollbar at all.
-   `auto` still gives one to the tabs that genuinely overflow, and the stable
-   gutter keeps the columns from shifting sideways as you move between a tab
-   that scrolls and one that does not. */
+/* The settings screen's own container. The cap is the design system's wide
+   container - 1536px, `.devbook/design/typography-and-layout.md` - because the
+   menu takes its share first, and the repositories table needs the rest to show
+   every column. The blocks inside a page spread into columns rather than
+   stacking into one long ribbon, so a tab whose content fits shows no scrollbar
+   at all. `auto` still gives one to the tabs that genuinely overflow, and the
+   stable gutter keeps the columns from shifting sideways as you move between a
+   tab that scrolls and one that does not. */
 .shell--settings {
-    max-width: 1280px;
+    max-width: 1536px;
     overflow-y: auto;
     scrollbar-gutter: stable;
 }
@@ -3901,7 +3989,7 @@ h1, h2, h3 {
    landed in and hands their space to the ones that did, which is what makes two
    blocks split the row evenly - but a tab that renders a single block, as the AI
    tab does whenever one of its two features is off, would then get one card
-   stretched across the full 1280px with a text field the width of the window for
+   stretched across the full page with a text field the width of the window for
    a value like `2024-10-21`. Capped, that lone card falls back to the design
    system's narrow container (640px) and reads as it did before. Two or more
    blocks are already narrower than the cap, so it only ever binds on the one. */
@@ -4887,9 +4975,9 @@ h1, h2, h3 {
   many are on. The `--loose` modifiers below say "related only by kind": the
   Dashboard and Notifications, two takeovers from two contexts.
 
-  A loose option can also stand entirely alone. The Inbox and Devbook toggles are
-  two: not one of a set at all, each a single on-or-off beside the view switch,
-  and each wears `header-group__option--loose` with no group around it so it
+  A loose option can also stand entirely alone. The Inbox toggle, a
+  single on-or-off, and the Devbook and Brain buttons, which open a window and are
+  never pressed, are three: not one of a set at all, and each wears `header-group__option--loose` with no group around it so it
   keeps the look of navigation rather than of a utility.
 
   `border-radius-md`, not the 999px this used to be: the layout guidance
@@ -4982,6 +5070,23 @@ h1, h2, h3 {
     box-shadow:
         inset 0 calc(-1 * var(--border-width-4)) 0 0 var(--repo-mark-color, transparent),
         inset 0 calc(-1 * (var(--border-width-4) + var(--border-width))) 0 0 var(--color-background);
+}
+
+/*
+  A pressed chip is filled with the focus ring's own colour, so a seam in
+  color-background runs inside the ring and holds it off the fill
+  (.devbook/design/accessibility.md#focus-visibility). On a marked chip the seam runs
+  above the identity edge, which stays on show.
+*/
+.app-header__repository-scope > .chip--active:focus-visible {
+    box-shadow: inset 0 0 0 calc(2 * var(--border-width-2)) var(--color-background);
+}
+
+.app-header__repository-scope > .chip.repo-mark.chip--active:focus-visible {
+    box-shadow:
+        inset 0 calc(-1 * var(--border-width-4)) 0 0 var(--repo-mark-color, transparent),
+        inset 0 calc(-1 * (var(--border-width-4) + var(--border-width-2))) 0 0 var(--color-background),
+        inset 0 0 0 calc(2 * var(--border-width-2)) var(--color-background);
 }
 
 /*
@@ -5083,7 +5188,7 @@ h1, h2, h3 {
   border the base takes away, at the same specificity, so it has to come later
   in the sheet to win. It is the option's own modifier rather than a descendant
   rule of the loose group, because a loose option does not need a group at all —
-  the Inbox and Devbook toggles wear it alone.
+  the Inbox toggle and the Devbook and Brain buttons wear it alone.
 */
 .header-group__option--loose {
     border: var(--border-width) solid var(--color-border);
@@ -5114,27 +5219,14 @@ h1, h2, h3 {
 }
 
 /*
-  The Devbook option while the pane shows the Brain wears the Brain's accent
+  The Brain button wears the Brain's accent
   (.devbook/design/color-scheme.md#the-brains-accent), never the repositories'
-  gold. Its identity edge is the one the Brain chip draws as its repo mark: a
-  band-2 inset along the bottom, there pressed or not. Selected, the teal takes
-  the gold's place on the border and adds a 16% tint the gold loose option does
-  not draw, so the pressed Brain reads as pressed beside its own edge; the ink
-  stays primary text on that tint. No colour of its own: band-2 is the token.
+  gold: the band-2 inset along the bottom the Brain chip draws as its repo mark.
+  It is never pressed, so it has no selected state. No colour of its own: band-2
+  is the token.
 */
 .header-group__option--loose.header-group__option--brain {
     box-shadow: inset 0 calc(-1 * var(--border-width-4)) 0 0 var(--color-band-2);
-}
-
-.header-group__option--loose.header-group__option--brain.header-group__option--selected {
-    border-color: var(--color-band-2);
-    background: color-mix(in srgb, var(--color-band-2) 16%, transparent);
-    color: var(--color-text-primary);
-}
-
-.header-group__option--loose.header-group__option--brain.header-group__option--selected:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--color-band-2) 26%, transparent);
-    color: var(--color-text-primary);
 }
 
 /*
@@ -5361,7 +5453,7 @@ h1, h2, h3 {
     overflow: hidden;
 }
 
-/* A takeover: the Dashboard, Sessions, Pull requests, the Inbox or the Devbook, filling everything below the header. The
+/* A takeover: the Dashboard, Sessions, Pull requests or the Inbox, filling everything below the header. The
    panel inside owns the scrollbar rather than this landmark, so the header — and
    the control that closes the surface — can never be scrolled out of reach. */
 .workspace-surface {
@@ -6244,9 +6336,8 @@ a.pull-request-detail-checks__name:hover {
     white-space: nowrap;
 }
 
-/* The main view is the workspace's one grid item: the Devbook that once split
-   the row with it takes the screen as a surface of its own (local ADR 0098 §3,
-   amendment of 2026-10-15), so there is no pane row to lay out here.
+/* The main view is the workspace's one grid item (local ADR 0098 §3), so there
+   is no pane row to lay out here.
 
    A column, so the split inside it inherits the height instead of measuring its
    own contents. The split asks for `flex: 1 1 auto` and this box is where that

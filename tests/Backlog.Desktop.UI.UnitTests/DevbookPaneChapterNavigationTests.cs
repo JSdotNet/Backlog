@@ -406,7 +406,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal(".domain/context-map.md", ChapterPath(component)));
 
         component.Render(parameters => parameters
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/arc42/03-context-and-scope.md", 1)));
+            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/architecture/03-context-and-scope.md", 1)));
 
         component.WaitForAssertion(() => Assert.Equal("true", component.Find("#tab-arc42").GetAttribute("aria-selected")));
         component.WaitForAssertion(() => Assert.Contains("The system in its surroundings", component.Find("[data-testid='arc42-document']").TextContent, StringComparison.Ordinal));
@@ -565,7 +565,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         Assert.Empty(RevealedHeadings(harness));
 
         component.Render(parameters => parameters
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/arc42/03-context-and-scope.md#quality-goals", 1)));
+            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/architecture/03-context-and-scope.md#quality-goals", 1)));
 
         WaitForChapter(component, ".arc42/03-context-and-scope.md", "The system in its surroundings");
         component.WaitForAssertion(() => Assert.Equal(["quality-goals"], RevealedHeadings(harness)));
@@ -587,11 +587,11 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         Assert.Single(RevealedHeadings(harness));
 
         component.Render(parameters => parameters
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/arc42/03-context-and-scope.md#quality-goals", 2)));
+            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/architecture/03-context-and-scope.md#quality-goals", 2)));
         component.WaitForAssertion(() => Assert.Equal(["quality-goals", "quality-goals"], RevealedHeadings(harness)));
 
         component.Render(parameters => parameters
-            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/arc42/03-context-and-scope.md", 3)));
+            .Add(pane => pane.OpenReference, new DevbookOpenRequest(".devbook/architecture/03-context-and-scope.md", 3)));
         WaitForChapter(component, ".arc42/03-context-and-scope.md", "The system in its surroundings");
         component.Render();
         Assert.Equal(2, RevealedHeadings(harness).Count);
@@ -770,6 +770,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<C4DevbookStore>();
 
         // Nothing here has ever been committed, which is the honest answer for a

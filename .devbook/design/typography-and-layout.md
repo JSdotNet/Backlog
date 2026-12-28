@@ -55,9 +55,9 @@ mobile's native .NET MAUI. MUST NOT introduce sizes outside this scale.
 | `font-size-5xl` | `3rem` | 48 | H1, display |
 
 Text inside a drawing that scales to its viewBox is the drawing's geometry, not
-type. An SVG in fit mode, such as the Flow lifecycle's state names, its edge
-labels and the caption that shrinks with its container, measures that text in
-the drawing's own units, so the scale does not apply to it. Every other text
+type. An SVG in fit mode measures that text in the drawing's own units, so the
+scale does not apply to it. Examples are the Flow lifecycle's state names, its
+edge labels and the caption that shrinks with its container. Every other text
 stays on the scale: the Domain view's page titles take `font-size-3xl`, not
 `2rem`, and no token for 32 px is added.
 
@@ -246,13 +246,14 @@ open order. For `Modal`, the top layer therefore takes the place of
 open, per `interaction-guidelines.md#feedback-and-toasts`.
 
 That `dialog` is the one dialog assistive technology meets: it carries the name and
-`aria-modal`, and the panel inside it, which holds the keys and the focus, has no
-role of its own, so two dialogs never nest.
+`aria-modal`. The panel inside it holds the keys and the focus and has no role of
+its own, so two dialogs never nest.
 
 ## Iconography
 
 ```meta
 related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#factory-map"]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.BotIconTests, unit:dotnet:Backlog.UI.Components.UnitTests.PuzzleIconTests, unit:dotnet:Backlog.UI.Components.UnitTests.FactoryIconTests]
 ```
 
 Icon library: **Lucide** (outline, 2 px stroke, 24×24 base grid). Substitutions
@@ -294,16 +295,19 @@ Rules:
   takes the tab's colour; on an option it is `color-text-secondary`. The glyph is
   `aria-hidden`; the tab's label, or a visually-hidden "Changes <area>" on the
   option, says it in words.
-- A Factory step card's runner line leads with `cpu` when an agent runs the
-  phase and `sparkles` when a skill does
+
+  Two tabs that are not areas follow the same tab rule: `activity` (Quality) and
+  `factory` ([Factory](../domain/factory/features.md#in-the-devbook)). Neither is
+  ever drawn on a source option.
+- A Factory step card's runner line leads with `bot` when an agent runs the
+  phase and `puzzle` when a skill does
   ([Map Layout](interaction-guidelines.md#map-layout)). The glyph is 14 px,
   between `icon-xs` and `icon-sm`, so it matches the line's `font-size-sm` text.
   It is `color-text-secondary` and `aria-hidden`; the runner's name says it in
   words, and a skill's card is also dashed.
 
-  The two glyphs also mark Technology and AI in the devbook-area map above. The
-  Factory tab is a takeover, so no Devbook pane shows beside it, and the two
-  meanings never meet on one screen.
+  The section tabs stay in view above the map, so a step card never borrows a
+  glyph from a tab.
 - Standard status icons: `check-circle` (success), `alert-triangle` (warning),
   `x-circle` (error), `info` (info), `loader-2` (loading). The drag grip is the
   `⠿` text glyph, not an icon (`interaction-guidelines.md#drag-affordances`).
@@ -354,12 +358,12 @@ Storybook → *Integrations* → **References** shows the same line.
 ## Materialization
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#type-spacing-and-layout-tokens", ".devbook/arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/arc42/tdr/0018-the-fonts-are-declared-but-not-loaded.md", ".devbook/arc42/tdr/0019-the-z-index-scale-is-not-materialized.md"]
+related: [".devbook/architecture/05-building-block-view.md#type-spacing-and-layout-tokens", ".devbook/architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/architecture/tdr/0018-the-fonts-are-declared-but-not-loaded.md", ".devbook/architecture/tdr/0019-the-z-index-scale-is-not-materialized.md"]
 ```
 
 Which of these scales the stylesheet declares is in the
-[building block view](../arc42/05-building-block-view.md#type-spacing-and-layout-tokens).
+[building block view](../architecture/05-building-block-view.md#type-spacing-and-layout-tokens).
 The gaps are debt records
-[0007](../arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
-[0018](../arc42/tdr/0018-the-fonts-are-declared-but-not-loaded.md) and
-[0019](../arc42/tdr/0019-the-z-index-scale-is-not-materialized.md).
+[0007](../architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
+[0018](../architecture/tdr/0018-the-fonts-are-declared-but-not-loaded.md) and
+[0019](../architecture/tdr/0019-the-z-index-scale-is-not-materialized.md).

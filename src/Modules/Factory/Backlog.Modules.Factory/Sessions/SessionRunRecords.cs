@@ -11,9 +11,15 @@ namespace Backlog.Modules.Factory.Sessions;
 public sealed class SessionRunRecords(IDeliverySurfaceLifecycle surface) : IRunRecords
 {
     /// <inheritdoc />
-    public async Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+    public async Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
+        RecordOf(await surface.GetRunAsync(worktree, runId, cancellationToken).ConfigureAwait(false));
+
+    /// <inheritdoc />
+    public IRunRecordWatch Watch(string worktree, string runId) => new RecordWatch(surface.GetRunWatch(worktree, runId));
+
+    private static RunRecord? RecordOf(DeliveryRun? run)
     {
-        if (await surface.GetRunAsync(worktree, runId, cancellationToken).ConfigureAwait(false) is not { } run) return null;
+        if (run is null) return null;
 
         var approval = run.Approval is { } held
             ? new RunApproval(held.Decision, held.Note, held.DecidedAt, held.Choice, held.FollowUpEntryId)
@@ -32,4 +38,10 @@ public sealed class SessionRunRecords(IDeliverySurfaceLifecycle surface) : IRunR
     /// <inheritdoc />
     public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
         surface.AskHeldValidationAsync(worktree, runId, cancellationToken);
+
+    private sealed class RecordWatch(IDeliveryRunWatch watch) : IRunRecordWatch
+    {
+        public async Task<RunRecord?> ReadAsync(CancellationToken cancellationToken = default) =>
+            RecordOf(await watch.ReadAsync(cancellationToken).ConfigureAwait(false));
+    }
 }

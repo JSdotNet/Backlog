@@ -71,6 +71,9 @@
         },
         "personal-validation": {
           "gate": "personal-validation",
+          "appliesWhen": {
+            "target": "default-branch"
+          },
           "next": {
             "approve": "create-pr",
             "revise": "implement",
@@ -137,6 +140,9 @@
         },
         "personal-validation": {
           "gate": "personal-validation",
+          "appliesWhen": {
+            "target": "default-branch"
+          },
           "next": {
             "approve": "create-pr",
             "revise": "implement",
@@ -161,7 +167,7 @@
       "name": "Spec",
       "flow": "flow-spec",
       "kinds": [
-        "arc42",
+        "architecture",
         "domain",
         "tech",
         "design",
@@ -190,6 +196,9 @@
         },
         "personal-validation": {
           "gate": "personal-validation",
+          "appliesWhen": {
+            "target": "default-branch"
+          },
           "next": {
             "approve": "create-pr",
             "revise": "drafting",

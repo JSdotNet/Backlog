@@ -10,7 +10,7 @@ namespace Backlog.Mobile.UI.Tasks;
 /// Every method answers the task's row as it now stands, or null when the view holds no live
 /// task by that id; an edit that changes nothing queues nothing.
 /// </summary>
-/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push</remarks>
+/// <remarks>Runtime: .devbook/architecture/06-runtime-view.md#mobile-my-day-and-task-push</remarks>
 public sealed class TaskEdits(TaskViewProjection view, DeviceOutbox outbox)
 {
     /// <summary>Ticks the task off today, the way the desktop's checkbox does.</summary>

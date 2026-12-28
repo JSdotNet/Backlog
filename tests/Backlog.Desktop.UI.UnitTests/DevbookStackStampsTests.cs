@@ -154,6 +154,7 @@ public sealed class DevbookStackStampsTests
 
     [Theory]
     [InlineData("arc42", "arc42")]
+    [InlineData("architecture", "arc42")]
     [InlineData("ai", "ai")]
     [InlineData(".tech", "tech")]
     public void An_adopted_folder_links_to_its_section(string folder, string areaKey)
@@ -174,7 +175,7 @@ public sealed class DevbookStackStampsTests
 
     [Fact]
     public void A_chapter_link_is_not_a_folder() =>
-        Assert.False(DevbookChapterLink.From(".devbook/arc42/01-introduction-and-goals.md")!.IsFolder);
+        Assert.False(DevbookChapterLink.From(".devbook/architecture/01-introduction-and-goals.md")!.IsFolder);
 
     internal static DocumentDevbookFile File(string name, params DocumentDevbookSection[] sections) =>
         new(name, name, string.Empty, MetadataRecord.Empty, sections);

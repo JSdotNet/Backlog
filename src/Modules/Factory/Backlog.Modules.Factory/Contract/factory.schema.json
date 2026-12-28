@@ -9,9 +9,22 @@
   "properties": {
     "$schema": { "type": "string" },
     "start": {
-      "description": "The shared start every lane follows. Always update-base, then scope.",
+      "description": "The shared start every lane follows. Always update-base, then scope; scope may be written { \"step\": \"scope\", \"withPrevious\": \"continue\" } to run in Update Base's session.",
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["step"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "type": "string" },
+              "withPrevious": { "enum": ["in-turns", "continue"] }
+            }
+          }
+        ]
+      }
     },
     "entry": {
       "type": "object",
@@ -54,7 +67,7 @@
         },
         {
           "if": { "properties": { "flow": { "const": "flow-spec" } } },
-          "then": { "properties": { "kinds": { "items": { "enum": ["arc42", "domain", "tech", "design", "ai"] } } } }
+          "then": { "properties": { "kinds": { "items": { "enum": ["architecture", "domain", "tech", "design", "ai"] } } } }
         }
       ]
     },
@@ -84,7 +97,7 @@
           "additionalProperties": false,
           "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } } }
         },
-        "withPrevious": { "description": "How a phase step runs beside the one phase step that leads straight to it: in-turns (the default), together, or sliced. The rules are factory-contract.md's.", "enum": ["in-turns", "together", "sliced"] },
+        "withPrevious": { "description": "How a phase step runs beside the one phase step that leads straight to it: in-turns (the default), together, sliced, or continue — after it, in its session. The rules are factory-contract.md's.", "enum": ["in-turns", "together", "sliced", "continue"] },
         "appliesWhen": { "description": "On the Personal Validation step only; any other gate carries it inside its gate object.", "$ref": "#/$defs/condition" },
         "agent": { "type": ["string", "null"] },
         "skill": { "type": "string" },
@@ -128,12 +141,23 @@
       ]
     },
     "condition": {
-      "description": "When a gate applies. Only target and paths are conditions; any other key is the refusal unknown-condition.",
+      "description": "When a gate applies. Only target and paths are conditions, and unlessSmall on Personal Validation; any other key is the refusal unknown-condition.",
       "type": "object",
       "minProperties": 1,
       "properties": {
         "target": { "description": "default-branch, or a comma-separated list of branch patterns such as main, release/*.", "type": "string", "minLength": 1 },
-        "paths": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        "paths": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "unlessSmall": {
+          "description": "Personal Validation alone, beside target: default-branch. The gate is passed by a change of at most this many files and lines, every path matching one of paths.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["files", "lines", "paths"],
+          "properties": {
+            "files": { "type": "integer", "minimum": 1, "maximum": 10 },
+            "lines": { "description": "Lines added plus lines removed.", "type": "integer", "minimum": 1, "maximum": 100 },
+            "paths": { "description": "Globs, each naming something: wildcards alone are refused.", "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "[A-Za-z0-9]" } }
+          }
+        }
       }
     },
     "ship": {

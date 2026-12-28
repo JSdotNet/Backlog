@@ -247,17 +247,132 @@ public sealed class ComboboxTests
     }
 
     [Fact]
-    public void Escape_with_the_list_closed_clears_the_field()
+    public void Escape_with_the_list_closed_restores_the_last_committed_value()
     {
         using var context = new BunitContext();
         var host = new Host();
         var combo = Render(context, host, value: "3");
 
+        combo.Find("input").Input("4");
+        Key(combo, "Escape");
+
+        Assert.Equal("3", combo.Find("input").GetAttribute("value"));
+        Assert.Equal(["4", "3"], host.Values);
+        Assert.Empty(host.Commits);
+
+        combo.Find("input").Input("5");
+        Key(combo, "Enter");
+        combo.Find("input").Input("6");
+        Key(combo, "Escape");
+
+        Assert.Equal("5", combo.Find("input").GetAttribute("value"));
+        Assert.Equal([("5", ComboboxCommitReason.Entered)], host.Commits);
+    }
+
+    [Fact]
+    public void Escape_in_an_unedited_field_is_not_an_edit()
+    {
+        using var context = new BunitContext();
+        var host = new Host();
+        var combo = Render(context, host, value: "3");
+
+        Key(combo, "ArrowDown");
+        Key(combo, "Escape");
+        Key(combo, "Escape");
+
+        Assert.Equal("3", combo.Find("input").GetAttribute("value"));
+        Assert.Empty(host.Values);
+        Assert.Empty(host.Commits);
+    }
+
+    [Fact]
+    public void Bound_two_way_escape_restores_the_value_and_the_change_after_it_commits_nothing()
+    {
+        using var context = new BunitContext();
+        var harness = context.Render<ComboboxBoundHarness>();
+
+        harness.Find("[data-testid='combo'] input").Input("5");
+        harness.Find("[data-testid='combo'] input").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        harness.Find("[data-testid='combo'] input").Change("3");
+
+        Assert.Equal("3", harness.Instance.Text);
+        Assert.Empty(harness.Instance.Commits);
+    }
+
+    /// <summary>A host that saves before it answers may set another value meanwhile: the next
+    /// step's, or a picker emptied for the next pick. That value stands, not the one committed.</summary>
+    [Fact]
+    public async Task Escape_restores_a_value_the_host_set_while_its_commit_was_being_kept()
+    {
+        await using var context = new BunitContext();
+        var saving = new TaskCompletionSource();
+        var combo = context.Render<Combobox>(parameters => parameters
+            .Add(c => c.Options, Options)
+            .Add(c => c.Value, "3")
+            .Add(c => c.OnCommit, (ComboboxCommit _) => saving.Task));
+
+        combo.Find("input").Input("5");
+        var entered = combo.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        combo.Render(parameters => parameters.Add(c => c.Value, "8"));
+        saving.SetResult();
+        await entered;
+
+        combo.Find("input").Input("9");
+        Key(combo, "Escape");
+
+        Assert.Equal("8", combo.Find("input").GetAttribute("value"));
+    }
+
+    /// <summary>A second commit entered while the host still keeps the first: refused, it goes
+    /// back to the first, not to its own text.</summary>
+    [Fact]
+    public async Task A_refused_commit_goes_back_to_one_that_was_still_being_kept_when_it_was_entered()
+    {
+        await using var context = new BunitContext();
+        var keeping = new TaskCompletionSource();
+        var checking = new TaskCompletionSource();
+        var combo = context.Render<Combobox>(parameters => parameters
+            .Add(c => c.Options, Options)
+            .Add(c => c.Value, "3")
+            .Add(c => c.OnCommit, async (ComboboxCommit commit) =>
+            {
+                if (commit.Value == "5")
+                {
+                    await keeping.Task;
+                    return;
+                }
+
+                await checking.Task;
+                commit.Refuse();
+            }));
+
+        combo.Find("input").Input("5");
+        var first = combo.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        combo.Find("input").Input("lots");
+        var second = combo.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        keeping.SetResult();
+        await first;
+        checking.SetResult();
+        await second;
+
+        Assert.Equal("5", combo.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void With_escape_clears_a_find_field_is_emptied()
+    {
+        using var context = new BunitContext();
+        var host = new Host();
+        var combo = context.Render<Combobox>(parameters => parameters
+            .Add(c => c.Options, Options)
+            .Add(c => c.EscapeClears, true)
+            .Add(c => c.Value, "3")
+            .Add(c => c.ValueChanged, (string text) => host.Values.Add(text)));
+
         Key(combo, "Escape");
 
         Assert.Equal(string.Empty, combo.Find("input").GetAttribute("value"));
         Assert.Equal([string.Empty], host.Values);
-        Assert.Empty(host.Commits);
     }
 
     [Fact]

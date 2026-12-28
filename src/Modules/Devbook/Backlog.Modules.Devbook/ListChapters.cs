@@ -78,7 +78,7 @@ public static class ListChapters
                 // devbook_list_notes lists, so a note posted from a chapter counts on it.
                 var chapters = files
                     .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
-                    .Where(relative => ChapterPaths.IsReadableChapter(folder, relative))
+                    .Where(relative => ChapterPaths.IsReadableChapter(folder, relative) && !ChapterPaths.IsHistoryFile(folder, relative))
                     .Select(relative => prefix.Length == 0 ? relative : $"{prefix}/{relative}")
                     .Order(StringComparer.Ordinal)
                     .Select(path => new KnowledgeChapterPayload(
@@ -108,7 +108,8 @@ public static class ListChapters
             + "panels list, each by its repository-relative path, in ordinal path order — with the number of unresolved "
             + "notes on it on the default branch, the notes devbook_list_notes lists and devbook_post_note adds to. The "
             + "Instructions folder, whose root is the repository itself, is left out; a folder that cannot be read now is "
-            + "listed with its message and no chapters. `archived` is true when the repository is archived and its notes "
+            + "listed with its message and no chapters. A decision record's history file under `adr/history/` is left out: "
+            + ReadChapter.Tool.Name + " answers its rows with the record. `archived` is true when the repository is archived and its notes "
             + "read-only. Not for " + PersonalScope.Value + ". Read-only. Formerly list_knowledge_chapters.")]
         public Task<KnowledgeChaptersPayload> ListChaptersAsync(
             [Description("The repository in owner/name form, e.g. JSdotNet/Backlog.")]

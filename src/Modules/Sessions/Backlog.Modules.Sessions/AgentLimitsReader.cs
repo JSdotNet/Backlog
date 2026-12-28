@@ -38,6 +38,8 @@ internal sealed partial class AgentLimitsReader(
         return AgentLimits.Read(set, inputs.Runs, inputs.Requests, inputs.Sessions, now, inputs.Activity);
     }
 
+    public Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default) => settings.GetAsync(cancellationToken);
+
     private async Task<Inputs> InputsAsync(DateTimeOffset now, IReadOnlyDictionary<string, DateTimeOffset> resumedAt, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -168,4 +170,6 @@ internal sealed class NoAgentLimits(TimeProvider? clock = null) : IAgentLimitsRe
 
     public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new AgentLimitsReading(AgentLimitSettings.None, null, new Dictionary<Guid, long>(), [], DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime)));
+
+    public Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default) => Task.FromResult(AgentLimitSettings.None);
 }

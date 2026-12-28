@@ -54,6 +54,29 @@ public sealed class DevbookStoreParseCacheTests : IDisposable
         Assert.NotSame(afterSave.Documents[1], afterChange.Documents[1]);
     }
 
+    [Fact]
+    public async Task The_arc42_store_parses_a_record_again_when_its_history_file_appears_changes_or_goes()
+    {
+        const string Table = "# First History\n\n| Date | Change | Why |\n| --- | --- | --- |\n";
+        Write(".arc42/adr/0001-first.md", "# First\n\nOne.\n");
+        var (store, _) = Arc42Store();
+        async Task<DevbookDocument> Load() => Assert.Single((await store.LoadAsync("backlog")).Documents);
+
+        var alone = await Load();
+        Assert.Empty(alone.History);
+
+        var history = Write(".arc42/adr/history/0001-first.md", Table + "| 2026-01-01 | One. | A. |\n");
+        var appeared = await Load();
+        Assert.Single(appeared.History);
+        Assert.Same(appeared, await Load());
+
+        File.WriteAllText(history, Table + "| 2026-02-01 | Two. | B. |\n| 2026-01-01 | One. | A. |\n");
+        Assert.Equal(2, (await Load()).History.Count);
+
+        File.Delete(history);
+        Assert.Empty((await Load()).History);
+    }
+
     /// <summary>The same contract on the domain store, whose lists are lazy:
     /// the context map is read on load and a context's documents when they are
     /// first asked for, and neither is read twice while its file stands.</summary>

@@ -13,13 +13,18 @@ wrapper's goal and the manifest shape in `.devbook/_tools/devbook-meta/evidence-
 ## Run
 
 ```bash
-dotnet test --solution Backlog.WithoutAppHeads.slnf --configuration Release --results-directory .evidence/tests --report-trx
+dotnet build Backlog.WithoutAppHeads.slnf
+dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build --results-directory .evidence/tests --report-trx
 ```
+
+Build after every edit, before any `--no-build` test: it runs whatever was built last. Name no
+configuration, here or in a single-project run: Debug is what `run-backlog` starts, so one build
+serves both. CI builds Release.
 
 One TRX file per test project lands under `.evidence/tests/`; the MAUI heads are left out, as
 in `.github/workflows/nightly-tests.yml`. A build error is no result: say so and return no
 items. For a new test's failing run — red first, before the code that makes it pass — run only
-that test project, filtered to the test, into `.evidence/red/<test>/`: a project's TRX file always
+that test project, built first and filtered to the test, into `.evidence/red/<test>/`: a project's TRX file always
 has the same name, so a folder shared by two tests keeps only the last run.
 
 ## Map

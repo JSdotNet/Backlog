@@ -6,8 +6,8 @@ namespace Backlog.Modules.Brain.UI;
 
 /// <summary>
 /// Turns the Brain's graph rows into an atlas: each <c>repo:</c> link gets a node
-/// of its own, then Devbook's <see cref="DevbookAtlasReader.Read(DevbookAtlasScope, IReadOnlyList{DevbookAtlasSourceNode}, IReadOnlyList{DevbookAtlasSourceEdge})"/>
-/// draws the map, so the Brain's atlas is the same map a repository's is.
+/// of its own, then Devbook's <see cref="DevbookAtlasReader.Read(IReadOnlyList{DevbookAtlasSourceNode}, IReadOnlyList{DevbookAtlasSourceEdge})"/>
+/// draws the map.
 /// </summary>
 internal static class BrainAtlasReader
 {
@@ -21,7 +21,6 @@ internal static class BrainAtlasReader
     /// <remarks>The builder stores a <c>repo:</c> link as an edge with no node behind it (local ADR 0092 §10); here each target gets one node per alias and
     /// chapter, whatever layout spelling or alias case the note used, grouped by alias.</remarks>
     public static DevbookAtlasGraph ReadBrain(
-        DevbookAtlasScope scope,
         IReadOnlyList<DevbookAtlasSourceNode> sourceNodes,
         IReadOnlyList<DevbookAtlasSourceEdge> rawEdges,
         Func<BrainRepoLink, BrainRepoLinkResolution> resolve)
@@ -67,7 +66,7 @@ internal static class BrainAtlasReader
             edges.Add(new DevbookAtlasSourceEdge(DevbookAtlasReader.RepoLinkEdgeKind, edge.Source, id, link.Alias, !repository.Resolved));
         }
 
-        var graph = DevbookAtlasReader.Read(scope, nodes, edges);
+        var graph = DevbookAtlasReader.Read(nodes, edges);
         if (!graph.Available || repositoryNodes.Count == 0) return graph;
 
         return graph with

@@ -59,7 +59,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// <summary>
     /// The surface names a file from before local ADR 0098 holds — the members of the
     /// retired <c>WorkspaceSurface</c> enum — each with the takeover's surface id it reads
-    /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all.
+    /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all. So
+    /// does the Devbook, by its name and by its id: it opens only in windows (§3 and §4).
     /// <c>Roadmap</c> is not here: it was a takeover once and reads as the Roadmap view
     /// over the workspace. Exact names only: the enum's members were written as spelled.
     /// </summary>
@@ -73,7 +74,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
             ["Sessions"] = "sessions",
             ["PullRequests"] = "pull-requests",
             [InboxName] = InboxId,
-            [DevbookName] = DevbookId,
+            [DevbookName] = null,
+            [DevbookId] = null,
             ["Notifications"] = "notifications",
             ["Atlas"] = "atlas",
         };
@@ -139,6 +141,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         RoadmapCompletedShown = dto?.RoadmapCompletedShown ?? true;
         RoadmapCollapsedGroups = dto?.RoadmapCollapsedGroups ?? Empty;
         BoardColumns = string.IsNullOrWhiteSpace(dto?.BoardColumns) ? DefaultBoardColumns : dto.BoardColumns;
+        PlanOrder = dto?.PlanOrder ?? Empty;
+        PlansForLater = dto?.PlansForLater ?? Empty;
         CalendarTasksShown = dto?.CalendarTasksShown ?? true;
         CalendarPlansShown = dto?.CalendarPlansShown ?? false;
         CalendarEventsShown = dto?.CalendarEventsShown ?? false;
@@ -201,6 +205,14 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// </para>
     /// </summary>
     public string BoardColumns { get; private set; }
+
+    /// <summary>The plans the reader placed on the Tasks list's plan rail on this device,
+    /// first to last, by plan key. Empty until one is moved. Read, with
+    /// <see cref="PlansForLater"/>, through the Work screens' <c>ITasksViewPreferences</c>.</summary>
+    public IReadOnlyList<string> PlanOrder { get; private set; }
+
+    /// <summary>The plans the reader marked for later on this device, by plan key.</summary>
+    public IReadOnlyList<string> PlansForLater { get; private set; }
 
     /// <summary>Whether the Calendar draws the tasks and their planned hours — its "Show
     /// tasks" box (local ADR 0099 §4): on until the reader turns it off on this device. A
@@ -422,6 +434,24 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
             if (columns == BoardColumns) return false;
 
             BoardColumns = columns;
+            return true;
+        });
+    }
+
+    public void SetPlanArrangement(IReadOnlyList<string> order, IReadOnlyList<string> later)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(later);
+        string[] placed = [.. order];
+        string[] parked = [.. later];
+
+        Update(() =>
+        {
+            if (placed.SequenceEqual(PlanOrder, StringComparer.Ordinal)
+                && parked.SequenceEqual(PlansForLater, StringComparer.Ordinal)) return false;
+
+            PlanOrder = placed;
+            PlansForLater = parked;
             return true;
         });
     }
@@ -768,6 +798,10 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
                 RoadmapCollapsedGroups = RoadmapCollapsedGroups.Count == 0 ? null : [.. RoadmapCollapsedGroups],
                 // Likewise left out while the columns are the default ones.
                 BoardColumns = BoardColumns == DefaultBoardColumns ? null : BoardColumns,
+                // Left out until a plan is moved or marked for later. Both keys are stored
+                // names: never rename them without reading the previous names.
+                PlanOrder = PlanOrder.Count == 0 ? null : [.. PlanOrder],
+                PlansForLater = PlansForLater.Count == 0 ? null : [.. PlansForLater],
                 // Left out while on, the default, so only turning it off writes a key. A
                 // stored name: never rename it without reading the previous name.
                 CalendarTasksShown = CalendarTasksShown ? null : false,
@@ -849,6 +883,14 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? BoardColumns { get; init; }
+
+        /// <summary>Written as <c>planOrder</c>, and only once a plan was moved.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? PlanOrder { get; init; }
+
+        /// <summary>Written as <c>plansForLater</c>, and only while one is for later.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? PlansForLater { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? CalendarTasksShown { get; init; }

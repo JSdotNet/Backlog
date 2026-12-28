@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/events/domain.invariants.md#knowledge-event, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
+related: [.devbook/domain/events/domain.invariants.md#knowledge-event, .devbook/architecture/adr/0101-events-its-own-context-and-its-map.md]
 aliases: [KnowledgeEvent, Events]
 ```
 
@@ -92,7 +92,7 @@ Equality is by value.
 The point is found by geocoding: the app sends the address to an online
 geocoder [once, when the person saves it new or changed](requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved),
 and keeps the answer on the event as its Address Lookup. The venue name is never geocoded. Why the address leaves the machine, and to
-whom, is [the online map decision](../../arc42/adr/0101-events-its-own-context-and-its-map.md).
+whom, is [the online map decision](../../architecture/adr/0101-events-its-own-context-and-its-map.md).
 
 ### Address
 
@@ -319,7 +319,7 @@ request untouched until the flag is on.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/events/domain.invariants.md#harvest-task-policy, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/requirements.md#harvest-task, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/brain/domain.md#knowledge-note]
+related: [.devbook/domain/events/domain.invariants.md#harvest-task-policy, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/requirements.md#harvest-task, .devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/brain/domain.md#knowledge-note]
 ```
 
 ```mermaid
@@ -349,17 +349,17 @@ its Harvest [Event Task Link](#event-task-link). Marking the event Harvested
 
 Marking the event Harvested also gives each Talk note one home, the Brain (local
 ADR 0085 §3, ADR 0100), as
-[the requirement](requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain) says. A note is
-open in the Inbox while Unprocessed or Deferred. It is written through the Brain's
-note writer, as To Brain writes one, and its [Note Link](#note-link) becomes a Brain
-link in the same place among the links.
+[the requirement](requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain)
+says. A note is open in the Inbox while Unprocessed or Deferred. It is written
+through the Brain's note writer, as To Brain writes one, and its
+[Note Link](#note-link) becomes a Brain link in the same place among the links.
 [The Inbox note is archived only once that link is saved](domain.invariants.md#invariant-a-talk-note-leaves-the-inbox-only-once-its-brain-link-is-saved),
 so a fault part-way leaves the words in the Brain or the Inbox, never in neither. A
-Talk note already routed or archived, one the Inbox no longer holds, or one with a
-photo or a recording attached keeps its link, because a Brain note would carry its
-words and lose its files. A note that
-`tend-brain` later files away from the Brain's inbox shows as missing, as any moved
-Brain note does, and the person links it again.
+Talk note already routed or archived, or one the Inbox no longer holds, keeps its
+link. So does one with a photo or a recording attached, because a Brain note would
+carry its words and lose its files. A note that `tend-brain` later files away from
+the Brain's inbox shows as missing, as any moved Brain note does, and the person
+links it again.
 
 Once per event holds across desktops because the task's id is derived from the
 event's id, as [Occurrence Spawning](../work/domain.md#occurrence-spawning) derives a

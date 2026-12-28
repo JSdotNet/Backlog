@@ -328,7 +328,7 @@ While winget does not answer, the Review SHALL link to its download and keep the
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_run_in_the_order_their_needs_give_and_the_lists_order_otherwise, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_run_takes_each_step_only_once_every_step_it_needs_is_done, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.Steps_whose_needs_go_round_in_a_circle_are_held_back_last]
 ```
 
@@ -371,7 +371,7 @@ A step that needs one the person does by hand SHALL say what it waits for and ru
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_starts_powershell_through_the_shell_with_runas, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.Saying_no_to_windows_fails_the_step_without_a_result]
 ```
 
@@ -399,7 +399,7 @@ Each administrator step SHALL run in an elevated process of its own that Windows
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_asks_for_a_restart_stops_the_run_with_its_place_saved, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_the_list_says_restarts_the_pc_asks_for_it_whatever_its_exit_code, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_start_after_sign_in_is_arranged_before_a_step_that_may_restart_the_pc_itself]
 ```
 
@@ -427,7 +427,7 @@ When a step needs a restart, the run SHALL stop there with its place saved and a
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_continues_after_the_restart_where_it_stopped, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_opened_before_the_restart_keeps_waiting_for_it, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_restarted_the_pc_itself_runs_again_without_asking_for_a_second_restart]
 ```
 
@@ -579,7 +579,7 @@ The step that adds Claude's rules SHALL run after the step that installs the plu
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_failed_step_holds_back_only_the_steps_that_need_it_however_far_down, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.A_failed_plugin_step_holds_back_only_claudes_rules_until_it_is_tried_again, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupAiToolsTests.One_failed_tool_is_named_with_its_reason_and_does_not_stop_the_others]
 ```
 
@@ -654,7 +654,7 @@ related: [.devbook/domain/dev-pc-management/features.md#script-steps]
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_review_shows_a_script_before_its_first_run_and_again_after_it_changed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_shows_the_scripts_to_read_and_starts_only_once_they_are_read, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_check_that_runs_a_script_not_read_yet_does_not_run_and_shows_the_script, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_only_a_left_out_step_runs_is_not_shown_to_read]
 ```
 
@@ -745,7 +745,7 @@ The Review SHALL leave a script step without a check unticked and say that Dev P
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_exit_code_reads_as_its_result, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.A_step_that_ended_without_its_result_file_failed]
 ```
 
@@ -1579,7 +1579,7 @@ Dev PCs SHALL say in its Settings whether Backlog is installed on this PC and th
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInitialLoadTests.Every_optional_feature_is_off]
 ```
 
@@ -2007,7 +2007,7 @@ related: [.devbook/domain/dev-pc-management/features.md#disk-space]
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.The_drives_are_checked_when_the_app_starts_and_again_every_hour]
 ```
 
@@ -2128,7 +2128,7 @@ Dev PCs SHALL offer a worktree for removal only when it has no open changes, is 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.Listing_removes_nothing, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.The_confirmation_lists_each_path_and_size_what_it_frees_and_the_three_notes, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.Keep_them_goes_back_and_removes_nothing, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.The_confirm_press_passes_exactly_the_ticked_worktrees, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.A_listing_that_ends_while_the_confirmation_is_open_keeps_the_persons_choice, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_worktree_that_was_not_offered_is_not_passed_to_the_script]
 ```
 
@@ -2270,7 +2270,7 @@ related: [.devbook/domain/dev-pc-management/features.md#worktrees-in-use]
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskRuleTests.A_worktree_is_in_use_when_a_file_or_a_session_log_changed_in_the_last_24_hours, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceCoordinatorTests.A_removable_worktree_with_a_session_log_from_the_last_day_stays_as_used, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DiskSpaceScreensTests.A_worktree_in_use_stays_with_its_reason, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.SessionLogTimesTests.A_claude_log_is_found_in_the_project_folder_named_after_the_path, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.SessionLogTimesTests.A_copilot_session_is_found_by_the_path_its_workspace_names]
 ```
 
@@ -2491,7 +2491,7 @@ related: [.devbook/domain/dev-pc-management/features.md#mcp-server]
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsMcpToolsTests.The_server_serves_six_tools_and_none_installs_updates_or_runs_a_step]
 ```
 

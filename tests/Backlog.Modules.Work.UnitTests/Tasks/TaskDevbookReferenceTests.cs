@@ -30,6 +30,7 @@ public sealed class TaskDevbookReferenceTests
     [InlineData(".devbook/domain/tasks/domain.md#", ".devbook/domain/tasks/domain.md", null)]
     [InlineData("domain/tasks/domain.md#task", ".devbook/domain/tasks/domain.md", "task")]
     [InlineData("arc42/09-decisions.md", ".devbook/arc42/09-decisions.md", null)]
+    [InlineData("architecture/09-decisions.md", ".devbook/architecture/09-decisions.md", null)]
     [InlineData("./tech/shared.md", ".devbook/tech/shared.md", null)]
     [InlineData("Design/tokens.md", ".devbook/Design/tokens.md", null)]
     [InlineData("ai/stages.md", ".devbook/ai/stages.md", null)]

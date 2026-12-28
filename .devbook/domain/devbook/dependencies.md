@@ -2,15 +2,15 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/context.md]
+related: [.devbook/architecture/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/context.md]
 ```
 
 ## Outbound dependencies
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Sync](../sync/context.md), for remarks | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0087 §8 | Carrying a [Remark](domain.md#remark) to the person's other desktops. |
-| [Sync](../sync/context.md), for subject states | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0089 §14 | Carrying a [Subject State](domain.md#subject-state) to the person's other desktops. |
+| [Sync](../sync/context.md), for remarks | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../architecture/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0087 §8 | Carrying a [Remark](domain.md#remark) to the person's other desktops. |
+| [Sync](../sync/context.md), for subject states | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../architecture/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0089 §14 | Carrying a [Subject State](domain.md#subject-state) to the person's other desktops. |
 
 - **Sync, for remarks:** A remark travels on a task's terms: whole, and never
   moved backwards by a push.
@@ -26,7 +26,8 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/
 |---|---|---|---|---|
 | [Brain](../brain/context.md) | Customer/Supplier (Brain = customer), the devbook convention as Published Language | In-process reuse ([Devbook building block](context.md)) | The devbook convention (local ADR 0089 §2); local ADR 0092 §8 | Reading, indexing, rendering and searching a Brain note like a chapter. |
 | [Work](../work/domain.plan.md#plan) | Customer/Supplier (Work = customer) | Read-side gather | `.devbook/domain/devbook/domain.md#shared-value-objects` | Chapters resolvable by reference or tag, with their `effort` and `roadmap`. |
-| [Repositories](../repositories/dependencies.md) | Customer/Supplier (Repositories = customer) | Project references from `Backlog.Modules.Repositories.UI` ([ADR 0085 §5](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#5-a-modules-projects)); not built | `IDevbookFolderSource`, `DevbookSourceSelection` | A repository's devbook folder and the source the repository card picks. |
+| [Repositories](../repositories/dependencies.md) | Customer/Supplier (Repositories = customer) | Project references from `Backlog.Modules.Repositories.UI` ([ADR 0085 §5](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#5-a-modules-projects)); not built | `IDevbookFolderSource`, `DevbookSourceSelection` | A repository's devbook folder and the source the repository card picks. |
+| [Factory](../factory/context.md) | Customer/Supplier (Factory = customer) | Project reference from `Backlog.Modules.Factory.UI` ([ADR 0085 §5](../../architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#5-a-modules-projects)) | [The supplied tab](context.md#interfaces) | A place after the pane's own tabs, and the repository the pane shows. |
 
 - **Brain:** The Brain also relies on its three fields (`para`, `repos`, `tasks`)
   being carried to the note's node. A repo link into a repository chapter is read
@@ -67,4 +68,5 @@ What depends on the block:
 | Shell, `Backlog.Desktop.UI` | Offers the pane |
 | `Backlog.Desktop.Composition` | Registers the adapters in `AddDevbookAdapters` |
 | Brain, `Modules.Brain` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts` and reuse the panels through `Devbook.UI` |
+| Factory, `Modules.Factory.UI` | Adds its tab through `Devbook.UI` |
 | `Modules.Work` | Reads the devbook database through `Devbook.Contracts` |

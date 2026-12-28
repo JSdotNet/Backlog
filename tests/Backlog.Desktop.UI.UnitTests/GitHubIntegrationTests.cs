@@ -44,18 +44,18 @@ public sealed class GitHubSettingsTests
     /// </summary>
     [Theory]
     [InlineData(".domain", ".devbook/domain")]
-    [InlineData(".arc42", ".devbook/arc42")]
+    [InlineData(".arc42", ".devbook/arc42", ".devbook/architecture")]
     [InlineData(".tech", ".devbook/tech")]
     [InlineData(".design", ".devbook/design")]
     [InlineData(".ai", ".devbook/ai")]
-    public void Every_section_defaults_to_its_folder_under_devbook(string key, string expected)
+    public void Every_section_defaults_to_its_folder_under_devbook(string key, string expected, string? readFirst = null)
     {
         var folder = DevbookFolderSetting.Defaults().Single(f => f.Key == key);
 
         Assert.Equal(expected, folder.DefaultRelativePath);
         Assert.Equal(expected, folder.EffectivePath);
         Assert.Equal(key, folder.LegacyRelativePath);
-        Assert.Equal([expected, key], folder.CandidatePaths);
+        Assert.Equal(readFirst is null ? [expected, key] : [readFirst, expected, key], folder.CandidatePaths);
     }
 
     [Fact]

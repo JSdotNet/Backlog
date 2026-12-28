@@ -253,6 +253,45 @@ public sealed class SequencerAdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task The_change_size_counts_both_names_of_a_rename_and_every_line()
+    {
+        var workspace = new GitRunWorkspace(Git(new()
+        {
+            ["status --porcelain=v1 -z --untracked-files=all --ignore-submodules=none"] = new(0, string.Empty),
+            ["rev-parse HEAD"] = new(0, "abc123\n"),
+            ["diff --raw -z --no-renames --no-textconv --no-relative --ignore-submodules=none origin/main...HEAD"] = new(0, ":100644 000000 1 0 D\0a.md\0:000000 100644 0 1 A\0docs/b c.md\0"),
+            ["diff --numstat -z --no-renames --no-textconv --no-relative --ignore-submodules=none origin/main...HEAD"] = new(0, "0\t2\ta.md\02\t0\tdocs/b c.md\0"),
+        }));
+
+        var size = await workspace.ReadChangeSizeAsync(_temp.Path, "main", Cancellation);
+
+        Assert.Equal(["a.md", "docs/b c.md"], size!.Paths);
+        Assert.Equal(4, size.Lines);
+        Assert.Equal("abc123", size.Head);
+    }
+
+    [Theory]
+    [InlineData(" M a.md\0", ":100644 100644 1 2 M\0b.md\0", "1\t1\tb.md\0", "main")]
+    [InlineData("", ":100644 100644 1 2 M\0b.md\0", "-\t-\tb.png\0", "main")]
+    [InlineData("", ":100644 100644 1 2 M\0b.md\0", null, "main")]
+    [InlineData("", ":100644 100644 1 2 M\0b.md\0", "1\t1\tb.md\0", null)]
+    [InlineData("", ":160000 160000 1 2 M\0vendor\0", "1\t1\tvendor\0", "main")]
+    [InlineData("", ":000000 120000 0 2 A\0link\0", "1\t0\tlink\0", "main")]
+    [InlineData("", ":100644 100755 1 1 M\0b.sh\0", "0\t0\tb.sh\0", "main")]
+    public async Task A_change_that_cannot_be_measured_has_no_size(string status, string raw, string? numstat, string? target)
+    {
+        var workspace = new GitRunWorkspace(Git(new()
+        {
+            ["status --porcelain=v1 -z --untracked-files=all --ignore-submodules=none"] = new(0, status),
+            ["rev-parse HEAD"] = new(0, "abc123\n"),
+            ["diff --raw -z --no-renames --no-textconv --no-relative --ignore-submodules=none origin/main...HEAD"] = new(0, raw),
+            ["diff --numstat -z --no-renames --no-textconv --no-relative --ignore-submodules=none origin/main...HEAD"] = new(numstat is null ? 128 : 0, numstat ?? string.Empty),
+        }));
+
+        Assert.Null(await workspace.ReadChangeSizeAsync(_temp.Path, target, Cancellation));
+    }
+
+    [Fact]
     public async Task A_file_at_a_commit_is_gits_show_and_null_when_absent_or_unreadable()
     {
         const string Sha = "0123456789abcdef0123456789abcdef01234567";

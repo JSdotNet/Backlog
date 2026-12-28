@@ -52,7 +52,7 @@
                   TestId="storage-folder-settings">
         @* The warning against a synced folder is the copy, and
            SettingsStorageCopyTests pins it: R9 in
-           .devbook/arc42/11-risks-and-technical-debt.md. *@
+           .devbook/architecture/11-risks-and-technical-debt.md. *@
         <p class="setting__body" data-testid="storage-path-description">
             The whole backlog is one SQLite database in this folder. Your text stays
             markdown inside it, but it is a single binary file - so keep this on a local
@@ -223,7 +223,7 @@
     @* One-way, and the copy says so twice: a backup is a copy that
        leaves, and nothing here ever reads the repository back into
        the folder. A backup that came home on its own would be file
-       sync by another name, and R9 in .devbook/arc42/11-risks-and-technical-debt.md
+       sync by another name, and R9 in .devbook/architecture/11-risks-and-technical-debt.md
        is what that did to this database. Local ADR 0086 §14 is the
        decision; BackupWorker is the mechanism. *@
     <SettingsCard Title="Backup"

@@ -43,7 +43,7 @@ public static class ListAnnotations
             {
                 throw McpFailure.From(Error.Validation(
                     "chapter.required",
-                    "A chapter path is required, repository-relative — e.g. .devbook/arc42/05-building-block-view.md."));
+                    "A chapter path is required, repository-relative — e.g. .devbook/architecture/05-building-block-view.md."));
             }
 
             // One question, and the store canonicalizes it. No file is touched here

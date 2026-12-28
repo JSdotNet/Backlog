@@ -58,8 +58,8 @@ internal abstract class TaskChangeReaction(object reaction, Action react)
 internal static class TaskChangeReactions
 {
     /// <summary>Registers <typeparamref name="T"/> for both events a task raises.</summary>
-    /// <remarks>Transient, over singletons only: a Notifications command, sent from the root provider,
-    /// can save a task (an answer's follow-up), and its events step then resolves these there.</remarks>
+    /// <remarks>Over singletons only: the events step ends the scope it resolves these from before the
+    /// callback they leave runs (local ADR 0086 §6).</remarks>
     public static IServiceCollection AddTaskChangeReaction<T>(this IServiceCollection handlers)
         where T : TaskChangeReaction =>
         handlers

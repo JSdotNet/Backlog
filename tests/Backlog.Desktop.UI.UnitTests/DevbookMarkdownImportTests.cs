@@ -291,6 +291,20 @@ public sealed class DevbookMarkdownImportTests
         Assert.Contains("!" + DevbookSnapshotSelection.RenderedArtifactsFolder, selection);
     }
 
+    [Fact]
+    public void A_history_file_plans_no_state_and_is_not_reported_as_skipped()
+    {
+        using var temp = new TemporaryDirectory("devbook-import-history");
+        var history = Path.Combine(temp.Path, ".devbook", "arc42", "adr", "history", "0001-pay-by-card.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(history)!);
+        File.WriteAllText(history, "# ADR 0001: Pay by card History\n\n```meta\nstatus: proposed\n```\n\nRows.\n");
+
+        var plan = DevbookMarkdownImport.Plan(Alias, temp.Path, DevbookFolderSetting.Defaults());
+
+        Assert.Empty(plan.Subjects);
+        Assert.Empty(plan.Skipped);
+    }
+
     /// <summary>A reply written into a fence later — <c>handle-remarks</c> does — is
     /// the same note: two devices importing either side of it file one remark, not
     /// two. The id is the note's own fields, never the thread under it.</summary>

@@ -24,9 +24,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// query is not a slower answer but a hang — so a repository with no generated
 /// database has no search, and the surface says so <em>and names the command that
 /// fixes it</em>. An empty result list is the specific wrong answer here: it
-/// claims nothing matched, which is a different statement and an untrue one. The
-/// atlas already refuses to fall back for the same reason and its message is the
-/// model this one follows.</para>
+/// claims nothing matched, which is a different statement and an untrue one.</para>
 ///
 /// <para>The adapter under test is the real one, over a real database file, so
 /// what these assert is the pane wired to retrieval rather than the pane wired to
@@ -43,7 +41,7 @@ public sealed class DevbookPaneSearchTests : IDisposable
         await using var harness = CreateHarness(searchEnabled: false);
 
         var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas-toggle']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[role='tab']")));
 
         Assert.Empty(component.FindAll("[data-testid='devbook-search-toggle']"));
     }
@@ -130,8 +128,8 @@ public sealed class DevbookPaneSearchTests : IDisposable
             component.Find(".devbook-search__address").TextContent.Trim());
     }
 
-    /// <summary>Following a result closes the search, for the reason the atlas
-    /// closes on the same move: the reader asked to go and read that chapter.</summary>
+    /// <summary>Following a result closes the search: the reader asked to go and read
+    /// that chapter, and the pane shows it.</summary>
     [Fact]
     public async Task Opening_a_result_closes_the_search()
     {
@@ -150,22 +148,27 @@ public sealed class DevbookPaneSearchTests : IDisposable
         Assert.Equal("Search", component.Find("[data-testid='devbook-search-toggle']").TextContent.Trim());
     }
 
-    /// <summary>The two readings of the same panel body are mutually exclusive:
-    /// opening one puts the other away rather than stacking over it.</summary>
+    /// <summary>requirements.md#requirement-a-result-opens-in-its-own-devbook.</summary>
     [Fact]
-    public async Task Opening_search_closes_the_atlas()
+    public async Task A_hit_in_a_history_file()
     {
+        // Given: a word only a decision record's history file holds.
         await using var harness = CreateHarness();
-
         var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas-toggle']")));
-        component.Find("[data-testid='devbook-atlas-toggle']").Click();
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-atlas']")));
-
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search-toggle']")));
         component.Find("[data-testid='devbook-search-toggle']").Click();
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search-input'] input")));
+        component.Find("[data-testid='devbook-search-input'] input").Input("superseded");
+        component.WaitForAssertion(() => Assert.Equal(
+            ".arc42/adr/history/0001-store.md#adr-0001-store-history",
+            component.Find(".devbook-search__address").TextContent.Trim()));
 
-        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-search']")));
-        Assert.Empty(component.FindAll("[data-testid='devbook-atlas']"));
+        // When
+        component.Find(".devbook-search__open").Click();
+
+        // Then: the record is on screen, not its history file.
+        component.WaitForAssertion(() => Assert.Contains("One SQLite file.", component.Find("[data-testid='decision-record-headline']").TextContent, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[data-testid='devbook-search']"));
     }
 
     private const string ContextMap = """
@@ -197,6 +200,10 @@ public sealed class DevbookPaneSearchTests : IDisposable
         File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), ContextMap);
         File.WriteAllText(Path.Combine(root, ".domain", "inbox", "domain.md"), InboxChapter);
         File.WriteAllText(Path.Combine(root, ".arc42", "03-context-and-scope.md"), "# Context and scope\n\nThe system in its surroundings.\n");
+
+        Directory.CreateDirectory(Path.Combine(root, ".arc42", "adr", "history"));
+        File.WriteAllText(Path.Combine(root, ".arc42", "adr", "0001-store.md"), "# ADR 0001: Store\n\nOne SQLite file.\n");
+        File.WriteAllText(Path.Combine(root, ".arc42", "adr", "history", "0001-store.md"), "# ADR 0001: Store History\n\nA superseded choice.\n");
 
         if (withDatabase) SeedDatabase(root);
 
@@ -234,6 +241,7 @@ public sealed class DevbookPaneSearchTests : IDisposable
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookAtlasService>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
         // The real adapter over the real file. A stub here would prove the pane
@@ -272,6 +280,11 @@ public sealed class DevbookPaneSearchTests : IDisposable
             VALUES ('.domain/inbox/domain.md', 'domain', 'quick-capture', 2, 'Quick capture', 'active', 3,
                     'Quick capture never blocks on a decision.',
                     'Quick capture never blocks on a decision.', 'aa', 'bb', 41, 0)
+            """);
+        Execute(connection, """
+            INSERT INTO chapter (path, folder, slug, level, title, status, line, text, search_text, content_hash, source_hash, size, mtime)
+            VALUES ('.arc42/adr/history/0001-store.md', 'arc42', 'adr-0001-store-history', 1, 'ADR 0001: Store History', NULL, 1,
+                    'A superseded choice.', 'A superseded choice.', 'cc', 'dd', 20, 0)
             """);
         Execute(connection, "INSERT INTO chapter_fts (rowid, title, search_text) SELECT id, title, search_text FROM chapter");
 

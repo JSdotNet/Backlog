@@ -22,7 +22,8 @@ every such class when all were asked for. Each needs Docker and runs the AppHost
 as `tests/Backlog.EndToEndTests/README.md` says:
 
 ```powershell
-$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests -- --filter-class Backlog.EndToEndTests.Journeys.<Class>
+dotnet build tests\Backlog.EndToEndTests
+$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests --no-build -- --filter-class Backlog.EndToEndTests.Journeys.<Class>
 ```
 
 One `[Fact]` per journey walks every part in order; a part it never reached is `not-run`, and

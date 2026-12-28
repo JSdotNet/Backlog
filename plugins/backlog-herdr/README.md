@@ -49,6 +49,15 @@ dispatch assets of `backlog-tools/resources/dispatch/assets/` from its own copie
 of the skill's steps, so a brief and an answer go from Backlog to herdr without passing through a
 model turn.
 
+It needs the Backlog app. Until a tick has found it, the tick opens with
+`hooks/backlog-present.mjs manager`, before the check-in:
+
+| `answer` | When | What the orchestrator does |
+| --- | --- | --- |
+| `present` | the app answers under the grant; one that refuses it is running too, and the `sentence` says so | carries on |
+| `not-running` | `settings.json` records the grant and nothing answers | says "Backlog is not running: start the Backlog app." once and waits for its next tick |
+| `not-installed` | no `settings.json`, or no such grant in it (`BACKLOG_MCP_TOKEN` does not stand in) | says "This needs the Backlog app, which is not set up on this machine." and ends the loop |
+
 | Port operation | herdr |
 | --- | --- |
 | Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `git config branch.herdr/<name>.gh-merge-base <default branch>`, the branch `origin/HEAD` names, which Backlog reads as the run's target (local ADR 0094 §22) and `gh pr create` as the base (a failed read or write is answered as `mergeBaseUnset`, and the start goes on), then `herdr-app do tab.new` with that folder, `argv` running `pwsh -NoExit -File start-claude.ps1 --backlog-unattended orchestrator --backlog-worktree <folder> --session-id <new id>` with the entry-session profile's flags ([Launch settings](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#launch-settings); `--permission-mode auto` when none is set) and the `--config-dir` of the account chosen for the clone's `origin` repository ([Accounts](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#accounts); none for Default), and the brief as `task` — a plan's brief, which the app writes for `/backlog-desktop:execute-plan`, as `/backlog-herdr:execute-plan` with the same tag and landing (`herdrBrief`), every other brief unchanged; the marker lets the session open its own pull request ([Pull requests](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#pull-requests)), and `-NoExit` keeps the launcher's own shell, marked and on the same account, once Claude ends |
@@ -207,7 +216,11 @@ repository (the verdict note), `notify` with a title that opens with its reposit
 `record_digest` and `list_digest` — each refused for any other repository — and nothing that
 starts, stops or edits: never `start_session`. `pm-call.mjs call <owner/name> <tool> @<args>` makes a
 read or a `notify` under it; only `list_run_usage`, which it does not reach, goes through the
-`backlog` MCP server. GitHub it only reads. An app that records no grant for the repository fails the tick with why.
+`backlog` MCP server. GitHub it only reads.
+
+It needs the Backlog app, and asks for it as [the orchestrator](#the-orchestrator) does, with the same
+sentences, but under its repository's own grant: `pm-call.mjs present <owner/name>`. A repository the
+app has no grant for, one not registered in it, reads `not-installed` too.
 
 ## execute-plan
 
@@ -216,7 +229,11 @@ read or a `notify` under it; only `list_run_usage`, which it does not reach, goe
 as a **child** of that tab's terminal, so the plan session owns its entry sessions. It never runs an entry
 in the plan session or as a sub-agent (Claude Desktop's **Fallback**): a failed start blocks that entry,
 and where no child can start at all the run stops and tells the person. A plan request the orchestrator
-starts runs this skill, not `backlog-desktop`'s, both installed in one `~/.claude`:
+starts runs this skill, not `backlog-desktop`'s, both installed in one `~/.claude`.
+
+It needs the Backlog app, for a plan file too. Before it reads the plan it runs
+`hooks/backlog-present.mjs delivery`; on any answer but `present` it says that answer's sentence, one of
+[the orchestrator's](#the-orchestrator), and stops with nothing started.
 
 | | herdr |
 | --- | --- |
@@ -224,8 +241,9 @@ starts runs this skill, not `backlog-desktop`'s, both installed in one `~/.claud
 | Tab | labels `herdr.space` (the plan tab's own) and `herdr.tab` (a new one), so the child shows as its own tab under the plan, then `herdr-app do tab.rename` names that tab `<n> - <Title>`, cut to 60 characters, so the sidebar shows the plan's numbering rather than herdr's tab counter (herdr-app refuses a tab it has not seen yet, so the rename is tried up to five times a second apart, each try bounded to 10 seconds; a failed rename leaves the number, answered as `tabNamed: false`, and the start goes on); `backlog.entry` and `claude.session` say which entry and conversation |
 | Wait | `hc wait --children any`, which answers on a child's news — a turn ended, it blocked, failed or exited — instead of polling; herdr also types a note into the plan session when a child blocks, fails or exits. A plan session resumed in a new tab still lists the children it started before (`children-call.mjs children`, through the orchestrator's record), and waits on those with `hc wait <parent> --children any`, the terminal they were started under |
 | Read, steer | `hc read`, `hc send` (never `--force`: a blocked child waits on the person) |
+| Upkeep | merging the base into the integration branch, its conflicts and the closing pull request's red checks are the plan session's own work (`assets/landing-modes.md` **Upkeep**), pushed straight to that branch: no child, no plan entry, no pull request into it. `children-call.mjs start` refuses a branch that does not hold the entry's id. With the branch checked out in the plan's own worktree, the orchestrator's mend reads the pull request as `watched` and starts no update fixer: working or idle for a plan session the orchestrator started, only while working for one the person started |
 | Stop | no `--outlive-parent`: ending the plan session ends every child still running |
-| Gates | `assets/children-call.mjs manager <owner/name>` at each dispatch reads the repository's project manager heartbeat; ticked within its declared pace plus 10 minutes, the child's brief has it wait on each gate through `wait_gate` — Personal Validation the project manager approves inside the queued work or passes to the person, any other gate is the person's — and carry on to its pull request, which leaves draft by its own run when the project manager approved it and it targets the plan's base (local ADR 0094 §17); otherwise it parks at its first gate and lands a draft, as Claude Desktop's `execute-plan` always does |
+| Gates | `assets/children-call.mjs manager <owner/name>` at each dispatch reads the repository's project manager heartbeat; ticked within its declared pace plus 10 minutes, the child's brief has it wait on each gate through `wait_gate` — Personal Validation the project manager approves inside the queued work or passes to the person, any other gate is the person's — and carry on to its pull request, which leaves draft by its own run when the project manager approved it and it targets the plan's base (local ADR 0094 §17); otherwise it parks at the first gate that applies, or runs through when Personal Validation is limited to the default branch, and lands a draft, as Claude Desktop's `execute-plan` always does |
 | Plan file | after each plan read — `get_plan_items`, or a plan file with its statuses by `read_item` — `assets/write-plan-file.mjs @<answer>` writes `<herdr app home>/backlog/plans/<tag>.json`, version 1 of local ADR 0094 §29: `source` `backlog`, the tag without `+`, the title `--title` gives — the plan file's `plan` entry's, else the `get_planned_work` item's with the tag — `writtenAt` and every other entry as `{ id, title, type, status, effort, after, repo }`, `status` kebab-case (`unknown` when none was read) and `after` the ids it waits on, the plan's entry ids where they resolve. A temp file, then a rename, so herdr's Plan view and Projects never read half a file; the app home is `$HERDR_APP_HOME`, else `~/.config/herdr-app`. `assets/plan-file.mjs` maps, without herdr or the file system. Claude Desktop's `execute-plan` writes no plan file |
 
 The brief, the landing modes, the handoff and the plan checks are
@@ -251,6 +269,10 @@ of the same name and arguments to the app's loopback listener under its "Backlog
 `hooks/backlog-grant.mjs`, and prints Backlog's answer verbatim, plain JSON or server-sent events.
 `wait_gate` long-polls (Backlog waits up to 50 seconds), so it gets 90 seconds, the rest 30.
 `repository` is the argument when given, else the checkout's `origin`.
+
+It needs the Backlog app. Without it the `reason` is one of [the orchestrator's sentences](#the-orchestrator)
+— not set up, or not running — also where `get_configuration` or `start_run` finds no project manager:
+starting one would not help. The runner goes on by itself.
 
 | Case | Answer |
 | --- | --- |

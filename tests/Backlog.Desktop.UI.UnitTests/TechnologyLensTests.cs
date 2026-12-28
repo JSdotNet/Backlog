@@ -65,6 +65,17 @@ public sealed class TechnologyLensTests : IDisposable
         Assert.Equal(string.Empty, lens.Markup.Trim());
     }
 
+    [Fact]
+    public void A_history_file_reads_as_a_chapter_and_not_as_a_decision()
+    {
+        var view = Folder(Tech("maui", "framework", related: [".devbook/arc42/adr/history/0088-tasks.md"]));
+
+        var lens = RenderLens(view, "maui");
+
+        Assert.Equal(["chapters"], Rows(lens));
+        Assert.Equal("0088 tasks", RowText(lens, "chapters"));
+    }
+
     [Theory]
     [InlineData("framework")]
     [InlineData("platform")]
@@ -76,7 +87,7 @@ public sealed class TechnologyLensTests : IDisposable
             Tech("net", "runtime", layer: "Shared Technologies"),
             Tech("razor", "framework", layer: "Shared Technologies"),
             Tech("maui", type, layer: "Desktop Stack", dependsOn: ["net", "razor"],
-                related: [".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/04-solution-strategy.md#technology-choices"]),
+                related: [".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/architecture/04-solution-strategy.md#technology-choices"]),
             Tech("blazor-hybrid", "framework", layer: "Desktop Stack", dependsOn: ["maui"]),
             Tech("android", "platform", layer: "Mobile Stack", dependsOn: ["maui"]));
 
@@ -135,7 +146,7 @@ public sealed class TechnologyLensTests : IDisposable
     public void An_ai_type_shows_its_ai_chapters_its_other_chapters_and_what_uses_it(string type)
     {
         var view = Folder(
-            Tech("skills", type, related: [".devbook/ai/delivery.md#flows", ".devbook/arc42/08-crosscutting-concepts.md#agents"]),
+            Tech("skills", type, related: [".devbook/ai/delivery.md#flows", ".devbook/architecture/08-crosscutting-concepts.md#agents"]),
             Tech("backlog-tools", "plugin", dependsOn: ["skills"]));
 
         var lens = RenderLens(view, "skills");
@@ -150,7 +161,7 @@ public sealed class TechnologyLensTests : IDisposable
     [Fact]
     public void An_ai_type_nothing_uses_with_only_other_chapters_shows_only_those()
     {
-        var view = Folder(Tech("skills", "skill", related: [".devbook/arc42/08-crosscutting-concepts.md#agents"]));
+        var view = Folder(Tech("skills", "skill", related: [".devbook/architecture/08-crosscutting-concepts.md#agents"]));
 
         var lens = RenderLens(view, "skills");
 
@@ -174,7 +185,7 @@ public sealed class TechnologyLensTests : IDisposable
     {
         var view = Folder(
             Tech("gh", "tool", alternatives: ["Octokit.NET", "raw REST calls"],
-                related: [".devbook/tech/shared.md#actions", ".devbook/arc42/08-crosscutting-concepts.md#github"]),
+                related: [".devbook/tech/shared.md#actions", ".devbook/architecture/08-crosscutting-concepts.md#github"]),
             Tech("actions", "tool"));
 
         var lens = RenderLens(view, "gh");
@@ -212,7 +223,7 @@ public sealed class TechnologyLensTests : IDisposable
     [Fact]
     public void A_tool_with_no_alternatives_shows_only_what_it_relates_to()
     {
-        var view = Folder(Tech("gh", "tool", related: [".devbook/arc42/08-crosscutting-concepts.md#github"]));
+        var view = Folder(Tech("gh", "tool", related: [".devbook/architecture/08-crosscutting-concepts.md#github"]));
 
         var lens = RenderLens(view, "gh");
 
@@ -222,7 +233,7 @@ public sealed class TechnologyLensTests : IDisposable
     [Fact]
     public void A_service_shows_what_it_relates_to_and_its_layer()
     {
-        var view = Folder(Tech("cosmos", "service", layer: "Cloud Technologies", related: [".devbook/arc42/07-deployment-view.md#sync"]));
+        var view = Folder(Tech("cosmos", "service", layer: "Cloud Technologies", related: [".devbook/architecture/07-deployment-view.md#sync"]));
 
         var lens = RenderLens(view, "cosmos");
 
@@ -249,7 +260,7 @@ public sealed class TechnologyLensTests : IDisposable
     public void A_common_facts_type_draws_no_lens_whatever_its_chapter_records(string type)
     {
         var view = Folder(
-            Tech("thing", type, version: "1.0.0", alternatives: ["Other"], related: [".devbook/arc42/04-solution-strategy.md#technology-choices"]),
+            Tech("thing", type, version: "1.0.0", alternatives: ["Other"], related: [".devbook/architecture/04-solution-strategy.md#technology-choices"]),
             Tech("user", "tool", dependsOn: ["thing"]));
 
         var lens = RenderLens(view, "thing");
@@ -261,7 +272,7 @@ public sealed class TechnologyLensTests : IDisposable
     public void A_technology_in_a_lens_is_selected_and_a_chapter_is_followed()
     {
         var view = Folder(
-            Tech("gh", "tool", related: [".devbook/tech/shared.md#actions", ".devbook/arc42/08-crosscutting-concepts.md#github"]),
+            Tech("gh", "tool", related: [".devbook/tech/shared.md#actions", ".devbook/architecture/08-crosscutting-concepts.md#github"]),
             Tech("actions", "tool"));
         string? selected = null;
         DevbookChapterLink? opened = null;

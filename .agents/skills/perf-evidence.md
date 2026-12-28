@@ -23,7 +23,8 @@ links; read them, with each scenario's address, from the graph
 `perf: <value> of <budget> <unit>`, as in `perf: 3 of 4 queries`.
 
 ```bash
-dotnet test --filter "FullyQualifiedName~<selector>" --report-trx --results-directory .evidence/perf/<selector>
+dotnet build Backlog.WithoutAppHeads.slnf
+dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build --filter "FullyQualifiedName~<selector>" --report-trx --results-directory .evidence/perf/<selector>
 ```
 
 Each selector has its own folder: a project's TRX file always has the same name, so a shared folder

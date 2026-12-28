@@ -10,8 +10,9 @@ namespace Backlog.Desktop.UI.Shell;
 /// </summary>
 public sealed class ShellBrainTaskTitles(TasksDesktopState state) : IDevbookTaskTitles
 {
-    public string? TitleFor(string taskId) =>
-        Guid.TryParse(taskId, out var id) && state.Rows.FirstOrDefault(row => row.Id == id) is { } row
-            ? row.PreviewTitle
-            : null;
+    public string? TitleFor(string taskId)
+    {
+        if (!Guid.TryParse(taskId, out var id)) return null;
+        return state.FollowsTaskList ? state.Rows.FirstOrDefault(row => row.Id == id)?.PreviewTitle : taskId;
+    }
 }

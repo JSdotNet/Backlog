@@ -22,6 +22,29 @@ public sealed class FactoryCheckerTests
         Assert.Equal(["feature", "bug", "spec"], lanes["lanes"]!.AsObject().Select(pair => pair.Key));
     }
 
+    /// <summary>The architecture folder's two names are one kind: a lane may claim it by
+    /// either or both, and two lanes claiming one name each claim the same kind twice.</summary>
+    [Theory]
+    [InlineData("arc42", null, true)]
+    [InlineData("architecture", null, true)]
+    [InlineData("arc42,architecture", null, true)]
+    [InlineData("arc42", "architecture", false)]
+    public void Arc42_and_architecture_are_one_lane_kind(string claimed, string? claimedElsewhere, bool valid)
+    {
+        var configuration = DefaultLanes();
+        var lanes = configuration["lanes"]!.AsObject();
+        lanes["spec"]!["kinds"] = Kinds([.. claimed.Split(','), "domain", "tech", "design", "ai"]);
+        if (claimedElsewhere is not null)
+        {
+            lanes["second"] = lanes["spec"]!.DeepClone();
+            lanes["second"]!["kinds"] = Kinds(claimedElsewhere);
+        }
+
+        Assert.Equal(valid ? [] : [FactoryRefusalCodes.KindClaimedTwice], FactoryChecker.Check(configuration).Select(refusal => refusal.Code));
+
+        static JsonArray Kinds(params string[] kinds) => [.. kinds.Select(kind => JsonValue.Create(kind))];
+    }
+
     public static TheoryData<string> ShapeMutations() => new()
     {
         """{"autonomy":{"level":"bogus"}}""",
@@ -100,6 +123,24 @@ public sealed class FactoryCheckerTests
         Assert.Equal(
             [FactoryRefusalCodes.SharedStart, FactoryRefusalCodes.UnknownStep],
             FactoryChecker.Check(configuration).Select(r => r.Code).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Checked here until devbook's next release brings its own vectors with the contract copy.</summary>
+    [Theory]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": { "files": 10, "lines": 100, "paths": ["docs/**"] } }""", null)]
+    [InlineData("""{ "unlessSmall": { "files": 3, "lines": 40, "paths": ["docs/**"] } }""", "personal-validation-condition")]
+    [InlineData("""{ "target": "default-branch", "paths": ["docs/**"] }""", "personal-validation-condition")]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": { "files": 3, "lines": 101, "paths": ["docs/**"] } }""", "shape")]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": { "files": 3, "lines": 40, "paths": ["**/*"] } }""", "shape")]
+    [InlineData("""{ "target": "default-branch", "unlessSmall": true }""", "shape")]
+    public void Personal_validation_may_be_passed_by_a_small_change_within_the_contracts_limits(string condition, string? refusal)
+    {
+        var configuration = DefaultLanes();
+        configuration["lanes"]!["feature"]!["steps"]!["personal-validation"]!["appliesWhen"] = JsonNode.Parse(condition);
+
+        var refused = FactoryChecker.Check(configuration.ToJsonString()).Select(found => found.Code).Distinct();
+
+        Assert.Equal(refusal is null ? [] : [refusal], refused);
     }
 
     /// <summary>Deep-merges <paramref name="patch"/> into <paramref name="target"/>: an object

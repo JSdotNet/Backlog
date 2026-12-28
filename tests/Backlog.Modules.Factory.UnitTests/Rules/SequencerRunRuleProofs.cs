@@ -30,6 +30,10 @@ public sealed class SequencerRunRuleProofs
     public void An_unknown_target_or_default_branch_holds_the_gate() =>
         new GateConditionsTests().An_unknown_target_or_default_branch_holds_the_gate();
 
+    [ProofFact("factory.sequencer-run.only-a-small-change-passes-validation")]
+    public Task A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation() =>
+        new FactorySequencingTests().A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation();
+
     [ProofFact("factory.sequencer-run.an-answer-from-before-the-gate-does-not-count")]
     public void An_answer_from_before_the_gate_is_no_answer()
     {

@@ -470,4 +470,8 @@ public interface IAgentLimitsReader
     /// <summary>The reading now. A store that cannot be read leaves its part empty — no spend,
     /// no pause — and only the settings store failing fails the read.</summary>
     Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>What the person set, the kill switch included, without what was spent or paused.
+    /// Reads the settings store alone, so a held call can ask on every poll.</summary>
+    Task<AgentLimitSettings> ReadSettingsAsync(CancellationToken cancellationToken = default);
 }

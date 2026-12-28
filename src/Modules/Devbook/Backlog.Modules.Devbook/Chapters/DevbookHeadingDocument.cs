@@ -78,7 +78,7 @@ internal static class DevbookHeadingDocument
         // A reader spells its paths relative to the repository, so a folder in the
         // devbook layout names its chapters .devbook/arc42/... where one at the
         // legacy root names them .arc42/... — the same folder either way.
-        var prefix = new[] { DevbookLayoutPrefix(folderPrefix), folderPrefix }
+        var prefix = DevbookLayoutPrefixes(folderPrefix).Append(folderPrefix)
             .FirstOrDefault(candidate => relativePath.StartsWith(candidate, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException($"Devbook item path must be inside {folderPrefix.TrimEnd('/')}: {itemPath}");
 
@@ -105,10 +105,10 @@ internal static class DevbookHeadingDocument
         return new HeadingDocument(filePath, newline, lines, headingIndex);
     }
 
-    /// <summary>The same folder's prefix in the devbook layout:
-    /// <c>.arc42/</c> becomes <c>.devbook/arc42/</c>.</summary>
-    private static string DevbookLayoutPrefix(string folderPrefix) =>
-        $"{DevbookFolderSetting.DevbookRoot}/{folderPrefix.TrimStart('.')}";
+    /// <summary>The same folder's prefixes in the devbook layout, one per name it may have:
+    /// <c>.domain/</c> becomes <c>.devbook/domain/</c>.</summary>
+    private static IEnumerable<string> DevbookLayoutPrefixes(string folderPrefix) =>
+        DevbookPaths.FolderSpellings(folderPrefix.Trim('.', '/')).Select(name => $"{DevbookFolderSetting.DevbookRoot}/{name}/");
 
     /// <summary>One knowledge file, opened at the heading a write is addressed
     /// to.</summary>

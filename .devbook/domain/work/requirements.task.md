@@ -12,7 +12,7 @@ related: [.devbook/domain/work/features.task.md]
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/architecture/adr/0088-what-rides-the-task-feed.md, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 > A carried task is defined under [My Day](domain.md#my-day).
@@ -327,7 +327,7 @@ A device that never set Clear My Day overnight SHALL read it as on and send noth
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.With_Clear_My_Day_overnight_on_a_plan_picked_yesterday_has_left_My_Day, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not, integration:dotnet:Backlog.Modules.Work.UnitTests.Plans.Storage.SqliteRoadmapPlanReplicaTests.A_plans_my_day_date_travels_with_the_copy_and_a_copy_without_it_reads_as_on_none, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.A_plan_is_in_by_the_task_rule, seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.With_the_switch_off_a_plan_picked_yesterday_carries_over_until_it_is_finished]
 ```
 
@@ -390,7 +390,7 @@ The desktop's My Day SHALL show a plan in it with its progress and run state and
 
 ```meta
 type: requirement
-related: [.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push]
+related: [.devbook/architecture/06-runtime-view.md#mobile-my-day-and-task-push]
 tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_plan_on_today_is_one_line_heading_the_open_list_without_its_entries, seam:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_day_with_only_a_plan_shows_the_plan_and_not_the_empty_state, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.The_run_state_reads_off_the_open_entries, seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.The_roadmap_plan_is_kept_with_its_page_and_puts_its_plans_on_Today]
 ```
 
@@ -473,7 +473,7 @@ The system SHALL offer Focus on the phone only for a task with an agenda time to
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#source-state, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#source-state, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 > ADR 0096 §14 and §18 say why the map and the repository are per target, and §15 says when a deleted task is restored.
@@ -874,7 +874,7 @@ A sync SHALL make only an item's first `+` label the linked task's plan tag, and
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.SyncLinkedTasksTests.The_sync_is_given_nothing_that_can_create_a_roadmap_item, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.SyncLinkedTasksTests.A_plan_label_files_the_task_under_its_plan_and_a_task_without_one_under_none]
 ```
 
@@ -1081,7 +1081,7 @@ related: [.devbook/domain/work/features.task.md#projection]
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
+related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_merge_into_the_default_branch, seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_task_entry]
 ```
 
@@ -1242,7 +1242,7 @@ The system SHALL keep the next occurrence of a repeating task when the occurrenc
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#plans-view, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.task.md#plans-view, .devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 > Local ADR 0097 decides these requirements.
@@ -1288,6 +1288,72 @@ The plan rail SHALL list, in order, Now, across plans, each plan with a progress
 - **And** `gtd-para` reads "Queued 2nd"
 - **And** Without plan reads "172"
 - **And** no My Day item shows
+
+### Requirement: A plan says what waits on the person and what can be queued
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/requirements.md#requirement-the-first-plan-entry-state-that-holds-wins]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.A_manual_task_and_a_ready_prompt, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Work_the_person_cannot_do_yet, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.A_plan_says_what_waits_on_the_person_and_what_can_be_queued]
+```
+
+The plan rail SHALL show on each plan how many of its open entries the person can act on now, and how many are ready for a session while the plan is not queued, each left out at zero.
+
+#### Scenario: A manual task and a ready prompt
+
+- **Given** `+finance-setup` is not queued
+- **And** it holds one ready task and two ready prompts that wait on nothing
+- **When** the person opens Tasks
+- **Then** `finance-setup` reads "1 for you" and "2 to queue"
+
+#### Scenario: Work the person cannot do yet
+
+- **Given** the only open entry of `+finance-setup` is a draft task
+- **When** the person opens Tasks
+- **Then** `finance-setup` reads neither "for you" nor "to queue"
+
+### Requirement: The person orders the plans on the rail
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Moving_a_plan_from_the_keyboard, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Dragging_a_plan_shows_where_it_lands_and_keeps_it_only_on_a_drop, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Selecting_a_plan, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.The_arranged_plans_are_read_back_at_the_next_start_and_none_arranged_writes_no_key]
+```
+
+The plan rail SHALL list its plans in the order the person gave them on this device, by pointer, keyboard or menu, with a plan never placed after the placed ones by name.
+
+#### Scenario: Moving a plan from the keyboard
+
+- **Given** the rail lists `alpha`, `beta` and `gamma`
+- **When** the person presses Alt+Up on `gamma`
+- **Then** the rail lists `alpha`, `gamma` and `beta`
+
+#### Scenario: Selecting a plan
+
+- **Given** the rail lists `alpha`, `beta` and `gamma`
+- **When** the person selects `gamma`
+- **Then** `gamma` is still listed last
+
+### Requirement: A plan for later is listed at the bottom
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Marking_a_plan_for_later, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Bringing_a_plan_back, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanArrangementTests.Dragging_a_plan_shows_where_it_lands_and_keeps_it_only_on_a_drop]
+```
+
+The plan rail SHALL list the plans the person marked for later under a Later heading, below every other plan and above Without plan, until the person brings them back.
+
+#### Scenario: Marking a plan for later
+
+- **Given** the rail lists `alpha`, `beta` and `gamma`
+- **When** the person chooses Do later on `alpha`
+- **Then** the rail lists `alpha` under Later, below `beta` and `gamma`
+
+#### Scenario: Bringing a plan back
+
+- **Given** `alpha` stood first when it was marked for later
+- **When** the person chooses Bring back from later on it
+- **Then** `alpha` stands first again
 
 ### Requirement: Pressing the selected rail item again shows every entry
 
@@ -1650,7 +1716,7 @@ The system SHALL refuse to save entry text of the plan [Entry Kind](domain.md#en
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/domain.task.md#task, .devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanRoadmapIntakeTests.Reimporting_a_document_of_several_plans_replaces_each_plans_steps]
 ```
 
@@ -1703,15 +1769,21 @@ The system SHALL create an imported task at the status its entry states, a settl
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.An_entry_with_no_status]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.An_entry_with_no_status, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_held_entry_under_a_changed_id]
 ```
 
-The system SHALL create the task of an entry that states no status, and was not drafted from an inbox item, at ready.
+The system SHALL create the task of an entry that states no status, replaces no task of its plan and was not drafted from an inbox item, at ready.
 
 #### Scenario: An entry with no status
 
 - **Given** an entry with no status word
 - **When** the plan is imported
+- **Then** its task is at ready
+
+#### Scenario: A held entry under a changed id
+
+- **Given** a plan imported once with an entry held at draft
+- **When** a new version lists it under another id with no status
 - **Then** its task is at ready
 
 ### Requirement: An entry stating no type arrives as a task
@@ -1851,6 +1923,28 @@ The system SHALL delete a re-imported plan's draft and ready tasks, those the ne
 - **Given** a plan imported once with a ready entry the new version no longer lists
 - **When** the new version is imported
 - **Then** that task is gone
+
+### Requirement: A replaced entry stating no status keeps its task's status
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_held_entry_imported_again, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.A_held_entry_the_new_version_releases]
+```
+
+When a re-imported entry replaces an unstarted task of the same plan and id, states no status and was not drafted from an inbox item, the system SHALL create its task at the status of the task it replaces.
+
+#### Scenario: A held entry imported again
+
+- **Given** a plan imported once with an entry held at draft
+- **When** a new version states no status for that entry
+- **Then** its task is still at draft
+
+#### Scenario: A held entry the new version releases
+
+- **Given** a plan imported once with an entry held at draft
+- **When** a new version states ready for that entry
+- **Then** its task is at ready
 
 ### Requirement: Re-import updates a task under way
 
@@ -2377,7 +2471,7 @@ When both sides rewrote a task's title, or both its metadata line, the system SH
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: A part passes only on the journey as it stands
@@ -2444,16 +2538,17 @@ The system SHALL count a scenario part once when a task references it both direc
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_the_file_still_has]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneChapterNavigationTests.A_request_with_an_anchor_carries_it_to_the_panel_until_the_reader_picks_a_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_part_the_file_still_has]
 ```
 
-The system SHALL open a pressed scenario part's file in the Devbook pane at that part, and open the file marking nothing when the part is gone.
+The system SHALL open a pressed scenario part's file in a new Devbook window at that part, and open the file marking nothing when the part is gone.
 
 #### Scenario: A part the file still has
 
 - **Given** an open task listing a part
 - **When** the person presses the part
-- **Then** the Devbook pane shows its scenarios file with the part marked and in view
+- **Then** a new Devbook window shows its scenarios file with the part marked and in view
+- **And** the task stays open in the main window
 
 ### Requirement: A Brain reference names a note
 
@@ -2726,7 +2821,7 @@ The system SHALL draw a recurring task on the Calendar on its due date only, and
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The scope narrows to one on the roadmap
@@ -2794,6 +2889,40 @@ The system SHALL reopen on the view last chosen in the header's view switch, and
 - **Given** the person last chose the Board
 - **When** the app reopens
 - **Then** the Board shows
+
+### Requirement: A remembered Devbook screen opens the last main view
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_Devbook_was_on_screen_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.A_devbook_surface_an_earlier_build_stored_reads_as_none]
+```
+
+The system SHALL reopen on the view last chosen, and report no error, when the last screen it stored is the Devbook, which no longer shows in the main window.
+
+#### Scenario: The Devbook was on screen last
+
+- **Given** an earlier Backlog was closed with the Devbook over the Board
+- **When** the app reopens
+- **Then** the Board shows
+- **And** no error is shown
+
+### Requirement: Tasks stays as it was beside the Devbook and the Brain
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it]
+tests: [e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressing_Devbook_or_Brain_beside_an_open_entry_keeps_it_open]
+```
+
+The system SHALL keep the open entry, the scroll position, the scope and the filters of the Tasks view while Devbook windows and the Brain window open and close.
+
+#### Scenario: A Devbook window and the Brain window open and close
+
+- **Given** a scoped, scrolled Tasks view with an entry open
+- **When** two Devbook windows and the Brain window open from the header
+- **Then** the entry, scroll position, scope and filters are unchanged
+- **And** they still are once those windows close
 
 ### Requirement: A pressed plan leads the tag strip with its copy
 
@@ -2883,7 +3012,7 @@ A tag chip SHALL show a general tag with a `#` and a person or plan tag with its
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
+related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
 ```
 
 ### Requirement: A backup with nothing new is skipped

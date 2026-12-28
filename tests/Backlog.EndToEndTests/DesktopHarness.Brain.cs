@@ -5,8 +5,7 @@ namespace Backlog.EndToEndTests;
 
 /// <summary>
 /// The Brain on the desktop: the chip that leads the header's repository scope,
-/// the Brain card on Settings › Storage, the Devbook pane while it shows the Brain,
-/// and the Inbox's To Brain.
+/// the Brain card on Settings › Storage, the Brain window, and the Inbox's To Brain.
 ///
 /// <para>The harness keeps its Brain folder per worktree, in
 /// <c>obj/local-development/brain.settings.json</c>, never the installed app's.
@@ -152,15 +151,25 @@ internal sealed partial class DesktopHarness
         return last.ToHashSet(StringComparer.Ordinal);
     }
 
-    // ---- The Devbook pane on the Brain ----
+    // ---- The Brain window ----
 
-    /// <summary>Shows the Devbook, which takes the whole screen as a surface of its
-    /// own rather than opening beside the Tasks view.</summary>
-    public Task ShowDevbookAsync() => ShowPaneAsync("devbook-pane-option", "devbook-surface");
+    /// <summary>Shows the Brain in its own window, which here is this tab on its address.</summary>
+    /// <remarks>Decision: local ADR 0098 §9</remarks>
+    public async Task ShowBrainAsync()
+    {
+        await OpenWindowAsync("brain");
+        await DevbookPane.WaitForAsync();
+    }
 
-    /// <summary>The area tabs of the pane, in the order it draws them.</summary>
-    public async Task<IReadOnlyList<string>> BrainAreasAsync() =>
-        (await DevbookPane.GetByRole(AriaRole.Tab).AllInnerTextsAsync()).Select(s => s.Trim()).ToList();
+    /// <summary>The Devbook pane's area tabs, in the order it draws them.</summary>
+    public ILocator BrainAreaTabs => DevbookPane.GetByRole(AriaRole.Tab);
+
+    /// <summary>The names on <see cref="BrainAreaTabs"/>, once there are any.</summary>
+    public async Task<IReadOnlyList<string>> BrainAreasAsync()
+    {
+        await BrainAreaTabs.First.WaitForAsync();
+        return (await BrainAreaTabs.AllInnerTextsAsync()).Select(s => s.Trim()).ToList();
+    }
 
     /// <summary>Opens one area tab of the Brain.</summary>
     public Task OpenAreaAsync(string area)
@@ -200,11 +209,16 @@ internal sealed partial class DesktopHarness
         await Interactive.ClickAsync(Page.GetByTestId("devbook-brain-capture-save"), InboxQueueNote(title));
     }
 
-    /// <summary>Follows the open note's gold <c>repo:</c> chip.</summary>
-    public Task FollowRepoLinkAsync() =>
-        Interactive.ClickAsync(
-            Page.GetByTestId("brain-repo-link").Locator("button").First,
-            Page.Locator("#repository-devbook-pane .devbook-document").First);
+    /// <summary>Follows the open note's gold <c>repo:</c> chip, and answers the Devbook in the
+    /// tab that opened.</summary>
+    public async Task<DesktopHarness> FollowRepoLinkAsync()
+    {
+        var chip = Page.GetByTestId("brain-repo-link").Locator("button").First;
+        var opened = InTab(await Page.Context.RunAndWaitForPageAsync(() => chip.ClickAsync()));
+        await opened.Page.Locator("[data-testid='surface-window'][data-surface-id='devbook']").WaitForAsync();
+        await opened.DevbookPane.WaitForAsync();
+        return opened;
+    }
 
     // ---- Inbox ----
 

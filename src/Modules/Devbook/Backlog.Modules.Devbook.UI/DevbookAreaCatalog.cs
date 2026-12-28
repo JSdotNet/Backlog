@@ -23,6 +23,9 @@ public static class DevbookAreaCatalog
         new("ai", "AI")
     ];
 
+    /// <summary>Every section's key, in the tab order.</summary>
+    internal static IEnumerable<string> Keys => Areas.Select(area => area.Key);
+
     public static IReadOnlyList<DevbookArea> VisibleAreas(IEnumerable<DevbookFolderSetting> folders)
     {
         ArgumentNullException.ThrowIfNull(folders);

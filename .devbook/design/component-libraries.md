@@ -1,14 +1,14 @@
 # Component Libraries
 
 ```meta
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/guidelines/0010-frontend.md", ".devbook/design/color-scheme.md#per-stack-token-mapping", ".devbook/design/content-editing.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/accessibility.md#keyboard-navigation"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/adr/guidelines/0010-frontend.md", ".devbook/design/color-scheme.md#per-stack-token-mapping", ".devbook/design/content-editing.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/accessibility.md#keyboard-navigation"]
 ```
 
 > Research and recommendation of component libraries covering the **full**
 > Backlog architecture: Desktop (.NET MAUI Blazor Hybrid, Razor in WebView2),
 > Mobile (.NET MAUI Blazor Hybrid), and Cloud (headless). The channel stacks are fixed by
-> `.devbook/arc42/04-solution-strategy.md#technology-choices` and
-> `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`. This file
+> `.devbook/architecture/04-solution-strategy.md#technology-choices` and
+> `.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`. This file
 > recommends the component and library layer per channel against the product's
 > needs: dark-mode-only, a shared token set, a Markdown WYSIWYG editor, and
 > accessible drag-and-drop reorder. Facts about WinUI, MAUI and Fluent reflect
@@ -46,17 +46,17 @@ related: [".devbook/design/color-scheme.md#per-stack-token-mapping"]
 ## Per-Channel Recommendations
 
 ```meta
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
+related: [".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 ```
 
 ### Desktop — .NET MAUI Blazor Hybrid (Razor in WebView2)
 
 ```meta
-related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/design/interaction-guidelines.md#shell-header"]
+related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/design/interaction-guidelines.md#shell-header"]
 ```
 
 The desktop renders its whole UI as Razor components in WebView2
-([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)), so it
+([ADR 0098 §1](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)), so it
 is styled with CSS.
 
 **Adopted: `Backlog.UI.Components`, a first-party, domain-free Razor class
@@ -70,7 +70,7 @@ are the product's own work rather than inherited.
 |---|---|
 | Theming (EC1/EC2) | The product `--color-*` CSS custom properties, per `color-scheme.md#per-stack-token-mapping`; no WinUI `ResourceDictionary`. |
 | Markdown editor (EC3) | Its own `MarkdownEditor` and `MarkdownLiveEditor`, per `content-editing.md`. |
-| Reorder (EC4) | **Hand-rolled on pointer events**, not a drag-and-drop library: WebView2 aborts a native drag ([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#1-the-desktop-channel-is-net-maui-blazor-hybrid)). Keyboard reorder is built in, per `interaction-guidelines.md#keyboard-accessible-reordering`. |
+| Reorder (EC4) | **Hand-rolled on pointer events**, not a drag-and-drop library: WebView2 aborts a native drag ([ADR 0098 §1](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#1-the-desktop-channel-is-net-maui-blazor-hybrid)). Keyboard reorder is built in, per `interaction-guidelines.md#keyboard-accessible-reordering`. |
 | A11y (EC5) | ARIA within the WebView2 content; native `AutomationProperties` on the thin MAUI/WinUI 3 shell chrome. |
 
 - **A11y (EC5):** the shell chrome is the window and title bar. Verify both with
@@ -85,12 +85,12 @@ are the product's own work rather than inherited.
 ### Mobile — .NET MAUI Blazor Hybrid (Razor in BlazorWebView)
 
 ```meta
-related: [".devbook/arc42/adr/guidelines/0010-frontend.md", ".devbook/arc42/05-building-block-view.md#mobile-app"]
+related: [".devbook/architecture/adr/guidelines/0010-frontend.md", ".devbook/architecture/05-building-block-view.md#mobile-app"]
 ```
 
 The phone renders its whole UI as Razor components in a `BlazorWebView`, as the
 desktop does. This is the permanent choice, not a fallback for a native UI:
-[guideline ADR 0010](../arc42/adr/guidelines/0010-frontend.md) puts one component
+[guideline ADR 0010](../architecture/adr/guidelines/0010-frontend.md) puts one component
 library under both.
 
 **Adopted: `Backlog.UI.Components`**, the library the desktop uses. Native MAUI
@@ -110,7 +110,7 @@ controls with the Community Toolkit were considered and not taken.
 
 | Aspect | Recommendation |
 |---|---|
-| UI | **None.** Headless sync/coordination service (`.devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop`) — no component library needed. |
+| UI | **None.** Headless sync/coordination service (`.devbook/architecture/04-solution-strategy.md#thin-cloud-rich-desktop`) — no component library needed. |
 
 ## Candidate Comparison
 
@@ -157,8 +157,8 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 - **Technology graph:** the picture is in the accessibility tree as well as in
   its list companion. A stack is tens of nodes, and CSS places that many without
   a layout engine.
-- **Knowledge graphs:** the atlas draws over the Brain and over a repository's
-  devbook, on a local-first desktop. A general-purpose graph library is sized for
+- **Knowledge graphs:** the atlas draws over the Brain, and the Lobes atlas over every
+  devbook beside it, on a local-first desktop. A general-purpose graph library is sized for
   data this product does not have, and could only have arrived over a CDN, which
   `#risks-and-gaps` forbids in production.
 - **Future editable diagramming:** both options are editing tools. The atlas
@@ -169,7 +169,7 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 ## Diagram and Graph Strategy
 
 ```meta
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/architecture/adr/0101-events-its-own-context-and-its-map.md"]
 ```
 
 Backlog should solve diagrams in layers instead of relying on one component suite:
@@ -177,9 +177,9 @@ Backlog should solve diagrams in layers instead of relying on one component suit
 | Need | Choice | Guidance |
 |---|---|---|
 | Flow, C4, sequence, state, class/domain-model diagrams in devbook Markdown | **Mermaid** | Render fenced `mermaid`/`mmd` blocks directly inside devbook-folder Markdown; show the source when rendering fails or assets are unavailable. |
-| A C4 model of the system, authored beside the chapters and drawn inside them | **c4hero** (authoring) + **a first-party renderer** (drawing) | One Structurizr workspace, `.devbook/arc42/workspace.dsl`, edited in c4hero and drawn by the app from the DSL. |
+| A C4 model of the system, authored beside the chapters and drawn inside them | **c4hero** (authoring) + **a first-party renderer** (drawing) | One Structurizr workspace, `.devbook/architecture/workspace.dsl`, edited in c4hero and drawn by the app from the DSL. |
 | Technology graph exploration | **Blazor components positioned with CSS** | Draw the `.devbook/tech` graph as the five views of the [Technology view](../domain/devbook/features.md#technology-view). |
-| Knowledge graph exploration | **A first-party canvas renderer** | Draw the Brain's atlas and the repository devbook atlas as a 3D-projected map. |
+| Knowledge graph exploration | **A first-party canvas renderer** | Draw the Brain's atlas and the Lobes atlas as a 3D-projected map. |
 | Geographic map of event places | **A vendored slippy map with online tiles** | Draw the Events pane's map. The library and the tile and geocoding services are local ADR 0101's. |
 | Editable workflow/flowchart designer | **AntV X6** (future) | Add when users need to create or edit node-edge diagrams visually. |
 | Charts and dashboards | **The first-party `Metric*` components** | Draw metrics, trends and part-to-whole charts, in the roles of `color-scheme.md#chart-roles`. |
@@ -208,8 +208,7 @@ Backlog should solve diagrams in layers instead of relying on one component suit
   product tokens directly. A chart type the family lacks is added to it, not
   brought in with a charting library.
 - **A first-party canvas renderer:**
-  - The repository devbook atlas covers every folder but `.devbook/tech`. The
-    map has one cluster per area and sizes nodes by in-degree. It draws curved
+  - The Brain's atlas has one cluster per area and sizes nodes by in-degree. It draws curved
     edges, and a camera moves to what is selected. Colour comes from
     `color-scheme.md#chart-roles`.
   - The same renderer draws the [Lobes
@@ -250,7 +249,7 @@ A reviewer should be able to unplug the mouse and lose nothing but the picture.
 ### C4 workspaces
 
 ```meta
-related: [".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md"]
+related: [".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md"]
 ```
 
 A C4 view is not a chapter diagram: it is one view of a model authored beside the
@@ -311,7 +310,7 @@ arrangement, the DSL subset, and what the drawing cannot say.
 ### Archify artifacts
 
 ```meta
-related: [".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/design/design-principles.md", ".devbook/design/accessibility.md"]
+related: [".devbook/architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/design/design-principles.md", ".devbook/design/accessibility.md"]
 ```
 
 Retired. Local ADR 0091 §2 retires Archify, so a chapter diagram carries no artifact,
@@ -396,11 +395,11 @@ related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbo
 What the product uses today, against the recommendations above. The desktop's
 base controls, editor and reorder are the adopted library, in
 `#desktop--net-maui-blazor-hybrid-razor-in-webview2`; where each control lives
-is [UI Components](../arc42/05-building-block-view.md#ui-components).
+is [UI Components](../architecture/05-building-block-view.md#ui-components).
 
 | Layer | Recommended | In use |
 |---|---|---|
-| Design tokens | One logical set emitted per stack | One `:root` block in `components.css`, linked by every host; hand-maintained, not generated. The herdr mods read `plugins/herdr-ide/theme/backlog-theme.js`, generated from that plugin's own `tokens.json`, which follows no stylesheet here. Every herdr mod, the vendored ones included, takes its colours through the module's `palette()`, so a herdr theme pick cannot change them |
+| Design tokens | One logical set emitted per stack | One `:root` block in `components.css`, linked by every host; hand-maintained, not generated. The herdr mods' theme is in JSdotNet/herdr-ide and follows no stylesheet here |
 | Mobile base controls | `Backlog.UI.Components` | The Android head hosts `Backlog.Mobile.UI`, Razor over the library, in a `BlazorWebView` |
 | Reorder — mobile | The library's pointer gesture and keyboard commands, plus autoscroll | None. `src/App/Backlog.Mobile*` reorders nothing, so the mobile row in `#per-channel-recommendations` is a requirement |
 | Diagrams | Mermaid | `DiagramView`, storybook *Diagrams* |
@@ -409,8 +408,7 @@ is [UI Components](../arc42/05-building-block-view.md#ui-components).
 | Charts | The first-party `Metric*` components | `src/Core/Backlog.UI.Components/Metrics/`, drawn mostly by the Insights parts; storybook *Usage metrics*, *AI usage and cost*, *Productivity over time* |
 
 `MarkdownLiveEditor` renders every block except the one holding the caret, which
-opens as its own source. `GraphAtlas` draws over the Brain and over a
-repository's devbook, its `.devbook/tech` chapters left out, and
+opens as its own source. `GraphAtlas` draws over the Brain, and
 `backlogLobesAtlas` draws the Lobes atlas through the same host. `GraphView` and
 `GraphExplorer` still draw the list, lane, spine and cluster layouts beside it.
 Storybook *Technology page* shows the library parts the Technology views draw

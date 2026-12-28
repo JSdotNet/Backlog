@@ -479,6 +479,20 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
     }
 
     [Fact]
+    public async Task Escape_empties_the_note_picker_after_it_was_left_with_a_search_in_it()
+    {
+        var id = await Add("Techorama Belgium");
+        var pane = RenderOn(id);
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-note-picker'] input"));
+
+        pane.Find("[data-testid='events-note-picker'] input").Input("no such note");
+        pane.Find("[data-testid='events-note-picker'] input").Change("no such note");
+        pane.Find("[data-testid='events-note-picker'] input").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        pane.WaitForAssertion(() => Assert.Equal(string.Empty, pane.Find("[data-testid='events-note-picker'] input").GetAttribute("value")));
+    }
+
+    [Fact]
     public async Task With_no_brain_link_note_is_disabled_and_says_why()
     {
         Brain.UnavailableReason = "Set up your Brain in Settings › Storage";

@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 
@@ -201,9 +202,9 @@ public static class DevbookLobesReader
 
     /// <summary>A devbook chapter's region by its folder. A chapter in no folder
     /// sits with the roots, in the stem.</summary>
-    public static DevbookLobe FolderLobe(string? folder) => folder?.Trim().TrimStart('.').ToLowerInvariant() switch
+    public static DevbookLobe FolderLobe(string? folder) => DevbookPaths.AreaOf(folder?.Trim().TrimStart('.').ToLowerInvariant() ?? string.Empty) switch
     {
-        "arc42" => DevbookLobe.Frontal,
+        DevbookPaths.ArchitectureArea => DevbookLobe.Frontal,
         "tech" => DevbookLobe.Parietal,
         "domain" => DevbookLobe.Temporal,
         "design" => DevbookLobe.Occipital,

@@ -173,6 +173,10 @@ export function planChildren({ run, newId, newTab, launcher, self, root = WORKTR
         // repository's main checkout — as its `cwd`: the plan session's own worktree may be released
         // before the child is, and the child's Release runs git there (`cwd` when none is named).
         async start({ cwd, clone = null, repo, repository = null, entryId, title, branch, cutFrom, brief }) {
+            // Every entry branch holds its entry's id (repository-conventions.md's `entryBranch`). One
+            // that does not is the integration branch, whose upkeep is the plan session's own.
+            if (!String(branch).toLowerCase().includes(String(entryId).toLowerCase()))
+                throw new Error(`${branch} does not hold the entry's id ${entryId}, so it is no entry branch. Merging the base into the integration branch, its conflicts and its red checks are this session's own work: landing-modes.md, Upkeep.`);
             await call("git", ["-C", cwd, "fetch", "--quiet", "origin"]);
             const listed = await call("git", ["-C", cwd, "worktree", "list", "--porcelain"]);
             if (listed.status !== 0) throw failed("git worktree list", listed);

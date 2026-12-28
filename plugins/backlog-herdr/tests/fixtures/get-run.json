@@ -1,0 +1,75 @@
+{
+  "id": "run-example",
+  "worktree": "example-aa293e4f",
+  "skillId": "flow-code",
+  "title": "Add an entry in two steps",
+  "status": "in_progress",
+  "changeKind": "feature",
+  "inProgress": true,
+  "startedAt": "2026-12-20T03:15:00+00:00",
+  "updatedAt": "2026-12-20T03:21:00+00:00",
+  "stages": [
+    {
+      "name": "Scope",
+      "status": "done",
+      "durationMs": 60000,
+      "doneCount": 1,
+      "execution": null,
+      "output": "Outcome: scoped. Kind: feature.\nUnchaptered criteria: none.\n\nAssumptions: none"
+    },
+    {
+      "name": "Implement",
+      "status": "done",
+      "durationMs": 60000,
+      "doneCount": 1,
+      "execution": null,
+      "output": null
+    },
+    {
+      "name": "Review",
+      "status": "done",
+      "durationMs": 60000,
+      "doneCount": 1,
+      "execution": null,
+      "output": "No open blocker."
+    },
+    {
+      "name": "Build & Test",
+      "status": "done",
+      "durationMs": 60000,
+      "doneCount": 1,
+      "execution": null,
+      "output": "12 tests, 12 passed."
+    },
+    {
+      "name": "Verify",
+      "status": "done",
+      "durationMs": 60000,
+      "doneCount": 1,
+      "execution": null,
+      "output": "1 scenario passed."
+    },
+    {
+      "name": "Spec Check",
+      "status": "done",
+      "durationMs": 60000,
+      "doneCount": 1,
+      "execution": null,
+      "output": "1 marked row, aligned.\n\nTrace: `.evidence/publish/abc1234/trace.json`"
+    },
+    {
+      "name": "Personal Validation",
+      "status": "pending",
+      "durationMs": null,
+      "doneCount": 0,
+      "execution": null,
+      "output": null
+    }
+  ],
+  "sessionIds": [],
+  "trigger": null,
+  "schedule": null,
+  "repo": null,
+  "runContext": null,
+  "approval": null
+}

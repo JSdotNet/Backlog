@@ -167,10 +167,10 @@
                         var row = History[index];
                         <li class="arc42-decision__event @(index == 0 ? "arc42-decision__event--standing" : null)" data-testid="decision-record-history-row">
                             <span class="arc42-decision__date">@row.Date</span>
-                            <p class="arc42-decision__change">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Change), InlineTarget)</p>
+                            <p class="arc42-decision__change">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Change), HistoryInlineTarget ?? InlineTarget)</p>
                             @if (!string.IsNullOrWhiteSpace(row.Why))
                             {
-                                <p class="arc42-decision__reason">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Why), InlineTarget)</p>
+                                <p class="arc42-decision__reason">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Why), HistoryInlineTarget ?? InlineTarget)</p>
                             }
                         </li>
                     }
@@ -208,7 +208,8 @@
     public IReadOnlyList<DevbookHistoryRow> History { get; set; } = [];
 
     /// <summary>The block of <see cref="FileBlocks"/> the History rows were read from; null
-    /// where its place is unknown, and History then takes no remark.</summary>
+    /// where its place is unknown or the rows are another file's, and History then takes no
+    /// remark.</summary>
     [Parameter]
     public int? HistoryBlockIndex { get; set; }
 
@@ -219,6 +220,12 @@
 
     [Parameter]
     public MarkdownRender.MarkdownInlineTarget? InlineTarget { get; set; }
+
+    /// <summary>What a link in a <see cref="History"/> row is drawn with, where the rows come
+    /// from another file and its relative links resolve against that one; null draws them with
+    /// <see cref="InlineTarget"/>.</summary>
+    [Parameter]
+    public MarkdownRender.MarkdownInlineTarget? HistoryInlineTarget { get; set; }
 
     [Parameter]
     public EventCallback<DevbookReference> OnDevbookNavigate { get; set; }

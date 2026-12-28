@@ -1154,6 +1154,8 @@ public class McpEndpointGateTests
         public Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
             Task.FromResult<DeliveryRun?>(null);
 
+        public IDeliveryRunWatch GetRunWatch(string worktree, string runId) => throw new NotSupportedException();
+
         public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
 
@@ -1212,6 +1214,8 @@ public class McpEndpointGateTests
 
         public Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
             Task.FromResult<DeliveryRun?>(null);
+
+        public IDeliveryRunWatch GetRunWatch(string worktree, string runId) => throw new NotSupportedException();
 
         public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult(true);
     }

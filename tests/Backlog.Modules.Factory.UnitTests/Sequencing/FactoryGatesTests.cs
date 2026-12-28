@@ -407,6 +407,183 @@ public sealed class FactoryGatesTests
         Assert.True(took < TimeSpan.FromSeconds(50));
     }
 
+    [Fact]
+    public async Task One_wait_at_a_decision_gate_opens_one_watch_however_often_it_looks()
+    {
+        var sequencing = Sequencing(TimeSpan.FromSeconds(50));
+        await AtSpecApprovalAsync();
+        var readsBefore = _records.Reads;
+
+        var (answer, _) = await AdvanceUntilAsync(sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation));
+
+        Assert.True(answer["pending"]!.GetValue<bool>());
+        Assert.Equal(1, _records.Watches);
+        Assert.Equal(readsBefore, _records.Reads);
+        Assert.True(_records.WatchReads > 1, $"The wait read its watch {_records.WatchReads} time(s).");
+    }
+
+    [Fact]
+    public async Task A_wait_at_a_fact_gate_opens_no_watch()
+    {
+        await AtDependenciesAsync();
+
+        Assert.True((await WaitAsync())["pending"]!.GetValue<bool>());
+
+        Assert.Equal(0, _records.Watches);
+    }
+
+    [Fact]
+    public async Task A_wait_at_an_ask_opens_no_watch()
+    {
+        await AtAskAsync();
+
+        Assert.True((await WaitAsync("spec-approval"))["pending"]!.GetValue<bool>());
+
+        Assert.Equal(0, _records.Watches);
+    }
+
+    [Fact]
+    public async Task Another_runs_step_finishes_while_a_wait_is_reading_its_own_record()
+    {
+        await AtSpecApprovalAsync();
+        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, null, FactoryConfigurationFile.Path, null, null, Cancellation);
+        var waiting = await HeldWaitAsync();
+
+        var next = await FinishedAsync(_sequencing.CompleteStepAsync("run-2", "update-base", "updated", null, null, Cancellation));
+
+        Assert.Equal("scope", next["step"]!.GetValue<string>());
+        Assert.False(waiting.IsCompleted);
+        _records.Release();
+        Assert.True((await waiting)["pending"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task A_decision_recorded_while_a_wait_reads_the_record_is_the_answer()
+    {
+        await AtSpecApprovalAsync();
+        _time.Advance(TimeSpan.FromMinutes(5));
+        PersonAnswers("rejected", "reject", "Too late.");
+        var waiting = await HeldWaitAsync();
+
+        await FinishedAsync(_sequencing.DecideGateAsync("run-1", "spec-approval", "approve", "Go.", Cancellation));
+        _records.Release();
+        var answer = await waiting;
+
+        Assert.Equal(("approve", "session"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        Assert.Equal(SequencerSteps.BySession, _runs.Find("run-1")!.Decisions["spec-approval"].By);
+    }
+
+    [Fact]
+    public async Task An_answer_read_before_the_run_came_back_to_the_gate_is_not_recorded_on_the_new_visit()
+    {
+        await AtSpecApprovalAsync();
+        _time.Advance(TimeSpan.FromMinutes(5));
+        PersonAnswers("approved", "approve", "The earlier visit's.");
+        var waiting = await HeldWaitAsync();
+
+        _time.Advance(TimeSpan.FromMinutes(5));
+        var back = _runs.Find("run-1")!;
+        back.GateReachedAt = _time.GetUtcNow();
+        _runs.Save(back);
+        _records.Release();
+
+        Assert.Contains("pending", await waiting);
+        Assert.False(_runs.Find("run-1")!.Decisions.ContainsKey("spec-approval"));
+    }
+
+    [Fact]
+    public async Task An_answer_read_before_the_run_left_the_gate_is_not_recorded()
+    {
+        await AtSpecApprovalAsync();
+        _time.Advance(TimeSpan.FromMinutes(5));
+        PersonAnswers("rejected", "reject", "Too late.");
+        var waiting = await HeldWaitAsync();
+
+        await FinishedAsync(_sequencing.DecideGateAsync("run-1", "spec-approval", "approve", "Go.", Cancellation));
+        await FinishedAsync(_sequencing.CompleteStepAsync("run-1", "spec-approval", "approve", null, null, Cancellation));
+        _records.Release();
+
+        Assert.Contains("pending", await waiting);
+        Assert.NotEqual(SequencerSteps.ByPerson, _runs.Find("run-1")!.Decisions.GetValueOrDefault("spec-approval")?.By);
+    }
+
+    [Fact]
+    public async Task A_persons_answer_the_watch_missed_wins_over_the_stand_ins()
+    {
+        var reviewer = new FakeReviewer { Answer = new StandInReview(true, "openai", "gpt-6", null, ChecksGreen: true) };
+        var sequencing = await AtFactoryValidationAsync(TimeSpan.Zero, reviewer);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _records.FullRecord = _records.Record! with { Approval = new RunApproval("rejected", "No.", _time.GetUtcNow(), null, null) };
+        var readsBefore = _records.Reads;
+
+        var answer = await sequencing.WaitGateAsync("run-1", "personal-validation", Cancellation);
+
+        Assert.Equal(("decline", "person"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        Assert.Equal(SequencerSteps.ByPerson, _runs.Find("run-1")!.Decisions["personal-validation"].By);
+        Assert.Equal(1, reviewer.Asked);
+        Assert.Equal(readsBefore + 1, _records.Reads);
+    }
+
+    [Fact]
+    public async Task A_wait_whose_stand_in_has_no_answer_reads_the_record_only_through_its_watch()
+    {
+        var reviewer = new FakeReviewer();
+        var sequencing = await AtFactoryValidationAsync(TimeSpan.FromSeconds(50), reviewer);
+        var readsBefore = _records.Reads;
+
+        var (answer, _) = await AdvanceUntilAsync(sequencing.WaitGateAsync("run-1", "personal-validation", Cancellation));
+
+        Assert.True(answer["pending"]!.GetValue<bool>());
+        Assert.True(reviewer.Asked > 0, "The stand-in was never asked.");
+        Assert.True(_records.WatchReads > 1, $"The wait read its watch {_records.WatchReads} time(s).");
+        Assert.Equal(readsBefore, _records.Reads);
+    }
+
+    /// <summary>Stands a feature run of the default lanes at Personal Validation, at Factory,
+    /// where <paramref name="reviewer"/> stands in for the person.</summary>
+    private async Task<FactorySequencing> AtFactoryValidationAsync(TimeSpan maxWait, FakeReviewer reviewer)
+    {
+        _configurations.Hold(Alias, SequencerFixtures.DefaultLanes);
+        _workspace.StackConfig = """{ "policy": { "autonomy.ceiling": "dark" } }""";
+        var autonomy = new FakeAutonomy { Record = AutonomyRecord.Default(Alias) with { Level = AutonomyLevel.Factory, Switches = new AutonomySwitches() } };
+        var sequencing = new FactorySequencing(
+            _configurations, autonomy, _runs, _workspace, _records, new FakeEntries(), reviewer, _time,
+            new SequencerWaitOptions(maxWait, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)),
+            _facts, _notices, _resumer, openPullRequests: new FakeOpenPullRequests { Count = 0 });
+
+        await sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
+        await sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
+        await sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
+        foreach (var (step, outcome) in new[]
+        {
+            ("implement", "built"), ("review", "clean"), ("build-test", "green"), ("verify", "passed"),
+            ("spec-check", "aligned"), ("ready", "ready"),
+        })
+        {
+            await sequencing.CompleteStepAsync("run-1", step, outcome, null, null, Cancellation);
+        }
+
+        Assert.Equal("personal-validation", _runs.Find("run-1")!.Current);
+        return sequencing;
+    }
+
+    /// <summary>One <c>wait_gate</c> call at <c>spec-approval</c>, stopped inside its read of
+    /// <c>run-1</c>'s record until the test releases it.</summary>
+    private async Task<Task<JsonObject>> HeldWaitAsync()
+    {
+        _records.Hold("run-1");
+        var waiting = _sequencing.WaitGateAsync("run-1", "spec-approval", Cancellation);
+        await Polling.WaitUntilAsync(() => Task.FromResult(_records.HeldReads == 1), () => "The wait never read the run's record.");
+        return waiting;
+    }
+
+    /// <summary>The call's answer, failing the test when a held read keeps it from finishing.</summary>
+    private static async Task<JsonObject> FinishedAsync(Task<JsonObject> call)
+    {
+        await Polling.WaitUntilAsync(() => Task.FromResult(call.IsCompleted), () => "The call did not finish while another call was reading a record.");
+        return await call;
+    }
+
     /// <summary>Moves the fake clock a second at a time until <paramref name="wait"/> answers,
     /// and answers its answer and how far the clock moved; a few real milliseconds between steps
     /// let the poll register its next look.</summary>

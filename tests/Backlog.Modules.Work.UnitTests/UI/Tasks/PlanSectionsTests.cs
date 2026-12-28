@@ -205,12 +205,12 @@ public sealed class PlanSectionsTests
         pane.WaitForAssertion(() =>
         {
             string? State(string name) =>
-                pane.Find($"[data-testid='plan-rail-plan'][data-plan='{name}']").QuerySelector("[data-testid='plan-rail-state']")?.TextContent;
+                pane.Find($"[data-testid='plan-rail-plan'][data-plan='{name}']").GetAttribute("aria-label");
 
             // +zta has four entries marked ready, but #20 and #21 wait on open work:
             // Next reads #17 and #18 alone. +gamma's Third waits on First.
-            Assert.Equal("2 ready", State("zta"));
-            Assert.Equal("2 ready", State("gamma"));
+            Assert.EndsWith("2 to queue", State("zta"), StringComparison.Ordinal);
+            Assert.EndsWith("2 to queue", State("gamma"), StringComparison.Ordinal);
         });
     }
 

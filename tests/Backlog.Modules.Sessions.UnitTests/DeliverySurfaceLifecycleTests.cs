@@ -624,6 +624,64 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         Assert.False(StageOf(started.RunId, 0).ContainsKey("execution"));
     }
 
+    [Fact]
+    public async Task A_stage_that_names_its_trace_is_read_back_with_that_text()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", output: ReportedOutput, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var got = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+        var listed = Assert.Single(await surface.ListRunsAsync(Worktree, TestContext.Current.CancellationToken));
+
+        Assert.Equal(ReportedOutput, got!.Stages[2].Output);
+        Assert.Equal(ReportedOutput, listed.Stages[2].Output);
+    }
+
+    [Fact]
+    public async Task A_stage_updated_for_its_status_alone_keeps_its_text()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", output: ReportedOutput, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ReportedOutput, run!.Stages[2].Output);
+    }
+
+    [Fact]
+    public async Task A_stage_that_reports_again_is_read_back_with_the_later_text()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "blocked", output: "One spec failed.", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", output: ReportedOutput, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ReportedOutput, run!.Stages[2].Output);
+    }
+
+    [Fact]
+    public async Task A_stage_that_reported_nothing_reads_as_having_none()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 1, "done", output: string.Empty, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+
+        Assert.All(run!.Stages, stage => Assert.Null(stage.Output));
+    }
+
+    private const string ReportedOutput = "  2 marked rows, both passed.\n\nTrace: `.evidence/publish/abc1234/trace.json`\n";
+
     private static JsonObject RunContext() => new()
     {
         ["phases"] = new JsonObject
@@ -916,6 +974,82 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
 
         Assert.NotNull(fetched);
         Assert.Equal("run-dashboard-copy", fetched.Id);
+    }
+
+    [Fact]
+    public async Task An_answer_in_this_surfaces_own_file_is_read_at_a_watchs_next_look()
+    {
+        var (own, _, watch) = await WatchedPairAsync();
+
+        Approve(own, "approved", minute: 1);
+
+        Assert.Equal("approved", (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Approval?.Decision);
+    }
+
+    [Fact]
+    public async Task An_answer_in_a_partners_file_under_another_folder_is_read_at_a_watchs_next_look()
+    {
+        var (_, partner, watch) = await WatchedPairAsync();
+
+        Approve(partner, "approved", minute: 1);
+
+        Assert.Equal("approved", (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Approval?.Decision);
+    }
+
+    [Theory]
+    [InlineData(1, 2, "rejected")]
+    [InlineData(2, 1, "approved")]
+    public async Task With_an_answer_in_both_files_a_watch_reads_the_later(int ownMinute, int partnerMinute, string decision)
+    {
+        var (own, partner, watch) = await WatchedPairAsync();
+
+        Approve(own, "approved", ownMinute);
+        Approve(partner, "rejected", partnerMinute);
+
+        Assert.Equal(decision, (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Approval?.Decision);
+    }
+
+    [Fact]
+    public async Task A_watch_on_a_blank_worktree_reads_no_run()
+    {
+        Assert.Null(await Surface().GetRunWatch(" ", "run-1").ReadAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>One run in two files — this surface's, and the dashboard's under the main
+    /// checkout — and a watch on this surface's id that has read both once.</summary>
+    private async Task<(string Own, string Partner, IDeliveryRunWatch Watch)> WatchedPairAsync()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, sessionId: "session-a", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var own = Path.Combine(_home, "backlog", DeliveryRunWorktrees.KeyOf(Worktree)!, "runs", $"{started.RunId}.json");
+        var folder = Directory.CreateDirectory(Path.Combine(_home, "delivery-surface-dashboard", DeliveryRunWorktrees.KeyOf(@"D:\Repos\Backlog")!, "runs"));
+        var partner = Path.Combine(folder.FullName, "run-dashboard-copy.json");
+        File.WriteAllText(partner, new JsonObject
+        {
+            ["id"] = "run-dashboard-copy",
+            ["skillId"] = "flow-code",
+            ["title"] = "Run",
+            ["status"] = "in_progress",
+            ["sessionIds"] = new JsonArray("session-a"),
+            ["startedAt"] = DateTimeOffset.UtcNow.ToString("O"),
+            ["updatedAt"] = DateTimeOffset.UtcNow.ToString("O"),
+            ["stages"] = new JsonArray(),
+        }.ToJsonString());
+
+        var watch = surface.GetRunWatch(Worktree, started.RunId);
+        var run = await watch.ReadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["run-dashboard-copy", started.RunId], run!.RunIds);
+
+        return (own, partner, watch);
+    }
+
+    /// <summary>Records a Personal Validation decision in one run file, decided
+    /// <paramref name="minute"/> minutes past nine.</summary>
+    private static void Approve(string path, string decision, int minute)
+    {
+        var run = (JsonObject)JsonNode.Parse(File.ReadAllText(path))!;
+        run["approval"] = new JsonObject { ["personalValidation"] = decision, ["decidedAt"] = $"2026-12-04T09:{minute:00}:00.000Z" };
+        File.WriteAllText(path, run.ToJsonString());
     }
 
     [Fact]

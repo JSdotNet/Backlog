@@ -815,17 +815,21 @@ public sealed class ShellNavigationStoreTests
         Assert.Equal("inbox", new ShellNavigationStore(path).LastSurface);
     }
 
-    [Fact]
-    public void The_devbook_surface_survives_a_restart()
+    /// <summary>The main window never shows the Devbook, so neither spelling an earlier build
+    /// wrote is a screen to reopen on (local ADR 0098 §4).</summary>
+    [Theory]
+    [InlineData("Devbook")]
+    [InlineData("devbook")]
+    public void A_devbook_surface_an_earlier_build_stored_reads_as_none(string stored)
     {
         using var temp = new TemporaryDirectory("backlog-shell-navigation-tests");
         var path = temp.Combine("shell-navigation.json");
+        File.WriteAllText(path, $$"""{ "lastSurface": "{{stored}}", "lastView": "board" }""");
 
         var store = new ShellNavigationStore(path);
 
-        store.SetLastSurface("Devbook");
-
-        Assert.Equal("devbook", new ShellNavigationStore(path).LastSurface);
+        Assert.Null(store.LastSurface);
+        Assert.Equal("board", store.LastView);
     }
 
     /// <summary>
@@ -1002,10 +1006,11 @@ public sealed class ShellNavigationStoreTests
     /// <summary>
     /// A file from before the atlas was a registered surface names it, and the
     /// takeover it was opened over, by the retired enum's members: each reads as its
-    /// surface id, the workspace and the Roadmap as no takeover at all.
+    /// surface id, the workspace, the Roadmap and the Devbook as no takeover at all.
     /// </summary>
     [Theory]
-    [InlineData("Devbook", "devbook")]
+    [InlineData("Devbook", null)]
+    [InlineData("devbook", null)]
     [InlineData("PullRequests", "pull-requests")]
     [InlineData("Workspace", null)]
     [InlineData("Roadmap", null)]
@@ -1087,8 +1092,8 @@ public sealed class ShellNavigationStoreTests
     /// <summary>
     /// Every surface name the retired <c>WorkspaceSurface</c> enum wrote still restores
     /// (local ADR 0098 §4): each takeover as its surface id, <c>Workspace</c> as no
-    /// takeover at all, and <c>Roadmap</c>, a takeover once, as the Roadmap view over
-    /// the workspace. Every member is listed, so a name left out of the map cannot pass.
+    /// takeover at all, <c>Devbook</c>, which opens in windows, the same, and
+    /// <c>Roadmap</c>, a takeover once, as the Roadmap view over the workspace. Every member is listed, so a name left out of the map cannot pass.
     /// </summary>
     [Theory]
     [InlineData("Workspace", null, "tasks")]
@@ -1098,7 +1103,7 @@ public sealed class ShellNavigationStoreTests
     [InlineData("Sessions", "sessions", "tasks")]
     [InlineData("PullRequests", "pull-requests", "tasks")]
     [InlineData("Inbox", "inbox", "tasks")]
-    [InlineData("Devbook", "devbook", "tasks")]
+    [InlineData("Devbook", null, "tasks")]
     [InlineData("Notifications", "notifications", "tasks")]
     [InlineData("Atlas", "atlas", "tasks")]
     public void Every_retired_surface_name_restores_as_its_surface_id(string storedSurface, string? surface, string view)
@@ -1127,11 +1132,12 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>The map names exactly the retired enum's members but <c>Roadmap</c>,
     /// which the store reads as a view, plus <c>dashboard</c>, the Insights surface's id
-    /// before local ADR 0085 §4 renamed it.</summary>
+    /// before local ADR 0085 §4 renamed it, and <c>devbook</c>, no takeover since it opens
+    /// only in windows.</summary>
     [Fact]
     public void The_retired_surface_names_are_the_retired_enum_members()
     {
-        string[] members = ["Workspace", "Tools", "Dashboard", "Sessions", "PullRequests", "Inbox", "Devbook", "Notifications", "Atlas", "dashboard"];
+        string[] members = ["Workspace", "Tools", "Dashboard", "Sessions", "PullRequests", "Inbox", "Devbook", "Notifications", "Atlas", "dashboard", "devbook"];
 
         Assert.Equal(members.Order(StringComparer.Ordinal), ShellNavigationStore.RetiredSurfaceNames.Keys.Order(StringComparer.Ordinal));
     }

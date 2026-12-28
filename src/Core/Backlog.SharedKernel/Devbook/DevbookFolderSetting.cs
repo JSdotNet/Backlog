@@ -29,7 +29,8 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
     public string LegacyRelativePath { get; init; } = string.Empty;
 
     /// <summary>The folder a resolution actually found, when that is not the one
-    /// <see cref="Path"/> or the default names — the legacy root folder. Set only
+    /// <see cref="Path"/> or the default names — the legacy root folder, or the area's
+    /// other name under <c>.devbook/</c>. Set only
     /// on the copy a <c>DevbookFolderLocation</c> carries; never stored.</summary>
     public string? ResolvedPath { get; init; }
 
@@ -37,19 +38,31 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
         ResolvedPath ?? (string.IsNullOrWhiteSpace(Path) ? DefaultRelativePath : Path.Trim());
 
     /// <summary>The folders a resolution tries, in order: the override alone when
-    /// there is one, otherwise the devbook default and then the legacy root
-    /// folder.</summary>
+    /// there is one, otherwise <see cref="ConventionalPaths"/>.</summary>
     public IReadOnlyList<string> CandidatePaths =>
         !string.IsNullOrWhiteSpace(Path) || string.IsNullOrEmpty(LegacyRelativePath)
             ? [EffectivePath]
-            : [DefaultRelativePath, LegacyRelativePath];
+            : ConventionalPaths;
+
+    /// <summary>Every folder the section is kept in by convention, in reading order: each
+    /// name its area has under <c>.devbook/</c> (<see cref="DevbookPaths.FolderSpellings"/>),
+    /// then the legacy root folder. Empty for a section with no folder of its own.</summary>
+    public IReadOnlyList<string> ConventionalPaths =>
+        string.IsNullOrEmpty(LegacyRelativePath)
+            ? []
+            : [.. DevbookPaths.FolderSpellings(LegacyRelativePath.TrimStart('.')).Select(name => $"{DevbookRoot}/{name}"), LegacyRelativePath];
+
+    /// <summary>Every folder a path into the section may be spelled against: the one it is
+    /// read from, then <see cref="ConventionalPaths"/>, each once.</summary>
+    public IReadOnlyList<string> SpelledPaths =>
+        [.. ConventionalPaths.Prepend(EffectivePath).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     public static List<DevbookFolderSetting> Defaults() =>
     [
         new("instructions", "Instructions", string.Empty, SupportsPathOverride: false),
         // Each folder after the one it builds on: architecture, the domain inside
         // it, the technology under both, the design over them, then AI.
-        Area("arc42", "Architecture"),
+        Area(DevbookPaths.ArchitectureArea, "Architecture"),
         Area("domain", "Domain"),
         Area("tech", "Technology"),
         Area("design", "Design"),
@@ -84,8 +97,8 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
 
     /// <summary>
     /// The override a configured value really carries, or null when it carries none.
-    /// A value naming the section's own conventional folder or its legacy root folder
-    /// folds to null: keeping either would read as a choice and pin the root layout.
+    /// A value naming one of the section's <see cref="ConventionalPaths"/>
+    /// folds to null: keeping it would read as a choice and pin that layout.
     /// </summary>
     private static string? ConfiguredOverride(DevbookFolderSetting folder, string? configured)
     {
@@ -101,9 +114,8 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
         if (string.IsNullOrEmpty(folder.DefaultRelativePath) || System.IO.Path.IsPathRooted(trimmed)) return trimmed;
 
         var comparable = Comparable(trimmed);
-        var conventional = string.Equals(comparable, Comparable(folder.DefaultRelativePath), StringComparison.OrdinalIgnoreCase)
-            || (folder.LegacyRelativePath.Length > 0
-                && string.Equals(comparable, Comparable(folder.LegacyRelativePath), StringComparison.OrdinalIgnoreCase));
+        var conventional = folder.ConventionalPaths.Prepend(folder.DefaultRelativePath)
+            .Any(path => string.Equals(comparable, Comparable(path), StringComparison.OrdinalIgnoreCase));
 
         return conventional ? null : trimmed;
 

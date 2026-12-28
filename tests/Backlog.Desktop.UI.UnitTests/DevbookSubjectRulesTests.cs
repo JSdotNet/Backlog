@@ -206,7 +206,7 @@ public sealed class DevbookSubjectRulesTests
             Remark(Proposal, DevbookAnnotationKind.Question) with { Branch = "feature/cards" },
             Remark(Proposal, DevbookAnnotationKind.Question) with { RepositoryAlias = "other" },
             Remark("openspec/changes/pay-by-card-v2/proposal.md", DevbookAnnotationKind.Question),
-            Remark(".devbook/arc42/05-building-block-view.md", DevbookAnnotationKind.Question)
+            Remark(".devbook/architecture/05-building-block-view.md", DevbookAnnotationKind.Question)
         ];
 
         Assert.Null(DevbookSubjectRules.OpenQuestion(Repository, Change, remarks));

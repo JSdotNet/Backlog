@@ -48,7 +48,7 @@ public static class ListRuns
             OpenWorld = false)]
         [Description(
             "The runs recorded for one worktree, newest first — the ones this application recorded and the ones it "
-            + "imported from a dashboard, which read alike. Read-only.")]
+            + "imported from a dashboard, which read alike, each stage with its last reported output. Read-only.")]
         public Task<RunsPayload> ListRunsAsync(
             [Description("The full path of the worktree to list runs for.")]
             string worktree,

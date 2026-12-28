@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Factory.UI;
 
@@ -102,6 +103,9 @@ public sealed record FactoryLane(
         : Kinds.Count < 3 ? string.Join(", ", Kinds)
         : "other kinds";
 
+    /// <summary>Whether the lane takes a kind, the architecture kind by either folder name.</summary>
+    public bool Takes(string kind) => Kinds.Any(held => DevbookPaths.SameArea(held, kind));
+
     public FactoryStep? Step(string id) => Steps.FirstOrDefault(step => step.Id == id);
 
     /// <summary>Whether the step at <paramref name="index"/> and the one after it run as a
@@ -152,7 +156,8 @@ public sealed partial class FactoryMap
     public const string FlowSpec = "flow-spec";
 
     /// <summary>The <c>withPrevious</c> modes: one after the other (the default), both at once,
-    /// or the step reading each slice the previous one finishes.</summary>
+    /// the step reading each slice the previous one finishes, or one after the other in the
+    /// previous step's session.</summary>
     public const string InTurns = "in-turns";
 
     /// <inheritdoc cref="InTurns"/>
@@ -161,12 +166,25 @@ public sealed partial class FactoryMap
     /// <inheritdoc cref="InTurns"/>
     public const string Sliced = "sliced";
 
+    /// <inheritdoc cref="InTurns"/>
+    public const string Continue = "continue";
+
     /// <summary>The kinds each flow's Scope derives; every one belongs to exactly one lane.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> KindsOf { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
     {
         [FlowCode] = ["feature", "create", "refactor", "defect", "config", "dependency", "project"],
-        [FlowSpec] = ["arc42", "domain", "tech", "design", "ai"],
+        [FlowSpec] = [.. DevbookPaths.FolderNames],
     };
+
+    /// <summary>The kinds of a flow as this configuration spells them: the architecture kind
+    /// under the folder name a lane holds, one entry however many names it goes by.</summary>
+    public IReadOnlyList<string> KindsFor(string flow) =>
+        KindsOf.TryGetValue(flow, out var kinds)
+            ? [.. kinds.Select(kind => Lanes
+                .Where(lane => lane.Flow == flow)
+                .SelectMany(lane => lane.Kinds)
+                .FirstOrDefault(held => DevbookPaths.SameArea(held, kind)) ?? kind)]
+            : [];
 
     /// <summary>The blocks delivery marks optional: a lane may leave them out.</summary>
     public static IReadOnlySet<string> OptionalPhases { get; } = new HashSet<string>(StringComparer.Ordinal) { "phase-plan", "phase-verify", "phase-spec-check" };
@@ -209,6 +227,11 @@ public sealed partial class FactoryMap
 
     /// <summary>The shared start every lane follows: update-base, then scope.</summary>
     public IReadOnlyList<string> Start { get; }
+
+    /// <summary>Whether Scope runs in Update Base's session.</summary>
+    public bool ScopeContinues => _root["start"] is JsonArray { Count: > 1 } start
+        && start[1] is JsonObject scope
+        && scope["withPrevious"] is JsonValue value && value.TryGetValue<string>(out var mode) && mode == Continue;
 
     /// <summary>The lanes, in the configuration's order.</summary>
     public IReadOnlyList<FactoryLane> Lanes { get; }
@@ -256,7 +279,7 @@ public sealed partial class FactoryMap
         if (root?["lanes"] is not JsonObject lanes) return null;
 
         var start = root["start"] is JsonArray startArray
-            ? startArray.Select(node => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty).ToList()
+            ? startArray.Select(node => (node is JsonObject entry ? entry["step"] : node) is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty).ToList()
             : [];
 
         var read = new List<FactoryLane>();
@@ -341,17 +364,20 @@ public sealed partial class FactoryMap
         if (!string.IsNullOrWhiteSpace(target)) condition["target"] = target.Trim();
         if (!pv && paths is { Count: > 0 }) condition["paths"] = new JsonArray([.. paths.Select(path => (JsonNode)path)]);
 
+        // The map shows no control for it, so an edit that keeps the default branch keeps it.
+        if (pv && (string?)condition["target"] == "default-branch" && holder["appliesWhen"]?["unlessSmall"] is { } small) condition["unlessSmall"] = small.DeepClone();
+
         if (condition.Count == 0) holder.Remove("appliesWhen");
         else holder["appliesWhen"] = condition;
     });
 
     /// <summary>Sets how a phase step runs beside the one before it: <c>in-turns</c>, the default,
-    /// which leaves the key out; <c>together</c>; or <c>sliced</c>. An arrangement the checker
+    /// which leaves the key out; <c>together</c>; <c>sliced</c>; or <c>continue</c>. An arrangement the checker
     /// refuses stays a draft with its refusal, as any other edit does.</summary>
     public string SetWithPrevious(string laneId, string stepId, string mode) => Edit(root =>
     {
         var step = StepNode(root, laneId, stepId);
-        if (mode is Together or Sliced) step["withPrevious"] = mode;
+        if (mode is Together or Sliced or Continue) step["withPrevious"] = mode;
         else step.Remove("withPrevious");
     });
 
@@ -411,7 +437,7 @@ public sealed partial class FactoryMap
             if (node is not JsonObject lane || (string?)lane["flow"] != flow) continue;
             if (lane["kinds"] is JsonArray kinds)
             {
-                foreach (var held in kinds.Where(k => (string?)k == kind).ToList()) kinds.Remove(held);
+                foreach (var held in kinds.Where(k => DevbookPaths.SameArea((string?)k, kind)).ToList()) kinds.Remove(held);
             }
         }
 
@@ -548,7 +574,7 @@ public sealed partial class FactoryMap
     {
         var flow = (string?)lane["flow"] ?? FlowCode;
         var kinds = lane["kinds"] is JsonArray array
-            ? array.Select(node => (string?)node).OfType<string>().ToList()
+            ? array.Select(node => (string?)node).OfType<string>().DistinctBy(DevbookPaths.AreaOf).ToList()
             : [];
         var steps = lane["steps"] as JsonObject ?? [];
 
@@ -629,7 +655,7 @@ public sealed partial class FactoryMap
         }
 
         var whenKinds = step["when"]?["kinds"] is JsonArray when
-            ? when.Select(node => (string?)node).OfType<string>().ToList()
+            ? when.Select(node => (string?)node).OfType<string>().DistinctBy(DevbookPaths.AreaOf).ToList()
             : [];
 
         var paths = condition?["paths"] is JsonArray pathArray

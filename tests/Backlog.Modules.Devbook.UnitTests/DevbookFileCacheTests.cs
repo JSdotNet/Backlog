@@ -61,6 +61,32 @@ public sealed class DevbookFileCacheTests : IDisposable
         Assert.ThrowsAny<IOException>(() => cache.GetOrAdd(path, () => File.ReadAllText(path)));
     }
 
+    /// <summary>A value made of two files, the second of which need not exist.</summary>
+    [Fact]
+    public void A_value_read_from_two_files_is_kept_until_either_appears_changes_or_goes()
+    {
+        var path = Write("a.md", "# A");
+        var companion = _temp.Combine("history", "a.md");
+        var cache = new DevbookFileCache<string>();
+        string Load(string value) => cache.GetOrAdd(path, [companion], () => value);
+
+        Assert.Equal("alone", Load("alone"));
+        Assert.Equal("alone", Load("unchanged"));
+
+        Write("history/a.md", "one row");
+        Assert.Equal("appeared", Load("appeared"));
+        Assert.Equal("appeared", Load("unchanged"));
+
+        Write("history/a.md", "one row, and another");
+        Assert.Equal("changed", Load("changed"));
+
+        File.Delete(companion);
+        Assert.Equal("gone", Load("gone"));
+
+        Write("a.md", "# A, edited");
+        Assert.Equal("edited", Load("edited"));
+    }
+
     private string Write(string relativePath, string content)
     {
         var fullPath = _temp.Combine(relativePath.Replace('/', Path.DirectorySeparatorChar));

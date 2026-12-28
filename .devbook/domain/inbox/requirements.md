@@ -930,7 +930,7 @@ The system SHALL show in the side menu the unprocessed count and a bar splitting
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Queue_health_counts_the_notes_waiting_in_the_Brains_inbox_area, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Without_a_Brain_or_with_nothing_to_file_queue_health_says_nothing_about_the_Brain, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Pressing_the_Brain_count_asks_the_host_to_open_the_Brain_at_its_inbox_area, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.An_area_folder_asked_for_opens_that_areas_tab, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.The_notes_in_the_inbox_area_are_counted, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.Without_a_brain_there_is_no_count]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Queue_health_counts_the_notes_waiting_in_the_Brains_inbox_area, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Without_a_Brain_or_with_nothing_to_file_queue_health_says_nothing_about_the_Brain, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Pressing_the_Brain_count_asks_the_host_to_open_the_Brain_at_its_inbox_area, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.An_area_folder_asked_for_opens_that_areas_tab, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.The_notes_in_the_inbox_area_are_counted, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.Without_a_brain_there_is_no_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_brain_note_opens_in_the_one_brain_window]
 ```
 
 The system SHALL show in queue health "n notes to file in the Brain" while the Brain's inbox area holds notes, opening the Brain at that area when pressed.
@@ -940,7 +940,7 @@ The system SHALL show in queue health "n notes to file in the Brain" while the B
 - **Given** a Brain whose inbox area holds three notes
 - **When** the pane opens
 - **Then** queue health reads "3 notes to file in the Brain"
-- **And** pressing it opens the Devbook on the Brain at its inbox area
+- **And** pressing it opens the Brain window at its inbox area
 
 #### Scenario: No Brain
 
@@ -1880,7 +1880,7 @@ The system SHALL bring a meeting made on the phone into the desktop Inbox as an 
 
 ```meta
 type: requirements
-related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: A day's journal lines are one journal item saved on the phone first
@@ -2059,7 +2059,7 @@ The phone SHALL offer an Android home-screen Journal widget whose tap opens the 
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/features.md#notes-on-the-phone, .devbook/arc42/06-runtime-view.md#meeting-recording, .devbook/arc42/adr/0095-model-calls-and-audio.md]
+related: [.devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/features.md#notes-on-the-phone, .devbook/architecture/06-runtime-view.md#meeting-recording, .devbook/architecture/adr/0095-model-calls-and-audio.md]
 ```
 
 > What a meeting recording on a phone note promises, on the phone and on the
@@ -2382,7 +2382,7 @@ The phone SHALL set aside an edit that an older service answers with a bare 404 
 
 ```meta
 type: requirements
-related: [.devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/domain/inbox/features.md#quick-triage-shortcuts, .devbook/domain/inbox/features.md#triage-mode, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/domain/inbox/features.md#route-to-brain, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/domain/inbox/features.md#quick-triage-shortcuts, .devbook/domain/inbox/features.md#triage-mode, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/domain/inbox/features.md#route-to-brain, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 > Local ADR 0100 decides these outcomes. The destination picker, Someday,
@@ -2513,7 +2513,7 @@ Proved by: scenarios.md#an-item-becomes-a-task-due-on-friday
 
 ```meta
 type: requirements
-related: [.devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
+related: [.devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md, .devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
 ```
 
 > Local ADR 0100 decides the tool.
@@ -2559,7 +2559,7 @@ The system SHALL answer an Inbox tool call naming an unknown id or status, a rev
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#import-manifest, .devbook/domain/inbox/domain.md#inbox-list, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+related: [.devbook/domain/capture/features.md#import-manifest, .devbook/domain/inbox/domain.md#inbox-list, .devbook/architecture/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 > Local ADR 0100 makes import a capture source; these are the rules its items keep in the Inbox.

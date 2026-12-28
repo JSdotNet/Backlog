@@ -33,7 +33,10 @@ public static class DevbookSurfaceRegistration
             Order,
             typeof(DevbookSurface),
             null,
-            DevbookSurfaceQuery.Keys));
+            DevbookSurfaceQuery.Keys)
+        {
+            Window = new ShellSurfaceWindow(ShowInMainWindow: false, OneRepository: true),
+        });
 
         // Per window, as the window's view state is: which press each window's
         // Devbook already followed.

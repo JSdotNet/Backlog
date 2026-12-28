@@ -212,6 +212,8 @@ public sealed class DecisionToolsTests
     [InlineData("decision", null, DebtPath, 12)]
     [InlineData("decision", null, ".devbook/arc42/adr/guidelines/0001-naming.md", 12)]
     [InlineData("decision", null, ".devbook/arc42/adr/README.md", 12)]
+    [InlineData("decision", null, ".devbook/arc42/adr/history/0093-mcp.md", 12)]
+    [InlineData("decision", null, ".arc42/adr/history/guidelines/0001-naming.md", 12)]
     public void A_subject_the_contract_cannot_name_is_refused_bad_state_and_the_store_is_not_asked(
         string kind, string? name, string? path, int? pullRequest)
     {
@@ -230,6 +232,18 @@ public sealed class DecisionToolsTests
             });
 
         Assert.Empty(store.Calls);
+    }
+
+    [Fact]
+    public void A_history_file_is_refused_as_no_decision_record_and_the_answer_names_its_folder()
+    {
+        var subject = new DevbookSubjectArgument("decision", null, ".devbook/arc42/adr/history/0093-mcp.md", 12);
+
+        Assert.Contains("adr/history/", Refusal(Tools(out _).GetStateOf(Repository, subject)), StringComparison.Ordinal);
+        Assert.Contains("adr/history/", Refusal(Tools(out _).SetStateOf(Repository, subject, "decided")), StringComparison.Ordinal);
+
+        // What follows the path the caller sent.
+        static string Refusal(DevbookStatePayload answer) => answer.Message!.Split("is not a decision record", 2)[1];
     }
 
     [Fact]

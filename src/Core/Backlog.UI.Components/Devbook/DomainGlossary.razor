@@ -9,8 +9,8 @@
 
     - The A–Z card: every term chapter beside every model chapter of the context's
       domain files. A row's first line is its mark, its heading, its kind in words,
-      a proposed or deprecated badge, where a borrowed term comes from, its Brain
-      notes and its aliases as code chips; the second its first sentence, its
+      a proposed or deprecated badge, where a borrowed term comes from,
+      and its aliases as code chips; the second its first sentence, its
       links kept, and on a model chapter "Open the model", to it on Model; then,
       where the invariants name it, its rule count, which opens them in place. A
       deprecated chapter is struck through on a sunken row. A long list shows
@@ -106,7 +106,6 @@
                                         }
                                         <DomainCardRemarks Reference="@entry.Reference" />
                                         <DomainCardRemarks Reference="@entry.Reference" Shape="DomainCardRemarksShape.Add" />
-                                        <BrainNotesBadge Notes="@Links.NotesOn(entry.Reference)" OnOpen="Links.OnOpenNote" TestId="domain-glossary-notes" />
                                         @if (entry.Aliases.Count > 0)
                                         {
                                             <ul class="domain-glossary__aliases" aria-label="Aliases">
@@ -150,7 +149,6 @@
                                                             id="@listId" />
                                         }
                                     }
-                                    <DomainChapterNotes References="@([entry.Reference])" />
                                     <DomainCardRemarks Reference="@entry.Reference" Shape="DomainCardRemarksShape.Thread" />
                                 </li>
                             }
@@ -231,13 +229,6 @@
     private const int ShortList = 15;
 
     private readonly string _id = "domain-glossary-" + Guid.NewGuid().ToString("N")[..8];
-
-    /// <summary>The Brain notes linking to each term, which its badge counts and
-    /// its box lists.</summary>
-    [CascadingParameter]
-    public DomainChapterLinks? Cascaded { get; set; }
-
-    private DomainChapterLinks Links => Cascaded ?? DomainChapterLinks.None;
 
     /// <summary>The files a Glossary on <paramref name="chapter"/> reads its rows from,
     /// each row drawn with its own remark thread: <paramref name="files"/>, or the

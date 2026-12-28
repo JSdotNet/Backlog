@@ -842,13 +842,17 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 
     public async Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default)
     {
-        var runs = await ListRunsAsync(worktree, cancellationToken).ConfigureAwait(false);
+        var key = DeliveryRunWorktrees.KeyOf(worktree);
 
-        // By any id the run was filed under: once the reader folds this surface's file
-        // into a dashboard's, the record carries the dashboard's id, and the caller
-        // still holds the one this surface handed it.
-        return runs.FirstOrDefault(run => run.RunIds.Contains(runId, StringComparer.Ordinal));
+        if (key is null) return null;
+
+        var catalog = await _reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+
+        return DeliveryRunReader.Find(catalog.Runs, key, runId);
     }
+
+    public IDeliveryRunWatch GetRunWatch(string worktree, string runId) =>
+        _reader.Watch(DeliveryRunWorktrees.KeyOf(worktree), runId);
 
     /// <summary>The run still under way for one skill in one worktree, or null. Where
     /// more than one somehow qualifies the most recently updated wins, which is the

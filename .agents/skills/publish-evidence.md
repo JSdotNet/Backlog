@@ -32,7 +32,7 @@ returned — never a file outside the worktree root:
 ```
 <short-sha>/
 ├─ manifest.json
-├─ capture/        capture's checkpoints and failures, their names kept
+├─ capture/        capture's checkpoints and failures, at their paths below its folder
 ├─ journeys/       each <scenarios file without .md>/<journey>/ folder journey-run wrote, path kept
 └─ tests/          test-evidence's result files, red/ beside them
 ```
@@ -41,18 +41,42 @@ Write `manifest.json` with `tools/devbook/evidence-run.mjs` — `test-evidence`'
 also takes the capture folder (`.qa-workspace/evidence/<branch>/`, `capture`'s): `--trx` the TRX
 folder, `--capture` the pictures, `--branch` the branch the run proves, `--depth` the depth Verify
 ran. It writes `branch`, `commit`, `ranAt`, `depth` and one item per matched result and per
-picture, `path` relative to the folder. `--journeys [<root>]` adds the journey runs: it copies
+picture, `path` relative to the folder and a picture kept at its path below `--capture`. `--journeys [<root>]` adds the journey runs: it copies
 each run folder under `<root>/.devbook/domain/` — the worktree root when `<root>` is left out —
-to `journeys/` at its path below `<root>`, with the items `journey-run`'s "Return" lists. Then
-validate it;
-an invalid manifest is a failed publish:
+to `journeys/` at its path below `<root>`, with the items `journey-run`'s "Return" lists.
+
+`--claims <file>` names the chapter each picture shows. Write the file from the capture entries
+Verify hands over: one key per entry with a `claim`, its path relative to the capture folder,
+and the chapter address as its value. An entry without a `claim` stays out of the file, and its
+picture is published without one. Keep the file outside the capture folder:
+
+```json
+{ "screenshots/03-entry-added.png": ".devbook/domain/work/requirements.md#an-entry-is-added" }
+```
+
+A path in the file with no picture under `--capture` stops the tool: fix the entry, never drop
+it. Then validate the manifest; an invalid one is a failed publish:
 
 ```bash
 node .devbook/_tools/devbook-meta/evidence-manifest.mjs .evidence/publish/<short-sha>/manifest.json
 ```
 
-The nightly workflow below then runs the check with `--results` on it, which writes `trace.md`
-and `trace.json` beside it; they publish with the run, and a blocking flag fails the job after.
+Then run the check on it, which writes `trace.md` and `trace.json` beside the manifest; they
+publish with the run. On a feature run, pass `--base` with the branch the pull request targets,
+so each row the change added or touched is marked and the rules it removed are listed. Run it
+before the push, with the target fetched. A blocking flag is reported and never stops the
+publish — the ready check decides on the flags — but a run that wrote no trace is a failed
+publish:
+
+```bash
+git fetch -q origin <target-branch>
+RUN=.evidence/publish/<short-sha>; rm -f "$RUN/trace.json" "$RUN/trace.md"
+node .devbook/_tools/devbook-meta/build.mjs --check --results "$RUN/manifest.json" --base origin/<target-branch> || echo "trace flags: exit $?"
+test -f "$RUN/trace.json" || { echo "no trace written"; exit 1; }
+```
+
+The nightly workflow below runs it without `--base`, and a blocking flag fails the job after the
+push.
 
 ## Publish to a branch
 

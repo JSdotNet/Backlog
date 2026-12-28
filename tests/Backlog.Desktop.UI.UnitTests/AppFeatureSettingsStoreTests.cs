@@ -178,7 +178,7 @@ public sealed class AppFeatureSettingsStoreTests
 
     /// <summary>System tools left the catalog with the tools pane (local ADR 0103 §9); a person who had
     /// it on keeps the file they had, and the choice does not outlive the next save.</summary>
-    /// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
+    /// <remarks>Rule: .devbook/architecture/08-crosscutting-concepts.md#feature-enablement</remarks>
     [Fact]
     public void A_stored_system_tools_choice_is_ignored_and_left_out_of_the_next_save()
     {

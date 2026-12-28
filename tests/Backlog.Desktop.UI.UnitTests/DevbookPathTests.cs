@@ -48,6 +48,8 @@ public sealed class DevbookPathTests
     [InlineData(".arc42/05-building-blocks.md", "arc42/05-building-blocks.md")]
     [InlineData(@".arc42\adr\0001-decision.md", ".arc42/adr/0001-decision.md")]
     [InlineData(".devbook/arc42/adr/0001-decision.md", "adr/0001-decision.md")]
+    [InlineData(".devbook/architecture/adr/0001-decision.md", ".devbook/arc42/adr/0001-decision.md")]
+    [InlineData(".devbook/arc42/adr/0001-decision.md", ".devbook/architecture/adr/0001-decision.md")]
     [InlineData(".devbook/arc42/adr/0001-decision.md", "./adr/0001-decision.md")]
     [InlineData(".domain/inbox/domain.md", "INBOX/Domain.md")]
     public void A_chapter_matches_itself_its_folder_less_spelling_and_any_suffix_on_a_segment(string candidate, string selected)

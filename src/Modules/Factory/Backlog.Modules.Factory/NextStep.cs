@@ -41,7 +41,7 @@ public static class NextStep
 
         [McpServerTool(Name = Name, Title = "Read the step a run stands at", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
         [Description(
-            "The step the run stands at: { step, phase, stageIndex, budgetLeft, fields }, a pair { together: [previous, step], "
+            "The step the run stands at: { step, phase, stageIndex, budgetLeft, fields }, with continues naming the step whose session it runs in, a pair { together: [previous, step], "
             + "mode, stageIndexes } — mode together or sliced — { gate: { id, kind, … } }, or { done: true }, with the run's "
             + "pinned configuration, version (the commit), lane, target branch and level. While the repository is paused it is "
             + "{ gate: { id: \"pause\", kind: \"pause\", cause, reason } }: wait_gate on pause until it clears, then call "

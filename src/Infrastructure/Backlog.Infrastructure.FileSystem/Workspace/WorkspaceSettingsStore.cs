@@ -166,7 +166,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore,
     /// Detection is heuristic, so null means "nothing recognised", not "not synced";
     /// the Storage screen warns and the root stays the user's choice.
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0087</remarks>
+    /// <remarks>Rule: .devbook/architecture/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0087</remarks>
     public SyncedFolderMatch? SyncedRoot { get; private set; }
 
     /// <summary>The GitHub repository the backlog is backed up to, or null while

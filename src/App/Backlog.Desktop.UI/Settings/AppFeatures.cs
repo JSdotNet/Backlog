@@ -23,7 +23,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// gathered here.
 /// </summary>
 /// <remarks>
-/// Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement. Product copy for one
+/// Rule: .devbook/architecture/08-crosscutting-concepts.md#feature-enablement. Product copy for one
 /// screen, so it lives here, not in the shared kernel, where a wording change would recompile every module.
 /// </remarks>
 public static class AppFeatures
@@ -47,7 +47,7 @@ public static class AppFeatures
         new(
             DevbookFeatures.LobesAtlas,
             "Lobes atlas",
-            "Offer the Atlas in the header: the Brain and every registered devbook drawn as brains in one full-window map, with a scope switch for each. The Devbook's own Atlas button opens it at the scope it is reading.",
+            "Offer the Atlas in the header: the Brain and every registered devbook drawn as brains in one full-window map, with a scope switch for each. The Brain's own Atlas button opens it on the Brain.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(
@@ -102,7 +102,7 @@ public static class AppFeatures
         new(
             FactoryFeatures.Factory,
             "Factory",
-            "Offer the Factory tab, the lanes a delivery run follows for the selected repository drawn as a map or a grid with the gates between their steps, and let Backlog decide that order and hold those gates: Backlog's own backlog MCP server answers delivery.sequencer@1. An edit that passes the factory contract is proposed as a pull request; one it refuses stays a draft on this device. Runs follow the committed .devbook/factory.json. Off, a run walks its committed file or follows the delivery engine's built-in order.",
+            "Offer the Factory tab, the Devbook's last, with the lanes a delivery run follows for the selected repository drawn as a map or a grid with the gates between their steps, and let Backlog decide that order and hold those gates: Backlog's own backlog MCP server answers delivery.sequencer@1. An edit that passes the factory contract is proposed as a pull request; one it refuses stays a draft on this device. Runs follow the committed .devbook/factory.json. Off, a run walks its committed file or follows the delivery engine's built-in order.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(

@@ -1,6 +1,8 @@
 using Backlog.Modules.DevPc.Cli.Disk;
+using Backlog.Modules.DevPc.UnitTests.Setup;
 using Microsoft.Extensions.Time.Testing;
 using DevToolProcessLaunch = Backlog.Modules.DevPc.Cli.DevToolProcessLaunch;
+using DevToolProcessRunner = Backlog.Modules.DevPc.Cli.DevToolProcessRunner;
 using DevToolProcessResult = Backlog.Modules.DevPc.Cli.DevToolProcessResult;
 using IDevToolProcessRunner = Backlog.Modules.DevPc.Cli.IDevToolProcessRunner;
 
@@ -45,7 +47,7 @@ public sealed class WorktreeScriptTests : IClassFixture<WorktreeScriptTests.Repo
     [Fact]
     public void The_report_gives_each_worktree_its_repository_branch_size_and_newest_write()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "The worktree script runs in Windows PowerShell.");
+        ScriptProcess.RequireScripts();
         var worktree = _reported.Find("merged");
 
         Assert.Equal(_reported.Repositories.Repository, worktree.Repository, ignoreCase: true);
@@ -58,7 +60,7 @@ public sealed class WorktreeScriptTests : IClassFixture<WorktreeScriptTests.Repo
     [Fact]
     public void The_report_removes_nothing_and_leaves_out_a_worktree_whose_folder_is_on_another_pc()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "The worktree script runs in Windows PowerShell.");
+        ScriptProcess.RequireScripts();
         Assert.All(["merged", "gone", "dirty", "locked", "unmerged"], name => Assert.True(Directory.Exists(_reported.Repositories.PathOf(name))));
         Assert.True(_reported.Repositories.HasRecord("far"));
         Assert.DoesNotContain(_reported.Report.Worktrees, worktree => worktree.Path.EndsWith(@"\far", StringComparison.OrdinalIgnoreCase));
@@ -203,8 +205,29 @@ public sealed class WorktreeScriptTests : IClassFixture<WorktreeScriptTests.Repo
 
     private static PowerShellWorktreeScript Script()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "The worktree script runs in Windows PowerShell.");
-        return new PowerShellWorktreeScript(() => RepositoryRoot.File(".tools", "scripts", "clear-gitworktrees.ps1"));
+        ScriptProcess.RequireScripts();
+        return RealScript();
+    }
+
+    private static PowerShellWorktreeScript RealScript() =>
+        new(() => RepositoryRoot.File(".tools", "scripts", "clear-gitworktrees.ps1"), new BoundedRunner());
+
+    /// <summary>The real runner under <see cref="ScriptProcess.Deadline"/>, which names the script that outlives it.</summary>
+    private sealed class BoundedRunner : IDevToolProcessRunner
+    {
+        public async Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct)
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(ScriptProcess.Deadline);
+            try
+            {
+                return await DevToolProcessRunner.Instance.RunAsync(launch, deadline.Token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw ScriptProcess.TimedOut(launch.FileName, launch.Arguments, ScriptProcess.Deadline);
+            }
+        }
     }
 
     /// <summary>Records each launch and answers an empty report, or waits until it is cancelled.</summary>
@@ -236,13 +259,13 @@ public sealed class WorktreeScriptTests : IClassFixture<WorktreeScriptTests.Repo
 
         public WorktreeCandidate Find(string name)
         {
-            Assert.SkipUnless(OperatingSystem.IsWindows(), "The worktree script runs in Windows PowerShell.");
+            ScriptProcess.RequireScripts();
             return Assert.Single(Report.Worktrees, worktree => worktree.Path.Equals(Repositories.PathOf(name), StringComparison.OrdinalIgnoreCase));
         }
 
         public async ValueTask InitializeAsync()
         {
-            if (!OperatingSystem.IsWindows())
+            if (!ScriptProcess.CanRunScripts)
             {
                 return;
             }
@@ -254,8 +277,7 @@ public sealed class WorktreeScriptTests : IClassFixture<WorktreeScriptTests.Repo
             Repositories.Unmerged("unmerged");
             Repositories.OnAnotherPc("far");
 
-            Report = await new PowerShellWorktreeScript(() => RepositoryRoot.File(".tools", "scripts", "clear-gitworktrees.ps1"))
-                .ReportAsync(Repositories.Root, TestContext.Current.CancellationToken);
+            Report = await RealScript().ReportAsync(Repositories.Root, Ct);
         }
 
         public ValueTask DisposeAsync()

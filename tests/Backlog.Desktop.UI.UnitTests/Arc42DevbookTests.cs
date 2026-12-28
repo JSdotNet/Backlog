@@ -211,6 +211,98 @@ public class Arc42DevbookTests
         Assert.Equal(["one", "two"], list.Items.Select(PlainText));
     }
 
+    // ---- a decision record's history file ----------------------------------------
+
+    private static string HistoryFile(string change) =>
+        $"# A record History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-12-20 | {change} | Moved out. |\n| 2026-09-01 | The first choice. | It came first. |\n";
+
+    private static void WriteAll(string folder, params (string Relative, string Text)[] files)
+    {
+        foreach (var (relative, text) in files)
+        {
+            var path = Path.Combine(folder, relative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+    }
+
+    [Theory]
+    [InlineData(".arc42", false)]
+    [InlineData(".devbook/arc42", false)]
+    [InlineData("docs/arch", false)]
+    [InlineData("docs/arch", true)]
+    public async Task A_history_file_gives_its_record_its_rows_and_is_no_document(string folder, bool indexed)
+    {
+        using var temp = new TemporaryDirectory("backlog-arc42-tests");
+        var arc42 = Path.Combine(temp.Path, folder.Replace('/', Path.DirectorySeparatorChar));
+        WriteAll(arc42,
+            ("adr/0001-local.md", "# ADR 0001: Local\n\nThe choice.\n"),
+            ("adr/guidelines/0001-guide.md", "# ADR 0001: Guide\n\nThe rule.\n"),
+            ("adr/history/0001-local.md", HistoryFile("The local change.")),
+            ("adr/history/guidelines/0001-guide.md", HistoryFile("The guideline change.")));
+        if (indexed)
+        {
+            WriteAll(arc42, ("_meta/index.json", $$"""
+                {
+                  "schemaVersion": 1,
+                  "entries": [
+                    { "type": "file", "path": "{{folder}}/adr/0001-local.md" },
+                    { "type": "file", "path": "{{folder}}/adr/guidelines/0001-guide.md" },
+                    { "type": "file", "path": "{{folder}}/adr/history/0001-local.md" },
+                    { "type": "file", "path": "{{folder}}/adr/history/guidelines/0001-guide.md" }
+                  ]
+                }
+                """));
+        }
+
+        var catalog = await Arc42DevbookReader.LoadFolderAsync(arc42, temp.Path);
+
+        Assert.Equal([$"{folder}/adr/0001-local.md", $"{folder}/adr/guidelines/0001-guide.md"], catalog.Documents.Select(document => document.Path));
+        Assert.Equal(2, catalog.InConventionalSpelling(Arc42At(folder)).DecisionRecordCount);
+        Assert.Equal(["The local change.", "The guideline change."], catalog.Documents.Select(document => document.StandingChoice?.Change));
+        Assert.Equal(["The first choice."], catalog.Documents[0].Superseded.Select(row => row.Change));
+        Assert.Equal(
+            [$"{folder}/adr/history/0001-local.md", $"{folder}/adr/history/guidelines/0001-guide.md"],
+            catalog.Documents.Select(document => document.HistoryPath));
+    }
+
+    /// <summary>The whole area is asked for, so a snapshot fetches a history file with its
+    /// record.</summary>
+    [Theory]
+    [InlineData(false, "The record's own row.")]
+    [InlineData(true, "The file's row.")]
+    public async Task A_record_read_from_a_branch_shows_its_history_files_rows_or_else_its_own(bool historyFile, string standing)
+    {
+        using var temp = new TemporaryDirectory("backlog-arc42-tests");
+        var arc42 = Path.Combine(temp.Path, ".arc42");
+        WriteAll(arc42, ("adr/0001-x.md", "# ADR 0001: X\n\nThe choice.\n\n## History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-01-01 | The record's own row. | Why. |\n"));
+        if (historyFile) WriteAll(arc42, ("adr/history/0001-x.md", HistoryFile("The file's row.")));
+        var folders = new FakeDevbookFolderSource(temp.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")) { Source = DevbookSourceKind.Branch };
+
+        var catalog = await new Arc42DevbookStore(folders).LoadAsync("backlog");
+
+        Assert.Equal(standing, Assert.Single(catalog.Documents).StandingChoice?.Change);
+        Assert.Equal([(".arc42", (string?)null)], folders.Prepared);
+    }
+
+    [Theory]
+    [InlineData(null, "The record's own row.", null)]
+    [InlineData("The file's row.", "The file's row.", ".arc42/adr/history/0001-x.md")]
+    [InlineData("", null, ".arc42/adr/history/0001-x.md")]
+    public async Task A_records_own_history_shows_only_without_a_history_file(string? fileRow, string? standing, string? historyPath)
+    {
+        using var temp = new TemporaryDirectory("backlog-arc42-tests");
+        var arc42 = Path.Combine(temp.Path, ".arc42");
+        WriteAll(arc42, ("adr/0001-x.md", "# ADR 0001: X\n\nThe choice.\n\n## History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-01-01 | The record's own row. | Why. |\n"));
+        if (fileRow is not null) WriteAll(arc42, ("adr/history/0001-x.md", fileRow.Length == 0 ? "# X History\n" : HistoryFile(fileRow)));
+
+        var document = Assert.Single((await Arc42DevbookReader.LoadAsync(temp.Path)).Documents);
+
+        Assert.Equal(standing, document.StandingChoice?.Change);
+        Assert.Equal(historyPath, document.HistoryPath);
+        Assert.Equal(historyPath is null, document.HistoryBlockIndex is not null);
+    }
+
     // ---- the surface's spelling of a folder pointed elsewhere -------------------
 
     private static IReadOnlyList<DevbookFolderSetting> Arc42At(string path) =>

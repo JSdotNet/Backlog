@@ -8,7 +8,7 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// Reads an arc42 chapter into the panel's model: the blocks, every heading with the
-/// <c>meta</c> fence under it, the diagrams, and a decision record's history.
+/// <c>meta</c> fence under it, the diagrams, and a decision record's own <c>## History</c>.
 /// Blocks come from <see cref="MarkdownPreview.ParseDocument"/> mapped onto
 /// <see cref="DevbookBlock"/>, a <c>meta</c> fence from <see cref="MetadataReader"/>;
 /// fences follow CommonMark, so a heading inside one is the fence's.
@@ -77,15 +77,12 @@ public static partial class DevbookMarkdownParser
 
                 case MdTable table:
                 {
-                    var tableLines = DevbookMarkdownBlocks.SourceLines(lines, table.Source)
-                        .Where((_, row) => row != 1)
-                        .Select(line => line.Trim())
-                        .ToList();
+                    var tableLines = DevbookHistoryRows.TableLines(lines, table);
                     blocks.Add(new DevbookTableBlock([.. tableLines.Select(ParseTableRow)]) { BlockIndex = place });
 
                     if (history.Count == 0 && string.Equals(section, "History", StringComparison.OrdinalIgnoreCase))
                     {
-                        history.AddRange(HistoryRows(tableLines));
+                        history.AddRange(DevbookHistoryRows.OfTable(tableLines));
                         if (history.Count > 0) historyPlace = place;
                     }
 
@@ -121,48 +118,6 @@ public static partial class DevbookMarkdownParser
             Decision = DevbookDocument.IsArchitectureDecisionPath(path) ? DevbookDecisionParts.Read(path, blocks) : null,
         };
     }
-
-    /// <summary>
-    /// A <c>## History</c> table's rows, when its header is the one
-    /// <c>devbook-arc42.md</c> fixes — <c>| Date | Change | Why |</c> — and nothing
-    /// otherwise. The header is fixed so a reader can list a concern's decisions across
-    /// every record; a table with another one is a record written before it was, and
-    /// guessing which column holds the date would put a reason where a date belongs.
-    /// </summary>
-    private static IEnumerable<DevbookHistoryRow> HistoryRows(IReadOnlyList<string> tableLines)
-    {
-        if (tableLines.Count == 0) return [];
-
-        var header = TableCells(tableLines[0]);
-        if (header.Length != 3
-            || !string.Equals(header[0], "Date", StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(header[1], "Change", StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(header[2], "Why", StringComparison.OrdinalIgnoreCase))
-        {
-            return [];
-        }
-
-        return tableLines
-            .Skip(1)
-            .Select(TableCells)
-            .Where(cells => cells.Length == 3)
-            .Select(cells => new DevbookHistoryRow(cells[0], cells[1], cells[2]))
-            .ToList();
-    }
-
-    /// <summary>A table row's cells, split on the pipes that are not escaped: GFM
-    /// writes a literal pipe in a cell as <c>\|</c>, inside a code span too.</summary>
-    private static string[] TableCells(string line)
-    {
-        var row = line.Trim();
-        if (row.StartsWith('|')) row = row[1..];
-        if (row.EndsWith('|') && !row.EndsWith(@"\|", StringComparison.Ordinal)) row = row[..^1];
-
-        return [.. UnescapedPipe().Split(row).Select(cell => cell.Replace(@"\|", "|", StringComparison.Ordinal).Trim())];
-    }
-
-    [GeneratedRegex(@"(?<!\\)\|")]
-    private static partial Regex UnescapedPipe();
 
     /// <summary>
     /// The panel's fields from one <c>meta</c> fence, as <see cref="MetadataReader"/>

@@ -31,6 +31,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     internal const string PlanKey = "plan";
     internal const string EntryKey = "entry";
     internal const string ChapterKey = "chapter";
+    internal const string TabKey = "tab";
     internal const string ScopeKey = "scope";
 
     /// <summary>The <c>scope</c> that names the Brain rather than a repository.</summary>
@@ -44,15 +45,16 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         Destructive = false,
         OpenWorld = false)]
     [Description(
-        "Shows the person a Backlog surface — tasks, board, roadmap, devbook and the rest the app offers — on a plan, "
-        + "an entry or a chapter. With target \"web\" it opens nothing: it answers a link to the surface's page, valid "
+        "Shows the person a Backlog surface — tasks, board, roadmap, devbook, brain and the rest the app offers — on a plan, "
+        + "an entry, a chapter, a tab of the Devbook or a Brain note. The Brain has one window, which asking again brings forward. "
+        + "With target \"web\" it opens nothing: it answers a link to the surface's page, valid "
         + "for one load within 10 minutes, for the person or a browser pane to open. Only with target \"desktop\" does "
         + "it open a window on the person's screen; use that only when the person asked for a window. Both answers "
         + "carry a backlog:// link that opens the surface in the installed app and stays valid, for a brief or a "
         + "digest. A web link's page stays open while it is used and asks for a new link after 8 idle hours. "
         + "A surface the app does not offer is refused with the ids it does.")]
     public async Task<WindowOpenedPayload> OpenAsync(
-        [Description("The surface's id, such as tasks, board, roadmap or devbook.")]
+        [Description("The surface's id, such as tasks, board, roadmap, devbook or brain.")]
         string surface,
         [Description("desktop to open a native window now, or web to get a link and open nothing.")]
         string target,
@@ -60,17 +62,26 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         string? plan = null,
         [Description("Optional. An entry id, to open that entry in its editor.")]
         string? entry = null,
-        [Description("Optional. A devbook chapter's path, repository-relative, or a Brain note's path with scope brain.")]
+        [Description("Optional. With devbook, a chapter's path, repository-relative; with brain, a note's path in the Brain.")]
         string? chapter = null,
-        [Description("Optional, with chapter. The repository, owner/name, or brain, that chapter is read in. Left out, the window's own repository scope.")]
+        [Description("Optional, with devbook, instead of chapter. The id of a tab another part of the app adds to the Devbook, such as factory, to open the Devbook on.")]
+        string? tab = null,
+        [Description("Optional, with devbook and chapter or tab. The repository, owner/name, that chapter or tab is read in. Left out, the window asks for one.")]
         string? scope = null,
         [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
         string? sessionId = null,
         McpServer? server = null)
     {
-        var shown = Surface(surface);
+        // An older id answers as the surface it opens now, its link included.
+        var given = Given(plan, entry, chapter, tab, scope);
+        var request = catalog.Read(surface?.Trim() ?? string.Empty, given);
+        var shown = Surface(request.SurfaceId);
         var kind = Target(target);
-        var query = Query(shown, plan, entry, chapter, scope);
+        // A key the older id added and this surface does not take is dropped, as a link drops
+        // it; only a key the caller gave is refused.
+        var query = Query(shown, request.Query
+            .Where(pair => given.ContainsKey(pair.Key) || shown.QueryKeys?.Contains(pair.Key, StringComparer.Ordinal) == true)
+            .ToDictionary(StringComparer.Ordinal));
         var backlogLink = SurfaceLink.Protocol(shown.Id, query);
 
         if (kind == Desktop)
@@ -85,7 +96,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
                 Url: null,
                 backlogLink,
                 opened
-                    ? $"Opened {shown.Title} in a new window."
+                    ? shown.Window.Single ? $"{shown.Title} is open in its window." : $"Opened {shown.Title} in a new window."
                     : $"No window was opened for {shown.Title}: this host has no native window to open, or the window could not be built. Ask again with target \"web\" for a link.");
         }
 
@@ -132,16 +143,15 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
 
     /// <summary>The surface the catalog offers under <paramref name="id"/>, or the refusal
     /// that names the ids it does offer.</summary>
-    private ShellSurface Surface(string? id)
+    private ShellSurface Surface(string id)
     {
-        var trimmed = id?.Trim() ?? string.Empty;
-        if (trimmed.Length > 0 && catalog.TryGet(trimmed, out var surface)) return surface;
+        if (id.Length > 0 && catalog.TryGet(id, out var surface)) return surface;
 
         var offered = catalog.Surfaces.Select(candidate => candidate.Id).ToList();
 
         throw McpFailure.From(Error.NotFound(
             "window.surface_not_available",
-            $"The surface '{trimmed}' is not available. Available: {(offered.Count == 0 ? "none" : string.Join(", ", offered))}."));
+            $"The surface '{id}' is not available. Available: {(offered.Count == 0 ? "none" : string.Join(", ", offered))}."));
     }
 
     private static string Target(string? target) => target?.Trim().ToLowerInvariant() switch
@@ -153,20 +163,31 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
             $"target must be \"{Desktop}\" or \"{Web}\"; it was '{target}'."))
     };
 
+    /// <summary>The query as the caller gave it, a key left out where a blank or nothing was
+    /// given.</summary>
+    private static Dictionary<string, string> Given(string? plan, string? entry, string? chapter, string? tab, string? scope)
+    {
+        var given = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, value) in new[] { (PlanKey, plan), (EntryKey, entry), (ChapterKey, chapter?.Replace('\\', '/')), (TabKey, tab), (ScopeKey, scope) })
+        {
+            if (!string.IsNullOrWhiteSpace(value)) given[key] = value.Trim();
+        }
+
+        return given;
+    }
+
     /// <summary>The query a link carries, in local ADR 0098 §9's order, each key one the
     /// surface registered. A plan tag loses its <c>+</c>, which the surface reads either
     /// way, so one plan has one link.</summary>
     private static Dictionary<string, string> Query(
         ShellSurface surface,
-        string? plan,
-        string? entry,
-        string? chapter,
-        string? scope)
+        IReadOnlyDictionary<string, string> given)
     {
         var query = new Dictionary<string, string>(StringComparer.Ordinal);
 
+        var plan = given.GetValueOrDefault(PlanKey);
         var tag = plan?.Trim().TrimStart('+');
-        if (!string.IsNullOrWhiteSpace(plan) && string.IsNullOrWhiteSpace(tag))
+        if (plan is not null && string.IsNullOrWhiteSpace(tag))
         {
             throw McpFailure.From(Error.Validation(
                 "window.plan_empty",
@@ -174,27 +195,37 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         }
 
         Add(surface, query, PlanKey, tag);
-        Add(surface, query, EntryKey, entry);
-        Add(surface, query, ChapterKey, chapter?.Trim().Replace('\\', '/'));
+        Add(surface, query, EntryKey, given.GetValueOrDefault(EntryKey));
+        Add(surface, query, ChapterKey, given.GetValueOrDefault(ChapterKey));
+        Add(surface, query, TabKey, given.GetValueOrDefault(TabKey));
 
-        if (!string.IsNullOrWhiteSpace(scope))
+        if (query.ContainsKey(ChapterKey) && query.ContainsKey(TabKey))
         {
-            if (!query.ContainsKey(ChapterKey))
+            throw McpFailure.From(Error.Validation(
+                "window.tab_with_chapter",
+                "A window opens on a chapter or tab, not on both; give one of them."));
+        }
+
+        if (given.GetValueOrDefault(ScopeKey) is { } scope)
+        {
+            // Before the checks on its value: a surface that takes no scope says that.
+            Accept(surface, ScopeKey);
+
+            if (!query.ContainsKey(ChapterKey) && !query.ContainsKey(TabKey))
             {
                 throw McpFailure.From(Error.Validation(
                     "window.scope_without_chapter",
-                    "scope names where chapter is read, so it is given with chapter or not at all."));
+                    "scope names where chapter or tab is read, so it is given with one of them or not at all."));
             }
 
-            var trimmed = scope.Trim();
-            if (!IsScope(trimmed))
+            if (!IsScope(scope))
             {
                 throw McpFailure.From(Error.Validation(
                     "window.scope_invalid",
-                    $"scope must be a repository as owner/name, or {BrainScope}; it was '{trimmed}'."));
+                    $"scope must be a repository as owner/name, or {BrainScope}; it was '{scope}'."));
             }
 
-            Add(surface, query, ScopeKey, trimmed);
+            query[ScopeKey] = scope;
         }
 
         return query;
@@ -204,6 +235,13 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     {
         if (string.IsNullOrWhiteSpace(value)) return;
 
+        Accept(surface, key);
+        query[key] = value.Trim();
+    }
+
+    /// <summary>Refuses a <paramref name="key"/> the surface did not register.</summary>
+    private static void Accept(ShellSurface surface, string key)
+    {
         var accepted = surface.QueryKeys ?? [];
         if (!accepted.Contains(key, StringComparer.Ordinal))
         {
@@ -211,8 +249,6 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
                 $"window.{key}_not_accepted",
                 $"{surface.Title} does not take {key}. It takes: {(accepted.Count == 0 ? "nothing" : string.Join(", ", accepted))}."));
         }
-
-        query[key] = value.Trim();
     }
 
     private static bool IsScope(string scope)

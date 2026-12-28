@@ -993,6 +993,223 @@ public sealed class DeliveryRunReaderTests : IDisposable
         Assert.Equal(expected, Shape(await source.GetRunsAsync(TestContext.Current.CancellationToken)));
     }
 
+    [Fact]
+    public async Task A_watch_lists_the_run_folders_once_however_often_it_is_read()
+    {
+        GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", DeliverySurfaceRun);
+        var reader = Reader();
+        var watch = reader.Watch(WatchedWorktree, WatchedRun);
+
+        for (var look = 0; look < 10; look++)
+        {
+            Assert.Equal(WatchedRun, (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Id);
+        }
+
+        Assert.Equal(1, reader.Walks);
+    }
+
+    [Fact]
+    public async Task A_partner_file_that_appears_after_a_watchs_first_read_is_seen_by_the_next_watch_only()
+    {
+        const string Folder = "version-number-display-9fdeac-20b24a3e";
+        GivenRun("backlog", Folder, "run-mujubkak-7fq49u.json", BacklogHalf);
+        var reader = Reader();
+        var watch = reader.Watch(Folder, "run-mujubkak-7fq49u");
+        await watch.ReadAsync(TestContext.Current.CancellationToken);
+
+        GivenRun("delivery-surface-dashboard", Folder, "run-mujubkgt-mny0y2.json", DashboardHalf);
+
+        Assert.Equal(["backlog"], (await watch.ReadAsync(TestContext.Current.CancellationToken))!.Surfaces);
+        Assert.Equal(
+            ["delivery-surface-dashboard", "backlog"],
+            (await reader.Watch(Folder, "run-mujubkak-7fq49u").ReadAsync(TestContext.Current.CancellationToken))!.Surfaces);
+    }
+
+    [Fact]
+    public async Task A_run_filed_after_a_watch_found_none_is_seen_by_the_next_watch_only()
+    {
+        var reader = Reader();
+        var watch = reader.Watch(WatchedWorktree, WatchedRun);
+        Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+
+        GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", DeliverySurfaceRun);
+
+        Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+        Assert.NotNull(await reader.Watch(WatchedWorktree, WatchedRun).ReadAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_watched_file_that_is_deleted_keeps_its_last_reading_until_it_is_back()
+    {
+        var path = GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", DeliverySurfaceRun);
+        var watch = Reader().Watch(WatchedWorktree, WatchedRun);
+        await watch.ReadAsync(TestContext.Current.CancellationToken);
+
+        File.Delete(path);
+        Assert.Equal("pending", await WatchedDecisionAsync(watch));
+
+        File.WriteAllText(path, ApprovedRun);
+        Assert.Equal("approved", await WatchedDecisionAsync(watch));
+    }
+
+    [Fact]
+    public async Task A_watched_file_that_is_locked_keeps_its_last_reading_until_it_opens()
+    {
+        var path = GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", DeliverySurfaceRun);
+        var watch = Reader().Watch(WatchedWorktree, WatchedRun);
+        await watch.ReadAsync(TestContext.Current.CancellationToken);
+        File.WriteAllText(path, ApprovedRun);
+
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Equal("pending", await WatchedDecisionAsync(watch));
+        }
+
+        Assert.Equal("approved", await WatchedDecisionAsync(watch));
+    }
+
+    [Fact]
+    public async Task A_watched_file_that_is_half_written_keeps_its_last_reading_until_it_is_whole()
+    {
+        var path = GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", DeliverySurfaceRun);
+        var watch = Reader().Watch(WatchedWorktree, WatchedRun);
+        await watch.ReadAsync(TestContext.Current.CancellationToken);
+
+        File.WriteAllText(path, ApprovedRun[..(ApprovedRun.Length / 2)]);
+        Assert.Equal("pending", await WatchedDecisionAsync(watch));
+
+        File.WriteAllText(path, ApprovedRun);
+        Assert.Equal("approved", await WatchedDecisionAsync(watch));
+    }
+
+    [Fact]
+    public async Task A_runs_own_file_locked_at_a_watchs_first_read_is_read_once_it_opens()
+    {
+        var path = GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", ApprovedRun);
+        var reader = Reader();
+        var watch = reader.Watch(WatchedWorktree, WatchedRun);
+
+        using (Locked(path))
+        {
+            Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+            Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal("approved", await WatchedDecisionAsync(watch));
+        Assert.Equal("approved", await WatchedDecisionAsync(watch));
+        Assert.Equal(1, reader.Walks);
+    }
+
+    [Fact]
+    public async Task A_partners_file_locked_at_a_watchs_first_read_joins_the_run_once_it_opens()
+    {
+        GivenRun("backlog", PairedWorktree, "run-mujubkak-7fq49u.json", BacklogHalf);
+        var partner = GivenRun("delivery-surface-dashboard", "Backlog-43b9057e", "run-mujubkgt-mny0y2.json", DashboardHalf);
+        var reader = Reader();
+        var watch = reader.Watch(PairedWorktree, "run-mujubkak-7fq49u");
+
+        using (Locked(partner))
+        {
+            Assert.Equal(["backlog"], (await watch.ReadAsync(TestContext.Current.CancellationToken))!.Surfaces);
+        }
+
+        Assert.Equal(["delivery-surface-dashboard", "backlog"], (await watch.ReadAsync(TestContext.Current.CancellationToken))!.Surfaces);
+        Assert.Equal(1, reader.Walks);
+    }
+
+    /// <summary>The partner was read at the first read, but nothing named it the run's until the
+    /// run's own file could be read.</summary>
+    [Fact]
+    public async Task A_runs_own_file_that_opens_late_is_still_folded_with_its_partner_in_another_folder()
+    {
+        var own = GivenRun("backlog", PairedWorktree, "run-mujubkak-7fq49u.json", BacklogHalf);
+        GivenRun("delivery-surface-dashboard", "Backlog-43b9057e", "run-mujubkgt-mny0y2.json", DashboardHalf);
+        var watch = Reader().Watch(PairedWorktree, "run-mujubkak-7fq49u");
+
+        using (Locked(own))
+        {
+            Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+        }
+
+        var run = await watch.ReadAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(run);
+        Assert.Equal(["delivery-surface-dashboard", "backlog"], run.Surfaces);
+    }
+
+    [Fact]
+    public async Task A_file_half_written_at_a_watchs_first_read_is_read_once_it_is_whole()
+    {
+        var path = GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", ApprovedRun[..(ApprovedRun.Length / 2)]);
+        var reader = Reader();
+        var watch = reader.Watch(WatchedWorktree, WatchedRun);
+        Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+
+        File.WriteAllText(path, ApprovedRun);
+
+        Assert.Equal("approved", await WatchedDecisionAsync(watch));
+        Assert.Equal(1, reader.Walks);
+    }
+
+    /// <summary>Shown by repairing the file behind the watch's back: a watch that tried it again
+    /// would answer the repaired run, as a new watch does.</summary>
+    [Fact]
+    public async Task A_settled_file_that_is_no_run_is_not_tried_again_by_the_watch_that_met_it()
+    {
+        var path = GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", "[" + DeliverySurfaceRun[1..]);
+        var reader = new DeliveryRunReader(_home, MachineId, Machine, SettledAfter(File.GetLastWriteTimeUtc(path)));
+        var watch = reader.Watch(WatchedWorktree, WatchedRun);
+        Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+
+        // The repair keeps the length, so a write in the same clock tick would look unmoved.
+        var written = File.GetLastWriteTimeUtc(path);
+        File.WriteAllText(path, DeliverySurfaceRun);
+        File.SetLastWriteTimeUtc(path, written.AddSeconds(1));
+
+        Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+        Assert.NotNull(await reader.Watch(WatchedWorktree, WatchedRun).ReadAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Windows only, for the reason
+    /// <see cref="A_dashboard_folder_that_cannot_be_listed_is_named_unreadable"/> gives.</summary>
+    [Theory]
+    [InlineData("delivery-surface-dashboard")]
+    [InlineData("delivery-surface-dashboard/" + WatchedWorktree + "/runs")]
+    public async Task A_folder_that_cannot_be_listed_at_a_watchs_first_read_is_read_once_it_can(string folder)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        GivenRun("delivery-surface-dashboard", WatchedWorktree, "run-flow.json", ApprovedRun);
+        var reader = Reader();
+        var watch = reader.Watch(WatchedWorktree, WatchedRun);
+
+        using (ListingDenial.Deny(new DirectoryInfo(Path.Combine(_home, folder))))
+        {
+            Assert.Null(await watch.ReadAsync(TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal("approved", await WatchedDecisionAsync(watch));
+        Assert.Equal(1, reader.Walks);
+    }
+
+    private static FileStream Locked(string path) => new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+    private const string PairedWorktree = "version-number-display-9fdeac-20b24a3e";
+
+    private const string WatchedWorktree = "delivery-run-reader-0a50e5-1c2d3e4f";
+
+    private const string WatchedRun = "run-mv1a2b3c-flow01";
+
+    /// <summary><see cref="DeliverySurfaceRun"/> once the person approved it.</summary>
+    private static readonly string ApprovedRun = DeliverySurfaceRun.Replace(
+        "\"personalValidation\": \"pending\", \"decidedAt\": null",
+        "\"personalValidation\": \"approved\", \"decidedAt\": \"2026-09-22T02:10:00.000Z\"",
+        StringComparison.Ordinal);
+
+    private DeliveryRunReader Reader() => new(_home, MachineId, Machine);
+
+    private static async Task<string?> WatchedDecisionAsync(IDeliveryRunWatch watch) =>
+        (await watch.ReadAsync(TestContext.Current.CancellationToken))?.Approval?.Decision;
+
     /// <summary>What a catalog says, in a form two catalogs can be compared by:
     /// each run's identity and the fields a merge decides, in catalog order.</summary>
     private static List<string> Shape(DeliveryRunCatalog catalog) =>

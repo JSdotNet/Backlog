@@ -110,12 +110,13 @@ public class DesktopDomainBoundaryTests
     /// pane's editor, both from the pane's published surface. The reverse pair stays forbidden, and the Brain's own
     /// <c>_Imports.razor</c> still names no Devbook namespace — each file that
     /// takes the edge says so itself. Repositories' card offers Devbook's folder source
-    /// and source control the same way.
+    /// and source control the same way, and the Factory supplies its page as a tab of the pane.
     /// </summary>
     private static readonly (string Context, string Named, string Relationship)[] AllowedNaming =
     [
         ("Brain", "Devbook", "Customer/Supplier: the Brain's screens render on the Devbook pane through its mode extension point (local ADR 0092 §8; .devbook/domain/context-map.md)"),
         ("Repositories", "Devbook", "Customer/Supplier: the repository card's devbook part takes Devbook's folder source and source control (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
+        ("Factory", "Devbook", "Customer/Supplier: the Factory's page is a tab it supplies to the Devbook pane (local ADR 0085 §3, ADR 0094 §23; .devbook/domain/devbook/dependencies.md)"),
     ];
 
     /// <summary>Every ordered pair of two different contexts.</summary>

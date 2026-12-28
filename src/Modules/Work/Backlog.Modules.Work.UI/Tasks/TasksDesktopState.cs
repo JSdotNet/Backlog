@@ -3,6 +3,7 @@ using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
+using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
@@ -549,7 +550,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// handler marshals the render.</remarks>
     private async void OnRoadmapPlanChanged()
     {
-        if (_untilDisposed.IsCancellationRequested) return;
+        if (_untilDisposed.IsCancellationRequested || !FollowsTaskList) return;
 
         var read = Interlocked.Increment(ref _roadmapTagReads);
         IReadOnlyList<string> tags;
@@ -588,8 +589,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>The first repository in the scope, or empty when nothing is scoped —
     /// and empty too when the anchor is the Brain, whose reserved value
-    /// (<see cref="BrainScope.Value"/>) is the empty string. It is the one the Devbook
-    /// pane reads and the one a new entry is filed under, because every reader that
+    /// (<see cref="BrainScope.Value"/>) is the empty string. It is the one a
+    /// new entry is filed under, because every reader that
     /// can take one repository and not several takes this one; an anchor of Brain
     /// names no repository to read or to file under, which is what Brain means.
     /// <see cref="BrainIsAnchor"/> tells the two empties apart.</summary>
@@ -1454,18 +1455,27 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// parameterless list just because its parent did.</remarks>
     public async Task InitializeAsync()
     {
-        IsLoading = true;
+        int folder;
 
-        try
+        do
         {
-            await ReconcileRepositoryIdsAsync();
-            await ReloadRowsAsync();
+            IsLoading = true;
+            folder = Volatile.Read(ref _folderMoves);
+
+            try
+            {
+                await ReconcileRepositoryIdsAsync();
+                await ReloadRowsAsync();
+            }
+            finally
+            {
+                IsLoading = false;
+
+                // A folder that moved during the read left nothing loaded.
+                if (folder == Volatile.Read(ref _folderMoves)) HasLoaded = true;
+            }
         }
-        finally
-        {
-            IsLoading = false;
-            HasLoaded = true;
-        }
+        while (folder != Volatile.Read(ref _folderMoves) && FollowsTaskList);
 
         Changed?.Invoke();
 
@@ -1525,6 +1535,16 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// window. A surface shown in a window whose shell loads nothing — a popped-out
     /// one (local ADR 0098 §6) — loads it while this is false.</summary>
     public bool HasLoaded { get; private set; }
+
+    /// <summary>Whether this window follows the task list; true until a window that draws no
+    /// task turns it off. While false nothing but a save already typed reaches the store: a
+    /// reload asked for is owed (<see cref="ReloadFromStoreAsync"/>), a changed plan is not
+    /// read, and a moved workspace folder only empties the list and unsets
+    /// <see cref="HasLoaded"/>.</summary>
+    /// <remarks>Setting it reads nothing and clears nothing. Whoever turns it on again loads
+    /// the list: <see cref="InitializeAsync"/> while <see cref="HasLoaded"/> is false, else
+    /// <see cref="ReloadFromStoreAsync"/>.</remarks>
+    public bool FollowsTaskList { get; set; } = true;
 
     public void SetStatusFilter(string? wire)
     {
@@ -3603,7 +3623,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Called by the shell, the one place that sees both the pane and the writer.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-synced-change-waits-for-the-editing-to-end.
     /// Owed, not dropped, while the raw hatch is open (<see cref="EditingRow"/>) or a
-    /// debounced save is pending (<see cref="ChangeBody"/>); it runs once that ends.</remarks>
+    /// debounced save is pending (<see cref="ChangeBody"/>); it runs once that ends. Owed too
+    /// while the window does not follow the list (<see cref="FollowsTaskList"/>).</remarks>
     public async Task ReloadFromStoreAsync()
     {
         if (_untilDisposed.IsCancellationRequested) return;
@@ -3612,7 +3633,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         // first the list knows of them.
         _storeMayBeAhead = true;
 
-        if (EditingRow is not null || SaveIsPending)
+        if (EditingRow is not null || SaveIsPending || !FollowsTaskList)
         {
             _reloadDeferred = true;
             return;
@@ -3902,7 +3923,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Points the entry at one more page or chapter, after the ones it
-    /// already names. A reference it already holds changes nothing.</summary>
+    /// already names. A reference it already holds, in any spelling, changes nothing.</summary>
     public Task AddDevbookReferenceAsync(EntryRow row, string reference)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3912,7 +3933,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return WriteDevbookReferencesAsync(
             row,
-            current => current.Contains(normalized, StringComparer.Ordinal) ? null : [.. current, normalized]);
+            current => current.Any(held => string.Equals(DevbookPaths.ConventionalPath(held), DevbookPaths.ConventionalPath(normalized), StringComparison.Ordinal))
+                ? null
+                : [.. current, normalized]);
     }
 
     /// <summary>Drops one reference and keeps the rest in their order.</summary>
@@ -4044,9 +4067,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         var path = hash < 0 ? reference : reference[..hash];
         var anchor = hash < 0 ? string.Empty : reference[hash..];
 
+        var typed = DevbookPaths.ConventionalPath(DevbookRoot + path);
         var page = CachedDevbookTargets(DevbookRepositoryAliasFor(row) ?? string.Empty)
             .FirstOrDefault(target => target.Level == 0
-                && (string.Equals(target.Reference, DevbookRoot + path, StringComparison.OrdinalIgnoreCase)
+                && (string.Equals(DevbookPaths.ConventionalPath(target.Reference), typed, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(target.Reference, "." + path, StringComparison.OrdinalIgnoreCase)));
 
         return page is null ? reference : page.Reference + anchor;
@@ -5254,6 +5278,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// memory is about the previous one. Start over from the new store.</summary>
     private async void OnRootChanged()
     {
+        Interlocked.Increment(ref _folderMoves);
         EditingRow = null;
         _editingSubItemCount = -1;
         _entries.Clear();
@@ -5264,6 +5289,15 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         // A reload owed to the previous folder is paid by the one below.
         _reloadDeferred = false;
+
+        if (!FollowsTaskList)
+        {
+            Rows = [];
+            HasLoaded = false;
+            ApplyFilter();
+            Changed?.Invoke();
+            return;
+        }
 
         // The new folder brings its own registry and its own entries, so the pass
         // runs again before anything is read: a value that was an alias in the other
@@ -5650,7 +5684,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// the moment focus leaves.</remarks>
     private async Task ShowSpawnedOccurrenceAsync()
     {
-        if (!_spawnedOccurrencePending) return;
+        if (!_spawnedOccurrencePending || !FollowsTaskList) return;
         if (EditingRow is not null) return;
 
         _spawnedOccurrencePending = false;
@@ -5864,8 +5898,16 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
+    /// <summary>How often the workspace folder moved, so a read of the list that a move
+    /// overtook is told from one of the current folder.</summary>
+    private int _folderMoves;
+
+    /// <summary>Reads the list and replaces the rows, unless the workspace folder moved
+    /// while it was read.</summary>
     private async Task ReloadRowsAsync()
     {
+        var folder = Volatile.Read(ref _folderMoves);
+
         // Whatever a save was waiting to show is about to be on screen, whoever
         // asked for the reload and for whatever reason.
         _spawnedOccurrencePending = false;
@@ -5876,13 +5918,19 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         // The plan's tags travel with the reload, so the picker offers planned work
         // the moment the list it sits in refreshes rather than a beat behind it.
-        RoadmapTags = await _roadmapTags.TagsInUseAsync();
-        PlansOnMyDay = await _roadmapTags.PlansOnMyDayAsync();
+        var tags = await _roadmapTags.TagsInUseAsync();
+        var plansOnMyDay = await _roadmapTags.PlansOnMyDayAsync();
+        var entries = await _tasks.List.Handle(new ListTasks.Query());
+
+        if (folder != Volatile.Read(ref _folderMoves)) return;
+
+        RoadmapTags = tags;
+        PlansOnMyDay = plansOnMyDay;
 
         var rows = new List<EntryRow>();
         var previous = Rows.Where(r => r.Id is not null).DistinctBy(r => r.Id).ToDictionary(r => r.Id!.Value);
 
-        foreach (var entry in await _tasks.List.Handle(new ListTasks.Query()))
+        foreach (var entry in entries)
         {
             _entries[entry.Id] = entry;
 
@@ -6364,8 +6412,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>The Plans rail's plans, as chips counted over the whole plan
     /// (<see cref="WholePlanChip"/>): every plan with a live entry in
-    /// <see cref="ScopedRows"/>, whatever slice narrows the list. Ordered as the bar's plan
-    /// chips: by name, the held or pressed plan first, the held plan kept while nothing open carries it.</summary>
+    /// <see cref="ScopedRows"/>, whatever slice narrows the list. By name — a
+    /// pressed plan keeps its place — with the held plan kept while nothing open carries it.</summary>
     /// <remarks>Not off <see cref="TagFilters"/>, built after the slices: My Day would empty
     /// the rail and leave nothing to press (local ADR 0097 §13).</remarks>
     public IReadOnlyList<TagFilterOption> RailPlanChips()
@@ -6374,25 +6422,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             .Where(row => !IsFinished(row))
             .SelectMany(row => row.PreviewTags)
             .Where(tag => TagText.Kind(tag) is TagKind.Plan)
+            .Concat(_shownPlan is { } held ? [held] : [])
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(tag => tag, StringComparer.Ordinal)
-            .ToList();
-
-        if ((_shownPlan ?? SelectedPlan) is { } first)
-        {
-            var at = tags.FindIndex(tag => string.Equals(tag, first, StringComparison.OrdinalIgnoreCase));
-
-            if (at >= 0)
-            {
-                var lead = tags[at];
-                tags.RemoveAt(at);
-                tags.Insert(0, lead);
-            }
-            else if (_shownPlan is { } held)
-            {
-                tags.Insert(0, held);
-            }
-        }
+            .OrderBy(tag => tag, StringComparer.Ordinal);
 
         return [.. tags.Select(tag => WholePlanChip(new TagFilterOption(TagText.Display(tag), tag, 0, 0)))];
     }

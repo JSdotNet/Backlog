@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Sequencing;
@@ -8,8 +9,8 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
 /// The sequencer held to devbook's walk vectors
-/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/walks/*.json</c>, delivery 1.46.0),
-/// copied byte for byte to <c>tests/Fixtures/factory-walks/</c>. Each vector is driven through
+/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/walks/*.json</c>), copied to
+/// <c>tests/Fixtures/factory-walks/</c> at the release <see cref="FactoryContractPinTests"/> pins. Each vector is driven through
 /// <see cref="FactorySequencing"/> as the runner drives it: <c>start_run</c>, then per step
 /// <c>complete_step</c> — a gate answered through <c>decide_gate</c> first — and
 /// <c>next_step</c>, which must repeat the answer and change nothing. Backlog adds envelope keys
@@ -54,8 +55,10 @@ public sealed class FactoryWalkVectorTests
             Branches = new RunBranches(Text(start["target"]), Text(start["defaultBranch"])),
             Changed = null,
         };
+        var autonomy = new FakeAutonomy();
+        if (Text(start["level"]) is { } level) autonomy.Record = autonomy.Record with { Level = AutonomyLevels.Parse(level)!.Value };
         var sequencing = new FactorySequencing(
-            configurations, new FakeAutonomy(), new InMemoryRunStore(), workspace, new FakeRunRecords(), new FakeEntries(), new FakeReviewer(),
+            configurations, autonomy, new InMemoryRunStore(), workspace, new FakeRunRecords(), new FakeEntries(), new FakeReviewer(),
             new FakeTimeProvider(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero)),
             new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)));
 
@@ -71,7 +74,8 @@ public sealed class FactoryWalkVectorTests
             var outcome = complete["outcome"]!.GetValue<string>();
             var at = $"{file}: answer {i}, after {step}: {outcome}";
 
-            workspace.Changed = complete["changed"] is JsonArray changed ? [.. changed.Select(path => path!.GetValue<string>())] : null;
+            workspace.Changed = complete["changed"] is JsonArray changed ? Paths(changed) : null;
+            workspace.Size = complete["size"] is JsonObject size ? new ChangeSize(Paths(size["paths"]!.AsArray()), size["lines"]!.GetValue<int>()) : null;
 
             var standing = await sequencing.NextStepAsync(RunId, Cancellation);
             if (standing["gate"] is JsonObject gate && gate["id"]?.GetValue<string>() == step)
@@ -86,6 +90,7 @@ public sealed class FactoryWalkVectorTests
             var repeated = (JsonObject)expect.DeepClone();
             repeated.Remove("skipped");
             AssertAgrees(repeated, again, $"{at}: next_step repeats the answer");
+            Assert.Equal(expect.ContainsKey("continues"), answer.ContainsKey("continues"));
         }
     }
 
@@ -100,6 +105,7 @@ public sealed class FactoryWalkVectorTests
         Assert.Contains(answers, a => a.ContainsKey("step"));
         Assert.Contains(answers, a => a.ContainsKey("together") && Text(a["mode"]) == "sliced");
         Assert.Contains(answers, a => a.ContainsKey("together") && Text(a["mode"]) == "together");
+        Assert.Contains(answers, a => a.ContainsKey("continues"));
         Assert.Contains(answers, a => a.ContainsKey("gate"));
         Assert.Contains(answers, a => a.ContainsKey("done"));
         Assert.Contains(answers, a => a["skipped"] is JsonArray s && s.Any(entry => entry!.AsObject().ContainsKey("gate")));
@@ -129,6 +135,8 @@ public sealed class FactoryWalkVectorTests
                 $"{at}: '{key}' was {actual[key]?.ToJsonString() ?? "absent"}, the vector expects {value?.ToJsonString() ?? "null"}.");
         }
     }
+
+    private static List<string> Paths(JsonArray paths) => [.. paths.Select(path => path!.GetValue<string>())];
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 }

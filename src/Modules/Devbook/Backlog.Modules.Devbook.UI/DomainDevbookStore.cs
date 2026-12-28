@@ -363,7 +363,7 @@ public sealed class DomainDevbookStore : IDisposable
 
         var folders = source.Folders(repositoryAlias)
             .Where(folder => folder.Enabled)
-            .Select(folder => (folder.Key, Prefix: DevbookPaths.NormalizeKeepingDotFolder(folder.EffectivePath).TrimEnd('/')))
+            .SelectMany(folder => folder.SpelledPaths.Select(path => (folder.Key, Prefix: DevbookPaths.NormalizeKeepingDotFolder(path).TrimEnd('/'))))
             .Where(folder => folder.Prefix.Length > 0)
             .OrderByDescending(folder => folder.Prefix.Length)
             .ToList();
@@ -391,34 +391,52 @@ public sealed class DomainDevbookStore : IDisposable
 
     /// <summary>
     /// A chapter of the architecture folder beside <paramref name="view"/>'s domain
-    /// folder — <c>.devbook/arc42/</c> beside <c>.devbook/domain/</c>, or the legacy
-    /// <c>.arc42/</c> beside <c>.domain/</c> — as its repository-relative path, which
+    /// folder — the first folder of <see cref="ArchitectureFoldersBeside"/> there is — as its repository-relative path, which
     /// a relative link in it resolves against, and its text; <see langword="null"/>
     /// when there is none. Devbook contract 39 moved the published languages and the
     /// strategic rules there, into chapter 8.
     /// </summary>
     public static (string Path, string Text)? ReadArchitectureChapter(DomainDevbookView view, string fileName)
     {
-        var candidates = ArchitectureChapterCandidates(view, fileName);
-        string[] paths = [$".devbook/arc42/{fileName}", $".arc42/{fileName}"];
-        for (var i = 0; i < candidates.Count; i++)
-        {
-            if (File.Exists(candidates[i])) return (paths[i], File.ReadAllText(candidates[i]));
-        }
-        return null;
+        ArgumentNullException.ThrowIfNull(view);
+
+        if (ArchitectureFoldersBeside(view.RootPath).FirstOrDefault(candidate => Directory.Exists(candidate.FullPath)) is not { Path: { } folder } found) return null;
+
+        var file = Path.Combine(found.FullPath, fileName);
+        return File.Exists(file) ? ($"{folder}/{fileName}", File.ReadAllText(file)) : null;
     }
 
     /// <summary>Every place <see cref="ReadArchitectureChapter"/> looks for <paramref name="fileName"/>,
-    /// in the order it looks — <c>.devbook/arc42/</c>, then <c>.arc42/</c>; none when the view has no folder.</summary>
+    /// in the order it looks; none when the view has no folder.</summary>
     public static IReadOnlyList<string> ArchitectureChapterCandidates(DomainDevbookView view, string fileName)
     {
         ArgumentNullException.ThrowIfNull(view);
 
-        if (string.IsNullOrEmpty(view.RootPath)) return [];
-        var full = Path.GetFullPath(view.RootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return Path.GetDirectoryName(full) is { } parent
-            ? [Path.Combine(parent, "arc42", fileName), Path.Combine(parent, ".arc42", fileName)]
-            : [];
+        return [.. ArchitectureFoldersBeside(view.RootPath).Select(folder => Path.Combine(folder.FullPath, fileName))];
+    }
+
+    /// <summary>
+    /// Where the architecture folder may sit beside a domain folder, in reading order, each
+    /// with its repository-relative path: its names under <c>.devbook/</c>
+    /// (<see cref="DevbookPaths.FolderSpellings"/>), then the legacy <c>.arc42</c>. Beside a
+    /// legacy <c>.domain</c> the new name is left out: there the parent is the repository's
+    /// root, whose own <c>architecture/</c> is no devbook folder.
+    /// </summary>
+    internal static IReadOnlyList<(string FullPath, string Path)> ArchitectureFoldersBeside(string? domainRoot)
+    {
+        if (string.IsNullOrEmpty(domainRoot)) return [];
+
+        var full = Path.GetFullPath(domainRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (Path.GetDirectoryName(full) is not { } parent) return [];
+
+        var legacy = Path.GetFileName(full).StartsWith('.');
+        return
+        [
+            .. DevbookPaths.FolderSpellings(DevbookPaths.ArchitectureArea)
+                .Where(name => !legacy || name != DevbookPaths.ArchitectureFolder)
+                .Select(name => (Path.Combine(parent, name), $"{DevbookPaths.DevbookRoot}/{name}")),
+            (Path.Combine(parent, $".{DevbookPaths.ArchitectureArea}"), $".{DevbookPaths.ArchitectureArea}"),
+        ];
     }
 
     /// <summary>

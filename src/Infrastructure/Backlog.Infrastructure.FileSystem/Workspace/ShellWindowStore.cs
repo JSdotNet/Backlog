@@ -18,6 +18,10 @@ public sealed class ShellWindowStore
     /// <summary>The file's name, beside <c>shell-navigation.json</c>.</summary>
     public const string FileName = "shell-windows.json";
 
+    /// <summary>The Factory page's id while it was a surface of its own (local ADR 0098 §7): its
+    /// bounds and its pin are neither read nor kept, for the Devbook has its own.</summary>
+    private const string RetiredFactoryId = "factory";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -69,7 +73,7 @@ public sealed class ShellWindowStore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
         ArgumentNullException.ThrowIfNull(bounds);
-        if (!bounds.HasArea) return;
+        if (!bounds.HasArea || IsRetired(surfaceId)) return;
 
         lock (_gate)
         {
@@ -176,6 +180,7 @@ public sealed class ShellWindowStore
     public void SetOnTop(string surfaceId, bool onTop)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
+        if (IsRetired(surfaceId)) return;
 
         lock (_gate)
         {
@@ -189,6 +194,8 @@ public sealed class ShellWindowStore
     /// <summary>Waits until every set so far is on disk: for the app closing, or a test
     /// reading the file itself.</summary>
     public void Flush() => QueuedFileWrites.WaitFor(_file.Path);
+
+    private static bool IsRetired(string surfaceId) => string.Equals(surfaceId, RetiredFactoryId, StringComparison.Ordinal);
 
     /// <summary>By value, query included: the record's own equality compares the query
     /// by reference.</summary>
@@ -263,7 +270,7 @@ public sealed class ShellWindowStore
 
         foreach (var (surfaceId, window) in dto.Surfaces ?? [])
         {
-            if (string.IsNullOrWhiteSpace(surfaceId) || FromDto(window) is not { } read) continue;
+            if (string.IsNullOrWhiteSpace(surfaceId) || IsRetired(surfaceId) || FromDto(window) is not { } read) continue;
 
             bounds[surfaceId] = read;
         }
@@ -293,7 +300,7 @@ public sealed class ShellWindowStore
 
         foreach (var surfaceId in dto.OnTop ?? [])
         {
-            if (!string.IsNullOrWhiteSpace(surfaceId)) _onTop.Add(surfaceId);
+            if (!string.IsNullOrWhiteSpace(surfaceId) && !IsRetired(surfaceId)) _onTop.Add(surfaceId);
         }
 
         return (bounds, remembered);

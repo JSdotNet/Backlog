@@ -9,8 +9,9 @@
     The keys, per the APG pattern. Down, or Alt+Down, opens the list; Down and Up
     then move the active option and wrap. Enter on an active option takes it and
     closes the list; Enter with none active commits what was typed. Escape closes
-    an open list, or clears the field when the list is already closed. Tab closes
-    the list without taking anything. A click in the field opens the list too, so a
+    an open list; with the list already closed it abandons the edit and puts the last
+    committed text back, or clears the field where the host sets EscapeClears. Tab
+    closes the list without taking anything. A click in the field opens the list too, so a
     pointer has the suggestions within reach. Which of those keys keep their browser
     default is decided in components.js by the input's class, for the reason the
     tag picker's note there gives: a decision the server makes arrives a key late.
@@ -30,14 +31,16 @@
     reported again, which is what keeps Enter from committing twice: the browser
     follows the keydown with a change for the same text. A host that will not keep
     the value calls Refuse on it, and the field goes back to the last value that
-    stood: the last one committed and kept, or the last figure the host set.
+    stood: the last one committed and kept, or the last figure the host set. Escape goes
+    back to the same value.
 
     The field's text is the host's Value only until somebody types, as in TextField:
     the host's figure is taken when the host changes it, so a re-render that hands
     the same Value back does not wipe what is being typed. A host bound two-way
     echoes each keystroke back as Value; an echo is the text already in the field,
     so it is not taken as a new figure — it moves neither the last committed text
-    (the field left after typing still reports Changed) nor what Refuse goes back to.
+    (the field left after typing still reports Changed) nor what Refuse and Escape go
+    back to.
 *@
 
 <div class="@ClassValue" data-testid="@TestId">
@@ -103,6 +106,9 @@
     private string? _hostValue;
     private string _committed = string.Empty;
     private string _standing = string.Empty;
+    /// <summary>How many figures the host has set, so a commit can tell one arrived.</summary>
+    private int _figures;
+
     private bool _open;
     private int _activeIndex = -1;
 
@@ -124,7 +130,8 @@
     [Parameter]
     public string? Value { get; set; }
 
-    /// <summary>Every edit: each keystroke, a pick, and Escape clearing the field.</summary>
+    /// <summary>Every edit: each keystroke, a pick, and Escape restoring or clearing the
+    /// text. Escape on a text that is already the last committed one is no edit.</summary>
     [Parameter]
     public EventCallback<string> ValueChanged { get; set; }
 
@@ -162,6 +169,14 @@
     /// </summary>
     [Parameter]
     public bool OpenOnInput { get; set; }
+
+    /// <summary>
+    /// Whether Escape on a closed list empties the field, as a find field or a one-shot
+    /// picker wants: its text is a search, not a value anything keeps. Off, Escape
+    /// abandons the edit and restores the last committed text.
+    /// </summary>
+    [Parameter]
+    public bool EscapeClears { get; set; }
 
     /// <summary>The input's id, for a host that sends the focus to it.</summary>
     [Parameter]
@@ -224,6 +239,7 @@
                 _text = figure;
                 _committed = figure;
                 _standing = figure;
+                _figures++;
             }
         }
 
@@ -325,9 +341,12 @@
                 {
                     Close();
                 }
-                else if (_text.Length > 0)
+                else
                 {
-                    _text = string.Empty;
+                    var rest = EscapeClears ? string.Empty : _standing;
+                    if (string.Equals(_text, rest, StringComparison.Ordinal)) break;
+
+                    _text = rest;
                     await ValueChanged.InvokeAsync(_text);
                 }
                 break;
@@ -367,12 +386,14 @@
     private async Task CommitAsync(ComboboxCommitReason reason)
     {
         _committed = _text;
+        var figures = _figures;
         var commit = new ComboboxCommit(_text, reason);
         await OnCommit.InvokeAsync(commit);
 
         if (!commit.Refused)
         {
-            _standing = commit.Value;
+            // A figure the host set while it was keeping this one is the newer of the two.
+            if (figures == _figures) _standing = commit.Value;
             return;
         }
 

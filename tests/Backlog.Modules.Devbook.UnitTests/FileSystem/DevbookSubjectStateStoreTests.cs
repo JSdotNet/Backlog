@@ -49,6 +49,32 @@ public sealed class DevbookSubjectStateStoreTests : IDisposable
         Assert.Equal(DevbookSubject.IdFor(Repository, Debt), state.Id);
     }
 
+    /// <summary>The state's id is a digest of the record's path, so it is the same before and
+    /// after the repository renames its architecture folder.</summary>
+    [Fact]
+    public void A_record_s_state_outlives_the_rename()
+    {
+        Store().SetState(Repository, Debt, "planned", Host);
+        var moved = DevbookSubject.Debt(".devbook/architecture/tdr/0001-almanac.md");
+
+        Assert.Equal("planned", Store().Get(Repository, moved)?.State);
+        Assert.Equal(DevbookSubject.IdFor(Repository, Debt), DevbookSubject.IdFor(Repository, moved));
+    }
+
+    /// <summary>A repository that pointed the section at <c>.devbook/architecture</c> before
+    /// the two names were one kept its states under that name's id.</summary>
+    [Fact]
+    public void A_state_already_kept_under_the_new_name_is_found()
+    {
+        Store().SetState(Repository, Debt, "planned", Host);
+        var file = Assert.Single(Directory.GetFiles(Folder, "*.json"));
+        File.WriteAllText(file, File.ReadAllText(file)
+            .Replace(".devbook/arc42/", ".devbook/architecture/", StringComparison.Ordinal)
+            .Replace(DevbookSubject.IdFor(Repository, Debt).ToString(), "11111111-2222-3333-4444-555555555555", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Equal("planned", Store().Get(Repository, Debt)?.State);
+    }
+
     [Fact]
     public void A_proposals_decisions_survive_a_new_store_with_their_fingerprints()
     {

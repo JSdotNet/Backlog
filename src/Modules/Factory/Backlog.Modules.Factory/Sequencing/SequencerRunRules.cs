@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Factory.Sequencing;
@@ -35,6 +36,15 @@ public static class SequencerRunRules
         "factory.sequencer-run.an-unknown-fact-holds-the-gate",
         fact => fact is not null,
         "The fact the gate's condition reads is unknown.");
+
+    /// <summary>Asked with the condition of a Personal Validation gate that applies, and the run's
+    /// branches and measured size. Only a change it allows passes the gate.</summary>
+    /// <remarks>Invariant: .devbook/domain/factory/domain.invariants.md#invariant-only-a-measured-small-change-passes-personal-validation-into-the-default-branch</remarks>
+    public static readonly Guard<(JsonObject? AppliesWhen, GateFacts Facts)> OnlyASmallChangePassesValidation =
+        Rule.Guard<(JsonObject? AppliesWhen, GateFacts Facts)>(
+            "factory.sequencer-run.only-a-small-change-passes-validation",
+            change => SmallChange.Passes(change.AppliesWhen, change.Facts),
+            _ => "The change is not a measured small one, so Personal Validation applies.");
 
     /// <summary>Asked with when a person answered and when the run reached the gate, null for a
     /// run that recorded no time.</summary>

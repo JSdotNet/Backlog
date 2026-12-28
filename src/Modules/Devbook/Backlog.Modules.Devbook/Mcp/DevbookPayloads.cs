@@ -103,6 +103,9 @@ public sealed record ChapterBlockPayload(
 /// <param name="OrphanedNotes">Notes whose block index has gone out of range,
 /// shown at the end rather than dropped.</param>
 /// <param name="Demos">The click demos the page has, by path — never their HTML.</param>
+/// <param name="History">What a decision record's history file holds; null for every other
+/// chapter and for a record without one, whose own <c>## History</c> is in
+/// <c>Markdown</c>.</param>
 public sealed record ChapterPayload(
     string Repository,
     string RepositoryAlias,
@@ -113,7 +116,23 @@ public sealed record ChapterPayload(
     int BlockCount,
     IReadOnlyList<ChapterBlockPayload> Blocks,
     IReadOnlyList<ChapterNotePayload> OrphanedNotes,
-    IReadOnlyList<ChapterDemoPayload> Demos);
+    IReadOnlyList<ChapterDemoPayload> Demos,
+    ChapterHistoryPayload? History = null);
+
+/// <summary>A decision record's history file.</summary>
+/// <param name="Path">The file, spelled as the record's <c>ChapterPath</c> is; a link in a row
+/// resolves against it.</param>
+/// <param name="Rows">Its rows, newest first; empty when it has no
+/// <c>| Date | Change | Why |</c> table.</param>
+/// <param name="Message">Why the file could not be read, and null when it was: no rows then
+/// does not mean there are none.</param>
+public sealed record ChapterHistoryPayload(
+    string Path,
+    IReadOnlyList<ChapterHistoryRowPayload> Rows,
+    string? Message = null);
+
+/// <summary>One row of a decision's history, cells as written.</summary>
+public sealed record ChapterHistoryRowPayload(string Date, string Change, string Why);
 
 /// <summary>One click demo a chapter's page has.</summary>
 /// <param name="Path">The <c>*.demo.html</c>, repository-relative.</param>

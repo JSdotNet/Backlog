@@ -123,21 +123,6 @@ internal sealed partial class DesktopHarness
     /// <summary>The key to the scenario dots under the pane's tree.</summary>
     public ILocator ScenarioLegend => DevbookPane.GetByTestId("devbook-scenario-legend");
 
-    /// <summary>Leaves the Devbook when it has the screen. What the shell reopens on
-    /// is the shared workspace's, so a test that opens an entry's detail sets it
-    /// rather than trusting what the last test left.</summary>
-    public Task CloseDevbookAsync()
-    {
-        var option = Page.GetByTestId("devbook-pane-option");
-        return Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await option.CountAsync() > 0 && await option.GetAttributeAsync("aria-pressed") == "true") await option.ClickAsync();
-            },
-            async () => await option.CountAsync() == 0 || await option.GetAttributeAsync("aria-pressed") != "true",
-            "leaving the Devbook");
-    }
-
     // ---- A task's acceptance checklist ----
 
     public ILocator AcceptanceChecklist => Page.GetByTestId("entry-acceptance");

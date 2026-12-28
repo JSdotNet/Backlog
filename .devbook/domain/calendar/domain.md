@@ -2,7 +2,7 @@
 
 ```meta
 type: domain
-related: [.devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md]
+related: [.devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md]
 ```
 
 The Calendar owns no aggregate, domain service or domain event: everything it shows

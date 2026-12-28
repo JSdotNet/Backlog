@@ -214,8 +214,8 @@ public static class DevbookMetadataFindings
     {
         if (DevbookSchema.AllowsC4(folder)) return;
 
-        if (record.C4.Count > 0) findings.Add(Warn("c4", "Only arc42/ and domain/ name C4 elements."));
-        if (record.C4Touches.Count > 0) findings.Add(Warn("c4-touches", "Only arc42/ and domain/ name C4 elements."));
+        if (record.C4.Count > 0) findings.Add(Warn("c4", "Only the architecture and domain folders name C4 elements."));
+        if (record.C4Touches.Count > 0) findings.Add(Warn("c4-touches", "Only the architecture and domain folders name C4 elements."));
     }
 
     /// <summary>
@@ -243,7 +243,7 @@ public static class DevbookMetadataFindings
 
         if (!DevbookSync.TakesDirection(folder))
         {
-            findings.Add(Error("sync", "This folder takes no sync direction: only domain/, arc42/ and design/ do."));
+            findings.Add(Error("sync", "This folder takes no sync direction: only the domain, architecture and design folders do."));
             return;
         }
 

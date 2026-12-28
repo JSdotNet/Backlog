@@ -13,7 +13,7 @@ namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
 /// The Factory tab's screens (local ADR 0094 §23) over the real configuration use case,
-/// an in-memory store and a fake of the repository's file: the map of the window's repository —
+/// an in-memory store and a fake of the repository's file: the map of the repository it is handed —
 /// its committed <c>.devbook/factory.json</c>, or the built-in order — with where it was read
 /// from, the plus that adds a gate, Review sliced with Implement drawn as one pair, the panel's
 /// fields, the Grid's cells, New lane and the validity chip with its problems — and every edit
@@ -27,7 +27,7 @@ public sealed class FactorySurfaceTests : IDisposable
     private readonly InMemoryFactoryLocalStore _store = new();
     private readonly FakeConfigurationFiles _files = new();
     private readonly FactoryConfigurations _configurations;
-    private readonly FactorySurfaceWiring _wiring = new() { RepositoryAlias = () => Repository, Author = () => "Tester" };
+    private readonly FactorySurfaceWiring _wiring = new() { Author = () => "Tester" };
 
     public FactorySurfaceTests()
     {
@@ -42,7 +42,7 @@ public sealed class FactorySurfaceTests : IDisposable
 
     private IRenderedComponent<FactorySurface> RenderTab()
     {
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
         return cut;
     }
@@ -64,8 +64,6 @@ public sealed class FactorySurfaceTests : IDisposable
     [Fact]
     public void With_no_repository_selected_the_tab_asks_for_one()
     {
-        _wiring.RepositoryAlias = () => null;
-
         var cut = _context.Render<FactorySurface>();
 
         Assert.NotNull(cut.WaitForElement("[data-testid='factory-no-repository']"));
@@ -78,7 +76,7 @@ public sealed class FactorySurfaceTests : IDisposable
         var opening = new OpeningConfigurations(_configurations);
         _context.Services.AddSingleton<IFactoryConfigurations>(opening);
 
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
 
         Assert.True(opening.WaitUntilEntered());
         Assert.NotNull(cut.WaitForElement("[data-testid='factory-loading']"));
@@ -98,7 +96,7 @@ public sealed class FactorySurfaceTests : IDisposable
         var opening = new OpeningConfigurations(_configurations);
         _context.Services.AddSingleton<IFactoryConfigurations>(opening);
 
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
 
         Assert.True(opening.WaitUntilEntered());
         Assert.NotNull(cut.WaitForElement("[data-testid='factory-loading']"));
@@ -153,7 +151,7 @@ public sealed class FactorySurfaceTests : IDisposable
     {
         _files.Answer(Repository, FactoryFileRead.Unreadable);
 
-        var cut = _context.Render<FactorySurface>();
+        var cut = _context.Render<FactorySurface>(parameters => parameters.Add(tab => tab.RepositoryAlias, Repository));
 
         Assert.NotNull(cut.WaitForElement("[data-testid='factory-file-unreadable']"));
         Assert.Empty(cut.FindAll("[data-testid='factory-map']"));
@@ -204,6 +202,19 @@ public sealed class FactorySurfaceTests : IDisposable
         cut.WaitForAssertion(() => Assert.Equal("sliced", Saved.Lane("feature")!.Step("review")!.WithPrevious));
         // No plus between the two: a gate there would split what works at once.
         Assert.Empty(cut.FindAll("[data-testid='factory-add-feature-implement']"));
+    }
+
+    [Fact]
+    public void Verify_in_build_and_tests_session_is_saved_and_said_on_its_card()
+    {
+        var cut = RenderTab();
+
+        Pick(cut, "feature-verify");
+        cut.WaitForElement("[data-testid='factory-pair-continue']").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("continue", Saved.Lane("feature")!.Step("verify")!.WithPrevious));
+        Assert.Contains("same session", cut.Find("[data-testid='factory-step-feature-verify']").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-testid='factory-pair-feature']"));
     }
 
     [Fact]
@@ -602,6 +613,15 @@ public sealed class FactorySurfaceTests : IDisposable
         var cut = RenderTab();
 
         Assert.Empty(cut.FindAll("[data-testid='factory-export']"));
+    }
+
+    /// <summary>.devbook/domain/factory/features.md#in-the-devbook</summary>
+    [Fact]
+    public void The_page_says_the_source_picker_does_not_apply()
+    {
+        var cut = RenderTab();
+
+        Assert.Equal("The Devbook's source picker does not change this.", cut.Find("[data-testid='factory-source-note']").TextContent);
     }
 
     /// <summary>The real use case, with <see cref="ReadAsync"/> held until the test releases it,

@@ -37,8 +37,7 @@ public sealed partial class ScenarioEvidenceTests
         await using var scenario = await ScenarioRepository.OpenAsync("tree", cancellationToken);
         var desktop = scenario.Desktop;
 
-        await scenario.ScopeToRepositoryAsync();
-        await desktop.ShowDevbookAsync();
+        await desktop.ShowDevbookAsync(ScenarioRepository.Alias);
         await desktop.OpenAreaAsync("Domain");
 
         var page = desktop.DevbookMenuFile("scenarios");
@@ -95,7 +94,6 @@ public sealed partial class ScenarioEvidenceTests
             }
 
             await scenario.ScopeToRepositoryAsync();
-            await desktop.CloseDevbookAsync();
             await scenario.Evidence.ScreenshotAsync(desktop.Page, "tasks-scoped-to-the-repository");
             await desktop.OpenTaskAsync(title);
 
@@ -236,7 +234,6 @@ public sealed partial class ScenarioEvidenceTests
         try
         {
             await scenario.ScopeToRepositoryAsync();
-            await desktop.CloseDevbookAsync();
 
             for (var left = await ours.CountAsync(); left > 0; left = await ours.CountAsync())
             {

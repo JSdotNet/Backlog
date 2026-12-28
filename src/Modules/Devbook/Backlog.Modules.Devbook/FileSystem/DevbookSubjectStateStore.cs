@@ -846,7 +846,17 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
 
             foreach (var entry in dto.Subjects ?? [])
             {
-                if (entry is not null && FromDto(entry, file.Alias) is { } state) file.States[entry.Id] = state;
+                if (entry is null || FromDto(entry, file.Alias) is not { } state) continue;
+
+                // Kept under a folder name that is no longer the key's, its id is that name's
+                // digest: it takes the one it is asked for by, the newer state winning.
+                if (entry.Key is { } key && !string.Equals(DevbookPaths.RecordKeyPath(key), key, StringComparison.Ordinal))
+                {
+                    state = state with { Id = DevbookSubject.IdFor(file.Alias, state.Subject) };
+                    if (file.States.TryGetValue(state.Id, out var held) && held.UpdatedAt >= state.UpdatedAt) continue;
+                }
+
+                file.States[state.Id] = state;
             }
 
             // A direction is skipped the same way: no address this version can

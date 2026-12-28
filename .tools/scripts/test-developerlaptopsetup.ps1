@@ -3,6 +3,8 @@ param(
   [string]$CacheRoot = 'D:\.cache',
   # The Backlog checkout to check: the one this script sits in, else <DevDrive>\Repos\Backlog.
   [string]$BacklogRoot,
+  # The herdr-ide checkout whose mods are checked; <DevDrive>\Repos\herdr-ide when left out.
+  [string]$HerdrRoot,
   # One step to check, by its row id in the tool list; every step when left out.
   [ValidateSet('dev-drive', 'wsl2-prerequisites', 'worktree-folders', 'package-caches-on-dev-drive', 'backlog-checkout', 'herdr', 'Docker.DockerDesktop', 'tools')]
   [string]$Step,
@@ -11,6 +13,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Windows PowerShell can hang on its first JSON call, where System.Web starts its performance counters;
+# with webengine4.dll loaded first it does not.
+# Each script holds this itself, because the Dev PCs app copies them one by one.
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+  Add-Type -Namespace JsonHang -Name Kernel32 -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibrary(string path);'
+  [void][JsonHang.Kernel32]::LoadLibrary((Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'webengine4.dll'))
+}
 
 # Checks this PC. With -Step it checks one step of the tool list and is that row's check
 # command in the Dev PCs app; without it, it checks every step and is the check at the end.
@@ -41,6 +51,8 @@ if ([string]::IsNullOrWhiteSpace($BacklogRoot)) {
   $ownCheckout = Join-Path $PSScriptRoot '..\..'
   $BacklogRoot = if (Test-Path -Path (Join-Path $ownCheckout 'plugins\backlog-herdr') -PathType Container) { $ownCheckout } else { "$DevDrive\Repos\Backlog" }
 }
+
+if ([string]::IsNullOrWhiteSpace($HerdrRoot)) { $HerdrRoot = "$DevDrive\Repos\herdr-ide" }
 
 function Test-DevDrive {
   $devDriveRoot = "$DevDrive\"
@@ -156,8 +168,8 @@ function Test-Herdr {
     }
   }
 
-  # Every mod and layout Backlog pins for herdr is installed (install-herdr.ps1 copies them).
-  $herdrLockPath = Join-Path $BacklogRoot 'plugins\backlog-herdr\mods.lock.json'
+  # Everything herdr-ide pins for herdr is installed (install-herdr.ps1 copies them).
+  $herdrLockPath = Join-Path $HerdrRoot 'plugins\herdr-ide\mods.lock.json'
   $herdrAppHome = if ($env:HERDR_APP_HOME) { $env:HERDR_APP_HOME } else { Join-Path $HOME '.config\herdr-app' }
   if (Test-Path -Path $herdrLockPath -PathType Leaf) {
     try {
@@ -179,7 +191,7 @@ function Test-Herdr {
       Add-Issue "Could not read $herdrLockPath`: $_"
     }
   } else {
-    Add-Warning "No herdr lock file at $herdrLockPath. herdr mod check skipped."
+    Add-Issue "No herdr lock file at $herdrLockPath. Run install-herdr.ps1."
   }
 }
 

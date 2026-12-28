@@ -75,9 +75,8 @@ that chapter decides for this page. The second string is the reason to open the
 fold, not a summary of what is inside it.
 
 `GuidelineChapter` then reads that section out of the repository's own file and
-renders it collapsed, so the rule sits beside the component in the words the
-repository holds, with no copy in between. A component page with an empty
-`Guidelines` fails review; only the introduction has none.
+renders it collapsed. A component page with an empty `Guidelines` fails review;
+only the introduction has none.
 
 ## Writing a story
 
@@ -123,8 +122,7 @@ it wrong shows up only in the sidebar:
 
 Placement inside `StorybookIndex` follows the ordering rule above. Where a
 page cannot honour it, record the bend in a comment on the entry saying which way
-the rule was bent and why — the file already carries several, and they only read
-as exceptions because the rule is written.
+the rule was bent and why.
 
 ## What is enforced
 
@@ -138,8 +136,8 @@ as exceptions because the rule is written.
 `tests/Backlog.ArchitectureTests/StorybookOrderTests.cs`:
 
 4. every page draws only components a page above it in `StorybookIndex` has
-   introduced — nothing is shown before its parts — and each bend the index
-   records is listed in the test's `RecordedBends`, and nothing else is.
+   introduced, and each bend the index records is listed in the test's
+   `RecordedBends`, and nothing else is.
 
 `UiLibraryBoundaryTests` keeps all of that possible; see
 `.agents/rules/ui-components.md#where-the-library-is-reviewed`.

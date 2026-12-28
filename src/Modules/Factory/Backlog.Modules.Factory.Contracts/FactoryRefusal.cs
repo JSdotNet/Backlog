@@ -53,9 +53,15 @@ public static class FactoryRefusalCodes
     public const string PersonalValidationCondition = "personal-validation-condition";
 
     /// <summary>A step set <c>together</c> or <c>sliced</c> that is the lane's <c>first</c>, is
-    /// entered from any step before it but one phase step, follows a paired step, or under
-    /// <c>sliced</c> sends <c>next-slice</c> anywhere but that step.</summary>
+    /// entered from any step before it but one phase step, follows a paired or <c>continue</c>
+    /// step, or under <c>sliced</c> sends <c>next-slice</c> anywhere but that step; or a step set
+    /// <c>continue</c> that is the lane's <c>first</c>, has no one phase step before it leading to
+    /// it, or follows a step of a pair.</summary>
     public const string PairBroken = "pair-broken";
+
+    /// <summary>A <c>continue</c> step whose <c>agent</c>, <c>model</c> or <c>effort</c> differs
+    /// from what the step before it runs on, its own or its chain's.</summary>
+    public const string ContinueDiverges = "continue-diverges";
 
     /// <summary><c>sliced</c> on a step whose previous step is not <c>phase-implement</c>.</summary>
     public const string SlicedWithoutSlices = "sliced-without-slices";
@@ -95,7 +101,7 @@ public static class FactoryRefusalCodes
     [
         Shape, UnknownBlock, PromptText, MissingRequiredBlock, KindUnclaimed, KindClaimedTwice,
         PersonalValidationBypassed, SharedStart, UnknownCondition, PersonalValidationCondition,
-        PairBroken, SlicedWithoutSlices, HandBackUnbudgeted, UnboundedCycle, UnknownOutcome, UnknownField, PersonalValidationField,
+        PairBroken, ContinueDiverges, SlicedWithoutSlices, HandBackUnbudgeted, UnboundedCycle, UnknownOutcome, UnknownField, PersonalValidationField,
         FactGateTimeout, PrChecksBeforeValidation, UnknownStep, MissingEdge,
     ];
 }
