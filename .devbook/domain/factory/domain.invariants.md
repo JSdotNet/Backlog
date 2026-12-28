@@ -41,7 +41,7 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | `pair-broken` | pairs a step where the contract does not allow it |
 | `continue-diverges` | gives a `continue` step another agent, model or effort than the step before it |
 | `sliced-without-slices` | slices a step that does not follow Implement |
-| `hand-back-unbudgeted` | hands a paired step back with no budget on its target |
+| `hand-back-unbudgeted` | has a paired step with no budget of its own hand back to an earlier step |
 | `unbounded-cycle` | has a cycle with no budget on any of its steps |
 | `unknown-outcome` | has a `next` key its block never reports |
 | `unknown-field` | has a key outside the step's fields |
@@ -233,8 +233,8 @@ rule: factory.sequencer-run.a-spent-budget-takes-the-first-outcome
 tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.The_ready_checks_missing_spends_its_budget_and_once_spent_goes_on_by_ready]
 ```
 
-A hand-back to a step whose budget is spent takes that block's first outcome instead,
-so no cycle runs past its budget.
+A step whose budget is spent takes its block's first outcome instead of handing back to
+an earlier step, so no step hands back past its budget.
 
 Enforced at: `SequencerRunRules.ASpentBudgetTakesTheFirstOutcome` (`factory.sequencer-run.a-spent-budget-takes-the-first-outcome`), in `LaneWalker.Complete()`
 

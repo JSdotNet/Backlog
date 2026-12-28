@@ -57,7 +57,7 @@ One node of a lane, keyed by its id: a phase [block](#block), the ready check, o
 [gate](#gate). Its `next` maps each outcome its block reports to the step that
 follows.
 
-- A `budget` bounds how often a hand-back returns to the step.
+- A `budget` bounds how often the step hands the run back to an earlier one.
 - `withPrevious` set to `together` or `sliced` pairs a phase step with the one before
   it, so the two run as one pair.
 - `withPrevious` set to `continue` runs a phase step after the one before it, in that
@@ -113,7 +113,7 @@ aliases: [FactoryRefusal, FactoryRefusalCodes, refusal code]
 
 One rule of the factory contract a configuration breaks: its code, such as
 `unknown-step`, and where it applies. Where is a lane's step, a lane, a top-level key,
-or the whole configuration. The contract's closed set of twenty-one codes is listed
+or the whole configuration. The contract's closed set of twenty-two codes is listed
 under [its invariant](domain.invariants.md#invariant-a-configuration-passes-only-when-it-trips-no-refusal).
 
 ### Draft
@@ -454,9 +454,9 @@ Moves a [sequencer run](#sequencer-run) through its pinned configuration, giving
 answers devbook's own sequencer gives over the same file. It is held to devbook's walk
 vectors.
 
-It takes each edge. After Scope it enters the lane that claims the kind. A hand-back
-to an earlier step spends that step's budget, and once the budget is spent it takes
-the block's first outcome instead. A `revise-scope` spends no budget; the
+It takes each edge. After Scope it enters the lane that claims the kind. A step that
+hands back to an earlier one spends its own budget, and once that is spent the run takes
+that step's block's first outcome instead. A `revise-scope` spends no budget; the
 flow-runner limits it. It passes over every step whose `when` skips the
 kind and every gate whose condition does not match, and records why. A change small enough
 for the lane passes Personal Validation the same way, with its measured size.
