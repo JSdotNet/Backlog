@@ -432,6 +432,10 @@
     private int _inFlight;
     private bool _saved;
     private bool _leaving;
+    private IDisposable? _pendingEdits;
+
+    /// <summary>The last writes of an editor that is going; null while it is open.</summary>
+    private Task? _closing;
 
     private string _title = string.Empty;
     private string _startDate = string.Empty;
@@ -568,6 +572,7 @@
         _time = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         _debounce = new DebouncedSave(TextDelay, () => InvokeAsync(FlushPendingAsync), _time);
         _debounce.StateChanged += () => _ = InvokeAsync(StateHasChanged);
+        _pendingEdits = Services.GetService<PendingEdits>()?.Register(() => HoldsUnsaved, FlushForQuitAsync);
         await LoadSeriesAsync();
     }
 
@@ -655,12 +660,14 @@
         if (_debounce is not null) await _debounce.SaveNowAsync();
     }
 
+    /// <summary>Writes every queued field. All enter the pane's queue at once, which runs them
+    /// in order, so an editor that closes meanwhile waits for each.</summary>
     private async Task FlushPendingAsync()
     {
         var writes = _pending.ToList();
         _pending.Clear();
 
-        foreach (var (field, write) in writes) await WriteAsync(field, write);
+        await Task.WhenAll(writes.Select(queued => WriteAsync(queued.Key, queued.Value)));
     }
 
     /// <summary>Runs one write and files its answer: the event as saved goes to the host, a
@@ -753,6 +760,30 @@
             _leaving = false;
         }
     }
+
+    private bool HoldsUnsaved =>
+        _closing is not null || _pending.Count > 0 || _inFlight > 0
+        || _debounce?.State == SaveState.Saving || DraftAddress() != _committedAddress;
+
+    /// <summary>What a quit asks for: the text and the address still typed, and any write already
+    /// running. A refusal stays under its field: hiding the app asks this too, and the editor
+    /// is still there afterwards.</summary>
+    private Task FlushForQuitAsync() => InvokeAsync(async () =>
+    {
+        if (_closing is { } closing)
+        {
+            await closing;
+            return;
+        }
+
+        if (DraftAddress() != _committedAddress) await CommitAddressAsync();
+        else if (_debounce is not null) await _debounce.SaveNowAsync();
+
+        await WritesDoneAsync();
+    });
+
+    /// <summary>Answers once every write asked for before it has settled.</summary>
+    private Task WritesDoneAsync() => Writes.RunAsync(() => Task.FromResult(true));
 
     private void Toast(string message) =>
         Services.GetService<IToastChannel>()?.Publish(
@@ -955,10 +986,9 @@
         if (address == _committedAddress) return;
 
         _committedAddress = address;
-        _pending.Remove("place");
+        _pending["place"] = PlaceWrite();
         _lookUpNote = null;
         if (_debounce is not null) await _debounce.SaveNowAsync();
-        await WriteAsync("place", PlaceWrite());
     }
 
     /// <summary>The event's address changed underneath — another window, the sync — while the
@@ -1296,7 +1326,21 @@
     public async ValueTask DisposeAsync()
     {
         _debounce?.Dispose();
-        await FlushOnLeaveAsync();
+        _closing = CloseAsync();
+        try
+        {
+            await _closing;
+        }
+        finally
+        {
+            _pendingEdits?.Dispose();
+        }
+
+        async Task CloseAsync()
+        {
+            await FlushOnLeaveAsync();
+            await WritesDoneAsync();
+        }
     }
 
     /// <summary>A key date row as typed: its label and its date field's text.</summary>

@@ -37,18 +37,8 @@ public sealed class ShellBrainTaskTitlesTests : IDisposable
     }
 
     [Fact]
-    public void A_note_read_in_a_Devbook_window()
-    {
-        _state.FollowsTaskList = false;
-
-        Assert.Equal(Unknown, new ShellBrainTaskTitles(_state).TitleFor(Unknown));
-    }
-
-    [Fact]
     public void A_value_that_is_no_task_id_has_no_title_in_any_window()
     {
-        _state.FollowsTaskList = false;
-
         Assert.Null(new ShellBrainTaskTitles(_state).TitleFor("call the plumber"));
     }
 

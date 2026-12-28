@@ -13,15 +13,13 @@ namespace Backlog.Modules.Work.Services;
 /// asked for, and an estimate, with the repositories it was filed under — every repository's
 /// work, each id turned back into the alias a pace is kept under.
 /// </summary>
-/// <remarks>Both dependencies are resolved per call: plan import asks the roadmap's importer, which
-/// asks the pace, which asks this, so eager construction deadlocks the scope.
-/// Term: .devbook/domain/work/context.md#story-points-a-week (local ADR 0096)</remarks>
+/// <remarks>Term: .devbook/domain/work/context.md#story-points-a-week (local ADR 0096)</remarks>
 public sealed class RoadmapCompletedWork : IRoadmapCompletedWork
 {
-    private readonly Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>> _entries;
-    private readonly Func<IRepositoryDirectory> _repositories;
+    private readonly IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> _entries;
+    private readonly IRepositoryDirectory _repositories;
 
-    public RoadmapCompletedWork(Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>> entries, Func<IRepositoryDirectory> repositories)
+    public RoadmapCompletedWork(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> entries, IRepositoryDirectory repositories)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(repositories);
@@ -30,20 +28,20 @@ public sealed class RoadmapCompletedWork : IRoadmapCompletedWork
     }
 
     public IReadOnlyList<string> Repositories =>
-        [.. _repositories().Repositories.Select(repository => repository.Alias)];
+        [.. _repositories.Repositories.Select(repository => repository.Alias)];
 
     /// <summary>Each configured repository's <c>owner/name</c> id to its alias, matched
     /// without regard to case, as GitHub matches it — the mapping
     /// <see cref="Completed"/> applies, handed to the roadmap so a gathered task's
     /// repositories resolve to the alias its pace is kept under.</summary>
-    public IReadOnlyDictionary<string, string> AliasesById => AliasesByIdOf(_repositories().Repositories);
+    public IReadOnlyDictionary<string, string> AliasesById => AliasesByIdOf(_repositories.Repositories);
 
     public async Task<IReadOnlyList<CompletedEffortDto>> CompletedSinceAsync(
         DateOnly since,
         CancellationToken cancellationToken = default)
     {
-        var backlog = await _entries().Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
-        return Completed(backlog, since, _repositories().Repositories);
+        var backlog = await _entries.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
+        return Completed(backlog, since, _repositories.Repositories);
     }
 
     /// <summary>

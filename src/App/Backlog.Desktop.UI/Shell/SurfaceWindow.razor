@@ -176,10 +176,13 @@
     /// <summary>This page's say over a link that would leave it.</summary>
     private IDisposable? _leaving;
 
-    /// <summary>The Devbook's own word on the supplied tab it has open; not told until it
-    /// has settled on one.</summary>
     private Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests? _devbook;
-    private (bool Told, string? Id) _shownTab;
+
+    /// <summary>What the Devbook last said it shows; null until it has settled, and again once
+    /// this window was asked for something else.</summary>
+    /// <remarks>Never written to <see cref="_query"/>: a new query is a new press, which would open
+    /// the chapter again.</remarks>
+    private Backlog.Desktop.UI.Devbook.DevbookShown? _shown;
 
     private string Title => _surface?.Title ?? "Not available";
 
@@ -210,7 +213,7 @@
         if (_features is not null) _features.Changed += HandleFeaturesChanged;
         Navigator.ShowRequested += HandleShowRequested;
         _devbook = Services.GetService<Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests>();
-        if (_devbook is not null) _devbook.SuppliedTabShown += HandleTabShown;
+        if (_devbook is not null) _devbook.Shown += HandleShown;
         if (_state is not null)
         {
             _state.Changed += HandleStateChanged;
@@ -350,23 +353,29 @@
         if (WindowKey is { } key && _surface is { } surface) _windows?.ReportShowing(key, surface.Id, ShownQuery());
     }
 
-    private void HandleTabShown(string? tab)
+    private void HandleShown(Backlog.Desktop.UI.Devbook.DevbookShown shown)
     {
-        _shownTab = (true, tab);
+        _shown = shown;
         ReportShowing();
     }
 
     /// <summary>The query that opens what the window shows now: the one it was asked with, on
-    /// the tab the reader has open since. A chapter it was asked for stays the place, whatever
-    /// was read after it.</summary>
+    /// the chapter or the tab the reader has open since.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-window-remembers-what-it-last-showed</remarks>
     private Dictionary<string, string> ShownQuery()
     {
-        if (!_shownTab.Told || _query.ContainsKey(ChapterKey)) return _query;
+        if (_shown is not { } now) return _query;
 
         var shown = new Dictionary<string, string>(_query, StringComparer.Ordinal);
-        if (_shownTab.Id is { } tab) shown[TabKey] = tab;
-        else shown.Remove(TabKey);
+        Put(ChapterKey, now.Chapter);
+        Put(TabKey, now.Tab);
         return shown;
+
+        void Put(string key, string? value)
+        {
+            if (value is null) shown.Remove(key);
+            else shown[key] = value;
+        }
     }
 
     /// <summary>
@@ -386,11 +395,13 @@
         }
 
         var keys = surface.QueryKeys ?? [];
-        if (_surface?.Id != surface.Id) _shownTab = default;
-        _surface = surface;
+        var scoped = _query.GetValueOrDefault(ScopeKey);
         _query = query
             .Where(pair => keys.Contains(pair.Key, StringComparer.Ordinal))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        if (_surface?.Id != surface.Id || _query.ContainsKey(ChapterKey) || _query.ContainsKey(TabKey)
+            || _query.GetValueOrDefault(ScopeKey) != scoped) _shown = null;
+        _surface = surface;
         if (_state is not null) _state.FollowsTaskList = !OneRepository;
 
         // An empty scope is read as the Brain further down.
@@ -446,6 +457,8 @@
             ? new Dictionary<string, string>(_query, StringComparer.Ordinal)
             : TabOnly();
         _query[ScopeKey] = alias;
+        // The chapter belonged to the repository before; a supplied tab is any repository's.
+        if (_shown is { } shown) _shown = shown with { Chapter = null };
         ScopeToPicked();
         ReportShowing();
     }
@@ -661,7 +674,7 @@
         if (_repositories is not null) _repositories.Changed -= HandleRepositoriesChanged;
         if (_features is not null) _features.Changed -= HandleFeaturesChanged;
         Navigator.ShowRequested -= HandleShowRequested;
-        if (_devbook is not null) _devbook.SuppliedTabShown -= HandleTabShown;
+        if (_devbook is not null) _devbook.Shown -= HandleShown;
         if (_state is not null)
         {
             _state.Changed -= HandleStateChanged;

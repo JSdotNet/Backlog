@@ -56,6 +56,19 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
         return DevbookAreaCatalog.AreaKeyForPath(path) is { } areaKey ? new DevbookChapterLink(areaKey, path, null) : null;
     }
 
+    /// <summary>
+    /// A folder of a section by its repository path with a trailing slash: the section's own
+    /// (<c>.devbook/tech/</c>), which opens its tab (<see cref="IsFolder"/>), or one the menu has a
+    /// row for (<c>.devbook/domain/work/</c>), which opens that row. Null for any other reference.
+    /// </summary>
+    public static DevbookChapterLink? ForFolderPath(string? reference)
+    {
+        if (reference?.EndsWith('/') != true || DevbookAreaCatalog.AreaKeyForPath(reference) is not { } areaKey) return null;
+
+        var isSection = DevbookLayout.WithinFolder(reference).Length == 0;
+        return new DevbookChapterLink(areaKey, isSection ? reference : reference.TrimEnd('/'), null);
+    }
+
     /// <summary>The path and anchor back together, the way they were authored. What
     /// a C4 view is looked up by: the workspace and the view key are both needed, and
     /// splitting them was only ever for the chapter case.</summary>

@@ -21,7 +21,10 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class DevbookChapterEditorTests : IDisposable
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     private readonly FiringClock _clock = new();
+    private readonly PendingEdits _edits = new();
     private readonly List<TemporaryDirectory> _temps = [];
 
     [Fact]
@@ -154,6 +157,44 @@ public sealed class DevbookChapterEditorTests : IDisposable
         Assert.Equal(firedAfterClosing, _clock.Fired);
         Assert.Equal(flushed, File.ReadAllText(path));
         Assert.Equal(flushedAt, File.GetLastWriteTimeUtc(path));
+    }
+
+    [Fact]
+    public async Task Quitting_writes_the_text_still_waiting_on_its_debounce()
+    {
+        await using var context = NewContext();
+        var (root, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = Render(context, chapter, "# Notes\n\nProse.\n");
+        component.Find("[data-testid='devbook-chapter-edit']").Click();
+        component.Find("textarea").Input("# Notes\n\nTyped as the app quit.\n");
+
+        await _edits.FlushAllAsync(Patience).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal("# Notes\n\nTyped as the app quit.\n", await File.ReadAllTextAsync(Path.Combine(root, "notes.md"), TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>At a sign-out the renderer cannot run while Windows waits for the answer, so a
+    /// chapter that is only open must not be asked through it.</summary>
+    [Fact]
+    public async Task A_chapter_with_nothing_typed_does_not_hold_up_the_quit()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = Render(context, chapter, "# Notes\n\nProse.\n");
+        using var answered = new ManualResetEventSlim();
+        using var occupied = new ManualResetEventSlim();
+        var busy = Task.Run(() => component.InvokeAsync(() =>
+        {
+            occupied.Set();
+            answered.Wait(Patience, TestContext.Current.CancellationToken);
+        }), TestContext.Current.CancellationToken);
+        Assert.True(occupied.Wait(Patience, TestContext.Current.CancellationToken));
+
+        await _edits.FlushAllAsync(Patience).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.False(busy.IsCompleted);
+        answered.Set();
+        await busy;
     }
 
     [Fact]
@@ -411,6 +452,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<TimeProvider>(_clock);
+        context.Services.AddSingleton(_edits);
         return context;
     }
 

@@ -7,9 +7,8 @@ namespace Backlog.Desktop.UI.Devbook;
 /// </summary>
 public sealed class DevbookSurfaceRequests
 {
-    /// <summary>The supplied tab the window's Devbook now has open, or null for one of its own
-    /// (<see cref="DevbookPane.OnSuppliedTabShown"/>).</summary>
-    public event Action<string?>? SuppliedTabShown;
+    /// <summary>What the window's Devbook now shows (<see cref="DevbookPane.OnShown"/>).</summary>
+    public event Action<DevbookShown>? Shown;
 
     private string? _current;
     private string? _followed;
@@ -38,8 +37,8 @@ public sealed class DevbookSurfaceRequests
         return _sequence;
     }
 
-    /// <summary>Raises <see cref="SuppliedTabShown"/>.</summary>
-    internal void ShowSuppliedTab(string? tab) => SuppliedTabShown?.Invoke(tab);
+    /// <summary>Raises <see cref="Shown"/>.</summary>
+    internal void Show(DevbookShown shown) => Shown?.Invoke(shown);
 
     /// <summary>The pane followed the request with <paramref name="sequence"/>.</summary>
     public void Followed(long sequence)

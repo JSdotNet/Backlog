@@ -64,6 +64,12 @@
     private SaveState _saveState = SaveState.Idle;
     private bool _editing;
     private bool _pendingSave;
+
+    /// <summary>The saves out now. Read off the renderer by a quit, so counted with
+    /// interlocked operations, and raised before <see cref="_pendingSave"/> is let go.</summary>
+    private int _saving;
+
+    private IDisposable? _pendingEdits;
     private bool _disposed;
 
     /// <summary>
@@ -178,6 +184,22 @@
         if (!_pendingSave) return;
 
         await SaveAsync();
+    }
+
+    protected override void OnInitialized() =>
+        _pendingEdits = Services.GetService<PendingEdits>()?.Register(() => _pendingSave || Volatile.Read(ref _saving) > 0, FlushForQuitAsync);
+
+    /// <summary>What a quit asks for: the pending save, and any write already running.</summary>
+    private Task FlushForQuitAsync() => InvokeAsync(async () =>
+    {
+        await FlushAsync();
+        await WritesDoneAsync();
+    });
+
+    private async Task WritesDoneAsync()
+    {
+        await _writeGate.WaitAsync();
+        _writeGate.Release();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -295,6 +317,7 @@
     {
         if (_loadedChapter is null || !_pendingSave) return;
 
+        Interlocked.Increment(ref _saving);
         _pendingSave = false;
         _saveState = SaveState.Saving;
         _error = null;
@@ -322,6 +345,10 @@
             // is shown beside it, because the alternative is an editor that looks
             // saved and is not.
             await ReportSaveFailureAsync(ex);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _saving);
         }
     }
 
@@ -404,8 +431,15 @@
         CancelDebounce();
         _disposed = true;
 
-        if (_pendingSave) await SaveAsync();
-
-        _writeGate.Dispose();
+        try
+        {
+            if (_pendingSave) await SaveAsync();
+            await WritesDoneAsync();
+        }
+        finally
+        {
+            _pendingEdits?.Dispose();
+            _writeGate.Dispose();
+        }
     }
 }

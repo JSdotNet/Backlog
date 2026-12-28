@@ -806,7 +806,7 @@ public sealed class SurfaceWindowTests
 
         window.WaitForAssertion(() => Assert.Equal("true", window.Find("#tab-arc42").GetAttribute("aria-selected")));
         Assert.Empty(window.FindAll(FactoryRepository));
-        Assert.Equal(("devbook", $"scope={devbook.OtherAlias}"), devbook.Windows.LastShowing);
+        window.WaitForAssertion(() => Assert.Equal(("devbook", $"chapter=.arc42/01-introduction-and-goals.md;scope={devbook.OtherAlias}"), devbook.Windows.LastShowing));
     }
 
     /// <summary>local ADR 0098 §7</summary>
@@ -819,7 +819,7 @@ public sealed class SurfaceWindowTests
 
         await window.ClickAsync("#tab-arc42");
 
-        window.WaitForAssertion(() => Assert.Equal(("devbook", "scope=JSdotNet/Backlog"), devbook.Windows.LastShowing));
+        window.WaitForAssertion(() => Assert.Equal(("devbook", "chapter=.arc42/;scope=JSdotNet/Backlog"), devbook.Windows.LastShowing));
     }
 
     /// <summary>local ADR 0098 §4 and §9</summary>
@@ -870,7 +870,7 @@ public sealed class SurfaceWindowTests
 
     /// <summary>local ADR 0098 §7</summary>
     [Fact]
-    public async Task A_window_opened_on_a_chapter_keeps_it_when_the_reader_picks_a_tab()
+    public async Task A_tab_picked_after_the_chapter_the_window_opened_on()
     {
         await using var devbook = CreateDevbookWindow(factoryOn: true);
         var window = devbook.Render("devbook", "?chapter=.arc42%2F01-introduction-and-goals.md&scope=JSdotNet%2FBacklog");
@@ -879,7 +879,7 @@ public sealed class SurfaceWindowTests
         await window.ClickAsync(FactoryTab);
 
         AssertFactoryOf(window, devbook.Alias);
-        Assert.Equal(("devbook", "chapter=.arc42/01-introduction-and-goals.md;scope=JSdotNet/Backlog"), devbook.Windows.LastShowing);
+        window.WaitForAssertion(() => Assert.Equal(("devbook", "scope=JSdotNet/Backlog;tab=factory"), devbook.Windows.LastShowing));
     }
 
     /// <summary>The panel, then the selection, then nothing: the title bar closes the window

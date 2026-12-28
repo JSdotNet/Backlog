@@ -1,3 +1,4 @@
+using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Services;
@@ -25,6 +26,7 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
 {
     private readonly BunitContext _context = new();
     private readonly RecordingNavigator _navigator = new();
+    private readonly PendingEdits _edits = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 11, 10, 9, 0, 0, TimeSpan.FromHours(1)));
 
     /// <summary>Where the browser says the focus went once an address field lost it: out of
@@ -52,6 +54,7 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         _context.Services.AddSingleton(Pane);
         _context.Services.AddSingleton<ISurfaceNavigator>(_navigator);
         _context.Services.AddSingleton<TimeProvider>(_clock);
+        _context.Services.AddSingleton(_edits);
 
         // The shell's catalog over the Inbox's surface as InboxSurfaceRegistration registers it:
         // with no feature key, so offered wherever it is registered. The Events tests
@@ -616,6 +619,47 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         pane.WaitForAssertion(() => Assert.Equal("dotNET Friday", Text(pane, "events-editor-title")));
         Assert.Equal("Link a Brain note", pane.Find("[data-testid='events-note-picker'] label").TextContent);
         Assert.Equal(string.Empty, pane.Find("[data-testid='events-prep-title'] input").GetAttribute("value") ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Quitting_writes_the_text_and_the_address_still_being_typed()
+    {
+        var id = await Add("Techorama");
+        var pane = RenderOn(id);
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-field-title'] input"));
+        pane.Find("[data-testid='events-field-title'] input").Input("Techorama Belgium");
+        pane.Find("[data-testid='events-field-town'] input").Input("Antwerpen");
+
+        await _edits.FlushAllAsync(TimeSpan.FromSeconds(10)).WaitAsync(TimeSpan.FromSeconds(10), Token);
+
+        var stored = Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value;
+        Assert.Equal("Techorama Belgium", stored.Title);
+        Assert.Equal("Antwerpen", stored.Place?.Address?.Town);
+    }
+
+    [Fact]
+    public async Task Quitting_just_after_an_event_closed_waits_for_the_address_behind_its_text()
+    {
+        var id = await Add("Techorama");
+        var pane = RenderOn(id);
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-field-title'] input"));
+        pane.Find("[data-testid='events-field-title'] input").Input("Techorama Belgium");
+        pane.Find("[data-testid='events-field-town'] input").Input("Antwerpen");
+        var titleSaving = Store.PauseNextSave();
+        var leavingAddress = pane.Find("[data-testid='events-field-town'] input").TriggerEventAsync("onfocusout", new FocusEventArgs());
+        var closing = _context.DisposeComponentsAsync();
+        string? townWhenClosed = null;
+        var closed = closing.ContinueWith(
+            async _ => townWhenClosed = Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(id, Token)).Value).Value.Place?.Address?.Town,
+            Token,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default).Unwrap();
+
+        titleSaving.SetResult();
+        await closed.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        await leavingAddress;
+
+        Assert.Equal("Antwerpen", townWhenClosed);
     }
 
     [Fact]
@@ -1378,6 +1422,36 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
 
         pane.Find("[data-testid='events-map-missing-source'] button").Click();
         Assert.EndsWith("/settings/events", _context.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    /// <summary>The key is saved in another window's Settings while this pane is open: the map
+    /// follows it both ways, and neither the list is read again nor what is typed is lost.</summary>
+    [Fact]
+    public async Task A_map_key_saved_or_cleared_in_another_window_shows_or_hides_the_map_of_an_open_pane()
+    {
+        using var temp = new TemporaryDirectory("events-pane-map-key");
+        var key = new AzureMapsSettingsStore(Path.Combine(temp.Path, "azure-maps.json"));
+        _context.Services.AddSingleton<IEventMapKey>(key);
+        _context.Services.AddSingleton<IEventMapTiles>(new AzureMapsTileSource(key));
+        var id = await PlacedIn("Techorama Belgium", new DateOnly(2027, 5, 18), "Antwerpen", 51.22, 4.40);
+        var pane = RenderOn(id);
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-map-missing-source']"));
+        pane.Find("[data-testid='events-add-open']").Click();
+        pane.Find("[data-testid='events-add-title'] input").Input("dotNET Fri");
+        // Any read of the events from here on fails, and the pane says so.
+        Store.FailNextList = true;
+
+        Assert.Null(key.SetApiKey("maps-key"));
+
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='events-map-missing-source']")));
+        Assert.Contains("maps-key", pane.FindComponent<TileMap>().Instance.TileUrlTemplate, StringComparison.Ordinal);
+
+        Assert.Null(key.ClearApiKey());
+
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-map-missing-source']"));
+        Assert.Empty(pane.FindAll("[data-testid='events-pane-error']"));
+        Assert.Equal("dotNET Fri", pane.Find("[data-testid='events-add-title'] input").GetAttribute("value"));
+        Assert.Equal("Techorama Belgium", Text(pane, "events-editor-title"));
     }
 
     [Fact]

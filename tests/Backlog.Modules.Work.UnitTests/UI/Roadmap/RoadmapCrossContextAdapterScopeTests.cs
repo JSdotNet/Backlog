@@ -209,13 +209,57 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         Assert.IsType<ImportPlanItemsHandler>(import);
     }
 
+    /// <summary>A plan import that outlives its window still asks the finished work, so what
+    /// the window's scope handed out answers after that scope has ended.</summary>
+    [Fact]
+    public async Task The_finished_work_still_answers_after_its_scope_has_ended()
+    {
+        using var provider = BuildHostLikeProvider();
+        await SeedAsync(provider, "# Count the ledger\n`task` `effort:3` `!done` `completed:2026-09-14`\n");
+
+        IRoadmapCompletedWork finished;
+        using (var window = provider.CreateScope()) finished = window.ServiceProvider.GetRequiredService<IRoadmapCompletedWork>();
+
+        var completed = await finished.CompletedSinceAsync(new DateOnly(2026, 9, 1), TestContext.Current.CancellationToken);
+
+        Assert.Equal([(new DateOnly(2026, 9, 14), 3)], completed.Select(entry => (entry.CompletedOn, entry.Effort)));
+        Assert.Empty(finished.Repositories);
+    }
+
+    /// <summary>The same import gathers the plan's work through the rollup.</summary>
+    [Fact]
+    public async Task The_rollup_still_gathers_after_its_scope_has_ended()
+    {
+        using var provider = BuildHostLikeProvider();
+        await SeedAsync(provider, "# Count the ledger\n`task` `+ledger`\n");
+        var item = new RoadmapItemDto(Guid.NewGuid(), "Ledger", new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 30),
+            PlanningPriority.Medium, [], Lane: null, TaskId: null, DependsOn: [], Tag: "ledger");
+
+        IRoadmapItemRollup rollup;
+        using (var window = provider.CreateScope()) rollup = window.ServiceProvider.GetRequiredService<IRoadmapItemRollup>();
+
+        var one = await rollup.GatherAsync(item, TestContext.Current.CancellationToken);
+        var plan = await rollup.GatherPlanAsync(new RoadmapPlanDto([item], [], []), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Count the ledger", Assert.Single(one.BacklogEntries).Title);
+        Assert.Equal("Count the ledger", Assert.Single(plan[item.Id].BacklogEntries).Title);
+    }
+
+    /// <summary>Puts a plan document's entries in the workspace the provider reads.</summary>
+    private static async Task SeedAsync(ServiceProvider provider, string document)
+    {
+        var entries = TasksTestHost.EntriesFor(provider.GetRequiredService<WorkspaceSettingsStore>());
+        var written = await entries.ImportPlanAsync(document, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.IsNotType<JSdotNet.Results.Error>(written.Value);
+    }
+
     /// <summary>
     /// The backlog's plan import reaches the roadmap importer, which asks the pace,
     /// which counts finished work from the backlog, and gathers the plan's work through
-    /// the rollup, which reads the backlog too. Taken eagerly that is a loop the
-    /// container cannot see through its factories, and a scope resolving any of them
-    /// deadlocks — so both ends are resolved here, in both orders, and the pace is
-    /// read, under a deadline that turns a hang back into a failure.
+    /// the rollup, which reads the backlog too. A backlog that came to need the importer
+    /// would close that into a loop the container cannot see through its factories, and
+    /// a scope resolving any of them would hang — so both ends are resolved here, in both
+    /// orders, and the pace is read, under a deadline that turns a hang into a failure.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -235,7 +279,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
             Assert.NotNull(scope.ServiceProvider.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>());
 
             // The importer gathers the plan's work through the rollup, which reads the
-            // backlog: the same loop again, closed at the rollup.
+            // backlog too.
             var rollup = scope.ServiceProvider.GetRequiredService<IRoadmapItemRollup>();
             Assert.Empty(await rollup.GatherPlanAsync(RoadmapPlanDto.Empty));
 

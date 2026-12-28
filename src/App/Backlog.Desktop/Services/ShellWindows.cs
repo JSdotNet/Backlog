@@ -2,6 +2,7 @@ using Backlog.Aspire.ServiceDefaults;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.SharedKernel;
+using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Desktop.Services;
 
@@ -19,7 +20,8 @@ public sealed class ShellWindows(
     ShellNavigationStore navigation,
     ShellWindowStore windowBounds,
     ISurfaceCatalog catalog,
-    WorkspaceSettingsStore settings) : IShellWindows, IDisposable
+    WorkspaceSettingsStore settings,
+    PendingEdits pendingEdits) : IShellWindows, IDisposable
 {
     private const string AppTitle = "Backlog.Desktop";
 
@@ -56,6 +58,13 @@ public sealed class ShellWindows(
     /// <summary>Something asked the app to end — the tray's Quit, sign-out, shutdown —
     /// so the next close of the main window quits rather than hides.</summary>
     private volatile bool _quitRequested;
+
+    /// <summary>A quit is writing the pending edits, so a second one does nothing. Main
+    /// thread only, as <see cref="_editsWritten"/> is.</summary>
+    private bool _writingEdits;
+
+    /// <summary>The pending edits are written, so the main window may close.</summary>
+    private bool _editsWritten;
 
     /// <summary>A start at sign-in skipped reopening the remembered windows; they open
     /// the first time the main window is shown.</summary>
@@ -125,7 +134,8 @@ public sealed class ShellWindows(
 
     /// <summary>
     /// Quits the app the way the tray's Quit does: marks the quit as asked for, so the
-    /// close policy answers Quit, and closes the main window, whose close flushes the
+    /// close policy answers Quit, has every window's pending edits written while its
+    /// renderer still answers, and closes the main window, whose close flushes the
     /// stores, closes every other window and ends the app.
     /// </summary>
     public void RequestQuit()
@@ -142,8 +152,13 @@ public sealed class ShellWindows(
 
         // Always queued: the tray's menu asks from inside its own window's message,
         // and quitting removes that window.
-        MainThread.BeginInvokeOnMainThread(() =>
+        MainThread.BeginInvokeOnMainThread(async () =>
         {
+            if (_writingEdits) return;
+
+            _writingEdits = true;
+            await pendingEdits.FlushAllAsync(FlushTimeout);
+            _editsWritten = true;
             if (Application.Current is { } application) application.CloseWindow(main);
         });
     }
@@ -154,10 +169,13 @@ public sealed class ShellWindows(
     /// but only the answer makes a close quit: another app may still cancel the
     /// shutdown, and the next ✕ should hide as before.
     /// </summary>
+    /// <remarks>Waits inside the message, because the process may end after the answer. MAUI's
+    /// dispatcher always queues, so an editor that saves through a window's renderer can only
+    /// write once the message is answered.</remarks>
     private void OnSessionEnding(bool ending)
     {
         if (ending) _quitRequested = true;
-        Flush();
+        Task.WhenAll(pendingEdits.FlushAllAsync(FlushTimeout), Task.Run(FlushStores)).Wait(FlushTimeout);
     }
 
     /// <summary>
@@ -184,16 +202,24 @@ public sealed class ShellWindows(
 #if WINDOWS
     /// <summary>
     /// The main window's ✕ or Alt+F4 (local ADR 0098 §8). When the policy says Hide,
-    /// the close is cancelled, the stores are flushed as a close would flush them, and
-    /// the window is hidden; popped-out windows stay open. When it says Quit, the close
-    /// goes ahead and <see cref="Window.Destroying"/> does the rest.
+    /// the close is cancelled, the edits and stores are flushed as a quit would flush them,
+    /// and the window is hidden; popped-out windows stay open. When it says Quit, the close
+    /// waits for <see cref="RequestQuit"/> to write the edits, then goes ahead, and
+    /// <see cref="Window.Destroying"/> does the rest.
     /// </summary>
     private void OnMainWindowClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
-        var action = MainWindowClosePolicy.For(settings.KeepRunningInTray, _quitRequested, _tray?.IsShown == true);
-        if (action != MainWindowCloseAction.Hide) return;
+        if (_editsWritten) return;
 
         args.Cancel = true;
+        if (MainWindowClosePolicy.For(settings.KeepRunningInTray, _quitRequested, _tray?.IsShown == true) != MainWindowCloseAction.Hide)
+        {
+            RequestQuit();
+            return;
+        }
+
+        // Not waited for: the app lives on, and the edits land in their own time.
+        _ = pendingEdits.FlushAllAsync(FlushTimeout);
         Flush();
         sender.Hide();
         MainWindowHidden?.Invoke();
@@ -723,11 +749,13 @@ public sealed class ShellWindows(
     /// for it rather than leaving it to the process exit, but only briefly: a write
     /// stalled on a synced folder must not hold the closing window.
     /// </summary>
-    private void Flush() => Task.Run(() =>
+    private void Flush() => Task.Run(FlushStores).Wait(FlushTimeout);
+
+    private void FlushStores()
     {
         navigation.Flush();
         windowBounds.Flush();
-    }).Wait(FlushTimeout);
+    }
 
     /// <summary>The window bounds alone: the main window's close already flushed the
     /// navigation for every window it closes.</summary>

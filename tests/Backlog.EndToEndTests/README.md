@@ -236,8 +236,8 @@ the declared ones with the reason beside each.
   written into the remembered one. The Brain's search database for each temporary folder
   stays in the app's storage (`devbook-cache`), as for any folder the Brain has used.
 - **`BrainTests`** leave a routed
-  `Standup <token>` item in the shared Inbox, and leave the remembered scope as the last
-  test set it. `The_scope_survives_a_restart_with_the_brain_as_its_anchor` stops and
+  `Standup <token>` item in the shared Inbox. Each one clears the remembered scope as it
+  ends. `The_scope_survives_a_restart_with_the_brain_as_its_anchor` stops and
   starts `desktop-web-harness` once. The class runs in a collection of its own with
   parallelization off, so no other test drives the harness meanwhile.
 - **Three `BrainTests` file their own tasks**, so they pass in an empty workspace: the

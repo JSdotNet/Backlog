@@ -393,6 +393,12 @@
     [Parameter]
     public string? SelectedC4View { get; set; }
 
+    /// <summary>Raised with the reference of the C4 view the surface shows, or null while a chapter
+    /// or a record stands in for it: once the panel has loaded a repository, then each
+    /// time that changes.</summary>
+    [Parameter]
+    public EventCallback<string?> OnC4ViewShown { get; set; }
+
     /// <summary>How wide the surface's left navigation is, in rem. The host holds it,
     /// because this panel is unmounted while another section shows.</summary>
     [Parameter]
@@ -578,6 +584,7 @@
             try
             {
                 await RefreshAsync(_selected?.Path);
+                SelectRequestedView();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
             {
@@ -1357,6 +1364,29 @@
 
     private void OnZoomLocationChanged(C4ZoomLocation location) => _zoomLocation = location;
 
+    private (bool Told, string? Alias, string? Reference) _toldC4View;
+
+    /// <summary>The view in the picture, by its reference; null while a document stands in for
+    /// it.</summary>
+    private string? ShownC4View =>
+        ShowingDocument
+            ? null
+            : _c4.Views.FirstOrDefault(view =>
+                string.Equals(view.Key, _zoomLocation?.ViewKey, StringComparison.Ordinal)
+                && ReferenceEquals(_c4.WorkspaceOf(view), Workspace))?.Reference;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_loading || _catalog is null) return;
+
+        var shown = ShownC4View;
+        var told = (true, _loadedRepositoryAlias, shown);
+        if (_toldC4View == told) return;
+
+        _toldC4View = told;
+        await OnC4ViewShown.InvokeAsync(shown);
+    }
+
     /// <summary>A press on the zoom bar, or a line of the C4 views: the picture again,
     /// where the reader left it.</summary>
     private void ReturnToModel() => _showDocument = false;
@@ -1746,7 +1776,9 @@
     private void SelectRequestedView()
     {
         // On the surface a view the host names is a request once: asked again on every
-        // parameter set it would close any chapter the reader opened since.
+        // parameter set it would close any chapter the reader opened since. Not answered
+        // until the folder can be read.
+        if (_catalog is not { Exists: true }) return;
         if (string.Equals(_seenC4View, SelectedC4View, StringComparison.Ordinal)) return;
         _seenC4View = SelectedC4View;
 

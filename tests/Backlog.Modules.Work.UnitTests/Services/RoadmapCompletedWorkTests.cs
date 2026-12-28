@@ -67,8 +67,8 @@ public class RoadmapCompletedWorkTests
     public void The_configured_repositories_are_offered_by_alias()
     {
         var work = new RoadmapCompletedWork(
-            () => throw new InvalidOperationException("The backlog is not read for this."),
-            () => new FixedDirectory(Configured));
+            new UnreadBacklog(),
+            new FixedDirectory(Configured));
 
         Assert.Equal(["backlog", "site"], work.Repositories);
     }
@@ -80,8 +80,8 @@ public class RoadmapCompletedWorkTests
     public void Each_configured_repository_id_leads_to_its_alias()
     {
         var work = new RoadmapCompletedWork(
-            () => throw new InvalidOperationException("The backlog is not read for this."),
-            () => new FixedDirectory(Configured));
+            new UnreadBacklog(),
+            new FixedDirectory(Configured));
 
         Assert.Equal("backlog", work.AliasesById["jsdotnet/backlog"]);
         Assert.Equal("site", work.AliasesById["JSdotNet/Site"]);
@@ -112,8 +112,8 @@ public class RoadmapCompletedWorkTests
         Assert.Equal(["site", "backlog"], after[2].RepositoryAliases);
 
         var work = new RoadmapCompletedWork(
-            () => throw new InvalidOperationException("The backlog is not read for this."),
-            () => new FixedDirectory(archived));
+            new UnreadBacklog(),
+            new FixedDirectory(archived));
         Assert.Equal(["backlog", "site"], work.Repositories);
         Assert.Equal("site", work.AliasesById["JSdotNet/Site"]);
     }
@@ -134,8 +134,8 @@ public class RoadmapCompletedWorkTests
             cancellationToken: TestContext.Current.CancellationToken);
         Assert.IsNotType<JSdotNet.Results.Error>(written.Value);
 
-        IReadOnlyList<TasksRepositoryRef> registry = Configured;
-        var work = new RoadmapCompletedWork(() => entries, () => new FixedDirectory(registry));
+        var registry = new FixedDirectory(Configured);
+        var work = new RoadmapCompletedWork(entries, registry);
         var pace = TasksTestHost.PaceFor(
             new Backlog.Modules.Work.FileSystem.PlanningVelocitySettingsStore(Path.Combine(temp.Path, "planning-velocity.json")),
             work,
@@ -147,7 +147,7 @@ public class RoadmapCompletedWorkTests
         Assert.NotNull(paceBefore.LastFourWeeks);
 
         // When
-        registry = [Configured[0], Configured[1] with { IsArchived = true }];
+        registry.Repositories = [Configured[0], Configured[1] with { IsArchived = true }];
 
         // Then
         var historyAfter = await work.CompletedSinceAsync(Since, TestContext.Current.CancellationToken);
@@ -170,12 +170,20 @@ public class RoadmapCompletedWorkTests
             RepoIds = repoIds
         };
 
+    /// <summary>A backlog no call may read.</summary>
+    // Differs from RecordingTaskItems: refuses to list.
+    private sealed class UnreadBacklog : TaskHandlersDouble
+    {
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("The backlog is not read for this.");
+    }
+
     private sealed class FixedDirectory(IReadOnlyList<TasksRepositoryRef> repositories) : IRepositoryDirectory
     {
-        public IReadOnlyList<TasksRepositoryRef> Repositories => repositories;
+        public IReadOnlyList<TasksRepositoryRef> Repositories { get; set; } = repositories;
 
         public TasksRepositoryRef? Resolve(string name) =>
-            repositories.FirstOrDefault(repository => string.Equals($"{repository.Owner}/{repository.Name}", name, StringComparison.OrdinalIgnoreCase)
+            Repositories.FirstOrDefault(repository => string.Equals($"{repository.Owner}/{repository.Name}", name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(repository.Alias, name, StringComparison.OrdinalIgnoreCase));
 
         public Result<TasksRepositoryRef> Register(string name) => new TasksRepositoryRef(name, name, name);

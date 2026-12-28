@@ -175,7 +175,21 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// whoever is typing and read-modified by every callback that fires, which
     /// are different threads, so it is only ever touched under its own lock.
     /// </summary>
-    private readonly Dictionary<Guid, ITimer> _debounceTimers = new();
+    private readonly Dictionary<Guid, (EntryRow Row, ITimer Timer)> _debounceTimers = new();
+
+    /// <summary>The row saves out now, which a flush waits for. Touched only under
+    /// <see cref="_debounceTimers"/>' lock, so a debounce that comes due moves from one to the
+    /// other in one step.</summary>
+    private readonly HashSet<Task> _runningSaves = [];
+
+    /// <summary>The last save asked for of each row that has one out, under the same lock. The
+    /// next save of the row waits for it: two at once would make two entries of a new row, and
+    /// of a stored one the later text could be refused as stale.</summary>
+    private readonly Dictionary<Guid, Task> _rowSaves = new();
+
+    /// <summary>This list's place among the editors a quit has write first; null in a host
+    /// that keeps none.</summary>
+    private readonly IDisposable? _pendingEdits;
 
     /// <summary>What the debounce, the save flash and the "Saved" dwell are
     /// measured on: the system clock in a host, a clock a test moves by hand.
@@ -317,7 +331,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         IShowArchivedRepositories? showArchived = null,
         IMyDayPreferences? myDayPreferences = null,
         ILinkedPullRequestStates? pullRequestStates = null,
-        IPullRequestFinishMemory? finishMemory = null)
+        IPullRequestFinishMemory? finishMemory = null,
+        PendingEdits? pendingEdits = null)
     {
         // First, so it runs before any component's handler can queue a render
         // that reads what is built over the rows — see RowsReading.
@@ -349,6 +364,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (_showArchived is not null) _showArchived.Changed += OnShowArchivedChanged;
         _myDayPreferences = myDayPreferences ?? DefaultMyDayPreferences.Instance;
         _myDayPreferences.Changed += OnMyDayPreferencesChanged;
+
+        _pendingEdits = pendingEdits?.Register(() => SaveIsPendingOrRunning, FlushPendingSavesAsync);
     }
 
     /// <summary>Whether a task stamped for an earlier day has left My Day: the
@@ -2509,20 +2526,36 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         _history.Record(new TaskOrderUndoStep("reordering", before, ids));
     }
 
+    /// <summary>Writes every save still waiting on its debounce and waits for the saves already
+    /// running, until there is neither.</summary>
+    /// <remarks>Reads no <see cref="Rows"/>: a quit runs this off the renderer's thread, which
+    /// may be changing the list.</remarks>
     private async Task FlushPendingSavesAsync()
     {
-        List<Guid> pending;
-        lock (_debounceTimers)
+        while (true)
         {
-            pending = [.. _debounceTimers.Keys];
-        }
+            Task[] running;
+            EntryRow[] waiting;
+            EntryRow[] free;
+            lock (_debounceTimers)
+            {
+                running = [.. _runningSaves];
+                waiting = [.. _debounceTimers.Values.Select(armed => armed.Row)];
+                free = [.. waiting.Where(row => !_rowSaves.ContainsKey(row.Key))];
+            }
 
-        foreach (var row in Rows.Where(row => pending.Contains(row.Key)).ToList())
-        {
-            // Saved only while its arm was still waiting: one that came due while an
-            // earlier row was saving has been saved by its own callback, and saving a
-            // new row twice would make two entries of it.
-            if (CancelDebounce(row)) await SaveRowAsync(row, isFlush: false);
+            if (running.Length == 0 && waiting.Length == 0) return;
+
+            // At a sign-out a save begun on the UI thread cannot finish before the app answers:
+            // only its own row waits for it.
+            if (free.Length == 0) await Task.WhenAny(running);
+
+            foreach (var row in free)
+            {
+                // Saved only while its arm was still waiting: one that came due in the
+                // meantime has been saved by its own callback.
+                if (CancelDebounce(row)) await SaveRowAsync(row, isFlush: false);
+            }
         }
     }
 
@@ -3554,8 +3587,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>Writes every save still waiting on its debounce, then disposes whether or not
     /// the flush did: the end a window's scope gives its state (local ADR 0098 §7).
     /// <see cref="Dispose"/> alone is the synchronous end and writes nothing.</summary>
-    /// <remarks>The main window's own close is not covered: MAUI ends its scope without
-    /// waiting while the app quits.</remarks>
+    /// <remarks>A quit does not count on this: MAUI ends the scopes without waiting, so the
+    /// head has <see cref="PendingEdits"/> write first.</remarks>
     public async ValueTask DisposeAsync()
     {
         // Once: the state is registered under more than one service type, and a
@@ -3600,7 +3633,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         lock (_debounceTimers)
         {
-            foreach (var timer in _debounceTimers.Values)
+            foreach (var (_, timer) in _debounceTimers.Values)
             {
                 timer.Dispose();
             }
@@ -3613,6 +3646,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         _saveStateSettle?.Dispose();
         _saveStateSettle = null;
 
+        _pendingEdits?.Dispose();
         _lifetime.Dispose();
     }
 
@@ -5341,6 +5375,17 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
+    private bool SaveIsPendingOrRunning
+    {
+        get
+        {
+            lock (_debounceTimers)
+            {
+                return _debounceTimers.Count > 0 || _runningSaves.Count > 0;
+            }
+        }
+    }
+
     private void ScheduleDebouncedSave(EntryRow row)
     {
         CancelDebounce(row);
@@ -5361,13 +5406,14 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 null,
                 Timeout.InfiniteTimeSpan,
                 Timeout.InfiniteTimeSpan);
-            _debounceTimers[row.Key] = timer;
+            _debounceTimers[row.Key] = (row, timer);
             timer.Change(TimeSpan.FromMilliseconds(DebounceMilliseconds), Timeout.InfiniteTimeSpan);
         }
     }
 
     private async void OnDebounceElapsed(EntryRow row, ITimer timer)
     {
+        TaskCompletionSource saving;
         lock (_debounceTimers)
         {
             // Not this row's arm any more. Disposing a timer does not stop a
@@ -5375,16 +5421,24 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             // have re-armed the row in the meantime — and taking that newer
             // timer's entry out here would leave it with nothing able to cancel
             // it, saving text the person has since moved past.
-            if (!_debounceTimers.TryGetValue(row.Key, out var armed) || !ReferenceEquals(armed, timer)) return;
+            if (!_debounceTimers.TryGetValue(row.Key, out var armed) || !ReferenceEquals(armed.Timer, timer)) return;
 
             _debounceTimers.Remove(row.Key);
+            saving = BeginSave();
         }
 
-        timer.Dispose();
+        try
+        {
+            timer.Dispose();
 
-        if (_untilDisposed.IsCancellationRequested) return;
+            if (_untilDisposed.IsCancellationRequested) return;
 
-        await SaveRowAsync(row, isFlush: false);
+            await SaveRowAsync(row, isFlush: false);
+        }
+        finally
+        {
+            EndSave(saving);
+        }
 
         Changed?.Invoke();
 
@@ -5394,19 +5448,41 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         await DrainDeferredReloadAsync();
     }
 
+    private TaskCompletionSource BeginSave()
+    {
+        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_debounceTimers)
+        {
+            _runningSaves.Add(saving.Task);
+        }
+
+        return saving;
+    }
+
+    private void EndSave(TaskCompletionSource saving)
+    {
+        lock (_debounceTimers)
+        {
+            _runningSaves.Remove(saving.Task);
+        }
+
+        saving.SetResult();
+    }
+
     /// <summary>Disarms the row's debounce, and answers whether one was still
     /// waiting.</summary>
     private bool CancelDebounce(EntryRow row)
     {
-        ITimer? timer;
+        bool waiting;
+        (EntryRow Row, ITimer Timer) armed;
 
         lock (_debounceTimers)
         {
-            _debounceTimers.Remove(row.Key, out timer);
+            waiting = _debounceTimers.Remove(row.Key, out armed);
         }
 
-        timer?.Dispose();
-        return timer is not null;
+        if (waiting) armed.Timer.Dispose();
+        return waiting;
     }
 
     /// <summary>Parses and persists a row. While typing (<paramref name="isFlush"/> false)
@@ -5418,6 +5494,33 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// the save is to be refused should the store hold any other; null saves on
     /// whatever the store holds.</param>
     private async Task<Result> SaveRowAsync(EntryRow row, bool isFlush, DateTimeOffset? expectedUpdatedAt = null)
+    {
+        var saving = BeginSave();
+        Task? earlier;
+        lock (_debounceTimers)
+        {
+            earlier = _rowSaves.GetValueOrDefault(row.Key);
+            _rowSaves[row.Key] = saving.Task;
+        }
+
+        try
+        {
+            if (earlier is not null) await earlier;
+
+            return await WriteRowAsync(row, isFlush, expectedUpdatedAt);
+        }
+        finally
+        {
+            lock (_debounceTimers)
+            {
+                if (_rowSaves.GetValueOrDefault(row.Key) == saving.Task) _rowSaves.Remove(row.Key);
+            }
+
+            EndSave(saving);
+        }
+    }
+
+    private async Task<Result> WriteRowAsync(EntryRow row, bool isFlush, DateTimeOffset? expectedUpdatedAt)
     {
         if (_storeMayBeAhead) await RebaseOnStoreAsync(row);
 

@@ -25,6 +25,8 @@ public sealed class DevbookWindowTests
 {
     private const string WindowKey = "window-1";
     private const string BuildingBlocks = ".devbook/arc42/05-building-block-view.md";
+    /// <summary>As a window reports it: by the area's key, whichever folder the repository has.</summary>
+    private const string ReportedBuildingBlocks = ".arc42/05-building-block-view.md";
     private const string Capture = ".devbook/domain/tasks/features.md#capture";
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -53,7 +55,7 @@ public sealed class DevbookWindowTests
         await PressAsync(window, "docs");
 
         window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
-        Assert.Equal(("devbook", $"chapter={BuildingBlocks};scope=docs"), host.Windows.LastShowing);
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
     }
 
     [Fact]
@@ -131,7 +133,8 @@ public sealed class DevbookWindowTests
 
         Assert.Equal(["backlog"], Pressed(window));
         Assert.Equal("backlog", ShownRepository(window));
-        Assert.Equal(("devbook", "scope=backlog"), host.Windows.LastShowing);
+        window.WaitForAssertion(() => Assert.Contains("The blocks of backlog.", ChapterText(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=backlog");
     }
 
     [Fact]
@@ -139,6 +142,7 @@ public sealed class DevbookWindowTests
     {
         await using var host = new Host();
         var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
         var before = host.Windows.LastShowing;
 
         await PressAsync(window, "docs");
@@ -197,6 +201,257 @@ public sealed class DevbookWindowTests
 
         window.WaitForAssertion(() => Assert.Equal(["backlog", "docs"], host.Windows.Opened.Select(opened => opened.Query["scope"])), Patience);
         Assert.Equal("docs", ShownRepository(window));
+    }
+
+    /// <summary>local ADR 0098 §7</summary>
+    [Theory]
+    [InlineData("?scope=docs&chapter=.devbook%2Fdomain%2Ftasks%2Fdomain.md")]
+    [InlineData("?scope=docs")]
+    public async Task A_chapter_read_after_the_one_the_window_opened_on(string query)
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", query);
+        await PressTabAsync(window, "#tab-arc42");
+        var asked = window.FindComponent<DevbookSurface>().Instance.Query;
+
+        await PressAsync(window, "[data-testid='arc42-surface-chapter']", "Building block view");
+
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+        Assert.Same(asked, window.FindComponent<DevbookSurface>().Instance.Query);
+    }
+
+    /// <summary>What a window reports is what opens it again, so each page is opened by its
+    /// report.</summary>
+    [Theory]
+    [InlineData(".devbook/domain/tasks/features.md#capture", ".domain/tasks/features.md#capture", "#tab-domain")]
+    [InlineData(".domain/tasks/", ".domain/tasks/", "#tab-domain")]
+    [InlineData(".tech/", ".tech/", "#tab-tech")]
+    [InlineData(".arc42/", ".arc42/", "#tab-arc42")]
+    public async Task A_page_is_reported_by_what_opens_it_again(string chapter, string reported, string tab)
+    {
+        await using var host = new Host();
+        host.WriteTechnology("docs");
+
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(chapter)}");
+
+        window.WaitForAssertion(() => Assert.Equal("true", window.Find(tab).GetAttribute("aria-selected")), Patience);
+        AssertReports(window, host, "devbook", $"chapter={reported};scope=docs");
+    }
+
+    [Fact]
+    public async Task A_C4_view_opened_after_a_chapter()
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+
+        await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
+
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+    }
+
+    [Fact]
+    public async Task A_chapter_gone_since_opens_the_Devbook_as_with_none()
+    {
+        await using var host = new Host();
+
+        var window = host.Render("devbook", "?scope=docs&chapter=.arc42%2F99-gone.md");
+
+        AssertReports(window, host, "devbook", "chapter=instructions/;scope=docs");
+    }
+
+    [Fact]
+    public async Task The_Quality_tab_is_remembered()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+
+        await PressTabAsync(window, "#tab-quality");
+        AssertReports(window, host, "devbook", "scope=docs;tab=quality");
+
+        var again = host.Render("devbook", "?scope=docs&tab=quality");
+        again.WaitForAssertion(() => Assert.Equal("true", again.Find("#tab-quality").GetAttribute("aria-selected")), Patience);
+    }
+
+    /// <summary>local ADR 0098 §7. The note asked for again shows again: the reader's own reading
+    /// is never handed to the surface as a request.</summary>
+    [Fact]
+    public async Task A_Brain_note_read_after_the_one_the_window_opened_on()
+    {
+        await using var host = new Host();
+        host.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
+        host.WriteNote("work/plan.md", "# Plan\n\nThe plan.\n");
+        host.WriteNote("work/health.md", "# Health\n\nThe health.\n");
+        var window = host.Render("brain", "?chapter=work/plan.md");
+        window.WaitForAssertion(() => Assert.Contains("The plan.", NoteText(window), StringComparison.Ordinal), Patience);
+        var asked = window.FindComponent<BrainSurface>().Instance.Query;
+
+        await PressAsync(window, ".devbook-menu__item", "Health");
+
+        window.WaitForAssertion(() => Assert.Contains("The health.", NoteText(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "brain", "chapter=work/health.md");
+        Assert.Same(asked, window.FindComponent<BrainSurface>().Instance.Query);
+
+        await host.Windows.Attached[WindowKey](new SurfaceRequest("brain", Query()));
+        Assert.Contains("The health.", NoteText(window), StringComparison.Ordinal);
+        AssertReports(window, host, "brain", "chapter=work/health.md");
+
+        await host.Windows.Attached[WindowKey](new SurfaceRequest("brain", Query(("chapter", "work/plan.md"))));
+        window.WaitForAssertion(() => Assert.Contains("The plan.", NoteText(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "brain", "chapter=work/plan.md");
+    }
+
+    [Fact]
+    public async Task A_Brain_note_asked_for_that_is_gone_keeps_the_note_the_reader_is_on()
+    {
+        await using var host = new Host();
+        host.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
+        host.WriteNote("work/plan.md", "# Plan\n\nThe plan.\n");
+        var window = host.Render("brain", "?chapter=work/plan.md");
+        window.WaitForAssertion(() => Assert.Contains("The plan.", NoteText(window), StringComparison.Ordinal), Patience);
+
+        await host.Windows.Attached[WindowKey](new SurfaceRequest("brain", Query(("chapter", "work/gone.md"))));
+
+        Assert.Contains("The plan.", NoteText(window), StringComparison.Ordinal);
+        AssertReports(window, host, "brain", "chapter=work/plan.md");
+    }
+
+    /// <summary>A Brain on a drive that is not there yet at the start.</summary>
+    [Fact]
+    public async Task A_Brain_that_cannot_be_read_leaves_the_remembered_note()
+    {
+        await using var host = new Host(brainSet: false);
+
+        var window = host.Render("brain", "?chapter=work/plan.md");
+
+        window.WaitForElement("[data-testid='devbook-brain-first-use']", Patience);
+        AssertReports(window, host, "brain", "chapter=work/plan.md");
+    }
+
+    /// <summary>A clone on a drive that is not there yet at the start: the chapter stays
+    /// remembered, and opens once its folder can be read.</summary>
+    [Theory]
+    [InlineData(ReportedBuildingBlocks)]
+    [InlineData(".arc42/workspace.dsl#containers")]
+    public async Task A_repository_that_cannot_be_read_leaves_the_remembered_chapter(string chapter)
+    {
+        await using var host = new Host();
+        host.TakeCloneAway("docs");
+
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(chapter)}");
+
+        await UnreadableAsync(window);
+        await UnreadableTabAsync(window, "#tab-domain");
+        AssertReports(window, host, "devbook", $"chapter={chapter};scope=docs");
+    }
+
+    [Theory]
+    [InlineData(ReportedBuildingBlocks, "[data-testid='arc42-chapter-file']")]
+    [InlineData(".arc42/workspace.dsl#containers", "[data-testid='arc42-surface-explorer']")]
+    public async Task A_remembered_chapter_opens_once_its_repository_can_be_read(string chapter, string shown)
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        host.TakeCloneAway("docs");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(chapter)}");
+        await UnreadableAsync(window);
+
+        host.BringCloneBack("docs");
+
+        window.WaitForElement(shown, Patience);
+        AssertReports(window, host, "devbook", $"chapter={chapter};scope=docs");
+    }
+
+    /// <summary>Only the remembered page's folder is missing. The pane reports nothing while it
+    /// waits, so a report says the wait is over.</summary>
+    [Fact]
+    public async Task A_C4_view_opened_while_a_chapter_waits_ends_the_wait()
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        host.ShowFolders("docs", ".arc42");
+        host.AddReviewFolders("docs", "defaults");
+        host.TakeFolderAway("docs", "defaults");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString("defaults/alpha.md")}");
+        window.WaitForElement("[data-testid='arc42-surface-explorer']", Patience);
+
+        await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+    }
+
+    [Fact]
+    public async Task A_repository_that_goes_away_while_it_is_read_leaves_the_remembered_chapter()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+
+        host.TakeCloneAway("docs");
+        await UnreadableTabAsync(window, "#tab-domain");
+
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+    }
+
+    [Fact]
+    public async Task A_page_of_a_review_folder_is_remembered()
+    {
+        await using var host = new Host();
+        host.AddReviewFolders("docs", "defaults", "defaults/guides");
+        var window = host.Render("devbook", "?scope=docs");
+        await PressTabAsync(window, "[id='tab-review/defaults/guides']");
+        AssertReports(window, host, "devbook", "chapter=defaults/guides/alpha.md;scope=docs");
+
+        await PressAsync(window, ".devbook-menu__item", "Inner");
+        AssertReports(window, host, "devbook", "chapter=defaults/guides/inner.md;scope=docs");
+
+        var again = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString("defaults/guides/inner.md")}");
+        again.WaitForAssertion(() => Assert.Contains("The inner page.", again.Markup, StringComparison.Ordinal), Patience);
+    }
+
+    /// <summary>The address names the page, not the tab: it opens again under the inner folder.</summary>
+    [Fact]
+    public async Task A_page_two_review_folders_hold_is_reported()
+    {
+        await using var host = new Host();
+        host.AddReviewFolders("docs", "defaults", "defaults/guides");
+        var window = host.Render("devbook", "?scope=docs");
+        await PressTabAsync(window, "[id='tab-review/defaults']");
+        await PressAsync(window, ".devbook-menu__item", "Guides");
+
+        await PressAsync(window, ".devbook-menu__item", "Inner");
+
+        AssertReports(window, host, "devbook", "chapter=defaults/guides/inner.md;scope=docs");
+    }
+
+    [Fact]
+    public async Task A_C4_view_both_repositories_have_is_reported_of_the_one_picked()
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        host.WriteModel("backlog");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(".arc42/workspace.dsl#landscape")}");
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#landscape;scope=docs");
+
+        await PressAsync(window, "backlog");
+
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#landscape;scope=backlog");
+    }
+
+    /// <summary>The chapter that waits for its folder is one repository's.</summary>
+    [Fact]
+    public async Task A_remembered_chapter_that_waits_is_dropped_with_its_repository()
+    {
+        await using var host = new Host();
+        host.TakeCloneAway("docs");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        await UnreadableAsync(window);
+
+        await PressAsync(window, "backlog");
+
+        AssertReports(window, host, "devbook", "chapter=instructions/;scope=backlog");
     }
 
     /// <summary>A chapter, a task and the Atlas, each pressed in the Brain window: every one
@@ -724,7 +979,7 @@ public sealed class DevbookWindowTests
         await window.InvokeAsync(() => { });
 
         Assert.Equal("backlog", ShownRepository(window));
-        Assert.Equal(("devbook", "scope=backlog"), host.Windows.LastShowing);
+        AssertReports(window, host, "devbook", "chapter=instructions/;scope=backlog");
         Assert.False(state.FollowsTaskList);
     }
 
@@ -746,7 +1001,7 @@ public sealed class DevbookWindowTests
         await landed.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
         await host.Context.Renderer.Dispatcher.InvokeAsync(() => { });
 
-        Assert.Equal(("devbook", "scope=docs"), host.Windows.LastShowing);
+        Assert.Equal("devbook", host.Windows.LastShowing?.SurfaceId);
     }
 
     [Fact]
@@ -833,6 +1088,48 @@ public sealed class DevbookWindowTests
 
     private static string ChapterText(IRenderedComponent<SurfaceWindow> window) =>
         window.Find("[data-testid='arc42-chapter-file'] .file-view__body").TextContent;
+
+    private static string NoteText(IRenderedComponent<SurfaceWindow> window) =>
+        window.Find("[data-testid='brain-note']").TextContent;
+
+    /// <summary>What the window reports is what a remembered one reopens on.</summary>
+    private static void AssertReports(IRenderedComponent<SurfaceWindow> window, Host host, string surface, string query) =>
+        window.WaitForAssertion(() => Assert.Equal((surface, query), host.Windows.LastShowing), Patience);
+
+    /// <summary>Waits until the open tab says its folder cannot be read, and that render is
+    /// done, so a report of it would have been made.</summary>
+    private static async Task UnreadableAsync(IRenderedComponent<SurfaceWindow> window)
+    {
+        window.WaitForAssertion(() => Assert.True(
+            window.FindAll(".devbook-menu__item--unavailable").Count > 0
+            || window.FindAll("[data-testid='arc42-devbook-panel'] .devbook-empty").Count > 0), Patience);
+        await window.InvokeAsync(() => { });
+    }
+
+    /// <summary>As <see cref="UnreadableAsync"/>, on a tab whose menu the pane itself draws: that
+    /// row shows only once the pane has read its menu.</summary>
+    private static async Task UnreadableTabAsync(IRenderedComponent<SurfaceWindow> window, string tab)
+    {
+        await PressTabAsync(window, tab);
+        window.WaitForElement(".devbook-menu__item--unavailable", Patience);
+        await window.InvokeAsync(() => { });
+    }
+
+    private static async Task PressTabAsync(IRenderedComponent<SurfaceWindow> window, string tab)
+    {
+        window.WaitForElement(tab, Patience);
+        await window.InvokeAsync(() => window.Find(tab).ClickAsync(new MouseEventArgs()));
+    }
+
+    /// <summary>Presses the first of <paramref name="selector"/> that reads
+    /// <paramref name="text"/>.</summary>
+    private static async Task PressAsync(IRenderedComponent<SurfaceWindow> window, string selector, string text)
+    {
+        window.WaitForAssertion(() => Assert.Contains(window.FindAll(selector), Reads), Patience);
+        await window.InvokeAsync(() => window.FindAll(selector).First(Reads).ClickAsync(new MouseEventArgs()));
+
+        bool Reads(AngleSharp.Dom.IElement element) => element.TextContent.Contains(text, StringComparison.Ordinal);
+    }
 
     private static string[] Rows(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
@@ -933,6 +1230,79 @@ public sealed class DevbookWindowTests
         }
 
         public void WriteNote(string path, string content) => _harness.WriteNote(path, content);
+
+        /// <summary>Takes a clone's folder off the disk, as an unmounted drive does.</summary>
+        public void TakeCloneAway(string alias) => MoveClone(alias, alias + "-away");
+
+        public void BringCloneBack(string alias) => MoveClone(alias + "-away", alias);
+
+        public void TakeFolderAway(string alias, string folder) =>
+            MoveClone($"{alias}/{folder}", $"{alias}/{folder}-away");
+
+        /// <summary>Turns off every devbook folder of a repository but these.</summary>
+        public void ShowFolders(string alias, params string[] keys)
+        {
+            foreach (var folder in DevbookFolderSetting.Defaults())
+            {
+                Assert.IsType<Ok>(Settings.SetDevbookFolder(alias, folder.Key, keys.Contains(folder.Key), path: null).Value);
+            }
+        }
+
+        private void MoveClone(string from, string to)
+        {
+            // Windows refuses to move a folder while the pane still reads a file in it.
+            var moved = SpinWait.SpinUntil(() => TryMove(Path.Combine(_harness.Root, "clones", from), Path.Combine(_harness.Root, "clones", to)), Patience);
+            Assert.True(moved, $"The clone {from} could not be moved.");
+            _harness.RepositoryFolders.NotifyContentChanged();
+        }
+
+        private static bool TryMove(string from, string to)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return true;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Lists review folders for a repository, each with a page, and the last with
+        /// a second.</summary>
+        public void AddReviewFolders(string alias, params string[] folders)
+        {
+            foreach (var folder in folders)
+            {
+                Write(Path.Combine(_harness.Root, "clones", alias), $"{folder}/alpha.md", "# Alpha\n\nThe alpha guide.\n");
+            }
+
+            Write(Path.Combine(_harness.Root, "clones", alias), $"{folders[^1]}/inner.md", "# Inner\n\nThe inner page.\n");
+
+            Assert.IsType<Ok>(Settings.SetRepositories(Settings.Current.Repositories.Select(repository =>
+                repository.Alias == alias ? repository with { ReviewFolders = [.. folders] } : repository)).Value);
+        }
+
+        public void WriteTechnology(string alias) =>
+            Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/tech/technology-graph.md", "# Technology graph\n");
+
+        /// <summary>A C4 model beside the architecture chapters, and the store that reads it.</summary>
+        public void WriteModel(string alias)
+        {
+            Context.Services.AddSingleton<C4DevbookStore>();
+            Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/arc42/workspace.dsl", """
+                workspace "Backlog" {
+                    model {
+                        app = softwareSystem "Backlog" { desktop = container "Desktop App" }
+                    }
+                    views {
+                        systemLandscape "landscape" "Landscape" { include * }
+                        container app "containers" "Containers" { include * }
+                    }
+                }
+                """);
+        }
 
         public void TurnLobesAtlas(bool on) =>
             ((AppFeatureSettingsStore)Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, on);

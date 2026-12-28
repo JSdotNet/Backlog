@@ -670,6 +670,8 @@ public static partial class DesktopCompositionRegistration
             typeof(ISaveStatusSource),
             sp => sp.GetRequiredService<TasksDesktopState>(),
             options.WindowStateLifetime));
+        // One for every window: the head has them all write before it ends.
+        services.AddSingleton<PendingEdits>();
         services.Add(new ServiceDescriptor(typeof(ToastChannel), typeof(ToastChannel), options.WindowStateLifetime));
         services.Add(new ServiceDescriptor(
             typeof(IToastChannel),

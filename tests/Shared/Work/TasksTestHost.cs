@@ -203,10 +203,11 @@ internal static class TasksTestHost
         IMyDayPreferences? myDayPreferences = null,
         ILinkedPullRequestStates? pullRequestStates = null,
         IPullRequestFinishMemory? finishMemory = null,
-        TaskChangeNotice? taskWrites = null)
+        TaskChangeNotice? taskWrites = null,
+        PendingEdits? pendingEdits = null)
     {
         var entries = EntriesFor(RepositoryFor(store), changes: taskWrites);
-        return new(TaskStoreFor(store), (storeCalls?.Watch(entries) ?? entries).DesktopHandlers(), gitHub, copilot, roadmapTags, toasts, timeProvider: clock, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, showArchived: showArchived, myDayPreferences: myDayPreferences, pullRequestStates: pullRequestStates ?? PullRequestStatesOver(gitHub, clock), finishMemory: finishMemory, taskWrites: taskWrites);
+        return new(TaskStoreFor(store), (storeCalls?.Watch(entries) ?? entries).DesktopHandlers(), gitHub, copilot, roadmapTags, toasts, timeProvider: clock, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, showArchived: showArchived, myDayPreferences: myDayPreferences, pullRequestStates: pullRequestStates ?? PullRequestStatesOver(gitHub, clock), finishMemory: finishMemory, taskWrites: taskWrites, pendingEdits: pendingEdits);
     }
 
     /// <summary>
