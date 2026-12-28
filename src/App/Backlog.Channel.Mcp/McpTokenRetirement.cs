@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel.Mcp;
+using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Channel.Mcp;
 
@@ -332,7 +333,7 @@ public static class McpTokenRetirement
         {
             for (var attempt = 1; ; attempt++)
             {
-                var file = ClaudeJsonFile.LinkedFile(path);
+                var file = LinkedJsonFile.LinkedFile(path);
                 var read = File.ReadAllText(file);
 
                 if (JsonNode.Parse(read, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) is not JsonObject root)

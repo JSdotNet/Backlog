@@ -318,6 +318,7 @@ public sealed class SetupRunTests : IDisposable
             "app:features",
             new SetupStepOutcome(SetupStepResult.RestartNeeded, "Done, restart needed", "output"),
             Noon);
+        state = state with { Steps = [state.Steps[0], state.Steps[1] with { InPlace = true }] };
 
         Assert.True(store.Save(state));
         var read = store.Load()!;
@@ -326,6 +327,7 @@ public sealed class SetupRunTests : IDisposable
         Assert.Equal(state.Steps.Select(step => (step.Key, step.Status, step.Group, step.NeedsRestart, step.Output)),
             read.Steps.Select(step => (step.Key, step.Status, step.Group, step.NeedsRestart, step.Output)));
         Assert.Equal(["app:features"], read.Steps[1].Needs);
+        Assert.Equal([false, true], read.Steps.Select(step => step.InPlace));
     }
 
     [Fact]
@@ -537,6 +539,140 @@ public sealed class SetupRunTests : IDisposable
         Assert.Empty(review.ByHand);
     }
 
+    // ---- Rows the listing finds in place: their check decides ------------------------------------
+
+    [Fact]
+    public async Task A_row_in_place_whose_check_fails_is_a_step_that_runs_its_script()
+    {
+        var runner = new ScriptedSteps();
+        var run = Coordinator(runner, [UpToDate(Scripted("caches", check: "check"))], ReadScripts("caches.ps1"));
+
+        var review = await run.ReviewAsync(Ct);
+        await run.StartAsync(review, [], Ct);
+        await run.Completion;
+
+        Assert.Equal(["app:caches"], Keys(review.Steps));
+        Assert.Empty(review.AlreadyDone);
+        Assert.Equal(["app:caches"], runner.Ran);
+    }
+
+    [Fact]
+    public async Task A_row_in_place_whose_check_passes_is_done_already()
+    {
+        var runner = new ScriptedSteps { CheckedDone = { "check" } };
+
+        var review = await Coordinator(runner, [UpToDate(Scripted("caches", check: "check"))], ReadScripts("caches.ps1")).ReviewAsync(Ct);
+
+        Assert.Equal(["check"], runner.Checked);
+        Assert.Empty(review.Steps);
+        Assert.Equal(["caches"], review.AlreadyDone);
+        Assert.Empty(review.NotChecked);
+    }
+
+    [Fact]
+    public async Task A_row_in_place_whose_check_did_not_run_stays_done_and_is_named_as_not_checked()
+    {
+        var runner = new ScriptedSteps { NotRunning = { "hangs" } };
+        var run = Coordinator(
+            runner,
+            [UpToDate(Scripted("docker", check: "hangs")), UpToDate(Scripted("folders", check: "powershell", checkArgs: ["-File", "gone.ps1"])), Current("git")],
+            ReadScripts("docker.ps1", "folders.ps1"));
+
+        var review = await run.ReviewAsync(Ct);
+
+        Assert.Empty(review.Steps);
+        Assert.Equal(["docker", "folders", "git"], review.AlreadyDone);
+        Assert.Equal(["docker", "folders"], review.NotChecked);
+    }
+
+    [Fact]
+    public async Task A_row_in_place_whose_check_script_is_not_read_yet_is_a_step_that_shows_the_script()
+    {
+        var runner = new ScriptedSteps();
+        var scripts = ReadScripts("caches.ps1");
+        scripts.Content["test-pc.ps1"] = "Test-Path D:\\";
+
+        var review = await Coordinator(runner, [UpToDate(Scripted("caches", check: "powershell", checkArgs: ["-File", "test-pc.ps1"]))], scripts).ReviewAsync(Ct);
+
+        Assert.Empty(runner.Checked);
+        Assert.True(Assert.Single(review.Steps).InPlace);
+        Assert.Empty(review.AlreadyDone);
+        Assert.Equal(["test-pc.ps1"], review.ScriptsToRead.Select(read => read.Script.Name));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_step_in_place_whose_check_does_not_run_ends_done_without_running(bool versionKnown)
+    {
+        var runner = new ScriptedSteps { NotRunning = { "powershell" } };
+        var scripts = ReadScripts("tool.ps1");
+        scripts.Content["test-pc.ps1"] = "Test-Path D:\\";
+        var row = Scripted("tool", check: "powershell", checkArgs: ["-File", "test-pc.ps1"]);
+        var run = Coordinator(runner, [versionKnown ? UpToDate(row) : Answering(row)], scripts);
+
+        await StartAndWaitAsync(run);
+
+        var step = Assert.Single(run.Current!.Steps);
+        Assert.Equal(["powershell"], runner.Checked);
+        Assert.Empty(runner.Ran);
+        Assert.Equal(SetupStepStatus.Done, step.Status);
+        Assert.Equal("Done, not checked: it is on this PC, but its check could not run", step.Message);
+    }
+
+    [Fact]
+    public async Task A_failed_step_in_place_tried_again_is_not_called_done_by_a_check_that_does_not_run()
+    {
+        var runner = new ScriptedSteps { NotRunning = { "check" }, Failing = { "app:tool" } };
+        var run = Coordinator(runner, [Answering(Scripted("tool", check: "check"))], ReadScripts("tool.ps1"));
+        var review = await run.ReviewAsync(Ct);
+        runner.NotRunning.Clear();
+        await run.StartAsync(review, [], Ct);
+        await run.Completion;
+
+        runner.NotRunning.Add("check");
+        await run.RetryAsync("app:tool", Ct);
+        await run.Completion;
+
+        Assert.Equal(["app:tool", "app:tool"], runner.Ran);
+        Assert.Equal(SetupStepStatus.Failed, Assert.Single(run.Current!.Steps).Status);
+    }
+
+    [Fact]
+    public async Task A_step_in_place_the_app_closed_on_is_not_called_done_by_a_check_that_does_not_run()
+    {
+        SetupRunState? saved = null;
+        var store = new SetupRunStore(Folders.SetupRunPath);
+        var runner = new ScriptedSteps { NotRunning = { "check" }, OnRun = _ => saved ??= store.Load() };
+        var row = Answering(Scripted("tool", check: "check"));
+        var run = Coordinator(runner, [row], ReadScripts("tool.ps1"));
+        var review = await run.ReviewAsync(Ct);
+        runner.NotRunning.Clear();
+        await run.StartAsync(review, [], Ct);
+        await run.Completion;
+
+        store.Save(saved!);
+        runner.NotRunning.Add("check");
+        var reopened = Coordinator(runner, [row], ReadScripts("tool.ps1"));
+        await reopened.ResumeAsync(Ct);
+        await reopened.Completion;
+
+        Assert.Equal(["app:tool", "app:tool"], runner.Ran);
+    }
+
+    [Fact]
+    public async Task A_row_confirmed_by_hand_is_done_without_its_check()
+    {
+        var runner = new ScriptedSteps();
+        var row = Scripted("rules", check: "check") with { ConfirmedByHand = true, Acknowledged = true, Installable = false };
+
+        var review = await Coordinator(runner, [row], ReadScripts("rules.ps1")).ReviewAsync(Ct);
+
+        Assert.Empty(runner.Checked);
+        Assert.Empty(review.Steps);
+        Assert.Equal(["rules"], review.AlreadyDone);
+    }
+
     [Fact]
     public void A_checklist_row_with_a_script_is_a_step_of_the_run()
     {
@@ -558,6 +694,10 @@ public sealed class SetupRunTests : IDisposable
     /// <summary><paramref name="row"/> as a program that answers, with no version to compare it with.</summary>
     private static DevToolInfo Answering(DevToolInfo row) =>
         row with { Installed = true, InstalledVersion = DevToolOutput.Installed, AvailableVersion = DevToolOutput.Unknown };
+
+    /// <summary><paramref name="row"/> as a program the listing finds on this PC in its newest version.</summary>
+    private static DevToolInfo UpToDate(DevToolInfo row) =>
+        row with { Installed = true, InstalledVersion = "1.0", AvailableVersion = "1.0" };
 
     /// <summary>A scripts folder holding <paramref name="names"/>, each read already in its present content.</summary>
     private static FakeScripts ReadScripts(params string[] names)
@@ -636,12 +776,18 @@ public sealed class SetupRunTests : IDisposable
         /// <summary>The checks that answer done, by their command; every other check answers not done.</summary>
         public HashSet<string> CheckedDone { get; } = [];
 
+        /// <summary>The checks that give no answer, by their command.</summary>
+        public HashSet<string> NotRunning { get; } = [];
+
         public List<string> Checked { get; } = [];
 
         public Task<SetupCheckResult> CheckAsync(DevToolCommandSpec check, CancellationToken ct = default)
         {
             Checked.Add(check.Command);
-            return Task.FromResult(CheckedDone.Contains(check.Command) ? SetupCheckResult.Done : SetupCheckResult.NotDone);
+            return Task.FromResult(
+                NotRunning.Contains(check.Command) ? SetupCheckResult.NotRun
+                : CheckedDone.Contains(check.Command) ? SetupCheckResult.Done
+                : SetupCheckResult.NotDone);
         }
 
         public Task<SetupStepOutcome> RunAsync(SetupStepRecord step, CancellationToken ct = default)

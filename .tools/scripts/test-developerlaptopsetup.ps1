@@ -239,6 +239,10 @@ function Test-Containers {
   if ($Step -eq 'Docker.DockerDesktop' -and -not $hasDocker) {
     Add-Issue 'docker is not installed or not on PATH.'
   }
+
+  # Docker's own step says nothing about wslc, which can fail on a PC where Docker is fine.
+  if ($Step -eq 'Docker.DockerDesktop') { return }
+
   $hasWslc = Test-CommandAvailable -CommandName 'wslc'
 
   if (-not $hasDocker -and -not $hasWslc) {

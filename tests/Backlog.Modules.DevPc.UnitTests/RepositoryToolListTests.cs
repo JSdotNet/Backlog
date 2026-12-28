@@ -245,20 +245,34 @@ public sealed class RepositoryToolListTests
         Assert.Equal(["herdr, its mods and layout"], review.AlreadyDone);
     }
 
-    /// <summary>The check of a PC where herdr answers, over the list's herdr row alone, so the listing asks for
-    /// nothing else. The person has read the row's scripts.</summary>
-    private static async Task<SetupReview> ReviewOfAnInstalledHerdrAsync(int checkExitCode)
+    /// <summary>Its detect command looks at NuGet's cache alone; its check looks at npm's too.</summary>
+    [Fact]
+    public async Task A_nuget_cache_on_the_dev_drive_beside_an_npm_cache_elsewhere_is_a_step_that_moves_the_caches()
     {
-        using var folder = new TemporaryDirectory("devpcs-repository-herdr");
+        var review = await ReviewOfARowInPlaceAsync("package-caches-on-dev-drive", "set-devdrivepackagecaches.ps1", new NuGetCacheAloneOnTheDevDrive());
+
+        var step = Assert.Single(review.Steps);
+        Assert.Equal("app:package-caches-on-dev-drive", step.Key);
+        Assert.Equal("set-devdrivepackagecaches.ps1", step.Script);
+        Assert.Empty(review.AlreadyDone);
+    }
+
+    private static Task<SetupReview> ReviewOfAnInstalledHerdrAsync(int checkExitCode) =>
+        ReviewOfARowInPlaceAsync("herdr", "install-herdr.ps1", new InstalledHerdr(checkExitCode));
+
+    /// <summary>The check of the PC <paramref name="pc"/> answers for, over the list's row <paramref name="id"/>
+    /// alone, so the listing asks for nothing else. The person has read the row's scripts.</summary>
+    private static async Task<SetupReview> ReviewOfARowInPlaceAsync(string id, string script, IDevToolProcessRunner pc)
+    {
+        using var folder = new TemporaryDirectory("devpcs-repository-row");
         var root = ReadList();
-        var row = Rows(root).Single(row => (string?)row["id"] == "herdr");
+        var row = Rows(root).Single(row => (string?)row["id"] == id);
         var list = folder.Combine("ai-tools.json");
         await File.WriteAllTextAsync(
             list,
             new JsonObject { ["format"] = root["format"]!.DeepClone(), ["applications"] = new JsonArray(row.DeepClone()) }.ToJsonString(),
             TestContext.Current.CancellationToken);
 
-        var pc = new InstalledHerdr(checkExitCode);
         var tools = new DevToolService(list, pc, 1, null, [folder.Combine("none.json")])
         {
             Pc = TestMachine.DevPc,
@@ -269,7 +283,7 @@ public sealed class RepositoryToolListTests
 
         var shipped = RepositoryRoot.File(".tools", "ai-tools.json");
         var scripts = new SetupScripts(() => shipped, folder.Combine("scripts-read.json"));
-        scripts.MarkRead([scripts.Read("install-herdr.ps1")!, scripts.Read("test-developerlaptopsetup.ps1")!]);
+        scripts.MarkRead([scripts.Read(script)!, scripts.Read("test-developerlaptopsetup.ps1")!]);
 
         var simulated = new SimulatedSetupSteps(TimeProvider.System, TimeSpan.Zero);
         var run = new SetupRunCoordinator(
@@ -293,6 +307,18 @@ public sealed class RepositoryToolListTests
             {
                 ("hc", ["ls"]) => Task.FromResult(new DevToolProcessResult(0, "No sessions.", string.Empty)),
                 ("powershell", [.., "-Step", "herdr"]) => Task.FromResult(new DevToolProcessResult(checkExitCode, string.Empty, string.Empty)),
+                _ => throw new Win32Exception(2, $"An error occurred trying to start process '{launch.FileName}'.")
+            };
+    }
+
+    /// <summary>Starts nothing: the user's NUGET_PACKAGES is on the Dev Drive, and the check of all caches fails.</summary>
+    private sealed class NuGetCacheAloneOnTheDevDrive : IDevToolProcessRunner
+    {
+        public Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct) =>
+            (launch.FileName, launch.Arguments) switch
+            {
+                ("powershell", ["-NoProfile", "-Command", _]) => Task.FromResult(new DevToolProcessResult(0, "D:\\.cache\\nuget\\packages", string.Empty)),
+                ("powershell", [.., "-Step", "package-caches-on-dev-drive"]) => Task.FromResult(new DevToolProcessResult(1, "npm cache mismatch.", string.Empty)),
                 _ => throw new Win32Exception(2, $"An error occurred trying to start process '{launch.FileName}'.")
             };
     }

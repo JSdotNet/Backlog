@@ -94,8 +94,8 @@ public sealed class SetupRunCoordinator : ISetupRun
         var catalog = await _tools.ListAsync(ct).ConfigureAwait(false);
 
         var toRead = new Dictionary<string, SetupScript>(StringComparer.OrdinalIgnoreCase);
-        var checkedDone = await CheckAsync(catalog.Tools, toRead, ct).ConfigureAwait(false);
-        var review = SetupPlan.Review(catalog.Tools, winget, catalog.Message, checkedDone);
+        var checks = await CheckAsync(catalog.Tools, toRead, ct).ConfigureAwait(false);
+        var review = SetupPlan.Review(catalog.Tools, winget, catalog.Message, checks);
 
         foreach (var name in review.Steps.Select(step => step.Script).OfType<string>())
         {
@@ -109,42 +109,38 @@ public sealed class SetupRunCoordinator : ISetupRun
     }
 
     /// <summary>
-    /// Runs the check command of every row the listing did not find done, and answers the keys of those
-    /// it found done. A check that uses a script the person has not read is not run: the script joins
-    /// <paramref name="toRead"/>, and the row counts as not done until the next check.
+    /// Runs the check command of every row the person did not confirm by hand, and answers what each said, by
+    /// row key. A check that uses a script the person has not read is not run: the script joins
+    /// <paramref name="toRead"/>.
     /// </summary>
-    private async Task<IReadOnlySet<string>> CheckAsync(IReadOnlyList<DevToolInfo> tools, Dictionary<string, SetupScript> toRead, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<string, SetupCheckResult>> CheckAsync(IReadOnlyList<DevToolInfo> tools, Dictionary<string, SetupScript> toRead, CancellationToken ct)
     {
-        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var checks = new Dictionary<string, SetupCheckResult>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var row in tools)
         {
             if (row is not { Kind: DevToolKind.Application, ConfiguredEnabled: true, Setup.Check: { } check }
-                || DevToolStates.Of(row) is DevToolState.Current or DevToolState.Confirmed)
+                || DevToolStates.Of(row) is DevToolState.Confirmed)
             {
                 continue;
             }
 
-            var unread = DevToolSetupStep.ScriptsOf(check).Count(name => Unread(name, toRead));
-            if (unread == 0 && await _runner.CheckAsync(check, ct).ConfigureAwait(false) is SetupCheckResult.Done)
-            {
-                done.Add(row.Key);
-            }
+            var scripts = DevToolSetupStep.ScriptsOf(check).ToList();
+            var unread = scripts.Count(name => Unread(name, toRead));
+            checks[row.Key] = scripts.Any(name => _scripts.Read(name) is null) ? SetupCheckResult.NotRun
+                : unread > 0 ? SetupCheckResult.Unread
+                : await _runner.CheckAsync(check, ct).ConfigureAwait(false);
         }
 
-        return done;
+        return checks;
     }
 
-    /// <summary>Whether the script <paramref name="name"/> cannot be run as it is: missing, or not read in its
-    /// present content, in which case it joins <paramref name="toRead"/>.</summary>
+    /// <summary>Whether the person has not read the script <paramref name="name"/> in its present content, in
+    /// which case it joins <paramref name="toRead"/>. False for a missing script.</summary>
     private bool Unread(string name, Dictionary<string, SetupScript> toRead)
     {
-        if (_scripts.Read(name) is not { } script)
-        {
-            return true;
-        }
-
-        if (string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase))
+        if (_scripts.Read(name) is not { } script
+            || string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -383,6 +379,11 @@ public sealed class SetupRunCoordinator : ISetupRun
                 return done;
             }
 
+            if (step.InPlace)
+            {
+                Update(state => SetupRunEngine.CheckedNotDone(state, step.Key));
+            }
+
             if (step.NeedsRestart)
             {
                 await _restart.StartAfterSignInAsync().ConfigureAwait(false);
@@ -409,20 +410,25 @@ public sealed class SetupRunCoordinator : ISetupRun
         }
     }
 
-    /// <summary>Done without running, when the step's check runs and answers done: a step finished before a
-    /// restart, or found done once the scripts its check runs were read. Null otherwise.</summary>
+    /// <summary>Done without running, when the step's check answers done — a step finished before a restart, or
+    /// found done once the scripts its check runs were read — or gives no answer for a step in place. Null
+    /// when the step has to run.</summary>
     private async Task<SetupStepOutcome?> AlreadyDoneAsync(SetupStepRecord step)
     {
-        if (step.Check is not { } check
-            || DevToolSetupStep.ScriptsOf(check).Any(name => _scripts.Read(name) is not { } script
-                || !string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase)))
+        if (step.Check is not { } check)
         {
             return null;
         }
 
-        return await _runner.CheckAsync(check).ConfigureAwait(false) is SetupCheckResult.Done
-            ? new SetupStepOutcome(SetupStepResult.Done, "Done already: its check passed") { AlreadyDone = true }
-            : null;
+        var runnable = DevToolSetupStep.ScriptsOf(check).All(name => _scripts.Read(name) is { } script
+            && string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase));
+
+        return (runnable ? await _runner.CheckAsync(check).ConfigureAwait(false) : SetupCheckResult.NotRun) switch
+        {
+            SetupCheckResult.Done => new SetupStepOutcome(SetupStepResult.Done, "Done already: its check passed") { AlreadyDone = true },
+            SetupCheckResult.NotRun when step.InPlace => new SetupStepOutcome(SetupStepResult.Done, "Done, not checked: it is on this PC, but its check could not run") { AlreadyDone = true },
+            _ => null
+        };
     }
 
     /// <summary>Why <paramref name="step"/>'s script may not run: it is gone, or its content is not the one

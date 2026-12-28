@@ -96,6 +96,36 @@ public sealed class DevPcsSetupScreenTests : IDisposable
         Assert.Contains("It has no check, so Dev PCs cannot tell whether it is done", pick.TextContent, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_step_in_place_that_was_not_checked_yet_says_its_check_runs_first()
+    {
+        var folders = WriteScript("test-pc.ps1", "Test-Path D:\\worktrees");
+        using var context = Context(wingetAvailable: true, extra: [InPlace("worktree-folders", "Worktree folders", checkScript: "test-pc.ps1")], catalogPath: folders);
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        var pick = screen.WaitForElement("[data-testid='devpcs-setup-pick-app:worktree-folders']");
+
+        Assert.Contains(
+            "Already on this PC, not checked yet. Its check runs first, and its script only if something is left to do",
+            pick.TextContent,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_review_names_the_steps_in_place_whose_check_could_not_run()
+    {
+        var folders = WriteScript("other.ps1", "# another script");
+        using var context = Context(wingetAvailable: true, extra: [InPlace("docker", "Docker Desktop", checkScript: "gone.ps1")], catalogPath: folders);
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        Assert.Equal(
+            "Already on this PC: 1 of your list's steps. Not checked: Docker Desktop.",
+            screen.WaitForElement("[data-testid=devpcs-setup-already]").TextContent.Trim());
+    }
+
+    private static DevToolInfo InPlace(string id, string name, string checkScript) =>
+        Scripted(id, name, $"{id}.ps1", new DevToolCommandSpec("powershell", ["-File", checkScript])) with { Installed = true, InstalledVersion = "1.0" };
+
     private string WriteScript(string name, string content)
     {
         var catalog = _temp.Combine("list", "ai-tools.json");

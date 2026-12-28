@@ -227,14 +227,6 @@ public sealed class BacklogClaudeRegistrationTests : IDisposable
         Assert.Contains(target.Files.UserSettingsPath, outcome.Problem, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(@"UNC\server\share\settings.json", @"\\server\share\settings.json")]
-    [InlineData(@"\\server\share\settings.json", @"\\server\share\settings.json")]
-    [InlineData(@"C:\shared\settings.json", @"C:\shared\settings.json")]
-    [InlineData(@"C:\UNC\settings.json", @"C:\UNC\settings.json")]
-    public void A_final_link_target_on_a_network_share_reads_as_the_share_path(string answered, string expected) =>
-        Assert.Equal(expected, ClaudeJsonFile.WithShareRoot(answered));
-
     [Fact]
     public async Task A_project_scope_registration_is_left_alone_and_said_to_be_there()
     {

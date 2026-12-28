@@ -2,22 +2,22 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Backlog.Channel.Mcp;
+namespace Backlog.SharedKernel.Storage;
 
 /// <summary>
-/// One of Claude Code's JSON files, read and edited in place: the document it holds is the
+/// A JSON file another program writes too, read and edited in place: the document it holds is the
 /// person's, so an edit changes only the entries it names and leaves the rest as they were.
 /// </summary>
-/// <remarks>Claude Code writes <c>.claude.json</c> unlocked, so a temporary file replaces it only
-/// while it still reads as it did; else the edit starts over (<see cref="EditAttempts"/>). Accounts
-/// may share a file through a link, so the file it leads to is replaced, never the link.</remarks>
-internal static class ClaudeJsonFile
+/// <remarks>That program takes no lock, so a temporary file replaces it only while it still reads as it
+/// did; else the edit starts over (<see cref="EditAttempts"/>). A link is followed and kept, to a network
+/// share too, which <see cref="LocalPaths.RealPath"/> refuses: here the person made the link.</remarks>
+public static class LinkedJsonFile
 {
-    /// <summary>How many times <see cref="EditAsync"/> starts over on a file another process keeps
+    /// <summary>How many times an edit starts over on a file another process keeps
     /// writing before it reports the file as busy.</summary>
     internal const int EditAttempts = 3;
 
-    /// <summary>Indented, as Claude writes these files, and with quotes and non-ASCII text kept
+    /// <summary>Indented, and with quotes and non-ASCII text kept
     /// readable: a command line is full of quotes, and a person edits these files by hand.</summary>
     private static readonly JsonSerializerOptions Indented = new()
     {
@@ -42,15 +42,19 @@ internal static class ClaudeJsonFile
     /// Runs <paramref name="edit"/> on the document at <paramref name="path"/> and, when it answers
     /// true, writes the result back in one replace. An absent file is an empty document when
     /// <paramref name="createWhenAbsent"/>, and is left absent otherwise. Answers null, or the
-    /// sentence saying why the file was left as it was. <paramref name="beforeReplace"/> is the
-    /// test seam before the replace.
+    /// sentence saying why the file was left as it was.
     /// </summary>
-    public static async Task<string?> EditAsync(
+    public static Task<string?> EditAsync(string path, Func<JsonObject, bool> edit, bool createWhenAbsent, CancellationToken ct) =>
+        EditAsync(path, edit, createWhenAbsent, beforeReplace: null, ct);
+
+    /// <inheritdoc cref="EditAsync(string, Func{JsonObject, bool}, bool, CancellationToken)"/>
+    /// <remarks><paramref name="beforeReplace"/> is the test seam before the replace.</remarks>
+    internal static async Task<string?> EditAsync(
         string path,
         Func<JsonObject, bool> edit,
         bool createWhenAbsent,
-        CancellationToken ct,
-        Action? beforeReplace = null)
+        Action? beforeReplace,
+        CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(edit);
@@ -98,7 +102,7 @@ internal static class ClaudeJsonFile
 
     /// <summary>The file <paramref name="path"/> leads to through every link, which need not exist;
     /// <paramref name="path"/> itself when it is no link.</summary>
-    internal static string LinkedFile(string path)
+    public static string LinkedFile(string path)
     {
         try
         {

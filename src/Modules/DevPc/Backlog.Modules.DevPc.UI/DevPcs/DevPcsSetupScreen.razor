@@ -292,7 +292,7 @@
 
             @if (review.AlreadyDone.Count > 0)
             {
-                <p class="devpcs-quiet" data-testid="devpcs-setup-already">Already on this PC: @review.AlreadyDone.Count of your list's steps.</p>
+                <p class="devpcs-quiet" data-testid="devpcs-setup-already">Already on this PC: @review.AlreadyDone.Count of your list's steps.@(review.NotChecked.Count > 0 ? $" Not checked: {Join(review.NotChecked)}." : string.Empty)</p>
             }
         }
     </text>;
@@ -346,6 +346,11 @@
     {
         var names = step.Needs.Select(need => NameOf(review, need)).ToList();
         var parts = new List<string>();
+        if (step.InPlace)
+        {
+            parts.Add("Already on this PC, not checked yet. Its check runs first, and its script only if something is left to do");
+        }
+
         if (step.Rows.Any(row => row.Installs))
         {
             parts.Add($"Installs or updates {Installed(step)}");

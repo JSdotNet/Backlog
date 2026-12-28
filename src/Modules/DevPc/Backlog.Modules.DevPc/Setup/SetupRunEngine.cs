@@ -51,6 +51,11 @@ public static class SetupRunEngine
             FinishedAt = null
         });
 
+    /// <summary>Records that the check of <paramref name="key"/> answered not done, so its script runs: from here a
+    /// check that gives no answer no longer ends the step as done.</summary>
+    public static SetupRunState CheckedNotDone(SetupRunState state, string key) =>
+        Replace(state, key, step => step with { InPlace = false });
+
     /// <summary>Records how <paramref name="key"/> ended, then holds back every step that needs a failed one.
     /// A restart asked for is remembered with its time, so the run knows when it happened.</summary>
     public static SetupRunState Complete(SetupRunState state, string key, SetupStepOutcome outcome, DateTimeOffset now)
