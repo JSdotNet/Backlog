@@ -174,7 +174,7 @@ public sealed class SettingsRepositoryColourTests
     internal static void OpenRepositoryCard(IRenderedComponent<Settings> component) =>
         SettingsMenu.OpenRepository(component);
 
-    internal static SettingsRenderContext RenderSettings(ILocalGitRepositoryService? localGit = null, string repositories = "JSdotNet/Backlog")
+    internal static SettingsRenderContext RenderSettings(ILocalGitRepositoryService? localGit = null, string repositories = "JSdotNet/Backlog", Action<IServiceCollection>? configure = null)
     {
         var temp = new TemporaryDirectory("backlog-settings-colour-tests");
         var root = temp.Path;
@@ -208,6 +208,7 @@ public sealed class SettingsRepositoryColourTests
         context.Services.AddRepositoriesSettings();
 
         context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
+        configure?.Invoke(context.Services);
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), githubSettings);
     }

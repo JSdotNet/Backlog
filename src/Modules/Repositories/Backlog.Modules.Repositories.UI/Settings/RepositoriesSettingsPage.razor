@@ -945,7 +945,7 @@
 @* The registry's one group for the destinations no registered repository owns -
    a cloud portal, a team dashboard (local ADR 0085 §1). A card of its own beside
    the repositories, because it is no repository's row. *@
-@if (Services.GetService<Backlog.Modules.Repositories.Contracts.Services.IEnvironments>() is not null)
+@if (_environments is not null)
 {
 <SettingsCard Title="No repository"
               Description="Environments that belong to no registered repository, such as a cloud portal or a team dashboard."
@@ -962,6 +962,10 @@
 @code {
     private string _draftRepos = string.Empty;
     private string? _repoError;
+
+    /// <summary>The environments, asked only whether the host composed them: null where it did
+    /// not, and the page then has no card for those of no repository.</summary>
+    private IEnvironments? _environments;
 
     /// <summary>The sentence pointing at Rename after a save of the repositories
     /// text that both removed a repository and added one — or null when the last
@@ -1034,9 +1038,12 @@
 
     protected override void OnInitialized()
     {
+        // Read once, up front: the page can redraw as its window closes, when the
+        // window's services are gone.
         _activityCache = Services.GetService<IPullRequestDetailCache>();
         _listingCache = Services.GetService<IActivityListingCache>();
         _followers = Services.GetService<IRepositoryFollowers>();
+        _environments = Services.GetService<IEnvironments>();
 
         _draftRepos = RepositorySettingsText();
         SyncRepositoryDrafts();

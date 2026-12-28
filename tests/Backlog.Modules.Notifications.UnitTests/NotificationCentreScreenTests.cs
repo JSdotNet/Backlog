@@ -541,6 +541,31 @@ public sealed class NotificationCentreScreenTests : IDisposable
         pane.WaitForAssertion(() => Assert.Single(pane.FindAll("[data-testid='notification-group']")));
     }
 
+    /// <summary>A change can redraw the pane while its window closes, when the window's services can
+    /// no longer be asked for anything. The new row is still drawn, beside the notification picked.</summary>
+    [Fact]
+    public async Task The_pane_still_redraws_once_the_windows_services_are_gone()
+    {
+        var files = new HeldImageFiles();
+        var windowClosed = false;
+
+        // Transient, so each ask reaches the closed window. A provider really disposed would also
+        // stop bUnit creating the components the new row draws.
+        _context.Services.AddTransient<INotificationImageFiles>(_ =>
+            Volatile.Read(ref windowClosed) ? throw new ObjectDisposedException(nameof(IServiceProvider)) : files);
+        await PublishAsync(Question() with { Images = [HeldBoard] });
+        var pane = _context.Render<NotificationCentrePane>();
+        pane.WaitForAssertion(() => Assert.Equal(["board.png"], Pictures(pane)));
+
+        Volatile.Write(ref windowClosed, true);
+        var later = await PublishAsync(Alert());
+
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find($"[data-testid='notification-row-{later:N}']")));
+        Assert.Equal(["board.png"], Pictures(pane));
+        var failure = _context.Renderer.UnhandledException;
+        Assert.False(failure.IsCompleted, failure.IsCompleted ? $"The redraw failed: {await failure}" : null);
+    }
+
     // --- The origin ----------------------------------------------------------------------
 
     private static readonly NotificationOrigin ClaudeCode =

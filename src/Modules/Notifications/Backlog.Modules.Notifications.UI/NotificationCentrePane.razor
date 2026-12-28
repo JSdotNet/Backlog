@@ -176,7 +176,7 @@
                                   OnAnswer="@(reply => AnswerAsync(selected.Id, reply))"
                                   OnAcknowledge="@(() => AcknowledgeAsync(selected.Id))"
                                   OnAction="OpenAction"
-                                  BodyInlineTarget="@NotificationLocalImages.Target(selected, Services.GetService<INotificationImageFiles>(), shots)"
+                                  BodyInlineTarget="@NotificationLocalImages.Target(selected, _imageFiles, shots)"
                                   TestId="notification-centre-card" />
             }
             else if (Shown.Count > 0)
@@ -219,6 +219,11 @@
     private DateTimeOffset _now;
     private Guid? _focusApplied;
     private INotificationCentrePreferences? _preferences;
+
+    // Each is null where the host composed none.
+    private INotificationImageFiles? _imageFiles;
+    private global::Backlog.SharedKernel.ISurfaceCatalog? _surfaces;
+    private global::Backlog.SharedKernel.ISurfaceNavigator? _navigator;
 
     private NotificationGrouping? _grouping;
     private string? _from;
@@ -384,7 +389,12 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Every service is read here, before the first await: a change can still redraw the pane
+        // as the window closes, when the window's services are gone.
         _preferences = Services.GetService<INotificationCentrePreferences>();
+        _imageFiles = Services.GetService<INotificationImageFiles>();
+        _surfaces = Services.GetService<global::Backlog.SharedKernel.ISurfaceCatalog>();
+        _navigator = Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>();
         Restore(_preferences?.Choices);
         _scopeSeen = [.. RepositoryScope];
 
@@ -411,7 +421,7 @@
     /// port to read them.</summary>
     private IReadOnlyList<LocalScreenshot>? ScreenshotsOf(NotificationView notification)
     {
-        if (notification.Images is not { Count: > 0 } images || Services.GetService<INotificationImageFiles>() is not { } files) return null;
+        if (notification.Images is not { Count: > 0 } images || _imageFiles is not { } files) return null;
         if (_screenshotsFor == notification.Id && !_screenshotsStale) return _screenshots;
 
         if (_screenshotsReading != notification.Id)
@@ -732,9 +742,9 @@
     {
         if (global::Backlog.SharedKernel.SurfaceLink.Parse(action.Target) is not { } link) return;
 
-        var request = Services.GetService<global::Backlog.SharedKernel.ISurfaceCatalog>()?.Read(link.SurfaceId, link.Query)
+        var request = _surfaces?.Read(link.SurfaceId, link.Query)
             ?? new global::Backlog.SharedKernel.SurfaceRequest(link.SurfaceId, link.Query);
-        Services.GetService<global::Backlog.SharedKernel.ISurfaceNavigator>()?.Show(request.SurfaceId, request.Query);
+        _navigator?.Show(request.SurfaceId, request.Query);
     }
 
     private async Task AcknowledgeAsync(Guid id)
