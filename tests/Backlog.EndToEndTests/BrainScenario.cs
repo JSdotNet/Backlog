@@ -116,6 +116,10 @@ internal sealed class BrainScenario : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        // One by one: a tab that goes with its browser stays open to the harness for minutes, and the
+        // next test's header would say that the Brain's window is open.
+        foreach (var page in _browser.Contexts.SelectMany(context => context.Pages).ToList()) await page.CloseAsync();
+
         try
         {
             // The test's own token: a failed step does not cancel it, so this still
