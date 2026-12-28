@@ -499,8 +499,8 @@ public sealed class DevbookWindowTests
 
         brain.WaitForAssertion(() => Assert.Equal(["atlas", "atlas"], host.Windows.FocusedAny), Patience);
         Assert.Empty(brain.FindAll("[data-testid='devbook-atlas']"));
-        Assert.Contains("The plan.", brain.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal);
-        Assert.Equal(("brain", "chapter=work/plan.md"), host.Windows.LastShowing);
+        brain.WaitForAssertion(() => Assert.Contains("The plan.", brain.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal), Patience);
+        brain.WaitForAssertion(() => Assert.Equal(("brain", "chapter=work/plan.md"), host.Windows.LastShowing), Patience);
 
         var (surface, query) = host.Windows.Opened[0];
         var atlas = host.Render(surface, "?" + string.Join('&', query.Select(pair => $"{pair.Key}={pair.Value}")));
