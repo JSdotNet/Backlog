@@ -347,7 +347,7 @@ A list nobody is listening to keeps the browser's own menu, and so does a row wh
     </Story>
 
     <Story Name="What a row copies, decided by the host"
-           Description="`RowCopyValue` is asked per row, and answering `null` leaves that row copying what it always copied — its title, and its body under it when it has one.
+           Description="`RowCopyValue` is asked when a row's Copy is pressed, for that row, and answering `null` leaves that row copying what it always copied — its title, and its body under it when it has one.
 
 It exists for the row that was projected from a document the task itself does not carry. A backlog entry is the case: its row deliberately has no `Body`, because a body would give every row in the column a disclosure, so a copy left to the default would hand over a bare title instead of the brief somebody came to paste. The pane holding the markdown is the only thing that can answer, which is the same bargain `RowCssClass` makes."
            Code="@RowCopyValueCode">

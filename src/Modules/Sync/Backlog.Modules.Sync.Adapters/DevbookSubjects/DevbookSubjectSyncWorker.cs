@@ -217,6 +217,10 @@ public sealed partial class DevbookSubjectSyncWorker : IDisposable
         {
             // The window closed mid-exchange.
         }
+        catch (ObjectDisposedException) when (HostShutdown.IsUnderWay(_services, _lifetime))
+        {
+            // The host was disposed under the cycle.
+        }
         catch (Exception ex)
         {
             LogCycleThrew(_log, ex);

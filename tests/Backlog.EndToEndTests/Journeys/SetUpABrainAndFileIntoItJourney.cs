@@ -144,7 +144,7 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
             await run.StepAsync("When the person follows the link's chip", async () => devbook = await desktop.FollowRepoLinkAsync());
             await run.StepAsync("Then a new Devbook window shows that chapter of `backlog`", async () =>
             {
-                await Expect(devbook!.DevbookPane).ToContainTextAsync(AdrSentence, new() { Timeout = 30_000 });
+                await devbook!.ExpectArchitectureChapterStaysOnAsync(AdrSentence);
                 await Expect(devbook.BrainBadge).ToHaveCountAsync(0);
             });
             await run.Shot("repo-link-opened", devbook!.Page);

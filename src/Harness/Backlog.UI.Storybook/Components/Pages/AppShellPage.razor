@@ -8,7 +8,7 @@
            Guidelines="@Rules">
 
     <Story Name="Desktop header navigation"
-           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the Devbook and Brain buttons, then the Sessions group and the other takeovers. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox is a standalone toggle that takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the other takeovers, but stays with the Inbox's own keys. Devbook and Brain are buttons, never pressed: Devbook opens one more window on every press, Brain opens its one window or brings it forward, and this window stays as it is. The Brain's button wears the Brain's accent along its bottom edge. Goals leads the view switch: the goals are Work's, and the plans and tasks the other views read are what reach them. Sessions and Pull requests are one context's two lists, fused as the Sessions group. Goals is always offered, whether or not those two lists are. Insights stands loose.
+           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the Devbook and Brain buttons, then the Sessions group and the other takeovers. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox is a standalone toggle that takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the other takeovers, but stays with the Inbox's own keys. Devbook and Brain are buttons, never pressed: Devbook opens one more window on every press, Brain opens its one window or brings it forward, and this window stays as it is. The Brain's tooltip says which of the two a press will do, and changes as that window opens or closes. The Brain's button wears the Brain's accent along its bottom edge. Goals leads the view switch: the goals are Work's, and the plans and tasks the other views read are what reach them. Sessions and Pull requests are one context's two lists, fused as the Sessions group. Goals is always offered, whether or not those two lists are. Insights stands loose.
 
 Each view and Sessions group option leads with a glyph from the library's Icons folder. The glyph is decorative and hidden from assistive technology, so each option's name is still its word.
 
@@ -29,7 +29,7 @@ The sample is live: pick a view, press the Inbox or a takeover, or press Devbook
                     @HeaderItem("Roadmap", @<ToggleButton Pressed="@ViewPressed("Roadmap")" OnClick="@(() => ShowView("Roadmap"))"><ChartGanttIcon />Roadmap</ToggleButton>)
                 </ButtonGroup>
                 <AppButton BaseClass="btn btn--toggle" Variant="ButtonVariant.None" TestId="sb-devbook-window" Title="Open a new Devbook window" OnClick="OpenDevbook">Devbook</AppButton>
-                <AppButton BaseClass="btn btn--toggle" Variant="ButtonVariant.None" CssClass="sb-header-nav__brain" TestId="sb-brain-window" Title="Open the Brain" OnClick="OpenBrain">Brain</AppButton>
+                <AppButton BaseClass="btn btn--toggle" Variant="ButtonVariant.None" CssClass="sb-header-nav__brain" TestId="sb-brain-window" Title="@BrainTitle" OnClick="OpenBrain">Brain</AppButton>
             </div>
             <ButtonGroup AriaLabel="Sessions" TestId="sb-sessions-group">
                 @HeaderItem("Sessions", @<ToggleButton Pressed="@(_takeover == "Sessions")" OnClick="@(() => ToggleTakeover("Sessions"))"><SquareTerminalIcon />Sessions</ToggleButton>)
@@ -73,7 +73,7 @@ There is no view switch, no takeover option and no close button: the OS one clos
     </Story>
 
     <Story Name="One-repository window header"
-           Description="A Devbook window shows one repository of its own, so its chips are the repositories alone, without the Brain, and it has no Show in main window. Until one is picked, an EmptyState in the window's body asks for it, or says why there is none to pick.
+           Description="A Devbook window shows one repository of its own, so its chips are the repositories alone, without the Brain, and it has no Show in main window. Until one is picked, an EmptyState in the window's body asks for it, or says why there is none to pick. One opened on a repository that is not configured says so there instead, and presses no chip.
 
 The sample is live: pick a repository, and press it again — one stays pressed from then on. The line under it says what the window would show."
            Code="@OneRepositoryHeaderCode">
@@ -210,7 +210,16 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
 
     private void OpenDevbook() => _opened = "One more Devbook window opened, with no repository chosen";
 
-    private void OpenBrain() => _opened = "The Brain's one window is in front";
+    private void OpenBrain()
+    {
+        _brainOpen = true;
+        _opened = "The Brain's one window is in front";
+    }
+
+    /// <summary>Whether the sample's Brain window is open; nothing here closes it.</summary>
+    private bool _brainOpen;
+
+    private string BrainTitle => _brainOpen ? "Show the Brain window" : "Open the Brain";
 
     /// <summary>One header item: <paramref name="option"/> and the ⧉ that pops
     /// <paramref name="name"/> out. A press opens one more window and changes

@@ -54,7 +54,7 @@ context's tab, which comes last.
 
 ```meta
 type: sub-feature
-related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time, .devbook/domain/devbook/requirements.md#requirement-the-brain-shows-no-supplied-tab, .devbook/domain/devbook/requirements.md#requirement-an-open-devbook-windows-chips-follow-the-registry, .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-says-when-its-repository-is-not-configured, .devbook/domain/devbook/requirements.md#requirement-a-jump-to-a-repository-that-is-not-configured-is-refused]
 ```
 
 Switch between areas and between repositories, so what a window shows belongs to

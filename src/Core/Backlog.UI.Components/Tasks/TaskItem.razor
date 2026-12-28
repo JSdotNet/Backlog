@@ -371,7 +371,7 @@
            button keeps its slot so the row does not shift, and says why. Only the
            hand-set mark refuses it — a row the chain says is waiting still
            copies, because what it waits for is on the list beside it. *@
-        <CopyButton Text="@CopyText"
+        <CopyButton TextSource="CopyText"
                     Label="@($"Copy {Task.Title}")"
                     Disabled="@MarkedBlocked"
                     DisabledReason="Blocked — unblock to copy"
@@ -771,6 +771,14 @@
     /// </summary>
     [Parameter]
     public string? CopyValue { get; set; }
+
+    /// <summary>
+    /// <see cref="CopyValue"/> asked on the press instead of handed over on every draw, for
+    /// a host whose answer costs something to build. Null or blank for this task falls back
+    /// to <see cref="CopyValue"/>, then to the row's own text.
+    /// </summary>
+    [Parameter]
+    public Func<TaskRow, string?>? CopyValueOf { get; set; }
 
     /// <summary>
     /// The host's own controls for this row, handed the task they are about.
@@ -1181,14 +1189,15 @@
     // never reaches this label.
     private string StateLabel => Task.Done ? "Done" : Blocked ? "Blocked" : "Not done";
 
-    /// <summary>The clipboard text. Unchanged by editing, and correct while it is
+    /// <summary>The clipboard text, read on the press. Unchanged by editing, and correct while it is
     /// happening only because the body arrives here per keystroke: this reads
     /// <c>Task.Body</c>, which under a blur-commit editor would still be the text
     /// from before the reader started typing. Copy would then hand over a body the
     /// reader can see is out of date, in the one control whose entire job is to
     /// hand over exactly what is on screen.</summary>
-    private string CopyText =>
-        !string.IsNullOrWhiteSpace(CopyValue) ? CopyValue
+    private string CopyText() =>
+        CopyValueOf?.Invoke(Task) is { } answer && !string.IsNullOrWhiteSpace(answer) ? answer
+        : !string.IsNullOrWhiteSpace(CopyValue) ? CopyValue
         : Task.HasBody ? $"{Task.Title}\n\n{Task.Body!.Trim()}"
         : Task.Title;
 

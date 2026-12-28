@@ -577,7 +577,7 @@
         {
             try
             {
-                await RefreshAsync(_selected?.Path);
+                await RefreshAsync();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
             {
@@ -593,7 +593,7 @@
     /// the chapters listed belong to a scope that is leaving — and it is the only
     /// place it is, which is why <see cref="RefreshAsync"/> exists beside
     /// it.</summary>
-    private async Task LoadAsync(string? selectedPath = null)
+    private async Task LoadAsync()
     {
         _loading = true;
         _loadError = null;
@@ -603,7 +603,7 @@
         // renderer's pipeline down and the loading line stayed up for good.
         try
         {
-            await RefreshAsync(selectedPath);
+            await RefreshAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -619,7 +619,7 @@
     /// The same read without the loading gate: <c>_loading</c> takes the article and
     /// its editor off screen, so a save-triggered reload must not raise it.
     /// </summary>
-    private async Task RefreshAsync(string? selectedPath = null)
+    private async Task RefreshAsync()
     {
         // Both reads are asked for the alias taken before the first await and
         // stamped from it, never from the parameter after: the stores read off
@@ -632,6 +632,22 @@
         var catalog = await Devbook.LoadAsync(alias);
         var c4 = _c4Store is null ? C4Catalog.Off : await _c4Store.LoadAsync(alias);
         if (!string.Equals(alias, RepositoryAlias, StringComparison.Ordinal)) return;
+
+        // Taken after the awaits: a chapter of this repository opened while the read was
+        // out is the one to keep, not the one open when it started.
+        // Another alias of the same root names the same files, so the chapter stays open there
+        // too, unless it is being edited: the closing editor's save could land after the read.
+        var sameAlias = string.Equals(_loadedRepositoryAlias, alias, StringComparison.Ordinal);
+        var openPath = sameAlias || (!_editing && ReadSameRoot(_catalog, catalog)) ? _selected?.Path : null;
+
+        // An unchanged file is the same document under both aliases, but its remarks, sync
+        // directions and edit permission are the repository's, so it is read again.
+        if (!sameAlias)
+        {
+            _chapterDocument = null;
+            _chapterPath = null;
+            _editing = false;
+        }
 
         _catalog = catalog;
         _c4 = c4;
@@ -647,14 +663,21 @@
         // and re-resolves it against whatever loaded, so only the workspace is checked
         // here.
         if (_selectedWorkspace is not null && !_c4.Workspaces.Contains(_selectedWorkspace)) _selectedWorkspace = null;
-        _selected = selectedPath is null
+        _selected = openPath is null
             ? _catalog.Documents.FirstOrDefault(document => document.DiagramCount > 0) ?? _catalog.Documents.FirstOrDefault()
-            : _catalog.Documents.FirstOrDefault(document => Names(document, selectedPath))
+            : _catalog.Documents.FirstOrDefault(document => Names(document, openPath))
                 ?? _catalog.Documents.FirstOrDefault(document => document.DiagramCount > 0)
                 ?? _catalog.Documents.FirstOrDefault();
         SelectRequestedDocument();
         await LoadSelectedChapterAsync();
     }
+
+    /// <summary>Whether both catalogs were read from one root directory, so a path names the
+    /// same file in each. False when either found no folder.</summary>
+    private static bool ReadSameRoot(Arc42DevbookCatalog? left, Arc42DevbookCatalog? right) =>
+        left is { Exists: true }
+        && right is { Exists: true }
+        && string.Equals(left.RootDirectory, right.RootDirectory, StringComparison.OrdinalIgnoreCase);
 
     private void SelectRequestedDocument()
     {
@@ -734,7 +757,7 @@
         // The C4 model may be drawn from this chapter's own fences, and that model is
         // cached; it has to be let go before the re-read below asks for it.
         _c4Store?.ChapterSaved();
-        return RefreshAsync(_selected?.Path);
+        return RefreshAsync();
     }
 
     /// <summary>A save that failed after the editor stopped being able to say so.
@@ -1047,7 +1070,7 @@
 
         await FlushEditorAsync();
         _editing = false;
-        await RefreshAsync(_selected?.Path);
+        await RefreshAsync();
     }
 
     /// <summary>The open chapter's remarks, read back from the store. A

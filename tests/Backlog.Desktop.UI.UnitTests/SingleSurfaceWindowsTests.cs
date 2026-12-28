@@ -30,6 +30,27 @@ public sealed class SingleSurfaceWindowsTests
         Assert.Null(_windows.KeyOf("brain"));
     }
 
+    /// <summary>Scenario: The Brain window opens, and The Brain window closes — the change behind the
+    /// tooltip. What the surface is found by is current when the change is announced.</summary>
+    [Fact]
+    public void A_window_that_opens_turns_or_closes_is_announced_once()
+    {
+        var brain = new List<string?>();
+        _windows.Changed += () => brain.Add(_windows.KeyOf("brain"));
+
+        _windows.Showing("window", "brain");
+        _windows.Showing("window", "brain");
+        Assert.Equal(["window"], brain);
+
+        _windows.Showing("window", "tasks");
+        Assert.Equal(["window", null], brain);
+
+        _windows.Forget("window");
+        _windows.Forget("window");
+        _windows.Forget("never-opened");
+        Assert.Equal(["window", null, null], brain);
+    }
+
     [Fact]
     public async Task A_request_reaches_the_page_in_the_window_the_same_one_twice_included()
     {

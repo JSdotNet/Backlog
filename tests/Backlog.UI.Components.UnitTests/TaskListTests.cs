@@ -2617,6 +2617,35 @@ public sealed class TaskListTests
             Assert.Single(context.JSInterop.Invocations["backlogClipboard.copy"]).Arguments[0]);
     }
 
+    /// <summary>The host's answer can cost a parse per row, so a draw never asks for it:
+    /// only the press does, for its own row, and it copies the answer as of then.</summary>
+    [Fact]
+    public void Drawing_a_list_never_asks_what_its_rows_copy()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<bool>("backlogClipboard.copy", _ => true).SetResult(true);
+
+        var asked = new List<string>();
+        var answer = "as drawn";
+
+        var view = context.Render<TaskListView>(p => p
+            .Add(l => l.Tasks, Three)
+            .Add(l => l.RowCopyValue, task => { asked.Add(task.Id); return answer; })
+            .Add(l => l.TestId, "list"));
+
+        view.Render(p => p.Add(l => l.SelectedId, "a"));
+        Assert.Empty(asked);
+
+        answer = "as of the press";
+        view.Find("[data-testid='list-b-copy']").Click();
+
+        Assert.Equal(["b"], asked);
+        Assert.Equal(
+            "as of the press",
+            Assert.Single(context.JSInterop.Invocations["backlogClipboard.copy"]).Arguments[0]);
+    }
+
     /// <summary>A row the host said nothing about copies what it always copied.
     /// The hook is per row, so a list that answers for some rows and not others
     /// must not lose the default on the rest.</summary>

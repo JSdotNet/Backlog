@@ -2,6 +2,7 @@ using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,7 @@ public sealed class ShellWindowJumps(IServiceProvider services)
     private readonly MainWindowSurfaces? _mainWindow = services.GetService<MainWindowSurfaces>();
     private readonly DevbookScope? _devbook = services.GetService<DevbookScope>();
     private readonly IBrainFolderSource? _brain = services.GetService<IBrainFolderSource>();
+    private readonly IShownRepositories? _repositories = services.GetService<IShownRepositories>();
     private readonly IToastChannel? _toasts = services.GetService<IToastChannel>();
 
     /// <summary>Follows <paramref name="asked"/>, pressed while its window showed
@@ -127,14 +129,22 @@ public sealed class ShellWindowJumps(IServiceProvider services)
         var tab = chapter is null && request.Value(DevbookSurfaceQuery.Tab) is { Length: > 0 } asked ? asked : null;
         var named = request.Value(DevbookSurfaceQuery.Scope) is { Length: > 0 } scope ? scope : null;
         var alias = named is null ? null : _devbook?.ConfiguredAlias(named) ?? named;
+        var consequence = chapter is null ? null : "this reference cannot be opened";
+        var offered = _catalog.TryGet(DevbookSurfaceQuery.SurfaceId, out var devbook);
 
-        if (!_catalog.TryGet(DevbookSurfaceQuery.SurfaceId, out var devbook)
+        // An unreadable registry says nothing about the name.
+        if (offered && named is not null && _repositories is { IsReadable: true } registry && registry.AliasOf(named) is null)
+        {
+            return Unavailable($"No repository called {named} is configured", consequence);
+        }
+
+        if (!offered
             || (alias is not null && _devbook is { } reads && !HasSomethingToShow(reads, alias, chapter)))
         {
             return Unavailable(
                 alias is null ? "The Devbook is not available here"
                 : $"The Devbook of {alias} is not available here",
-                chapter is null ? null : "this reference cannot be opened");
+                consequence);
         }
 
         var query = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -142,7 +152,7 @@ public sealed class ShellWindowJumps(IServiceProvider services)
         if (chapter is not null) query[DevbookSurfaceQuery.Chapter] = chapter;
         if (tab is not null) query[DevbookSurfaceQuery.Tab] = tab;
 
-        return Opened(devbook, _windows is not null && await _windows.OpenAsync(devbook.Id, query));
+        return Opened(devbook!, _windows is not null && await _windows.OpenAsync(devbook!.Id, query));
     }
 
     /// <summary>A chapter needs a folder to be in; without one, a repository still has the tabs
@@ -172,13 +182,15 @@ public sealed class ShellWindowJumps(IServiceProvider services)
 
     /// <summary>One Atlas for the presses in a window that has no scope chips, which opens on
     /// what that window shows, and for every press while the Atlas has one window, which draws
-    /// the Brain. The header's own press still opens as many as asked.</summary>
+    /// the Brain. From the Brain an open Atlas turns to it, unless it draws nothing else. The
+    /// header's own press still opens as many as asked.</summary>
     private async Task<ShellWindowJump> OpenAtlasAsync(ShellSurface atlas, string? from) =>
         Opened(atlas, _windows is not null && await _windows.FocusAnyOrOpenAsync(
             atlas.Id,
             atlas.Window.Single || from == BrainSurfaceRegistration.SurfaceId
                 ? new Dictionary<string, string>(StringComparer.Ordinal) { [SurfaceWindowRoute.ScopeKey] = SurfaceWindowRoute.BrainScopeValue }
-                : new Dictionary<string, string>(StringComparer.Ordinal)));
+                : new Dictionary<string, string>(StringComparer.Ordinal),
+            show: from == BrainSurfaceRegistration.SurfaceId && !atlas.Window.Single));
 
     private ShellWindowJump Opened(ShellSurface surface, bool opened)
     {
