@@ -20,6 +20,12 @@ public static class SqliteSchema
     /// would have to answer for all of their schemas at once.</summary>
     private const string StampTable = "schema_stamps";
 
+    /// <summary>SQLite's <c>SQLITE_ERROR</c>.</summary>
+    private const int GenericError = 1;
+
+    /// <summary>SQLite's <c>SQLITE_SCHEMA</c>.</summary>
+    private const int SchemaChanged = 17;
+
     /// <summary>Creates the database folder and file if they are not there yet,
     /// sets WAL, and brings <paramref name="schema"/> up to date before handing
     /// the connection back — disposing it if any of that fails. The setup runs only
@@ -242,12 +248,14 @@ public static class SqliteSchema
         {
             return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
         }
-        catch (SqliteException ex) when (ex.SqliteErrorCode == 1
+        catch (SqliteException ex) when (ex.SqliteErrorCode is GenericError or SchemaChanged
                                           && ex.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
         {
             // The stamp table is not there yet. A catch rather than a sqlite_master
             // probe first, so the ordinary open — stamped — is one statement and
-            // only a new file pays for this.
+            // only a new file pays for this. SQLite reports the same missing table as
+            // SchemaChanged when another connection changes the schema during the
+            // prepare; the text is checked too, as that code alone does not say so.
             return null;
         }
     }

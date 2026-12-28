@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using SQLitePCL;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -151,6 +152,51 @@ public sealed class SqliteSchemaTests : IDisposable
         Assert.Equal(0, await ScalarAsync<long>(connection, "SELECT count(*) FROM schema_stamps WHERE owner = 'broken';"));
     }
 
+    /// <summary>SQLite reports the missing stamp table as a changed schema, not as a plain
+    /// error, when another connection changes the schema while the stamp read is prepared.</summary>
+    [Fact]
+    public async Task A_schema_change_by_another_connection_during_the_stamp_read_does_not_stop_the_setup()
+    {
+        var schema = Counting();
+        await using var other = await OpenUnstampedAsync();
+        await SqliteSchema.EnsureAsync(other, "CREATE TABLE seed (n INTEGER);", TestContext.Current.CancellationToken);
+        await using var connection = await OpenUnstampedAsync();
+
+        // The read caches this connection's schema and the table after it makes that stale,
+        // so the stamp read reloads it, and the handler's table lands inside that reload.
+        await ScalarAsync<long>(connection, "SELECT count(*) FROM seed;");
+        await SqliteSchema.EnsureAsync(other, "CREATE TABLE before_prepare (n INTEGER);", TestContext.Current.CancellationToken);
+
+        using var duringPrepare = other.CreateCommand();
+        duringPrepare.CommandText = "CREATE TABLE during_prepare (n INTEGER);";
+        var fired = false;
+        delegate_progress handler = _ =>
+        {
+            if (!fired)
+            {
+                fired = true;
+                duringPrepare.ExecuteNonQuery();
+            }
+
+            return 0;
+        };
+
+        raw.sqlite3_progress_handler(connection.Handle, 1, handler, null);
+        try
+        {
+            await SqliteSchema.EnsureSetUpAsync(connection, schema, TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            raw.sqlite3_progress_handler(connection.Handle, 0, null, null);
+            GC.KeepAlive(handler);
+        }
+
+        Assert.True(fired);
+        Assert.Equal(1, await ScalarAsync<long>(other, "SELECT count(*) FROM sqlite_master WHERE name = 'during_prepare';"));
+        Assert.Equal(schema.Fingerprint, await ScalarAsync<string>(connection, "SELECT fingerprint FROM schema_stamps WHERE owner = 'probe';"));
+    }
+
     [Fact]
     public void The_fingerprint_does_not_depend_on_the_source_file_s_line_endings()
     {
@@ -158,6 +204,16 @@ public sealed class SqliteSchemaTests : IDisposable
         var crlf = new SqliteSchemaDefinition("x", "CREATE TABLE a (\r\n  id TEXT\r\n);");
 
         Assert.Equal(lf.Fingerprint, crlf.Fingerprint);
+    }
+
+    /// <summary>A connection in WAL mode whose file has no stamp table, which
+    /// <see cref="SqliteSchema.OpenAsync"/> would create.</summary>
+    private async Task<SqliteConnection> OpenUnstampedAsync()
+    {
+        var connection = new SqliteConnection(SqliteSchema.ConnectionString(DatabasePath));
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await SqliteSchema.EnsureAsync(connection, "PRAGMA journal_mode = WAL;", TestContext.Current.CancellationToken);
+        return connection;
     }
 
     private static async Task<T> ScalarAsync<T>(SqliteConnection connection, string sql)
