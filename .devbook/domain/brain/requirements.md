@@ -2315,19 +2315,26 @@ The system SHALL offer Covers and Table on Read and on Wishlist, Table being the
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#book]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Without_a_cover_field_the_first_cover_image_alone_on_a_body_line_is_the_cover, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Any_other_image_in_the_body_is_no_cover, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_refused_cover_image_leaves_no_cover_and_no_later_image_is_tried, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_field_with_a_value_wins_over_the_body_image, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_below_a_junction_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_below_a_folder_onedrive_marked_is_read, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainImageFilesTests.An_image_file_onedrive_marked_is_found]
 ```
 
-The system SHALL draw a book's `cover` when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
+The system SHALL draw a book's [cover](domain.md#book) when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
 
 #### Scenario: Two placeholders of one title
 
-- **Given** a book with no `cover`
+- **Given** a book with no cover
 - **And** a second of the same title whose `cover` leaves the Brain
 - **And** a third whose `cover` file is missing
 - **When** the reader opens Wishlist in Covers
 - **Then** each draws a placeholder
 - **And** the same-title books share one colour
+
+#### Scenario: The cover is an image in the note
+
+- **Given** a book whose `cover` is empty
+- **And** whose body has `![Cover](covers/dune.jpg)` alone on a line
+- **When** the reader opens Wishlist in Covers
+- **Then** the book draws that image
 
 ### Requirement: The selected book shows its cover and series progress
 
