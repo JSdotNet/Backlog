@@ -8,8 +8,7 @@ paths:
 # Repository delivery and context policy
 
 `CLAUDE.md` restates the gate for Claude Code; keep both in step. The folder rules themselves
-live in `AGENTS.md`'s devbook section and `.agents/rules/devbook-*.md` and are not restated
-here.
+live in `AGENTS.md`'s devbook section and `.agents/rules/devbook-*.md`.
 
 ## The gate
 
@@ -98,8 +97,7 @@ Every edit to a devbook folder routes through `delivery:flow-spec`; say so when 
   dependency or upgrade work may load `.devbook/tech/`, in both cases only the relevant files.
   `flow-spec` on `.devbook/tech/` may add the arc42 chapters that ground a stack choice.
 - Work about how this team works with AI may load `.devbook/ai/`: `adoption-map.md` plus the
-  stage files in scope. Agents do not read `ai/` to decide how to do their own task; it
-  records a way of working, it does not instruct one.
+  stage files in scope. Agents do not read `ai/` to decide how to do their own task.
 - Implementation, bug-fix, package-update, documentation and UX flows do not load
   `.devbook/arc42/` by default. Consult it when the person asks for architecture context or
   the change depends on a specific decision, view, constraint or glossary term.

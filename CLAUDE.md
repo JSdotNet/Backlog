@@ -120,8 +120,6 @@ the real `Backlog` workspace instead of `Backlog.Debug`. CI builds Release. The 
 the MAUI heads, which need the MAUI workloads (NETSDK1147 without them); CI's `app-heads` job
 builds them.
 
-`.claude/skills/run-backlog/SKILL.md` names the resources whose healthy state is `NotStarted`.
-
 An agent isolated in its own worktree has a Bash command refused when Claude Code cannot verify
 that it stays there. Give each git command its own call with literal arguments — no shell
 variable, `$(…)` or loop around it — and write a script with the Write tool to the scratchpad,
