@@ -23,6 +23,12 @@ public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalo
     /// <summary>This tab among <c>tabs</c>: no head names it.</summary>
     private readonly string _tab = Guid.NewGuid().ToString("N");
 
+    /// <summary>The surface this tab last reported; null before the first report and once the page
+    /// went.</summary>
+    private string? _shows;
+
+    private bool _connectionLost;
+
     /// <inheritdoc />
     public void Open(string surfaceId, IReadOnlyDictionary<string, string>? query = null) => _ = OpenAsync(surfaceId, query);
 
@@ -81,10 +87,38 @@ public sealed class BrowserTabShellWindows(IJSRuntime js, ISurfaceCatalog catalo
     }
 
     /// <inheritdoc />
-    public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query) => tabs?.Showing(_tab, surfaceId);
+    public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query)
+    {
+        _shows = surfaceId;
+        if (!_connectionLost) tabs?.Showing(_tab, surfaceId);
+    }
 
     /// <inheritdoc />
-    public void ReportGone(string windowKey) => tabs?.Forget(_tab);
+    public void ReportGone(string windowKey)
+    {
+        _shows = null;
+        tabs?.Forget(_tab);
+    }
+
+    /// <summary>The tab's connection dropped, so the other tabs no longer count what it shows as
+    /// open.</summary>
+    /// <remarks>A browser that closes a busy tab sends no goodbye, and its circuit is kept for a
+    /// while in case the tab comes back.</remarks>
+    public void ConnectionLost()
+    {
+        _connectionLost = true;
+        tabs?.Forget(_tab);
+    }
+
+    /// <summary>The tab's connection is up: after <see cref="ConnectionLost"/>, what the tab last
+    /// reported counts as open again. Does nothing on a first connection.</summary>
+    public void ConnectionBack()
+    {
+        if (!_connectionLost) return;
+
+        _connectionLost = false;
+        if (_shows is { } surfaceId) tabs?.Showing(_tab, surfaceId);
+    }
 
     /// <summary>A tab's title: the surface's, then the app's — what
     /// <see cref="SetTitle"/> writes and a popped-out page's <c>PageTitle</c> says.</summary>

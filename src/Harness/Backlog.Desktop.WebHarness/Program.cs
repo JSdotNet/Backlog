@@ -30,6 +30,7 @@ using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Sessions;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Backlog.Modules.Capture.FileSystem;
@@ -222,9 +223,12 @@ builder.Services.AddBacklogMcpServer(McpAudit.HarnessCaller).WithHttpTransport()
 // of its own. It is the same class the desktop app's served pages use; this host opens
 // no tab under a window key, so SurfaceWindow never asks it to close or retitle one. The
 // tabs share what each shows, so the main window's Brain button knows whether its tab is
-// open.
+// open. The page and the circuit's handler get the same instance, so a dropped connection
+// closes the tab the page reported.
 builder.Services.AddSingleton<SingleSurfaceWindows>();
-builder.Services.AddScoped<IShellWindows, BrowserTabShellWindows>();
+builder.Services.AddScoped<BrowserTabShellWindows>();
+builder.Services.AddScoped<IShellWindows>(services => services.GetRequiredService<BrowserTabShellWindows>());
+builder.Services.AddScoped<CircuitHandler, HarnessTabConnection>();
 // What open_window opens and links to: no native window, and this harness's own
 // /window/{surfaceId} page at the address it listens on, with no token.
 builder.Services.AddSingleton<Backlog.Infrastructure.Mcp.ISurfaceWindowHost, HarnessSurfaceWindowHost>();
