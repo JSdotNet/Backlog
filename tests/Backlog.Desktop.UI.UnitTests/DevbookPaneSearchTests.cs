@@ -241,6 +241,7 @@ public sealed class DevbookPaneSearchTests : IDisposable
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookAtlasService>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
         // The real adapter over the real file. A stub here would prove the pane

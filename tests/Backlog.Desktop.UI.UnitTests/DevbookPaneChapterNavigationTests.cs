@@ -770,6 +770,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<C4DevbookStore>();
 
         // Nothing here has ever been committed, which is the honest answer for a

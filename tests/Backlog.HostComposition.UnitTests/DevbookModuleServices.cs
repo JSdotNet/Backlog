@@ -38,6 +38,7 @@ internal static class DevbookModuleServices
         typeof(DevbookBranchComparisons),
         typeof(DevbookBranchOverview),
         typeof(DevbookFolderOpenService),
+        typeof(IDevbookFolderFinder),
         typeof(Arc42DevbookStore),
         typeof(C4DevbookStore),
         typeof(CSharpCodeReader),

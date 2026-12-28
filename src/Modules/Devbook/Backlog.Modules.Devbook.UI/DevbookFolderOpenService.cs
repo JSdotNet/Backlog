@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 
-public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolderEditorLauncher launcher)
+public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IDevbookFolderFinder folders, IFolderEditorLauncher launcher)
 {
     public async Task OpenAsync(string areaKey, string? nodePath, string? repositoryAlias = null, CancellationToken cancellationToken = default)
     {
@@ -16,13 +16,16 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
             throw new DevbookFolderOpenException(location.Message ?? $"{AreaLabel(areaKey)} is unavailable.");
         }
 
-        var folderPath = ResolveFolderPath(location.FullPath, areaKey, nodePath);
-        if (!Directory.Exists(folderPath))
+        var folder = folders.Find(location, RelativePath(areaKey, nodePath));
+        switch (folder.State)
         {
-            throw new DevbookFolderOpenException($"The devbook folder was not found at {folderPath}.");
+            case DevbookFoundFolderState.OutsideRoot:
+                throw new DevbookFolderOpenException("The selected devbook folder is outside the configured devbook root.");
+            case DevbookFoundFolderState.Missing:
+                throw new DevbookFolderOpenException($"The devbook folder was not found at {folder.FullPath}.");
         }
 
-        await LaunchAsync(folderPath, cancellationToken).ConfigureAwait(false);
+        await LaunchAsync(folder.FullPath, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -41,7 +44,7 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
             throw new DevbookFolderOpenException(location.Message ?? "The Brain folder is not set.");
         }
 
-        if (!Directory.Exists(location.FullPath))
+        if (folders.Find(location).State is not DevbookFoundFolderState.Found)
         {
             throw new DevbookFolderOpenException($"The Brain folder was not found at {location.FullPath}.");
         }
@@ -66,42 +69,9 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
         }
     }
 
-    private static string ResolveFolderPath(string rootPath, string areaKey, string? nodePath)
-    {
-        if (string.IsNullOrWhiteSpace(nodePath) || IsAreaRoot(areaKey, nodePath))
-        {
-            return rootPath;
-        }
-
-        var relativePath = NormalizeNodePath(areaKey, nodePath);
-        var fullPath = Path.GetFullPath(Path.Combine(rootPath, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));
-        if (!fullPath.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase)
-            && !fullPath.StartsWith(normalizedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new DevbookFolderOpenException("The selected devbook folder is outside the configured devbook root.");
-        }
-
-        if (Directory.Exists(fullPath))
-        {
-            return fullPath;
-        }
-
-        if (string.Equals(areaKey, "instructions", StringComparison.OrdinalIgnoreCase)
-            && (string.Equals(relativePath, ".agent", StringComparison.OrdinalIgnoreCase)
-                || relativePath.StartsWith(".agent/", StringComparison.OrdinalIgnoreCase)))
-        {
-            var fallbackRelativePath = string.Equals(relativePath, ".agent", StringComparison.OrdinalIgnoreCase)
-                ? ".agents"
-                : ".agents/" + relativePath[".agent/".Length..];
-            var fallback = Path.GetFullPath(Path.Combine(rootPath, fallbackRelativePath.Replace('/', Path.DirectorySeparatorChar)));
-            if (Directory.Exists(fallback))
-            {
-                return fallback;
-            }
-        }
-        return fullPath;
-    }
+    /// <summary>The menu node's path beneath its area's folder; null for the area itself.</summary>
+    private static string? RelativePath(string areaKey, string? nodePath) =>
+        string.IsNullOrWhiteSpace(nodePath) || IsAreaRoot(areaKey, nodePath) ? null : NormalizeNodePath(areaKey, nodePath);
 
     private static bool IsAreaRoot(string areaKey, string nodePath) =>
         IsLegacyAreaRoot(areaKey, nodePath)

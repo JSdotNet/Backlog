@@ -17,8 +17,7 @@ aspire start --isolated --non-interactive --apphost src/Aspire/Backlog.Aspire.Ap
 - Run it from the worktree root. It needs the .NET SDK and a running container runtime,
   because `cosmos` and `storage` are emulators.
 - Always pass `--isolated`, in every worktree and every parallel session. It gives this run
-  its own ports and user-secrets state. Other worktrees on this machine run their own AppHost
-  at the same time.
+  its own ports and user-secrets state.
 - To QA on a seeded or old-shape workspace without touching the shared `Backlog.Debug` one,
   set `BACKLOG_DESKTOP_WORKSPACE_PATH` to an absolute folder before `aspire start`; the
   desktop web harness then keeps its `settings.json` and `backlog.db` there. Seed it with a
@@ -46,8 +45,7 @@ aspire start --isolated --non-interactive --apphost src/Aspire/Backlog.Aspire.Ap
    per resource, or by polling `aspire describe --format Json --apphost <same path>`. Stop waiting
    on a `FailedToStart` or `Exited` for a resource that should run, or after two minutes with no
    state change. Never report a partly started app as healthy.
-5. **Read the entry points from this run** (see Entry points). Every port changes on every
-   start.
+5. **Read the entry points from this run** (see Entry points).
 
 Report the command, the health verdict (listing each expected resource with its state), and
 the entry-point URLs, in a few lines. Leave the app running: `capture`, `diagnose`, and a flow's
