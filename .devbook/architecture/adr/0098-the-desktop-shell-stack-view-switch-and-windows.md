@@ -4,7 +4,7 @@
 date: 2026-12-28
 related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/04-solution-strategy.md", ".devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/architecture/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/factory/requirements.md#factory-map", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md#deviations-and-gaps", ".devbook/domain/brain/requirements.md#requirement-setting-up-the-brain-leaves-its-window-open", ".devbook/domain/devbook/requirements.md#requirement-settings-followed-from-a-devbook-window-opens-in-the-main-window"]
 c4: [backlog.desktop, backlog.desktop.shell]
-c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory]
+c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory, backlog.desktop.mcp]
 ```
 
 The desktop channel is a .NET MAUI Blazor Hybrid app: Razor components in WebView2 inside the
@@ -22,7 +22,8 @@ Closing the main window hides the app in the notification area.
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the two decisions of
 2026-12-25: the Devbook and the Brain in their own windows (§2 to §7, §9, §10), in plan
 `devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). Built
-2026-12-28: the Devbook and Brain windows show the served page (§7, §10). A **local** decision; every bare ADR number below means the local one.
+2026-12-28: the Devbook and Brain windows show the served page (§7, §10). A **local**
+decision; every bare ADR number below means the local one.
 
 ## Context
 
@@ -233,9 +234,9 @@ and in a tab no head names, the surface title stays.
 ```meta
 ```
 
-`WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, one per circuit in the
-harness. Data and change signals stay singletons, so a task saved in one window reloads in the
-others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
+`WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, and one per circuit in
+the harness and in a served window, where a reload starts with new view state. Data and change signals
+stay singletons, so a task saved in one window reloads in the others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
 UI thread, but the Devbook and Brain windows' pages render off it (§10). The [quality scenario](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)
 holds what an open window costs a press in Work.
 
@@ -333,9 +334,12 @@ stateDiagram-v2
 - **The page names its window** by a key in its address. The listener follows the key only while that
   window is open. The page then reports to the app's own windows. Any other page is a browser tab.
 - **Each load gets a new single-use token,** so the app starts every load of the window's own page.
-  One it did not start is cancelled, then loaded again on what the window last showed.
-- **A page fails** when it does not load, when it does not report what it shows within 10 seconds, or
-  when its WebView2 process ends. A page that reports clears an earlier failure, except that two
+  A reload is cancelled, and the app then loads the page on what the window last reported: its
+  repository, its supplied tab, and the chapter a link opened. A chapter picked by hand is not
+  reported, so a reload loses it.
+- **A page fails** when it does not load, when it does not report what it shows within 10 seconds, when
+  it goes to another window address before it reported, or when its WebView2 process ends. A load that
+  a reload broke off is loaded again, up to ten times in a row, and is no failure. A page that reports clears an earlier failure, except that two
   processes ending within a minute always count as two.
 - **The window shows no other site.** A link to one opens in the system browser.
 

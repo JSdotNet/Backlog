@@ -77,7 +77,8 @@ A person presses a task in the Tasks view while a Devbook window opens a page. T
 drawn at most 200 milliseconds later than with no other window open, comparing the slowest press of
 each.
 
-**Met on 2026-12-28,** also before the Devbook and Brain windows moved to the served page
+**Met on 2026-12-28.** Before the Devbook and Brain windows moved to the served page, one of ten
+comparisons was over the limit: a press while the Behaviour page was drawn, by 398 milliseconds
 ([local ADR 0098 §10](adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog)).
 Each cell gives two runs of 30 presses, in milliseconds. The last two columns are the slowest press
 above the slowest with no other window; a minus means it was faster.
@@ -91,11 +92,9 @@ above the slowest with no other window; a minus means it was faster.
 | Brain, idle | 562 / 427 | 458 / 408 | 777 / 754 | 1,017 / 726 | -28 / 15 | 118 / -79 |
 | Behaviour page, press while it is drawn | 609 / 516 | 471 / 415 | 932 / 1,137 | 994 / 902 | 127 / 398 | 95 / 97 |
 
-- **What the served page changed:** only the press that lands while the page is drawn. One of its two
-  runs was over the limit before, and neither is now.
 - **When a page opened,** the presses were spread over its first 1.5 seconds. In the last row they
   were spread over the first 0.3 seconds, because the page is drawn in about that time.
-- **Measured on** a Debug build with 2,000 tasks, on an AMD Ryzen 9 9950X3D with 64 GB of memory and
+- **Measured on** Debug builds of `f29d58b90` and `b2cbe3dda` with 2,000 tasks, on an AMD Ryzen 9 9950X3D with 64 GB of memory and
   Windows 11 Pro. The two builds took turns, in the order before, after, after, before.
 - **The runs are noisy:** the slowest press with no other window differs by up to 160 milliseconds.
 - **Memory:** the served page costs up to about 70 MB while a page is open, and nothing measurable while
