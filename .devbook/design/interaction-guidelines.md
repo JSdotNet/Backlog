@@ -910,7 +910,7 @@ The Devbook and the Brain open only in windows of their own (ADR 0098 §6).
 
 | Region | Answers | Holds |
 |---|---|---|
-| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Calendar**, **Changes**, **Events** (while its flag is on), the Sessions group, the remaining takeovers, **Devbook**, **Dev PCs**. |
+| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Calendar**, **Events** (while its flag is on), the Sessions group, the remaining takeovers, **Devbook**, **Dev PCs**. |
 | Status | How is the workspace doing? | The GitHub check, only while a task view, Tasks or Board, is on screen. |
 
 - **Repository scope:** a fused group of chips led by the **Brain** chip and its
@@ -929,15 +929,14 @@ control, and each MUST look and act as its kind:
 
 | Control | Members | Behaves as |
 |---|---|---|
-| View switch | `Goals`, `Tasks`, `Board`, `Roadmap` (while its flag is on) | Exactly one option is pressed while the workspace shows; a view is never closed. |
+| View switch | `Goals`, `Tasks`, `Board`, `Roadmap` | Exactly one option is pressed while the workspace shows; a view is never closed. |
 | Calendar tab | `Calendar`, after the repository scope | A view option standing alone: pressed while the Calendar is the main view, never closed. |
-| Changes tab | `Changes`, after the Calendar | A view option standing alone: pressed while the Changes view is the main view, never closed. |
 | Inbox toggle | `Inbox`, first, before the view switch | An on-or-off giving the Inbox the whole screen; pressed again, it returns to the view. |
 | Weekly review toggle | `Weekly review`, after the Inbox, under `weekly-review` | An on-or-off giving the weekly review the whole screen; a second press or Escape returns. |
 | Brain button | `↗`, the segment after the Brain chip's word | A press opens the one Brain window, or brings it forward; it is never pressed. |
 | Events toggle | `Events`, after the Calendar, under `events` | An on-or-off giving the Events pane the whole screen; a second press, its close button or Escape returns. |
 | Sessions group | `Sessions`, `Pull requests`, each under its own flag | One fused group of takeovers: what the agents run and what they shipped; rendered while one of them is offered. |
-| Remaining takeovers | `Dashboard`, `Notifications`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
+| Remaining takeovers | `Insights`, `Notifications`, `Atlas` | A loose group. Insights is always offered; Notifications and Atlas are each under a flag. |
 | Devbook button | `Devbook`, after every takeover, behind a divider | A quiet option: a press opens a new Devbook window; it is never pressed. |
 | Dev PCs link | `Dev PCs`, last | A quiet option: a press opens the Dev PCs app; it is never pressed. |
 
@@ -949,11 +948,6 @@ control, and each MUST look and act as its kind:
   Tasks pane, so it stands outside the fused switch (local ADR 0099 §6). It acts
   as a view option does. Its `aria-controls` names the Calendar's own
   region. A stored last view of `calendar` reopens on it.
-- **Changes tab:** the change journal read back (local ADR 0086 §7): who changed
-  which documents, and each one's text before beside its text now. It reads what
-  was written, not the tasks, so like the Calendar it stands outside the fused
-  switch in the loose shape and acts as a view option does. A session's
-  **Changes** action in the Sessions list opens it narrowed to that session.
 - **Inbox toggle:** Escape stays the Inbox's own key
   ([ADR 0098 §3, Amendment](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 - **Devbook button:** it is there whatever the scope holds, and whether or not
@@ -1038,8 +1032,8 @@ control, and each MUST look and act as its kind:
     new window**, the option's own word, and the glyph is hidden from assistive
     technology.
   - A host that cannot open windows draws no button.
-- **A popped-out window has a slim header:** it has no view switch and no Ask
-  AI, which stays in the main window. How the window toggles act is ADR 0098 §7.
+- **A popped-out window has a slim header:** it has no view switch. How the
+  window toggles act is ADR 0098 §7.
 
   ```text
   title bar   [window title] ............ [pin][bookmark][–][□][✕]
@@ -1051,9 +1045,11 @@ control, and each MUST look and act as its kind:
   - **A Devbook window** draws repository chips only, with no Brain chip. One is
     pressed at a time, and a press on the pressed one changes nothing. Until one is
     picked, the window's body asks for a repository.
-  - **The Brain window** draws no chips.
+  - **The Brain window** draws no chips, nor does the Atlas's while `atlas-lobes`
+    is off.
   - **Show in main window** switches the main window to this surface and closes
-    this window. A Devbook window and the Brain window have none.
+    this window. A Devbook window and the Brain window have none, nor has the
+    Atlas's while `atlas-lobes` is off.
   - Each ⧉ press opens another window, and so does each press of the Devbook
     button. The main window's header does not change while a surface is popped out.
   - The pin's tooltip is **Keep this window on top of other windows**, and it
@@ -1135,8 +1131,8 @@ control, and each MUST look and act as its kind:
   - **Why:** in the header it wrapped a whole row for one icon at common window
     widths, and that row came out of the list.
   - The panel opens upward and lines up with the gear's end edge. It MUST list
-    the **Colors** switch, then the **Show archived** switch, then a **Settings**
-    link to the Settings page.
+    the **Colors** switch, the **Show archived** switch, **Changes**, then a
+    **Settings** link to the Settings page.
   - Both switches are the shared `Toggle`, named by the visible word beside the
     track.
   - **Colors** is listed only while a repository is configured (local ADR 0092 §9);
@@ -1144,7 +1140,13 @@ control, and each MUST look and act as its kind:
   - **Show archived** is always listed, so it can be found. While no repository
     is archived it is disabled and carries the note **No archived repositories**
     (local ADR 0102 §2).
-  - Flipping either switch leaves the menu open.
+  - **Changes** opens the Changes view, a main view (ADR 0098 §3) that reads the
+    change journal back (local ADR 0086 §7): who changed which documents, and each
+    one's text before beside its text now. It is here because it is read only now
+    and then. While the view is on screen the entry carries `aria-current`.
+  - A session's **Changes** action in the Sessions list opens the view narrowed to
+    that session.
+  - Flipping either switch leaves the menu open; pressing **Changes** closes it.
   - Neither switch stands in the header row: both ask "is this layer on", narrow
     nothing, and are flipped too rarely to earn the width.
 - **Views and work lead with a glyph:**
@@ -1155,8 +1157,9 @@ control, and each MUST look and act as its kind:
   - Each is a Lucide outline per `typography-and-layout.md#iconography`, hidden
     from assistive technology per `accessibility.md#iconography-accessibility`,
     so every option's name stays its word.
-  - The Inbox toggle, the Devbook button, the Dev PCs link and the remaining
-    takeovers lead with none.
+  - The Inbox toggle leads with an inbox tray, Weekly review with a checklist,
+    Insights with a dashboard layout and Notifications with a bell. Events and Atlas
+    lead with none, and neither do Devbook and Dev PCs, which trail a ↗.
 
 Review surface: storybook → *App shell* → **Desktop header navigation**.
 
@@ -1365,14 +1368,14 @@ is the pressed state's to say, not the shape's.
     segment set off by a divider inside the same border);
   - the view switch (exactly one on);
   - the Sessions group (two lists, at most one on).
-- **Loose means related only by kind:** the desktop header's Dashboard and
-  Notifications, two takeovers from two contexts. The Calendar tab is a view option in
-  the loose shape, outside the view switch: the switch's options are readings of
-  Work, its goals and the plans and tasks that reach them, and the Calendar is
-  not one of them.
-- **Not one of a set at all:** the desktop header's Inbox toggle, in the loose
-  option shape. Inside a fused group such a control would read as one
-  more of its options and behave as none of them.
+- **Loose means related only by kind:** the desktop header's Insights,
+  Notifications and Atlas, related only by each taking the screen. The Calendar tab
+  is a view option in the loose shape, outside the view switch: the switch's
+  options are readings of Work, its goals and the plans and tasks that reach them,
+  and the Calendar is not one of them.
+- **Not one of a set at all:** the desktop header's Inbox, Weekly review and
+  Events toggles, in the loose option shape. Inside a fused group such
+  a control would read as one more of its options and behave as none of them.
 - **A split chip:** the desktop header's Brain chip and its ↗.
   - The two are sibling buttons, never one inside the other, each with its own tab
     stop and focus outline.
