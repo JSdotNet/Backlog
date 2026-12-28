@@ -14,14 +14,22 @@ public sealed class SingleSurfaceWindows
     private readonly Dictionary<string, Func<SurfaceRequest, Task>> _pages = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SurfaceRequest> _waiting = new(StringComparer.Ordinal);
 
+    /// <summary>Raised when a window came to show another surface, or one that showed a surface
+    /// went; on the thread that said so, and never under the gate.</summary>
+    public event Action? Changed;
+
     /// <summary>The window <paramref name="windowKey"/> names shows
     /// <paramref name="surfaceId"/> now.</summary>
     public void Showing(string windowKey, string surfaceId)
     {
+        bool turned;
         lock (_gate)
         {
+            turned = !string.Equals(_showing.GetValueOrDefault(windowKey), surfaceId, StringComparison.Ordinal);
             _showing[windowKey] = surfaceId;
         }
+
+        if (turned) Changed?.Invoke();
     }
 
     /// <summary>The key of an open window that shows <paramref name="surfaceId"/>, whatever
@@ -72,12 +80,15 @@ public sealed class SingleSurfaceWindows
     /// <summary>Drops the window <paramref name="windowKey"/> names, which closed.</summary>
     public void Forget(string windowKey)
     {
+        bool showed;
         lock (_gate)
         {
-            _showing.Remove(windowKey);
+            showed = _showing.Remove(windowKey);
             _pages.Remove(windowKey);
             _waiting.Remove(windowKey);
         }
+
+        if (showed) Changed?.Invoke();
     }
 
     // Never under the gate: the page may report what it shows while it is asked.

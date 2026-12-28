@@ -68,9 +68,14 @@ internal sealed class RecordingShellWindows(Task<bool>? answer = null) : IShellW
     /// <see cref="Opened"/> as well.</summary>
     public List<string> FocusedAny { get; } = [];
 
-    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query)
+    /// <summary>For each of <see cref="FocusedAny"/>, whether an open window was to turn to the
+    /// query.</summary>
+    public List<bool> Shows { get; } = [];
+
+    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query, bool show = false)
     {
         FocusedAny.Add(surfaceId);
+        Shows.Add(show);
         return OpenAsync(surfaceId, query);
     }
 
@@ -104,6 +109,23 @@ internal sealed class RecordingShellWindows(Task<bool>? answer = null) : IShellW
     {
         Remembered.Remove(windowKey);
         if (remembered) Remembered.Add(windowKey);
+    }
+
+    /// <summary>The keys of the windows whose page said it went, empty for one no head names.</summary>
+    public List<string> Gone { get; } = [];
+
+    public void ReportGone(string windowKey) => Gone.Add(windowKey);
+
+    private readonly HashSet<string> _open = new(StringComparer.Ordinal);
+
+    public event Action? OpenChanged;
+
+    public bool IsOpen(string surfaceId) => _open.Contains(surfaceId);
+
+    /// <summary>Plays a window on <paramref name="surfaceId"/> opening or closing.</summary>
+    public void SetOpen(string surfaceId, bool open)
+    {
+        if (open ? _open.Add(surfaceId) : _open.Remove(surfaceId)) OpenChanged?.Invoke();
     }
 
     public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query) =>

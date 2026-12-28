@@ -117,6 +117,10 @@
             {
                 <EmptyState Description="@AskFor(shown)" TestId="surface-window-ask" />
             }
+            else if (UnknownRepository is { } unknown)
+            {
+                <EmptyState Description="@NotConfigured(unknown)" TestId="surface-window-unknown-repository" />
+            }
             else
             {
                 <DynamicComponent @key="shown.Id" Type="shown.Component" Parameters="Parameters(shown)" />
@@ -195,6 +199,16 @@
     /// no repository answers to.</summary>
     private string? PickedAlias =>
         _query.TryGetValue(ScopeKey, out var scope) && scope != BrainScopeValue ? _repositories?.AliasOf(scope) : null;
+
+    /// <summary>The repository the window was asked to show, as the request spelled it, while no
+    /// registered one answers to it; null otherwise, and in a host with no registry.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-says-when-its-repository-is-not-configured</remarks>
+    private string? UnknownRepository =>
+        OneRepository && _repositories is not null && PickedAlias is null
+        && _query.TryGetValue(ScopeKey, out var scope) && scope != BrainScopeValue ? scope : null;
+
+    /// <summary>Whether there was an <see cref="UnknownRepository"/> when it was last looked at.</summary>
+    private bool _wasUnknown;
 
     private static readonly RenderFragment AppWindowGlyph = @<AppWindowIcon />;
 
@@ -310,6 +324,7 @@
         if (OneRepository) ScopeToPicked();
         else if (opens || unpicked) RestoreScope(opens ? request.Value(ScopeKey) : null);
         else if (request.Value(ScopeKey) is null) FollowScope(keepChapter: true);
+        else if (_query.TryGetValue(ScopeKey, out var scope)) ScopeTo(scope);
 
         return true;
     }
@@ -347,7 +362,7 @@
     /// reopens on what it showed last rather than on what it opened on (§5).</summary>
     private void ReportShowing()
     {
-        if (WindowKey is { } key && _surface is { } surface) _windows?.ReportShowing(key, surface.Id, ShownQuery());
+        if (_surface is { } surface) _windows?.ReportShowing(WindowKey ?? string.Empty, surface.Id, ShownQuery());
     }
 
     private void HandleTabShown(string? tab)
@@ -454,6 +469,7 @@
     /// the chips, and a surface a jump shows next, read their scope there.</summary>
     private void ScopeToPicked()
     {
+        _wasUnknown = UnknownRepository is not null;
         if (_query.TryGetValue(ScopeKey, out var scope)) ScopeTo(scope);
     }
 
@@ -466,11 +482,18 @@
     /// <summary>What a window with no repository yet says: to pick one, or why there is none.</summary>
     private string AskFor(ShellSurface surface) => _repositories switch
     {
-        null or { IsReadable: false } => "The repository list could not be read.",
+        null or { IsReadable: false } => UnreadableRepositories,
         { IsConfigured: false } => "No repository is configured yet.",
         { Shown.Count: 0 } => "Every repository is archived.",
         _ => $"Pick a repository to open its {surface.Title}.",
     };
+
+    /// <summary>What a window says of a repository none answers to. An unreadable registry says
+    /// nothing about the name.</summary>
+    private string NotConfigured(string repository) =>
+        _repositories is { IsReadable: true } ? $"No repository called {repository} is configured." : UnreadableRepositories;
+
+    private const string UnreadableRepositories = "The repository list could not be read.";
 
     private void ScopeRepository(string alias)
     {
@@ -590,7 +613,12 @@
 
     private void HandleRepositoriesChanged() => _ = InvokeAsync(() =>
     {
-        if (OneRepository) StateHasChanged();
+        if (!OneRepository) return;
+
+        // The window's state let go of a name no repository answered to.
+        if (_wasUnknown && UnknownRepository is null) ScopeToPicked();
+        else _wasUnknown = UnknownRepository is not null;
+        StateHasChanged();
     });
 
     /// <summary>
@@ -656,6 +684,7 @@
     public void Dispose()
     {
         _asks++;
+        _windows?.ReportGone(WindowKey ?? string.Empty);
         _attached?.Dispose();
         _leaving?.Dispose();
         if (_repositories is not null) _repositories.Changed -= HandleRepositoriesChanged;

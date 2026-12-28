@@ -105,18 +105,45 @@ public sealed class BrowserTabShellWindowsTests
         Assert.False(await windows.OpenAsync("devbook"));
     }
 
-    /// <summary>The name finds the tab the last ask opened, and `false` leaves what it shows.</summary>
-    [Fact]
-    public async Task Any_tab_of_a_surface_is_found_by_its_name_and_keeps_what_it_shows()
+    /// <summary>Scenario: Atlas already open on another scope — in browser tabs. The name finds
+    /// the tab the last ask opened, and the last argument says whether it
+    /// turns to what was asked or keeps what it shows.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Any_tab_of_a_surface_is_found_by_its_name(bool show)
     {
         using var context = new BunitContext();
         context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
         IShellWindows windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true));
 
-        Assert.True(await windows.FocusAnyOrOpenAsync("atlas", new Dictionary<string, string> { ["scope"] = "brain" }));
+        Assert.True(await windows.FocusAnyOrOpenAsync("atlas", new Dictionary<string, string> { ["scope"] = "brain" }, show));
 
-        Assert.Equal(["/window/atlas?scope=brain", "backlog-atlas", false], Assert.Single(context.JSInterop.Invocations).Arguments);
+        Assert.Equal(["/window/atlas?scope=brain", "backlog-atlas", show], Assert.Single(context.JSInterop.Invocations).Arguments);
         Assert.False(windows.CanActivateMainWindow);
+    }
+
+    /// <summary>Scenario: The Brain window opens, and The Brain window closes — in browser tabs.</summary>
+    [Fact]
+    public void A_tab_that_opens_turns_or_goes_is_seen_by_the_others()
+    {
+        using var context = new BunitContext();
+        var tabs = new SingleSurfaceWindows();
+        IShellWindows main = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true), tabs);
+        IShellWindows first = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true), tabs);
+        IShellWindows second = new BrowserTabShellWindows(context.JSInterop.JSRuntime, DevbookAndBrainCatalog.With(factoryOn: true), tabs);
+        var seen = new List<bool>();
+        void See() => seen.Add(main.IsOpen("brain"));
+        main.OpenChanged += See;
+
+        first.ReportShowing(string.Empty, "brain", new Dictionary<string, string>());
+        second.ReportShowing(string.Empty, "devbook", new Dictionary<string, string>());
+        second.ReportGone(string.Empty);
+        first.ReportGone(string.Empty);
+        main.OpenChanged -= See;
+        first.ReportShowing(string.Empty, "brain", new Dictionary<string, string>());
+
+        Assert.Equal([true, true, true, false], seen);
     }
 
     /// <summary>A tab is not a window the app reopens at start (local ADR 0098 §7), so

@@ -776,6 +776,16 @@ public class WebHarnessHostTests
                 scope.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Shell.IShellWindows>());
         }
 
+        // Scenario: The Brain window opens — two circuits, so one tab knows what another shows.
+        using (var main = harness.Services.CreateScope())
+        using (var tab = harness.Services.CreateScope())
+        {
+            var shown = tab.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Shell.IShellWindows>();
+            shown.ReportShowing(string.Empty, "brain", new Dictionary<string, string>());
+            Assert.True(main.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Shell.IShellWindows>().IsOpen("brain"));
+            shown.ReportGone(string.Empty);
+        }
+
         using var client = harness.CreateClient();
         using var response = await client.GetAsync(
             Backlog.Desktop.UI.Shell.SurfaceWindowRoute.PathFor("devbook"),

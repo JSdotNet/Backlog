@@ -258,7 +258,9 @@ The second sample puts words on the button instead. There is no glyph to swap, s
 
 The third is refused: Disabled keeps the button in its slot with its glyph, so the row or heading it sits on does not move, and DisabledReason says why — as the wrapper's tooltip, since a disabled button raises no pointer events of its own, and as a described-by for a screen reader. A task row marked blocked by hand draws its copy this way.
 
-The fourth hands over HTML beside the text: Html puts text/html on the clipboard and Text stays the text/plain fallback, so a table pastes as a formatted table into PowerPoint or a mail and as tab-separated lines anywhere else. ButtonBaseClass draws it as a worded ghost button."
+The fourth hands over HTML beside the text: Html puts text/html on the clipboard and Text stays the text/plain fallback, so a table pastes as a formatted table into PowerPoint or a mail and as tab-separated lines anywhere else. ButtonBaseClass draws it as a worded ghost button.
+
+The fifth is asked for its text on the press: TextSource is for a text that costs something to build, or that must be the text as of the press, and it wins over Text. The count beside it is how often it was asked — once per press, never on a draw. A task row copies this way, so a long list builds no text nobody copies."
            Code="@CopyButtonCode">
         <div class="sb-row">
             <CopyButton Text="Copied from the storybook." Label="Copy the sample text" TestId="copy-sample" />
@@ -270,7 +272,9 @@ The fourth hands over HTML beside the text: Html puts text/html on the clipboard
                         ButtonBaseClass="btn btn--ghost btn--small"
                         StatusCssClass="copy-button__status"
                         TestId="copy-rich">Copy as table</CopyButton>
+            <CopyButton TextSource="BuildCopyText" Label="Copy the text built on the press" TestId="copy-source" />
         </div>
+        <p class="sb-state" data-testid="copy-source-asked">Text built: @_copyTextBuilt</p>
     </Story>
 
 </StoryPage>
@@ -299,7 +303,20 @@ The fourth hands over HTML beside the text: Html puts text/html on the clipboard
         <CopyButton Text="@source" Label="Copy the task" Disabled="@blocked" DisabledReason="Blocked — unblock to copy" />
         <CopyButton Text="@tableText" Html="@tableHtml" Label="Copy as table"
                     ButtonBaseClass="btn btn--ghost btn--small" StatusCssClass="copy-button__status">Copy as table</CopyButton>
+        <CopyButton TextSource="BuildBrief" Label="Copy the brief" />
         """;
+
+    private int _copyTextBuilt;
+
+    private string BuildCopyText()
+    {
+        _copyTextBuilt++;
+
+        // The press draws the button alone, and the count is on this page.
+        StateHasChanged();
+
+        return $"Built on press {_copyTextBuilt}.";
+    }
 
     // The fourth sample: a two-row table, text/plain as tab-separated lines and text/html as
     // the formatted table a mail or a slide pastes.

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
@@ -27,6 +28,30 @@ internal sealed partial class DesktopHarness
 
     /// <summary>The Architecture chapter the Devbook shows.</summary>
     public ILocator ArchitectureChapter => Page.GetByTestId("arc42-chapter-file");
+
+    /// <summary>Waits until the open Architecture chapter has shown a sentence at every look for
+    /// three seconds, and fails when that takes longer than thirty.</summary>
+    /// <remarks>One look is not enough: the window can draw the right chapter and then fall back
+    /// to another. A look without the sentence starts the three seconds again rather than
+    /// failing, since a redraw may blank the chapter for a moment.</remarks>
+    public async Task ExpectArchitectureChapterStaysOnAsync(string sentence)
+    {
+        var showing = ArchitectureChapter.Filter(new LocatorFilterOptions { HasText = sentence });
+        var name = ArchitectureChapter.Locator(".file-view__name");
+        var held = new Stopwatch();
+        var open = "no chapter";
+        await Polling.WaitUntilAsync(
+            async () =>
+            {
+                // AllInnerTexts, because InnerText waits for a chapter that is not there.
+                open = (await name.AllInnerTextsAsync()).FirstOrDefault() ?? "no chapter";
+                if (await showing.CountAsync() == 0) held.Reset();
+                else held.Start();
+                return held.Elapsed >= TimeSpan.FromSeconds(3);
+            },
+            () => $"The open chapter did not stay on '{sentence}'. Open at the last look: '{open}'.",
+            TimeSpan.FromSeconds(30));
+    }
 
     /// <summary>Opens one Architecture chapter of the shown repository the way a
     /// reader does: from the architecture surface's left navigation, by the title it

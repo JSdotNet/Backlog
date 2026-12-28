@@ -38,6 +38,35 @@ trace changed since the first. The claims are read once per repository, trace an
 set of files: the second open reads none, and a chapter or a trace that moved costs
 one read.
 
+## A press on a task draws its detail within one second with 2,300 rows in the list
+
+```meta
+tests: [count:dotnet:Backlog.UI.Components.UnitTests.TaskListTests.Drawing_a_list_never_asks_what_its_rows_copy, count:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneFocusRedrawTests.A_focus_move_that_keeps_the_entry_open_does_not_redraw_the_list]
+related: [.devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/design/interaction-guidelines.md#task-rows]
+```
+
+A person presses a task in the desktop app's Tasks view, with no other window open. Every press draws
+the task's detail within 1,000 milliseconds with about 2,300 rows in the list, and within 200
+milliseconds with the finished tasks folded.
+
+**Met on 2026-12-28.** Each cell gives two runs, in milliseconds.
+
+| List | Rows | Median before | Median | Slowest before | Slowest |
+| --- | --- | --- | --- | --- | --- |
+| Finished tasks folded | 141 | 124 / 113 | 87 / 71 | 184 / 192 | 183 / 122 |
+| Finished tasks unfolded | 2,338 | 2,367 | 745 / 516 | 2,571 | 866 / 662 |
+| 2,000 open tasks | 2,000 | 1,372 / 1,271 | 546 / 562 | 1,853 / 1,971 | 650 / 689 |
+
+- **What keeps it fast:** a row off the screen is neither laid out nor painted. A row builds its copy
+  text only when Copy is pressed, and a focus move draws the list again only when it closes the
+  open task.
+- **What still grows with the list:** each press draws every row again in .NET. All rows stay
+  in the page, because find, dragging, and keyboard focus reach rows off the screen.
+- **Measured on** an optimised build in the Debug configuration, with an AMD Ryzen 9 9950X3D, 64 GB of
+  memory, and Windows 11 Pro. The first two lists have as many tasks as the workspace in daily use:
+  103 open, 2,197 finished, and 38 archived. A run was 30 presses when folded, 12 when unfolded,
+  and 15 with 2,000 open tasks. Before the change, the unfolded list had one run.
+
 ## Opening a Devbook page delays a press in Work by at most 200 milliseconds
 
 ```meta

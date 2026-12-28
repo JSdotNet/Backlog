@@ -718,6 +718,7 @@ public sealed class HomeRepositoryScopeTests
         Assert.Equal(["backlog"], state.SelectedRepositoryAliases);
     }
 
+    /// <summary>Scenario: A task's reference to a repository not configured here.</summary>
     [Fact]
     public async Task An_entrys_reference_to_a_repository_not_registered_here_says_so_and_opens_no_window()
     {
@@ -731,7 +732,7 @@ public sealed class HomeRepositoryScopeTests
 
         var toasts = harness.Context.Services.GetRequiredService<ToastChannel>();
         component.WaitForAssertion(() => Assert.Equal(
-            "The Devbook of elsewhere is not available here, so this reference cannot be opened.",
+            "No repository called elsewhere is configured, so this reference cannot be opened.",
             Assert.Single(toasts.Visible).Message));
         Assert.Empty(windows.Opened);
         Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
