@@ -49,7 +49,7 @@ public sealed class FactoryGatesTests
     /// <summary>Starts a defect run and stands it at the bug lane's <c>dependencies</c> gate.</summary>
     private async Task AtDependenciesAsync()
     {
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
         Assert.Equal("dependencies", answer["gate"]!["id"]!.GetValue<string>());
@@ -306,7 +306,7 @@ public sealed class FactoryGatesTests
         };
         _configurations.Hold(Alias, configuration.ToJsonString());
 
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
         Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());
@@ -318,7 +318,7 @@ public sealed class FactoryGatesTests
     private async Task AtSpecApprovalAsync()
     {
         _workspace.Branches = new RunBranches("main", "main");
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         _time.Advance(TimeSpan.FromMinutes(1));
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
@@ -446,7 +446,7 @@ public sealed class FactoryGatesTests
     public async Task Another_runs_step_finishes_while_a_wait_is_reading_its_own_record()
     {
         await AtSpecApprovalAsync();
-        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, null, FactoryConfigurationFile.Path, null, null, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, null, FactoryConfigurationFile.Path, null, null, null, Cancellation);
         var waiting = await HeldWaitAsync();
 
         var next = await FinishedAsync(_sequencing.CompleteStepAsync("run-2", "update-base", "updated", null, null, Cancellation));
@@ -551,7 +551,7 @@ public sealed class FactoryGatesTests
             new SequencerWaitOptions(maxWait, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)),
             _facts, _notices, _resumer, openPullRequests: new FakeOpenPullRequests { Count = 0 });
 
-        await sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation);
+        await sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, null, Cancellation);
         await sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         await sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
         foreach (var (step, outcome) in new[]

@@ -126,8 +126,8 @@ classDiagram
   alias folded to lower case, so one repository has one of each per device.
 - A sequencer run copies the configuration's text at its commit instead of referring
   to it, so a later merge never changes a run in flight.
-- A run pins the effective level at start_run: the lower of the repository's level and
-  its committed ceiling, kept beside that ceiling. The sequencer reads the record again
+- A run pins the effective level at start_run: the lowest of the repository's level, its
+  committed ceiling and the level its brief holds it to, kept beside that ceiling. The sequencer reads the record again
   at each gate, so a lower level reaches the run there.
 - The ship watch and each queued merge refer to their run by id only. The watch lives
   in a store of its own, because the run's own record is still being written while

@@ -43,8 +43,9 @@ public sealed class SequencerRun
     public required string Configuration { get; init; }
 
     /// <summary>The effective autonomy level the run started with: the lower of the
-    /// repository's level and its committed ceiling, by its devbook name.</summary>
-    public required string Level { get; init; }
+    /// repository's level and its committed ceiling, or a lower one its brief holds it to, by its
+    /// devbook name. It only ever falls.</summary>
+    public required string Level { get; set; }
 
     /// <summary>The committed ceiling read from the worktree at <c>start_run</c>, by name.</summary>
     public required string Ceiling { get; init; }

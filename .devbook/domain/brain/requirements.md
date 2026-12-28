@@ -27,20 +27,20 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_chip_leads_the_scope_behind_a_divider_in_band_two, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.With_no_repository_configured_the_scope_holds_the_brain_alone, seam:dotnet:Backlog.UI.Components.UnitTests.ScopeGlyphIconTests.The_brain_keeps_the_icon_contract, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
 ```
 
-The system SHALL render the Brain chip first in the repository scope, behind a divider, in [band 2](../../design/color-scheme.md#the-brains-accent), with no control that removes it.
+The system SHALL render the Brain chip and its ↗ first in the repository scope, set off from the repository chips by a divider, in [band 2](../../design/color-scheme.md#the-brains-accent), with no control that removes them.
 
 #### Scenario: Two repositories configured
 
 - **Given** two repositories are configured
 - **When** the desktop shell opens
-- **Then** the scope shows the Brain chip, a divider and the two repository chips in that order
+- **Then** the scope shows the Brain chip, its ↗, a divider and the two repository chips in that order
 - **And** the Brain chip offers no remove control
 
 #### Scenario: No repository configured
 
 - **Given** no repository is configured
 - **When** the desktop shell opens
-- **Then** the scope renders with the Brain chip alone
+- **Then** the scope renders with the Brain chip and its ↗ alone
 
 ### Requirement: Brain alone narrows to the tasks with no repository
 
@@ -315,13 +315,13 @@ related: [.devbook/design/interaction-guidelines.md#shell-header]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser]
 ```
 
-The system SHALL offer a **Brain** button in the main window's header, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
+The system SHALL offer the Brain button, the ↗ beside the main window's Brain chip, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
 
 #### Scenario: Pressed while the Brain window is open
 
 - **Given** the main window shows the Board
 - **And** the Brain window is open
-- **When** the person presses **Brain**
+- **When** the person presses the Brain button
 - **Then** the Brain window comes forward and no second one opens
 - **And** the main window still shows the Board
 
@@ -333,7 +333,7 @@ related: [.devbook/design/interaction-guidelines.md#workspace-panes]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_closes, integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests.A_window_that_opens_turns_or_closes_is_announced_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.A_tab_that_opens_turns_or_goes_is_seen_by_the_others, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_no_head_names_says_what_it_shows_and_that_it_went, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_renders_the_devbook_at_its_popped_out_window_route, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close]
 ```
 
-The system SHALL name the Brain button's tooltip "Show the Brain window" while the window it would bring forward is open and "Open the Brain" otherwise, without a press or a reload.
+The system SHALL name the Brain button, in its tooltip and to assistive technology, "Show the Brain window" while the window it would bring forward is open and "Open the Brain" otherwise, without a press or a reload.
 
 #### Scenario: The Brain window opens
 
@@ -2315,19 +2315,26 @@ The system SHALL offer Covers and Table on Read and on Wishlist, Table being the
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#book]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Without_a_cover_field_the_first_cover_image_alone_on_a_body_line_is_the_cover, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Any_other_image_in_the_body_is_no_cover, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_refused_cover_image_leaves_no_cover_and_no_later_image_is_tried, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_field_with_a_value_wins_over_the_body_image, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_below_a_junction_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_below_a_folder_onedrive_marked_is_read, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainImageFilesTests.An_image_file_onedrive_marked_is_found]
 ```
 
-The system SHALL draw a book's `cover` when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
+The system SHALL draw a book's [cover](domain.md#book) when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
 
 #### Scenario: Two placeholders of one title
 
-- **Given** a book with no `cover`
+- **Given** a book with no cover
 - **And** a second of the same title whose `cover` leaves the Brain
 - **And** a third whose `cover` file is missing
 - **When** the reader opens Wishlist in Covers
 - **Then** each draws a placeholder
 - **And** the same-title books share one colour
+
+#### Scenario: The cover is an image in the note
+
+- **Given** a book whose `cover` is empty
+- **And** whose body has `![Cover](covers/dune.jpg)` alone on a line
+- **When** the reader opens Wishlist in Covers
+- **Then** the book draws that image
 
 ### Requirement: The selected book shows its cover and series progress
 

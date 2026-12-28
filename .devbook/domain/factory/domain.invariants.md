@@ -185,7 +185,8 @@ tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRulePr
 ```
 
 The effective level is the lower of the person's level and the committed ceiling, and
-a missing or damaged ceiling reads Assisted.
+a missing or damaged ceiling reads Assisted. The brief that started a run may hold it to a
+lower level still, and never to a higher one.
 
 Enforced at: `AutonomyLevels.ARunAppliesTheLowerOfLevelAndCeiling` (`factory.autonomy-record.a-run-applies-the-lower-of-level-and-ceiling`), in `AutonomyLevels.Effective()`; a missing or damaged ceiling is read as Assisted by `AutonomyLevels.ReadCeiling()`
 
@@ -242,13 +243,13 @@ Enforced at: `SequencerRunRules.ASpentBudgetTakesTheFirstOutcome` (`factory.sequ
 ```meta
 type: invariant
 rule: factory.sequencer-run.only-a-small-change-passes-validation
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Only_a_change_within_every_limit_passes, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_path_on_the_never_list_is_never_small, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_target_not_known_to_be_the_default_branch_passes_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Limits_outside_the_contract_pass_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_into_the_default_branch_passes_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_change_that_is_not_provably_small_holds_personal_validation]
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Only_a_change_within_every_limit_passes, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_path_on_the_never_list_is_never_small, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_target_not_known_to_be_the_default_branch_passes_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Limits_outside_the_contract_pass_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_into_the_default_branch_passes_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_change_that_is_not_provably_small_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_in_a_run_held_at_manual_holds_personal_validation]
 ```
 
 Where a lane sets `unlessSmall`, a change passes only when git measured it, it is within the lane's
 files and lines, and every path is one the lane lists. A path on the walker's never-small list, or one
 the repository protects, never passes, and neither does any change at Manual or on a target not known
-to be the default branch.
+to be the default branch. A fixer's brief holds its run at Manual, so its change never passes either.
 
 Enforced at: `SequencerRunRules.OnlyASmallChangePassesValidation` (`factory.sequencer-run.only-a-small-change-passes-validation`), in `LaneWalker.Complete()`
 

@@ -260,6 +260,26 @@ public sealed class BrainBookShelfTests : IDisposable
     }
 
     [Fact]
+    public async Task A_cover_below_a_junction_is_not_followed()
+    {
+        Write("resources/books/dune.md", Dune);
+        WriteBytes("attachments/dune.png", [1, 2, 3]);
+        DirectoryLinks.Create(_temp.Combine("resources", "books", "covers"), _temp.Combine("attachments"));
+
+        Assert.Null(await Shelf().ReadCoverAsync("resources/books/dune.md", "covers/dune.png", Ct));
+    }
+
+    [Fact]
+    public async Task A_cover_below_a_folder_onedrive_marked_is_read()
+    {
+        Write("resources/books/dune.md", Dune);
+        WriteBytes("resources/books/covers/dune.png", [1, 2, 3]);
+        CloudReparsePoints.MarkFolderOrSkip(_temp.Combine("resources", "books", "covers"));
+
+        Assert.Equal("data:image/png;base64,AQID", await Shelf().ReadCoverAsync("resources/books/dune.md", "covers/dune.png", Ct));
+    }
+
+    [Fact]
     public async Task Covers_past_the_cache_cap_are_still_read_whole()
     {
         Write("resources/books/dune.md", Dune);

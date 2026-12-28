@@ -555,6 +555,7 @@ test("the red branch's fixer starts on a fixed brief, once a commit, and gives u
     assert.equal(fixer.title, "CI fix o/r@main abcdef1");
     assert.match(fixer.brief, /^The default branch main of o\/r fails its checks at commit abcdef1\./);
     assert.doesNotMatch(fixer.brief, /undefined/);
+    assert.match(fixer.brief, /Hold this run for the person: it runs at autonomy level `manual`/);
     assert.equal(branchFixerFor(red, [{ id: "s", name: fixer.title, archived: false }]).skip, "fixing");
     assert.equal(branchFixerFor(red, [{ id: "s", name: fixer.title, archived: true }, { id: "t", name: fixer.title, archived: true }]).skip, "gave-up");
     assert.equal(branchFixerFor({ ...red, red: false }, []), null);
@@ -634,6 +635,7 @@ test("each one behind gets an update fixer on a fixed brief that runs update-pr-
     assert.match(two.brief, /^Pull request o\/r#2 fell behind its base branch/);
     assert.match(two.brief, /delivery:update-pr-branch/);
     assert.match(two.brief, /stop at Personal Validation for the person/);
+    assert.match(two.brief, /Hold this run for the person: it runs at autonomy level `manual`/);
     assert.match(two.brief, /never merge/);
     assert.doesNotMatch(two.brief, /b2|undefined/, "the branch name never reaches the brief");
     const ciFixing = updatersFor({ repository: "o/r", branch: "main", baseHead: "h", pullRequests: [open(6)], sessions: [{ id: "c", name: "CI fix o/r#6", archived: false }] });

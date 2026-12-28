@@ -52,6 +52,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
     public void Dispose()
     {
         _service.Dispose();
+        TestDatabases.Release(_temp.Path);
         _temp.Dispose();
     }
 

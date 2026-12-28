@@ -264,6 +264,13 @@
     /// block; every other document here answers nothing and draws no control.</summary>
     private DevbookSyncScope? _syncScope;
     private string? _loadedRepositoryAlias;
+
+    /// <summary>The number of the latest folder read, of the one <see cref="_model"/> came from,
+    /// and of the latest load: only that one may report a failure.</summary>
+    private int _folderRead;
+    private int _folderAnswered;
+    private int _latestLoad;
+
     private DevbookChapterContent _chapter = DevbookChapterContent.None;
     private int _chapterRead;
 
@@ -516,24 +523,36 @@
     /// renderer's pipeline down with the loading spinner still up.</summary>
     private async Task ReloadOrReportAsync()
     {
+        var alias = RepositoryAlias;
+        var read = _latestLoad = ++_folderRead;
         _loadError = null;
 
         try
         {
-            await ReloadAsync();
+            await ReloadAsync(read);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // A scope left behind, a load a newer one took over, or a failure a newer read answered.
+            if (!IsCurrentScope(alias) || _latestLoad != read || _folderAnswered > read) return;
+
+            // Emptied, so that going back to the repository last read reads it again.
+            _model = null;
             _loadError = $"Could not read the {Folder.DisplayName} area. {ex.Message}";
         }
     }
+
+    private bool IsCurrentScope(string? alias) => string.Equals(alias, RepositoryAlias, StringComparison.Ordinal);
 
     /// <summary>Parses the folder again and re-reads the open chapter, whatever
     /// the guard in <see cref="OnParametersSetAsync"/> would have decided. The
     /// status badges and the token strip are derived from the file, so after a
     /// write they are stale until this runs; the editor's own buffer is the one
     /// thing that does not need telling.</summary>
-    private async Task ReloadAsync()
+    private Task ReloadAsync() => ReloadAsync(++_folderRead);
+
+    /// <param name="read">The number <see cref="_folderRead"/> gave this read.</param>
+    private async Task ReloadAsync(int read)
     {
         // Another repository closes the editor. What it still holds is written first: the file
         // can be read next, by another alias of the clone or on coming straight back.
@@ -552,9 +571,10 @@
         // the scope has moved on from is dropped; the switch's own load has it.
         var alias = RepositoryAlias;
         var model = await Provider.LoadAsync(alias);
-        if (!string.Equals(alias, RepositoryAlias, StringComparison.Ordinal)) return;
+        if (!IsCurrentScope(alias)) return;
 
         _model = model;
+        _folderAnswered = read;
         _loadedRepositoryAlias = alias;
 
         // The folder read, so an earlier failure does not describe it. Cleared
@@ -625,11 +645,38 @@
 
         if (read != _chapterRead) return;
 
-        var previous = _chapter.Chapter?.RelativePath;
-        _chapter = chapter;
         _syncScope = file is null ? null : SyncScope(file, sync);
+        ShowChapter(chapter);
+    }
 
-        if (!string.Equals(previous, _chapter.Chapter?.RelativePath, StringComparison.OrdinalIgnoreCase)) _editing = false;
+    /// <summary>Reads the open chapter's own file and nothing else: it may hold a save the
+    /// folder read does not know of, and Edit must not open on older text.</summary>
+    private async Task RereadChapterTextAsync()
+    {
+        // The load a switch started has the answer.
+        if (!IsCurrentScope(_loadedRepositoryAlias)) return;
+
+        var read = ++_chapterRead;
+        var chapter = await LoadChapterAsync();
+        if (read != _chapterRead) return;
+
+        // The read this one overtook no longer takes its own mark down.
+        _chapterLoading = false;
+        _chapterBusyShown = false;
+
+        // The scope belongs to the chapter it was read for.
+        if (!IsShownFile(chapter)) _syncScope = null;
+        ShowChapter(chapter);
+    }
+
+    private bool IsShownFile(DevbookChapterContent chapter) =>
+        string.Equals(_chapter.Chapter?.RelativePath, chapter.Chapter?.RelativePath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Puts a chapter read on screen, leaving the editor when it is another file.</summary>
+    private void ShowChapter(DevbookChapterContent chapter)
+    {
+        if (!IsShownFile(chapter)) _editing = false;
+        _chapter = chapter;
 
         // Blazor assigns a component reference but never clears it, so an editor
         // that has stopped rendering would still be reachable. Cleared with the
@@ -674,7 +721,16 @@
 
         await FlushEditorAsync();
         _editing = false;
-        await ReloadAsync();
+
+        try
+        {
+            await ReloadAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The documents that last read stay up.
+            await RereadChapterTextAsync();
+        }
     }
 
     /// <summary>Flushes the editing surface if one is on screen. Guarded on the

@@ -66,8 +66,10 @@ public sealed class FactorySequencingTests
         return parsed.ToJsonString();
     }
 
+    private string? _heldTo;
+
     private Task<JsonObject> StartAsync(string runId = "run-1") =>
-        _sequencing.StartAsync(Worktree, runId, Repository, Alias, null, FactoryConfigurationFile.Path, "c3", Entry, Cancellation);
+        _sequencing.StartAsync(Worktree, runId, Repository, Alias, null, FactoryConfigurationFile.Path, "c3", Entry, _heldTo, Cancellation);
 
     private async Task WalkToValidationAsync()
     {
@@ -420,7 +422,7 @@ public sealed class FactorySequencingTests
         _configurations.Reads[Alias] = new FactoryConfigurationRead(Alias, FactoryConfigurationSource.Unreadable, null, null, null, [], null, null, null);
         Assert.True((await _sequencing.GetConfigurationAsync(Alias, null, Cancellation))["none"]!.GetValue<bool>());
         Assert.Equal("sequencer.no_configuration", (await Assert.ThrowsAsync<SequencerRefusal>(() =>
-            _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, Cancellation))).Code);
+            _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, null, Cancellation))).Code);
     }
 
     /// <summary>The level is each person's: a file that commits one is refused as shape, both
@@ -460,7 +462,7 @@ public sealed class FactorySequencingTests
         var pinned = WithEntry(SequencerFixtures.EveryField);
         _workspace.Files[(Sha, FactoryConfigurationFile.Path)] = pinned;
 
-        var answer = await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, "flow-code", FactoryConfigurationFile.Path, Sha, Entry, Cancellation);
+        var answer = await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, "flow-code", FactoryConfigurationFile.Path, Sha, Entry, null, Cancellation);
 
         Assert.Equal(".devbook/factory.json", answer["configuration"]!.GetValue<string>());
         Assert.Equal(Sha, answer["version"]!.GetValue<string>());
@@ -536,11 +538,11 @@ public sealed class FactorySequencingTests
     public async Task Start_refuses_a_configuration_other_than_the_files_path_and_a_commit_with_no_file()
     {
         Assert.Equal("sequencer.configuration_mismatch", (await Assert.ThrowsAsync<SequencerRefusal>(() =>
-            _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, Alias, "c3", null, Cancellation))).Code);
+            _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, Alias, "c3", null, null, Cancellation))).Code);
         Assert.Equal("sequencer.no_configuration", (await Assert.ThrowsAsync<SequencerRefusal>(() =>
-            _sequencing.StartAsync(Worktree, "run-2", "JSdotNet/None", "none", null, FactoryConfigurationFile.Path, "c3", null, Cancellation))).Code);
+            _sequencing.StartAsync(Worktree, "run-2", "JSdotNet/None", "none", null, FactoryConfigurationFile.Path, "c3", null, null, Cancellation))).Code);
         Assert.Equal("sequencer.no_configuration", (await Assert.ThrowsAsync<SequencerRefusal>(() =>
-            _sequencing.StartAsync(Worktree, "run-3", Repository, Alias, null, FactoryConfigurationFile.Path, Sha, null, Cancellation))).Code);
+            _sequencing.StartAsync(Worktree, "run-3", Repository, Alias, null, FactoryConfigurationFile.Path, Sha, null, null, Cancellation))).Code);
         Assert.Null(_runs.Find("run-1"));
     }
 
@@ -756,6 +758,47 @@ public sealed class FactorySequencingTests
     public async Task A_small_change_at_manual_holds_personal_validation() =>
         Assert.Equal("personal-validation", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12), AutonomyLevel.Manual));
 
+    /// <summary>A fixer's brief holds its run for the person, at whatever level the repository runs.</summary>
+    [Theory]
+    [InlineData(AutonomyLevel.Assisted)]
+    [InlineData(AutonomyLevel.Dark)]
+    public async Task A_small_change_in_a_run_held_at_manual_holds_personal_validation(AutonomyLevel level)
+    {
+        _heldTo = "manual";
+        _workspace.StackConfig = DarkCeiling;
+
+        Assert.Equal("personal-validation", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12), level));
+        Assert.Equal("manual", _runs.Find("run-1")!.Level);
+    }
+
+    [Fact]
+    public async Task A_run_is_never_raised_by_the_level_it_is_held_to()
+    {
+        _heldTo = "dark";
+        _workspace.StackConfig = DarkCeiling;
+
+        Assert.Equal("assisted", (await StartAsync())["level"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_run_that_reattaches_held_at_manual_falls_to_it_and_stays_there()
+    {
+        await StartAsync();
+        _heldTo = "manual";
+        await StartAsync();
+        _heldTo = null;
+
+        Assert.Equal("manual", (await StartAsync())["level"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_run_held_to_no_known_level_is_refused()
+    {
+        _heldTo = "Manual-ish";
+
+        Assert.Equal("sequencer.unknown_level", (await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync())).Code);
+    }
+
     [Fact]
     public async Task A_small_change_to_a_path_the_repository_protects_holds_personal_validation() =>
         Assert.Equal("personal-validation", await StepAfterReadyAsync(new ChangeSize(["docs/a.md"], 12), AutonomyLevel.Assisted, "docs/**"));
@@ -925,7 +968,7 @@ public sealed class FactorySequencingTests
 
         // Started at Assisted and raised since: the run keeps what it pinned.
         AtLevel(AutonomyLevel.Assisted);
-        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, null, FactoryConfigurationFile.Path, "c3", null, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, null, FactoryConfigurationFile.Path, "c3", null, null, Cancellation);
         AtLevel(AutonomyLevel.Factory);
         Assert.Equal("assisted", _runs.Find("run-2")!.Level);
     }
@@ -957,7 +1000,7 @@ public sealed class FactorySequencingTests
             _autonomy.Record,
             _autonomy.Record with { Level = AutonomyLevel.Dark, LevelSetAt = darkAt, UpdatedAt = darkAt, By = "Laptop" },
             _time.GetUtcNow())!;
-        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, null, FactoryConfigurationFile.Path, "c3", null, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, null, FactoryConfigurationFile.Path, "c3", null, null, Cancellation);
 
         Assert.Equal(AutonomyLevel.Dark, _autonomy.Record.OtherDeviceLevel);
         Assert.Equal("assisted", _runs.Find("run-2")!.Level);

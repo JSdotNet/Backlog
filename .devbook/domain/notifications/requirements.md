@@ -1213,7 +1213,7 @@ Proved by: scenarios.md#the-run-asks-to-be-approved
 - **Given** a delivery run at Personal Validation whose gate links the app, a draft pull request and a page
 - **When** the question is asked
 - **Then** its body opens with the pull request under "Pull request"
-- **And** the summary says approving marks it ready for review
+- **And** the summary says approving readies and may merge it
 
 #### Scenario: A pull request an earlier stage linked
 

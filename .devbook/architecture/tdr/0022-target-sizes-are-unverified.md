@@ -16,8 +16,8 @@ the repository owner decides which one is taken.
 
 **Target sizes are unverified.** No test asserts the ≥ 44 × 44 px minimum, and
 dense rows are exactly where it tends to fail. The badge-sized sync direction picker,
-the Clusters map's dots, the 24 × 44 px drag grips and the 32 px caption
-toggles are the four recorded exceptions (`design/accessibility.md#target-sizes-and-text`), not gaps.
+the Clusters map's dots, the 24 × 44 px drag grips, the 32 px caption
+toggles, the Devbook menu's open remark count and the Brain chip's ↗ segment are the six recorded exceptions (`design/accessibility.md#target-sizes-and-text`), not gaps.
 
 Carried over from:
 

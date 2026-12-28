@@ -49,17 +49,9 @@ public sealed class TechnologyDevbookService : IDisposable
             return TechnologyDevbookView.Unavailable(location);
         }
 
-        try
-        {
-            // On the pool rather than the dispatcher, for the reason the other
-            // stores give: the desktop host's dispatcher is its UI thread.
-            return await Task.Run(() => TechnologyDevbookReader.Read(location, _cache), cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return TechnologyDevbookView.Unavailable(
-                location with { Message = $"Technology could not be read: {ex.Message}" });
-        }
+        // On the pool rather than the dispatcher, for the reason the other
+        // stores give: the desktop host's dispatcher is its UI thread.
+        return await Task.Run(() => TechnologyDevbookReader.Read(location, _cache), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

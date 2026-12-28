@@ -309,11 +309,10 @@ h1, h2, h3 {
 }
 
 /* The workspace's own controls — the Inbox toggle, the view switch, the
-   repository scope, the Devbook and Brain buttons and the Calendar tab — sit closer
+   repository scope and the Calendar tab — sit closer
    to each other than to the takeover groups: the Inbox takes the screen over
-   whichever view the switch shows and returns to it, the scope filters what the
-   views show, and the two buttons open the reading beside them, so they read as one
-   cluster. */
+   whichever view the switch shows and returns to it, and the scope filters what the
+   views show, so they read as one cluster. */
 .app-header__workspace {
     display: inline-flex;
     align-items: center;
@@ -340,6 +339,8 @@ h1, h2, h3 {
   a fused group two rows deep is still one bordered box.
 */
 .app-header__repository-scope {
+    /* The ↗ beside the Brain chip — see `.app-header__brain-open`. */
+    --brain-open-width: 1.5rem;
     display: inline-flex;
     align-items: center;
     gap: 0;
@@ -4926,10 +4927,13 @@ h1, h2, h3 {
   many are on. The `--loose` modifiers below say "related only by kind": the
   Dashboard and Notifications, two takeovers from two contexts.
 
-  A loose option can also stand entirely alone. The Inbox toggle, a
-  single on-or-off, and the Devbook and Brain buttons, which open a window and are
-  never pressed, are three: not one of a set at all, and each wears `header-group__option--loose` with no group around it so it
-  keeps the look of navigation rather than of a utility.
+  A loose option can also stand entirely alone, as the Inbox toggle does: a
+  single on-or-off, not one of a set at all, it wears
+  `header-group__option--loose` with no group around it so it keeps the look of
+  navigation rather than of a utility.
+
+  The quiet option, `header-group__option--quiet`:
+  .devbook/design/interaction-guidelines.md#group-shape-says-cardinality.
 
   `border-radius-md`, not the 999px this used to be: the layout guidance
   reserves the full radius for pills and avatars and asks interactive controls
@@ -5050,6 +5054,50 @@ h1, h2, h3 {
 }
 
 /*
+  The ↗ beside the Brain chip
+  (.devbook/design/interaction-guidelines.md#group-shape-says-cardinality). Its width
+  (.devbook/design/accessibility.md#target-sizes-and-text) is reserved as the chip's
+  margin and taken back by its own negative one, so it adds nothing to a flex line
+  and cannot wrap onto a row without its word. The focus ring is inset because the
+  group clips its members.
+*/
+.app-header__brain-chip:has(+ .app-header__brain-open) {
+    margin-right: var(--brain-open-width);
+}
+
+.app-header__brain-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    flex: none;
+    width: var(--brain-open-width);
+    margin-left: calc(-1 * var(--brain-open-width));
+    /* The edge's room, so the glyph centres on the chip's word. */
+    padding: 0 0 var(--border-width-4);
+    border: 0;
+    border-left: var(--border-width) solid var(--color-border);
+    background: transparent;
+    box-shadow: inset 0 calc(-1 * var(--border-width-4)) 0 0 var(--color-band-2);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.app-header__brain-open:hover {
+    background: var(--color-background-raised);
+    color: var(--color-text-primary);
+}
+
+.app-header__brain-open:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: -2px;
+}
+
+/*
   The divider after the Brain chip: a rule the full height of the group, stronger
   than the hairline between two repositories, so the Brain reads as set apart from
   them while staying inside the one border. The first repository after it draws no
@@ -5139,18 +5187,12 @@ h1, h2, h3 {
   border the base takes away, at the same specificity, so it has to come later
   in the sheet to win. It is the option's own modifier rather than a descendant
   rule of the loose group, because a loose option does not need a group at all —
-  the Inbox toggle and the Devbook and Brain buttons wear it alone.
+  the Inbox toggle wears it alone.
 */
 .header-group__option--loose {
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--border-radius-md);
     background: var(--color-background-alt);
-}
-
-/* The header's one option that is a link: Dev PCs, which opens another app. */
-.header-group__option--link {
-    text-decoration: none;
-    white-space: nowrap;
 }
 
 /* Nothing clips a loose option, so its focus ring can sit outside it, where every
@@ -5170,14 +5212,44 @@ h1, h2, h3 {
 }
 
 /*
-  The Brain button wears the Brain's accent
-  (.devbook/design/color-scheme.md#the-brains-accent), never the repositories'
-  gold: the band-2 inset along the bottom the Brain chip draws as its repo mark.
-  It is never pressed, so it has no selected state. No colour of its own: band-2
-  is the token.
+  The options that leave this window (.devbook/design/interaction-guidelines.md#shell-header),
+  in one box so a wrapped header moves them together.
 */
-.header-group__option--loose.header-group__option--brain {
-    box-shadow: inset 0 calc(-1 * var(--border-width-4)) 0 0 var(--color-band-2);
+.app-header__window-links {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.app-header__window-divider {
+    align-self: stretch;
+    flex: none;
+    width: var(--border-width);
+    margin-right: var(--spacing-xs);
+    background: var(--color-border-strong);
+}
+
+/* The border is reserved at rest, so hovering does not shift the row. Two classes,
+   to outweigh the hairline between neighbouring options. */
+.header-group__option.header-group__option--quiet {
+    padding-inline: var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.header-group__option.header-group__option--quiet:hover {
+    border-color: var(--color-border-strong);
+}
+
+.header-group__option.header-group__option--quiet:focus-visible {
+    outline-offset: 2px;
+}
+
+/* Drawn here rather than written in the markup, so the option's text is its name. */
+.header-group__leaves::before {
+    content: "↗";
 }
 
 /*
