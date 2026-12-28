@@ -239,6 +239,49 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stage_keeps_when_it_first_started_while_a_later_pass_moves_its_start()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 3, 4, 5, 0, 0, TimeSpan.Zero));
+        var surface = new LocalDeliverySurfaceLifecycle(_home, MachineId, Machine, clock: clock);
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        Assert.Equal("2026-03-04T05:00:00.000Z", Text(started.RunId, 2, "firstStartedAt"));
+        Assert.Equal("2026-03-04T05:00:00.000Z", Text(started.RunId, 2, "startedAt"));
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        clock.Advance(TimeSpan.FromHours(1));
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        Assert.Equal("2026-03-04T05:00:00.000Z", Text(started.RunId, 2, "firstStartedAt"));
+        Assert.Equal("2026-03-04T06:00:00.000Z", Text(started.RunId, 2, "startedAt"));
+    }
+
+    /// <summary>A run file from before the first start was recorded: the pass that could
+    /// say when it was is gone.</summary>
+    [Theory]
+    [InlineData("2026-03-04T04:00:00.000Z", 0)]
+    [InlineData(null, 1)]
+    [InlineData("2026-03-04T04:00:00.000Z", 1)]
+    public async Task A_stage_already_started_without_a_first_start_is_given_none_by_a_later_pass(string? startedAt, int doneCount)
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        var document = Document(started.RunId);
+        var stage = (JsonObject)document["stages"]![2]!;
+        stage.Remove("firstStartedAt");
+        stage["startedAt"] = startedAt;
+        stage["doneCount"] = doneCount;
+        File.WriteAllText(PathOf(started.RunId), document.ToJsonString());
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        Assert.Equal("in_progress", Text(started.RunId, 2, "status"));
+        Assert.Null(Text(started.RunId, 2, "firstStartedAt"));
+    }
+
+    [Fact]
     public async Task A_stage_index_outside_the_list_is_refused_rather_than_ignored()
     {
         var surface = Surface();
@@ -1137,15 +1180,17 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     private LocalDeliverySurfaceLifecycle Surface(ISessionsSurfaceActivator? shell = null, IDevbookSyncVerdicts? verdicts = null) =>
         new(_home, MachineId, Machine, shell, verdicts);
 
-    private JsonObject Document(string runId)
-    {
-        var path = Path.Combine(_home, "backlog", DeliveryRunWorktrees.KeyOf(Worktree)!, "runs", $"{runId}.json");
+    private string PathOf(string runId) =>
+        Path.Combine(_home, "backlog", DeliveryRunWorktrees.KeyOf(Worktree)!, "runs", $"{runId}.json");
 
-        return (JsonObject)JsonNode.Parse(File.ReadAllText(path))!;
-    }
+    private JsonObject Document(string runId) =>
+        (JsonObject)JsonNode.Parse(File.ReadAllText(PathOf(runId)))!;
 
     private JsonObject StageOf(string runId, int index) =>
         (JsonObject)Document(runId)["stages"]![index]!;
+
+    private string? Text(string runId, int index, string name) =>
+        StageOf(runId, index)[name]?.GetValue<string>();
 
     /// <summary>The run id's base-36 moment, spelled out here so the test does not
     /// borrow the writer's own helper.</summary>

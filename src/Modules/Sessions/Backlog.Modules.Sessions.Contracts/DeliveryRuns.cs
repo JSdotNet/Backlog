@@ -297,6 +297,10 @@ public sealed record DeliveryRunStage(string Name, string Status, long? Duration
     /// again.</summary>
     public DateTimeOffset? StartedAt { get; init; }
 
+    /// <summary>When the stage's first pass started, which no later pass moves, or null
+    /// where the writer did not record it.</summary>
+    public DateTimeOffset? FirstStartedAt { get; init; }
+
     /// <summary>When the stage's latest pass ended, or null while it is under way or
     /// where the writer stamped nothing. With <see cref="StartedAt"/> it is the window
     /// the stage's cost is read over (<see cref="DeliveryRunCosts"/>).</summary>

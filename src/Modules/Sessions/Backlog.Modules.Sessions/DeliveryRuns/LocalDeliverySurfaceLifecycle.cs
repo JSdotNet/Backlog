@@ -521,6 +521,13 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 
         if (string.Equals(status, DeliveryStageStatuses.InProgress, StringComparison.Ordinal))
         {
+            // A stage from an older run file may have started before without recording when;
+            // stamping this pass as its first would be false, so it keeps none.
+            if (Text(stage, "firstStartedAt") is null && Text(stage, "startedAt") is null && doneCount == 0)
+            {
+                stage["firstStartedAt"] = now;
+            }
+
             // Restamped on every pass, not only the first. A stage repeated after
             // requested changes is a new attempt, and a duration measured from the
             // first attempt would report the wait for the gate as time spent working.
@@ -911,6 +918,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ["status"] = DeliveryStageStatuses.Pending,
         ["output"] = string.Empty,
         ["agents"] = new JsonArray(),
+        ["firstStartedAt"] = null,
         ["startedAt"] = null,
         ["completedAt"] = null,
         ["updatedAt"] = null,

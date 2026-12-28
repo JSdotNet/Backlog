@@ -679,6 +679,7 @@ internal sealed partial class DeliveryRunReader
                 Blockers = ExecutionCount(stage, "blockers"),
                 DefectsFound = ExecutionCount(stage, "defectsFound"),
                 StartedAt = Moment(stage, "startedAt"),
+                FirstStartedAt = Moment(stage, "firstStartedAt"),
                 CompletedAt = Moment(stage, "completedAt"),
                 Evidence = StageEvidence(stage),
                 Scenarios = StageScenarios(stage),

@@ -858,6 +858,20 @@ public sealed class DeliveryRunReaderTests : IDisposable
         Assert.Equal(DateTimeOffset.Parse("2026-09-03T22:44:37.233Z", CultureInfo.InvariantCulture), call.EndedAt);
     }
 
+    [Fact]
+    public async Task A_stage_keeps_when_it_first_started_and_reads_none_where_the_file_has_none()
+    {
+        GivenRun("orch-dashboard", "tasks-bulk-select-daa039-9e68802b", "run-mtlea9im-xxayjs.json", OrchFeatureRun.Replace(
+            """{ "name": "Implementation", "agents": [],""",
+            """{ "name": "Implementation", "firstStartedAt": "2026-09-03T12:00:00.000Z", "agents": [],""",
+            StringComparison.Ordinal));
+
+        var run = Assert.Single((await ReadAsync()).Runs);
+
+        Assert.Equal(new DateTimeOffset(2026, 9, 3, 12, 0, 0, TimeSpan.Zero), run.Stages[1].FirstStartedAt);
+        Assert.Null(run.Stages[0].FirstStartedAt);
+    }
+
     // --- What a second read reads ----------------------------------------------
 
     /// <summary>

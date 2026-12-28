@@ -619,25 +619,28 @@ public sealed class DeliveryEconomicsTests
     public void Each_phase_is_read_on_its_own_quality_measure_and_every_other_phase_on_none(string phase, DeliveryQualityMeasure measure) =>
         Assert.Equal(measure, DeliveryEconomics.MeasureOf(phase));
 
-    private static DeliveryRunStage Reported(string name, int doneCount = 1, int? round = null, int? blockers = null, int? defects = null, string status = "done") =>
-        new(name, status, 60_000, doneCount) { Round = round, Blockers = blockers, DefectsFound = defects };
+    private static DeliveryRunStage Reported(string name, int doneCount = 1, int? round = null, int? blockers = null, int? defects = null, string status = "done", DateTimeOffset? startedAt = null, DateTimeOffset? firstStartedAt = null) =>
+        new(name, status, 60_000, doneCount) { Round = round, Blockers = blockers, DefectsFound = defects, StartedAt = startedAt, FirstStartedAt = firstStartedAt };
 
     /// <summary>A run of the given stages, each priced at <paramref name="dollars"/>.</summary>
     private static PricedDeliveryRun Flow(string id, int daysAgo, DeliveryRunStage[] stages, decimal dollars = 1m) =>
         new(Run(id, Now.AddDays(-daysAgo), stages: stages), Costs([.. stages.Select(_ => (decimal?)dollars)]));
 
     /// <summary>Scope, Implement, Review, Build &amp; Test and Verify, with what each
-    /// reported.</summary>
+    /// reported. The moments are Scope's latest start, and Implement's first and latest.</summary>
     private static DeliveryRunStage[] FiveStages(
         int scopePasses = 1,
         int? rounds = null,
         int? blockers = null,
         int buildPasses = 1,
         int? defects = null,
-        string implementStatus = "done") =>
+        string implementStatus = "done",
+        DateTimeOffset? scopeStarted = null,
+        DateTimeOffset? implementFirstStarted = null,
+        DateTimeOffset? implementStarted = null) =>
     [
-        Reported("Scope", scopePasses),
-        Reported("Implement", implementStatus == "pending" ? 0 : 1, rounds, status: implementStatus),
+        Reported("Scope", scopePasses, startedAt: scopeStarted),
+        Reported("Implement", implementStatus == "pending" ? 0 : 1, rounds, status: implementStatus, startedAt: implementStarted ?? implementFirstStarted, firstStartedAt: implementFirstStarted),
         Reported("Review", 1, rounds, blockers),
         Reported("Build & Test", buildPasses),
         Reported("Verify", 1, defects: defects)
@@ -694,7 +697,7 @@ public sealed class DeliveryEconomicsTests
     {
         var report = DeliveryEconomics.Of(
         [
-            Flow("again", 1, FiveStages(scopePasses: 2)),
+            Flow("again", 1, FiveStages(scopePasses: 2, implementFirstStarted: Now.AddHours(-3), scopeStarted: Now.AddHours(-2))),
             Flow("once", 2, FiveStages()),
             Flow("once2", 3, FiveStages()),
             Flow("before-implement", 4, FiveStages(scopePasses: 2, implementStatus: "pending"))
@@ -707,6 +710,49 @@ public sealed class DeliveryEconomicsTests
         Assert.Equal(1.0 / 3, quality.Value!.Value, 6);
         Assert.Equal("33% scoped again", quality.Label);
     }
+
+    [Fact]
+    public void A_run_returned_to_Scope_before_Implement_started_is_not_scoped_again()
+    {
+        var quality = ScopeQualityOf(FiveStages(scopePasses: 2, scopeStarted: Now.AddHours(-3), implementFirstStarted: Now.AddHours(-2)));
+
+        Assert.Equal(0.0, quality.Value);
+        Assert.Equal(1, quality.Runs);
+    }
+
+    [Fact]
+    public void A_run_scoped_after_Implement_first_started_is_scoped_again_even_when_Implement_ran_again_later()
+    {
+        var quality = ScopeQualityOf(FiveStages(
+            scopePasses: 2,
+            implementFirstStarted: Now.AddHours(-3),
+            scopeStarted: Now.AddHours(-2),
+            implementStarted: Now.AddHours(-1)));
+
+        Assert.Equal(1.0, quality.Value);
+        Assert.Equal(1, quality.Runs);
+    }
+
+    public static TheoryData<DateTimeOffset?, DateTimeOffset?, DateTimeOffset?> UnknownOrder => new()
+    {
+        // Scope's latest start, Implement's first start, Implement's latest start.
+        { null, Now.AddHours(-2), Now.AddHours(-2) },
+        { Now.AddHours(-3), null, Now.AddHours(-2) },
+        { null, null, null }
+    };
+
+    [Theory]
+    [MemberData(nameof(UnknownOrder))]
+    public void A_repeated_Scope_whose_order_is_unknown_is_not_reported(DateTimeOffset? scope, DateTimeOffset? implementFirst, DateTimeOffset? implementLatest)
+    {
+        var quality = ScopeQualityOf(FiveStages(scopePasses: 2, scopeStarted: scope, implementFirstStarted: implementFirst, implementStarted: implementLatest));
+
+        Assert.False(quality.Reported);
+        Assert.Equal(0, quality.Runs);
+    }
+
+    private static DeliveryQuality ScopeQualityOf(DeliveryRunStage[] stages) =>
+        DeliveryEconomics.Of([Flow("run", 1, stages)]).Phases.Single(phase => phase.Name == "Scope").Quality;
 
     [Fact]
     public void Build_and_Test_is_read_on_the_share_green_first_time()

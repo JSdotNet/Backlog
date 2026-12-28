@@ -352,11 +352,14 @@ casing, so "Build and Test" is Build & Test.
 
 | Phase | Quality measure | Read from |
 | --- | --- | --- |
-| Scope | Share of runs scoped again after Implement started | Scope marked done more than once, over the runs whose Implement started |
+| Scope | Share of runs scoped again after Implement started | Scope marked done more than once, its latest pass started after Implement first started |
 | Implement | Mean review rounds | The most rounds a slice took (quality facts), else Implement's or Review's highest reported round |
 | Review | Blockers per round, and the defects that escaped to Verify | The blockers per round the quality facts list, else Review's latest round; the defects Verify found |
 | Build & Test | Share green first time | Build & Test marked done once |
 | Verify | Share of runs with a defect found | Quality facts' escaped defects under Verify, else Verify's latest pass, over the runs reporting either |
+
+Scope's measure is read over the runs whose Implement started. A run that repeated Scope without
+recording both moments is not reported.
 
 Build & Test reads higher as better, every other measure lower.
 

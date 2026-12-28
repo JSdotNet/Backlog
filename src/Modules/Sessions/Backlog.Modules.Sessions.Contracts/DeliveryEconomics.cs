@@ -845,11 +845,9 @@ public static class DeliveryEconomics
     /// </summary>
     private static double? SampleQuality(DeliveryQualityMeasure measure, DeliveryRun run, DeliveryRunStage stage) => measure switch
     {
-        // Scoped again only counts once Implement has started: a run that never reached
-        // it could not have gone back. Scope finished more than once is the second pass.
         DeliveryQualityMeasure.ScopedAgain => run.Stages.FirstOrDefault(other => MeasureOf(other.Name) is DeliveryQualityMeasure.ReviewRounds) is { } implement
                                                && Started(implement)
-            ? stage.DoneCount > 1 ? 1 : 0
+            ? ScopedAgain(stage, implement)
             : null,
         DeliveryQualityMeasure.ReviewRounds => RoundsOf(run),
         DeliveryQualityMeasure.BlockersPerRound => run.Quality?.BlockersPerRound ?? stage.Blockers,
@@ -857,6 +855,17 @@ public static class DeliveryEconomics
         DeliveryQualityMeasure.DefectFound => VerifyDefectsOf(run) is { } found ? found > 0 ? 1 : 0 : null,
         _ => null
     };
+
+    /// <summary>
+    /// 1 where Scope's latest pass started after Implement first started, 0 where it did
+    /// not, or null where Scope was repeated and either moment is missing. Implement's
+    /// latest start never stands in for its first: a later pass would give a false order.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.md#delivery-economics</remarks>
+    private static double? ScopedAgain(DeliveryRunStage scope, DeliveryRunStage implement) =>
+        scope.DoneCount <= 1 ? 0
+        : scope.StartedAt is { } scoped && implement.FirstStartedAt is { } implemented ? scoped > implemented ? 1 : 0
+        : null;
 
     /// <summary>Whether a stage got past pending: it is under way, finished, or was
     /// marked done at least once.</summary>
