@@ -33,7 +33,13 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
-    private string Text => Describe(Reading, Now ?? (Services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow());
+    // Read once, up front: a new reading can redraw the line as its window closes, when the
+    // window's services are gone.
+    private TimeProvider _clock = TimeProvider.System;
+
+    protected override void OnInitialized() => _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+    private string Text => Describe(Reading, Now ?? _clock.GetUtcNow());
 
     private string StateToken => Reading.Kind switch
     {
