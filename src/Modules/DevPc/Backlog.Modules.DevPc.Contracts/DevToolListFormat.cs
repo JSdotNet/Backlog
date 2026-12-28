@@ -254,18 +254,26 @@ public static partial class DevToolListSecrets
         }
     }
 
-    /// <summary>An argument list: a token anywhere, and the literal value a credential flag carries.</summary>
+    /// <summary>An argument list: a token or a URL with a credential anywhere, and the literal value a
+    /// credential flag, a header argument or an environment argument carries.</summary>
     private static void WalkArgs(JsonArray args, string path, List<string> found)
     {
+        var previous = string.Empty;
         for (var index = 0; index < args.Count; index++)
         {
+            var before = previous;
+            previous = string.Empty;
             if (args[index] is not JsonValue value || !value.TryGetValue<string>(out var arg))
             {
                 continue;
             }
 
             var itemPath = $"{path}[{(index + 1).ToString(CultureInfo.InvariantCulture)}]";
-            if (LooksLikeAToken(arg))
+            previous = arg;
+            if (LooksLikeAToken(arg)
+                || UrlCarriesACredential(arg)
+                || HeaderCarriesACredential(before, arg)
+                || EnvironmentCarriesACredential(before, arg))
             {
                 found.Add(itemPath);
                 continue;
@@ -296,6 +304,44 @@ public static partial class DevToolListSecrets
         }
     }
 
+    /// <summary>A <c>Name: value</c> header after <c>--header</c> or <c>-H</c>, or joined to it.
+    /// <c>-H</c> is matched by case, because <c>-h</c> is a host or help.</summary>
+    private static bool HeaderCarriesACredential(string flag, string arg) =>
+        (flag is "--header" or "-H" ? arg : Joined(arg, "--header=", "-H")) is { } header
+        && NamesACredential(header, ':');
+
+    /// <summary>A <c>NAME=value</c> after <c>-e</c> or <c>--env</c>, or joined to it.</summary>
+    private static bool EnvironmentCarriesACredential(string flag, string arg) =>
+        (flag is "--env" or "-e" ? arg : Joined(arg, "--env=", "-e")) is { } variable
+        && NamesACredential(variable, '=');
+
+    /// <summary>What <paramref name="arg"/> carries behind the first of <paramref name="flags"/> it starts
+    /// with, or <see langword="null"/>.</summary>
+    private static string? Joined(string arg, params ReadOnlySpan<string> flags)
+    {
+        foreach (var flag in flags)
+        {
+            if (arg.StartsWith(flag, StringComparison.Ordinal))
+            {
+                return arg[flag.Length..].TrimStart('=');
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether a name and value parted by <paramref name="separator"/> is a credential written out.
+    /// Text whose first part is no name, such as the code after <c>node -e</c>, is not.</summary>
+    private static bool NamesACredential(string pair, char separator) =>
+        pair.IndexOf(separator, StringComparison.Ordinal) is var at and > 0
+        && pair[..at].Trim() is var name
+        && PlainName().IsMatch(name)
+        && IsCredentialName(name)
+        && IsLiteral(pair[(at + 1)..]);
+
+    [GeneratedRegex(@"^[A-Za-z0-9_.-]+$")]
+    private static partial Regex PlainName();
+
     private static bool IsSecret(string name, string? parentName, string value)
     {
         if (LooksLikeAToken(value))
@@ -313,7 +359,7 @@ public static partial class DevToolListSecrets
         return name is "url" or "source" && UrlCarriesACredential(value);
     }
 
-    /// <summary>A URL with user information, or a query parameter named for a credential with a literal value.</summary>
+    /// <summary>A URL with a credential before its host, or a query parameter named for a credential with a literal value.</summary>
     private static bool UrlCarriesACredential(string url)
     {
         var scheme = url.IndexOf("://", StringComparison.Ordinal);
@@ -324,7 +370,7 @@ public static partial class DevToolListSecrets
 
         var rest = url[(scheme + 3)..];
         var authority = rest.Split('/', '?', '#')[0];
-        if (authority.Contains('@', StringComparison.Ordinal) && IsLiteral(authority[..authority.LastIndexOf('@')]))
+        if (authority.LastIndexOf('@') is var at and >= 0 && UserInformationIsACredential(url[..scheme], authority[..at]))
         {
             return true;
         }
@@ -334,6 +380,21 @@ public static partial class DevToolListSecrets
             pair.IndexOf('=', StringComparison.Ordinal) is var equals and > 0
             && IsCredentialName(pair[..equals])
             && IsLiteral(pair[(equals + 1)..]));
+    }
+
+    /// <summary>Whether what stands before a URL's host is a credential: the password, or the user name
+    /// when there is none, because a token is written there too. Over ssh a user name alone is an account.</summary>
+    private static bool UserInformationIsACredential(string scheme, string user)
+    {
+        var colon = user.IndexOf(':', StringComparison.Ordinal);
+        var password = colon >= 0 ? user[(colon + 1)..] : string.Empty;
+        if (password.Length > 0)
+        {
+            return IsLiteral(password) || LooksLikeAToken(user[..colon]);
+        }
+
+        var name = colon >= 0 ? user[..colon] : user;
+        return LooksLikeAToken(name) || (IsLiteral(name) && !scheme.EndsWith("ssh", StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool LooksLikeAToken(string value)

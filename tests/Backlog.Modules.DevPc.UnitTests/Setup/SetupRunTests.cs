@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.DevPc.Setup;
 using Microsoft.Extensions.Time.Testing;
@@ -50,6 +51,25 @@ public sealed class SetupRunTests : IDisposable
         var review = SetupPlan.Review([Current("Git.Git"), Missing("git-settings", needs: ["Git.Git", "not-in-the-list"])], true);
 
         Assert.Empty(Assert.Single(review.Steps).Needs);
+    }
+
+    [Fact]
+    public void A_row_the_app_installs_is_a_step_after_the_program_that_is_still_to_come()
+    {
+        var review = SetupPlan.Review([Extension("csharp", needs: "code"), Missing("code")], true);
+
+        Assert.Equal(["app:code", "app:csharp"], Keys(review.Steps));
+        Assert.Equal(["app:code"], review.Steps[1].Needs);
+        Assert.Empty(review.ByHand);
+    }
+
+    [Fact]
+    public void A_row_whose_program_is_switched_off_stays_by_hand()
+    {
+        var review = SetupPlan.Review([Extension("csharp", needs: "code"), Missing("code", enabled: false)], true);
+
+        Assert.Empty(review.Steps);
+        Assert.Equal(["app:csharp"], review.ByHand.Select(hand => hand.Key));
     }
 
     // ---- The order ------------------------------------------------------------------------------
@@ -206,6 +226,60 @@ public sealed class SetupRunTests : IDisposable
         Assert.All(after.Current.Steps, step => Assert.Equal(SetupStepStatus.Done, step.Status));
         Assert.True(after.Current.Finished);
         Assert.False(restarted.StartsAfterSignIn);
+    }
+
+    [Fact]
+    public async Task A_step_that_could_not_finish_before_the_restart_runs_again_after_it()
+    {
+        var runner = new ScriptedSteps { Restarting = { "app:runtime" }, RunsAgain = true };
+        var tools = ToolsPaneTests.FakeDevToolService.With([Missing("runtime"), Missing("tool", needs: ["runtime"])]);
+        await StartAndWaitAsync(Coordinator(runner, tools, new FakeRestart(Noon.AddHours(-2))));
+
+        var after = Coordinator(runner, tools, new FakeRestart(Noon.AddMinutes(5)));
+        await after.ResumeAsync(Ct);
+        await after.Completion;
+
+        Assert.Equal(["app:runtime", "app:runtime", "app:tool"], runner.Ran);
+        Assert.True(after.Current!.Finished);
+    }
+
+    [Fact]
+    public async Task A_step_that_asks_for_a_restart_again_after_the_one_it_asked_for_ends_failed_with_its_output()
+    {
+        var runner = new ScriptedSteps { Restarting = { "app:runtime" }, RunsAgain = true };
+        var tools = ToolsPaneTests.FakeDevToolService.With([Missing("runtime"), Missing("tool", needs: ["runtime"])]);
+        await StartAndWaitAsync(Coordinator(runner, tools, new FakeRestart(Noon.AddHours(-2))));
+        runner.Restarting.Add("app:runtime");
+
+        var after = Coordinator(runner, tools, new FakeRestart(Noon.AddMinutes(5)), out var restart);
+        await after.ResumeAsync(Ct);
+        await after.Completion;
+
+        var step = after.Current!.Find("app:runtime")!;
+        Assert.Equal(SetupStepStatus.Failed, step.Status);
+        Assert.Equal("Restart, then try again.", step.Output);
+        Assert.Equal(SetupStepStatus.HeldBack, after.Current.Find("app:tool")!.Status);
+        Assert.True(after.Current.Finished);
+        Assert.False(restart.StartsAfterSignIn);
+    }
+
+    [Fact]
+    public async Task A_run_saved_without_saying_whether_a_step_runs_again_counts_it_as_done_after_the_restart()
+    {
+        var runner = new ScriptedSteps { Restarting = { "app:features" } };
+        var tools = ToolsPaneTests.FakeDevToolService.With([Missing("features")]);
+        await StartAndWaitAsync(Coordinator(runner, tools, new FakeRestart(Noon.AddHours(-2))));
+        var saved = JsonNode.Parse(await File.ReadAllTextAsync(Folders.SetupRunPath, Ct))!;
+        var step = saved.AsObject().Single(pair => pair.Key.Equals("steps", StringComparison.OrdinalIgnoreCase)).Value![0]!.AsObject();
+        Assert.True(step.Remove(step.Single(pair => pair.Key.Equals("runsAgainAfterRestart", StringComparison.OrdinalIgnoreCase)).Key));
+        await File.WriteAllTextAsync(Folders.SetupRunPath, saved.ToJsonString(), Ct);
+
+        var after = Coordinator(runner, tools, new FakeRestart(Noon.AddMinutes(5)));
+        await after.ResumeAsync(Ct);
+        await after.Completion;
+
+        Assert.Equal(["app:features"], runner.Ran);
+        Assert.Equal(SetupStepStatus.Done, Assert.Single(after.Current!.Steps).Status);
     }
 
     [Fact]
@@ -492,6 +566,9 @@ public sealed class SetupRunTests : IDisposable
             Setup = new DevToolSetupStep(needs ?? [], admin, restart, null, null, null)
         };
 
+    /// <summary>A row the app installs through a program that is not on this PC yet.</summary>
+    private static DevToolInfo Extension(string id, string needs) => Missing(id, installable: false, needs: [needs]) with { InstalledByApp = true };
+
     private static DevToolInfo Current(string id) => Row(id, installed: true, enabled: true) with { InstalledVersion = "1.0", AvailableVersion = "1.0" };
 
     private static DevToolInfo Manual(string id) => Row(id, installed: false, enabled: true) with { ConfirmedByHand = true, Installable = false };
@@ -508,6 +585,9 @@ public sealed class SetupRunTests : IDisposable
         public HashSet<string> Failing { get; } = [];
 
         public HashSet<string> Restarting { get; } = [];
+
+        /// <summary>Whether a step that asks for a restart runs again after it.</summary>
+        public bool RunsAgain { get; init; }
 
         public List<string> Ran { get; } = [];
 
@@ -535,7 +615,7 @@ public sealed class SetupRunTests : IDisposable
 
             return Task.FromResult(
                 Failing.Contains(step.Key) ? new SetupStepOutcome(SetupStepResult.Failed, "Failed with exit code 1")
-                : Restarting.Remove(step.Key) ? new SetupStepOutcome(SetupStepResult.RestartNeeded, "Done, restart needed")
+                : Restarting.Remove(step.Key) ? new SetupStepOutcome(SetupStepResult.RestartNeeded, "Done, restart needed", "Restart, then try again.") { RunsAgainAfterRestart = RunsAgain }
                 : new SetupStepOutcome(SetupStepResult.Done, "Done"));
         }
     }

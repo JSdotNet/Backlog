@@ -26,6 +26,12 @@ public static class SetupPlan
 
         var rows = tools.Where(tool => tool.Kind is DevToolKind.Application && tool.ConfiguredEnabled).ToList();
 
+        // A program that only has an update answers already, so the listing of what needs it holds.
+        var toCome = rows
+            .Where(row => checkedDone?.Contains(row.Key) != true && DevToolStates.Of(row) is DevToolState.Missing or DevToolState.NotConfirmed)
+            .Select(row => row.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var steps = new List<DevToolInfo>();
         var byHand = new List<SetupHandStep>();
         var done = new List<string>();
@@ -54,6 +60,10 @@ public static class SetupPlan
                 case DevToolState.Missing or DevToolState.Update when row.Installable || row.Setup?.Script is not null:
                     steps.Add(row);
                     break;
+                case DevToolState.Missing when row.InstalledByApp && row.Setup?.Needs.Any(need => ToCome(need) is not null) == true:
+                    // Not installable only because its program is not there yet.
+                    steps.Add(row);
+                    break;
                 case DevToolState.Missing or DevToolState.Update:
                     byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false, row.Setup?.GuideHeading));
                     break;
@@ -66,13 +76,7 @@ public static class SetupPlan
             .Concat(byHand.Select(hand => hand.Key))
             .ToDictionary(key => key, StringComparer.OrdinalIgnoreCase);
 
-        // A program that only has an update answers already, so the listing of its tools holds.
-        var toCome = rows
-            .Where(row => waitable.ContainsKey(row.Key) && DevToolStates.Of(row) is not DevToolState.Update)
-            .Select(row => row.Key)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var toolSteps = SetupToolSteps.Of(tools, need => Application(need) is { } key && toCome.Contains(key) ? key : null);
+        var toolSteps = SetupToolSteps.Of(tools, ToCome);
         done.AddRange(toolSteps.Where(step => step.InPlace).Select(step => step.Name));
 
         var records = steps
@@ -111,6 +115,9 @@ public static class SetupPlan
                 && (string.Equals(tool.Key, need, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(tool.Key, DevToolConfiguration.KeyFor(DevToolKind.Application, need), StringComparison.OrdinalIgnoreCase)))
             ?.Key;
+
+        // The key of the program a need names while the run or the person still has to install it; else null.
+        string? ToCome(string need) => Application(need) is { } key && toCome.Contains(key) ? key : null;
 
         // The keys of what the rows of one step need that still has to happen: a step of the run or an
         // outstanding step by hand. A need on a row found done, switched off or not in the list is met already.

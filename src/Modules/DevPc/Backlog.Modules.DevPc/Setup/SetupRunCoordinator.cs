@@ -17,11 +17,20 @@ public sealed class SetupRunCoordinator : ISetupRun
     private readonly IWingetCheck _winget;
     private readonly ISetupScripts _scripts;
     private readonly TimeProvider _time;
+    private readonly Func<CancellationToken, Task<ToolListReading>>? _openList;
     private readonly Lock _gate = new();
     private Task _loop = Task.CompletedTask;
     private SetupRunState? _state;
     private bool _running;
 
+    /// <param name="tools">The tools service over the list.</param>
+    /// <param name="store">Where the run is saved.</param>
+    /// <param name="runner">Runs a step and a check.</param>
+    /// <param name="restart">Restarts the PC.</param>
+    /// <param name="winget">Whether winget is there.</param>
+    /// <param name="scripts">The scripts beside the list, and which of them the person read.</param>
+    /// <param name="time">The clock.</param>
+    /// <param name="openList">Opens the list before the first step of each start; null when it is open already.</param>
     public SetupRunCoordinator(
         IDevToolService tools,
         ISetupRunStore store,
@@ -29,7 +38,8 @@ public sealed class SetupRunCoordinator : ISetupRun
         ISetupRestart restart,
         IWingetCheck winget,
         ISetupScripts scripts,
-        TimeProvider time)
+        TimeProvider time,
+        Func<CancellationToken, Task<ToolListReading>>? openList = null)
     {
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
         _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -38,6 +48,7 @@ public sealed class SetupRunCoordinator : ISetupRun
         _winget = winget ?? throw new ArgumentNullException(nameof(winget));
         _scripts = scripts ?? throw new ArgumentNullException(nameof(scripts));
         _time = time ?? throw new ArgumentNullException(nameof(time));
+        _openList = openList;
     }
 
     public SetupRunState? Current
@@ -282,10 +293,24 @@ public sealed class SetupRunCoordinator : ISetupRun
 
     private async Task RunLoopAsync()
     {
+        var owns = true;
         try
         {
-            while (BeginNext() is { } step)
+            // Without a list every step would fail for that reason alone, so they keep waiting.
+            if (!await ListOpenAsync().ConfigureAwait(false))
             {
+                return;
+            }
+
+            while (true)
+            {
+                if (BeginNext() is not { } step)
+                {
+                    // BeginNext ended this loop, so a running one is now another's.
+                    owns = false;
+                    return;
+                }
+
                 Changed?.Invoke();
                 var outcome = await RunStepAsync(step).ConfigureAwait(false);
                 Update(state => SetupRunEngine.Complete(state, step.Key, outcome, _time.GetUtcNow()));
@@ -293,12 +318,33 @@ public sealed class SetupRunCoordinator : ISetupRun
         }
         finally
         {
-            lock (_gate)
+            if (owns)
             {
-                _running = false;
+                lock (_gate)
+                {
+                    _running = false;
+                }
             }
 
             Changed?.Invoke();
+        }
+    }
+
+    /// <summary>Whether there is a list to run from, opened now when it was not yet; the kept copy counts.</summary>
+    private async Task<bool> ListOpenAsync()
+    {
+        if (_openList is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            return (await _openList(CancellationToken.None).ConfigureAwait(false)).Found;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return false;
         }
     }
 
@@ -342,7 +388,9 @@ public sealed class SetupRunCoordinator : ISetupRun
                 await _restart.StartAfterSignInAsync().ConfigureAwait(false);
             }
 
-            var outcome = ScriptRefusal(step) ?? await _runner.RunAsync(step, CancellationToken.None).ConfigureAwait(false);
+            var outcome = SetupRunEngine.LimitRestarts(
+                step,
+                ScriptRefusal(step) ?? await _runner.RunAsync(step, CancellationToken.None).ConfigureAwait(false));
 
             if (outcome.Result is SetupStepResult.RestartNeeded)
             {

@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -40,6 +43,8 @@ public sealed class AiToolScriptTests : IDisposable
         File.WriteAllText(ListPath, List.Replace("SOURCE", Source.Replace(@"\", @"\\", StringComparison.Ordinal), StringComparison.Ordinal));
         WriteThisPc();
 
+        GitHubCli("exit /b 4");
+
         // Logs the config folder, the current folder and the arguments; answers the two lists from files, which
         // a remove or an add replaces with those a test put in "after remove" or "after add".
         File.WriteAllText(Claude, """
@@ -67,6 +72,11 @@ public sealed class AiToolScriptTests : IDisposable
     private string ThisPcPath => _temp.Combine("this-pc.json");
 
     private string Claude => _temp.Combine("claude.cmd");
+
+    /// <summary>Stands in for the GitHub CLI; one that is not signed in unless <see cref="GitHubCli"/> says otherwise.</summary>
+    private string Gh => _temp.Combine("gh.cmd");
+
+    private string Manifests => _temp.Combine("manifests");
 
     private string Log => _temp.Combine("claude.log");
 
@@ -206,6 +216,311 @@ public sealed class AiToolScriptTests : IDisposable
 
         Succeeds(Run("update-herdrplugins.ps1", check: true));
         Assert.Empty(Calls());
+    }
+
+    [Theory]
+    [InlineData("1.0.0", "1.0.1")]
+    [InlineData("1.9.0", "1.10.0")]
+    public void The_check_notices_a_plugin_its_source_has_a_newer_version_of(string installed, string published)
+    {
+        AlphaInHerdr(installed, $$"""{ "name": "alpha", "version": "{{published}}" }""");
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Assert.Equal(1, check.Exit);
+        Assert.Contains($"alpha@new-market in {Herdr} is version {installed}, its source has {published}", check.Output, StringComparison.Ordinal);
+        Assert.Empty(Changes(Herdr));
+    }
+
+    [Theory]
+    [InlineData("1.0.0", "1.0.0")]
+    [InlineData("1.1.0", "1.0.0")]
+    [InlineData("1.0", "1.0.0")]
+    public void The_check_passes_a_plugin_that_is_not_behind_its_source(string installed, string published)
+    {
+        AlphaInHerdr(installed, $$"""{ "name": "alpha", "version": "{{published}}" }""");
+
+        Succeeds(Run("update-herdrplugins.ps1", check: true));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("not a manifest")]
+    [InlineData("""{ "name": "alpha" }""")]
+    [InlineData("""{ "name": "alpha", "version": "next" }""")]
+    public void The_check_only_notes_a_version_it_cannot_read(string? manifest)
+    {
+        AlphaInHerdr("1.0.0", manifest);
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Succeeds(check);
+        Assert.Contains("Cannot tell whether alpha@new-market is up to date", check.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_check_asks_the_signed_in_github_cli_for_a_plugin_of_a_private_repository()
+    {
+        AlphaInHerdr("1.0.0", manifest: null);
+        GitHubCli("""
+            >"%~dp0gh.log" echo %GH_PROMPT_DISABLED%;%*
+            echo { "name": "alpha", "version": "1.2.0" }
+            """);
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Assert.Equal(1, check.Exit);
+        Assert.Contains($"alpha@new-market in {Herdr} is version 1.0.0, its source has 1.2.0", check.Output, StringComparison.Ordinal);
+        Assert.Equal(
+            """1;api repos/owner/repo/contents/plugins/alpha/.claude-plugin/plugin.json -H "Accept: application/vnd.github.raw" """.Trim(),
+            File.ReadAllText(_temp.Combine("gh.log")).Trim());
+    }
+
+    [Fact]
+    public void The_check_leaves_the_github_cli_alone_for_a_manifest_anyone_can_read()
+    {
+        AlphaInHerdr("1.0.0", """{ "version": "1.0.0" }""");
+        GitHubCli("""echo { "version": "9.0.0" }""");
+
+        Succeeds(Run("update-herdrplugins.ps1", check: true));
+    }
+
+    [Fact]
+    public void A_github_cli_that_fails_leaves_the_version_unknown_without_its_error_text()
+    {
+        AlphaInHerdr("1.0.0", manifest: null);
+        GitHubCli("""
+            echo { "message": "gh-said-this", "version": "9.0.0" }
+            echo gh-said-this 1>&2
+            exit /b 4
+            """);
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Succeeds(check);
+        Assert.Contains("Cannot tell whether alpha@new-market is up to date", check.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("gh-said-this", check.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_github_cli_that_hangs_does_not_take_the_checks_minute()
+    {
+        AlphaInHerdr("1.0.0", manifest: null);
+        GitHubCli("""
+            ping -n 60 127.0.0.1 >nul
+            >"%~dp0gh.ended" echo ended
+            """);
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Succeeds(check);
+        Assert.Contains("Cannot tell whether alpha@new-market is up to date", check.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.Combine("gh.ended")), "The check waited for the GitHub CLI to end.");
+    }
+
+    [Fact]
+    public async Task The_check_reads_a_manifest_from_a_web_address()
+    {
+        AlphaInHerdr("1.0.0", manifest: null);
+        const string manifest = """{ "version": "1.2.0" }""";
+        using var site = new Site(manifest, manifest.Length);
+
+        var check = await Task.Run(() => Run("update-herdrplugins.ps1", check: true, manifests: site.Address), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, check.Exit);
+        Assert.Contains($"alpha@new-market in {Herdr} is version 1.0.0, its source has 1.2.0", check.Output, StringComparison.Ordinal);
+    }
+
+    // Without a limit on the whole read the script outlives ScriptProcess.Deadline.
+    [Theory]
+    [InlineData("powershell.exe")]
+    [InlineData("pwsh")]
+    public async Task A_manifest_that_stops_halfway_is_not_waited_for(string shell)
+    {
+        if (shell is "pwsh") RequirePwsh();
+        AlphaInHerdr("1.0.0", manifest: null);
+        using var site = new Site("""{ "version": """, 1000);
+
+        var check = await Task.Run(() => Run("update-herdrplugins.ps1", check: true, shell: shell, manifests: site.Address), TestContext.Current.CancellationToken);
+
+        Succeeds(check);
+        Assert.Contains("Cannot tell whether alpha@new-market is up to date", check.Output, StringComparison.Ordinal);
+    }
+
+    // ---- herdr's MCP servers ---------------------------------------------------------------------
+
+    private const string Servers = """
+        [
+          { "name": "tools", "command": "dnx", "hosts": ["claude", "herdr"], "enabled": true,
+            "claude": { "name": "claude-tools", "command": "dnx", "args": ["Example.Mcp", "--yes", "two words"] } },
+          { "name": "web", "enabled": true, "claude": { "url": "https://example.invalid/mcp" } },
+          { "name": "claude-only", "hosts": ["claude"], "enabled": true, "claude": { "command": "one" } },
+          { "name": "labelled", "enabled": ["claude"], "claude": { "command": "two" } },
+          { "name": "off", "enabled": false, "claude": { "command": "three" } },
+          { "name": "other-hosts", "command": "four", "enabled": true } ]
+        """;
+
+    private const string AddTools = "mcp add --scope user claude-tools -- dnx Example.Mcp --yes two words";
+
+    private const string AddWeb = "mcp add --transport http --scope user web https://example.invalid/mcp";
+
+    // As Claude writes it: two folders that differ only in case, which ConvertFrom-Json refuses.
+    private const string Registered = """
+        { "projects": { "C:/One": {}, "c:/one": {} }, "mcpServers": {
+          "claude-tools": { "type": "stdio", "command": "dnx", "args": ["Example.Mcp", "--yes", "two words"], "env": {} },
+          "web": { "type": "http", "url": "https://example.invalid/mcp" },
+          "mine": { "type": "stdio", "command": "mine" } } }
+        """;
+
+    [Fact]
+    public void Each_herdr_account_gets_the_servers_on_for_herdr()
+    {
+        var second = _temp.Combine("second account");
+        Directory.CreateDirectory(second);
+        WriteThisPc(accounts: [Herdr, second]);
+        WriteServers();
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Assert.Equal(1, check.Exit);
+        Assert.Contains($"MCP server claude-tools is not registered in {Herdr}", check.Output, StringComparison.Ordinal);
+        Assert.Contains($"MCP server web is not registered in {second}", check.Output, StringComparison.Ordinal);
+        Assert.Empty(ServerChanges(Herdr));
+
+        Succeeds(Run("update-herdrplugins.ps1"));
+
+        Assert.Equal([AddTools, AddWeb], ServerChanges(Herdr));
+        Assert.Equal([AddTools, AddWeb], ServerChanges(second));
+        Assert.Empty(ServerChanges(Own));
+    }
+
+    // PowerShell 7 too, where a person may run the script and the account's file is read in another way.
+    [Theory]
+    [InlineData("powershell.exe")]
+    [InlineData("pwsh")]
+    public void Servers_that_are_registered_as_the_list_has_them_are_left_alone(string shell)
+    {
+        if (shell is "pwsh") RequirePwsh();
+        WriteServers();
+        PluginsOnForHerdr();
+        File.WriteAllText(Account, Registered);
+
+        Succeeds(Run("update-herdrplugins.ps1", check: true, shell: shell));
+        Succeeds(Run("update-herdrplugins.ps1", shell: shell));
+
+        Assert.Empty(ServerChanges(Herdr));
+    }
+
+    [Theory]
+    [InlineData("\"command\": \"dnx\"", "\"command\": \"old\"", "claude-tools", AddTools)]
+    [InlineData("\"--yes\", ", "", "claude-tools", AddTools)]
+    [InlineData("example.invalid/mcp", "old.invalid/mcp", "web", AddWeb)]
+    public void A_server_registered_otherwise_than_the_list_has_it_is_registered_again(string listed, string registered, string name, string add)
+    {
+        WriteServers();
+        PluginsOnForHerdr();
+        File.WriteAllText(Account, Registered.Replace(listed, registered, StringComparison.Ordinal));
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Assert.Equal(1, check.Exit);
+        Assert.Contains($"MCP server {name} in {Herdr} is registered otherwise than the list has it", check.Output, StringComparison.Ordinal);
+
+        Succeeds(Run("update-herdrplugins.ps1"));
+
+        Assert.Equal([$"mcp remove {name} --scope user", add], ServerChanges(Herdr));
+    }
+
+    [Theory]
+    [InlineData("\"env\": {}", "\"env\": { \"MODE\": \"kept-value\" }", "\"command\": \"dnx\"", "\"command\": \"old\"", "claude-tools", "env")]
+    [InlineData("\"type\": \"http\",", "\"type\": \"http\", \"headers\": { \"X-Mode\": \"kept-value\" },", "example.invalid/mcp", "old.invalid/mcp", "web", "headers")]
+    public void A_server_that_holds_more_than_the_list_knows_is_named_and_left_alone(string empty, string own, string listed, string registered, string name, string property)
+    {
+        WriteServers();
+        PluginsOnForHerdr();
+        File.WriteAllText(Account, Registered.Replace(empty, own, StringComparison.Ordinal).Replace(listed, registered, StringComparison.Ordinal));
+
+        foreach (var result in new[] { Run("update-herdrplugins.ps1", check: true), Run("update-herdrplugins.ps1") })
+        {
+            Succeeds(result);
+            Assert.Contains($"MCP server {name} in {Herdr} differs from the list, and is left as it is because it also holds {property}", result.Output, StringComparison.Ordinal);
+            Assert.DoesNotContain("kept-value", result.Output, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(ServerChanges(Herdr));
+    }
+
+    [Theory]
+    [InlineData("two words", "a&b", "claude-tools", AddWeb)]
+    [InlineData("two words", "%PATH%", "claude-tools", AddWeb)]
+    [InlineData("example.invalid/mcp", "example.invalid/mcp?a=1&b=2", "web", AddTools)]
+    public void A_server_a_command_file_would_read_wrong_is_skipped_with_a_note(string value, string special, string name, string other)
+    {
+        WriteServers();
+        PluginsOnForHerdr();
+        File.WriteAllText(ListPath, File.ReadAllText(ListPath).Replace(value, special, StringComparison.Ordinal));
+
+        var result = Run("update-herdrplugins.ps1");
+
+        Succeeds(result);
+        Assert.Contains($"MCP server {name} skipped", result.Output, StringComparison.Ordinal);
+        Assert.Equal([other], ServerChanges(Herdr));
+    }
+
+    [Fact]
+    public void This_pcs_own_choice_of_a_server_goes_before_the_lists()
+    {
+        WriteServers();
+        PluginsOnForHerdr();
+        File.WriteAllText(
+            ThisPcPath,
+            $$"""{ "herdr": { "accounts": {{JsonSerializer.Serialize(new[] { Herdr })}} }, "mcpServers": [ { "name": "tools", "enabled": false }, { "name": "off", "enabled": true } ] }""");
+
+        Succeeds(Run("update-herdrplugins.ps1"));
+
+        Assert.Equal([AddWeb, "mcp add --scope user off -- three"], ServerChanges(Herdr));
+    }
+
+    [Fact]
+    public void A_registered_server_that_is_off_for_herdr_is_noted_and_left_alone()
+    {
+        WriteServers();
+        PluginsOnForHerdr();
+        File.WriteAllText(Account, Registered.Replace("\"mine\": {", "\"labelled\": {", StringComparison.Ordinal));
+
+        var check = Run("update-herdrplugins.ps1", check: true);
+
+        Succeeds(check);
+        Assert.Contains($"MCP server labelled is off for herdr, and is left registered in {Herdr}", check.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_account_file_that_cannot_be_read_fails_without_its_content()
+    {
+        WriteServers();
+        PluginsOnForHerdr();
+        File.WriteAllText(Account, """{ "oauthAccount": "made-up-value", """);
+
+        foreach (var result in new[] { Run("update-herdrplugins.ps1", check: true), Run("update-herdrplugins.ps1") })
+        {
+            Assert.Equal(1, result.Exit);
+            Assert.Contains(Unwrapped($"{Account} cannot be read"), Unwrapped(result.Output), StringComparison.Ordinal);
+            Assert.DoesNotContain("made-up-value", result.Output, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(ServerChanges(Herdr));
+    }
+
+    [Fact]
+    public void A_server_that_could_not_be_registered_fails_the_step()
+    {
+        WriteServers();
+        PluginsOnForHerdr();
+
+        var result = Run("update-herdrplugins.ps1", fails: "mcp add");
+
+        Assert.Equal(1, result.Exit);
+        Assert.Contains(Unwrapped($"MCP server claude-tools in {Herdr}"), Unwrapped(result.Output), StringComparison.Ordinal);
     }
 
     // ---- A moved marketplace ---------------------------------------------------------------------
@@ -522,6 +837,36 @@ public sealed class AiToolScriptTests : IDisposable
             Path.Combine(folder, "plugins.json"),
             JsonSerializer.Serialize(plugins.Select(plugin => new { id = plugin.Id, scope = plugin.Scope, enabled = plugin.Enabled, installPath = plugin.Copy })));
 
+    /// <summary>herdr's account with what is on for herdr, alpha at version <paramref name="installed"/> and
+    /// <paramref name="manifest"/> published at its source, or nothing there when null.</summary>
+    private void AlphaInHerdr(string installed, string? manifest)
+    {
+        File.WriteAllText(ListPath, File.ReadAllText(ListPath).Replace("\"name\": \"alpha\",", "\"name\": \"alpha\", \"source\": \"owner/repo:plugins/alpha\",", StringComparison.Ordinal));
+        File.WriteAllText(
+            Path.Combine(Herdr, "plugins.json"),
+            JsonSerializer.Serialize(new[] { "alpha@new-market", "beta@other-market" }.Select(id => new { id, scope = "user", enabled = true, version = installed })));
+        if (manifest is null) return;
+
+        var folder = Path.Combine(Manifests, "owner", "repo", "HEAD", "plugins", "alpha", ".claude-plugin");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "plugin.json"), manifest);
+    }
+
+    private void GitHubCli(string lines) =>
+        File.WriteAllText(Gh, $"@echo off\n{lines}\n".ReplaceLineEndings("\r\n"));
+
+    private string Account => Path.Combine(Herdr, ".claude.json");
+
+    private void WriteServers() =>
+        File.WriteAllText(ListPath, File.ReadAllText(ListPath).Replace("\"plugins\": [", $"\"mcpServers\": {Servers}, \"plugins\": [", StringComparison.Ordinal));
+
+    /// <summary>herdr's account with each plugin that is on for herdr, so only the servers are left to do.</summary>
+    private void PluginsOnForHerdr() =>
+        Plugins(Herdr, ("alpha@new-market", "user", true, null), ("beta@other-market", "user", true, null));
+
+    private string[] ServerChanges(string folder) =>
+        [.. Changes(folder).Where(change => change.StartsWith("mcp ", StringComparison.Ordinal))];
+
     private static void Marketplaces(string folder, params (string Name, string? Url)[] marketplaces) =>
         File.WriteAllText(
             Path.Combine(folder, "marketplaces.json"),
@@ -582,19 +927,21 @@ public sealed class AiToolScriptTests : IDisposable
             .Where(call => call[0] == folder && !call[2].EndsWith("--json", StringComparison.Ordinal))
             .Select(call => call[2].Replace("\"", string.Empty, StringComparison.Ordinal))];
 
-    private (int Exit, string Output) Run(string script, bool check = false, string? fails = null)
+    private (int Exit, string Output) Run(string script, bool check = false, string? fails = null, string shell = "powershell.exe", string? manifests = null)
     {
         List<string> arguments = ["-ThisPcPath", ThisPcPath];
         if (script is not "remove-duplicateprojectplugins.ps1") arguments.AddRange(["-ConfigPath", ListPath]);
         if (script is not "merge-claudepermissions.ps1") arguments.AddRange(["-Claude", Claude]);
+        // Always given: the defaults are the network and this PC's own GitHub CLI.
+        if (script is "update-herdrplugins.ps1") arguments.AddRange(["-Manifests", manifests ?? Manifests, "-Gh", Gh]);
         if (check) arguments.Add("-Check");
 
-        return Execute(script, arguments, fails);
+        return Execute(script, arguments, fails, shell);
     }
 
-    private (int Exit, string Output) Execute(string script, IEnumerable<string> arguments, string? fails = null)
+    private (int Exit, string Output) Execute(string script, IEnumerable<string> arguments, string? fails = null, string shell = "powershell.exe")
     {
-        var start = new ProcessStartInfo("powershell.exe");
+        var start = new ProcessStartInfo(shell);
         foreach (var argument in (string[])["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", RepositoryRoot.File(".tools", "scripts", script), .. arguments])
         {
             start.ArgumentList.Add(argument);
@@ -619,6 +966,47 @@ public sealed class AiToolScriptTests : IDisposable
         var start = new ProcessStartInfo("git");
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         Succeeds(ScriptProcess.Finish(start));
+    }
+
+    /// <summary>A web address on this PC alone that answers each request with <paramref name="body"/>, saying it is
+    /// <paramref name="length"/> bytes long, and keeps the connection open until it is disposed.</summary>
+    private sealed class Site : IDisposable
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private readonly List<TcpClient> _clients = [];
+
+        public Site(string body, int length)
+        {
+            _listener.Start();
+            _ = AnswerAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {length}\r\n\r\n{body}"));
+        }
+
+        public string Address => $"http://{_listener.LocalEndpoint}";
+
+        public void Dispose()
+        {
+            _listener.Stop();
+            lock (_clients) _clients.ForEach(client => client.Dispose());
+        }
+
+        private async Task AnswerAsync(byte[] answer)
+        {
+            try
+            {
+                while (true)
+                {
+                    var client = await _listener.AcceptTcpClientAsync();
+                    lock (_clients) _clients.Add(client);
+                    var stream = client.GetStream();
+                    _ = await stream.ReadAsync(new byte[4096]);
+                    await stream.WriteAsync(answer);
+                }
+            }
+            catch (Exception error) when (error is SocketException or ObjectDisposedException or IOException)
+            {
+                // Disposed.
+            }
+        }
     }
 
     /// <summary>A harmless program that runs for a minute, under a name and in a folder of the test's own.</summary>

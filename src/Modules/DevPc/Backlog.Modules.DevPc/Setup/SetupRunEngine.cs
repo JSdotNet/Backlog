@@ -58,6 +58,11 @@ public static class SetupRunEngine
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(outcome);
 
+        if (state.Find(key) is { } ended)
+        {
+            outcome = LimitRestarts(ended, outcome);
+        }
+
         // The list may say a step ends in a restart that its exit code does not ask for.
         if (outcome is { Result: SetupStepResult.Done, AlreadyDone: false } && state.Find(key) is { NeedsRestart: true })
         {
@@ -76,6 +81,7 @@ public static class SetupRunEngine
             Status = status,
             Message = outcome.Message,
             Output = outcome.Output,
+            RunsAgainAfterRestart = outcome.RunsAgainAfterRestart,
             FinishedAt = now
         });
 
@@ -85,6 +91,18 @@ public static class SetupRunEngine
         }
 
         return Settle(next);
+    }
+
+    /// <summary>The outcome that counts for <paramref name="step"/>: failed when it asks to run again after a restart
+    /// it was already given, so a step cannot ask without end.</summary>
+    public static SetupStepOutcome LimitRestarts(SetupStepRecord step, SetupStepOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        ArgumentNullException.ThrowIfNull(outcome);
+
+        return step.RunsAgainAfterRestart && outcome is { Result: SetupStepResult.RestartNeeded, RunsAgainAfterRestart: true }
+            ? new SetupStepOutcome(SetupStepResult.Failed, "Not installed: it asked for a restart again after the restart", outcome.Output)
+            : outcome;
     }
 
     /// <summary>
@@ -164,8 +182,8 @@ public static class SetupRunEngine
     /// <summary>
     /// Continues a saved run. A step interrupted by the app closing runs again; one that restarted the PC
     /// itself runs again without asking for that restart a second time. When the run waited for a
-    /// restart and the PC started after it was asked for, the steps that asked are done and the steps that
-    /// waited for them can run.
+    /// restart and the PC started after it was asked for, the steps that asked are done, or run again when they
+    /// could not finish before it, and the steps that waited for them can run.
     /// </summary>
     /// <param name="state">The saved run.</param>
     /// <param name="bootedAt">When this PC last started.</param>
@@ -184,6 +202,7 @@ public static class SetupRunEngine
                     Message = string.Empty,
                     NeedsRestart = step.NeedsRestart && !(bootedAt > step.StartedAt)
                 },
+                SetupStepStatus.RestartNeeded when restarted && step.RunsAgainAfterRestart => step with { Status = SetupStepStatus.Waiting, Message = string.Empty },
                 SetupStepStatus.RestartNeeded when restarted => step with { Status = SetupStepStatus.Done, Message = "Done, restarted" },
                 _ => step
             })

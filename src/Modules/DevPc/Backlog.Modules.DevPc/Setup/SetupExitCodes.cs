@@ -18,11 +18,19 @@ public static class SetupExitCodes
     /// <summary><c>APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_INITIATED</c>, winget's own.</summary>
     public const int WingetRestartInitiated = unchecked((int)0x8A15010B);
 
+    /// <summary><c>APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_REQUIRED_FOR_INSTALL</c>, winget's own: nothing was
+    /// installed, and it can be tried again after a restart.</summary>
+    public const int WingetRestartThenTryAgain = unchecked((int)0x8A15010A);
+
+    /// <summary>How a step that ended with <paramref name="exitCode"/> ended, with what it printed.</summary>
+    public static SetupStepOutcome ToOutcome(int exitCode, string output) =>
+        new(ToResult(exitCode), Describe(exitCode), output) { RunsAgainAfterRestart = exitCode is WingetRestartThenTryAgain };
+
     /// <summary>The result <paramref name="exitCode"/> stands for.</summary>
     public static SetupStepResult ToResult(int exitCode) => exitCode switch
     {
         0 => SetupStepResult.Done,
-        RestartRequired or RestartInitiated or WingetRestartRequired or WingetRestartInitiated => SetupStepResult.RestartNeeded,
+        RestartRequired or RestartInitiated or WingetRestartRequired or WingetRestartInitiated or WingetRestartThenTryAgain => SetupStepResult.RestartNeeded,
         _ => SetupStepResult.Failed
     };
 
@@ -30,6 +38,7 @@ public static class SetupExitCodes
     public static string Describe(int exitCode) => ToResult(exitCode) switch
     {
         SetupStepResult.Done => "Done",
+        SetupStepResult.RestartNeeded when exitCode is WingetRestartThenTryAgain => "Not installed yet: it runs again after a restart",
         SetupStepResult.RestartNeeded => "Done, restart needed",
         SetupStepResult.Failed => $"Failed with exit code {exitCode}"
     };
