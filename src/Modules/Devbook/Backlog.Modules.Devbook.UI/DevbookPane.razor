@@ -1310,10 +1310,22 @@
     /// it said so of; no view while it shows a document.</summary>
     private (string? Alias, string? View) _shownC4View;
 
-    /// <summary>A move from one view to another is the reader's pick, and ends the wait of a
-    /// chapter whose folder cannot be read; the view the surface opens on is not.</summary>
-    private void TakeShownC4View(string? view)
+    /// <summary>
+    /// What the architecture surface shows. A move from one view to another is the reader's pick,
+    /// and ends the wait of a chapter whose folder cannot be read; the view the surface opens on is
+    /// not. A chapter the surface let go with its repository is let go here too, for the one it
+    /// shows instead.
+    /// </summary>
+    private void TakeShownArchitecture(Arc42Shown shown)
     {
+        var view = shown.IsView ? shown.Reference : null;
+        if (shown is { LetGo: true, IsView: false, Reference: { } reference }
+            && LinkFor(reference) is { } document
+            && _selectedChapterPaths.ContainsKey(document.AreaKey))
+        {
+            _selectedChapterPaths[document.AreaKey] = document.RelativePath;
+        }
+
         if (_waitsForFolderOf is not null
             && view is not null
             && _shownC4View is { View: { } before } said
@@ -2828,7 +2840,7 @@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter"
-                                           OnC4ViewShown="TakeShownC4View"
+                                           OnShown="TakeShownArchitecture"
                                            NavigationWidthRem="@_architectureNavigationWidthRem"
                                            NavigationWidthRemChanged="rem => _architectureNavigationWidthRem = rem"
                                            PanelWidthRem="@_architecturePanelWidthRem"

@@ -27,6 +27,7 @@ public sealed class DevbookWindowTests
     private const string BuildingBlocks = ".devbook/architecture/05-building-block-view.md";
     /// <summary>As a window reports it: by the area's key, whichever folder the repository has.</summary>
     private const string ReportedBuildingBlocks = ".arc42/05-building-block-view.md";
+    private const string ReportedIntroduction = ".arc42/01-introduction-and-goals.md";
     private const string Capture = ".devbook/domain/tasks/features.md#capture";
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
@@ -128,13 +129,51 @@ public sealed class DevbookWindowTests
     {
         await using var host = new Host();
         var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
 
         await PressAsync(window, "backlog");
 
         Assert.Equal(["backlog"], Pressed(window));
         Assert.Equal("backlog", ShownRepository(window));
-        window.WaitForAssertion(() => Assert.Contains("The blocks of backlog.", ChapterText(window), StringComparison.Ordinal), Patience);
-        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=backlog");
+        await ArchitectureIsReadAsync(window, "backlog");
+        AssertReports(window, host, "devbook", $"chapter={ReportedIntroduction};scope=backlog");
+    }
+
+    /// <summary>The picture stays behind the document, so the folder alone would reopen on
+    /// another page than the one shown.</summary>
+    [Fact]
+    public async Task Another_repository_pressed_from_a_chapter_beside_a_model_is_reported_by_the_chapter_shown()
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        host.WriteModel("backlog");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+
+        await PressAsync(window, "backlog");
+
+        await ArchitectureIsReadAsync(window, "backlog");
+        Assert.Contains("Introduction", ChapterText(window), StringComparison.Ordinal);
+        AssertReports(window, host, "devbook", $"chapter={ReportedIntroduction};scope=backlog");
+    }
+
+    /// <summary>Another alias of one clone keeps the open chapter, unless it is being edited.</summary>
+    [Theory]
+    [InlineData(false, ReportedBuildingBlocks)]
+    [InlineData(true, ReportedIntroduction)]
+    public async Task Another_alias_of_the_same_clone_pressed_is_reported_by_the_chapter_shown(bool editing, string reported)
+    {
+        await using var host = new Host();
+        host.ShareClone("docs", "backlog");
+        host.TurnEditingOn();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+        if (editing) await PressTabAsync(window, "[data-testid='arc42-chapter-file-edit']");
+
+        await PressAsync(window, "backlog");
+
+        await ArchitectureIsReadAsync(window, "backlog");
+        AssertReports(window, host, "devbook", $"chapter={reported};scope=backlog");
     }
 
     /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
@@ -359,6 +398,27 @@ public sealed class DevbookWindowTests
         AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
     }
 
+    /// <summary>A view of a model drawn from the chapters is named by its chapter, so the folder is
+    /// what opens the picture again.</summary>
+    [Fact]
+    public async Task A_view_drawn_from_the_chapters_opened_after_a_chapter()
+    {
+        await using var host = new Host();
+        host.WriteDerivedModel("docs");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(ReportedIntroduction)}");
+        window.WaitForAssertion(() => Assert.Contains("Introduction", ChapterText(window), StringComparison.Ordinal), Patience);
+
+        await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
+
+        AssertReports(window, host, "devbook", "chapter=.arc42/;scope=docs");
+        Assert.Empty(window.FindAll("[data-testid='arc42-document']"));
+        Assert.Contains("Orders", window.Find("[data-testid='arc42-surface-explorer']").TextContent, StringComparison.Ordinal);
+
+        var again = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(".arc42/")}");
+        again.WaitForElement("[data-testid='arc42-c4-derived']", Patience);
+        Assert.Empty(again.FindAll("[data-testid='arc42-document']"));
+    }
+
     [Fact]
     public async Task A_chapter_gone_since_opens_the_Devbook_as_with_none()
     {
@@ -474,11 +534,14 @@ public sealed class DevbookWindowTests
 
     /// <summary>Only the remembered page's folder is missing. The pane reports nothing while it
     /// waits, so a report says the wait is over.</summary>
-    [Fact]
-    public async Task A_C4_view_opened_while_a_chapter_waits_ends_the_wait()
+    [Theory]
+    [InlineData(false, ".arc42/workspace.dsl#containers")]
+    [InlineData(true, ".arc42/")]
+    public async Task A_C4_view_opened_while_a_chapter_waits_ends_the_wait(bool derived, string reported)
     {
         await using var host = new Host();
-        host.WriteModel("docs");
+        if (derived) host.WriteDerivedModel("docs");
+        else host.WriteModel("docs");
         host.ShowFolders("docs", ".arc42");
         host.AddReviewFolders("docs", "defaults");
         host.TakeFolderAway("docs", "defaults");
@@ -486,7 +549,47 @@ public sealed class DevbookWindowTests
         window.WaitForElement("[data-testid='arc42-surface-explorer']", Patience);
 
         await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
-        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+        AssertReports(window, host, "devbook", $"chapter={reported};scope=docs");
+    }
+
+    /// <summary>What the panel falls back on is no pick of the reader's.</summary>
+    [Fact]
+    public async Task A_folder_that_goes_away_and_comes_back_shows_the_readers_chapter_again()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+
+        host.TakeCloneAway("docs");
+        await UnreadableAsync(window);
+        host.BringCloneBack("docs");
+
+        await ArchitectureIsReadAsync(window, "docs");
+        Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal);
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+    }
+
+    /// <summary>Both repositories open on a page of one path, so the switch leaves the path asked
+    /// for as it was.</summary>
+    [Fact]
+    public async Task A_file_that_goes_away_and_comes_back_after_a_switch_shows_its_page_again()
+    {
+        const string file = ".devbook/architecture/01-introduction-and-goals.md";
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(ReportedIntroduction)}");
+        AssertReports(window, host, "devbook", $"chapter={ReportedIntroduction};scope=docs");
+        await ArchitectureIsReadAsync(window, "docs");
+        await PressAsync(window, "backlog");
+        await ArchitectureIsReadAsync(window, "backlog");
+        AssertReports(window, host, "devbook", $"chapter={ReportedIntroduction};scope=backlog");
+
+        host.TakeFolderAway("backlog", file);
+        window.WaitForAssertion(() => Assert.Contains("The blocks of backlog.", ChapterText(window), StringComparison.Ordinal), Patience);
+        host.BringFolderBack("backlog", file);
+
+        window.WaitForAssertion(() => Assert.Contains("Introduction", ChapterText(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "devbook", $"chapter={ReportedIntroduction};scope=backlog");
     }
 
     [Fact]
@@ -1446,6 +1549,9 @@ public sealed class DevbookWindowTests
         public void TakeFolderAway(string alias, string folder) =>
             MoveClone($"{alias}/{folder}", $"{alias}/{folder}-away");
 
+        public void BringFolderBack(string alias, string folder) =>
+            MoveClone($"{alias}/{folder}-away", $"{alias}/{folder}");
+
         /// <summary>Turns off every devbook folder of a repository but these.</summary>
         public void ShowFolders(string alias, params string[] keys)
         {
@@ -1519,6 +1625,31 @@ public sealed class DevbookWindowTests
                 """);
         }
 
+        /// <summary>Two C4 fences in a chapter and no workspace, and the store that reads them.</summary>
+        public void WriteDerivedModel(string alias)
+        {
+            Context.Services.AddSingleton<C4DevbookStore>();
+            Write(Path.Combine(_harness.Root, "clones", alias), BuildingBlocks, """
+                # Building block view
+
+                ```mermaid
+                C4Context
+                    title Finance context
+                    System(finance, "Finance")
+                ```
+
+                ```mermaid
+                C4Container
+                    title Containers
+                    Container(orders, "Orders")
+                ```
+
+                """);
+        }
+
+        public void TurnEditingOn() =>
+            ((AppFeatureSettingsStore)Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.Editing, true);
+
         public void TurnLobesAtlas(bool on) =>
             ((AppFeatureSettingsStore)Context.Services.GetRequiredService<IAppFeatureSettings>()).SetEnabled(DevbookFeatures.LobesAtlas, on);
 
@@ -1588,6 +1719,14 @@ public sealed class DevbookWindowTests
 
         private T Registered<T>() =>
             Context.Services.Select(descriptor => descriptor.ImplementationInstance).OfType<T>().Single();
+
+        /// <summary>Points <paramref name="alias"/> at the clone of <paramref name="owner"/>.</summary>
+        public void ShareClone(string owner, string alias)
+        {
+            var clone = Settings.Current.Repositories.Single(repository => repository.Alias == owner).CloneDirectory;
+            Assert.IsType<Ok>(Settings.SetRepositories(Settings.Current.Repositories
+                .Select(repository => repository.Alias == alias ? repository with { CloneDirectory = clone } : repository)).Value);
+        }
 
         private void Register(string[] repositories)
         {

@@ -393,11 +393,10 @@
     [Parameter]
     public string? SelectedC4View { get; set; }
 
-    /// <summary>Raised with the reference of the C4 view the surface shows, or null while a chapter
-    /// or a record stands in for it: once the panel has loaded a repository, then each
-    /// time that changes.</summary>
+    /// <summary>Raised with the C4 view, chapter or record the surface shows: once the panel has
+    /// loaded a repository, then each time that changes.</summary>
     [Parameter]
-    public EventCallback<string?> OnC4ViewShown { get; set; }
+    public EventCallback<Arc42Shown> OnShown { get; set; }
 
     /// <summary>How wide the surface's left navigation is, in rem. The host holds it,
     /// because this panel is unmounted while another section shows.</summary>
@@ -654,6 +653,7 @@
             _chapterDocument = null;
             _chapterPath = null;
             _editing = false;
+            _letGo = _catalog is not null && openPath is null;
         }
 
         _catalog = catalog;
@@ -675,6 +675,10 @@
             : _catalog.Documents.FirstOrDefault(document => Names(document, openPath))
                 ?? _catalog.Documents.FirstOrDefault(document => document.DiagramCount > 0)
                 ?? _catalog.Documents.FirstOrDefault();
+
+        // Gone with its folder or its file, the reader's chapter is asked for again once it is
+        // back; what stands in for it meanwhile is no pick.
+        if (!_letGo && !_catalog.Documents.Any(document => Names(document, SelectedPath))) _appliedSelectedPath = null;
         SelectRequestedDocument();
         await LoadSelectedChapterAsync();
     }
@@ -698,9 +702,11 @@
             && _selected is not null
             && _catalog.Documents.Contains(_selected)) return;
 
-        _appliedSelectedPath = SelectedPath;
+        if (_catalog.Documents.FirstOrDefault(document => Names(document, SelectedPath)) is not { } requested) return;
 
-        _selected = _catalog.Documents.FirstOrDefault(document => Names(document, SelectedPath)) ?? _selected;
+        _appliedSelectedPath = SelectedPath;
+        _letGo = false;
+        _selected = requested;
     }
 
     /// <summary>
@@ -1380,6 +1386,11 @@
     private bool _showDocument;
     private string? _seenSelectedPath;
     private string? _appliedSelectedPath;
+
+    /// <summary>Whether <see cref="SelectedPath"/> names a chapter of the repository before this
+    /// one, which is not asked for here.</summary>
+    private bool _letGo;
+
     private string? _seenC4View;
 
     /// <summary>Where the zoom is, as the explorer last reported it.</summary>
@@ -1387,13 +1398,13 @@
 
     private void OnZoomLocationChanged(C4ZoomLocation location) => _zoomLocation = location;
 
-    private (bool Told, string? Alias, string? Reference) _toldC4View;
+    private (bool Told, string? Alias, string? Reference) _toldShown;
 
-    /// <summary>The view in the picture, by its reference; null while a document stands in for
-    /// it.</summary>
-    private string? ShownC4View =>
+    /// <summary>What is on screen, by its reference: the document, else the view in the
+    /// picture.</summary>
+    private string? ShownReference =>
         ShowingDocument
-            ? null
+            ? _selected is { } document ? SurfacePath(document.Path) : null
             : _c4.Views.FirstOrDefault(view =>
                 string.Equals(view.Key, _zoomLocation?.ViewKey, StringComparison.Ordinal)
                 && ReferenceEquals(_c4.WorkspaceOf(view), Workspace))?.Reference;
@@ -1402,12 +1413,17 @@
     {
         if (_loading || _catalog is null) return;
 
-        var shown = ShownC4View;
+        var shown = ShownReference;
         var told = (true, _loadedRepositoryAlias, shown);
-        if (_toldC4View == told) return;
+        if (_toldShown == told) return;
 
-        _toldC4View = told;
-        await OnC4ViewShown.InvokeAsync(shown);
+        _toldShown = told;
+        var letGo = _letGo;
+
+        // A host told of a document asks for that one from here on; told of a view it takes
+        // nothing over.
+        if (ShowingDocument && shown is not null && OnShown.HasDelegate) _letGo = false;
+        await OnShown.InvokeAsync(new Arc42Shown(shown, !ShowingDocument, letGo));
     }
 
     /// <summary>A press on the zoom bar, or a line of the C4 views: the picture again,
