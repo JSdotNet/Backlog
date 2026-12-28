@@ -905,9 +905,6 @@ decides; any surface can also open in its own window, as local
 [ADR 0098](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
 The Devbook and the Brain open only in windows of their own (ADR 0098 §6).
 
-> **Not built yet:** the Brain button's second tooltip, *Show the Brain window*
-> (`#workspace-panes`).
-
 | Region | Answers | Holds |
 |---|---|---|
 | Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Devbook**, **Brain**, **Calendar**, **Changes**, **Events** (while its flag is on), the Sessions group, the remaining takeovers. |
@@ -1003,8 +1000,8 @@ control, and each MUST look and act as its kind:
   - In the main window it opens from its header option, and returns to the main
     view or another takeover. Its tooltip names that surface.
   - The Brain window's own **Atlas** button opens the one Atlas window instead, or
-    brings it forward, so the Brain stays on screen. The Devbook has no **Atlas**
-    button.
+    brings it forward on the Brain, so the Brain stays on screen. The Devbook has no
+    **Atlas** button.
   - A surface switched off since it opened is no way back: the atlas returns to
     the main view, and its tooltip names that view instead.
   - Its way back survives a trip to Settings, because the shell is rebuilt on

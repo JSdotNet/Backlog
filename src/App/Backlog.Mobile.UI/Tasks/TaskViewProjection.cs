@@ -54,7 +54,7 @@ public sealed class TaskViewProjection : IDisposable
     public event Action? Changed;
 
     /// <summary>
-    /// Clear My Day overnight, as a desktop last set it (.devbook/arc42/adr/0088 §9). On
+    /// Clear My Day overnight, as a desktop last set it (.devbook/architecture/adr/0088 §9). On
     /// when no desktop has sent the preferences. The phone
     /// only reads it: it has no switch and pushes no preferences.
     /// </summary>
@@ -184,7 +184,7 @@ public sealed class TaskViewProjection : IDisposable
                 }
 
                 // The preferences and the plan go in the page's own write, so the cursor
-                // never moves past a copy the file did not keep (.devbook/arc42/adr/0088 §9).
+                // never moves past a copy the file did not keep (.devbook/architecture/adr/0088 §9).
                 await _store.SaveAsync(changed, page.Since, preferences, roadmapPlan, cancellationToken);
                 since = page.Since;
 

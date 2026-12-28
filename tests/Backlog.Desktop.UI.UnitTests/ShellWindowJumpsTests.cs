@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class ShellWindowJumpsTests
 {
-    private const string Chapter = ".devbook/arc42/05-building-block-view.md#shell";
+    private const string Chapter = ".devbook/architecture/05-building-block-view.md#shell";
 
     /// <summary>Every surface with a link into a repository, a Devbook window included.</summary>
     [Theory]
@@ -147,8 +147,10 @@ public sealed class ShellWindowJumpsTests
         Assert.Equal(["brain"], host.Windows.Focused);
     }
 
+    /// <summary>Scenario: A task's reference to a repository not configured here, and the same for a
+    /// Brain that is not there.</summary>
     [Theory]
-    [InlineData("elsewhere", "The Devbook of elsewhere is not available here, so this reference cannot be opened.")]
+    [InlineData("elsewhere", "No repository called elsewhere is configured, so this reference cannot be opened.")]
     [InlineData("brain", "The Brain is not available here, so this note cannot be opened.")]
     public async Task What_is_not_available_says_so_and_opens_no_window(string scope, string said)
     {
@@ -182,6 +184,8 @@ public sealed class ShellWindowJumpsTests
         Assert.Equal((said, ShellWindowJumps.OpenFailedTestId), host.Said);
     }
 
+    /// <summary>Scenario: Flag on, Flag off, and Atlas already open on another scope — what the
+    /// host's windows are asked for.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -194,6 +198,8 @@ public sealed class ShellWindowJumpsTests
 
         Assert.Equal(["atlas"], host.Windows.FocusedAny);
         Assert.Equal([new("scope", "brain")], Assert.Single(host.Windows.Opened).Query);
+        // With the flag off the Atlas always draws the Brain, so there is nothing to turn.
+        Assert.Equal([lobesAtlas], host.Windows.Shows);
     }
 
     /// <summary>A link to the atlas followed elsewhere: the Lobes atlas takes the window it was
@@ -212,6 +218,7 @@ public sealed class ShellWindowJumpsTests
         }
 
         Assert.Equal(lobesAtlas ? [] : ["atlas", "atlas"], host.Windows.FocusedAny);
+        Assert.DoesNotContain(true, host.Windows.Shows);
         Assert.All(host.Windows.Opened, opened => Assert.Equal([new("scope", "brain")], opened.Query));
     }
 

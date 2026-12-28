@@ -189,7 +189,9 @@ second dispatch does no harm.
   the queue like any other, so a paused queue holds it and the person orders and cancels it.
 - **A plan brief ends in its landing mode, `branch`.** Entries land on the plan's integration branch,
   and `execute-plan` runs unattended: each entry ends as a draft pull request, which `execute-plan`
-  lands on that branch. The person validates the plan once, on its closing pull request (§26).
+  lands on that branch. The person validates the plan once, on its closing pull request (§26). Once
+  that pull request has merged, the plan's branch is retired: whatever landing the brief names, each
+  later entry is a draft of its own, cut from `main` or from the unmerged entry it waits on.
 - **A host's own `execute-plan` may replace the shared one,** with the tag and the landing kept, as
   herdr's does.
 
@@ -938,8 +940,10 @@ tests alone: at most 3 files and 30 lines, all under `tests/`. A machine needs B
 **Personal Validation applies to work into `main` only.** Each lane limits it to the default branch. A
 plan entry's run skips it, runs its checks as before, and ends as a draft that `execute-plan` lands on
 the plan's branch. The closing pull request lists every entry merged without it and every criterion no
-requirement or invariant states, and only the person merges that one. A run whose target branch is
-unknown keeps the gate.
+requirement or invariant states, and only the person merges that one. After that merge, a
+later entry cut from `main` meets the gate, and an unmerged entry moved or restacked onto `main`,
+approved or not, stays a draft until the person takes it out. A run whose target branch is unknown
+keeps the gate.
 
 ### 27. Backlog's merge queue merges, and no agent does
 

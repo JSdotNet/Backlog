@@ -325,6 +325,28 @@ The system SHALL offer a **Brain** button in the main window's header, whatever 
 - **Then** the Brain window comes forward and no second one opens
 - **And** the main window still shows the Board
 
+### Requirement: The Brain button's tooltip says whether its window is open
+
+```meta
+type: requirement
+related: [.devbook/design/interaction-guidelines.md#workspace-panes]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_closes, integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests.A_window_that_opens_turns_or_closes_is_announced_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.A_tab_that_opens_turns_or_goes_is_seen_by_the_others, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_no_head_names_says_what_it_shows_and_that_it_went, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_renders_the_devbook_at_its_popped_out_window_route, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close]
+```
+
+The system SHALL name the Brain button's tooltip "Show the Brain window" while the window it would bring forward is open and "Open the Brain" otherwise, without a press or a reload.
+
+#### Scenario: The Brain window opens
+
+- **Given** the main window, with no Brain window open
+- **When** a Brain window opens
+- **Then** the button's tooltip reads "Show the Brain window"
+
+#### Scenario: The Brain window closes
+
+- **Given** the Brain window is open
+- **When** the person closes it
+- **Then** the button's tooltip reads "Open the Brain"
+
 ### Requirement: The Brain window carries no repository controls
 
 ```meta
@@ -1257,7 +1279,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.LobesAnatomyScriptTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLobesTests.A_devbook_chapter_is_placed_by_its_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLobesTests.A_convention_root_is_in_the_stem_not_its_folders_region, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLobesTests.The_folder_mapping_covers_every_devbook_folder_in_either_layout]
 ```
 
-The system SHALL place each devbook chapter by its folder: `arc42` in Frontal, `tech` in Parietal, `domain` in Temporal, `design` in Occipital, `ai` in Cerebellum, and convention and reading-order roots in the Brain stem.
+The system SHALL place each devbook chapter by its folder: `architecture` in Frontal, `tech` in Parietal, `domain` in Temporal, `design` in Occipital, `ai` in Cerebellum, and convention and reading-order roots in the Brain stem.
 
 #### Scenario: A decision record
 
@@ -1542,10 +1564,10 @@ The system SHALL open a mark's details when the reader selects it, and open from
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_asks_the_shell_for_the_atlas, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_brains_atlas_opens_in_one_window_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Flag_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.An_atlas_window_opened_from_the_Brain_reports_the_Brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Remembered_on_the_Brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneAtlasTests.On_the_brain_the_atlas_button_asks_the_shell_for_the_atlas, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_brains_atlas_opens_in_one_window_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Brain_window_keeps_its_note_when_a_link_is_followed_out_of_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Flag_off, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.An_atlas_window_opened_from_the_Brain_reports_the_Brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Remembered_on_the_Brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Atlas_already_open_on_another_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.Any_tab_of_a_surface_is_found_by_its_name]
 ```
 
-The system SHALL open from the Brain window's Atlas button the one Atlas window on the Brain, or bring it forward, with the Lobes atlas while `atlas-lobes` is on and today's atlas otherwise.
+The system SHALL open the one Atlas window on the Brain from the Brain window's Atlas button, or bring the open one forward on the Brain, with the Lobes atlas while `atlas-lobes` is on and today's atlas otherwise.
 
 #### Scenario: Flag on
 
@@ -1560,6 +1582,12 @@ The system SHALL open from the Brain window's Atlas button the one Atlas window 
 - **When** the reader presses Atlas in the Brain window
 - **Then** that Atlas window comes forward
 - **And** no second one opens
+
+#### Scenario: Atlas already open on another scope
+
+- **Given** `atlas-lobes` is on and the open Atlas window is scoped to `docs`
+- **When** the reader presses Atlas in the Brain window
+- **Then** that Atlas window comes forward, scoped to the Brain
 
 #### Scenario: Flag off
 

@@ -437,7 +437,7 @@ Full authoring rules: `.agents/rules/devbook-tech.md`.
   ([Central Package Management](tooling.md#central-package-management)) lift it
   to 18.1.2.
 - Three tools in use have no chapter, because nobody has rated them yet:
-  - `JSdotNet.Generators.C4` 1.0.36, the NuGet tool `devbook-metadata.yml` runs through
+  - `JSdotNet.Generators.C4` 1.0.37, the NuGet tool `devbook-metadata.yml` runs through
     `dnx` to check the generated C4 files;
   - `plugins/backlog-desktop` 0.5.16, this repository's plugin for Claude Desktop;
   - `plugins/backlog-herdr` 0.69.1, its plugin for herdr.

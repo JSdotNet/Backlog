@@ -212,8 +212,8 @@ popped-out window's slim header are the
 - **The Devbook** opens another window at each press too, but only ever in windows. A window opened
   without a repository asks for one, and shows one repository at a time.
 - **The Brain has one window.** Every way in opens it, or brings it forward when it is open.
-- **The Atlas opened from the Brain has one window,** opened or brought forward the same way. While
-  `atlas-lobes` is off it draws the Brain alone, and the header offers no Atlas.
+- **The Atlas opened from the Brain has one window,** opened or brought forward the same way, on the
+  Brain. While `atlas-lobes` is off it draws the Brain alone, and the header offers no Atlas.
 - **Show in main window** is not offered in a Devbook or a Brain window, nor in the Atlas's while
   `atlas-lobes` is off.
 

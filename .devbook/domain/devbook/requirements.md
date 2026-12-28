@@ -122,10 +122,10 @@ The system SHALL ask for a repository in a Devbook window that was opened withou
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/requirements.md#requirement-pickers-and-the-scope-hide-an-archived-repository, .devbook/design/interaction-guidelines.md#shell-header]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_named_by_the_address, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Another_repository_pressed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_pressed_repository_pressed_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_chips_are_the_shown_repositories_in_their_order_without_the_Brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_named_by_the_address, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.Another_repository_pressed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_pressed_repository_pressed_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_chips_are_the_shown_repositories_in_their_order_without_the_Brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceTests.A_named_record_stays_open_under_another_alias_of_the_same_clone, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42SurfaceTests.A_chapter_being_edited_is_saved_and_let_go_under_another_alias]
 ```
 
-The system SHALL show the devbook of exactly one repository in a Devbook window once one is named or picked, and let go of the open chapter when the reader picks another.
+The system SHALL show one repository's devbook in a Devbook window once one is named or picked, and close the open chapter when another is picked, unless both share a clone and it is an architecture chapter not being edited.
 
 #### Scenario: A repository named by the address
 
@@ -141,6 +141,21 @@ The system SHALL show the devbook of exactly one repository in a Devbook window 
 - **Then** the window shows the devbook of `backlog`
 - **And** the chapter of `docs` is no longer asked for
 
+#### Scenario: A named record stays open under another alias of the same clone
+
+- **Given** `docs` and `mirror`, which read one clone directory
+- **And** a Devbook window on a decision record of `docs`
+- **When** the reader presses the chip of `mirror`
+- **Then** that record stays open
+
+#### Scenario: A chapter being edited is saved and let go under another alias
+
+- **Given** `docs` and `mirror`, which read one clone directory
+- **And** an architecture chapter of `docs` being edited in a Devbook window
+- **When** the reader presses the chip of `mirror`
+- **Then** the edit is saved
+- **And** the chapter is no longer open
+
 #### Scenario: The pressed repository pressed again
 
 - **Given** a Devbook window on a chapter of `docs`
@@ -152,6 +167,82 @@ The system SHALL show the devbook of exactly one repository in a Devbook window 
 - **Given** the repositories `web`, `backlog` and `docs`, with `backlog` archived and hidden
 - **When** the reader opens a Devbook window
 - **Then** its chips are `web` and `docs`
+
+### Requirement: An open Devbook window's chips follow the registry
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#requirement-pickers-and-the-scope-hide-an-archived-repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_added_archived_or_removed_changes_the_chips_of_an_open_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_relabelled_repository_stays_the_one_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_relabelled_repository_keeps_its_open_architecture_chapter]
+```
+
+The system SHALL change the chips of an open Devbook window when a repository is added, renamed, archived or removed, and keep showing a renamed repository, with its open architecture chapter unless that chapter is being edited.
+
+#### Scenario: A repository added archived or removed changes the chips of an open window
+
+- **Given** an open Devbook window with the chips `web`, `backlog` and `docs`
+- **When** the person adds `api`, archives `web` and removes `docs`
+- **Then** the window's chips are `backlog` and `api`
+
+#### Scenario: A relabelled repository stays the one the window shows
+
+- **Given** a Devbook window on `docs`
+- **When** the person renames `docs` to `handbook`
+- **Then** the window still shows that repository
+- **And** the chip of `handbook` is pressed
+
+#### Scenario: A relabelled repository keeps its open architecture chapter
+
+- **Given** a Devbook window on an architecture chapter of `docs`
+- **When** the person renames `docs` to `handbook`
+- **Then** that chapter is still open
+
+### Requirement: A Devbook window says when its repository is not configured
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so, .devbook/domain/repositories/requirements.md#requirement-pickers-and-the-scope-hide-an-archived-repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_mistyped_repository_in_a_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_repository_is_added_while_the_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.An_archived_repository_named_by_a_link, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_added_while_the_window_is_open_is_the_windows_scope_too, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_repository_on_screen_removed_is_said_as_not_configured, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_on_screen_gives_way_to_an_unreadable_registry_and_comes_back_with_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_named_while_the_registry_cannot_be_read_is_not_said_as_not_configured]
+```
+
+The system SHALL say in a Devbook window that no repository by the name it was opened with is configured, and offer the shown repositories instead.
+
+#### Scenario: A mistyped repository in a link
+
+- **Given** the repositories `web`, `backlog` and `docs`
+- **When** the reader opens a Devbook window from a link that names `JSdotNet/Dosc`
+- **Then** the window says "No repository called JSdotNet/Dosc is configured."
+- **And** it offers its chips with none pressed, and shows no devbook
+
+#### Scenario: The repository is added while the window is open
+
+- **Given** a Devbook window that says `JSdotNet/Api` is not configured
+- **When** the person adds that repository
+- **Then** the window shows its devbook, with its chip pressed
+
+#### Scenario: An archived repository named by a link
+
+- **Given** `backlog` is archived and hidden
+- **When** the reader opens a Devbook window from a link that names it
+- **Then** the window shows the devbook of `backlog`
+- **And** no chip is pressed
+
+### Requirement: A jump to a repository that is not configured is refused
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.What_is_not_available_says_so_and_opens_no_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.An_entrys_reference_to_a_repository_not_registered_here_says_so_and_opens_no_window]
+```
+
+The system SHALL open no window for a jump to the Devbook of a repository that is not configured, and say that none by that name is.
+
+#### Scenario: A task's reference to a repository not configured here
+
+- **Given** a task that names a chapter in `elsewhere`, which is not configured
+- **When** the person follows that reference
+- **Then** no window opens
+- **And** the window it was followed in says "No repository called elsewhere is configured, so this reference cannot be opened."
 
 ### Requirement: A Devbook window reads no tasks
 
@@ -200,11 +291,11 @@ related: [.devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLayoutTests.With_both_folders_architecture_is_read, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_record_s_state_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_task_reference_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsTests.A_chapter_asked_for_by_the_other_name]
 ```
 
-The system SHALL read the architecture area from `.devbook/architecture`, or without it `.devbook/architecture`, keep one key for both, and show the path the repository has.
+The system SHALL read the architecture area from `.devbook/architecture`, or without it from its earlier name there, `arc42`, keep one key for both, and show the path the repository has.
 
 #### Scenario: With both folders architecture is read
 
-- **Given** a repository holding `.devbook/architecture` and `.devbook/architecture`
+- **Given** a repository whose `.devbook/` holds both `architecture` and `arc42`
 - **When** the reader opens the architecture area
 - **Then** it lists the chapters of `.devbook/architecture` alone
 
@@ -222,7 +313,7 @@ The system SHALL read the architecture area from `.devbook/architecture`, or wit
 
 #### Scenario: A task reference outlives the rename
 
-- **Given** a task that references `.devbook/architecture/05-building-block-view.md#level-1`
+- **Given** a task that references `.devbook/arc42/05-building-blocks.md#level-1`
 - **When** the repository renames the folder to `.devbook/architecture`
 - **Then** the reference opens that chapter
 - **And** it shows the path under `.devbook/architecture`
@@ -230,7 +321,7 @@ The system SHALL read the architecture area from `.devbook/architecture`, or wit
 #### Scenario: A chapter asked for by the other name
 
 - **Given** a repository whose folder is `.devbook/architecture`
-- **When** an agent reads `.devbook/architecture/05-building-block-view.md`
+- **When** an agent reads `.devbook/arc42/05-building-blocks.md`
 - **Then** the answer is the chapter with its path under `.devbook/architecture`
 
 ### Requirement: A review folder is a path inside the repository
@@ -3948,7 +4039,7 @@ The system SHALL show for the picked feature what it builds on, its gate, the mo
 
 #### Scenario: Picking a feature a decision settled
 
-- **Given** *Checkout*, whose `related` names `.devbook/arc42/adr/0012-one-step-checkout.md`, behind the flag *New checkout* whose chapter states `default: off`
+- **Given** *Checkout*, whose `related` names `.devbook/architecture/adr/0012-one-step-checkout.md`, behind the flag *New checkout* whose chapter states `default: off`
 - **When** the reader picks it
 - **Then** Gated by reads *New checkout · flag · default off*
 - **And** Decided in reads *ADR 0012*

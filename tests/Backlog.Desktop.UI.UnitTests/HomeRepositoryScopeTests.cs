@@ -718,6 +718,7 @@ public sealed class HomeRepositoryScopeTests
         Assert.Equal(["backlog"], state.SelectedRepositoryAliases);
     }
 
+    /// <summary>Scenario: A task's reference to a repository not configured here.</summary>
     [Fact]
     public async Task An_entrys_reference_to_a_repository_not_registered_here_says_so_and_opens_no_window()
     {
@@ -727,11 +728,11 @@ public sealed class HomeRepositoryScopeTests
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<TasksPane>()));
 
         await component.InvokeAsync(() => component.FindComponent<TasksPane>().Instance.OnOpenDevbookReference.InvokeAsync(
-            new DevbookReferenceRequest("elsewhere", ".devbook/arc42/05-building-block-view.md")));
+            new DevbookReferenceRequest("elsewhere", ".devbook/architecture/05-building-block-view.md")));
 
         var toasts = harness.Context.Services.GetRequiredService<ToastChannel>();
         component.WaitForAssertion(() => Assert.Equal(
-            "The Devbook of elsewhere is not available here, so this reference cannot be opened.",
+            "No repository called elsewhere is configured, so this reference cannot be opened.",
             Assert.Single(toasts.Visible).Message));
         Assert.Empty(windows.Opened);
         Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane']"));
@@ -887,7 +888,7 @@ public sealed class HomeRepositoryScopeTests
     public async Task A_repository_chapter_found_on_the_Brain()
     {
         // Given: the Brain window, and a search lists a chapter of backlog.
-        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
+        const string Adr = ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-search-result-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));

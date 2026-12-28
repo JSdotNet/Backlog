@@ -284,6 +284,16 @@ public sealed class ShellWindows(
     public IDisposable? Attach(string windowKey, Func<SurfaceRequest, Task> show) => _single.Attach(windowKey, show);
 
     /// <inheritdoc />
+    public bool IsOpen(string surfaceId) => _single.KeyOf(surfaceId) is not null;
+
+    /// <inheritdoc />
+    public event Action? OpenChanged
+    {
+        add => _single.Changed += value;
+        remove => _single.Changed -= value;
+    }
+
+    /// <inheritdoc />
     /// <remarks>The window found is the one whose surface and query, as it last reported them,
     /// are these, or for a surface with a single window that window; it is brought forward on the
     /// main thread. A window that has gone is opened afresh.</remarks>
@@ -314,12 +324,12 @@ public sealed class ShellWindows(
     }
 
     /// <inheritdoc />
-    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query)
+    public Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query, bool show = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
         ArgumentNullException.ThrowIfNull(query);
 
-        return ShowAnyAsync(catalog.Read(surfaceId, query), ask: false);
+        return ShowAnyAsync(catalog.Read(surfaceId, query), ask: show);
     }
 
     private static bool SameQuery(IReadOnlyDictionary<string, string> left, IReadOnlyDictionary<string, string> right) =>
@@ -399,6 +409,7 @@ public sealed class ShellWindows(
                 Forget(key);
             }
 
+            _single.Forget(key);
             return false;
         }
     }
@@ -435,6 +446,8 @@ public sealed class ShellWindows(
                 quitting = _quitting;
             }
 
+            _single.Forget(key);
+
             // Quitting is not a choice about this window, so a remembered one stays
             // remembered; the person closing it is (local ADR 0098 §7).
             if (!quitting) windowBounds.Forget(key);
@@ -448,13 +461,13 @@ public sealed class ShellWindows(
         {
             _popped[key] = window;
             _showing[key] = (surfaceId, new Dictionary<string, string>(query ?? new Dictionary<string, string>(), StringComparer.Ordinal));
-            _single.Showing(key, surfaceId);
             _surfaceOf[key] = surfaceId;
             _captions[key] = caption;
             if (catalog.TryGet(surfaceId, out _)) _available.Add(key);
             if (windowBounds.IsOnTop(surfaceId)) _onTop.Add(key);
         }
 
+        _single.Showing(key, surfaceId);
         ShowCaption(key);
 
         return window;
@@ -478,8 +491,9 @@ public sealed class ShellWindows(
         caption?.Show(SurfaceWindowCaption.For(this, key, available));
     });
 
-    /// <summary>Drops every trace of the window <paramref name="key"/> names. Called
-    /// under the gate.</summary>
+    /// <summary>Drops every trace of the window <paramref name="key"/> names but the one in
+    /// <see cref="_single"/>, which the caller drops after the gate: it announces the change.
+    /// Called under the gate.</summary>
     private void Forget(string key)
     {
         _popped.Remove(key);
@@ -489,7 +503,6 @@ public sealed class ShellWindows(
         _onTop.Remove(key);
         _captions.Remove(key);
         _available.Remove(key);
-        _single.Forget(key);
     }
 
     /// <inheritdoc />
@@ -534,7 +547,7 @@ public sealed class ShellWindows(
     /// <inheritdoc />
     public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(windowKey);
+        if (string.IsNullOrWhiteSpace(windowKey)) return;
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
         ArgumentNullException.ThrowIfNull(query);
 
@@ -544,12 +557,13 @@ public sealed class ShellWindows(
         {
             if (!_popped.ContainsKey(windowKey)) return;
             _showing[windowKey] = showing;
-            _single.Showing(windowKey, surfaceId);
 
             // Only a surface the window shows is reported, so the window can be
             // remembered from here on.
             becameAvailable = _available.Add(windowKey);
         }
+
+        _single.Showing(windowKey, surfaceId);
 
         if (windowBounds.GetRemembered(windowKey) is { } remembered)
             windowBounds.Remember(remembered with { SurfaceId = surfaceId, Query = showing.Item2 });
@@ -720,19 +734,22 @@ public sealed class ShellWindows(
     private void CloseEveryOtherWindowAndQuit()
     {
         Window[] others;
+        string[] keys;
         lock (_gate)
         {
             if (_quitting) return;
 
             _quitting = true;
             others = [.. _popped.Values];
-            foreach (var key in _popped.Keys) _single.Forget(key);
+            keys = [.. _popped.Keys];
             _popped.Clear();
             _surfaceOf.Clear();
             _onTop.Clear();
             _captions.Clear();
             _available.Clear();
         }
+
+        foreach (var key in keys) _single.Forget(key);
 
         var application = Application.Current;
         if (application is null) return;

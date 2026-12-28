@@ -28,12 +28,12 @@ public sealed class DevbookPaneBrainLinkTests
     {
         var resolver = new BrainRepoLinkResolver(new FixedFolders("backlog"));
 
-        var resolution = resolver.Resolve("repo:backlog/.devbook/arc42/05-building-block-view.md#devbook");
+        var resolution = resolver.Resolve("repo:backlog/.devbook/architecture/05-building-block-view.md#devbook");
 
         Assert.NotNull(resolution);
         Assert.True(resolution.Resolved);
         Assert.Null(resolution.Problem);
-        Assert.Equal(".devbook/arc42/05-building-block-view.md#devbook", resolution.Link.Reference);
+        Assert.Equal(".devbook/architecture/05-building-block-view.md#devbook", resolution.Link.Reference);
     }
 
     [Fact]

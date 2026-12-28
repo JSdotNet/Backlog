@@ -1,8 +1,8 @@
 # Landing modes
 
 How `execute-plan` lands each entry. One choice, taken from the request when the run starts —
-*branch* unless it says *stacked* — and nobody present while it runs. `<slug>` is the plan tag without its `+`; every branch below uses it, never
-the tag.
+*branch* unless it says *stacked* or the integration branch is **Retired** — and nobody present while it
+runs. `<slug>` is the plan tag without its `+`; every branch below uses it, never the tag.
 
 ## Names
 
@@ -25,7 +25,8 @@ read them once at the start of the run. This run adds:
   `gh pr list --state all --search "<id>" --json number,headRefName` whose head holds the id; a
   remote or local branch of either name. None → the configured name. The integration branch is
   the configured name when it exists, else `plan/<slug>` when that exists, else the configured
-  name. Report any old name kept.
+  name. A name also counts as existing when a merged pull request into `<base>` has it as its head,
+  so a deleted branch is still found. Report any old name kept.
 - **Build check (branch mode).** At the start of the run, warn in the graph when
   `integrationBuilds` is `false`, or when it is unset and neither `.github/workflows/` nor an
   `azure-pipelines*.yml` shows a pull request trigger with no branch filter or with a filter
@@ -73,19 +74,69 @@ below. Whether pull requests into `<integration>` get a build is the repository'
 ends. A watch in the background wakes this session on a turn the host lets start no session, so
 the dependents it unblocks would wait on the person.
 
+### Retired
+
+`<integration>` is *retired* once a pull request from it into `<base>` has merged, whether or not the
+branch still exists or another one is open:
+`gh pr list --head <integration> --base <base> --state merged --json number,headRefOid,mergeCommit`.
+A lookup that fails stops the run. Check when the graph is built, at Resume,
+right before each dispatch, and right before each merge into `<integration>`, after its check watch.
+
+- **The run is stacked from then on**, whatever the request said. Never create `<integration>`, cut
+  from it, or merge an entry into it. Another repository of the plan keeps its own landing.
+- **On `<base>`.** After `git fetch origin`, an entry merged into `<integration>` is on `<base>` when
+  its merge commit is an ancestor of `origin/<base>` or of a merged closing pull request's
+  `headRefOid` (missing → `git fetch origin refs/pull/<n>/head`). In the second
+  case, use that closing pull request's merge commit where **Stacked** tests the entry's: a squash
+  leaves no other.
+- **Leftover work** was merged into the branch after its closing pull request:
+  `git rev-list --no-merges origin/<integration> --not origin/<base> <every such headRefOid>` lists it.
+  It gets a closing pull request of its own, per **Branch** and **Upkeep**, listing only the entries
+  not on `<base>`. Those entries are never run again, and their dependents wait until it merges. When
+  the branch is gone, test each merged entry per **On `<base>`** instead: Stop lists those not on it
+  as waiting on the person.
+- **An unmerged entry cut from `<integration>`** moves to `<base>` once, and stays a draft for the person.
+  - At once, even while its session works: `gh pr ready <n> --undo` if it has left draft. With no
+    pull request yet, message its session: target `<base>`, keep the `Landed by its caller:` line, and
+    stay a draft whatever a gate answered.
+  - Move it once its session is idle and its pull request open, but not while an `after:` of it is
+    leftover work not yet on `<base>`. In its worktree, or one added for this, after `git fetch origin`:
+    1. `git branch --show-current` must be `<entry-branch>`, and HEAD must equal `origin/<entry-branch>`.
+    2. The fork point is its merge base with `origin/<integration>`, or with the latest `headRefOid`
+       when the branch is gone. `git rev-list --ignore-missing --no-merges HEAD --not <fork point>` must
+       list the same commits with `origin/<base>` and the `mergeCommit` of every pull request merged
+       into `<integration>` added
+       (`gh pr list --base <integration> --state merged --limit 200 --json mergeCommit`). Any other
+       commit is someone else's.
+    3. `git rebase --onto origin/<base> <fork point>`,
+       `git push --force-with-lease origin <entry-branch>`,
+       `git config branch.<entry-branch>.gh-merge-base <base>`.
+
+    A failed check or a conflict → `git rebase --abort` if one is open, `set_blocked`, naming the
+    commits or files, and nothing is pushed.
+  - Then `gh pr edit <n> --base <base>`. In its body the `Landed by its caller:` line goes, and
+    `Carried for a person:` becomes the first line, `Held for a person:`, naming the Personal
+    Validation when it said `none`. Restack its children, per **Restack**.
+  - It has moved when its pull request targets `<base>` and has no `Landed by its caller:` line: never
+    move it again.
+  - An entry branch with neither a pull request nor a session is neither moved nor started: Stop
+    lists it as waiting on the person until the branch is deleted.
+
 ### Branch
 
-- Create `<integration>` only when `ls-remote` finds none:
+- Create `<integration>` only when `ls-remote` finds none and it is not retired:
   `git push origin origin/<base>:refs/heads/<integration>`. An existing one is resumed; never
   force it. Suits a graph with diamonds.
 - **Merge an entry** once its session has returned `pr <url>` and its checks are green: `gh pr checks <n> --watch`, in the foreground. No check
   reported yet is not red: retry for 10 minutes before reading it as failed. Then
-  `gh pr ready <n>`; the workflow merges it, and `gh pr merge <n>` with the method
+  check **Retired** again, then `gh pr ready <n>`; the workflow merges it, and `gh pr merge <n>`
+  with the method
   `gh repo view --json mergeCommitAllowed,squashMergeAllowed` allows covers a slow workflow —
   "already merged" is success. Not mergeable → one `delivery:update-pr-branch` pass, then
   block.
 - **The closing pull request** `<integration>` → `<base>` opens at Stop whenever `<integration>`
-  is ahead of `<base>`, even with entries still blocked or waiting — its body lists them. One
+  is ahead of `<base>` — once retired, only when it holds leftover work — even with entries still
+  blocked or waiting: its body lists them. One
   already open (`gh pr list --head <integration> --base <base> --state open`) gets its body
   updated instead.
 - **It carries what no person has accepted.** Its body has a **For you to accept** section, rebuilt
@@ -113,8 +164,8 @@ the dependents it unblocks would wait on the person.
   `link_change` it there and `comment` the URL with one line — merge it to sign the plan off,
   after reading the review. `link_change` is not idempotent and `read_item` does not show
   links, so that comment is the record that the link exists. One per repository the plan
-  touched. Once every one has merged into `<base>`, Resume moves the sign-off to Done with
-  the rest. A plan without a sign-off entry (a feature-level plan) links nothing.
+  touched. Resume moves the sign-off to Done, per **Resume** in `plan-checks.md`. A plan
+  without a sign-off entry (a feature-level plan) links nothing.
 
 ### Upkeep
 
@@ -158,11 +209,12 @@ Suits a chain.
   `Do not mark ready until the base is <base>; re-run execute-plan after merging the parent.`
   A resumed run reads the first, because a merged parent's branch is deleted.
 - **Refresh** a parent still open that has to pick up `<base>`: in its worktree
-  `git rebase origin/<base>`, `git push --force-with-lease`, then restack its children as below.
+  `git rebase origin/<base>`, `git push --force-with-lease origin <entry-branch>`, then restack its
+  children as below.
 - **Restack** when a parent merges into `<base>` or is refreshed, before anything else,
   transitively up the chain, parent before child. For each child, in its worktree:
   `git rebase --onto <new parent tip> <sha from its Stacked on line>`,
-  `git push --force-with-lease`, update the `Stacked on` line, and `gh pr edit <child> --base
+  `git push --force-with-lease origin <entry-branch>`, update the `Stacked on` line, and `gh pr edit <child> --base
   <new target>` — a no-op when GitHub has already retargeted it. A conflict → `set_blocked`
   on the child with the files, and the chain above it waits.
 - **Leaving draft.** A stacked pull request leaves draft only once its base is `<base>`, and the
@@ -224,17 +276,18 @@ None qualifying → nothing starts.
 - **Where.** One worktree, its path per **Names** with that first entry's id, detached at the
   branch holding the landed work — `git worktree add --detach <path> origin/<branch>`,
   detached because an entry worktree or this checkout may hold the branch: `<integration>` in
-  branch mode, and in stacked mode `<entry-branch>` of the latest `after:`
-  prompt in plan order, whose branch carries the others. The path is confirmed absent unless
-  an earlier Stop left it for this app.
+  branch mode or while an `after:` is leftover work (**Retired**); otherwise, in stacked mode,
+  `<base>` once every `after:` is on it, else `<entry-branch>` of the latest `after:` prompt in plan
+  order, whose branch carries the others. The path is confirmed absent unless an earlier Stop left it
+  for this app.
 - **Start** it there with the repository's `run` skill and leave it running. An app an
   earlier Stop left is reused; when its branch has moved since, stop it,
   `git fetch origin <branch>`, `git checkout --detach origin/<branch>`, and start it again.
 - **Hand over** a review shaped like Personal Validation: each qualifying entry's
   `<n> - <Title>` with its `- [ ]` checks; the app's URLs as the run reported them, never
   hard-coded; the "What could not be proved" sections of the landed entries' pull request
-  bodies; in branch mode, the closing pull request's link. The app stays up, and the end-of-run push notification carries the app's URL and, in branch mode,
-  the closing pull request's link.
+  bodies; in branch mode or with leftover work, the closing pull request's link. The app stays up, and
+  the end-of-run push notification carries the app's URL and that link.
 - **Tear down.** Once every entry sharing the app is Done, a resumed run stops it the way
   `run` says, scoped to that worktree's own `--apphost` path, `git worktree remove`s it, and
   the next Stop picks the next entry.

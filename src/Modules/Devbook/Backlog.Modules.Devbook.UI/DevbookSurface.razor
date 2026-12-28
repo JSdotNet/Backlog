@@ -63,7 +63,7 @@
     /// What the Devbook reads (local ADR 0098 §9): <c>scope=brain</c> the Brain, a
     /// <c>scope</c> naming a repository — by <c>owner/name</c> or by its alias — that
     /// repository. Null with no <c>scope</c>: the pane has nothing to read. A repository
-    /// not configured is handed on as named, and the pane says it has nothing.
+    /// not configured is handed on as named; the window around this one says so first.
     /// </summary>
     private string? RepositoryAlias => Value(DevbookSurfaceQuery.Scope) is { } scope ? AliasForScope(scope) : null;
 
