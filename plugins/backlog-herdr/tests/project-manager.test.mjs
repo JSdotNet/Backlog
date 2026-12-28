@@ -1146,7 +1146,7 @@ const asks = (h) => h.calls().filter((c) => c.tool === "decide_gate").length;
 
 test("decide --wait asks again while checks run, and records nothing", () => {
   const h = pendingGate(new Date(Date.now() + 600_000).toISOString());
-  const d = h.pm("decide", REPO, "r", h.file("j.json", yes), "--wait", "1");
+  const d = h.pm("decide", REPO, "r", h.file("j.json", yes), "--wait", "10");
   assert.equal(d.out.decision, "pending");
   assert.equal(asks(h), 2);
   assert.equal(h.calls().some((c) => c.tool === "record_digest"), false);
