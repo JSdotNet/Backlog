@@ -1,7 +1,7 @@
 # ADR 0088: What rides the task feed
 
 ```meta
-date: 2026-12-20
+date: 2026-12-02
 related: [".devbook/architecture/06-runtime-view.md#mobile-note-sync", ".devbook/architecture/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/features.md#notes", ".devbook/domain/work/context.md", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/domain/work/context.md#iteration-length", ".devbook/domain/work/context.md#two-week-start", ".devbook/domain/work/domain.md#iteration", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/features.plan.md#syncing-the-plan-between-devices", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.task.md#multi-device-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day"]
 c4: [backlog.desktop.sync, backlog.desktop.work, backlog.desktop.inbox, backlog.mobile, backlog.cloud]
 c4-touches: [backlog.desktop.repositories, backlog.cloudDb, github]

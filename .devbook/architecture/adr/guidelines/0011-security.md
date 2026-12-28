@@ -1,7 +1,7 @@
 # ADR 0011: Security
 
 ```meta
-date: 2026-12-23
+date: 2026-12-20
 related: [".devbook/architecture/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/09-architecture-decisions.md"]
 ```
 

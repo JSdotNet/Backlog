@@ -1,7 +1,7 @@
 # ADR 0068: Tests keep hand-written doubles, in-memory replicas and C# Playwright
 
 ```meta
-date: 2026-12-20
+date: 2026-12-17
 related: [".devbook/architecture/adr/guidelines/0014-testing.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/tech/testing.md", ".devbook/ai/03-test.md", ".devbook/architecture/09-architecture-decisions.md"]
 c4: [backlog]
 ```
