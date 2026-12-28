@@ -194,6 +194,22 @@ public class AspireAppModelTests
         Assert.Contains(".WithBrowserLogs()", Registration(anchor), StringComparison.Ordinal);
     }
 
+    /// <summary>The local Cosmos emulator is served over HTTP: over HTTPS it can leave a write
+    /// unanswered, and <c>sync</c> then answers 503. Goes with that workaround.</summary>
+    [Fact]
+    public void The_cosmos_emulator_is_served_over_http()
+    {
+        // Comments are dropped, so one that names the method does not count as calling it.
+        var code = string.Join("\n", Registration("AddAzureCosmosDB(\"cosmos\")")
+            .Split('\n')
+            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+
+        Assert.True(
+            code.Contains(".WithoutHttpsCertificate()", StringComparison.Ordinal),
+            "The cosmos emulator does not call .WithoutHttpsCertificate(). Its HTTPS listener never answers "
+            + "some requests of about 4 KB, so a write hangs and sync answers 503.");
+    }
+
     /// <summary>Forgetting the phone's pairing is the routine the E2E suite runs
     /// before a conference day; it is the AppHost's command, so the suite, the
     /// dashboard and an agent all run the same steps.</summary>
