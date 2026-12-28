@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 
 using Backlog.Desktop.UI.Shell;
+using Backlog.Modules.Repositories.Contracts.Environments;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 using Bunit;
 using Backlog.Modules.Repositories.UI;
@@ -198,11 +200,52 @@ public sealed class SettingsRepositoriesTableTests
         });
     }
 
+    /// <summary>The page can redraw while its window closes, when the window's services can no longer
+    /// be asked for anything.</summary>
+    [Fact]
+    public void Adding_a_repository_still_says_what_to_fill_in_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        using var settings = SettingsRepositoryColourTests.RenderSettings(
+            configure: services => window.Add<IEnvironments>(services, new NoEnvironments()));
+        SettingsMenu.Open(settings.Component, "Repositories");
+        Assert.Single(settings.Component.FindAll("[data-testid='no-repository-card']"));
+
+        window.Close();
+        settings.Component.Find("[data-testid='add-repository-button']").Click();
+
+        settings.Component.WaitForAssertion(() => Assert.Contains(
+            "Replace the placeholder with the repository owner/repo",
+            settings.Component.Find("[data-testid='repositories-card']").TextContent,
+            StringComparison.Ordinal));
+        Assert.Single(settings.Component.FindAll("[data-testid='no-repository-card']"));
+    }
+
     [Fact]
     public void The_page_declares_its_card_to_the_settings_search() =>
         Assert.Equal(
             ["Repositories"],
             RepositoriesSettingsRegistration.RepositoriesPage.CardTitles!);
+
+    /// <summary>A registry that holds no environment and takes no edit.</summary>
+    private sealed class NoEnvironments : IEnvironments
+    {
+        public event Action? Changed { add { } remove { } }
+
+        public IReadOnlyList<RepositoryEnvironment> For(EnvironmentHome home, bool includeHidden = false) => [];
+
+        public int HiddenCount(EnvironmentHome home) => 0;
+
+        public string? Add(EnvironmentHome home, string name, EnvironmentType type, LaunchLink link, IEnumerable<string>? accessHints = null) => throw new NotSupportedException();
+
+        public string? SetPinned(EnvironmentHome home, Guid id, bool pinned) => throw new NotSupportedException();
+
+        public string? SetHidden(EnvironmentHome home, Guid id, bool hidden) => throw new NotSupportedException();
+
+        public string? Move(EnvironmentHome home, Guid id, int offset) => throw new NotSupportedException();
+
+        public string? Remove(EnvironmentHome home, Guid id) => throw new NotSupportedException();
+    }
 
     private static void Retype(IRenderedComponent<Settings> component, string text)
     {

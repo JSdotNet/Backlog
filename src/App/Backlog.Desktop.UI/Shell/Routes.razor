@@ -11,7 +11,7 @@
    A string, which a root component parameter may carry; null in the main window
    and wherever no head names its windows. *@
 <CascadingValue Name="@SurfaceWindowRoute.WindowKeyCascade" Value="WindowKey" IsFixed="true">
-    <Router AppAssembly="typeof(Routes).Assembly" AdditionalAssemblies="Services.GetService<AdditionalRouteAssemblies>()?.Assemblies">
+    <Router AppAssembly="typeof(Routes).Assembly" AdditionalAssemblies="_additional?.Assemblies">
         <Found Context="routeData">
             <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
@@ -25,10 +25,21 @@
     [Parameter]
     public string? WindowKey { get; set; }
 
+    // Read once, up front: the root can redraw as its window closes, when the window's
+    // services are gone. Each is null where the host composed none.
+    private AdditionalRouteAssemblies? _additional;
+    private CurrentShellWindow? _current;
+
+    protected override void OnInitialized()
+    {
+        _additional = Services.GetService<AdditionalRouteAssemblies>();
+        _current = Services.GetService<CurrentShellWindow>();
+    }
+
     /// <summary>Tells the window's scope which window it is, for a head service that
     /// stands over the window a request came from (<see cref="CurrentShellWindow"/>).</summary>
     protected override void OnParametersSet()
     {
-        if (Services.GetService<CurrentShellWindow>() is { } current) current.Key = WindowKey;
+        if (_current is { } current) current.Key = WindowKey;
     }
 }
