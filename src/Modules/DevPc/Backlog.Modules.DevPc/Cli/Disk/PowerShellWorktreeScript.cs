@@ -28,7 +28,7 @@ public sealed class PowerShellWorktreeScript : IWorktreeScript
         ["GCM_INTERACTIVE"] = "never"
     };
 
-    private readonly Func<string?> _scriptPath;
+    private readonly Func<CancellationToken, Task<(string? Path, string? Problem)>> _script;
     private readonly IDevToolProcessRunner _processes;
     private readonly TimeProvider _time;
 
@@ -38,9 +38,25 @@ public sealed class PowerShellWorktreeScript : IWorktreeScript
     {
     }
 
-    internal PowerShellWorktreeScript(Func<string?> scriptPath, IDevToolProcessRunner processes, TimeProvider? time = null)
+    /// <param name="script">Finds the script's full path, opening the list first where that is needed: a null path
+    /// when the list names none in its scripts folder, with the problem when there is no list to name one.</param>
+    public PowerShellWorktreeScript(Func<CancellationToken, Task<(string? Path, string? Problem)>> script)
+        : this(script, DevToolProcessRunner.Instance, time: null)
     {
-        _scriptPath = scriptPath ?? throw new ArgumentNullException(nameof(scriptPath));
+    }
+
+    internal PowerShellWorktreeScript(Func<string?> scriptPath, IDevToolProcessRunner processes, TimeProvider? time = null)
+        : this(_ => Task.FromResult((scriptPath(), (string?)null)), processes, time)
+    {
+        ArgumentNullException.ThrowIfNull(scriptPath);
+    }
+
+    private PowerShellWorktreeScript(
+        Func<CancellationToken, Task<(string? Path, string? Problem)>> script,
+        IDevToolProcessRunner processes,
+        TimeProvider? time)
+    {
+        _script = script ?? throw new ArgumentNullException(nameof(script));
         _processes = processes ?? throw new ArgumentNullException(nameof(processes));
         _time = time ?? TimeProvider.System;
     }
@@ -115,9 +131,10 @@ public sealed class PowerShellWorktreeScript : IWorktreeScript
 
     private async Task<(IReadOnlyList<JsonObject> Rows, string? Problem)> RunAsync(IReadOnlyList<string> scriptArguments, CancellationToken ct)
     {
-        if (_scriptPath() is not { } script)
+        var (path, unopened) = await _script(ct).ConfigureAwait(false);
+        if (path is not { } script)
         {
-            return ([], "The tool list names no worktree script, so the worktrees cannot be listed or removed.");
+            return ([], unopened ?? "The tool list names no worktree script, so the worktrees cannot be listed or removed.");
         }
 
         DevToolProcessResult result;

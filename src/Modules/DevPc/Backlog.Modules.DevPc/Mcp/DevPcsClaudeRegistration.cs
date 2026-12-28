@@ -1,8 +1,7 @@
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Backlog.Modules.DevPc.Contracts;
+using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.DevPc.Mcp;
 
@@ -22,17 +21,6 @@ public sealed class DevPcsClaudeRegistration(DevPcsFolders folders, string claud
     public const string ServerName = DevPcsMcpServerRegistration.ServerName;
 
     private const string ServersName = "mcpServers";
-
-    /// <summary>How many times an edit starts over on a file Claude keeps writing.</summary>
-    private const int EditAttempts = 3;
-
-    private static readonly JsonSerializerOptions Indented = new()
-    {
-        WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
-
-    private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
     /// <summary>The script Claude runs for the header: it reads the token file beside it and prints
     /// the header as JSON, the shape Claude's <c>headersHelper</c> asks for.</summary>
@@ -57,7 +45,7 @@ public sealed class DevPcsClaudeRegistration(DevPcsFolders folders, string claud
 
     public async Task<DevPcsClaudeOutcome> DescribeAsync(CancellationToken ct = default)
     {
-        var (_, root, problem) = await ReadAsync(ct).ConfigureAwait(false);
+        var (root, problem) = await LinkedJsonFile.ReadAsync(claudeConfigPath, ct).ConfigureAwait(false);
         if (problem is not null) return new DevPcsClaudeOutcome(DevPcsClaudeState.Failed, problem);
 
         if ((root![ServersName] as JsonObject)?[ServerName] is not { } server)
@@ -137,83 +125,16 @@ public sealed class DevPcsClaudeRegistration(DevPcsFolders folders, string claud
         return true;
     }
 
-    /// <summary>
-    /// Runs <paramref name="edit"/> on the file and, when it changed something, writes the result through a
-    /// temporary file that replaces the file only while it still reads as it did, starting over otherwise:
-    /// Claude writes this file often and unlocked. A write landing between that last check and the replace
-    /// is still lost; nothing locks the file for both. Answers null, or why the file was left as it was.
-    /// </summary>
+    /// <summary>Runs <paramref name="edit"/> on the file. Answers null, or why the file was left as it was.</summary>
     private async Task<string?> EditAsync(Func<JsonObject, bool> edit, bool createWhenAbsent, CancellationToken ct)
     {
         try
         {
-            for (var attempt = 1; ; attempt++)
-            {
-                var (text, root, problem) = await ReadAsync(ct).ConfigureAwait(false);
-                if (problem is not null) return problem;
-                if (text is null && !createWhenAbsent) return null;
-
-                try
-                {
-                    if (!edit(root!)) return null;
-                }
-                catch (InvalidOperationException ex)
-                {
-                    return $"{claudeConfigPath}: {ex.Message} It was left as it was.";
-                }
-
-                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(claudeConfigPath))!);
-                var temporary = $"{claudeConfigPath}.{Guid.NewGuid():N}.tmp";
-                try
-                {
-                    await File.WriteAllTextAsync(temporary, root!.ToJsonString(Indented), ct).ConfigureAwait(false);
-
-                    var now = File.Exists(claudeConfigPath) ? await File.ReadAllTextAsync(claudeConfigPath, ct).ConfigureAwait(false) : null;
-                    if (string.Equals(now, text, StringComparison.Ordinal))
-                    {
-                        File.Move(temporary, claudeConfigPath, overwrite: true);
-                        return null;
-                    }
-                }
-                finally
-                {
-                    if (File.Exists(temporary)) File.Delete(temporary);
-                }
-
-                if (attempt == EditAttempts) return $"{claudeConfigPath} kept changing while it was being written, so it was left as it was.";
-            }
+            return await LinkedJsonFile.EditAsync(claudeConfigPath, edit, createWhenAbsent, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (InvalidOperationException ex)
         {
-            return $"{claudeConfigPath} could not be written: {ex.Message}";
-        }
-    }
-
-    /// <summary>The file's text (null when absent), its document (empty when absent or blank), or why it
-    /// could not be read.</summary>
-    private async Task<(string? Text, JsonObject? Root, string? Problem)> ReadAsync(CancellationToken ct)
-    {
-        string? text;
-        try
-        {
-            text = File.Exists(claudeConfigPath) ? await File.ReadAllTextAsync(claudeConfigPath, ct).ConfigureAwait(false) : null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return (null, null, $"{claudeConfigPath} could not be read: {ex.Message}");
-        }
-
-        if (string.IsNullOrWhiteSpace(text)) return (text, [], null);
-
-        try
-        {
-            return JsonNode.Parse(text, documentOptions: Lenient) is JsonObject root
-                ? (text, root, null)
-                : (text, null, $"{claudeConfigPath} is not a JSON object, so it was left as it was.");
-        }
-        catch (JsonException ex)
-        {
-            return (text, null, $"{claudeConfigPath} could not be read ({ex.Message}), so it was left as it was.");
+            return $"{claudeConfigPath}: {ex.Message} It was left as it was.";
         }
     }
 }

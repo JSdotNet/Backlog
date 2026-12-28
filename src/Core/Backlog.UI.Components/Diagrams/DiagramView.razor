@@ -166,13 +166,7 @@ else
         {
             await Js.InvokeVoidAsync("backlogDiagrams.dispose", _diagramId);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }

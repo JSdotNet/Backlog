@@ -898,7 +898,7 @@ Review surface: storybook → *Task list* → **Task card**.
 ## Shell Header
 
 ```meta
-related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/color-scheme.md#the-brains-accent", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/interaction-guidelines.md#popover-button", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/component-libraries.md"]
+related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/design/color-scheme.md#the-brains-accent", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/interaction-guidelines.md#popover-button", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/component-libraries.md"]
 ```
 
 The desktop shell's header is two regions in reading order, each answering one
@@ -910,34 +910,35 @@ The Devbook and the Brain open only in windows of their own (ADR 0098 §6).
 
 | Region | Answers | Holds |
 |---|---|---|
-| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Devbook**, **Brain**, **Calendar**, **Changes**, **Events** (while its flag is on), the Sessions group, the remaining takeovers. |
+| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Calendar**, **Events** (while its flag is on), the Sessions group, the remaining takeovers, **Devbook**, **Dev PCs**. |
 | Status | How is the workspace doing? | The GitHub check, only while a task view, Tasks or Board, is on screen. |
 
-- **Repository scope:** a fused group of chips led by the **Brain** chip; see
-  `#focus-and-selection`, *Modifier-click scope*. The repository chips follow
-  the Brain chip. The scope renders always, with the Brain chip alone when no
-  repository is configured (local ADR 0092 §9).
-  - It sits in the navigation row but is not a destination: it filters what the
-    views show, which is why it follows the view switch.
+- **Repository scope:** a fused group of chips led by the **Brain** chip and its
+  ↗ segment, the Brain button; see `#focus-and-selection`, *Modifier-click
+  scope*. The repository chips follow behind a divider. The scope renders always,
+  with only the Brain chip and its segment when no repository is configured
+  (local ADR 0092 §9).
+  - It sits in the navigation row, but its chips are no destinations: they filter
+    what the views show, which is why the scope follows the view switch.
 - **Status:** ambient, the quietest region. Its auto margin carries it to the
   right edge. The **Settings** gear is not in the header: it closes the footer
   band (*The gear holds the occasional switches*).
 
-Besides the repository scope, the navigation region holds these kinds of
+Besides the scope's chips, the navigation region holds these kinds of
 control, and each MUST look and act as its kind:
 
 | Control | Members | Behaves as |
 |---|---|---|
-| View switch | `Goals`, `Tasks`, `Board`, `Roadmap` (while its flag is on) | Exactly one option is pressed while the workspace shows; a view is never closed. |
-| Calendar tab | `Calendar`, after the Brain button | A view option standing alone: pressed while the Calendar is the main view, never closed. |
-| Changes tab | `Changes`, after the Calendar | A view option standing alone: pressed while the Changes view is the main view, never closed. |
+| View switch | `Goals`, `Tasks`, `Board`, `Roadmap` | Exactly one option is pressed while the workspace shows; a view is never closed. |
+| Calendar tab | `Calendar`, after the repository scope | A view option standing alone: pressed while the Calendar is the main view, never closed. |
 | Inbox toggle | `Inbox`, first, before the view switch | An on-or-off giving the Inbox the whole screen; pressed again, it returns to the view. |
 | Weekly review toggle | `Weekly review`, after the Inbox, under `weekly-review` | An on-or-off giving the weekly review the whole screen; a second press or Escape returns. |
-| Devbook button | `Devbook`, after the repository scope | A press opens a new Devbook window; it is never pressed. |
-| Brain button | `Brain`, after the Devbook button | A press opens the one Brain window, or brings it forward; it is never pressed. |
+| Brain button | `↗`, the segment after the Brain chip's word | A press opens the one Brain window, or brings it forward; it is never pressed. |
 | Events toggle | `Events`, after the Calendar, under `events` | An on-or-off giving the Events pane the whole screen; a second press, its close button or Escape returns. |
 | Sessions group | `Sessions`, `Pull requests`, each under its own flag | One fused group of takeovers: what the agents run and what they shipped; rendered while one of them is offered. |
-| Remaining takeovers | `Dashboard`, `Notifications`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
+| Remaining takeovers | `Insights`, `Notifications`, `Atlas` | A loose group. Insights is always offered; Notifications and Atlas are each under a flag. |
+| Devbook button | `Devbook`, after every takeover, behind a divider | A quiet option: a press opens a new Devbook window; it is never pressed. |
+| Dev PCs link | `Dev PCs`, last | A quiet option: a press opens the Dev PCs app; it is never pressed. |
 
 - **View switch:** a view is never closed (ADR 0098 §3). Work's [Goals
   view](../domain/work/features.goals.md#the-goals-view) leads it, always
@@ -947,21 +948,25 @@ control, and each MUST look and act as its kind:
   Tasks pane, so it stands outside the fused switch (local ADR 0099 §6). It acts
   as a view option does. Its `aria-controls` names the Calendar's own
   region. A stored last view of `calendar` reopens on it.
-- **Changes tab:** the change journal read back (local ADR 0086 §7): who changed
-  which documents, and each one's text before beside its text now. It reads what
-  was written, not the tasks, so like the Calendar it stands outside the fused
-  switch in the loose shape and acts as a view option does. A session's
-  **Changes** action in the Sessions list opens it narrowed to that session.
 - **Inbox toggle:** Escape stays the Inbox's own key
   ([ADR 0098 §3, Amendment](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 - **Devbook button:** it is there whatever the scope holds, and whether or not
   a repository has a devbook. The window opens with no repository chosen, whatever
   the scope: it shows its repository chips and asks the reader to pick one.
-- **Brain button:** it is there with no Brain folder set too, and wears the
-  Brain's accent (`color-scheme.md#the-brains-accent`).
+- **Dev PCs link:** it is a link, not a button, and carries nothing more (local
+  ADR 0103 §8). It and the Devbook button are the last group whichever features
+  are on. The one thin divider before them is decorative. Both are drawn as
+  quiet options (`#group-shape-says-cardinality`).
+- **Brain button:** it is the header's only control that opens the Brain window.
+  - It is there with no Brain folder set, and under a takeover. A press leaves
+    the scope and the main view as they were.
+  - Its glyph is hidden from assistive technology, so its accessible name is its
+    tooltip's text (`#workspace-panes`).
+  - Its target size is a recorded exception
+    (`accessibility.md#target-sizes-and-text`).
 - **An open entry stays open:** focus moving to another header control closes the
-  entry open in the Tasks view. Pressing **Devbook** or **Brain** MUST NOT, since
-  the reader goes on reading beside it. The entry then stays open until the reader
+  entry open in the Tasks view. Pressing the Devbook or the Brain button MUST
+  NOT, since the reader goes on reading beside it. The entry then stays open until the reader
   closes it or the focus leaves the Tasks view again.
 - **Sessions group:** it holds the Sessions context's session list and the pull
   requests those sessions shipped. Both act as takeovers.
@@ -974,7 +979,7 @@ control, and each MUST look and act as its kind:
 
 | Rule | Requirement |
 |---|---|
-| The workspace cluster sits close | The Inbox and Weekly review toggles, view switch, repository scope, Devbook and Brain buttons, Calendar tab and Events toggle MUST sit at the tighter `spacing-xs` gap. |
+| The workspace cluster sits close | The Inbox and Weekly review toggles, view switch, repository scope, Calendar tab and Events toggle MUST sit at the tighter `spacing-xs` gap. |
 | A takeover hides, it does not close | Opening a takeover MUST hide the workspace and keep the main view underneath (ADR 0098 §3). |
 | Every way back works | A takeover MUST close on Escape, a second press of its option, or a view option; the Inbox keeps Escape (ADR 0098 §3, Amendment). |
 | A surface draws no close of its own | A surface MUST NOT draw a close (✕) button that leaves the surface itself, in the main window or a popped-out one (ADR 0098 §6). A close for something inside it — an entry panel, a dialog, a sheet — stays. |
@@ -989,13 +994,13 @@ control, and each MUST look and act as its kind:
 | The filter bar is the task views' | The Tasks filter bar MUST show on the Tasks and Board views, nowhere else. |
 | A control acts on what is on screen | A header control whose target is off screen MUST NOT render. |
 | The shell reopens where it was left | The main view, open takeover or Inbox, and scope MUST return on a fresh shell (ADR 0098 §4). |
-| The Brain chip leads the scope | The repository scope MUST start with the **Brain** chip, then a divider, then the repository chips. |
+| The Brain chip leads the scope | The repository scope MUST start with the **Brain** chip and its ↗ segment, then a divider, then the repository chips. |
 | The gear holds the occasional switches | The **Settings** gear MUST be a `#popover-button` named **Settings**, last in the main window's footer band. |
 | Views and work lead with a glyph | Each view-switch option, the Calendar tab and each Sessions group member MUST lead with a decorative glyph before its word. |
 
 - **The workspace cluster sits close:** the groups after it sit at the wider
-  navigation gap, so the Inbox, the scope, the Devbook, the Brain, the Calendar and
-  Events read as belonging to the views.
+  navigation gap, so the Inbox, the scope, the Calendar and Events read as
+  belonging to the views.
 - **A surface draws no close of its own:** a ✕ in the surface repeats a way
   back the shell already gives, and under a window's caption it reads as a
   second close.
@@ -1027,8 +1032,8 @@ control, and each MUST look and act as its kind:
     new window**, the option's own word, and the glyph is hidden from assistive
     technology.
   - A host that cannot open windows draws no button.
-- **A popped-out window has a slim header:** it has no view switch and no Ask
-  AI, which stays in the main window. How the window toggles act is ADR 0098 §7.
+- **A popped-out window has a slim header:** it has no view switch. How the
+  window toggles act is ADR 0098 §7.
 
   ```text
   title bar   [window title] ............ [pin][bookmark][–][□][✕]
@@ -1040,9 +1045,11 @@ control, and each MUST look and act as its kind:
   - **A Devbook window** draws repository chips only, with no Brain chip. One is
     pressed at a time, and a press on the pressed one changes nothing. Until one is
     picked, the window's body asks for a repository.
-  - **The Brain window** draws no chips.
+  - **The Brain window** draws no chips, nor does the Atlas's while `atlas-lobes`
+    is off.
   - **Show in main window** switches the main window to this surface and closes
-    this window. A Devbook window and the Brain window have none.
+    this window. A Devbook window and the Brain window have none, nor has the
+    Atlas's while `atlas-lobes` is off.
   - Each ⧉ press opens another window, and so does each press of the Devbook
     button. The main window's header does not change while a surface is popped out.
   - The pin's tooltip is **Keep this window on top of other windows**, and it
@@ -1096,16 +1103,20 @@ control, and each MUST look and act as its kind:
     carries its own iteration choice.
 - **A control acts on what is on screen:** the GitHub check renders only beside
   a task view. While the Calendar shows, no task list is on screen, so there is
-  no GitHub check. The view switch, the Calendar tab, the Inbox toggle, the Devbook and Brain buttons, the takeover groups and the repository scope stay on
+  no GitHub check. The view switch, the Calendar tab, the Inbox toggle, the Devbook and Brain buttons, the Dev PCs link, the takeover groups and the repository scope stay on
   every screen, since they are the way to everything else.
 - **The shell reopens where it was left:** this includes after Settings and
   back. The scope comes back in its order, so the anchor is still first and Brain
   is in its place when it was pressed. A repository no longer configured is
   dropped from it.
 - **The Brain chip leads the scope:**
+  - It is a split chip (`#group-shape-says-cardinality`): the word filters and
+    opens no window, and the ↗ opens the Brain window and filters nothing.
+  - When the header wraps, the ↗ MUST stay on the row its word is on.
+  - The divider renders only while a repository chip follows it.
   - The chip MUST offer no remove control and MUST lead with a decorative brain
     glyph before its word.
-  - It MUST wear `color-band-2` as its identity edge
+  - It MUST wear `color-band-2` as its identity edge, under the ↗ too,
     (`color-scheme.md#the-brains-accent`) whether or not the Colors switch is
     on.
   - It presses as a repository chip does, Ctrl included, and pressed alone it
@@ -1120,8 +1131,8 @@ control, and each MUST look and act as its kind:
   - **Why:** in the header it wrapped a whole row for one icon at common window
     widths, and that row came out of the list.
   - The panel opens upward and lines up with the gear's end edge. It MUST list
-    the **Colors** switch, then the **Show archived** switch, then a **Settings**
-    link to the Settings page.
+    the **Colors** switch, the **Show archived** switch, **Changes**, then a
+    **Settings** link to the Settings page.
   - Both switches are the shared `Toggle`, named by the visible word beside the
     track.
   - **Colors** is listed only while a repository is configured (local ADR 0092 §9);
@@ -1129,7 +1140,13 @@ control, and each MUST look and act as its kind:
   - **Show archived** is always listed, so it can be found. While no repository
     is archived it is disabled and carries the note **No archived repositories**
     (local ADR 0102 §2).
-  - Flipping either switch leaves the menu open.
+  - **Changes** opens the Changes view, a main view (ADR 0098 §3) that reads the
+    change journal back (local ADR 0086 §7): who changed which documents, and each
+    one's text before beside its text now. It is here because it is read only now
+    and then. While the view is on screen the entry carries `aria-current`.
+  - A session's **Changes** action in the Sessions list opens the view narrowed to
+    that session.
+  - Flipping either switch leaves the menu open; pressing **Changes** closes it.
   - Neither switch stands in the header row: both ask "is this layer on", narrow
     nothing, and are flipped too rarely to earn the width.
 - **Views and work lead with a glyph:**
@@ -1140,8 +1157,9 @@ control, and each MUST look and act as its kind:
   - Each is a Lucide outline per `typography-and-layout.md#iconography`, hidden
     from assistive technology per `accessibility.md#iconography-accessibility`,
     so every option's name stays its word.
-  - The Inbox toggle, the Devbook and Brain buttons and the remaining takeovers carry
-    none.
+  - The Inbox toggle leads with an inbox tray, Weekly review with a checklist,
+    Insights with a dashboard layout and Notifications with a bell. Events and Atlas
+    lead with none, and neither do Devbook and Dev PCs, which trail a ↗.
 
 Review surface: storybook → *App shell* → **Desktop header navigation**.
 
@@ -1341,21 +1359,37 @@ is the pressed state's to say, not the shape's.
 | Loose means related only by kind | Options that merely share a kind MUST be standalone bordered controls with a gap, never fused. |
 | Not one of a set at all | A control that is simply on or off MUST stand alone, outside every group. |
 | Still one group | A loose group is still one `role="group"` with one label and one tab sequence; only the drawing changes. |
+| A split chip | A control that opens what a chip names MAY fuse to that chip as a second segment, behind a hairline. |
+| A quiet option | A standalone control that leaves the window MUST trail a ↗ and rest without border or fill. |
 | Selected on the edge it has | A fused option selects on the group's shared bottom edge; a loose option on its own border. |
 
 - **Fused means one set:** the desktop header has three examples:
-  - the repository scope (several on with Ctrl, its leading Brain chip set off
-    by a divider inside the same border);
+  - the repository scope (several on with Ctrl, its leading Brain chip and ↗
+    segment set off by a divider inside the same border);
   - the view switch (exactly one on);
   - the Sessions group (two lists, at most one on).
-- **Loose means related only by kind:** the desktop header's Dashboard and
-  Notifications, two takeovers from two contexts. The Calendar tab is a view option in
-  the loose shape, outside the view switch: the switch's options are readings of
-  Work, its goals and the plans and tasks that reach them, and the Calendar is
-  not one of them.
-- **Not one of a set at all:** the desktop header's Inbox toggle and its Devbook
-  and Brain buttons, in the loose option shape. Inside a fused group such a control would read as one
-  more of its options and behave as none of them.
+- **Loose means related only by kind:** the desktop header's Insights,
+  Notifications and Atlas, related only by each taking the screen. The Calendar tab
+  is a view option in the loose shape, outside the view switch: the switch's
+  options are readings of Work, its goals and the plans and tasks that reach them,
+  and the Calendar is not one of them.
+- **Not one of a set at all:** the desktop header's Inbox, Weekly review and
+  Events toggles, in the loose option shape. Inside a fused group such
+  a control would read as one more of its options and behave as none of them.
+- **A split chip:** the desktop header's Brain chip and its ↗.
+  - The two are sibling buttons, never one inside the other, each with its own tab
+    stop and focus outline.
+  - Only the word reads pressed, and the pressed fill covers the word alone. The ↗
+    has no pressed state.
+  - The hairline between them is thinner than the divider after them, so they read
+    as one chip in two parts.
+- **A quiet option:** the desktop header's Devbook and Dev PCs.
+  - It belongs to no group, so neither shape applies: it holds no state of this
+    window, and MUST NOT read pressed.
+  - Hover draws both the border and the fill. Keyboard focus draws the outline
+    `#focus-and-selection` asks for.
+  - The ↗ is always drawn, and hidden from assistive technology, so the accessible
+    name stays the word.
 - **Selected on the edge it has:** the fused edge is an underline beside the
   tint, so neither is colour alone.
 
@@ -1642,10 +1676,10 @@ a draft on this device. The blocks above the map say where the edits stand.
 Factory map   [ Map | Grid ]   [ Horizontal | Vertical ]
 
 Queue → start steps → ◇ Which lane?
-                        ├ (route pill) Lane A   Plan  Implement  Review   …  (Ready ↺ 3)  Personal Validation
-                        ├ (route pill) Lane B   Plan  ┆Implement┆ Review   …  (Ready ↺ 3)  Personal Validation
-                        └ (route pill) Lane C   Plan  Drafting   Check review … ┆Ready check┆ Personal Validation
-                                                └──── loop brackets, nested by track ────┘
+                        ├ (route pill) Lane A   Structure    Implement  Review   …  (Ready ↺ 3)  Personal Validation
+                        ├ (route pill) Lane B   Reproduce    ┆Implement┆ Review   …  (Ready ↺ 3)  Personal Validation
+                        └ (route pill) Lane C   ┆Structure┆  Drafting   Check review … ┆Ready check┆ Personal Validation
+                                                       └──── loop brackets, nested by track ────┘
 Merge band, or the ship flow at Dark
 ```
 
@@ -1660,11 +1694,12 @@ lane's name inside, steps top to bottom.
 | Start | Queue and the start steps flow in the lanes' direction into Which lane? |
 | Branches | One pill per lane names its route; its title holds the whole label |
 | Slots | Every lane lays its steps on the same slots, one per role, in run order |
-| Skipped role | A dashed slot carrying the role's name; not a card, not focusable |
+| Skipped role | A dashed slot carrying the role's name; not a card, not focusable. The first reads Reproduce in a lane that takes `defect` and not `create`, else Structure |
 | Scroll | Horizontal: a row never wraps, and the map scrolls sideways |
 | Last | The merge band, or the ship flow at Dark |
 
 - **Slots by role:** a role sits in the same column, or row, in every lane.
+  Structure and Reproduce share the first slot.
   Drafting takes Implement's slot and Check review takes Review's, so the spec lane
   lines up with the code lanes. An added gate, or a second phase of one kind, gets
   its own slot right after the step it follows, and the other lanes leave it blank.
@@ -1672,7 +1707,8 @@ lane's name inside, steps top to bottom.
   - Line one: the name, the step's note, and `↺ n` when it goes back.
   - Line two, on a phase: the runner's glyph ([Iconography](typography-and-layout.md#iconography)),
     then the agent or `/plugin:skill` in mono, cut off with its full value in the title.
-    Unset, it reads *default agent* in italics.
+    Unset, it reads, in italics, *default agent*, or *as the step before* on a lane
+    step whose `withPrevious` is `continue`.
   - A model · effort tag ends line two with only what is set, and is absent when
     neither is. Its title names both, an unset one as *default*.
 - **Kinds:**

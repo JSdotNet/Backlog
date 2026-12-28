@@ -896,7 +896,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/requirements.md#requirement-records-and-chapters-show-where-they-land-in-the-model, .devbook/domain/devbook/requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_chapter_that_is_no_decision_record_reads_as_before, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_debt_record_reads_as_before, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_record_in_the_new_shape_reads_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_legacy_record_reads_its_decision_as_the_choice_and_its_context_as_why, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Why_wins_over_context_and_the_context_stays_reachable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_alternatives_section_fills_rejected_when_there_is_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_open_proposal_is_read_with_its_candidate, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Every_other_section_stays_reachable_in_order, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_guideline_and_a_legacy_layout_record_read_as_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_record_with_a_history_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_record_without_a_history_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_link_in_a_history_file_s_row]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_chapter_that_is_no_decision_record_reads_as_before, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_debt_record_reads_as_before, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_record_in_the_new_shape_reads_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_legacy_record_reads_its_decision_as_the_choice_and_its_context_as_why, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Why_wins_over_context_and_the_context_stays_reachable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_alternatives_section_fills_rejected_when_there_is_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.An_open_proposal_is_read_with_its_candidate, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.Every_other_section_stays_reachable_in_order, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_guideline_and_a_legacy_layout_record_read_as_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_record_with_a_history_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_record_without_a_history_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_link_in_a_history_file_s_row, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Rejected_counts_its_alternatives, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_table_in_a_part_is_drawn_in_its_place]
 ```
 
 The system SHALL open a decision record in an `adr/` folder as its parts: the standing choice as the headline, Why, Rejected folded, Consequences, History newest first, an open proposal as a banner, and every other section folded.
@@ -930,6 +930,19 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 - **Given** a decision record with an "Alternatives considered" section and no Rejected section
 - **When** the reader opens it
 - **Then** Rejected holds the alternatives
+
+#### Scenario: Rejected counts its alternatives
+
+- **Given** a decision record whose Rejected section is a table with three rows under its header
+- **When** the reader opens it
+- **Then** the fold reads "Rejected (3)"
+
+#### Scenario: A table in a part is drawn in its place
+
+- **Given** a Why section with a table between two paragraphs
+- **When** the reader opens the record
+- **Then** the table shows between them, as a table
+- **And** its rows have nothing to tick
 
 #### Scenario: An open proposal is read with its candidate
 
@@ -988,10 +1001,10 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_linked_debt_shows_its_severity_and_its_file_lifecycle, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.The_stored_state_wins_over_the_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.With_status_switched_off_no_state_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_link_that_resolves_to_no_debt_record_has_no_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_consequence_resolves_its_debt_link_to_a_repository_path]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_linked_debt_shows_its_severity_and_its_file_lifecycle, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.The_stored_state_wins_over_the_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.With_status_switched_off_no_state_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_link_that_resolves_to_no_debt_record_has_no_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_consequence_resolves_its_debt_link_to_a_repository_path, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_debt_link_in_a_table_has_no_badge]
 ```
 
-The system SHALL mark each consequence of a decision record that links a debt record with that debt's severity and, while [Devbook status](context.md#devbook-status) is on, its state from the app's store or else from the file.
+The system SHALL mark each bullet or paragraph under a decision record's Consequences that links a debt record with that debt's severity and, while [Devbook status](context.md#devbook-status) is on, its state from the app's store or else from the file.
 
 #### Scenario: A linked debt shows its severity and its file lifecycle
 
@@ -1021,6 +1034,12 @@ The system SHALL mark each consequence of a decision record that links a debt re
 - **Given** a consequence links a debt record that does not exist
 - **When** the reader opens the decision record
 - **Then** the consequence shows its link with no severity and no state
+
+#### Scenario: A debt link in a table has no badge
+
+- **Given** a Consequences table with a row that links a debt record
+- **When** the reader opens the decision record
+- **Then** the row shows its link with no severity and no state
 
 ### Requirement: The Markdown toggle holds for the panel session
 

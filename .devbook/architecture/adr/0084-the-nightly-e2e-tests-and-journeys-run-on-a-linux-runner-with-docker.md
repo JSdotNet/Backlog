@@ -1,7 +1,7 @@
 # ADR 0084: The nightly e2e tests and journeys run on a Linux runner with Docker
 
 ```meta
-date: 2026-12-20
+date: 2026-12-16
 related: [".devbook/architecture/adr/guidelines/0014-testing.md", ".devbook/architecture/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0062-repository-automation-stays-powershell-and-node.md", ".devbook/architecture/07-deployment-view.md#release", ".devbook/tech/tooling.md#github-actions", ".devbook/tech/testing.md#playwright", ".devbook/ai/03-test.md"]
 ```
 

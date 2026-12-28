@@ -27,9 +27,9 @@ const silent = () => {};
 const mint = `console.log(JSON.stringify({ Authorization: "Bearer t-" + process.argv[3] }));`;
 
 // Runs `body` with a stand-in app: `reply` answers its listener (null: nothing listens), `settings`
-// is its settings.json given the port (null: no file), `helper` its headers helper's source, and
-// `extra` what the command's environment adds.
-async function withApp({ reply = pong, settings = (port) => ({ mcpServer: { port, grants: GRANTS } }), helper = mint, extra = {} }, body) {
+// is its settings.json given the port (null: no file), `helper` its headers helper's source,
+// `extra` what the command's environment adds, and `folder` the data folder, Backlog.Debug for a Debug build's.
+async function withApp({ folder = "Backlog", reply = pong, settings = (port) => ({ mcpServer: { port, grants: GRANTS } }), helper = mint, extra = {} }, body) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "present-"));
     const seen = [];
     const server = http.createServer((request, response) => {
@@ -41,7 +41,7 @@ async function withApp({ reply = pong, settings = (port) => ({ mcpServer: { port
     const stop = () => new Promise((resolve) => server.close(resolve));
     if (!reply) await stop();
     // The folder settingsPath reads on each platform, macOS' under the home.
-    const app = path.join(process.platform === "darwin" ? path.join(root, "Library", "Application Support") : root, "Backlog");
+    const app = path.join(process.platform === "darwin" ? path.join(root, "Library", "Application Support") : root, folder);
     fs.mkdirSync(path.join(app, "hooks"), { recursive: true });
     if (settings) fs.writeFileSync(path.join(app, "settings.json"), JSON.stringify(settings(port)));
     if (helper) fs.writeFileSync(path.join(app, "hooks", "backlog-mcp-headers.mjs"), helper);
@@ -97,6 +97,14 @@ for (const [whose, command, bearer, noGrant] of COMMANDS) {
         withApp({ helper: null }, async ({ run }) => {
             assert.deepEqual((await run(...command)).out, { answer: "not-running", sentence: NOT_RUNNING });
         }));
+
+    test(`${whose} check finds a Debug build's app where that alone is set up, through that build's broker`, () => {
+        const helper = `if (!process.argv.includes("--debug")) process.exit(1); ${mint}`;
+        return withApp({ folder: "Backlog.Debug", helper }, async ({ run, seen }) => {
+            assert.deepEqual((await run(...command)).out, { answer: "present", sentence: "Backlog is running." });
+            assert.deepEqual(seen, [bearer]);
+        });
+    });
 
     test(`${whose} check reads not-installed with no settings.json, whatever BACKLOG_MCP_TOKEN holds`, () =>
         withApp({ settings: null }, async ({ run, seen }) => {

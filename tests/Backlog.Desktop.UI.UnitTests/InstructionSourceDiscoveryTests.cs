@@ -190,6 +190,23 @@ public sealed class InstructionSourceDiscoveryTests : IDisposable
         Assert.False(result.CanEdit);
     }
 
+    [Fact]
+    public void A_file_another_process_holds_leaves_the_other_instruction_files_listed()
+    {
+        Write(".github/copilot-instructions.md", "# Copilot");
+        Write("CLAUDE.md", "# Claude");
+        Write("AGENTS.md", "# Agents");
+        using var held = new FileStream(Path.Combine(_root, "CLAUDE.md"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var repository = new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog") { CloneDirectory = _root };
+        var result = Assert.Single(new InstructionSourceDiscovery().Discover([repository]));
+
+        Assert.Null(result.Message);
+        Assert.Equal(
+            [Path.Combine(".github", "copilot-instructions.md"), "AGENTS.md"],
+            result.Documents.Select(document => document.RelativePath));
+    }
+
     /// <summary>The folder port answering the instructions area from the clone of an
     /// archived repository, the way <c>DevbookFolderSource</c> marks it.</summary>
     // Differs from StubFolderSource: answers the instructions area from an archived clone.

@@ -201,6 +201,8 @@ public sealed record DevbookDecisionSection
 
         var items = new List<IReadOnlyList<MdInline>>();
         var groups = new List<DevbookItemGroup>();
+        var passages = new List<DevbookDecisionPassage>();
+        var tableRows = 0;
         foreach (var block in blocks)
         {
             var first = items.Count;
@@ -212,15 +214,25 @@ public sealed record DevbookDecisionSection
                 case DevbookParagraphBlock paragraph:
                     items.Add(paragraph.Content);
                     break;
+                case DevbookTableBlock table:
+                    passages.Add(new DevbookTablePassage(table));
+                    tableRows += table.Table.Rows.Count;
+                    break;
             }
 
-            if (items.Count > first) groups.Add(new DevbookItemGroup(block.BlockIndex, first, items.Count - first));
+            if (items.Count == first) continue;
+
+            var group = new DevbookItemGroup(block.BlockIndex, first, items.Count - first);
+            groups.Add(group);
+            passages.Add(group);
         }
 
         Heading = heading;
         Blocks = blocks;
         Items = items;
         ItemGroups = groups;
+        Passages = passages;
+        EntryCount = items.Count + tableRows;
     }
 
     public string Heading { get; }
@@ -237,14 +249,29 @@ public sealed record DevbookDecisionSection
     /// <summary><see cref="Items"/> grouped by the block each came from, in the same order
     /// and covering every item once.</summary>
     public IReadOnlyList<DevbookItemGroup> ItemGroups { get; }
+
+    /// <summary>The <see cref="ItemGroups"/> and the section's tables, in file order. A
+    /// quote, a fence or a subheading is no passage.</summary>
+    public IReadOnlyList<DevbookDecisionPassage> Passages { get; }
+
+    /// <summary>How many things the section lists: one per item, and one per table row under
+    /// its header.</summary>
+    public int EntryCount { get; }
 }
+
+/// <summary>One block of a section as its part draws it: a <see cref="DevbookItemGroup"/> or
+/// a <see cref="DevbookTablePassage"/>.</summary>
+public abstract record DevbookDecisionPassage;
+
+/// <summary>A table of the section; its rows are no items.</summary>
+public sealed record DevbookTablePassage(DevbookTableBlock Table) : DevbookDecisionPassage;
 
 /// <summary>The run of a section's items one block gave: a list its bullets, a paragraph
 /// itself.</summary>
 /// <param name="BlockIndex">The block's <see cref="DevbookBlock.BlockIndex"/>.</param>
 /// <param name="FirstItem">The first item's index in <see cref="DevbookDecisionSection.Items"/>.</param>
 /// <param name="ItemCount">How many items the block gave; never zero.</param>
-public sealed record DevbookItemGroup(int? BlockIndex, int FirstItem, int ItemCount);
+public sealed record DevbookItemGroup(int? BlockIndex, int FirstItem, int ItemCount) : DevbookDecisionPassage;
 
 /// <summary>One Consequence item and the debt records it links, as repository paths
 /// in the record's own layout.</summary>

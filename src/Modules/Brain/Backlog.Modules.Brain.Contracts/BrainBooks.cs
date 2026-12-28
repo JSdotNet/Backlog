@@ -23,8 +23,8 @@ public enum BrainBookStatus
 /// <param name="ReadMonths">Its <c>read</c> months, a scalar or a list, as written.</param>
 /// <param name="Rating">Its <c>rating</c>, 1 to 5; null when empty or out of range.</param>
 /// <param name="Note">Its body: the person's own note on the book.</param>
-/// <param name="Cover">Its <c>cover</c> as written when it is an http(s) URL or a path relative to the note; null when empty or anything else.
-/// Whether a relative path stays inside the Brain is the shelf's to check when it reads the image.</param>
+/// <param name="Cover">Its cover (<c>.devbook/domain/brain/domain.md#book</c>), an http(s) URL or a path relative to the note; null when it has none
+/// or names anything else. Whether a relative path stays inside the Brain is the shelf's to check when it reads the image.</param>
 public sealed record BrainBook(
     string Path,
     string Title,
@@ -150,6 +150,8 @@ public static partial class BrainBooks
             ? stars
             : null;
 
+        var note = BrainNoteLinks.ReadBody(text);
+
         return new BrainBook(
             path.Replace('\\', '/'),
             TitleIn(text) ?? System.IO.Path.GetFileNameWithoutExtension(path),
@@ -159,8 +161,8 @@ public static partial class BrainBooks
             status,
             BrainNoteLinks.ReadList(text, "read") is { Count: > 0 } months ? months : Value(fields, "read") is { } month ? [month] : [],
             rating,
-            BrainNoteLinks.ReadBody(text),
-            CoverOf(Value(fields, "cover")));
+            note,
+            Value(fields, "cover") is { } cover ? CoverOf(cover) : CoverIn(note));
     }
 
     /// <summary>
@@ -182,6 +184,36 @@ public static partial class BrainBooks
 
         if (cover.Contains(':', StringComparison.Ordinal) || cover.StartsWith('/') || cover.StartsWith('\\')) return null;
         return System.IO.Path.IsPathRooted(cover) ? null : cover;
+    }
+
+    /// <summary>The cover image in a note's <paramref name="body"/>
+    /// (<c>.devbook/domain/brain/domain.md#book</c>), its relative path percent-decoded;
+    /// null without one, or when <see cref="CoverOf"/> refuses it.</summary>
+    private static string? CoverIn(string body)
+    {
+        var inFence = false;
+        foreach (var raw in body.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith("```", StringComparison.Ordinal) || line.StartsWith("~~~", StringComparison.Ordinal))
+            {
+                inFence = !inFence;
+                continue;
+            }
+
+            if (inFence || ImageLine().Match(line) is not { Success: true } image) continue;
+            if (!image.Groups["alt"].Value.Trim().Equals("Cover", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var target = BrainEvents.Target(image.Groups["target"].Value);
+            if (BrainEvents.WebLink(target) is not null) return CoverOf(target);
+
+            // CoverOf would take a decoded "https%3A//…" for a URL, and would trim a
+            // control character off the end.
+            var relative = Uri.UnescapeDataString(target);
+            return relative.Contains(':', StringComparison.Ordinal) || relative.Any(char.IsControl) ? null : CoverOf(relative);
+        }
+
+        return null;
     }
 
     /// <summary>How many colours a book drawn without its cover is given.</summary>
@@ -444,4 +476,8 @@ public static partial class BrainBooks
 
     [GeneratedRegex(@"^\d{4}-(0[1-9]|1[0-2])\z")]
     private static partial Regex Month();
+
+    // A target in angle brackets may hold any parenthesis; a bare one, or a title, one balanced level.
+    [GeneratedRegex(@"^!\[(?<alt>[^\]]*)\]\((?<target>(?:\s*<[^>]*>)?(?:[^()]|\([^()]*\))*)\)\z")]
+    private static partial Regex ImageLine();
 }

@@ -1,0 +1,41 @@
+{
+  "description": "Scope escalates: the run ends there, with the reason.",
+  "from": "lanes.json",
+  "start": {
+    "flow": "flow-code"
+  },
+  "steps": [
+    {
+      "expect": {
+        "step": "update-base",
+        "phase": "phase-update-base",
+        "budgetLeft": null,
+        "fields": {}
+      }
+    },
+    {
+      "complete": {
+        "step": "update-base",
+        "outcome": "updated"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "escalate"
+      },
+      "expect": {
+        "done": true,
+        "reason": "escalate",
+        "skipped": []
+      }
+    }
+  ]
+}

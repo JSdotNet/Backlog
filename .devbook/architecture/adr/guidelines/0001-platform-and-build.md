@@ -1,7 +1,7 @@
 # ADR 0001: Platform and build
 
 ```meta
-date: 2026-12-23
+date: 2026-12-20
 related: [".devbook/tech/shared.md", ".devbook/tech/tooling.md", ".devbook/architecture/09-architecture-decisions.md"]
 ```
 

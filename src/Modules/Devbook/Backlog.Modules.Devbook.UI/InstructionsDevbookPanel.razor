@@ -193,6 +193,11 @@
     /// provider asked then has already been disposed.</summary>
     private DevbookChapterFileReader _chapterReader = DevbookChapterFileReader.Disk;
     private InstructionDocument? _chapterDocument;
+
+    /// <summary>The picked file discovery does not list, as last read, and the root and pick it
+    /// was read for; null while a listed file is on screen.</summary>
+    private (string? Root, string Path, InstructionDocument Document)? _unlisted;
+
     private DevbookChapterEditor? _editor;
     private bool _editing;
 
@@ -297,24 +302,27 @@
     /// <summary>A folder that moved or changed underneath the panel. A refresh
     /// rather than a load, so the document stays selected; an open
     /// <see cref="DevbookChapterEditor"/> declines re-read text while it holds unsaved
-    /// work. Inside <c>InvokeAsync</c> because a pull raises it off the dispatcher;
-    /// guarded because discovery throws on an unreadable file and the last list stays.</summary>
+    /// work. Inside <c>InvokeAsync</c> because a pull raises it off the dispatcher.</summary>
     private async void OnDevbookChanged() =>
         await InvokeAsync(async () =>
         {
-            try
-            {
-                await DiscoverAsync();
-                await LoadSelectedChapterAsync();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
-            {
-                // Nothing to record and nothing to show: the list that last read
-                // stays up, and the next parameter set asks again.
-            }
-
+            await RereadAsync();
             StateHasChanged();
         });
+
+    /// <summary>Discovery again with a list on screen. A read that fails, because the folder
+    /// moved or no file in it can be read, leaves the list last read up.</summary>
+    private async Task RereadAsync()
+    {
+        try
+        {
+            await DiscoverAsync();
+            await LoadSelectedChapterAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 
     public void Dispose()
     {
@@ -360,8 +368,8 @@
     }
 
     /// <summary>The load a scope change asks for, and the Retry after one failed.
-    /// Caught here rather than in <see cref="DiscoverAsync"/>, which the folder-change
-    /// handler calls with a list already on screen to keep.</summary>
+    /// Caught here rather than in <see cref="DiscoverAsync"/>, which
+    /// <see cref="RereadAsync"/> calls with a list already on screen to keep.</summary>
     private async Task LoadOrReportAsync()
     {
         var alias = RepositoryAlias;
@@ -433,7 +441,8 @@
 
         if (!IsCurrentScope(alias)) return;
 
-        _repositories = discovered;
+        var previous = ActiveRepositoryIn(_repositories, alias);
+        _repositories = [.. discovered.Select(view => KeepUnreadable(view, previous))];
         _loadedRepositoryAlias = alias;
         _loadError = null;
         _tree = tree;
@@ -441,6 +450,21 @@
         _changes = changes;
         ReadTheFolder();
         DrawProposals();
+    }
+
+    /// <summary>The view with the documents it could not read taken from the one before it:
+    /// the same instances, so a chapter open on one is not reloaded.</summary>
+    private static InstructionRepositoryView KeepUnreadable(InstructionRepositoryView view, InstructionRepositoryView? previous)
+    {
+        if (view.UnreadablePaths is not { Count: > 0 } unreadable
+            || previous is null
+            || !string.Equals(view.LocalRoot, previous.LocalRoot, StringComparison.OrdinalIgnoreCase)) return view;
+
+        List<InstructionDocument> documents =
+            [.. view.Documents, .. previous.Documents.Where(document => unreadable.Contains(document.RelativePath, StringComparer.OrdinalIgnoreCase))];
+        documents.Sort(InstructionSourceDiscovery.CompareInListOrder);
+
+        return view with { Documents = documents };
     }
 
     /// <summary>The rows for the changes last read, with the state the store keeps
@@ -527,7 +551,7 @@
     /// or nothing when it is not somewhere this may write. The clone is the
     /// containment root: the <c>instructions</c> area has no folder of its own. Ref
     /// and text come from one read, guarded on reference identity; only the latest of
-    /// overlapping reads lands.
+    /// overlapping reads lands, and a failed re-read of the open file keeps it as it is.
     /// </summary>
     private async Task LoadSelectedChapterAsync()
     {
@@ -541,25 +565,43 @@
             : DevbookChapterContent.None;
         if (read != _chapterRead) return;
 
+        if (chapter.Chapter is null && _chapter.Chapter is { } open && open == ChapterOnDisk(document))
+        {
+            // Not taken up, so the next re-read asks again.
+            _chapterDocument = null;
+            return;
+        }
+
         _chapter = chapter;
     }
+
+    /// <summary>The file behind a document, or null once it is gone.</summary>
+    private DevbookChapterRef? ChapterOnDisk(InstructionDocument? document) =>
+        DevbookChapterResolver.TryResolve("instructions", ActiveRepository?.LocalRoot, document?.RelativePath, canEdit: ActiveRepository?.CanEdit ?? false);
 
     /// <summary>
     /// Discovery again, so the header's size and modified time follow the file.
     /// Outside the alias guard in <see cref="OnParametersSetAsync"/>, which would
-    /// skip it since the scope did not change.
+    /// skip it since the scope did not change. The saved text is taken from the editor
+    /// first, because a re-read that meets a lock leaves <see cref="_chapter"/> as it is.
     /// </summary>
-    private async Task OnChapterSavedAsync()
+    private Task OnChapterSavedAsync()
     {
-        await DiscoverAsync();
-        await LoadSelectedChapterAsync();
+        TakeSavedText(_editor);
+        return RereadAsync();
+    }
+
+    private void TakeSavedText(DevbookChapterEditor? editor)
+    {
+        // A flush on the way to another file saves the one being left.
+        if (editor?.Saved is { } saved && saved.Chapter == _chapter.Chapter) _chapter = saved;
     }
 
     /// <summary>
     /// Into editing, or out of it; not a two-way binding, since the pane decides
     /// whether the header's press did anything (<see cref="FileView.EditingChanged"/>).
     /// Leaving flushes the editor first, while it is on screen, then re-reads the list
-    /// through <see cref="OnChapterSavedAsync"/>.
+    /// through <see cref="RereadAsync"/>.
     /// </summary>
     private async Task OnEditingChangedAsync(bool editing)
     {
@@ -569,9 +611,13 @@
             return;
         }
 
+        // The renders during the flush can dispose this editor, whose save then raises
+        // no OnSaved, and put a new one in the field.
+        var editor = _editor;
         await FlushEditorAsync();
+        TakeSavedText(editor);
         _editing = false;
-        await OnChapterSavedAsync();
+        await RereadAsync();
     }
 
     /// <summary>Flushes the editing surface if there is one. Guarded on the same
@@ -622,8 +668,15 @@
 
         if (!string.IsNullOrWhiteSpace(SelectedPath))
         {
-            return repository.Documents.FirstOrDefault(d => DevbookPath.MatchesKeepingDotFolder(d.RelativePath, SelectedPath))
-                ?? InstructionSourceDiscovery.ReadDocument(repository.LocalRoot, SelectedPath);
+            var listed = repository.Documents.FirstOrDefault(d => DevbookPath.MatchesKeepingDotFolder(d.RelativePath, SelectedPath));
+            var kept = _unlisted is { } last && last.Root == repository.LocalRoot && last.Path == SelectedPath ? last.Document : null;
+
+            // Read on every render: one that meets a lock must not take the open editor down.
+            var unlisted = listed is not null ? null
+                : InstructionSourceDiscovery.ReadDocument(repository.LocalRoot, SelectedPath)
+                    ?? (ChapterOnDisk(kept) is null ? null : kept);
+            _unlisted = unlisted is null ? null : (repository.LocalRoot, SelectedPath, unlisted);
+            return listed ?? unlisted;
         }
 
         // Nothing asked for, so the first file discovery found. This is the shape a

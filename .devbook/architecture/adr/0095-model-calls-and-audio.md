@@ -1,7 +1,7 @@
 # ADR 0095: Model calls and audio
 
 ```meta
-date: 2026-12-20
+date: 2026-12-15
 related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/05-building-block-view.md#cloud-service", ".devbook/architecture/05-building-block-view.md#desktop-app", ".devbook/architecture/05-building-block-view.md#mobile-app", ".devbook/architecture/06-runtime-view.md#meeting-recording", ".devbook/architecture/06-runtime-view.md#talk-note-upload", ".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/12-glossary.md#terms", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0088-what-rides-the-task-feed.md", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/guidelines/0017-agents-in-applications.md", ".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/domain/inbox/features.md#classification-and-enrichment", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/domain/insights/features.md#ai-providers-overview", ".devbook/tech/mobile.md#android-mediarecorder"]
 c4: [backlog.desktop]
 c4-touches: [backlog.cloud, backlog.mobile, backlog.desktop.shell, backlog.desktop.inbox, backlog.desktop.insights, backlog.desktop.devbook, backlog.desktop.brain]

@@ -7356,10 +7356,7 @@
             {
                 await JS.InvokeVoidAsync("backlogWidthWatch.unwatch", _listWidthWatchId);
             }
-            catch (JSException)
-            {
-            }
-            catch (JSDisconnectedException)
+            catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
             {
             }
 
@@ -7372,10 +7369,7 @@
         {
             await JS.InvokeVoidAsync("backlogUndoKeys.unregister", "backlog-pane");
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
 

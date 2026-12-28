@@ -630,9 +630,9 @@
         {
             await Js.InvokeVoidAsync("backlogPaneShortcuts.unregister", PaneId);
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
-            // The circuit is gone, and the page with it; there is nothing left to unregister from.
+            // What did not unregister goes with the page.
         }
 
         _self.Dispose();

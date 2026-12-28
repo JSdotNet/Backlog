@@ -351,6 +351,9 @@
     /// provider asked then has already been disposed.</summary>
     private DevbookChapterFileReader _chapterReader = DevbookChapterFileReader.Disk;
     private DevbookDocument? _chapterDocument;
+
+    /// <summary>Whether the latest chapter read failed, so the next ask reads again even for the same document.</summary>
+    private bool _chapterUnread;
     /// <summary>The file of the chapter read that last landed, which is what the
     /// editing mode describes. Written only by the latest read, so it can lag
     /// <see cref="_chapterDocument"/>, the chapter last asked for.</summary>
@@ -365,6 +368,12 @@
 
     /// <summary>Why the folder could not be read, when the last load failed.</summary>
     private string? _loadError;
+
+    /// <summary>The number of the latest folder read, of the one <see cref="_catalog"/> came from,
+    /// and of the latest load: only that one may report a failure.</summary>
+    private int _folderRead;
+    private int _folderAnswered;
+    private int _latestLoad;
     private bool _editing;
     private string? _loadedRepositoryAlias;
 
@@ -564,9 +573,16 @@
             _seenSelectedPath = null;
         }
 
-        if (_catalog is null || !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal))
+        // A failure on screen is asked again: it may be of the repository just left.
+        var loaded = true;
+        if (_catalog is null || _loadError is not null || !IsCurrentScope(_loadedRepositoryAlias))
         {
-            await LoadAsync();
+            loaded = await LoadAsync();
+        }
+        else
+        {
+            // Back on the catalog still on screen, while a read of the scope just left may be out.
+            _loading = false;
         }
 
         // A chapter the host names is opened on the surface in place of the picture —
@@ -577,9 +593,15 @@
             if (SelectedPath is not null) _showDocument = true;
         }
 
+        // The catalog held is another repository's: a chapter picked from it would be read from
+        // this one's folder. The read that lands picks what the host names.
+        if (!IsCurrentScope(_loadedRepositoryAlias)) return;
+
         SelectRequestedDocument();
         SelectRequestedView();
-        await LoadSelectedChapterAsync();
+
+        // A load that just failed is not asked again before the alert's Retry or the newer load.
+        if (loaded) await LoadSelectedChapterOrKeepAsync();
     }
 
     /// <summary>A folder that moved or changed underneath the panel: a refresh, not a
@@ -608,8 +630,12 @@
     /// the chapters listed belong to a scope that is leaving — and it is the only
     /// place it is, which is why <see cref="RefreshAsync"/> exists beside
     /// it.</summary>
-    private async Task LoadAsync()
+    /// <returns>Whether it finished without failing.</returns>
+    private async Task<bool> LoadAsync()
     {
+        var alias = RepositoryAlias;
+        var read = _latestLoad = ++_folderRead;
+        var failed = false;
         _loading = true;
         _loadError = null;
 
@@ -618,23 +644,37 @@
         // renderer's pipeline down and the loading line stayed up for good.
         try
         {
-            await RefreshAsync();
+            await RefreshAsync(read);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            failed = true;
+
+            // A scope left behind, a load a newer one took over, or a failure a newer read answered.
+            if (!IsCurrentScope(alias) || _latestLoad != read || _folderAnswered > read) return false;
+
+            // The catalog stays: RefreshAsync compares the next one with it.
             _loadError = $"Could not read the architecture area. {ex.Message}";
         }
         finally
         {
-            _loading = false;
+            // The latest load ends the wait, and so does an older one that put its catalog and chapter on screen.
+            if (IsCurrentScope(alias) && (_latestLoad == read || (!failed && _folderAnswered == read))) _loading = false;
         }
+
+        return !failed;
     }
+
+    private bool IsCurrentScope(string? alias) => string.Equals(alias, RepositoryAlias, StringComparison.Ordinal);
 
     /// <summary>
     /// The same read without the loading gate: <c>_loading</c> takes the article and
     /// its editor off screen, so a save-triggered reload must not raise it.
     /// </summary>
-    private async Task RefreshAsync()
+    private Task RefreshAsync() => RefreshAsync(++_folderRead);
+
+    /// <param name="read">The number <see cref="_folderRead"/> gave this read.</param>
+    private async Task RefreshAsync(int read)
     {
         // Both reads are asked for the alias taken before the first await and
         // stamped from it, never from the parameter after: the stores read off
@@ -646,7 +686,7 @@
         var alias = RepositoryAlias;
         var catalog = await Devbook.LoadAsync(alias);
         var c4 = _c4Store is null ? C4Catalog.Off : await _c4Store.LoadAsync(alias);
-        if (!string.Equals(alias, RepositoryAlias, StringComparison.Ordinal)) return;
+        if (!IsCurrentScope(alias)) return;
 
         // Taken after the awaits: a chapter of this repository opened while the read was
         // out is the one to keep, not the one open when it started.
@@ -661,11 +701,16 @@
         {
             _chapterDocument = null;
             _chapterPath = null;
+
+            // The last repository's text is never drawn, or edited, under a chapter of this one.
+            _chapter = DevbookChapterContent.None;
+            _syncScope = null;
             _editing = false;
             _letGo = _catalog is not null && openPath is null;
         }
 
         _catalog = catalog;
+        _folderAnswered = read;
         _c4 = c4;
         _c4Images.Catalog = c4;
         _loadedRepositoryAlias = alias;
@@ -726,7 +771,7 @@
     /// </summary>
     private async Task LoadSelectedChapterAsync()
     {
-        if (ReferenceEquals(_chapterDocument, _selected)) return;
+        if (!_chapterUnread && ReferenceEquals(_chapterDocument, _selected)) return;
 
         // The same file by path, even though the catalog reload handed back a new
         // record for it: a save re-reads the whole folder, so the open chapter
@@ -743,17 +788,75 @@
         var document = _selected;
         _chapterDocument = document;
         _chapterSaveError = null;
+        _chapterUnread = false;
         var read = ++_chapterRead;
-        var chapter = _selected is null
-            ? DevbookChapterContent.None
-            : await DevbookChapterContent.LoadAsync("arc42", Folders.Resolve(".arc42", RepositoryAlias), _selected.Path, reader: _chapterReader);
-        var sync = _selected is null
-            ? DevbookSyncReading.None
-            : await Devbook.ReadSyncAsync(RepositoryAlias, _selected.Path, Stated(RepositoryAlias));
+        DevbookChapterContent chapter;
+        DevbookSyncReading sync;
+        try
+        {
+            chapter = await LoadChapterAsync(document);
+            sync = _selected is null
+                ? DevbookSyncReading.None
+                : await Devbook.ReadSyncAsync(RepositoryAlias, _selected.Path, Stated(RepositoryAlias));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (read == _chapterRead) _chapterUnread = true;
+            throw;
+        }
+
         if (read != _chapterRead) return;
 
         _syncScope = document is null ? null : SyncScope(document, sync);
+        ShowChapter(document, chapter, sameChapter);
+    }
 
+    /// <summary><see cref="LoadSelectedChapterAsync"/> for a panel with content on screen: a read
+    /// that fails keeps the chapter's last text, or draws what the catalog parsed of a chapter
+    /// not read before, which offers no Edit.</summary>
+    private async Task LoadSelectedChapterOrKeepAsync()
+    {
+        try
+        {
+            await LoadSelectedChapterAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A newer read, or the load of another repository, has the answer.
+            if (!_chapterUnread || !IsCurrentScope(_loadedRepositoryAlias)) return;
+            if (string.Equals(_selected?.Path, _chapterPath, StringComparison.OrdinalIgnoreCase)) return;
+
+            _syncScope = null;
+            ShowChapter(_selected, DevbookChapterContent.None, sameChapter: false);
+        }
+    }
+
+    private Task<DevbookChapterContent> LoadChapterAsync(DevbookDocument? document) =>
+        document is null
+            ? Task.FromResult(DevbookChapterContent.None)
+            : DevbookChapterContent.LoadAsync("arc42", Folders.Resolve(".arc42", RepositoryAlias), document.Path, reader: _chapterReader);
+
+    /// <summary>Reads the open chapter's own file and nothing else: it may hold a save the
+    /// catalog does not know of, and Edit must not open on older text.</summary>
+    private async Task RereadChapterTextAsync()
+    {
+        // The load a switch started has the answer.
+        if (!IsCurrentScope(_loadedRepositoryAlias)) return;
+
+        var document = _selected;
+        var sameChapter = string.Equals(document?.Path, _chapterPath, StringComparison.OrdinalIgnoreCase);
+        var read = ++_chapterRead;
+        var chapter = await LoadChapterAsync(document);
+        if (read != _chapterRead) return;
+
+        // The scope belongs to the chapter it was read for.
+        if (!sameChapter) _syncScope = null;
+        ShowChapter(document, chapter, sameChapter);
+    }
+
+    /// <summary>Puts a chapter read on screen, leaving the editor when it is another chapter.</summary>
+    private void ShowChapter(DevbookDocument? document, DevbookChapterContent chapter, bool sameChapter)
+    {
         _chapterPath = document?.Path;
         _chapter = chapter;
         RefreshChapterComments();
@@ -1092,7 +1195,16 @@
 
         await FlushEditorAsync();
         _editing = false;
-        await RefreshAsync();
+
+        try
+        {
+            await RefreshAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The catalog that last read stays up.
+            await RereadChapterTextAsync();
+        }
     }
 
     /// <summary>The open chapter's remarks, read back from the store. A
@@ -1684,7 +1796,7 @@
 
         _showDocument = true;
         _selected = document;
-        await LoadSelectedChapterAsync();
+        await LoadSelectedChapterOrKeepAsync();
     }
 
     // ---- a record's state, from the subject store ---------------------------

@@ -27,20 +27,20 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_chip_leads_the_scope_behind_a_divider_in_band_two, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.With_no_repository_configured_the_scope_holds_the_brain_alone, seam:dotnet:Backlog.UI.Components.UnitTests.ScopeGlyphIconTests.The_brain_keeps_the_icon_contract, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
 ```
 
-The system SHALL render the Brain chip first in the repository scope, behind a divider, in [band 2](../../design/color-scheme.md#the-brains-accent), with no control that removes it.
+The system SHALL render the Brain chip and its ↗ first in the repository scope, set off from the repository chips by a divider, in [band 2](../../design/color-scheme.md#the-brains-accent), with no control that removes them.
 
 #### Scenario: Two repositories configured
 
 - **Given** two repositories are configured
 - **When** the desktop shell opens
-- **Then** the scope shows the Brain chip, a divider and the two repository chips in that order
+- **Then** the scope shows the Brain chip, its ↗, a divider and the two repository chips in that order
 - **And** the Brain chip offers no remove control
 
 #### Scenario: No repository configured
 
 - **Given** no repository is configured
 - **When** the desktop shell opens
-- **Then** the scope renders with the Brain chip alone
+- **Then** the scope renders with the Brain chip and its ↗ alone
 
 ### Requirement: Brain alone narrows to the tasks with no repository
 
@@ -312,18 +312,26 @@ The system SHALL bring the open Brain window forward when the Brain is asked for
 ```meta
 type: requirement
 related: [.devbook/design/interaction-guidelines.md#shell-header]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_chip_scopes_and_the_arrow_beside_it_opens_the_window]
 ```
 
-The system SHALL offer a **Brain** button in the main window's header, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
+The system SHALL offer the Brain button, the ↗ beside the main window's Brain chip, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
 
 #### Scenario: Pressed while the Brain window is open
 
 - **Given** the main window shows the Board
 - **And** the Brain window is open
-- **When** the person presses **Brain**
+- **When** the person presses the Brain button
 - **Then** the Brain window comes forward and no second one opens
 - **And** the main window still shows the Board
+
+#### Scenario: The Brain chip scopes and the arrow beside it opens the window
+
+- **Given** the Board with one repository in scope
+- **When** the person presses the ↗ beside the Brain chip
+- **Then** the Brain window opens and the repository stays in scope
+- **When** the person presses the Brain chip
+- **Then** the scope becomes the Brain and no window opens
 
 ### Requirement: The Brain button's tooltip says whether its window is open
 
@@ -333,7 +341,7 @@ related: [.devbook/design/interaction-guidelines.md#workspace-panes]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_closes, integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests.A_window_that_opens_turns_or_closes_is_announced_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.A_tab_that_opens_turns_or_goes_is_seen_by_the_others, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_no_head_names_says_what_it_shows_and_that_it_went, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_renders_the_devbook_at_its_popped_out_window_route, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close]
 ```
 
-The system SHALL name the Brain button's tooltip "Show the Brain window" while the window it would bring forward is open and "Open the Brain" otherwise, without a press or a reload.
+The system SHALL name the Brain button, in its tooltip and to assistive technology, "Show the Brain window" while the window it would bring forward is open and "Open the Brain" otherwise, without a press or a reload.
 
 #### Scenario: The Brain window opens
 
@@ -2315,19 +2323,26 @@ The system SHALL offer Covers and Table on Read and on Wishlist, Table being the
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#book]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Without_a_cover_field_the_first_cover_image_alone_on_a_body_line_is_the_cover, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Any_other_image_in_the_body_is_no_cover, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_refused_cover_image_leaves_no_cover_and_no_later_image_is_tried, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_field_with_a_value_wins_over_the_body_image, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_below_a_junction_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_below_a_folder_onedrive_marked_is_read, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainImageFilesTests.An_image_file_onedrive_marked_is_found]
 ```
 
-The system SHALL draw a book's `cover` when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
+The system SHALL draw a book's [cover](domain.md#book) when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
 
 #### Scenario: Two placeholders of one title
 
-- **Given** a book with no `cover`
+- **Given** a book with no cover
 - **And** a second of the same title whose `cover` leaves the Brain
 - **And** a third whose `cover` file is missing
 - **When** the reader opens Wishlist in Covers
 - **Then** each draws a placeholder
 - **And** the same-title books share one colour
+
+#### Scenario: The cover is an image in the note
+
+- **Given** a book whose `cover` is empty
+- **And** whose body has `![Cover](covers/dune.jpg)` alone on a line
+- **When** the reader opens Wishlist in Covers
+- **Then** the book draws that image
 
 ### Requirement: The selected book shows its cover and series progress
 
@@ -2396,7 +2411,7 @@ The system SHALL filter the shelf by a search over title, author and series, by 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_saved_note_stays_in_the_box_when_the_shelf_redraws_before_it_is_read_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Leaving_the_note_after_a_save_writes_nothing_more, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_note_changed_on_disk_shows_in_an_untouched_box_and_leaving_it_writes_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Restoring_the_old_note_while_a_save_is_pending_writes_it_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Coming_back_to_a_saved_book_before_the_shelf_is_read_again_shows_the_saved_note, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
 ```
 
 The system SHALL write a rating, a note or Mark as read into the selected book's `meta` block or body alone, Mark as read setting `status: read` and adding the current month to `read`.
@@ -2407,6 +2422,12 @@ The system SHALL write a rating, a note or Mark as read into the selected book's
 - **When** the reader selects it on Wishlist and presses Mark as read
 - **Then** its file says `status: read` and `read:` the current month
 - **And** it moves to Read, where it takes a rating
+
+#### Scenario: Leaving a saved note unchanged
+
+- **Given** a book whose note was just saved from the Note box
+- **When** the reader goes back into the box and leaves it without typing
+- **Then** the box shows the saved note and the file is not written again
 
 ### Requirement: Add book writes from the template
 

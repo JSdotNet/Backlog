@@ -17,11 +17,20 @@ public sealed class SetupRunCoordinator : ISetupRun
     private readonly IWingetCheck _winget;
     private readonly ISetupScripts _scripts;
     private readonly TimeProvider _time;
+    private readonly Func<CancellationToken, Task<ToolListReading>>? _openList;
     private readonly Lock _gate = new();
     private Task _loop = Task.CompletedTask;
     private SetupRunState? _state;
     private bool _running;
 
+    /// <param name="tools">The tools service over the list.</param>
+    /// <param name="store">Where the run is saved.</param>
+    /// <param name="runner">Runs a step and a check.</param>
+    /// <param name="restart">Restarts the PC.</param>
+    /// <param name="winget">Whether winget is there.</param>
+    /// <param name="scripts">The scripts beside the list, and which of them the person read.</param>
+    /// <param name="time">The clock.</param>
+    /// <param name="openList">Opens the list before the first step of each start; null when it is open already.</param>
     public SetupRunCoordinator(
         IDevToolService tools,
         ISetupRunStore store,
@@ -29,7 +38,8 @@ public sealed class SetupRunCoordinator : ISetupRun
         ISetupRestart restart,
         IWingetCheck winget,
         ISetupScripts scripts,
-        TimeProvider time)
+        TimeProvider time,
+        Func<CancellationToken, Task<ToolListReading>>? openList = null)
     {
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
         _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -38,6 +48,7 @@ public sealed class SetupRunCoordinator : ISetupRun
         _winget = winget ?? throw new ArgumentNullException(nameof(winget));
         _scripts = scripts ?? throw new ArgumentNullException(nameof(scripts));
         _time = time ?? throw new ArgumentNullException(nameof(time));
+        _openList = openList;
     }
 
     public SetupRunState? Current
@@ -83,8 +94,8 @@ public sealed class SetupRunCoordinator : ISetupRun
         var catalog = await _tools.ListAsync(ct).ConfigureAwait(false);
 
         var toRead = new Dictionary<string, SetupScript>(StringComparer.OrdinalIgnoreCase);
-        var checkedDone = await CheckAsync(catalog.Tools, toRead, ct).ConfigureAwait(false);
-        var review = SetupPlan.Review(catalog.Tools, winget, catalog.Message, checkedDone);
+        var checks = await CheckAsync(catalog.Tools, toRead, ct).ConfigureAwait(false);
+        var review = SetupPlan.Review(catalog.Tools, winget, catalog.Message, checks);
 
         foreach (var name in review.Steps.Select(step => step.Script).OfType<string>())
         {
@@ -98,42 +109,38 @@ public sealed class SetupRunCoordinator : ISetupRun
     }
 
     /// <summary>
-    /// Runs the check command of every row the listing did not find done, and answers the keys of those
-    /// it found done. A check that uses a script the person has not read is not run: the script joins
-    /// <paramref name="toRead"/>, and the row counts as not done until the next check.
+    /// Runs the check command of every row the person did not confirm by hand, and answers what each said, by
+    /// row key. A check that uses a script the person has not read is not run: the script joins
+    /// <paramref name="toRead"/>.
     /// </summary>
-    private async Task<IReadOnlySet<string>> CheckAsync(IReadOnlyList<DevToolInfo> tools, Dictionary<string, SetupScript> toRead, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<string, SetupCheckResult>> CheckAsync(IReadOnlyList<DevToolInfo> tools, Dictionary<string, SetupScript> toRead, CancellationToken ct)
     {
-        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var checks = new Dictionary<string, SetupCheckResult>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var row in tools)
         {
             if (row is not { Kind: DevToolKind.Application, ConfiguredEnabled: true, Setup.Check: { } check }
-                || DevToolStates.Of(row) is DevToolState.Current or DevToolState.Confirmed)
+                || DevToolStates.Of(row) is DevToolState.Confirmed)
             {
                 continue;
             }
 
-            var unread = DevToolSetupStep.ScriptsOf(check).Count(name => Unread(name, toRead));
-            if (unread == 0 && await _runner.CheckAsync(check, ct).ConfigureAwait(false) is SetupCheckResult.Done)
-            {
-                done.Add(row.Key);
-            }
+            var scripts = DevToolSetupStep.ScriptsOf(check).ToList();
+            var unread = scripts.Count(name => Unread(name, toRead));
+            checks[row.Key] = scripts.Any(name => _scripts.Read(name) is null) ? SetupCheckResult.NotRun
+                : unread > 0 ? SetupCheckResult.Unread
+                : await _runner.CheckAsync(check, ct).ConfigureAwait(false);
         }
 
-        return done;
+        return checks;
     }
 
-    /// <summary>Whether the script <paramref name="name"/> cannot be run as it is: missing, or not read in its
-    /// present content, in which case it joins <paramref name="toRead"/>.</summary>
+    /// <summary>Whether the person has not read the script <paramref name="name"/> in its present content, in
+    /// which case it joins <paramref name="toRead"/>. False for a missing script.</summary>
     private bool Unread(string name, Dictionary<string, SetupScript> toRead)
     {
-        if (_scripts.Read(name) is not { } script)
-        {
-            return true;
-        }
-
-        if (string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase))
+        if (_scripts.Read(name) is not { } script
+            || string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -282,23 +289,60 @@ public sealed class SetupRunCoordinator : ISetupRun
 
     private async Task RunLoopAsync()
     {
+        var owns = true;
         try
         {
-            while (BeginNext() is { } step)
+            // Without a list every step would fail for that reason alone, so they keep waiting.
+            if (!await ListOpenAsync().ConfigureAwait(false))
             {
+                return;
+            }
+
+            while (true)
+            {
+                if (BeginNext() is not { } step)
+                {
+                    // BeginNext ended this loop, so a running one is now another's.
+                    owns = false;
+                    return;
+                }
+
                 Changed?.Invoke();
-                var outcome = await RunStepAsync(step).ConfigureAwait(false);
-                Update(state => SetupRunEngine.Complete(state, step.Key, outcome, _time.GetUtcNow()));
+                if (await RunStepAsync(step).ConfigureAwait(false) is { } outcome)
+                {
+                    Update(state => SetupRunEngine.Complete(state, step.Key, outcome, _time.GetUtcNow()));
+                }
             }
         }
         finally
         {
-            lock (_gate)
+            if (owns)
             {
-                _running = false;
+                lock (_gate)
+                {
+                    _running = false;
+                }
             }
 
             Changed?.Invoke();
+        }
+    }
+
+    /// <summary>Whether there is a list to run from, opened now when it was not yet; the kept copy counts.</summary>
+    private async Task<bool> ListOpenAsync()
+    {
+        if (_openList is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            return (await _openList(CancellationToken.None).ConfigureAwait(false)).Found;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return false;
         }
     }
 
@@ -326,9 +370,10 @@ public sealed class SetupRunCoordinator : ISetupRun
 
     /// <summary>
     /// Runs one step. The start after sign-in is arranged before a step the list says restarts the PC, and
-    /// as soon as any step asks for one: an installer or a script may restart the PC itself.
+    /// as soon as any step asks for one: an installer or a script may restart the PC itself. Null when only the
+    /// check ran and the step still waits for what it needs.
     /// </summary>
-    private async Task<SetupStepOutcome> RunStepAsync(SetupStepRecord step)
+    private async Task<SetupStepOutcome?> RunStepAsync(SetupStepRecord step)
     {
         try
         {
@@ -337,12 +382,23 @@ public sealed class SetupRunCoordinator : ISetupRun
                 return done;
             }
 
+            if (step.InPlace)
+            {
+                Update(state => SetupRunEngine.CheckedNotDone(state, step.Key));
+                if (Current?.Find(step.Key) is not { Status: SetupStepStatus.Running })
+                {
+                    return null;
+                }
+            }
+
             if (step.NeedsRestart)
             {
                 await _restart.StartAfterSignInAsync().ConfigureAwait(false);
             }
 
-            var outcome = ScriptRefusal(step) ?? await _runner.RunAsync(step, CancellationToken.None).ConfigureAwait(false);
+            var outcome = SetupRunEngine.LimitRestarts(
+                step,
+                ScriptRefusal(step) ?? await _runner.RunAsync(step, CancellationToken.None).ConfigureAwait(false));
 
             if (outcome.Result is SetupStepResult.RestartNeeded)
             {
@@ -361,20 +417,25 @@ public sealed class SetupRunCoordinator : ISetupRun
         }
     }
 
-    /// <summary>Done without running, when the step's check runs and answers done: a step finished before a
-    /// restart, or found done once the scripts its check runs were read. Null otherwise.</summary>
+    /// <summary>Done without running, when the step's check answers done — a step finished before a restart, or
+    /// found done once the scripts its check runs were read — or gives no answer for a step in place. Null
+    /// when the step has to run.</summary>
     private async Task<SetupStepOutcome?> AlreadyDoneAsync(SetupStepRecord step)
     {
-        if (step.Check is not { } check
-            || DevToolSetupStep.ScriptsOf(check).Any(name => _scripts.Read(name) is not { } script
-                || !string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase)))
+        if (step.Check is not { } check)
         {
             return null;
         }
 
-        return await _runner.CheckAsync(check).ConfigureAwait(false) is SetupCheckResult.Done
-            ? new SetupStepOutcome(SetupStepResult.Done, "Done already: its check passed") { AlreadyDone = true }
-            : null;
+        var runnable = DevToolSetupStep.ScriptsOf(check).All(name => _scripts.Read(name) is { } script
+            && string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase));
+
+        return (runnable ? await _runner.CheckAsync(check).ConfigureAwait(false) : SetupCheckResult.NotRun) switch
+        {
+            SetupCheckResult.Done => new SetupStepOutcome(SetupStepResult.Done, "Done already: its check passed") { AlreadyDone = true },
+            SetupCheckResult.NotRun when step.InPlace => new SetupStepOutcome(SetupStepResult.Done, "Done, not checked: it is on this PC, but its check could not run") { AlreadyDone = true, NotChecked = true },
+            _ => null
+        };
     }
 
     /// <summary>Why <paramref name="step"/>'s script may not run: it is gone, or its content is not the one

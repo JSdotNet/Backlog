@@ -375,7 +375,10 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
             state?.Draft,
             state?.Pending,
             state?.Export,
-            state?.Export is null && state?.Pending is null && state?.Draft is null && file.Source == FactoryConfigurationSource.None && _store.ReadStoredLive(repositoryAlias) is not null);
+            state?.Export is null && state?.Pending is null && state?.Draft is null && file.Source == FactoryConfigurationSource.None && _store.ReadStoredLive(repositoryAlias) is not null,
+            file.StackConfig,
+            file.StackConfigUnreadable || file.Source == FactoryConfigurationSource.Unreadable,
+            file.Behind);
     }
 
     /// <summary>Whether two texts hold the same configuration, whatever their layout: the map

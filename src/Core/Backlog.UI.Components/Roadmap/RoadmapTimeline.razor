@@ -2660,16 +2660,9 @@
         {
             await Js.InvokeVoidAsync("backlogRoadmapTimeline.dispose", _instance);
         }
-        catch (JSException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
-        {
-            // Disposed from a prerender, where interop is not available yet.
-            // Nothing was attached, so there is nothing to detach.
+            // In a prerender nothing was attached, so there is nothing to detach.
         }
 
         _self?.Dispose();

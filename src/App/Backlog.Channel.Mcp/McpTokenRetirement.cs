@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel.Mcp;
+using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Channel.Mcp;
 
@@ -318,8 +319,9 @@ public static class McpTokenRetirement
     /// <summary>
     /// Reads <paramref name="path"/>, runs <paramref name="edit"/> on it and, when it answers true,
     /// writes the result to a temporary file beside it and moves that over the file in one
-    /// replace. A file that is not there has nothing to rewrite; one that does not parse, or
-    /// cannot be written, or still changes after <see cref="EditAttempts"/> tries, is a problem.
+    /// replace; a link stays, and the file it leads to is replaced. A file that is not there has
+    /// nothing to rewrite; one that does not parse, or cannot be written, or still changes after
+    /// <see cref="EditAttempts"/> tries, is a problem.
     /// <paramref name="beforeReplace"/> is the test seam before the replace.
     /// </summary>
     /// <remarks>Claude Code writes <c>~/.claude.json</c> constantly, unlocked: the file is re-read before the replace and the edit restarts if it changed.</remarks>
@@ -331,7 +333,8 @@ public static class McpTokenRetirement
         {
             for (var attempt = 1; ; attempt++)
             {
-                var read = File.ReadAllText(path);
+                var file = LinkedJsonFile.LinkedFile(path);
+                var read = File.ReadAllText(file);
 
                 if (JsonNode.Parse(read, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) is not JsonObject root)
                 {
@@ -341,15 +344,15 @@ public static class McpTokenRetirement
 
                 if (!edit(root)) return;
 
-                var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+                var temporary = $"{file}.{Guid.NewGuid():N}.tmp";
                 try
                 {
                     File.WriteAllText(temporary, root.ToJsonString(Indented));
                     beforeReplace?.Invoke();
 
-                    if (string.Equals(File.ReadAllText(path), read, StringComparison.Ordinal))
+                    if (string.Equals(File.ReadAllText(file), read, StringComparison.Ordinal))
                     {
-                        File.Move(temporary, path, overwrite: true);
+                        File.Move(temporary, file, overwrite: true);
                         return;
                     }
                 }

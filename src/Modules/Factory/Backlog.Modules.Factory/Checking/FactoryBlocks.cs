@@ -10,8 +10,10 @@ namespace Backlog.Modules.Factory.Checking;
 /// Written down from the <b>Blocks</b> tables of
 /// <c>JSdotNet/devbook:plugins/delivery/resources/engine-contract.md</c> under
 /// <b>The Sequencer</b>; the factory contract names them and never restates them, so a block
-/// delivery adds is added here.
+/// delivery adds is added here. It holds the names of more than one release:
+/// <see cref="Plan"/> beside <see cref="Structure"/> and <see cref="Reproduce"/>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/factory/domain.md#block</remarks>
 internal static class FactoryBlocks
 {
     public const string FlowCode = "flow-code";
@@ -19,6 +21,9 @@ internal static class FactoryBlocks
 
     public const string UpdateBase = "phase-update-base";
     public const string Scope = "phase-scope";
+    public const string Plan = "phase-plan";
+    public const string Structure = "phase-structure";
+    public const string Reproduce = "phase-reproduce";
     public const string Implement = "phase-implement";
     public const string Drafting = "phase-drafting";
     public const string Review = "phase-review";
@@ -43,7 +48,9 @@ internal static class FactoryBlocks
     {
         [UpdateBase] = new(Both, true, ["updated"]),
         [Scope] = new(Both, true, ["scoped", "escalate"]),
-        ["phase-plan"] = new(Code, false, ["planned", "revise-scope"]),
+        [Plan] = new(Code, false, ["planned", "revise-scope"]),
+        [Structure] = new(Code, false, ["structured", "revise-scope"]),
+        [Reproduce] = new(Code, false, ["reproduced", "revise-scope"]),
         [Implement] = new(Code, true, ["built", "revise-scope"]),
         [Review] = new(Code, true, ["clean", "next-slice", "blockers"], "blockers"),
         ["phase-build-test"] = new(Code, true, ["green", "red"], "red"),

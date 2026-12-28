@@ -192,16 +192,16 @@ The system SHALL draw the Plans and Events layers under their own choices, and o
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GlobalPaneMarkupTests.The_nav_orders_the_workspace_controls_then_the_takeover_groups, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_nav_reads_inbox_views_devbook_then_the_work_in_progress_and_the_other_takeovers, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_tab_shows_the_grid_in_its_own_region_and_is_remembered, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GlobalPaneMarkupTests.The_nav_orders_the_workspace_controls_then_the_takeover_groups, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_nav_reads_the_workspace_navigation_the_sessions_the_takeovers_then_the_window_links, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_tab_shows_the_grid_in_its_own_region_and_is_remembered, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices]
 ```
 
-The system SHALL offer the Calendar as a header tab of its own after the view switch `Tasks | Board | Roadmap`, and reopen a stored `lastView: calendar` on that tab.
+The system SHALL offer the Calendar as a header tab of its own after the view switch `Goals | Tasks | Board | Roadmap` and the repository scope, and reopen a stored `lastView: calendar` on that tab.
 
 #### Scenario: The header
 
 - **Given** the Calendar is the main view
 - **When** the person reads the header
-- **Then** the Calendar tab is pressed after the view switch Tasks, Board, Roadmap
+- **Then** the Calendar tab is pressed, after the view switch Goals, Tasks, Board, Roadmap and the repository scope
 
 #### Scenario: A file from before the tab
 

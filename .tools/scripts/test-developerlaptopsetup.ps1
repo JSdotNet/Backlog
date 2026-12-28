@@ -193,6 +193,23 @@ function Test-Herdr {
   } else {
     Add-Issue "No herdr lock file at $herdrLockPath. Run install-herdr.ps1."
   }
+
+  # herdr writes its settings file when it first opens; until then install-herdr.ps1 cannot point it here.
+  $herdrSettingsPath = Join-Path $herdrAppHome 'settings.json'
+  if (-not (Test-Path -Path $herdrSettingsPath -PathType Leaf)) {
+    Add-Issue "herdr's settings file is not at $herdrSettingsPath. Open the herdr app once so it writes it, then run install-herdr.ps1."
+    return
+  }
+  try {
+    $worktreesActual = [string](Get-Content -Path $herdrSettingsPath -Raw | ConvertFrom-Json).worktrees.directory
+  } catch {
+    Add-Issue "Could not read $herdrSettingsPath."
+    return
+  }
+  $worktreesExpected = "$DevDrive/worktrees/herdr" -replace '\\', '/'
+  if (($worktreesActual -replace '\\', '/').TrimEnd('/') -ne $worktreesExpected) {
+    Add-Issue "herdr's worktrees.directory mismatch. Expected '$worktreesExpected' but found '$worktreesActual'. Run install-herdr.ps1."
+  }
 }
 
 function Test-Containers {
@@ -222,6 +239,10 @@ function Test-Containers {
   if ($Step -eq 'Docker.DockerDesktop' -and -not $hasDocker) {
     Add-Issue 'docker is not installed or not on PATH.'
   }
+
+  # Docker's own step says nothing about wslc, which can fail on a PC where Docker is fine.
+  if ($Step -eq 'Docker.DockerDesktop') { return }
+
   $hasWslc = Test-CommandAvailable -CommandName 'wslc'
 
   if (-not $hasDocker -and -not $hasWslc) {

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
 using Backlog.SharedKernel.Mcp;
+using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Channel.Mcp;
 
@@ -50,7 +51,7 @@ public static class BacklogClaudeRegistration
 
         try
         {
-            if (await ClaudeJsonFile.EditAsync(
+            if (await LinkedJsonFile.EditAsync(
                     target.Files.UserConfigPath,
                     root => register ? PutServer(root, endpoint) : TakeServer(root),
                     createWhenAbsent: register,
@@ -112,7 +113,7 @@ public static class BacklogClaudeRegistration
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(endpoint);
 
-        var (config, configProblem) = await ClaudeJsonFile.ReadAsync(target.Files.UserConfigPath, ct).ConfigureAwait(false);
+        var (config, configProblem) = await LinkedJsonFile.ReadAsync(target.Files.UserConfigPath, ct).ConfigureAwait(false);
         if (configProblem is not null) return new BacklogClaudeOutcome(target.Name, BacklogClaudeState.Failed, configProblem);
 
         if ((config![ServersPropertyName] as JsonObject)?[ServerName] is not { } server)
@@ -125,7 +126,7 @@ public static class BacklogClaudeRegistration
             return new BacklogClaudeOutcome(target.Name, BacklogClaudeState.PointsElsewhere);
         }
 
-        var (settings, settingsProblem) = await ClaudeJsonFile.ReadAsync(target.Files.UserSettingsPath, ct).ConfigureAwait(false);
+        var (settings, settingsProblem) = await LinkedJsonFile.ReadAsync(target.Files.UserSettingsPath, ct).ConfigureAwait(false);
         if (settingsProblem is not null) return new BacklogClaudeOutcome(target.Name, BacklogClaudeState.Failed, settingsProblem);
 
         try

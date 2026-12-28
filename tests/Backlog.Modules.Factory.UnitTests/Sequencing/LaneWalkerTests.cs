@@ -58,6 +58,22 @@ public sealed class LaneWalkerTests
         Assert.Equal(first, run.Current);
     }
 
+    /// <remarks>Term: .devbook/domain/factory/domain.md#lane-walker</remarks>
+    [Fact]
+    public void Reproduce_without_a_budget_hands_back_to_Scope_more_than_once()
+    {
+        var (run, configuration) = Scoped(FactoryContracts.NextLanes, "defect");
+        Assert.Equal("reproduce", run.Current);
+
+        LaneWalker.Complete(run, configuration, "reproduce", "revise-scope", null, Facts(run), Now);
+        Assert.Equal("scope", run.Current);
+        LaneWalker.Complete(run, configuration, "scope", "scoped", "defect", Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "reproduce", "revise-scope", null, Facts(run), Now);
+
+        Assert.Equal("scope", run.Current);
+        Assert.False(run.Done);
+    }
+
     [Fact]
     public void Scope_without_a_kind_or_with_one_no_lane_claims_is_refused()
     {

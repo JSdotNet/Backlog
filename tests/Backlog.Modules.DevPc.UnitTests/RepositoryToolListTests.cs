@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Text.Json.Nodes;
+using Backlog.Modules.DevPc.Cli.Setup;
 using Backlog.Modules.DevPc.Setup;
 
 namespace Backlog.Modules.DevPc.UnitTests;
@@ -222,6 +224,103 @@ public sealed class RepositoryToolListTests
 
         Assert.NotEmpty(steps);
         Assert.All(steps, step => Assert.NotEmpty(guide.ProblemsFor(step.GuideHeading)));
+    }
+
+    [Fact]
+    public async Task An_installed_herdr_whose_check_does_not_pass_is_a_step_that_installs_it_again()
+    {
+        var review = await ReviewOfAnInstalledHerdrAsync(checkExitCode: 1);
+
+        var step = Assert.Single(review.Steps);
+        Assert.Equal("app:herdr", step.Key);
+        Assert.Equal("install-herdr.ps1", step.Script);
+    }
+
+    [Fact]
+    public async Task An_installed_herdr_whose_check_passes_is_done_already()
+    {
+        var review = await ReviewOfAnInstalledHerdrAsync(checkExitCode: 0);
+
+        Assert.Empty(review.Steps);
+        Assert.Equal(["herdr, its mods and layout"], review.AlreadyDone);
+    }
+
+    /// <summary>Its detect command looks at NuGet's cache alone; its check looks at npm's too.</summary>
+    [Fact]
+    public async Task A_nuget_cache_on_the_dev_drive_beside_an_npm_cache_elsewhere_is_a_step_that_moves_the_caches()
+    {
+        var review = await ReviewOfARowInPlaceAsync("package-caches-on-dev-drive", "set-devdrivepackagecaches.ps1", new NuGetCacheAloneOnTheDevDrive());
+
+        var step = Assert.Single(review.Steps);
+        Assert.Equal("app:package-caches-on-dev-drive", step.Key);
+        Assert.Equal("set-devdrivepackagecaches.ps1", step.Script);
+        Assert.Empty(review.AlreadyDone);
+    }
+
+    private static Task<SetupReview> ReviewOfAnInstalledHerdrAsync(int checkExitCode) =>
+        ReviewOfARowInPlaceAsync("herdr", "install-herdr.ps1", new InstalledHerdr(checkExitCode));
+
+    /// <summary>The check of the PC <paramref name="pc"/> answers for, over the list's row <paramref name="id"/>
+    /// alone, so the listing asks for nothing else. The person has read the row's scripts.</summary>
+    private static async Task<SetupReview> ReviewOfARowInPlaceAsync(string id, string script, IDevToolProcessRunner pc)
+    {
+        using var folder = new TemporaryDirectory("devpcs-repository-row");
+        var root = ReadList();
+        var row = Rows(root).Single(row => (string?)row["id"] == id);
+        var list = folder.Combine("ai-tools.json");
+        await File.WriteAllTextAsync(
+            list,
+            new JsonObject { ["format"] = root["format"]!.DeepClone(), ["applications"] = new JsonArray(row.DeepClone()) }.ToJsonString(),
+            TestContext.Current.CancellationToken);
+
+        var tools = new DevToolService(list, pc, 1, null, [folder.Combine("none.json")])
+        {
+            Pc = TestMachine.DevPc,
+            PcConfigPath = folder.Combine("this-pc.json"),
+            CopilotConfigPath = folder.Combine("copilot.json"),
+            ClaudeFolder = folder.Combine("claude")
+        };
+
+        var shipped = RepositoryRoot.File(".tools", "ai-tools.json");
+        var scripts = new SetupScripts(() => shipped, folder.Combine("scripts-read.json"));
+        scripts.MarkRead([scripts.Read(script)!, scripts.Read("test-developerlaptopsetup.ps1")!]);
+
+        var simulated = new SimulatedSetupSteps(TimeProvider.System, TimeSpan.Zero);
+        var run = new SetupRunCoordinator(
+            tools,
+            new SetupRunStore(folder.Combine("setup-run.json")),
+            new WindowsSetupStepRunner(tools, () => shipped, new ElevatedStepRunner(folder.Combine("elevated")), pc, new ProcessPath(_ => null, _ => { })),
+            simulated,
+            simulated,
+            scripts,
+            TimeProvider.System);
+
+        return await run.ReviewAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Starts nothing: herdr's detect command answers without a version, its check ends with
+    /// <paramref name="checkExitCode"/>, and no other command is on this PC.</summary>
+    private sealed class InstalledHerdr(int checkExitCode) : IDevToolProcessRunner
+    {
+        public Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct) =>
+            (launch.FileName, launch.Arguments) switch
+            {
+                ("hc", ["ls"]) => Task.FromResult(new DevToolProcessResult(0, "No sessions.", string.Empty)),
+                ("powershell", [.., "-Step", "herdr"]) => Task.FromResult(new DevToolProcessResult(checkExitCode, string.Empty, string.Empty)),
+                _ => throw new Win32Exception(2, $"An error occurred trying to start process '{launch.FileName}'.")
+            };
+    }
+
+    /// <summary>Starts nothing: the user's NUGET_PACKAGES is on the Dev Drive, and the check of all caches fails.</summary>
+    private sealed class NuGetCacheAloneOnTheDevDrive : IDevToolProcessRunner
+    {
+        public Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct) =>
+            (launch.FileName, launch.Arguments) switch
+            {
+                ("powershell", ["-NoProfile", "-Command", _]) => Task.FromResult(new DevToolProcessResult(0, "D:\\.cache\\nuget\\packages", string.Empty)),
+                ("powershell", [.., "-Step", "package-caches-on-dev-drive"]) => Task.FromResult(new DevToolProcessResult(1, "npm cache mismatch.", string.Empty)),
+                _ => throw new Win32Exception(2, $"An error occurred trying to start process '{launch.FileName}'.")
+            };
     }
 
     /// <summary>A group whose rows are apart would draw as one card at its first row's place.</summary>

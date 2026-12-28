@@ -1,4 +1,5 @@
 @implements IDisposable
+@using Microsoft.JSInterop
 @inject TechnologyDevbookService TechnologyDevbook
 @inject DevbookFolderOpenService DevbookFolderOpen
 @inject IServiceProvider Services
@@ -13,10 +14,30 @@
     rather than in a view so switching views keeps it. Each view is its own
     component inheriting TechnologyViewBase, so a view filled in later touches only
     its own file.
+
+    A chapter the host selected is drawn in place of the views, which stay mounted
+    and hidden: what they hold — a search, a sort, a trail — is there on the way back.
 *@
 
-<aside class="devbook-pane tech-devbook-pane" data-testid="technology-devbook-panel" aria-label="Technology area">
-    @if (_loadError is not null)
+<aside class="devbook-pane tech-devbook-pane" data-testid="technology-devbook-panel" aria-label="Technology area" tabindex="-1" @ref="_pane">
+    @if (ChapterOpen)
+    {
+        <div>
+            <AppButton Variant="ButtonVariant.Secondary"
+                       TestId="technology-chapter-back"
+                       OnClick="CloseChapterAsync">Back to Technology</AppButton>
+        </div>
+        <TechnologyDocumentView RepositoryAlias="@RepositoryAlias"
+                                SelectedPath="@SelectedPath"
+                                Focus="@Focus"
+                                OnNavigateToChapter="OnNavigateToChapter" />
+    }
+
+    @if (ChapterOpen && (_loadError is not null || _view is not { Available: true }))
+    {
+        @* The chapter says for itself what it cannot read. *@
+    }
+    else if (_loadError is not null)
     {
         @* The folder could not be read, so there is nothing to show but that and
            the way back (.devbook/design/interaction-guidelines.md, Error States).
@@ -43,34 +64,36 @@
             </Action>
         </EmptyState>
     }
+    else if (_view.RootMissing)
+    {
+        <EmptyState BaseClass="devbook-empty"
+                    Title="No technology graph"
+                    TitleCssClass="devbook-empty__title"
+                    DescriptionCssClass="@(null)"
+                    ActionCssClass="@(null)"
+                    TestId="technology-root-missing"
+                    role="status">
+            <DescriptionContent>
+                The technology folder exists, but it has no <code>technology-graph.md</code>.
+            </DescriptionContent>
+            <Action>
+                @FolderLauncher
+            </Action>
+        </EmptyState>
+    }
     else
     {
-        <header class="devbook-pane__header">
+        <header class="devbook-pane__header" hidden="@ChapterOpen">
             <h2>@_view.Title</h2>
-            @* A branch snapshot is an app-managed cache folder, not somebody's
-               working copy, so the launcher is left out rather than disabled. *@
-            @if (CanEdit)
-            {
-                <AppButton BaseClass="devbook-folder-open"
-                           Variant="ButtonVariant.None"
-                           TestId="technology-open-vscode-button"
-                           Disabled="@_openingTechnologyFolder"
-                           title="Open Technology in VS Code"
-                           aria-label="Open Technology in VS Code"
-                           OnClick="OpenTechnologyFolderAsync">
-                    @(_openingTechnologyFolder ? "..." : "Open in VS Code")
-                </AppButton>
-                <Alert Message="@_technologyFolderOpenError"
-                       TestId="technology-open-vscode-error"
-                       CssClass="devbook-folder-open-error" />
-            }
+            @FolderLauncher
         </header>
 
         <Tabs AriaLabel="Technology views"
               ListCssClass="tabs__list tech-devbook-pane__tabs"
               ActiveId="@_activeView"
               ActiveIdChanged="OpenViewAsync"
-              TestId="technology-tabs">
+              TestId="technology-tabs"
+              hidden="@ChapterOpen">
             <TabPanel Id="@TechnologyViews.Overview"
                       Title="Overview"
                       Element="section"
@@ -118,6 +141,13 @@
     private string? _loadError;
 
     private string? _loadedRepositoryAlias;
+
+    /// <summary>The number of the latest folder read, of the one <see cref="_view"/> came from,
+    /// and of the latest load: only that one may report a failure.</summary>
+    private int _folderRead;
+    private int _folderAnswered;
+    private int _latestLoad;
+
     private bool _openingTechnologyFolder;
     private string? _technologyFolderOpenError;
     private string? _statusError;
@@ -146,6 +176,28 @@
     /// </summary>
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
+
+    /// <summary>The chapter to show in place of the views, by its file within the
+    /// folder, or null for the views. The host's selection, as in the other areas.</summary>
+    [Parameter]
+    public string? SelectedPath { get; set; }
+
+    /// <summary>The heading the chapter opens at; see <see cref="DocumentDevbookView.Focus"/>.</summary>
+    [Parameter]
+    public DevbookFocus? Focus { get; set; }
+
+    /// <summary>Raised by "Back to Technology". The host clears <see cref="SelectedPath"/>,
+    /// and answers once what the chapter's editor still held is written.</summary>
+    [Parameter]
+    public EventCallback OnCloseChapter { get; set; }
+
+    private bool ChapterOpen => !string.IsNullOrEmpty(SelectedPath);
+
+    private ElementReference _pane;
+
+    /// <summary>Whether the pane takes the focus once the chapter is off screen: the
+    /// button that had it went with the chapter.</summary>
+    private bool _focusPane;
 
     /// <summary>The parameters every view takes, as one set, so the five tab panels
     /// cannot drift apart in what they hand over.</summary>
@@ -193,29 +245,42 @@
     /// and the folder-change handler call with a view already on screen to keep.</summary>
     private async Task LoadOrReportAsync()
     {
+        var alias = RepositoryAlias;
+        var read = _latestLoad = ++_folderRead;
         _loadError = null;
 
         try
         {
-            await LoadAsync();
+            await LoadAsync(read);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // A scope left behind, a load a newer one took over, or a failure a newer read answered.
+            if (!IsCurrentScope(alias) || _latestLoad != read || _folderAnswered > read) return;
+
+            // Emptied, so that going back to the repository last read reads it again.
+            _view = null;
             _loadError = $"Could not read the technology area. {ex.Message}";
         }
     }
 
-    private async Task LoadAsync()
+    private bool IsCurrentScope(string? alias) => string.Equals(alias, RepositoryAlias, StringComparison.Ordinal);
+
+    private Task LoadAsync() => LoadAsync(++_folderRead);
+
+    /// <param name="read">The number <see cref="_folderRead"/> gave this read.</param>
+    private async Task LoadAsync(int read)
     {
         // The alias is taken before the await and stamped from that copy: a scope
         // switch can land while the read is out, and a load the scope has moved on
         // from is dropped — the switch's own load carries the answer.
         var alias = RepositoryAlias;
         var view = await TechnologyDevbook.ReadAsync(alias);
-        if (!string.Equals(alias, RepositoryAlias, StringComparison.Ordinal)) return;
+        if (!IsCurrentScope(alias)) return;
 
         var scopeChanged = !string.Equals(alias, _loadedRepositoryAlias, StringComparison.Ordinal);
         _view = view;
+        _folderAnswered = read;
         _loadedRepositoryAlias = alias;
         _loadError = null;
         _selectedId = KeptOrDefaultSelection(view, scopeChanged ? null : _selectedId);
@@ -234,6 +299,14 @@
             .ThenByDescending(node => node.RestsOn)
             .ThenBy(node => node.Label, StringComparer.CurrentCultureIgnoreCase)
             .FirstOrDefault()?.Id;
+    }
+
+    /// <summary>Back to the views, read again because the chapter can have been edited.</summary>
+    private async Task CloseChapterAsync()
+    {
+        _focusPane = true;
+        await OnCloseChapter.InvokeAsync();
+        await LoadOrReportAsync();
     }
 
     private void Select(string? id)
@@ -263,6 +336,24 @@
     /// going and coming back, a Retry — never takes the focus again.</summary>
     protected override void OnAfterRender(bool firstRender) => _openedByLink = false;
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPane || ChapterOpen) return;
+
+        _focusPane = false;
+
+        try
+        {
+            await _pane.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
     /// <summary>The folder moved or changed underneath the panel, so it is read
     /// again — inside <c>InvokeAsync</c>, because a pull announces itself off the
     /// dispatcher, and guarded, because out of an <c>async void</c> an exception
@@ -282,6 +373,28 @@
 
             StateHasChanged();
         });
+
+    /// <summary>The way into the folder and why it last failed, where the panel may write.</summary>
+    private RenderFragment FolderLauncher =>
+        @<text>
+        @* A branch snapshot is an app-managed cache folder, not somebody's
+           working copy, so the launcher is left out rather than disabled. *@
+        @if (CanEdit)
+        {
+            <AppButton BaseClass="devbook-folder-open"
+                       Variant="ButtonVariant.None"
+                       TestId="technology-open-vscode-button"
+                       Disabled="@_openingTechnologyFolder"
+                       title="Open Technology in VS Code"
+                       aria-label="Open Technology in VS Code"
+                       OnClick="OpenTechnologyFolderAsync">
+                @(_openingTechnologyFolder ? "..." : "Open in VS Code")
+            </AppButton>
+            <Alert Message="@_technologyFolderOpenError"
+                   TestId="technology-open-vscode-error"
+                   CssClass="devbook-folder-open-error" />
+        }
+        </text>;
 
     private async Task OpenTechnologyFolderAsync()
     {
@@ -309,12 +422,25 @@
     /// its layer file, then the folder read again so every figure follows.</summary>
     private async Task ChangeTechnologyStatusAsync(TechnologyStatusChange change)
     {
+        var alias = RepositoryAlias;
         _statusError = null;
 
         try
         {
-            await TechnologyDevbook.UpdateStatusAsync(RepositoryAlias, change.ItemPath, change.Status);
-            await LoadAsync();
+            await TechnologyDevbook.UpdateStatusAsync(alias, change.ItemPath, change.Status);
+
+            var read = ++_folderRead;
+            try
+            {
+                await LoadAsync(read);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A scope left behind, or a failure a newer read answered.
+                if (!IsCurrentScope(alias) || _folderAnswered > read) return;
+
+                _statusError = $"The status was saved, but the technology area could not be read again. {ex.Message}";
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {

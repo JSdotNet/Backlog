@@ -64,6 +64,8 @@ public sealed class FactorySequencing(
         ["phase-update-base"] = "Update Base",
         ["phase-scope"] = "Scope",
         ["phase-plan"] = "Plan",
+        ["phase-structure"] = "Structure",
+        ["phase-reproduce"] = "Reproduce",
         ["phase-implement"] = "Implement",
         ["phase-review"] = "Review",
         ["phase-build-test"] = "Build & Test",
@@ -217,9 +219,11 @@ public sealed class FactorySequencing(
     /// <param name="configuration">The file's path, as <c>get_configuration</c> answered.</param>
     /// <param name="version">The commit to pin, as <c>get_configuration</c> answered; null pins the tip.</param>
     /// <param name="entryId">The Backlog entry the run works, or null.</param>
+    /// <param name="heldTo">The level the run's brief holds it to, or null: it only ever lowers
+    /// the run's level, so a fixer's run at Manual is the person's to approve (local ADR 0094 §17).</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <exception cref="SequencerRefusal">The path is not the file's; the commit holds no file Backlog
-    /// can read, or one the checker refuses; the repository is paused; or the open pull requests limit
+    /// can read, or one the checker refuses; <paramref name="heldTo"/> names no level; the repository is paused; or the open pull requests limit
     /// holds (local ADR 0094 §27).</exception>
     public async Task<JsonObject> StartAsync(
         string worktree,
@@ -230,11 +234,20 @@ public sealed class FactorySequencing(
         string configuration,
         string? version,
         Guid? entryId,
+        string? heldTo,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worktree);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        var most = AutonomyLevel.Dark;
+        if (!string.IsNullOrWhiteSpace(heldTo))
+        {
+            // Never guessed: a level misread as none would let the run pass what its brief holds.
+            most = AutonomyLevels.Parse(heldTo.Trim())
+                ?? throw new SequencerRefusal("sequencer.unknown_level", $"'{heldTo}' is not a level: manual, assisted, factory or dark.");
+        }
 
         // The file, the level and the open pull requests are read before the sequencer's lock:
         // each may be a git or GitHub call, and a slow one must never hold every other run's call.
@@ -248,14 +261,24 @@ public sealed class FactorySequencing(
             RequireFilePath(configuration, repository);
             file = await ReadPinnableAsync(repositoryAlias, worktree, version, cancellationToken).ConfigureAwait(false);
             ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
-            level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
+            level = AutonomyLevels.InFlight(most, AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling));
             if (level >= AutonomyLevel.Factory) open = await BestEffortAsync(() => _openPullRequests.CountAsync(repository, cancellationToken)).ConfigureAwait(false);
         }
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (runs.Find(runId) is { } pinned) return await AnswerAsync(pinned, [], resumed: true, cancellationToken).ConfigureAwait(false);
+            if (runs.Find(runId) is { } pinned)
+            {
+                // A run pinned before its brief's hold was read is held from here on.
+                if (AutonomyLevels.Parse(pinned.Level) is { } was && most < was)
+                {
+                    pinned.Level = AutonomyLevels.Name(most);
+                    runs.Save(pinned);
+                }
+
+                return await AnswerAsync(pinned, [], resumed: true, cancellationToken).ConfigureAwait(false);
+            }
 
             var pinnable = file
                 ?? throw new SequencerRefusal(
@@ -456,7 +479,7 @@ public sealed class FactorySequencing(
     /// The failures in a row limit (§27): when a run at an effective Factory or Dark reports
     /// <c>blocked</c> and the repository's runs pinned at Factory or Dark that ended since its last
     /// resume, newest first, end in as many blocked runs as its limit, the repository pauses
-    /// until the person resumes it. Runs pinned below Factory never count: the person drove them.
+    /// until the person resumes it. Runs pinned below Factory never count: a person answers their gate.
     /// A failures pause already in force stays; a red target's goes beneath the new one. Answers
     /// the pause it set, or null.
     /// </summary>

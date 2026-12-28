@@ -81,7 +81,7 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
             var result = await _processes.RunAsync(Launch(command.FileName, command.Arguments, Encoding.UTF8), ct).ConfigureAwait(false);
             var output = string.Join(Environment.NewLine, new[] { result.Output, result.Error }.Where(text => text.Length > 0)).Trim();
 
-            return new SetupStepOutcome(SetupExitCodes.ToResult(result.ExitCode), SetupExitCodes.Describe(result.ExitCode), output);
+            return SetupExitCodes.ToOutcome(result.ExitCode, output);
         }
         catch (Win32Exception ex)
         {
@@ -173,7 +173,11 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
     {
         var result = await _tools.UpdateAsync(key, ct).ConfigureAwait(false);
 
-        return new SetupStepOutcome(result.Succeeded ? SetupStepResult.Done : SetupStepResult.Failed, result.Message, Transcript(result));
+        var ended = result.RestartNeeded ? SetupStepResult.RestartNeeded
+            : result.Succeeded ? SetupStepResult.Done
+            : SetupStepResult.Failed;
+
+        return new SetupStepOutcome(ended, result.Message, Transcript(result)) { RunsAgainAfterRestart = result is { RestartNeeded: true, Succeeded: false } };
     }
 
     /// <summary>Has the tools service bring each row in line with the list, one after another; a row that fails

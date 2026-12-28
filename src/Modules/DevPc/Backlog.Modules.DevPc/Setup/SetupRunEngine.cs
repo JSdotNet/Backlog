@@ -23,11 +23,11 @@ public static class SetupRunEngine
             .Select(step => step with { Needs = [.. step.Needs.Where(need => !skipped.Contains(need))] })
             .ToList();
 
-        return Settle(new SetupRunState(now, steps, review.ByHand, review.AlreadyDone));
+        return Settle(new SetupRunState(now, steps, review.ByHand, review.AlreadyDone) { NotChecked = review.NotChecked });
     }
 
-    /// <summary>The first waiting step, in run order, whose needs are all done; null when none can run now
-    /// or the person asked to stop.</summary>
+    /// <summary>The first waiting step, in run order, whose needs are all done; with none, the first step in place
+    /// that waits for no restart, for its check alone. Null when none can run now or the person asked to stop.</summary>
     public static SetupStepRecord? Next(SetupRunState state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -37,7 +37,8 @@ public static class SetupRunEngine
             return null;
         }
 
-        return state.Steps.FirstOrDefault(step => step.Status is SetupStepStatus.Waiting && step.Needs.All(need => IsMet(state, need)));
+        return state.Steps.FirstOrDefault(step => step.Status is SetupStepStatus.Waiting && NeedsMet(state, step))
+            ?? state.Steps.FirstOrDefault(step => step is { Status: SetupStepStatus.Waiting, InPlace: true } && !state.WaitsForRestart(step));
     }
 
     /// <summary>Marks <paramref name="key"/> running.</summary>
@@ -51,12 +52,29 @@ public static class SetupRunEngine
             FinishedAt = null
         });
 
+    /// <summary>Records that the check of the running step <paramref name="key"/> answered not done: from here a check
+    /// that gives no answer no longer ends it as done. It keeps running when its needs are met, and waits for
+    /// them, or is held back, otherwise.</summary>
+    public static SetupRunState CheckedNotDone(SetupRunState state, string key)
+    {
+        var answered = Replace(state, key, step => step with { InPlace = false });
+
+        return answered.Find(key) is { } step && !NeedsMet(answered, step)
+            ? Settle(Replace(answered, key, unmet => unmet with { Status = SetupStepStatus.Waiting, StartedAt = null }))
+            : answered;
+    }
+
     /// <summary>Records how <paramref name="key"/> ended, then holds back every step that needs a failed one.
     /// A restart asked for is remembered with its time, so the run knows when it happened.</summary>
     public static SetupRunState Complete(SetupRunState state, string key, SetupStepOutcome outcome, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(outcome);
+
+        if (state.Find(key) is { } ended)
+        {
+            outcome = LimitRestarts(ended, outcome);
+        }
 
         // The list may say a step ends in a restart that its exit code does not ask for.
         if (outcome is { Result: SetupStepResult.Done, AlreadyDone: false } && state.Find(key) is { NeedsRestart: true })
@@ -76,6 +94,8 @@ public static class SetupRunEngine
             Status = status,
             Message = outcome.Message,
             Output = outcome.Output,
+            RunsAgainAfterRestart = outcome.RunsAgainAfterRestart,
+            InPlace = step.InPlace && (outcome.NotChecked || status is not SetupStepStatus.Done),
             FinishedAt = now
         });
 
@@ -87,9 +107,21 @@ public static class SetupRunEngine
         return Settle(next);
     }
 
+    /// <summary>The outcome that counts for <paramref name="step"/>: failed when it asks to run again after a restart
+    /// it was already given, so a step cannot ask without end.</summary>
+    public static SetupStepOutcome LimitRestarts(SetupStepRecord step, SetupStepOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        ArgumentNullException.ThrowIfNull(outcome);
+
+        return step.RunsAgainAfterRestart && outcome is { Result: SetupStepResult.RestartNeeded, RunsAgainAfterRestart: true }
+            ? new SetupStepOutcome(SetupStepResult.Failed, "Not installed: it asked for a restart again after the restart", outcome.Output)
+            : outcome;
+    }
+
     /// <summary>
-    /// Holds back every waiting step that needs a failed or held-back step, however far down, and closes the
-    /// run when nothing is left that could still run: a step waiting for a step by hand is held back then,
+    /// Holds back every waiting step that needs a failed or held-back step, however far down, except a step in
+    /// place, whose check comes first, and closes the run when nothing is left that could still run: a step waiting for a step by hand is held back then,
     /// while one waiting for a restart keeps waiting for it.
     /// </summary>
     public static SetupRunState Settle(SetupRunState state)
@@ -104,7 +136,7 @@ public static class SetupRunEngine
             for (var index = 0; index < steps.Count; index++)
             {
                 var step = steps[index];
-                if (step.Status is not SetupStepStatus.Waiting)
+                if (step.Status is not SetupStepStatus.Waiting || step.InPlace)
                 {
                     continue;
                 }
@@ -164,8 +196,8 @@ public static class SetupRunEngine
     /// <summary>
     /// Continues a saved run. A step interrupted by the app closing runs again; one that restarted the PC
     /// itself runs again without asking for that restart a second time. When the run waited for a
-    /// restart and the PC started after it was asked for, the steps that asked are done and the steps that
-    /// waited for them can run.
+    /// restart and the PC started after it was asked for, the steps that asked are done, or run again when they
+    /// could not finish before it, and the steps that waited for them can run.
     /// </summary>
     /// <param name="state">The saved run.</param>
     /// <param name="bootedAt">When this PC last started.</param>
@@ -184,6 +216,7 @@ public static class SetupRunEngine
                     Message = string.Empty,
                     NeedsRestart = step.NeedsRestart && !(bootedAt > step.StartedAt)
                 },
+                SetupStepStatus.RestartNeeded when restarted && step.RunsAgainAfterRestart => step with { Status = SetupStepStatus.Waiting, Message = string.Empty },
                 SetupStepStatus.RestartNeeded when restarted => step with { Status = SetupStepStatus.Done, Message = "Done, restarted" },
                 _ => step
             })
@@ -241,6 +274,8 @@ public static class SetupRunEngine
         });
 
     private static bool IsCircular(SetupStepRecord step) => step.HeldBy == step.Key;
+
+    private static bool NeedsMet(SetupRunState state, SetupStepRecord step) => step.Needs.All(need => IsMet(state, need));
 
     /// <summary>A need is met by a step that is done or by a step by hand the person ticked; a need that
     /// names neither was dropped when the run started.</summary>

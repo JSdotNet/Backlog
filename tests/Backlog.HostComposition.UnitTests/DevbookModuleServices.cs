@@ -24,6 +24,7 @@ internal static class DevbookModuleServices
         typeof(IDevbookFolderSource),
         typeof(DesignDevbookProvider),
         typeof(AiDevbookProvider),
+        typeof(TechnologyDocumentProvider),
         typeof(TechnologyDevbookService),
         typeof(DevbookAtlasService),
         typeof(IDevbookSearch),

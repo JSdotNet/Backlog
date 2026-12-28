@@ -227,7 +227,7 @@
         {
             await Js.InvokeVoidAsync("backlogDemos.dispose", _id);
         }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        catch (Exception exception) when (MarkdownScriptFailure.Is(exception))
         {
         }
 

@@ -13,7 +13,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { authorization, bearerFrom, endpointFrom, helperPath, settingsPath } from "../hooks/backlog-grant.mjs";
+import { appDataFolder, authorization, bearerFrom, endpointFrom, helperPath, settingsPath } from "../hooks/backlog-grant.mjs";
 import { fakeBacklogApp } from "./fake-backlog-app.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +45,14 @@ test("settings.json and the installed headers helper sit in the app's data folde
     assert.equal(settingsPath({}, "darwin", "/Users/a"), "/Users/a/Library/Application Support/Backlog/settings.json");
     assert.equal(settingsPath({}, "linux", "/home/a"), "/home/a/.local/share/Backlog/settings.json");
     assert.equal(helperPath({ LOCALAPPDATA: "C:\\L" }, "win32", "C:\\H"), "C:\\L\\Backlog\\hooks\\backlog-mcp-headers.mjs");
+});
+
+test("a Debug build's data folder is taken only where the installed app has no settings.json", () => {
+    const at = (...folders) => appDataFolder({ LOCALAPPDATA: "C:\\L" }, "win32", "C:\\H", (file) => folders.some((f) => file === `C:\\L\\${f}\\settings.json`));
+    assert.equal(at("Backlog.Debug"), "C:\\L\\Backlog.Debug");
+    assert.equal(at("Backlog", "Backlog.Debug"), "C:\\L\\Backlog");
+    assert.equal(at("Backlog"), "C:\\L\\Backlog");
+    assert.equal(at(), "C:\\L\\Backlog");
 });
 
 test("the helper's output yields its bearer, and nothing else does", () => {

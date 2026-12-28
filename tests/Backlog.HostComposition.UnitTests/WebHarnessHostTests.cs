@@ -45,6 +45,14 @@ public class WebHarnessHostTests
     private sealed class Harness<TEntryPoint> : IsolatedHarnessFactory<TEntryPoint>
         where TEntryPoint : class;
 
+    /// <summary>The desktop harness with its own agent profile readers, for the test that asks
+    /// where they are registered from. Resolve them only; reading scans this machine's
+    /// transcripts.</summary>
+    private sealed class ProfileReadingHarness : IsolatedHarnessFactory<DesktopHarness::Program>
+    {
+        protected override bool ReplacesProfileReaders => false;
+    }
+
     /// <summary>
     /// The desktop harness, which has an <c>ITaskRepository</c> and opts into
     /// task replication. Resolving the session is the second half of the
@@ -209,23 +217,17 @@ public class WebHarnessHostTests
     /// The factory is swapped for one that writes down what it was asked for, and
     /// the credential resolver for one that binds every path to an account, so
     /// the call leaves over the token route without a <c>gh</c> CLI or a
-    /// configured token. The transport itself is the harness's own registration;
-    /// nothing here restates it.
+    /// configured token. The transport is built by the harness's own registration,
+    /// taken before <see cref="GitHubIsolation"/> replaces it; nothing here restates it.
     /// </para>
     /// </summary>
     [Fact]
     public async Task The_desktop_harness_github_transport_asks_the_factory_for_a_client_on_send()
     {
         var factory = new RecordingHttpClientFactory();
-        using var harness = new Harness<DesktopHarness::Program>();
-        using var recorded = harness.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
-            {
-                services.AddSingleton<IHttpClientFactory>(factory);
-                services.AddSingleton<Backlog.Infrastructure.GitHub.IGitHubCredentialResolver>(new BoundCredentialResolver());
-            }));
+        using var harness = new RecordedGitHubHarness(factory);
 
-        var transport = recorded.Services.GetRequiredService<Backlog.Infrastructure.GitHub.ResolvingGitHubTransport>();
+        var transport = harness.BuildOwnTransport();
 
         Assert.DoesNotContain(Backlog.Infrastructure.GitHub.TokenTransport.HttpClientName, factory.Names);
 
@@ -233,6 +235,30 @@ public class WebHarnessHostTests
 
         Assert.Equal(1, factory.Names.Count(name => name == Backlog.Infrastructure.GitHub.TokenTransport.HttpClientName));
         Assert.Equal(1, factory.Handler.RequestCount);
+    }
+
+    /// <summary>The desktop harness over a recording client factory, keeping the transport
+    /// registration the harness made; the host itself resolves the isolated one.</summary>
+    private sealed class RecordedGitHubHarness(IHttpClientFactory factory) : IsolatedHarnessFactory<DesktopHarness::Program>
+    {
+        private ServiceDescriptor? _own;
+
+        public Backlog.Infrastructure.GitHub.ResolvingGitHubTransport BuildOwnTransport()
+        {
+            var services = Services;
+
+            Assert.NotNull(_own?.ImplementationFactory);
+            return Assert.IsType<Backlog.Infrastructure.GitHub.ResolvingGitHubTransport>(_own.ImplementationFactory(services));
+        }
+
+        protected override void ConfigureHarness(IWebHostBuilder builder) =>
+            builder.ConfigureTestServices(services =>
+            {
+                _own = services.Single(descriptor => descriptor.ServiceType == typeof(Backlog.Infrastructure.GitHub.ResolvingGitHubTransport));
+
+                services.AddSingleton(factory);
+                services.AddSingleton<Backlog.Infrastructure.GitHub.IGitHubCredentialResolver>(new BoundCredentialResolver());
+            });
     }
 
     private sealed class RecordingHttpClientFactory : IHttpClientFactory
@@ -329,7 +355,7 @@ public class WebHarnessHostTests
     {
         const string adapter = "Backlog.Modules.Sessions";
 
-        using var harness = new Harness<DesktopHarness::Program>();
+        using var harness = new ProfileReadingHarness();
 
         object[] adapters =
         [
@@ -798,6 +824,30 @@ public class WebHarnessHostTests
         Assert.Contains("data-testid=\"devbook-surface\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"surface-window-ask\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-testid=\"surface-window-unavailable\"", page, StringComparison.Ordinal);
+    }
+
+    /// <summary>A tab whose browser went without a goodbye stops counting as open when its
+    /// connection drops, which the harness hears for the page's own <c>IShellWindows</c>.</summary>
+    [Fact]
+    public async Task The_desktop_harness_counts_a_tab_as_open_only_while_it_is_connected()
+    {
+        using var harness = new Harness<DesktopHarness::Program>();
+        using var main = harness.Services.CreateScope();
+        using var tab = harness.Services.CreateScope();
+        var header = main.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Shell.IShellWindows>();
+        tab.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Shell.IShellWindows>()
+            .ReportShowing(string.Empty, "brain", new Dictionary<string, string>());
+        var connection = Assert.Single(
+            tab.ServiceProvider.GetServices<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler>(),
+            handler => handler.GetType().Assembly == typeof(DesktopHarness::Program).Assembly);
+
+        // No circuit: its constructor is not public, and the handler does not read it.
+        await connection.OnConnectionDownAsync(null!, TestContext.Current.CancellationToken);
+        var whileDown = header.IsOpen("brain");
+        await connection.OnConnectionUpAsync(null!, TestContext.Current.CancellationToken);
+
+        Assert.False(whileDown);
+        Assert.True(header.IsOpen("brain"));
     }
 
     /// <summary>

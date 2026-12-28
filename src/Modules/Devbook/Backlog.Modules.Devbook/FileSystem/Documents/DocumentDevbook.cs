@@ -168,6 +168,13 @@ public sealed class AiDevbookProvider(IDevbookFolderSource source)
     : DocumentDevbookProvider(source, DocumentDevbookFolder.Ai);
 
 /// <summary>
+/// The technology folder's provider: its files as written, where
+/// <c>TechnologyDevbookService</c> reads the same folder as one graph.
+/// </summary>
+public sealed class TechnologyDocumentProvider(IDevbookFolderSource source)
+    : DocumentDevbookProvider(source, DocumentDevbookFolder.Technology);
+
+/// <summary>
 /// Reads one file of a document-shaped devbook folder into the pane's model: its
 /// title, the file's <c>meta</c> block and summary quote, and a section per
 /// <c>##</c> heading with that heading's block and the blocks under it. Blocks come from

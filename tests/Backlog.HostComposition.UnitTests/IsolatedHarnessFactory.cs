@@ -1,4 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Extensions;
+using Backlog.Tests;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -31,11 +34,19 @@ namespace Backlog.HostComposition.UnitTests;
 /// <item>Every per-machine file the harness takes from a <c>BACKLOG_*</c>
 /// variable goes to one temporary folder per process; see
 /// <see cref="HarnessIsolation"/>.</item>
+/// <item>GitHub: every API call is refused and <c>gh</c> is never started; see
+/// <see cref="GitHubIsolation"/>. <c>git</c> itself is not covered: a test that
+/// fetches, pulls or clones through <c>ILocalGitRepositoryService</c> reaches the
+/// remote.</item>
+/// <item>The Sessions sources that scan the agent profile folders (this machine's
+/// sessions, activity and delivery runs) are replaced by doubles that answer
+/// none, unless a subclass turns <see cref="ReplacesProfileReaders"/> off.</item>
 /// <item>Not redirected: <c>usage-reset.settings.json</c>,
 /// <c>planning-velocity.settings.json</c> and <c>spend-budgets.settings.json</c>,
 /// which the harness names with no variable and which still land in this
-/// worktree's <c>obj/local-development</c>; the agent profile folders the Sessions
-/// sources read; and the delivery-run telemetry they write, which only
+/// worktree's <c>obj/local-development</c>; and, in the agent profile folders, the
+/// plan-usage accounts and devbook sync verdicts the harness reads, the delivery
+/// runs its run tools write, and the delivery-run telemetry, which only
 /// <see cref="TelemetryEndpointGateTests"/> posts to, through a recording
 /// double.</item>
 /// </list>
@@ -64,6 +75,10 @@ internal abstract class IsolatedHarnessFactory<TEntryPoint> : WebApplicationFact
     /// them.</summary>
     private readonly string _workspace = HarnessIsolation.NewWorkspace();
 
+    /// <summary>Whether the sources that scan the agent profile folders are replaced. Off only
+    /// for a test of the host's own registrations, which must not read through them.</summary>
+    protected virtual bool ReplacesProfileReaders => true;
+
     protected sealed override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -74,6 +89,8 @@ internal abstract class IsolatedHarnessFactory<TEntryPoint> : WebApplicationFact
         // whatever a subclass does above: the last registration is the one resolved.
         builder.ConfigureTestServices(services =>
         {
+            services.IsolateGitHub();
+
             if (!services.Any(descriptor => descriptor.ServiceType == typeof(WorkspaceSettingsStore))) return;
 
             services.RemoveAll<WorkspaceSettingsStore>();
@@ -85,7 +102,26 @@ internal abstract class IsolatedHarnessFactory<TEntryPoint> : WebApplicationFact
                 _workspace,
                 Path.Combine(_workspace, "settings.json"),
                 _ => null));
+
+            if (ReplacesProfileReaders) ReplaceProfileReaders(services);
         });
+    }
+
+    /// <summary>Removed and not only added to: the unkeyed session and activity composites
+    /// collect every keyed registration, so a double beside the original leaves it read.</summary>
+    private static void ReplaceProfileReaders(IServiceCollection services)
+    {
+        // Private to SessionsAdapterRegistration; HarnessIsolationTests fails if it changes.
+        const string localActivityKey = "activity.local";
+
+        services.RemoveAllKeyed<IAgentSessionSource>(SessionsAdapterRegistration.LocalSourceKey);
+        services.AddKeyedSingleton<IAgentSessionSource>(SessionsAdapterRegistration.LocalSourceKey, new StubSessionSource());
+
+        services.RemoveAllKeyed<IAgentActivitySource>(localActivityKey);
+        services.AddKeyedSingleton<IAgentActivitySource>(localActivityKey, new NoActivity());
+
+        services.RemoveAll<IDeliveryRunSource>();
+        services.AddSingleton<IDeliveryRunSource>(new NoRuns());
     }
 
     /// <summary>What a test class adds — its feature switches, its doubles.</summary>
@@ -102,6 +138,20 @@ internal abstract class IsolatedHarnessFactory<TEntryPoint> : WebApplicationFact
 
         HarnessDatabases.Release(_workspace);
     }
+}
+
+/// <summary>An activity log with nothing in it, whatever the horizon.</summary>
+internal sealed class NoActivity : IAgentActivitySource
+{
+    public Task<AgentActivityLog> GetActivityAsync(DateTimeOffset since, CancellationToken cancellationToken = default) =>
+        Task.FromResult(AgentActivityLog.Empty with { Since = since });
+}
+
+/// <summary>A machine with no delivery runs.</summary>
+internal sealed class NoRuns : IDeliveryRunSource
+{
+    public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(DeliveryRunCatalog.Empty);
 }
 
 /// <summary>

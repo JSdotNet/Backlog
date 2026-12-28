@@ -372,13 +372,7 @@
         {
             await Js.InvokeVoidAsync("backlogCloseModalLayer", LayerId);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }
@@ -415,13 +409,7 @@
         {
             await Js.InvokeVoidAsync("backlogRestoreFocus", _id, RestoreFocusToId);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }
@@ -461,13 +449,7 @@
         {
             await Js.InvokeVoidAsync("backlogReleaseFocusContainment", DialogId);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }

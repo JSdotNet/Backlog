@@ -69,13 +69,21 @@ public static class FactoryChecker
         var lanes = config["lanes"]!.AsObject();
         CheckClaims(lanes, Refuse);
 
+        var hasNewNames = HasNewBlockNames(lanes);
         foreach (var (laneId, laneNode) in lanes)
         {
-            CheckLane(laneId, laneNode!.AsObject(), Refuse);
+            CheckLane(laneId, laneNode!.AsObject(), hasNewNames, Refuse);
         }
 
         return found;
     }
+
+    /// <summary>Whether a step of any lane names Structure or Reproduce, which leaves
+    /// <c>phase-plan</c> no block in this file.</summary>
+    /// <remarks>Term: .devbook/domain/factory/domain.md#block</remarks>
+    private static bool HasNewBlockNames(JsonObject lanes) =>
+        lanes.SelectMany(lane => lane.Value!["steps"]!.AsObject())
+            .Any(step => BlockOf(step.Value!.AsObject()) is FactoryBlocks.Structure or FactoryBlocks.Reproduce);
 
     private static void CheckClaims(JsonObject lanes, Action<string, string> refuse)
     {
@@ -104,7 +112,7 @@ public static class FactoryChecker
         }
     }
 
-    private static void CheckLane(string laneId, JsonObject lane, Action<string, string> refuse)
+    private static void CheckLane(string laneId, JsonObject lane, bool hasNewNames, Action<string, string> refuse)
     {
         var where = $"lanes.{laneId}";
         var flow = Text(lane["flow"])!;
@@ -115,7 +123,7 @@ public static class FactoryChecker
 
         foreach (var (stepId, stepNode) in steps)
         {
-            CheckStep(flow, steps, $"{where}.steps.{stepId}", stepNode!.AsObject(), refuse);
+            CheckStep(flow, steps, $"{where}.steps.{stepId}", stepNode!.AsObject(), hasNewNames, refuse);
         }
 
         var present = steps.Select(pair => BlockOf(pair.Value!.AsObject())).ToHashSet(StringComparer.Ordinal);
@@ -219,7 +227,7 @@ public static class FactoryChecker
         }
     }
 
-    private static void CheckStep(string flow, JsonObject steps, string where, JsonObject step, Action<string, string> refuse)
+    private static void CheckStep(string flow, JsonObject steps, string where, JsonObject step, bool hasNewNames, Action<string, string> refuse)
     {
         var block = BlockOf(step);
         var keys = step.Select(pair => pair.Key).ToList();
@@ -230,7 +238,10 @@ public static class FactoryChecker
             {
                 refuse(FactoryRefusalCodes.SharedStart, where);
             }
-            else if (!FactoryBlocks.Blocks.TryGetValue(block, out var known) || !known.Flows.Contains(flow) || block == FactoryBlocks.Ready)
+            else if (!FactoryBlocks.Blocks.TryGetValue(block, out var known)
+                || !known.Flows.Contains(flow)
+                || block == FactoryBlocks.Ready
+                || (block == FactoryBlocks.Plan && hasNewNames))
             {
                 refuse(FactoryRefusalCodes.UnknownBlock, where);
             }

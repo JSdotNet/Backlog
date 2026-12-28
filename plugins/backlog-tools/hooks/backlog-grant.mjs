@@ -7,9 +7,9 @@
 // The app records each grant's id in its settings.json under mcpServer.grants (`telemetry`,
 // `manager`, …) — an id is a label, not a password — and holds no token there. A token is asked
 // for through the headers helper the app installs beside its question hook,
-// <app data>\hooks\backlog-mcp-headers.mjs, run as `--grant <id>`: it asks the app's token
-// broker over this Windows user's named pipe and prints {"Authorization":"Bearer …"} for a
-// 15-minute token. Nothing here keeps a token past the call it was asked for.
+// <app data>\hooks\backlog-mcp-headers.mjs, run as `--grant <id>`, with `--debug` where only a Debug
+// build is set up: it asks the app's token broker over this Windows user's named pipe and prints
+// {"Authorization":"Bearer …"} for a 15-minute token. Nothing here keeps a token past the call it was asked for.
 //
 // BACKLOG_MCP_TOKEN, the dev or CI escape hatch, is sent only when settings.json records no
 // such grant, as the headers helper and the question hook do. BACKLOG_MCP_PORT overrides the
@@ -26,8 +26,12 @@ export const DEFAULT_PORT = 5757;
 // How long the headers helper may take: it gives the broker five seconds itself.
 const HELPER_TIMEOUT_MS = 8000;
 
-// .NET's LocalApplicationData, then the Backlog folder: the installed app's data folder.
-export function appDataFolder(env = process.env, platform = process.platform, home = os.homedir()) {
+// The folder of a Debug build, which keeps its own settings.json, grants and token broker.
+const DEBUG_FOLDER = "Backlog.Debug";
+
+// .NET's LocalApplicationData, then the app's data folder: Backlog, or Backlog.Debug where only a
+// Debug build has written its settings.json. The installed app comes first, as in herdr-ide's mods.
+export function appDataFolder(env = process.env, platform = process.platform, home = os.homedir(), exists = existsSync) {
     const join = platform === "win32" ? path.win32.join : path.posix.join;
     const localData =
         platform === "win32"
@@ -35,7 +39,10 @@ export function appDataFolder(env = process.env, platform = process.platform, ho
             : platform === "darwin"
               ? join(home, "Library", "Application Support")
               : env.XDG_DATA_HOME || join(home, ".local", "share");
-    return join(localData, "Backlog");
+    const installed = join(localData, "Backlog");
+    const debug = join(localData, DEBUG_FOLDER);
+    const setUp = (folder) => exists(join(folder, "settings.json"));
+    return !setUp(installed) && setUp(debug) ? debug : installed;
 }
 
 export function settingsPath(env = process.env, platform = process.platform, home = os.homedir()) {
@@ -98,11 +105,13 @@ export function authorization({ grant, token }, label, { env = process.env, time
         );
     }
     const helper = helperPath(env);
+    // Which build's token broker the helper asks.
+    const build = path.basename(appDataFolder(env)) === DEBUG_FOLDER ? ["--debug"] : [];
     if (!existsSync(helper)) {
         return Promise.resolve({ error: `No headers helper at ${helper}: start the Backlog desktop app once so it installs it.` });
     }
     return new Promise((resolve) => {
-        execFile(process.execPath, [helper, "--grant", grant], { env, timeout: timeoutMs, windowsHide: true }, (failure, stdout, stderr) => {
+        execFile(process.execPath, [helper, "--grant", grant, ...build], { env, timeout: timeoutMs, windowsHide: true }, (failure, stdout, stderr) => {
             const header = failure ? null : bearerFrom(stdout);
             if (header) return resolve({ header });
             const reason = String(stderr || "").trim().split(/\r?\n/)[0];

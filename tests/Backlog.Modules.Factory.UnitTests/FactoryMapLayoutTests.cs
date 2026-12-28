@@ -16,7 +16,7 @@ namespace Backlog.Modules.Factory.UnitTests;
 /// <summary>
 /// How the Factory map draws its lanes, as <c>.devbook/design/interaction-guidelines.md#factory-map</c>
 /// states it: Horizontal or Vertical beside Map and Grid, both remembered on the device; every
-/// lane on the same slots, a role a lane skips a dashed slot; two-line cards naming the agent or
+/// lane on the same slots, a role a lane skips a dashed slot; step cards naming the agent or
 /// skill with its model and effort; the ready check a checkpoint pill; loops as brackets.
 /// </summary>
 public sealed class FactoryMapLayoutTests : IDisposable
@@ -168,8 +168,8 @@ public sealed class FactoryMapLayoutTests : IDisposable
     }
 
     [Theory]
-    [InlineData("bug", "plan", "Plan")]
-    [InlineData("spec", "plan", "Plan")]
+    [InlineData("bug", "structure", "Reproduce")]
+    [InlineData("spec", "structure", "Structure")]
     [InlineData("spec", "build-test", "Build & test")]
     [InlineData("spec", "verify", "Verify")]
     public void A_role_a_lane_skips_is_a_dashed_slot_named_for_it_and_no_card(string lane, string role, string name)
@@ -180,8 +180,32 @@ public sealed class FactoryMapLayoutTests : IDisposable
 
         Assert.Contains("factory-slot--absent", slot.ClassList);
         Assert.Equal(name, slot.TextContent.Trim());
+        Assert.EndsWith($" has no {name} step", slot.GetAttribute("title"), StringComparison.Ordinal);
         Assert.Empty(slot.QuerySelectorAll("button, [tabindex]"));
         Assert.Empty(cut.FindAll(Testid($"factory-pick-{lane}-{role}")));
+    }
+
+    [Fact]
+    public void No_card_or_dashed_slot_reads_Plan_for_a_file_with_the_earlier_name()
+    {
+        var cut = RenderTab();
+
+        var names = cut.FindAll(".factory-card__name, .factory-slot__name").Select(name => name.TextContent.Trim()).ToList();
+        Assert.Contains("Structure", names);
+        Assert.DoesNotContain("Plan", names);
+    }
+
+    [Fact]
+    public void A_file_that_mixes_the_block_names_is_still_drawn_with_its_problem()
+    {
+        _files.Commit(Repository, FactoryContracts.NextLanes.Replace(
+            "\"phase\": \"phase-structure\"", "\"phase\": \"phase-plan\"", StringComparison.Ordinal));
+
+        var cut = RenderTab();
+
+        Assert.Equal("Structure", cut.Find($"{Testid("factory-step-feature-structure")} .factory-card__name").TextContent.Trim());
+        Assert.Equal("Reproduce", cut.Find($"{Testid("factory-step-bug-reproduce")} .factory-card__name").TextContent.Trim());
+        Assert.Contains("use phase-structure", cut.WaitForElement(Testid("factory-problems")).TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

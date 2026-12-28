@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.UI;
 
@@ -17,7 +18,7 @@ public sealed class FactoryMapSlotsTests
     private static FactoryMap Read(string configuration) => FactoryMap.TryParse(configuration)!;
 
     private static readonly string[] DefaultSlots =
-        ["plan", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"];
+        ["structure", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"];
 
     private static IEnumerable<string?> CellIds(FactoryMap map, string lane) =>
         map.Slots.Cells(lane).Select(step => step?.Id);
@@ -73,7 +74,8 @@ public sealed class FactoryMapSlotsTests
     }
 
     [Theory]
-    [InlineData("bug", "plan", "Plan")]
+    [InlineData("bug", "structure", "Reproduce")]
+    [InlineData("spec", "structure", "Structure")]
     [InlineData("spec", "build-test", "Build & test")]
     [InlineData("spec", "verify", "Verify")]
     [InlineData("spec", "spec-check", "Spec check")]
@@ -83,7 +85,45 @@ public sealed class FactoryMapSlotsTests
         var slot = slots.Slots.ToList().FindIndex(s => s.Id == slotId);
 
         Assert.True(slots.Absent(lane, slot));
-        Assert.Equal(name, slots.Slots[slot].Name);
+        Assert.Equal(name, slots.AbsentName(lane, slot));
+    }
+
+    [Theory]
+    [InlineData("Reproduce", "defect")]
+    [InlineData("Reproduce", "defect", "refactor")]
+    [InlineData("Structure", "defect", "create")]
+    [InlineData("Structure", "refactor")]
+    public void The_first_role_a_lane_skips_is_named_for_the_kinds_the_lane_takes(string name, params string[] kinds)
+    {
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
+        configuration["lanes"]!["bug"]!["kinds"] = new JsonArray([.. kinds.Select(kind => JsonValue.Create(kind))]);
+        var slots = Read(configuration.ToJsonString()).Slots;
+
+        Assert.True(slots.Absent("bug", 0));
+        Assert.Equal(name, slots.AbsentName("bug", 0));
+    }
+
+    [Fact]
+    public void Structure_and_Reproduce_share_the_first_slot()
+    {
+        var map = Read(FactoryContracts.NextLanes);
+
+        Assert.Equal(DefaultSlots, map.Slots.Slots.Select(slot => slot.Id));
+        Assert.Equal((0, 0), (map.Slots.SlotOf("feature", "structure"), map.Slots.SlotOf("bug", "reproduce")));
+    }
+
+    [Fact]
+    public void In_a_lane_with_both_Structure_and_Reproduce_the_second_gets_its_own_slot_after_the_first()
+    {
+        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var bug = configuration["lanes"]!["bug"]!;
+        bug["steps"]!["structure"] = JsonNode.Parse("""{ "phase": "phase-structure", "next": { "structured": "reproduce", "revise-scope": "scope" } }""");
+        bug["first"] = "structure";
+        var map = Read(configuration.ToJsonString());
+
+        Assert.Equal(["structure", "bug-reproduce", "implement"], map.Slots.Slots.Take(3).Select(slot => slot.Id));
+        Assert.Equal(["structure", "reproduce", "implement"], CellIds(map, "bug").Take(3));
+        Assert.Equal(["structure", null, "implement"], CellIds(map, "feature").Take(3));
     }
 
     [Fact]
@@ -101,7 +141,7 @@ public sealed class FactoryMapSlotsTests
         var slots = Read(configuration).Slots;
 
         Assert.Equal(
-            ["plan", "implement", "review", "feature-approval", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
+            ["structure", "implement", "review", "feature-approval", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
             slots.Slots.Select(slot => slot.Id));
         var at = slots.SlotOf("feature", gate);
         Assert.Equal(3, at);

@@ -109,8 +109,8 @@
    the lanes side by side as boxes. Every lane lays its steps on the same slots, one fixed size
    each, so a role sits in the same column, or row, in every lane. */
 .factory-map {
-    --factory-slot-inline: 12rem;
-    --factory-slot-block: 4rem;
+    --factory-slot-inline: 12.5rem;
+    --factory-slot-block: 5rem;
     /* Wide enough to hold the plus's 44 px press inside it, clear of the steps either side. */
     --factory-gap: 3rem;
     --factory-track: 0.5rem;
@@ -606,7 +606,7 @@
     background: var(--color-background-raised);
 }
 
-/* A map step: two lines — the name and its note, then who runs it and with what. */
+/* A map step: the name and its note, what runs it, then with what and the file that says so. */
 .factory-card--step {
     width: 100%;
     min-height: 0;
@@ -692,7 +692,7 @@
     color: var(--color-text-secondary);
 }
 
-/* What is not set reads as delivery's default, in italics. */
+/* What neither file sets, in italics. */
 .factory-card__unset {
     font-style: italic;
 }
@@ -729,17 +729,33 @@
     white-space: nowrap;
 }
 
-/* The model and the effort, a tag at the second line's end. */
+.factory-card__line--settings {
+    align-items: center;
+}
+
+/* The model and the effort, a tag at the third line's start. A long model id is cut off, its
+   full text in the line's title. */
 .factory-card__tune {
-    flex: none;
-    display: inline-flex;
-    gap: var(--spacing-2xs);
-    margin-left: auto;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
     padding: 0 var(--spacing-xs);
+    text-overflow: ellipsis;
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--border-radius-full);
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+/* The file behind the card's lines. */
+.factory-card__from {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
@@ -911,6 +927,32 @@
 
 .factory-map--vertical .factory-pair__link {
     display: none;
+}
+
+/* On the map the box covers the flow line, which would run through the pair's own words. */
+.factory-lane__steps .factory-pair {
+    position: relative;
+    border-color: var(--color-border-strong);
+    background: var(--color-background-alt);
+}
+
+/* Down the page a pair's cards keep their own height at the box's two ends, each on its slot.
+   The label sits in the free middle, out of the flow, or it would push the first card off. */
+.factory-map--vertical .factory-lane__steps .factory-pair__cards {
+    flex: 1 1 auto;
+    justify-content: space-between;
+}
+
+.factory-map--vertical .factory-lane__steps .factory-pair__cards > .factory-card {
+    flex: 0 0 auto;
+}
+
+.factory-map--vertical .factory-lane__steps .factory-pair__label {
+    position: absolute;
+    inset-inline: var(--spacing-xs);
+    top: 50%;
+    text-align: center;
+    transform: translateY(-50%);
 }
 
 .factory-new-lane {
@@ -1165,6 +1207,31 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacing-sm);
+}
+
+/* What a run uses for the step, a line per field with the file that set it. */
+.factory-run {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+.factory-run__row {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--spacing-sm);
+}
+
+.factory-run__label,
+.factory-run__from {
+    color: var(--color-text-secondary);
+}
+
+.factory-run__value {
+    margin: 0;
+    overflow-wrap: anywhere;
 }
 
 /* Holds fields for their keys alone: the section lays them out as its own children. */

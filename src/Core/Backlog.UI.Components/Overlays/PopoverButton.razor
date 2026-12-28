@@ -276,13 +276,7 @@
         {
             await JS.InvokeVoidAsync("backlogPopoverOutside.unwatch", _panelId);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }

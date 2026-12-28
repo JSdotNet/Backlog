@@ -21,7 +21,7 @@ related: [.devbook/domain/factory/domain.md#factory-configuration, .devbook/doma
 ```meta
 type: invariant
 rule: factory.factory-configuration.passes-only-without-a-refusal
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.An_edit_that_fails_the_checker_is_never_committed_and_never_reaches_github, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_stored_configuration_the_checker_refuses_is_not_exported, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_committed_file_the_checker_refuses_is_never_pinned, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_vector_agrees_with_the_checker, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists]
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.An_edit_that_fails_the_checker_is_never_committed_and_never_reaches_github, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_stored_configuration_the_checker_refuses_is_not_exported, unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.FactoryConfigurationRuleProofs.A_committed_file_the_checker_refuses_is_never_pinned, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_vector_agrees_with_the_checker, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryConformanceVectorTests.Every_refusal_the_contract_lists_has_an_invalid_vector_and_a_valid_one_exists, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryBlockNamesTests.The_earlier_name_beside_a_new_one_is_refused_at_its_step_alone]
 ```
 
 A configuration passes only when it breaks none of the factory contract's refusals:
@@ -29,7 +29,7 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | Code | A configuration that |
 | --- | --- |
 | `shape` | breaks the schema, or is not JSON |
-| `unknown-block` | names a phase outside delivery's blocks for the lane's flow |
+| `unknown-block` | names a phase outside delivery's blocks for the lane's flow, or `phase-plan` beside `phase-structure` or `phase-reproduce` |
 | `prompt-text` | carries prompt text on a phase or check step |
 | `missing-required-block` | has a lane without a block its flow requires |
 | `kind-unclaimed` | leaves a kind of either flow unclaimed |
@@ -41,7 +41,7 @@ A configuration passes only when it breaks none of the factory contract's refusa
 | `pair-broken` | pairs a step where the contract does not allow it |
 | `continue-diverges` | gives a `continue` step another agent, model or effort than the step before it |
 | `sliced-without-slices` | slices a step that does not follow Implement |
-| `hand-back-unbudgeted` | hands a paired step back with no budget on its target |
+| `hand-back-unbudgeted` | has a paired step with no budget of its own hand back to an earlier step |
 | `unbounded-cycle` | has a cycle with no budget on any of its steps |
 | `unknown-outcome` | has a `next` key its block never reports |
 | `unknown-field` | has a key outside the step's fields |
@@ -185,7 +185,8 @@ tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRulePr
 ```
 
 The effective level is the lower of the person's level and the committed ceiling, and
-a missing or damaged ceiling reads Assisted.
+a missing or damaged ceiling reads Assisted. The brief that started a run may hold it to a
+lower level still, and never to a higher one.
 
 Enforced at: `AutonomyLevels.ARunAppliesTheLowerOfLevelAndCeiling` (`factory.autonomy-record.a-run-applies-the-lower-of-level-and-ceiling`), in `AutonomyLevels.Effective()`; a missing or damaged ceiling is read as Assisted by `AutonomyLevels.ReadCeiling()`
 
@@ -232,8 +233,8 @@ rule: factory.sequencer-run.a-spent-budget-takes-the-first-outcome
 tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.A_spent_review_budget_goes_on_by_reviews_first_outcome_not_round_again, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.LaneWalkerTests.The_ready_checks_missing_spends_its_budget_and_once_spent_goes_on_by_ready]
 ```
 
-A hand-back to a step whose budget is spent takes that block's first outcome instead,
-so no cycle runs past its budget.
+A step whose budget is spent takes its block's first outcome instead of handing back to
+an earlier step, so no step hands back past its budget.
 
 Enforced at: `SequencerRunRules.ASpentBudgetTakesTheFirstOutcome` (`factory.sequencer-run.a-spent-budget-takes-the-first-outcome`), in `LaneWalker.Complete()`
 
@@ -242,13 +243,13 @@ Enforced at: `SequencerRunRules.ASpentBudgetTakesTheFirstOutcome` (`factory.sequ
 ```meta
 type: invariant
 rule: factory.sequencer-run.only-a-small-change-passes-validation
-tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Only_a_change_within_every_limit_passes, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_path_on_the_never_list_is_never_small, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_target_not_known_to_be_the_default_branch_passes_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Limits_outside_the_contract_pass_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_into_the_default_branch_passes_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_change_that_is_not_provably_small_holds_personal_validation]
+tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.SequencerRunRuleProofs.A_small_change_to_a_path_its_lane_does_not_list_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Only_a_change_within_every_limit_passes, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_path_on_the_never_list_is_never_small, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.A_target_not_known_to_be_the_default_branch_passes_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.SmallChangeTests.Limits_outside_the_contract_pass_nothing, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_into_the_default_branch_passes_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_change_that_is_not_provably_small_holds_personal_validation, unit:dotnet:Backlog.Modules.Factory.UnitTests.Sequencing.FactorySequencingTests.A_small_change_in_a_run_held_at_manual_holds_personal_validation]
 ```
 
 Where a lane sets `unlessSmall`, a change passes only when git measured it, it is within the lane's
 files and lines, and every path is one the lane lists. A path on the walker's never-small list, or one
 the repository protects, never passes, and neither does any change at Manual or on a target not known
-to be the default branch.
+to be the default branch. A fixer's brief holds its run at Manual, so its change never passes either.
 
 Enforced at: `SequencerRunRules.OnlyASmallChangePassesValidation` (`factory.sequencer-run.only-a-small-change-passes-validation`), in `LaneWalker.Complete()`
 

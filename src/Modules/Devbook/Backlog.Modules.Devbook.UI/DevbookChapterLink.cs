@@ -36,8 +36,8 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
     /// <summary>Whether this names a section's folder as a whole rather than a
     /// file in it — what <see cref="ForFolder"/> builds, and
     /// <see cref="ForBrainNote"/> for a Brain area, its path ending in a separator.
-    /// Following it opens the section's tab with whatever chapter that section has
-    /// open.</summary>
+    /// Following it opens the section's tab as pressing it does: with the chapter that
+    /// section has open, or for Technology with its views.</summary>
     public bool IsFolder => Anchor is null && Path.EndsWith('/');
 
     /// <summary>

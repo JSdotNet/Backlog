@@ -118,7 +118,7 @@
                     </div>
                     @if (_reading.Removable.Count == 0)
                     {
-                        <p class="devpcs-quiet">No worktree can go now.</p>
+                        <p class="devpcs-quiet">@(Unlisted(_reading.Drives) ?? "No worktree can go now.")</p>
                     }
                     else
                     {
@@ -222,19 +222,26 @@
     {
         get
         {
-            if (_reading.Worktrees is null || _reading.IsListing) return "Looking for worktrees that can go.";
+            if (_reading.IsListing || (_reading.Worktrees is null && (_listingProblem ?? _reading.ListProblem) is null)) return "Looking for worktrees that can go.";
+            if (_reading.Worktrees is null) return "The worktrees are not listed yet.";
 
             var freeable = _reading.Drives.Where(drive => drive.FreeableBytes > 0).ToList();
-            if (freeable.Count == 0) return "No worktree can go now.";
+            if (freeable.Count == 0) return Unlisted(_reading.Drives) ?? "No worktree can go now.";
 
             // Space on another drive does not help the one the heading names.
             var low = _reading.LowDrives;
             var counted = low.Count == 0 ? freeable : [.. freeable.Where(drive => drive.IsLow)];
             return counted.Count > 0
                 ? $"You can free {DiskText.Size(counted.Sum(drive => drive.FreeableBytes ?? 0))} by removing worktrees you no longer need."
-                : $"No worktree on {DiskText.Joined(low.Select(drive => drive.Name))} can go now. You can free {DiskText.Joined(freeable.Select(drive => $"{DiskText.Size(drive.FreeableBytes ?? 0)} on {drive.Name}"))}.";
+                : $"{Unlisted(low) ?? $"No worktree on {DiskText.Joined(low.Select(drive => drive.Name))} can go now."} You can free {DiskText.Joined(freeable.Select(drive => $"{DiskText.Size(drive.FreeableBytes ?? 0)} on {drive.Name}"))}.";
         }
     }
+
+    /// <summary>Which of <paramref name="drives"/> no listing could read, in one sentence; null when each was read.</summary>
+    private static string? Unlisted(IReadOnlyList<DriveReading> drives) =>
+        drives.Where(drive => drive.FreeableBytes is null).Select(drive => drive.Name).ToList() is { Count: > 0 } names
+            ? $"The worktrees on {DiskText.Joined(names)} are not listed yet."
+            : null;
 
     protected override async Task OnInitializedAsync()
     {

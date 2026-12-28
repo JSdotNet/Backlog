@@ -872,7 +872,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     private IServiceCollection BuildMauiShapedServices() => MauiShapedServices(_temp.Path);
 
     /// <summary>The MAUI head's container as <c>MauiProgram</c> composes it, every
-    /// per-user file under <paramref name="appData"/>; shared with
+    /// per-user file under <paramref name="appData"/> and GitHub cut off; shared with
     /// <see cref="SurfaceWindowPagesTests"/>, which serves pages over it.</summary>
     [SupportedOSPlatform("windows")]
     internal static IServiceCollection MauiShapedServices(string appData)
@@ -928,6 +928,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // settings; the container is the subject here, not the person's workspace,
         // so a later registration points it at a folder of the test's own.
         builder.Services.AddSingleton(new WorkspaceSettingsStore(appData, Path.Combine(appData, "settings.json"), _ => null));
+
+        builder.Services.IsolateGitHub();
 
         AddMauiHeadRegistrations(builder.Services);
 

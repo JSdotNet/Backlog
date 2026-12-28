@@ -3217,6 +3217,26 @@ public sealed class InboxPaneTests
         Assert.Empty(pane.FindAll("[data-testid='inbox-route-panel-hints']"));
     }
 
+    /// <summary>A page that reloads while the pane closes cancels the call. Disposed directly,
+    /// because <c>DisposeComponentsAsync</c> does not surface a cancelled disposal.</summary>
+    [Fact]
+    public async Task A_cancelled_shortcut_teardown_still_releases_the_reference_the_script_held()
+    {
+        using var harness = Harness.Create();
+        var js = harness.Context.JSInterop;
+        js.SetupVoid("backlogPaneShortcuts.unregister", _ => true)
+            .SetException(new TaskCanceledException("The page is reloading."));
+        var pane = await harness.RenderAsync();
+        dynamic reference = Assert.Single(
+            Assert.Single(js.Invocations["backlogPaneShortcuts.register"]).Arguments.OfType<IDisposable>());
+
+        await pane.InvokeAsync(() => pane.Instance.DisposeAsync().AsTask());
+
+        Assert.Single(js.Invocations["backlogPaneShortcuts.unregister"]);
+        // A released reference refuses to give its component.
+        Assert.Throws<ObjectDisposedException>(() => (object)reference.Value);
+    }
+
     private static IReadOnlyList<string> MenuIds(IRenderedComponent<InboxPane> pane) =>
         [.. pane.FindAll("[data-testid='inbox-nav-menu'] [role='menuitem']")
             .Select(item => item.GetAttribute("data-testid")!.Replace("inbox-nav-menu-item-", string.Empty, StringComparison.Ordinal))];

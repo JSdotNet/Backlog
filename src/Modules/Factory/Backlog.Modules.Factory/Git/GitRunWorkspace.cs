@@ -213,7 +213,7 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
     private static string[] Fields(string output) => output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary><c>origin/plan/x</c> reads <c>plan/x</c>: the first segment is the remote.</summary>
-    private static string? WithoutRemote(string reference)
+    internal static string? WithoutRemote(string reference)
     {
         var slash = reference.IndexOf('/', StringComparison.Ordinal);
         return slash > 0 && slash < reference.Length - 1 ? reference[(slash + 1)..] : null;

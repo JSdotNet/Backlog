@@ -49,10 +49,11 @@ internal sealed class FakeConfigurationFiles : IFactoryConfigurationFiles
 
     public int Reads { get; private set; }
 
-    /// <summary>The repository commits <paramref name="text"/> at <paramref name="commit"/>.</summary>
-    public void Commit(string alias, string text, string commit = "c1", FactoryConfigurationSource source = FactoryConfigurationSource.Clone, string branch = "main")
+    /// <summary>The repository commits <paramref name="text"/>, and <paramref name="config"/> as
+    /// its <c>.devbook/config.json</c>, at <paramref name="commit"/>.</summary>
+    public void Commit(string alias, string text, string commit = "c1", FactoryConfigurationSource source = FactoryConfigurationSource.Clone, string branch = "main", string? config = null)
     {
-        lock (_gate) _files[alias] = new FactoryFileRead(source, text, commit, branch);
+        lock (_gate) _files[alias] = new FactoryFileRead(source, text, commit, branch, config);
     }
 
     public void Answer(string alias, FactoryFileRead read)

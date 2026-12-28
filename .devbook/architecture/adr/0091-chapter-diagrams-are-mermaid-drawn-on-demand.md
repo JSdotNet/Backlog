@@ -1,7 +1,7 @@
 # ADR 0091: Chapter diagrams are Mermaid, drawn on demand
 
 ```meta
-date: 2026-12-20
+date: 2026-11-19
 related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/11-risks-and-technical-debt.md#technical-debt", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/architecture/tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md", ".devbook/design/component-libraries.md#diagram-and-graph-strategy", ".devbook/domain/devbook/context.md", ".devbook/domain/devbook/requirements.md", ".devbook/tech/shared.md#mermaid", ".devbook/tech/tooling.md#archify"]
 c4: [backlog.desktop.devbook]
 ```

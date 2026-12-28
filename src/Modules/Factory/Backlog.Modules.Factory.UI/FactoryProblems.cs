@@ -41,6 +41,12 @@ public static class FactoryProblems
             at = $"{FactoryMap.LaneLabel(looping)}, {unlimited.Name}";
         }
 
+        // The card reads Structure for both ids, so the words name the id to change.
+        if (refusal.Code == FactoryRefusalCodes.UnknownBlock && MixesNames(map, refusal.Where))
+        {
+            return $"{at} names {FactoryMap.Plan} in a configuration that also uses the new block names. Old and new names cannot be mixed: use {FactoryMap.Structure}, which reports structured instead of planned.";
+        }
+
         return refusal.Code switch
         {
             "shape" => "The configuration does not have the factory contract's shape.",
@@ -68,6 +74,15 @@ public static class FactoryProblems
             _ => $"{at}: {refusal.Code}.",
         };
     }
+
+    /// <summary>Whether the refused step names <c>phase-plan</c> in a map that also names
+    /// <c>phase-structure</c> or <c>phase-reproduce</c>.</summary>
+    private static bool MixesNames(FactoryMap? map, string where) =>
+        where.Split('.') is ["lanes", var laneId, "steps", var stepId]
+        && Block(map?.Lane(laneId)?.Step(stepId)) == FactoryMap.Plan
+        && map!.Lanes.SelectMany(lane => lane.Steps).Any(step => Block(step) is FactoryMap.Structure or FactoryMap.Reproduce);
+
+    private static string? Block(FactoryStep? step) => step?.Phase is { } phase ? FactoryMap.BlockOf(phase) : null;
 
     /// <summary>Where a refusal applies, in words: "Feature lane, Review", "Bug lane", "The
     /// configuration".</summary>

@@ -64,7 +64,7 @@ public sealed class HomeInitialLoadTests
 
         var component = harness.Context.Render<Home>();
 
-        Assert.Single(component.FindAll(".app-header__nav > [data-testid='dev-pcs-link']"));
+        Assert.Single(component.FindAll(".app-header__nav > [data-testid='window-links']:last-child > [data-testid='dev-pcs-link']"));
     }
 
     /// <summary>

@@ -30,6 +30,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'plan/**'
     paths:
       - '.devbook/architecture/**'
       - '.devbook/domain/**'
