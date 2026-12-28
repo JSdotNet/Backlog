@@ -329,7 +329,7 @@ The Review SHALL show the steps the app installs by itself, those that need an a
 
 #### Scenario: An installed program whose check fails is a step that runs its script
 
-- **Given** an installed program whose check finds something left to do
+- **Given** an installed program without a version to compare, whose check finds something left to do
 - **When** the person checks the PC
 - **Then** it is a step that runs its script
 
@@ -467,7 +467,7 @@ related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-reposit
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_continues_after_the_restart_where_it_stopped, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_saved_run_opened_before_the_restart_keeps_waiting_for_it, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_restarted_the_pc_itself_runs_again_without_asking_for_a_second_restart, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_could_not_finish_before_the_restart_runs_again_after_it]
 ```
 
-When Dev PCs opens after the restart, it SHALL continue the saved run with the first step still to do; a failed step waits until the person tries it again.
+When Dev PCs opens after the restart, it SHALL continue the saved run with the first step that nothing holds back; a failed step waits until the person tries it again.
 
 #### Scenario: A saved run continues after the restart where it stopped
 
@@ -864,7 +864,7 @@ related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-reposit
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_administrator_step_writes_its_output_to_a_file_the_app_reads_back, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.An_exit_code_reads_as_its_result, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.WindowsSetupStepTests.A_step_that_ended_without_its_result_file_failed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_step_that_asks_for_a_restart_again_after_the_one_it_asked_for_ends_failed_with_its_output]
 ```
 
-A step SHALL end as done, failed or restart needed, read from the exit code of what it ran, and as failed when it left no result or still cannot install after the restart it asked for.
+A step SHALL end as done, failed or restart needed, read from its check, its exit code and its row's restart mark, and as failed when it left no result or still cannot install after the restart it asked for.
 
 #### Scenario: An administrator step writes its output to a file the app reads back
 
@@ -967,7 +967,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_servers_on_for_herdr, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_registered_otherwise_than_the_list_has_it_is_registered_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_that_holds_more_than_the_list_knows_is_named_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_registered_server_that_is_off_for_herdr_is_noted_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_a_command_file_would_read_wrong_is_skipped_with_a_note]
 ```
 
-The herdr step SHALL register in each account folder this machine names every fully listed MCP server on for herdr that this PC's Claude CLI can take, leaving those off or holding settings the list does not know.
+The herdr step SHALL register in each existing account folder every MCP server on for herdr whose row needs no header or value filled in and this PC's Claude CLI can take, leaving those off or with own settings.
 
 #### Scenario: Each herdr account gets the servers on for herdr
 
