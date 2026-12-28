@@ -33,7 +33,7 @@ flowchart LR
     K -- discrete --> W[Write local Markdown]
     D --> W
     W -- written --> S[Background sync]
-    W -- failed --> F[Roll back or error toast]
+    W -- failed --> F[Roll back, or say it failed]
 ```
 
 `design-principles.md#no-save-buttons--auto-save-everywhere` sets the rule that
@@ -92,13 +92,16 @@ be taken back, and the commit-on-leave row does not cover it.
 ### Optimistic UI
 
 ```meta
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookChapterEditorTests.Typing_after_a_failed_re_read_adds_to_the_saved_text, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookChapterEditorTests.An_earlier_save_read_again_during_the_next_write_leaves_the_newer_text, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookChapterEditorTests.An_earlier_save_read_again_after_a_failed_write_leaves_the_failure_and_its_text, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookChapterEditorTests.An_earlier_save_read_again_after_a_later_one_leaves_the_later_text, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookChapterEditorTests.A_chapter_changed_outside_the_editor_after_a_save_is_taken_over]
 ```
 
 | Rule | Requirement |
 |---|---|
 | Immediate reflection | The UI MUST reflect the change instantly, before persistence completes. |
 | Non-blocking | Auto-save MUST NOT block typing, navigation, or further edits. |
-| Rollback on failure | A failed local write MUST be rolled back or flagged with an error toast, never silently dropped. |
+| Rollback on failure | A failed local write MUST be rolled back or reported per the *Action* row of `#error-states`, never silently dropped. |
+| Own save read again | An editor MUST NOT replace its text with an earlier save of its own that a re-read hands back. |
+| Changed elsewhere | A change made elsewhere after the save is still taken over. |
 
 ### Save-State Indicator Vocabulary
 
@@ -136,6 +139,7 @@ The shared `SaveIndicator` falls short of this vocabulary: see
 [TDR 0005](../architecture/tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md),
 [TDR 0006](../architecture/tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md) and
 [TDR 0007](../architecture/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md).
+The desktop offers no retry beside it: see [TDR 0029](../architecture/tdr/0029-the-desktop-offers-no-retry-after-a-failed-save.md).
 
 ### Undo and History
 
@@ -359,7 +363,7 @@ flowchart LR
     Q -- no --> R[Result shown]
     Q -- yes --> B[Trigger busy, region loader]
     B --> R
-    B --> E[Error toast or inline error, control restored]
+    B --> E[Inline error, or a toast when out of view, control restored]
 ```
 
 A press is answered at once, whatever the work behind it costs. A part of the
@@ -395,7 +399,7 @@ screen that reloads shows its own loader, and the rest of the screen stays usabl
 | Busy state | The trigger uses `AppButton`'s `Busy`: a spinner replaces the icon, and clicks are blocked. |
 | Busy semantics | `aria-busy="true"` is set, and the control stays focusable with its label so its width does not jump. |
 | Set and clear | Busy MUST be set synchronously on the press and cleared in a `finally`. |
-| Failure | A failed act MUST restore the control and raise an error toast, per the *Action* row of `#error-states`. |
+| Failure | A failed act MUST restore the control and say so, per the *Action* row of `#error-states`. |
 | Success | A success that nothing else on screen shows MUST get an inline confirmation, per `#feedback-and-toasts`. |
 | Stays in place | A busy act MUST NOT move while it runs, per *A running act is exempt* in `#action-density-and-overflow`. |
 
@@ -410,11 +414,18 @@ screen that reloads shows its own loader, and the rest of the screen stays usabl
 | Region size | A dashboard card, section, widget or pane gets its own loader; a whole page, only when it reloads. |
 | Independent regions | Regions MUST load independently; one slow region never holds back the others. |
 | First load | An empty region loading for the first time shows a content-shaped `Skeleton`. |
-| Refresh | A populated region that refreshes MUST keep its content, show a header `Spinner`, and never blank. |
-| Dimming | A refreshing region MAY dim its content. |
+| Refresh | A populated region that refreshes MUST keep its content and never blank. |
+| Refresh mark | A refresh the person asked for or waits on MUST show a header `Spinner`; a busy Refresh button counts. |
+| Quiet re-read | A re-read after the region's own save or a background change MUST show no mark. |
+| Dimming | A region MAY dim its content while it shows the mark. |
 | Frame first | A navigation or takeover MUST open its frame at once and load its body inside it. |
 | The frame | The frame is the header and title; a surface draws no close of its own (`#shell-header`). |
 | Every region resolves | Each region ends in content, an empty state (`#empty-states`), or an inline section error with **Retry** (`#error-states`). |
+
+- **Quiet re-read:** a mark on every auto-save would flash while the person types.
+
+Some Devbook panels fall short of *First load* and *Refresh mark*: see
+[TDR 0030](../architecture/tdr/0030-some-devbook-panels-show-no-mark-while-they-load.md).
 
 ### Timing
 
@@ -440,7 +451,7 @@ itself.
 
 | Rule | Requirement |
 |---|---|
-| Busy region | A region MUST carry `aria-busy="true"` while it loads. |
+| Busy region | A region MUST carry `aria-busy="true"` while it loads, except during a quiet re-read (`#scoped-loading`). |
 | Announce on request | When a load the reader asked for (a **Refresh**) finishes, the region SHOULD announce it politely, once. |
 | Background refresh | A background refresh announces nothing. |
 | Focus stays | Focus MUST stay on the trigger through the busy state. |
@@ -641,24 +652,31 @@ Which region shows a loader, and when it appears, is `#scoped-loading`'s and
 |---|---|
 | Skeletons | Use content-shaped skeletons for lists/cards/tables, with a subtle 2 s pulse; fall back to error after ~10 s. |
 | Spinner | Use for action-triggered ops and page-level loads with no layout preview, never where a skeleton fits. |
-| Stale refresh | When refreshing a populated view, keep content visible and show a subtle `icon-sm` spinner in the header. |
+| Stale refresh | Keep the content visible. The header spinner is a subtle `icon-sm` one. |
 | Local-first | Most views SHOULD render instantly from local storage; loading states are the exception. |
 
 - **Skeletons:** the pulse is disabled under reduced motion.
-- **Stale refresh:** see *Refresh* in `#scoped-loading`.
+- **Stale refresh:** *Refresh mark* and *Quiet re-read* in `#scoped-loading` say when the
+  spinner shows.
 
 ### Error States
 
 ```meta
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.AiDevbookViewTests.A_status_that_landed_says_so_when_the_area_cannot_be_read_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_status_that_landed_says_so_when_the_area_cannot_be_read_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.AiDevbookViewTests.A_status_that_could_not_be_written_says_why_and_not_that_it_was_saved, integration:dotnet:Backlog.Desktop.UI.UnitTests.TechnologyViewTests.A_status_that_could_not_be_written_says_why_and_not_that_it_was_saved, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookChapterEditorTests.A_landed_write_is_saved_when_the_host_cannot_read_the_folder_again]
 ```
 
 | Level | Scope | Pattern |
 |---|---|---|
 | Page-level | Whole view unusable | Full-page error state with **Retry** + navigation escape (back/home). |
 | Section | One widget fails | Inline error card within that section. |
-| Action | A button/action fails | Error toast + restore control state so the user can retry. |
+| Action | A button/action fails | Inline error beside the control or in its section, or a toast. Restore the control so the user can retry. |
+| Action landed, area unread | The act was saved, but its area could not be read again | Say both, keep the content last read, and never report the act as failed. |
 | Field | Validation | Inline error below the field, linked via `aria-describedby`, color + text + icon. |
 
+- **Action:** the error is inline while that place stays on screen. It is a toast when the
+  place is gone or out of view.
+- **Action landed, area unread:** an auto-save is not such an act. Its indicator says
+  `Saved`, and the editor keeps its text.
 - **Popped-out window:** its page-level state offers no way home, which would make it a second
   main window. **Retry** opens the window's own address again.
 
@@ -1878,4 +1896,4 @@ related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbo
 ```
 
 Where these rules live in code is the [building block view](../architecture/05-building-block-view.md#interaction).
-Where the code falls short is debt records 0005 to 0012 ([list](../architecture/11-risks-and-technical-debt.md#technical-debt)).
+Where the code falls short is debt records 0005 to 0012, 0029 and 0030 ([list](../architecture/11-risks-and-technical-debt.md#technical-debt)).
