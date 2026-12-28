@@ -147,6 +147,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookChapterWriter>();
+        context.Services.AddSingleton<PendingEdits>();
         context.Services.AddSingleton(new DevbookScenarioStore(repositoryFolders));
         context.Services.AddSingleton<Arc42DevbookStore>();
 
@@ -295,6 +296,22 @@ internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : I
         return inner.Resolve(key, repositoryAlias);
     }
 
+    /// <summary>What a listing of the alias it is given waits for; null for nothing.</summary>
+    public Func<string?, Task>? BeforeListing { get; set; }
+
+    /// <summary>What a read of the folder and alias it is given waits for; null for nothing.</summary>
+    public Func<string, string?, Task>? BeforeContent { get; set; }
+
+    public async Task<DevbookFolderLocation> PrepareContentAsync(
+        string key,
+        string? repositoryAlias = null,
+        IReadOnlyCollection<string>? relativePaths = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (BeforeContent is { } before) await before(key, repositoryAlias);
+        return Resolve(key, repositoryAlias);
+    }
+
     /// <summary>When set, the listing of that key waits for the task; the pane's menu load is what
     /// lists a review folder, so holding one holds the menu alone.</summary>
     public (string Key, Task Release)? HeldListing { get; set; }
@@ -304,6 +321,8 @@ internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : I
 
     public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
     {
+        if (BeforeListing is { } before) await before(repositoryAlias);
+
         if (HeldListing is { } held && held.Key == key)
         {
             Interlocked.Increment(ref _listingsHeld);

@@ -221,6 +221,494 @@ public sealed class DevbookWindowTests
         Assert.Contains("The record of docs.", ChapterText(window), StringComparison.Ordinal);
     }
 
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Theory]
+    [MemberData(nameof(TabsWithPages))]
+    public async Task Another_repository_pressed_opens_its_start_page(string tab, string page, string start)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var window = await OnSecondPageAsync(host, tab, page);
+
+        await PressAsync(window, "backlog");
+
+        AssertReports(window, host, "devbook", $"chapter={start};scope=backlog");
+        await ShowsPageAsync(window, "The first page of backlog.");
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Theory]
+    [MemberData(nameof(TabsWithPages))]
+    public async Task Another_repository_pressed_closes_the_page_of_a_tab_not_on_screen(string tab, string page, string start)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var window = await OnSecondPageAsync(host, tab, page);
+        await PressTabAsync(window, "#tab-quality");
+
+        await PressAsync(window, "backlog");
+        AssertReports(window, host, "devbook", "scope=backlog;tab=quality");
+        await PressTabAsync(window, $"[id='tab-{tab}']");
+
+        AssertReports(window, host, "devbook", $"chapter={start};scope=backlog");
+        await ShowsPageAsync(window, "The first page of backlog.");
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Theory]
+    [InlineData("#tab-domain", "#tab-arc42")]
+    [InlineData("[data-testid='devbook-search-toggle']", "[data-testid='devbook-search-toggle']")]
+    public async Task Another_repository_pressed_closes_the_architecture_chapter_not_on_screen(string leave, string back)
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+        await PressTabAsync(window, leave);
+        window.WaitForAssertion(() => Assert.Empty(window.FindComponents<Arc42DevbookPanel>()), Patience);
+
+        await PressAsync(window, "backlog");
+        window.WaitForAssertion(() => Assert.EndsWith("scope=backlog", host.Windows.LastShowing?.Query, StringComparison.Ordinal), Patience);
+        await PressTabAsync(window, back);
+
+        await ArchitectureIsReadAsync(window, "backlog");
+        await ShowsPageAsync(window, "Introduction", without: "The blocks of");
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Fact]
+    public async Task Another_repository_pressed_before_the_first_menu_is_read_drops_the_chapter_asked_for()
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var held = host.HoldMenuOf("docs");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(".design/interaction-guidelines.md")}");
+        Assert.Equal("docs", ShownRepository(window));
+
+        await PressAsync(window, "backlog");
+
+        AssertReports(window, host, "devbook", "chapter=instructions/.github/instructions/first.instructions.md;scope=backlog");
+        held.SetResult();
+    }
+
+    /// <summary>The start pages of both repositories have one name, so a name alone cannot tell
+    /// that the file changed.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Theory]
+    [MemberData(nameof(TabsWithAnEditor))]
+    public async Task Another_repository_pressed_during_an_edit_saves_it_where_it_was_typed(string tab, string edit, string file)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var untouched = host.ReadFile("backlog", file);
+        var window = await TypingAsync(host, tab, edit);
+
+        await PressAsync(window, "backlog");
+
+        await ShowsPageAsync(window, "The first page of backlog.");
+        await SavedAsync(host, "docs", file, "Typed in docs.");
+        Assert.Empty(window.FindAll(Editor));
+        Assert.Equal(untouched, host.ReadFile("backlog", file));
+    }
+
+    /// <summary>Waits until the file holds the text. Asked again on a clock: the save can land after
+    /// the window has drawn for the last time, and a file being replaced cannot be read.</summary>
+    private static Task SavedAsync(Host host, string alias, string file, string text) => Polling.WaitUntilAsync(
+        () =>
+        {
+            try
+            {
+                return Task.FromResult(host.ReadFile(alias, file).Contains(text, StringComparison.Ordinal));
+            }
+            catch (IOException)
+            {
+                return Task.FromResult(false);
+            }
+        },
+        () => $"{file} of {alias} was never saved with \"{text}\".",
+        Patience);
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Fact]
+    public async Task An_architecture_chapter_not_on_screen_stays_open_under_another_alias_of_the_same_clone()
+    {
+        await using var host = new Host();
+        host.ShareClone("docs", "backlog");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+        await PressTabAsync(window, "#tab-domain");
+
+        await PressAsync(window, "backlog");
+        await PressTabAsync(window, "#tab-arc42");
+
+        await ArchitectureIsReadAsync(window, "backlog");
+        await ShowsPageAsync(window, "The blocks of docs.");
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=backlog");
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Theory]
+    [MemberData(nameof(TabsWithPages))]
+    public async Task Another_alias_of_the_same_clone_pressed_closes_a_page_outside_Architecture(string tab, string page, string start)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        host.ShareClone("docs", "backlog");
+        var window = await OnSecondPageAsync(host, tab, page);
+
+        await PressAsync(window, "backlog");
+
+        AssertReports(window, host, "devbook", $"chapter={start};scope=backlog");
+        await ShowsPageAsync(window, "The first page of docs.");
+    }
+
+    /// <summary>local ADR 0098 §9</summary>
+    [Theory]
+    [InlineData(BuildingBlocks, "The blocks of backlog.")]
+    [InlineData(".devbook/design/interaction-guidelines.md", "The second page of backlog.")]
+    public async Task A_window_asked_for_the_same_chapter_of_another_repository_shows_that_one(string chapter, string text)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(chapter)}");
+        await ShowsPageAsync(window, text.Replace("backlog", "docs", StringComparison.Ordinal));
+
+        await AskAsync(host, Query(("scope", "backlog"), ("chapter", chapter)));
+
+        await ShowsPageAsync(window, text);
+        Assert.Equal("backlog", ShownRepository(window));
+    }
+
+    /// <summary>local ADR 0098 §9</summary>
+    [Fact]
+    public async Task A_window_asked_for_the_same_chapter_of_a_repository_whose_menu_is_read_first_shows_that_one()
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        await ShowsPageAsync(window, "The blocks of docs.");
+        var held = host.HoldArchitectureOf("backlog");
+
+        await AskAsync(host, Query(("scope", "backlog"), ("chapter", BuildingBlocks)));
+        await Polling.WaitUntilAsync(
+            () => window.InvokeAsync(() => window.FindComponent<Arc42DevbookPanel>().Instance is { RepositoryAlias: "backlog", SelectedPath: not null }),
+            () => "The menu of backlog never named the chapter.");
+        held.SetResult();
+
+        await ShowsPageAsync(window, "The blocks of backlog.");
+    }
+
+    /// <summary>local ADR 0098 §9</summary>
+    [Fact]
+    public async Task A_window_asked_from_the_model_for_the_same_chapter_of_a_repository_whose_menu_is_read_first_shows_that_one()
+    {
+        await using var host = new Host();
+        host.WriteModel("docs");
+        host.WriteModel("backlog");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        await ShowsPageAsync(window, "The blocks of docs.");
+        await PressAsync(window, "[data-testid='arc42-surface-view']", "Containers");
+        AssertReports(window, host, "devbook", "chapter=.arc42/workspace.dsl#containers;scope=docs");
+        var held = host.HoldArchitectureOf("backlog");
+
+        await AskAsync(host, Query(("scope", "backlog"), ("chapter", BuildingBlocks)));
+        await Polling.WaitUntilAsync(
+            () => window.InvokeAsync(() => window.FindComponent<Arc42DevbookPanel>().Instance is { RepositoryAlias: "backlog", SelectedPath: not null }),
+            () => "The menu of backlog never named the chapter.");
+        held.SetResult();
+
+        await ShowsPageAsync(window, "The blocks of backlog.");
+    }
+
+    /// <summary>local ADR 0098 §9</summary>
+    [Theory]
+    [InlineData(BuildingBlocks, "The blocks of docs.", ReportedIntroduction)]
+    [InlineData(".devbook/design/interaction-guidelines.md", "The second page of docs.", ".design/color-scheme.md")]
+    public async Task A_window_asked_again_for_a_chapter_its_reader_left_by_a_chip_shows_it(string chapter, string text, string start)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(chapter)}");
+        await ShowsPageAsync(window, text);
+        await PressAsync(window, "backlog");
+        AssertReports(window, host, "devbook", $"chapter={start};scope=backlog");
+
+        await AskAsync(host, Query(("scope", "docs"), ("chapter", chapter)));
+
+        await ShowsPageAsync(window, text);
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Theory]
+    [MemberData(nameof(TabsWithPages))]
+    public async Task The_first_repository_pressed_again_before_the_second_is_read_shows_a_page(string tab, string page, string start)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        var window = await OnSecondPageAsync(host, tab, page);
+        var held = host.HoldMenuOf("backlog");
+
+        await PressAsync(window, "backlog");
+        await PressAsync(window, "docs");
+
+        AssertReports(window, host, "devbook", $"chapter={start};scope=docs");
+        await ShowsPageAsync(window, "The first page of docs.");
+        held.SetResult();
+    }
+
+    /// <summary>Until its menu is read, the pane still holds the first repository's.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Fact]
+    public async Task A_tab_pressed_before_the_second_repository_is_read_opens_on_that_ones_start_page()
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        host.WritePage("backlog", "defaults/aardvark.md", "# Aardvark\n\nThe earliest page.\n");
+        var window = host.Render("devbook", "?scope=docs");
+        await PressTabAsync(window, "#tab-quality");
+        AssertReports(window, host, "devbook", "scope=docs;tab=quality");
+        var held = host.HoldMenuOf("backlog");
+
+        await PressAsync(window, "backlog");
+        await PressTabAsync(window, "[id='tab-review/defaults']");
+        held.SetResult();
+
+        AssertReports(window, host, "devbook", "chapter=defaults/aardvark.md;scope=backlog");
+        await ShowsPageAsync(window, "The earliest page.");
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Fact]
+    public async Task A_tab_pressed_while_the_second_repository_is_read_again_opens_on_that_ones_start_page()
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        host.WritePage("backlog", "defaults/aardvark.md", "# Aardvark\n\nThe earliest page.\n");
+        var window = host.Render("devbook", "?scope=docs");
+        await PressTabAsync(window, "#tab-quality");
+        AssertReports(window, host, "devbook", "scope=docs;tab=quality");
+        var held = host.HoldMenuOf("backlog");
+        await PressAsync(window, "backlog");
+
+        host.AnnounceNewContent();
+        await window.InvokeAsync(() => { });
+        await PressTabAsync(window, "[id='tab-review/defaults']");
+        held.SetResult();
+
+        AssertReports(window, host, "devbook", "chapter=defaults/aardvark.md;scope=backlog");
+        await ShowsPageAsync(window, "The earliest page.");
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Theory]
+    [MemberData(nameof(TabsWithAnEditor))]
+    public async Task Another_alias_of_the_same_clone_asked_for_during_an_edit_shows_what_was_typed(string tab, string edit, string file)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        host.ShareClone("docs", "backlog");
+        var window = await TypingAsync(host, tab, edit);
+
+        await AskAsync(host, Query(("scope", "backlog")));
+
+        await ShowsPageAsync(window, "Typed in docs.");
+        Assert.Contains("Typed in docs.", host.ReadFile("docs", file), StringComparison.Ordinal);
+        Assert.Equal("backlog", ShownRepository(window));
+    }
+
+    /// <summary>The page is asked for with its repository, so its editor is still on screen while
+    /// the file is read.</summary>
+    [Fact]
+    public async Task A_document_edited_while_another_alias_of_its_clone_takes_over_shows_what_was_typed()
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        host.ShareClone("docs", "backlog");
+        host.TurnEditingOn();
+        var view = host.Context.Render<DesignDevbookView>(parameters => parameters
+            .Add(design => design.RepositoryAlias, "docs")
+            .Add(design => design.SelectedPath, "color-scheme.md"));
+        await TypeAsync(view, "[data-testid='design-chapter-file-edit']");
+
+        view.Render(parameters => parameters.Add(design => design.RepositoryAlias, "backlog"));
+
+        await ShowsAsync(view, "Typed in docs.");
+    }
+
+    [Fact]
+    public async Task A_document_edited_while_its_repository_is_left_and_returned_to_shows_what_was_typed()
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        host.TurnEditingOn();
+        var view = host.Context.Render<DesignDevbookView>(parameters => parameters
+            .Add(design => design.RepositoryAlias, "docs")
+            .Add(design => design.SelectedPath, "color-scheme.md"));
+        await TypeAsync(view, "[data-testid='design-chapter-file-edit']");
+
+        view.Render(parameters => parameters.Add(design => design.RepositoryAlias, "backlog").Add(design => design.SelectedPath, null));
+        view.Render(parameters => parameters.Add(design => design.RepositoryAlias, "docs").Add(design => design.SelectedPath, "color-scheme.md"));
+
+        await ShowsAsync(view, "Typed in docs.");
+    }
+
+    [Fact]
+    public async Task An_instruction_file_edited_while_its_repository_is_left_and_returned_to_shows_what_was_typed()
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        host.WritePages("backlog");
+        host.TurnEditingOn();
+        const string file = ".github/instructions/first.instructions.md";
+        var panel = host.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(instructions => instructions.RepositoryAlias, "docs")
+            .Add(instructions => instructions.SelectedPath, file));
+        await TypeAsync(panel, "[data-testid='instructions-document-edit']");
+
+        panel.Render(parameters => parameters.Add(instructions => instructions.RepositoryAlias, "backlog").Add(instructions => instructions.SelectedPath, null));
+        panel.Render(parameters => parameters.Add(instructions => instructions.RepositoryAlias, "docs").Add(instructions => instructions.SelectedPath, file));
+
+        await ShowsAsync(panel, "Typed in docs.");
+    }
+
+    /// <summary>The panel never leaves the chapter, so the window goes on naming it.</summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-window-remembers-what-it-last-showed</remarks>
+    [Fact]
+    public async Task The_first_repository_pressed_again_reports_the_architecture_chapter_on_screen()
+    {
+        await using var host = new Host();
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(BuildingBlocks)}");
+        window.WaitForAssertion(() => Assert.Contains("The blocks of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+
+        await window.InvokeAsync(async () =>
+        {
+            await Task.WhenAll(PressChipAsync(window, "backlog"), PressChipAsync(window, "docs"));
+        });
+
+        await ArchitectureIsReadAsync(window, "docs");
+        await ShowsPageAsync(window, "The blocks of docs.");
+        AssertReports(window, host, "devbook", $"chapter={ReportedBuildingBlocks};scope=docs");
+    }
+
+    [Theory]
+    [MemberData(nameof(TabsWithPages))]
+    public async Task A_relabelled_repository_keeps_its_open_page(string tab, string page, string start)
+    {
+        await using var host = new Host();
+        host.WritePages("docs");
+        var window = await OnSecondPageAsync(host, tab, page);
+        var open = host.Windows.LastShowing!.Value.Query.Split(';')[0];
+        Assert.NotEqual($"chapter={start}", open);
+
+        Assert.IsType<Ok>(host.Settings.SetRepositories(host.Settings.Current.Repositories
+            .Select(repository => repository.Alias == "docs" ? repository with { Alias = "handbook" } : repository)).Value);
+
+        window.WaitForAssertion(() => Assert.Equal("handbook", ShownRepository(window)), Patience);
+        window.WaitForAssertion(() => Assert.StartsWith($"{open};", host.Windows.LastShowing?.Query, StringComparison.Ordinal), Patience);
+        await ShowsPageAsync(window, "The second page of docs.");
+    }
+
+    /// <summary>A tab, its row for the second page <see cref="Host.WritePages"/> writes, and the
+    /// page it starts on.</summary>
+    public static TheoryData<string, string, string> TabsWithPages => new()
+    {
+        { "design", "Interaction Guidelines", ".design/color-scheme.md" },
+        { "ai", "01 Specify", ".ai/adoption-map.md" },
+        { "domain", "Behaviour", ".domain/tasks/domain.md" },
+        { "instructions", "Second", "instructions/.github/instructions/first.instructions.md" },
+        { "review/defaults", "Inner", "defaults/alpha.md" },
+    };
+
+    /// <summary>A tab, the Edit of its start page, and that page's file.</summary>
+    public static TheoryData<string, string, string> TabsWithAnEditor => new()
+    {
+        { "design", "[data-testid='design-chapter-file-edit']", ".devbook/design/color-scheme.md" },
+        { "ai", "[data-testid='ai-chapter-file-edit']", ".devbook/ai/adoption-map.md" },
+        { "domain", "[data-testid='domain-chapter-file-edit']", ".devbook/domain/tasks/domain.md" },
+        { "instructions", "[data-testid='instructions-document-edit']", ".github/instructions/first.instructions.md" },
+    };
+
+    private const string Editor = "[data-testid='devbook-chapter-surface'] textarea";
+
+    /// <summary>A window on the start page of a tab of docs, with text typed and not saved.</summary>
+    private static async Task<IRenderedComponent<SurfaceWindow>> TypingAsync(Host host, string tab, string edit)
+    {
+        host.TurnEditingOn();
+        var window = host.Render("devbook", "?scope=docs");
+        await PressTabAsync(window, $"#tab-{tab}");
+        if (tab == "domain") await PressTabAsync(window, "[data-testid='domain-view-mode-written']");
+        await ShowsPageAsync(window, "The first page of docs.");
+        await TypeAsync(window, edit);
+        return window;
+    }
+
+    private static async Task TypeAsync<TComponent>(IRenderedComponent<TComponent> component, string edit)
+        where TComponent : IComponent
+    {
+        component.WaitForElement(edit, Patience);
+        await component.InvokeAsync(() => component.Find(edit).ClickAsync(new MouseEventArgs()));
+        component.WaitForElement(Editor, Patience);
+        await component.InvokeAsync(() => component.Find(Editor).InputAsync(new ChangeEventArgs { Value = "# First page\n\n## Opening\n\nTyped in docs.\n" }));
+    }
+
+    /// <summary>Waits until the file is read, with no editor on screen, and reads
+    /// <paramref name="text"/>.</summary>
+    private static Task ShowsAsync<TComponent>(IRenderedComponent<TComponent> component, string text)
+        where TComponent : IComponent
+    {
+        var shown = string.Empty;
+        return Polling.WaitUntilAsync(
+            () => component.InvokeAsync(() =>
+            {
+                shown = string.Join(' ', component.FindAll(".file-view__body").Select(body => body.TextContent));
+                return component.FindAll(Editor).Count == 0 && shown.Contains(text, StringComparison.Ordinal);
+            }),
+            () => $"The file does not show \"{text}\". It shows: {shown}");
+    }
+
+    private static async Task<IRenderedComponent<SurfaceWindow>> OnSecondPageAsync(Host host, string tab, string page)
+    {
+        var window = host.Render("devbook", "?scope=docs");
+        await PressTabAsync(window, $"[id='tab-{tab}']");
+        await PressAsync(window, ".devbook-menu__item", page);
+        await ShowsPageAsync(window, "The second page of docs.");
+        return window;
+    }
+
+    /// <summary>Waits until the open tab reads <paramref name="text"/> and no other of the pages
+    /// <see cref="Host.WritePages"/> writes. Checked in one turn of the renderer, as
+    /// <see cref="ArchitectureIsReadAsync"/> is.</summary>
+    private static async Task ShowsPageAsync(IRenderedComponent<SurfaceWindow> window, string text, string? without = null)
+    {
+        var shown = string.Empty;
+        await Polling.WaitUntilAsync(
+            () => window.InvokeAsync(() =>
+            {
+                shown = string.Join(' ', window.FindAll(".devbook-stack__section:not([hidden])").Select(section => section.TextContent));
+                return shown.Contains(text, StringComparison.Ordinal)
+                    && (without is null || !shown.Contains(without, StringComparison.Ordinal))
+                    && Pages.All(page => page == text || !shown.Contains(page, StringComparison.Ordinal));
+            }),
+            () => $"The tab does not show \"{text}\" alone. It shows: {string.Join(' ', shown.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))}");
+    }
+
+    private static readonly string[] Pages =
+        [.. from order in new[] { "first", "second" } from alias in new[] { "docs", "backlog" } select $"The {order} page of {alias}."];
+
     [Fact]
     public async Task The_pressed_repository_pressed_again()
     {
@@ -1578,9 +2066,12 @@ public sealed class DevbookWindowTests
     /// <summary>Found and pressed in one turn of the renderer, because the pane is still
     /// landing its reads.</summary>
     private static Task PressAsync(IRenderedComponent<SurfaceWindow> window, string alias) =>
-        window.InvokeAsync(() => window.FindAll("[data-testid='surface-window-scope-option']")
+        window.InvokeAsync(() => PressChipAsync(window, alias));
+
+    private static Task PressChipAsync(IRenderedComponent<SurfaceWindow> window, string alias) =>
+        window.FindAll("[data-testid='surface-window-scope-option']")
             .Single(chip => chip.TextContent.Trim() == alias)
-            .ClickAsync(new MouseEventArgs()));
+            .ClickAsync(new MouseEventArgs());
 
     private static string[] Chips(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='surface-window-scope-option']").Select(chip => chip.TextContent.Trim())];
@@ -1763,6 +2254,60 @@ public sealed class DevbookWindowTests
             Context.Services.AddSingleton<DesignDevbookProvider>();
             Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/design/color-scheme.md", "# Colours\n\n## Palette\n\nThe colours.\n");
             Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/design/interaction-guidelines.md", "# Interactions\n\n## Rules\n\nThe interactions.\n");
+        }
+
+        /// <summary>Two pages in every folder a tab reads, each naming the repository it is of, and
+        /// the readers of those folders.</summary>
+        public void WritePages(string alias)
+        {
+            Context.Services.AddSingleton<DesignDevbookProvider>();
+            Context.Services.AddSingleton<AiDevbookProvider>();
+            AddReviewFolders(alias, "defaults");
+
+            var clone = Path.Combine(_harness.Root, "clones", alias);
+            foreach (var (first, second) in new[]
+            {
+                (".devbook/design/color-scheme.md", ".devbook/design/interaction-guidelines.md"),
+                (".devbook/ai/adoption-map.md", ".devbook/ai/01-specify.md"),
+                (".github/instructions/first.instructions.md", ".github/instructions/second.instructions.md"),
+                ("defaults/alpha.md", "defaults/inner.md"),
+            })
+            {
+                Write(clone, first, $"# First page\n\n## Opening\n\nThe first page of {alias}.\n");
+                Write(clone, second, $"# Second page\n\n## Opening\n\nThe second page of {alias}.\n");
+            }
+
+            // The unit pages draw a chapter by its type.
+            Write(clone, ".devbook/domain/tasks/domain.md", $"# First page\n\n```meta\ntype: domain\n```\n\n## Opening\n\n```meta\ntype: aggregate\n```\n\nThe first page of {alias}.\n");
+            Write(clone, ".devbook/domain/tasks/features.md", $"# Second page\n\n```meta\ntype: features\n```\n\n## Opening\n\n```meta\ntype: feature\n```\n\nThe second page of {alias}.\n");
+        }
+
+        /// <summary>Says the folders' content was replaced, as a pull does.</summary>
+        public void AnnounceNewContent() => _harness.RepositoryFolders.NotifyContentChanged();
+
+        public void WritePage(string alias, string path, string content) =>
+            Write(Path.Combine(_harness.Root, "clones", alias), path, content);
+
+        public string ReadFile(string alias, string path)
+        {
+            using var stream = new FileStream(Path.Combine(_harness.Root, "clones", alias, path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+
+        /// <summary>Keeps every menu read of <paramref name="alias"/> out until the answer is set.</summary>
+        public TaskCompletionSource HoldMenuOf(string alias)
+        {
+            var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _harness.RepositoryFolders.BeforeListing = asked => asked == alias ? held.Task : Task.CompletedTask;
+            return held;
+        }
+
+        public TaskCompletionSource HoldArchitectureOf(string alias)
+        {
+            var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _harness.RepositoryFolders.BeforeContent = (key, asked) => key == ".arc42" && asked == alias ? held.Task : Task.CompletedTask;
+            return held;
         }
 
         public void WriteTechnology(string alias) =>

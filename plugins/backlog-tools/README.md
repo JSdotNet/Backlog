@@ -353,7 +353,7 @@ delivery run that session is driving, which the Sessions pane shows under the ru
 post carries a token for the app's **Telemetry** grant (`mcpServer.grants.telemetry` in its
 `settings.json`, local ADR 0093 §10), which `hooks/backlog-grant.mjs` asks for through the headers
 helper the app installs, `<app data>\hooks\backlog-mcp-headers.mjs --grant <id>`; no token is
-kept in a file. `BACKLOG_MCP_TOKEN`, the dev and CI escape hatch, is sent only where no
+kept in a file. Where only a Debug build is set up, `<app data>` is its `Backlog.Debug` and the helper runs with `--debug`. `BACKLOG_MCP_TOKEN`, the dev and CI escape hatch, is sent only where no
 Telemetry grant is recorded, and `BACKLOG_MCP_PORT` overrides the port. The tool-call events
 are matched to shell, edits, sub-agents, skills and MCP tools, the calls a run's figures are
 read for, so a session is not paying a process spawn on every `Read` and `Grep`. The script

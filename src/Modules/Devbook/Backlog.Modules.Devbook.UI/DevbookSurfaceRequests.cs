@@ -40,6 +40,9 @@ public sealed class DevbookSurfaceRequests
     /// <summary>Raises <see cref="Shown"/>.</summary>
     internal void Show(DevbookShown shown) => Shown?.Invoke(shown);
 
+    /// <summary>Lets go of the last press, so the same one asked again is a new request.</summary>
+    internal void Forget() => _current = _followed = null;
+
     /// <summary>The pane followed the request with <paramref name="sequence"/>.</summary>
     public void Followed(long sequence)
     {

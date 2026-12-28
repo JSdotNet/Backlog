@@ -328,30 +328,6 @@ h1, h2, h3 {
     color: var(--color-text-secondary);
 }
 
-.header-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.25rem;
-    padding: 0 var(--spacing-sm);
-    color: var(--color-text-secondary);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    text-decoration: none;
-    font-size: var(--font-size-sm);
-    transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
-}
-
-.header-link:hover {
-    color: var(--color-text-primary);
-    border-color: var(--color-border-strong);
-    background: var(--color-background-alt);
-}
-
-.header-link:focus-visible {
-    outline: var(--border-width-2) solid var(--color-border-focus);
-    outline-offset: 2px;
-}
-
 /* --- App version ---------------------------------------------------------- */
 
 /*
@@ -4113,12 +4089,6 @@ h1, h2, h3 {
 }
 
 
-.setting__title {
-    font-family: var(--font-family-heading);
-    font-size: var(--font-size-lg);
-    margin: 0 0 var(--spacing-xs);
-}
-
 .setting__body {
     margin: 0 0 var(--spacing-md);
     color: var(--color-text-secondary);
@@ -4529,13 +4499,6 @@ h1, h2, h3 {
     font-size: var(--font-size-sm);
 }
 
-.repo-subpages {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: var(--spacing-xs);
-    margin: var(--spacing-md) 0;
-}
-
 .repo-card {
     background: var(--color-background);
     border: var(--border-width) solid var(--color-border);
@@ -4668,17 +4631,6 @@ h1, h2, h3 {
     margin: var(--spacing-xs) 0 0;
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
-}
-
-.repo-card__badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0 var(--spacing-xs);
-    border-radius: var(--border-radius-sm);
-    background: var(--color-primary);
-    color: var(--color-text-inverse);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
 }
 
 .repo-card__primary,
@@ -4866,7 +4818,6 @@ h1, h2, h3 {
 }
 
 @media (max-width: 720px) {
-    .repo-subpages,
     .repo-card__header,
     .devbook-folder,
     .working-day {
@@ -6530,42 +6481,6 @@ a.pull-request-detail-checks__name:hover {
     color: var(--color-text-secondary);
     font-family: var(--font-family-mono);
     font-size: var(--font-size-sm);
-}
-
-/* --- Instruction knowledge ----------------------------------------------- */
-
-.repo-subpage {
-    font: inherit;
-    font-size: var(--font-size-sm);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-sm);
-    width: 100%;
-    color: var(--color-text-secondary);
-    background: var(--color-background);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-md);
-    padding: var(--spacing-sm) var(--spacing-md);
-    cursor: pointer;
-    text-align: left;
-    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.repo-subpage:hover {
-    color: var(--color-text-primary);
-    border-color: var(--color-border-strong);
-}
-
-.repo-subpage:focus-visible {
-    outline: var(--border-width-2) solid var(--color-border-focus);
-    outline-offset: 2px;
-}
-
-.repo-subpage--active {
-    color: var(--color-text-primary);
-    border-color: var(--color-primary);
-    background: rgba(242, 193, 78, 0.1);
 }
 
 /* The Lobes atlas takeover (.devbook/domain/brain/features.md#lobes-atlas),
