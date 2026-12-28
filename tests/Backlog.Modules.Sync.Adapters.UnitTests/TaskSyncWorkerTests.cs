@@ -1357,6 +1357,99 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal(2, Volatile.Read(ref pulls));
     }
 
+    /// <summary>
+    /// The reset's own dispatch takes the guard between the interrupted cycle letting go of
+    /// it and that cycle's closing raise, so the raise finds the worker busy with the next
+    /// cycle. Both cycles still count as finished.
+    /// </summary>
+    [Fact]
+    public async Task A_cycle_that_closes_while_the_next_one_is_running_still_counts_as_finished()
+    {
+        var pulls = 0;
+        using var secondOpened = new ManualResetEventSlim();
+        using var firstClosed = new ManualResetEventSlim();
+
+        using var fixture = Fixture.Create(
+            featureOn: true,
+            paired: true,
+            gated: true,
+            initialState: Mine(Noon.AddHours(1), "cursor-0"),
+            respond: (request, _) =>
+            {
+                if (request.Method == HttpMethod.Post)
+                {
+                    return StubHttpMessageHandler.Json(HttpStatusCode.OK, """{"accepted":0}""");
+                }
+
+                Interlocked.Increment(ref pulls);
+                return StubHttpMessageHandler.Json(
+                    HttpStatusCode.OK,
+                    """{"tasks":[],"since":"cursor-1","hasMore":false}""");
+            });
+
+        Func<Task>? heldBack = null;
+        var secondCycle = Task.CompletedTask;
+        var raises = 0;
+        var raisesPassedOn = 0;
+        var busyAtFirstClosing = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Handlers run in subscription order, so these two bracket the one NextCycles adds.
+        fixture.Worker.Changed += BeforeTheCount;
+        var cycles = fixture.NextCycles(2);
+        fixture.Worker.Changed += AfterTheCount;
+
+        fixture.Clock.Advance(TaskSyncWorker.FirstCycleDelay);
+        await fixture.Gate.Entered.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        fixture.Worker.Dispatch = work =>
+        {
+            heldBack = work;
+            return Task.CompletedTask;
+        };
+        fixture.Worker.RehydrateFromScratch();
+
+        // Dropped, so the first cycle's own follow-up request cannot add a third cycle.
+        fixture.Worker.Dispatch = _ => Task.CompletedTask;
+
+        fixture.Gate.Release();
+
+        // The race itself, asserted so this cannot pass without it.
+        Assert.True(await busyAtFirstClosing.Task.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken));
+
+        await cycles.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+        await secondCycle.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, Volatile.Read(ref pulls));
+
+        void BeforeTheCount()
+        {
+            switch (Interlocked.Increment(ref raises))
+            {
+                // The first cycle closing. On the pool, because the stubs complete
+                // synchronously and inline the second cycle would be over within this raise.
+                case 2:
+                    secondCycle = Task.Run(heldBack!, TestContext.Current.CancellationToken);
+                    secondOpened.Wait(Fixture.Patience, TestContext.Current.CancellationToken);
+                    break;
+
+                // The second cycle opening, held in flight until the count has seen the
+                // first one close.
+                case 3:
+                    secondOpened.Set();
+                    firstClosed.Wait(Fixture.Patience, TestContext.Current.CancellationToken);
+                    break;
+            }
+        }
+
+        void AfterTheCount()
+        {
+            if (Interlocked.Increment(ref raisesPassedOn) != 2) return;
+
+            busyAtFirstClosing.TrySetResult(fixture.Worker.IsSyncing);
+            firstClosed.Set();
+        }
+    }
+
     /// <summary>The changes a push actually put on the wire, read back through
     /// the contract rather than matched inside the JSON - a substring check
     /// cannot tell a tombstone from a live task, because the field that carries
@@ -1616,11 +1709,9 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         /// before the tick that causes it, because the cycle can be over before
         /// the line after the tick runs.
         /// <para>
-        /// <c>Changed</c> is raised at both ends of a cycle - once so a button can
-        /// go busy, once when there is something to read - so this waits for the
-        /// raise that finds the worker idle. Counting to two instead would break
-        /// on the tests where a cycle raises nothing at all because it declined
-        /// to start.
+        /// Taken while a cycle is in flight, it completes when that cycle finishes;
+        /// the test has to be holding that cycle open. A cycle that declines to
+        /// start raises nothing and is not counted.
         /// </para>
         /// </summary>
         public Task NextCycle() => NextCycles(1);
@@ -1636,15 +1727,21 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         /// both handlers are subscribed by then, so the closing raise of the
         /// cycle already running completes them both.
         /// </para>
+        /// <para>
+        /// It counts raises, two to a cycle, and never asks whether the worker is
+        /// idle during one: the guard is free before the closing raise, so the next
+        /// cycle can already be running when that raise arrives.
+        /// </para>
         /// </summary>
         public Task NextCycles(int count)
         {
             var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var remaining = count;
+
+            // A cycle already in flight has made its opening raise.
+            var remaining = (2 * count) - (Worker.IsSyncing ? 1 : 0);
 
             void OnChanged()
             {
-                if (Worker.IsSyncing) return;
                 if (Interlocked.Decrement(ref remaining) > 0) return;
 
                 Worker.Changed -= OnChanged;
