@@ -166,7 +166,7 @@
         "name": "Spec",
         "flow": "flow-spec",
         "kinds": [
-          "arc42",
+          "architecture",
           "domain",
           "tech",
           "design",

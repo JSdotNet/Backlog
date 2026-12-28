@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Sequencing;
@@ -54,8 +55,10 @@ public sealed class FactoryWalkVectorTests
             Branches = new RunBranches(Text(start["target"]), Text(start["defaultBranch"])),
             Changed = null,
         };
+        var autonomy = new FakeAutonomy();
+        if (Text(start["level"]) is { } level) autonomy.Record = autonomy.Record with { Level = AutonomyLevels.Parse(level)!.Value };
         var sequencing = new FactorySequencing(
-            configurations, new FakeAutonomy(), new InMemoryRunStore(), workspace, new FakeRunRecords(), new FakeEntries(), new FakeReviewer(),
+            configurations, autonomy, new InMemoryRunStore(), workspace, new FakeRunRecords(), new FakeEntries(), new FakeReviewer(),
             new FakeTimeProvider(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero)),
             new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)));
 
@@ -71,7 +74,8 @@ public sealed class FactoryWalkVectorTests
             var outcome = complete["outcome"]!.GetValue<string>();
             var at = $"{file}: answer {i}, after {step}: {outcome}";
 
-            workspace.Changed = complete["changed"] is JsonArray changed ? [.. changed.Select(path => path!.GetValue<string>())] : null;
+            workspace.Changed = complete["changed"] is JsonArray changed ? Paths(changed) : null;
+            workspace.Size = complete["size"] is JsonObject size ? new ChangeSize(Paths(size["paths"]!.AsArray()), size["lines"]!.GetValue<int>()) : null;
 
             var standing = await sequencing.NextStepAsync(RunId, Cancellation);
             if (standing["gate"] is JsonObject gate && gate["id"]?.GetValue<string>() == step)
@@ -131,6 +135,8 @@ public sealed class FactoryWalkVectorTests
                 $"{at}: '{key}' was {actual[key]?.ToJsonString() ?? "absent"}, the vector expects {value?.ToJsonString() ?? "null"}.");
         }
     }
+
+    private static List<string> Paths(JsonArray paths) => [.. paths.Select(path => path!.GetValue<string>())];
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 }

@@ -32,7 +32,7 @@
       "complete": {
         "step": "scope",
         "outcome": "scoped",
-        "kind": "arc42"
+        "kind": "architecture"
       },
       "expect": {
         "together": [
