@@ -148,9 +148,9 @@ else
         {
             await Js.InvokeVoidAsync("backlogAudio.release", url);
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
-            // The page went with the circuit, and the blob with the page.
+            // The blob goes with the page at the latest.
         }
     }
 }

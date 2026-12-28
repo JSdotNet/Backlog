@@ -1,3 +1,4 @@
+@using global::Backlog.UI.Components.Markdown
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 
@@ -271,7 +272,7 @@
         {
             await Js.InvokeVoidAsync("backlogReleaseFocusTrap", _id);
         }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }

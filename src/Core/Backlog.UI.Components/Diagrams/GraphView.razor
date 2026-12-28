@@ -71,16 +71,9 @@
         {
             await Js.InvokeVoidAsync("backlogDiagrams.dispose", _graphId);
         }
-        catch (JSException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException)
-        {
-            // Disposed from a prerender, where interop is not available yet.
-            // There is nothing rendered to tear down in that case.
+            // In a prerender nothing was rendered, so there is nothing to tear down.
         }
     }
 }

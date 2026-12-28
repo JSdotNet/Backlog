@@ -285,6 +285,21 @@ public sealed class CaptureTests
         Assert.DoesNotContain(sampler.JSInterop.Invocations, invocation => invocation.Identifier == "backlogFocusTrap");
     }
 
+    /// <summary>A page that reloads while the sheet closes cancels the call. Disposed directly,
+    /// because <c>DisposeComponentsAsync</c> does not surface a cancelled disposal.</summary>
+    [Fact]
+    public async Task A_cancelled_focus_trap_release_ends_the_disposal_quietly()
+    {
+        using var context = Context();
+        context.JSInterop.SetupVoid("backlogReleaseFocusTrap", _ => true)
+            .SetException(new TaskCanceledException("The page is reloading."));
+        var sheet = context.Render<CaptureSheet>();
+
+        await sheet.Instance.DisposeAsync();
+
+        Assert.Single(context.JSInterop.Invocations["backlogReleaseFocusTrap"]);
+    }
+
     private static BunitContext Context()
     {
         var context = new BunitContext();

@@ -577,10 +577,7 @@
         {
             await Js.InvokeVoidAsync("backlogListReorder.unregister", _id);
         }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
 
