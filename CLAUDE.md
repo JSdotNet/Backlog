@@ -88,7 +88,9 @@ needs no approval to be marked ready (local ADR 0094 §26). Never judge a change
 The draft the review handoff opens needs neither. One approval covers marking the pull request
 ready and the merge that follows: never ask for either again. Personal Validation applies to work
 into `main`; a plan entry is validated in its plan's closing pull request, and only `execute-plan`
-takes that entry out of draft.
+takes that entry out of draft. Once that pull request has merged, each unmerged entry is validated
+on its own draft instead, under the approval rules above. That draft must target `main` before it
+leaves draft, and a project manager's approval counts only for an entry cut from `main`.
 
 ## Runtime configuration
 
