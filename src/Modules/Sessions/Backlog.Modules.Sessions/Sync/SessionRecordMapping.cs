@@ -22,7 +22,7 @@ namespace Backlog.Modules.Sessions.Sync;
 public static class SessionRecordMapping
 {
     /// <summary>The token an agent kind travels as. Lower case, and opaque to the
-    /// service by design (.devbook/arc42/adr/0087 §2: no domain logic runs against
+    /// service by design (.devbook/architecture/adr/0087 §2: no domain logic runs against
     /// the replica).</summary>
     private const string ClaudeToken = "claude";
 

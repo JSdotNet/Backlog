@@ -101,7 +101,7 @@ plan from `get_plan_items`. So the IDE could not limit what it picked up by itse
 show a plan that did not come from Backlog.
 
 **The delivery engine asks for its order.** Devbook's `delivery.sequencer@1`
-(`JSdotNet/devbook:.devbook/arc42/adr/0099-sequencer.md`) lets a provider answer which step a run
+(`JSdotNet/devbook:.devbook/architecture/adr/0099-sequencer.md`) lets a provider answer which step a run
 takes next and who decides each gate. A run without one walks the committed
 `.devbook/factory.json`, or the engine's built-in order.
 

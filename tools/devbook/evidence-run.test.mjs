@@ -234,7 +234,7 @@ test('a journey run is a run.json in a journey folder beside a scenarios file, a
   assert.ok(isJourneyRun('.devbook/domain/work/scenarios.returns.courier/return-a-parcel/run.json'));
   assert.ok(!isJourneyRun('.devbook/domain/work/scenarios/run.json'));
   assert.ok(!isJourneyRun('.devbook/domain/work/other/fill-the-backlog/run.json'));
-  assert.ok(!isJourneyRun('.devbook/arc42/scenarios/fill-the-backlog/run.json'));
+  assert.ok(!isJourneyRun('.devbook/architecture/scenarios/fill-the-backlog/run.json'));
 });
 
 test('a journey run reads failed when a part failed, skipped when one did not run, else passed', () => {

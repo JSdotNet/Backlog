@@ -193,7 +193,7 @@ public sealed class DevbookSyncReadingTests : IDisposable
         Write("05-building-block-view.md", "# Building Block View\n\nText.\n");
         Write("building-blocks/sync.md", "# Sync\n\nText.\n");
         Write("building-blocks/README.md", "# Building Blocks\n\n```meta\nindex: root\n```\n");
-        var map = Map(("architecture/05-building-block-view.md", "pull"));
+        var map = Map((DevbookPaths.ArchitectureArea + "/05-building-block-view.md", "pull"));
 
         var block = DevbookSyncReading.Read(_temp.Path, DevbookFolder.Arc42, ".devbook/arc42/building-blocks/sync.md", map)
             .Describe(DevbookMetadataLevel.File, null);

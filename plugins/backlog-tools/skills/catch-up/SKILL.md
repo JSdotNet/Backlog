@@ -22,7 +22,7 @@ Edit only an output the base made stale; republish to its same URL.
    - Never rebase, stash, reset or force-push. A conflict belongs to this update: resolve it, rebuild and
      test what it touched, commit; push only when the branch already had an upstream.
 3. **What moved.** `git log --oneline <old-base>..origin/<base>` and `git diff --stat` over it.
-   Read the changed decision records (`.devbook/arc42/adr/`), domain chapters (`.devbook/domain/`)
+   Read the changed decision records (`.devbook/architecture/adr/`), domain chapters (`.devbook/domain/`)
    and the code areas the outputs name; `gh pr list --state all --search "<area>"` for pull
    requests, open or merged, covering the same ground.
 4. **Re-check each output** against the updated base:

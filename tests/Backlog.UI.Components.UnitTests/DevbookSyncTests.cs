@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 
+using Backlog.SharedKernel.Devbook;
 using Backlog.Tests;
 
 namespace Backlog.UI.Components.UnitTests;
@@ -25,6 +26,7 @@ public sealed class DevbookSyncTests
     [InlineData(DevbookFolder.Domain, "orders/context.md", DevbookMetadataLevel.Chapter, "feature-flag", 2, DevbookSyncLevel.Unit)]
     [InlineData(DevbookFolder.Domain, "orders/context.md", DevbookMetadataLevel.Chapter, "setting", 2, DevbookSyncLevel.Unit)]
     [InlineData(DevbookFolder.Arc42, ".devbook/architecture/05-building-block-view.md", DevbookMetadataLevel.File, null, 1, DevbookSyncLevel.Folder)]
+    [InlineData(DevbookFolder.Arc42, ".devbook/" + DevbookPaths.ArchitectureArea + "/05-building-block-view.md", DevbookMetadataLevel.File, null, 1, DevbookSyncLevel.Folder)]
     [InlineData(DevbookFolder.Arc42, ".arc42/building-blocks/sync.md", DevbookMetadataLevel.File, null, 1, DevbookSyncLevel.Unit)]
     [InlineData(DevbookFolder.Design, "component-libraries.md", DevbookMetadataLevel.File, null, 1, DevbookSyncLevel.Folder)]
     [InlineData(DevbookFolder.Design, "component-libraries.md", DevbookMetadataLevel.Chapter, null, 2, DevbookSyncLevel.Unit)]

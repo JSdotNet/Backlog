@@ -405,7 +405,7 @@ public sealed class TaskSyncSessionTests
 
     /// <summary>
     /// The one cursor failure that is not recovered from. A correctly-signed
-    /// cursor naming another owner's feed is the event .devbook/arc42/adr/0087
+    /// cursor naming another owner's feed is the event .devbook/architecture/adr/0087
     /// section Consequences asks to be loud about, and quietly starting over
     /// would be exactly the quiet.
     /// </summary>

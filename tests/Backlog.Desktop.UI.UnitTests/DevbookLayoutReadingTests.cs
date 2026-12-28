@@ -158,6 +158,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
 
     [Theory]
     [InlineData(".devbook/architecture/workspace.dsl#container-view")]
+    [InlineData(".devbook/" + DevbookPaths.ArchitectureArea + "/workspace.dsl#container-view")]
     [InlineData(".arc42/workspace.dsl#container-view")]
     [InlineData(".devbook/arc42/c4/model.dsl#container-view")]
     [InlineData(".arc42/_c4/backlog.dsl#containers-backlog")]
@@ -175,6 +176,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
     /// that held it before contract 33 — all of them the one workspace, by key.</summary>
     [Theory]
     [InlineData(".devbook/architecture/workspace.dsl#container-view")]
+    [InlineData(".devbook/" + DevbookPaths.ArchitectureArea + "/workspace.dsl#container-view")]
     [InlineData(".arc42/workspace.dsl#Container-View")]
     [InlineData(".devbook/arc42/c4/model.dsl#container-view")]
     [InlineData(".arc42/_c4/backlog.dsl#container-view")]
@@ -210,15 +212,17 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         Assert.Null(DevbookChapterLink.From(reference));
     }
 
-    [Fact]
-    public void A_relative_link_between_devbook_folders_resolves_from_a_root_spelled_document()
+    [Theory]
+    [InlineData("arc42")]
+    [InlineData("architecture")]
+    public void A_relative_link_between_devbook_folders_resolves_from_a_root_spelled_document(string name)
     {
         // The domain store names its documents .domain/…; on disk the file is
-        // .devbook/domain/tasks/domain.md, where a neighbouring folder is ../../arc42.
-        var reference = DevbookReference.ParseDevbookPath("../../arc42/05-building-block-view.md#tasks", ".domain/tasks/domain.md");
+        // .devbook/domain/tasks/domain.md, where a neighbouring folder is ../../<name>.
+        var reference = DevbookReference.ParseDevbookPath($"../../{name}/05-building-block-view.md#tasks", ".domain/tasks/domain.md");
 
         Assert.NotNull(reference);
-        Assert.Equal(".devbook/architecture/05-building-block-view.md", reference.Path);
+        Assert.Equal($".devbook/{name}/05-building-block-view.md", reference.Path);
         Assert.Equal(DevbookFolder.Arc42, DevbookFolders.FromPath(reference.Path));
     }
 
@@ -234,6 +238,8 @@ public sealed class DevbookLayoutReadingTests : IDisposable
     [Theory]
     [InlineData(".arc42/05-building-block-view.md#tasks", ".devbook/architecture/05-building-block-view.md")]
     [InlineData(".devbook/architecture/05-building-block-view.md", ".arc42/05-building-block-view.md")]
+    [InlineData(".arc42/05-building-block-view.md#tasks", ".devbook/" + DevbookPaths.ArchitectureArea + "/05-building-block-view.md")]
+    [InlineData(".devbook/" + DevbookPaths.ArchitectureArea + "/05-building-block-view.md", ".arc42/05-building-block-view.md")]
     public void A_c4_view_documents_a_chapter_whichever_layout_names_either(string documented, string chapter)
     {
         var view = new C4ViewEntry(".arc42/workspace.dsl#containers", "workspace.dsl", "Backlog", "containers", default(C4ViewKind), "Containers", string.Empty, [documented]);

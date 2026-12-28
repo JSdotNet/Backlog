@@ -86,7 +86,7 @@ public class DevbookDatabaseRefresherTests : IDisposable
                 File.AppendAllText(Absolute(".devbook/arc42/01-introduction.md"), "\nOne more line.\n");
                 break;
             case "add":
-                Write(".devbook/architecture/02-constraints.md", "# 02. Constraints\n");
+                Write(".devbook/arc42/02-added.md", "# 02. Constraints\n");
                 break;
             case "delete":
                 File.Delete(Absolute(".devbook/arc42/01-introduction.md"));

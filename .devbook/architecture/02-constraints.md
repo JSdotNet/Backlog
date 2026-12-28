@@ -38,7 +38,7 @@ related: [".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", 
 related: [".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 ```
 
-The devbook folders, `arc42`, `domain`, `tech`, `design`, and `ai`, sit under `.devbook/` on the devbook convention, because the devbook checker supports only that layout; keeping the root-level dot-folders would have meant a fork of the generator. `components.devbook` in `.devbook/config.json` records the release and adopted folders, and `devbook:update` is its only writer. The derived layer stays a local build output (local ADR 0089 §1), so nothing under `_meta/` is committed. The product still reads a root-level `.<name>` as the legacy fallback. [Local ADR 0089 §2](adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md) says what the product reads from it.
+The devbook folders, `architecture`, `domain`, `tech`, `design`, and `ai`, sit under `.devbook/` on the devbook convention, because the devbook checker supports only that layout; keeping the root-level dot-folders would have meant a fork of the generator. `components.devbook` in `.devbook/config.json` records the release and adopted folders, and `devbook:update` is its only writer. The derived layer stays a local build output (local ADR 0089 §1), so nothing under `_meta/` is committed. The product still reads a root-level `.<name>` as the legacy fallback. [Local ADR 0089 §2](adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md) says what the product reads from it.
 
 ## Organizational & Process Constraints
 

@@ -520,12 +520,12 @@ That behaviour is the whole safeguard. This reader is a second implementation of
     /// <summary>The decisions a host might say name an element on the sample's flow.</summary>
     private static readonly IReadOnlyList<C4InspectorRecord> PathDecisions =
     [
-        new(".devbook/arc42/adr/0003-sqlite-canonical.md", "0003", "SQLite is the canonical task store", C4InspectorRecordKind.Decision) { Accepted = true },
-        new(".devbook/arc42/adr/0005-azure-replica.md", "0005", "An Azure-hosted task replica carries sync", C4InspectorRecordKind.Decision) { Accepted = true },
-        new(".devbook/arc42/adr/0031-live-events.md", "0031", "Live events reach the desktop over the sync service", C4InspectorRecordKind.Decision, Proposed: true),
+        new(".devbook/architecture/adr/0003-sqlite-canonical.md", "0003", "SQLite is the canonical task store", C4InspectorRecordKind.Decision) { Accepted = true },
+        new(".devbook/architecture/adr/0005-azure-replica.md", "0005", "An Azure-hosted task replica carries sync", C4InspectorRecordKind.Decision) { Accepted = true },
+        new(".devbook/architecture/adr/0031-live-events.md", "0031", "Live events reach the desktop over the sync service", C4InspectorRecordKind.Decision, Proposed: true),
         // A guideline numbers from 0001 as the local records do: listed after them,
         // and marked so its number is never read as the local ADR's.
-        new(".devbook/arc42/adr/guidelines/0004-result-objects.md", "0004", "Results are objects, not exceptions", C4InspectorRecordKind.Decision) { Accepted = true, Guideline = true }
+        new(".devbook/architecture/adr/guidelines/0004-result-objects.md", "0004", "Results are objects, not exceptions", C4InspectorRecordKind.Decision) { Accepted = true, Guideline = true }
     ];
 
     /// <summary>The sample's dynamic view, as the zoom navigation's steps panel lists it.</summary>
@@ -552,13 +552,13 @@ That behaviour is the whole safeguard. This reader is a second implementation of
             new C4InspectorChapter(".devbook/architecture/05-building-block-view.md", "05", "Building block view")
         ],
         [
-            new C4InspectorRecord(".devbook/arc42/adr/0001-desktop-channel.md", "0001", "Desktop channel uses .NET MAUI Blazor Hybrid", C4InspectorRecordKind.Decision) { Accepted = true },
-            new C4InspectorRecord(".devbook/arc42/adr/0012-mcp-server.md", "0012", "Backlog is an MCP server inside the desktop app", C4InspectorRecordKind.Decision) { Accepted = true },
-            new C4InspectorRecord(".devbook/arc42/adr/0015-devbook-database.md", "0015", "The devbook database lives in app storage", C4InspectorRecordKind.Decision) { Accepted = true },
-            new C4InspectorRecord(".devbook/arc42/adr/0022-one-main-view.md", "0022", "The shell shows one main view", C4InspectorRecordKind.Decision) { Accepted = true },
-            new C4InspectorRecord(".devbook/arc42/adr/0030-stored-credentials.md", "0030", "Stored credentials go through the OS envelope", C4InspectorRecordKind.Decision, Proposed: true),
-            new C4InspectorRecord(".devbook/arc42/adr/0031-live-events.md", "0031", "Live events reach the desktop over the sync service", C4InspectorRecordKind.Decision, Proposed: true),
-            new C4InspectorRecord(".devbook/arc42/adr/0033-pane-layout.md", "0033", "Panes keep their own layout", C4InspectorRecordKind.Decision) { Accepted = true }
+            new C4InspectorRecord(".devbook/architecture/adr/0001-desktop-channel.md", "0001", "Desktop channel uses .NET MAUI Blazor Hybrid", C4InspectorRecordKind.Decision) { Accepted = true },
+            new C4InspectorRecord(".devbook/architecture/adr/0012-mcp-server.md", "0012", "Backlog is an MCP server inside the desktop app", C4InspectorRecordKind.Decision) { Accepted = true },
+            new C4InspectorRecord(".devbook/architecture/adr/0015-devbook-database.md", "0015", "The devbook database lives in app storage", C4InspectorRecordKind.Decision) { Accepted = true },
+            new C4InspectorRecord(".devbook/architecture/adr/0022-one-main-view.md", "0022", "The shell shows one main view", C4InspectorRecordKind.Decision) { Accepted = true },
+            new C4InspectorRecord(".devbook/architecture/adr/0030-stored-credentials.md", "0030", "Stored credentials go through the OS envelope", C4InspectorRecordKind.Decision, Proposed: true),
+            new C4InspectorRecord(".devbook/architecture/adr/0031-live-events.md", "0031", "Live events reach the desktop over the sync service", C4InspectorRecordKind.Decision, Proposed: true),
+            new C4InspectorRecord(".devbook/architecture/adr/0033-pane-layout.md", "0033", "Panes keep their own layout", C4InspectorRecordKind.Decision) { Accepted = true }
         ],
         [
             BranchSnapshotDebt with { OnComponent = "Devbook" }
@@ -566,18 +566,18 @@ That behaviour is the whole safeguard. This reader is a second implementation of
 
     /// <summary>The sample's one debt, as its file would read: on the Devbook component.</summary>
     private static C4InspectorRecord BranchSnapshotDebt =>
-        new(".devbook/arc42/tdr/0001-branch-snapshots.md", "0001", "Artifacts are invisible on a branch snapshot", C4InspectorRecordKind.Debt, Severity: "Medium", Lifecycle: "identified")
+        new(".devbook/architecture/tdr/0001-branch-snapshots.md", "0001", "Artifacts are invisible on a branch snapshot", C4InspectorRecordKind.Debt, Severity: "Medium", Lifecycle: "identified")
         {
             Detail = new C4InspectorDebtDetail(
                 "A branch-sourced repository never shows a rendered diagram; every diagram falls back to its mermaid fence, and nothing says why.",
                 "Option C — drop the exclusion",
-                [new C4InspectorLink(".devbook/arc42/adr/0008-branch-snapshot.md", "ADR 0008")])
+                [new C4InspectorLink(".devbook/architecture/adr/0008-branch-snapshot.md", "ADR 0008")])
         };
 
     /// <summary>What a host might say about the Devbook component: the debt on it.</summary>
     private static readonly C4ElementRecords DevbookRecords = new(
         [new C4InspectorChapter(".devbook/architecture/05-building-block-view.md#desktop-app", "05", "Building block view › Desktop App")],
-        [new C4InspectorRecord(".devbook/arc42/adr/0015-devbook-database.md", "0015", "The devbook database lives in app storage", C4InspectorRecordKind.Decision) { Accepted = true }],
+        [new C4InspectorRecord(".devbook/architecture/adr/0015-devbook-database.md", "0015", "The devbook database lives in app storage", C4InspectorRecordKind.Decision) { Accepted = true }],
         [BranchSnapshotDebt]);
 
     /// <summary>What a host might say about the whole system: one chapter, no record.</summary>
@@ -610,7 +610,7 @@ That behaviour is the whole safeguard. This reader is a second implementation of
         DevbookComponent => new C4ElementRecords([], [], [BranchSnapshotDebt]),
         "backlog.desktop.shell" => new C4ElementRecords([],
         [
-            new C4InspectorRecord(".devbook/arc42/adr/0022-one-main-view.md", "0022", "The shell shows one main view", C4InspectorRecordKind.Decision)
+            new C4InspectorRecord(".devbook/architecture/adr/0022-one-main-view.md", "0022", "The shell shows one main view", C4InspectorRecordKind.Decision)
         ], []),
         _ => C4ElementRecords.None
     };
@@ -618,8 +618,8 @@ That behaviour is the whole safeguard. This reader is a second implementation of
     /// <summary>Open debt that names no element, as the Debt overlay's tray lists it.</summary>
     private static readonly IReadOnlyList<C4InspectorRecord> SampleCrossCuttingDebt =
     [
-        new C4InspectorRecord(".devbook/arc42/tdr/0002-conventions.md", "0002", "Coding and testing conventions have no checked-in home", C4InspectorRecordKind.Debt, Severity: "Medium", Lifecycle: "identified"),
-        new C4InspectorRecord(".devbook/arc42/tdr/0003-zero-warning.md", "0003", "The devbook check is not a zero-warning signal", C4InspectorRecordKind.Debt, Severity: "Low", Lifecycle: "planned")
+        new C4InspectorRecord(".devbook/architecture/tdr/0002-conventions.md", "0002", "Coding and testing conventions have no checked-in home", C4InspectorRecordKind.Debt, Severity: "Medium", Lifecycle: "identified"),
+        new C4InspectorRecord(".devbook/architecture/tdr/0003-zero-warning.md", "0003", "The devbook check is not a zero-warning signal", C4InspectorRecordKind.Debt, Severity: "Low", Lifecycle: "planned")
     ];
 
     private static readonly Lazy<C4Diagram> LazyComponentsDiagram =
@@ -829,7 +829,7 @@ That behaviour is the whole safeguard. This reader is a second implementation of
 
     /// <summary>A sample debt record whose title names DevbookDatabaseRefresher.</summary>
     private static readonly C4CodeRecord RefresherDebt =
-        new("0005", "DevbookDatabaseRefresher polls instead of watching", ".devbook/arc42/tdr/0005-devbook-database-refresher-polls.md");
+        new("0005", "DevbookDatabaseRefresher polls instead of watching", ".devbook/architecture/tdr/0005-devbook-database-refresher-polls.md");
 
     /// <summary>The design's Code screen: the build path of the Devbook component.</summary>
     private static readonly C4CodeLevel SampleCodeLevel = WithReaderFacts(new(
@@ -876,9 +876,9 @@ That behaviour is the whole safeguard. This reader is a second implementation of
             new("Backlog.Modules.Devbook.Storage.Building.DevbookGraphBuilder", "Backlog.Modules.Devbook.Storage.Building.DevbookGraph", C4CodeUseKind.Holds)
         ],
         [
-            new("0004", "Knowledge index is a generated database", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-database.md"),
-            new("0015", "The devbook database lives in app storage", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage.md"),
-            new("0016", "Knowledge folders adopt the devbook convention", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md")
+            new("0004", "Knowledge index is a generated database", ".devbook/architecture/adr/0004-knowledge-index-is-a-generated-database.md"),
+            new("0015", "The devbook database lives in app storage", ".devbook/architecture/adr/0015-devbook-database-lives-in-app-storage.md"),
+            new("0016", "Knowledge folders adopt the devbook convention", ".devbook/architecture/adr/0016-knowledge-folders-adopt-the-devbook-convention.md")
         ])
     {
         // The component's debt: one record about it, and one whose title names the

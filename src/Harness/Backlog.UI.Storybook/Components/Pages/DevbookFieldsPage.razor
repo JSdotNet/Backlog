@@ -122,11 +122,11 @@ Twelve `.domain` chapters write it today. A key the reader does not model lands 
     </Story>
 
     <Story Name="type"
-           Description="What kind of thing a chapter or file is — `aggregate`, `library`, `context` — out of the vocabulary its folder defines: `domain/`, `tech/` and `ai/` each have one, and `arc42/` and `design/` define none. A field of the record now rather than a key it happened to keep, and drawn exactly as it was before that: a plain value under its own label.
+           Description="What kind of thing a chapter or file is — `aggregate`, `library`, `context` — out of the vocabulary its folder defines: `domain/`, `tech/` and `ai/` each have one, and `architecture/` and `design/` define none. A field of the record now rather than a key it happened to keep, and drawn exactly as it was before that: a plain value under its own label.
 
 In `.domain` the row usually is not drawn at all, because the heading above it carries the value as a mark and the same fact twice would be noise — that is the heading's page."
            Code="@TypeCode">
-        @Field("type", "type: format", "domain/, tech/, ai/. A warning in arc42/ and design/, which define none.", "MetadataValueList",
+        @Field("type", "type: format", "domain/, tech/, ai/. A warning in architecture/ and design/, which define none.", "MetadataValueList",
             @<MetadataValueList Values="@TypeValue" />)
     </Story>
 
@@ -164,9 +164,9 @@ A scalar, because it is a count and not a label; the row keeps its name because 
     </Story>
 
     <Story Name="c4"
-           Description="The C4 workspace elements a chapter or file is about, as bare identifiers of `.devbook/architecture/workspace.dsl` — and on a context's `context.md` file block, the element that hosts the context: a container for one that ships as a service, a component of one for a module. Devbook contract 39 retired the `deployment` field this replaces; a block still stating it is an error naming the `039-context-map-joins-c4` migration. `c4-touches` is the same list for what a decision's consequences name. `arc42/` and `domain/` only."
+           Description="The C4 workspace elements a chapter or file is about, as bare identifiers of `.devbook/architecture/workspace.dsl` — and on a context's `context.md` file block, the element that hosts the context: a container for one that ships as a service, a component of one for a module. Devbook contract 39 retired the `deployment` field this replaces; a block still stating it is an error naming the `039-context-map-joins-c4` migration. `c4-touches` is the same list for what a decision's consequences name. `architecture/` and `domain/` only."
            Code="@ValueListCode">
-        @Field("c4", "c4: [backlog.desktop.devbook]", "arc42/ and domain/: any chapter, and a file block such as context.md's.", "MetadataValueList",
+        @Field("c4", "c4: [backlog.desktop.devbook]", "architecture/ and domain/: any chapter, and a file block such as context.md's.", "MetadataValueList",
             @<MetadataValueList Values="@(new[] { "backlog.desktop.devbook" })" />)
     </Story>
 

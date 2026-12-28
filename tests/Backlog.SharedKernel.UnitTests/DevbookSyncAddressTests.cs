@@ -48,7 +48,7 @@ public sealed class DevbookSyncAddressTests
     [InlineData(".devbook/domain/inbox#shared-types", DevbookFolder.Domain, "domain/inbox#shared-types")]
     [InlineData(".devbook/arc42/building-blocks/sync.md", DevbookFolder.Arc42, "arc42/building-blocks/sync.md")]
     [InlineData(".devbook/architecture/building-blocks/sync.md", DevbookFolder.Arc42, "arc42/building-blocks/sync.md")]
-    [InlineData(".arc42/05-building-block-view.md", DevbookFolder.Arc42, "architecture/05-building-block-view.md")]
+    [InlineData(".arc42/05-building-block-view.md", DevbookFolder.Arc42, DevbookPaths.ArchitectureArea + "/05-building-block-view.md")]
     [InlineData("design/component-libraries.md#button", DevbookFolder.Design, "design/component-libraries.md#button")]
     [InlineData(".devbook/tech/technology-graph.md", DevbookFolder.Tech, "tech/technology-graph.md")]
     public void A_unit_id_as_units_mjs_prints_it_has_an_address(string unit, DevbookFolder folder, string address)
@@ -118,7 +118,7 @@ public sealed class DevbookSyncAddressTests
     public void A_building_block_and_a_component_read_themselves_then_the_overview()
     {
         Assert.Equal(
-            [(DevbookSyncLevel.Unit, "arc42/building-blocks/ordering.md"), (DevbookSyncLevel.Folder, "architecture/05-building-block-view.md")],
+            [(DevbookSyncLevel.Unit, "arc42/building-blocks/ordering.md"), (DevbookSyncLevel.Folder, DevbookPaths.ArchitectureArea + "/05-building-block-view.md")],
             DevbookSync.Sources(".devbook/arc42/building-blocks/ordering.md"));
         Assert.Equal(
             [(DevbookSyncLevel.Unit, "design/component-libraries.md#button"), (DevbookSyncLevel.Folder, "design/component-libraries.md")],

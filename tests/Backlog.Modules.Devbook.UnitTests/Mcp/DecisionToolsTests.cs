@@ -598,7 +598,7 @@ public sealed class DecisionToolsTests
     {
         using var temp = new TemporaryDirectory("decision-notes");
         var root = temp.Path;
-        const string Chapter = ".devbook/architecture/06-runtime-view.md";
+        const string Chapter = ".devbook/" + DevbookPaths.ArchitectureArea + "/06-runtime-view.md";
         Directory.CreateDirectory(Path.Combine(root, ".devbook", "arc42"));
         File.WriteAllText(
             Path.Combine(root, ".devbook", "arc42", "06-runtime-view.md"),
@@ -913,7 +913,7 @@ public sealed class DecisionToolsTests
     {
         using var temp = new TemporaryDirectory("decision-notes-remove");
         var root = temp.Path;
-        const string Chapter = ".devbook/architecture/06-runtime-view.md";
+        const string Chapter = ".devbook/" + DevbookPaths.ArchitectureArea + "/06-runtime-view.md";
         Directory.CreateDirectory(Path.Combine(root, ".devbook", "arc42"));
         File.WriteAllText(
             Path.Combine(root, ".devbook", "arc42", "06-runtime-view.md"),

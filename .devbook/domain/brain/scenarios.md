@@ -48,7 +48,7 @@ the person keeps outside a repository has a home.
 
 ### A repo link opens the repository chapter
 
-- **Given** a Brain note linking `repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`
+- **Given** a Brain note linking `repo:backlog/.devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`
 - **When** the person follows the link's chip
 - **Then** a new Devbook window shows that chapter of `backlog`
 

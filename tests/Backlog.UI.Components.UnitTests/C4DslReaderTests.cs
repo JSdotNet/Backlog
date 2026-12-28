@@ -898,7 +898,7 @@ public sealed class C4DslReaderTests
         Assert.Equal("s.api.orders", image.ScopeId);
         Assert.Equal("Orders code", image.Title);
         Assert.Equal("Its types", image.Description);
-        Assert.Equal(new C4ViewSource(".devbook/arc42/c4/generated/code/orders.mmd", null), image.Source);
+        Assert.Equal(new C4ViewSource(".devbook/architecture/c4/generated/code/orders.mmd", null), image.Source);
         Assert.Same(image, workspace.Image("orders-code"));
         Assert.Null(workspace.View("orders-code"));
     }
@@ -912,7 +912,7 @@ public sealed class C4DslReaderTests
             (target, from) =>
             {
                 asked.Add((target, from));
-                return new C4IncludedFile(".devbook/arc42/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n");
+                return new C4IncludedFile(".devbook/architecture/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n");
             });
 
         Assert.Equal([("c4/generated/code/orders.mmd", (string?)".devbook/architecture/workspace.dsl")], asked);
@@ -934,7 +934,7 @@ public sealed class C4DslReaderTests
     [InlineData("image s.api.orders k {\n    title \"T\"\n}", "needs a `mermaid` source")]
     [InlineData("image s.api.orders k {\n    plantuml c4/generated/a.puml\n}", "is outside the supported DSL subset")]
     [InlineData("image s.api.orders k {\n    mermaid c4/generated/a.mmd\n    mermaid c4/generated/b.mmd\n}", "takes one source")]
-    [InlineData("image s.api.orders k {\n    mermaid c4/code/a.mmd\n}", "lands outside `.devbook/arc42/c4/generated`")]
+    [InlineData("image s.api.orders k {\n    mermaid c4/code/a.mmd\n}", "lands outside `.devbook/architecture/c4/generated`")]
     [InlineData("image s.api.orders k {\n    mermaid c4/generated/../a.mmd\n}", "lands outside")]
     [InlineData("image s.api.orders k {\n    mermaid c4/generated/a.md\n}", "is not a `.mmd` file")]
     [InlineData("image s.api.orders k {\n    mermaid https://example.com/a.mmd\n}", "only a relative path")]
@@ -965,7 +965,7 @@ public sealed class C4DslReaderTests
         Assert.Equal(["parts", "orders-code"], workspace.Views.Select(view => view.Key));
         Assert.Equal(C4ViewKind.Image, workspace.Views[1].Kind);
         Assert.Equal("Orders code", workspace.Views[1].Title);
-        Assert.Equal(".devbook/arc42/c4/generated/code/orders.mmd", workspace.Views[1].Source!.File);
+        Assert.Equal(".devbook/architecture/c4/generated/code/orders.mmd", workspace.Views[1].Source!.File);
         Assert.Empty(workspace.Images);
     }
 

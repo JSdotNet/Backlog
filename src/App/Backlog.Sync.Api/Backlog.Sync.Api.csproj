@@ -42,7 +42,7 @@
     is their one registration. Beside them, the service's three single-context
     technologies (local ADR 0085 §9), each with its registration in its own Extensions/
     folder: the Blob Storage attachment store behind IAttachmentStore (BlobStorage/,
-    .devbook/arc42/adr/0087 §9), the Web PubSub nudge behind INotificationNudgeChannel
+    .devbook/architecture/adr/0087 §9), the Web PubSub nudge behind INotificationNudgeChannel
     (WebPubSub/) and the Notification Hubs push behind INotificationPushChannel
     (NotificationHubs/, local ADR 0039 §4 and §5). The desktop's and the phone's
     adapters, on SQLite, stay in Backlog.Modules.Sync.Adapters.

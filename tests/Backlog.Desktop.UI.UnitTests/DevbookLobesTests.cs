@@ -151,7 +151,7 @@ public sealed class DevbookLobesTests : IDisposable
     {
         var graph = await ReadAsync();
 
-        Assert.Equal(DevbookLobe.Frontal, Chapter(graph, ".devbook/arc42/adr/0001-use-sqlite.md").Lobe);
+        Assert.Equal(DevbookLobe.Frontal, Chapter(graph, ".devbook/architecture/adr/0001-use-sqlite.md").Lobe);
         Assert.Equal(DevbookLobe.Parietal, Chapter(graph, ".devbook/tech/docker.md").Lobe);
         Assert.Equal(DevbookLobe.Temporal, Chapter(graph, ".devbook/domain/inbox/domain.md").Lobe);
         Assert.Equal(DevbookLobe.Occipital, Chapter(graph, ".devbook/design/tokens.md").Lobe);
@@ -188,7 +188,7 @@ public sealed class DevbookLobesTests : IDisposable
     public async Task A_repo_link_resolves_to_the_devbooks_own_chapter_node_whichever_spelling()
     {
         var graph = await ReadAsync();
-        var record = Chapter(graph, ".devbook/arc42/adr/0001-use-sqlite.md");
+        var record = Chapter(graph, ".devbook/architecture/adr/0001-use-sqlite.md");
         var inbox = Chapter(graph, ".devbook/domain/inbox/domain.md#inbox");
 
         var toRecord = graph.Edges.Where(edge => edge.Kind == DevbookLobesReader.RepoLinkEdgeKind && edge.Target == record.Id).ToList();
@@ -537,7 +537,7 @@ public sealed class DevbookLobesTests : IDisposable
         var root = _temp.Combine("backlog");
         Write(root, ".devbook/architecture/01-introduction-and-goals.md", "# Introduction\n\nGoals.\n");
         Write(root, ".devbook/architecture/adr/README.md", "# Decisions\n\nThe records.\n");
-        Write(root, ".devbook/arc42/adr/0001-use-sqlite.md", "# Use SQLite\n\nDecided.\n");
+        Write(root, ".devbook/architecture/adr/0001-use-sqlite.md", "# Use SQLite\n\nDecided.\n");
         Write(root, ".devbook/domain/inbox/context.md", "# Inbox\n\nThe context.\n");
         Write(root, ".devbook/domain/inbox/domain.md", """
             # Inbox domain

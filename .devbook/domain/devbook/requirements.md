@@ -200,11 +200,11 @@ related: [.devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLayoutTests.With_both_folders_architecture_is_read, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_remark_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_record_s_state_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_task_reference_outlives_the_rename, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsTests.A_chapter_asked_for_by_the_other_name]
 ```
 
-The system SHALL read the architecture area from `.devbook/architecture`, or without it `.devbook/architecture`, keep one key for both, and show the path the repository has.
+The system SHALL read the architecture area from `.devbook/architecture`, or without it from its earlier name there, `arc42`, keep one key for both, and show the path the repository has.
 
 #### Scenario: With both folders architecture is read
 
-- **Given** a repository holding `.devbook/architecture` and `.devbook/architecture`
+- **Given** a repository whose `.devbook/` holds both `architecture` and `arc42`
 - **When** the reader opens the architecture area
 - **Then** it lists the chapters of `.devbook/architecture` alone
 
@@ -222,7 +222,7 @@ The system SHALL read the architecture area from `.devbook/architecture`, or wit
 
 #### Scenario: A task reference outlives the rename
 
-- **Given** a task that references `.devbook/architecture/05-building-block-view.md#level-1`
+- **Given** a task that references `.devbook/arc42/05-building-blocks.md#level-1`
 - **When** the repository renames the folder to `.devbook/architecture`
 - **Then** the reference opens that chapter
 - **And** it shows the path under `.devbook/architecture`
@@ -230,7 +230,7 @@ The system SHALL read the architecture area from `.devbook/architecture`, or wit
 #### Scenario: A chapter asked for by the other name
 
 - **Given** a repository whose folder is `.devbook/architecture`
-- **When** an agent reads `.devbook/architecture/05-building-block-view.md`
+- **When** an agent reads `.devbook/arc42/05-building-blocks.md`
 - **Then** the answer is the chapter with its path under `.devbook/architecture`
 
 ### Requirement: A review folder is a path inside the repository
@@ -3900,7 +3900,7 @@ The system SHALL show for the picked feature what it builds on, its gate, the mo
 
 #### Scenario: Picking a feature a decision settled
 
-- **Given** *Checkout*, whose `related` names `.devbook/arc42/adr/0012-one-step-checkout.md`, behind the flag *New checkout* whose chapter states `default: off`
+- **Given** *Checkout*, whose `related` names `.devbook/architecture/adr/0012-one-step-checkout.md`, behind the flag *New checkout* whose chapter states `default: off`
 - **When** the reader picks it
 - **Then** Gated by reads *New checkout · flag · default off*
 - **And** Decided in reads *ADR 0012*
