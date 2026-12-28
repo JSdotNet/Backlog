@@ -68,7 +68,8 @@ public static class SetupPlan
                     byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false, row.Setup?.GuideHeading));
                     break;
                 case DevToolState.Unknown when row.Setup is { Script: not null, Check: not null }:
-                    // It answers, but its check did not pass: the script still has something to do.
+                    // It answers, but no check found it done: the check failed, could not run, or runs a script
+                    // the person has not read. The step's own check decides again before the script runs.
                     steps.Add(row);
                     break;
                 case DevToolState.Off or DevToolState.Unknown:

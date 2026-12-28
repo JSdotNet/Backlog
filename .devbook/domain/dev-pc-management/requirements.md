@@ -231,13 +231,25 @@ type: requirement
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_secret_anywhere_in_a_list_is_found_by_its_path, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_secret_is_not_a_secret, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_name_that_only_contains_a_credential_word_is_not_a_credential, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_refusal_names_the_path_and_never_the_value, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_holding_a_secret_is_not_read, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_credential_written_out_in_an_argument_is_found_at_that_argument, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_credential_in_an_argument_is_not_a_secret]
 ```
 
-Dev PCs SHALL refuse to read, import or write a tool list that holds what it recognises as a token or a written-out credential, naming where it sits and never its value; an environment variable reference is none.
+Dev PCs SHALL refuse to read, import or write a tool list that holds what it recognises as a token or a written-out credential, naming where it sits and never its value; a reference to an environment variable is neither.
 
 #### Scenario: A token in a server's environment
 
 - **Given** a tool list whose MCP server carries a literal API token in its environment
 - **When** the reader checks the tools
 - **Then** Dev PCs names the server's environment entry and shows no part of the token
+
+#### Scenario: A credential written out in an argument is found at that argument
+
+- **Given** a tool list whose MCP server has a password written out in one of its arguments
+- **When** the reader checks the tools
+- **Then** Dev PCs refuses the list and names that argument
+
+#### Scenario: A reference to a credential in an argument is not a secret
+
+- **Given** a tool list whose MCP server has an argument that names an environment variable for its password
+- **When** the reader checks the tools
+- **Then** Dev PCs reads the list
 
 ### Requirement: A row's script stays in the list's scripts folder
 
@@ -298,7 +310,7 @@ related: [.devbook/domain/dev-pc-management/features.md#setup-run, .devbook/doma
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_check_groups_the_rows_into_installs_administrator_and_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_groups_the_steps_and_counts_what_the_app_can_do, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_fails_is_a_step_that_runs_its_script]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_check_groups_the_rows_into_installs_administrator_and_by_hand, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_groups_the_steps_and_counts_what_the_app_can_do, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_fails_is_a_step_that_runs_its_script, integration:dotnet:Backlog.Modules.DevPc.UnitTests.RepositoryToolListTests.An_installed_herdr_whose_check_does_not_pass_is_a_step_that_installs_it_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.RepositoryToolListTests.An_installed_herdr_whose_check_passes_is_done_already]
 ```
 
 The Review SHALL show the steps the app installs by itself, those that need an administrator and those the person does by hand, and leave out what is already done or off on this PC.
@@ -320,6 +332,18 @@ The Review SHALL show the steps the app installs by itself, those that need an a
 - **Given** an installed program whose check finds something left to do
 - **When** the person checks the PC
 - **Then** it is a step that runs its script
+
+#### Scenario: An installed herdr whose check does not pass is a step that installs it again
+
+- **Given** an installed herdr that makes its worktrees in another folder
+- **When** the person checks the PC
+- **Then** the Review offers the step that runs herdr's install script
+
+#### Scenario: An installed herdr whose check passes is done already
+
+- **Given** an installed herdr that is set up as the list has it
+- **When** the person checks the PC
+- **Then** the Review offers no step for it and counts it as done
 
 ### Requirement: Nothing starts without winget
 
@@ -572,6 +596,12 @@ While a program that a tool needs is still to be installed, the Review SHALL off
 - **When** the person checks the PC
 - **Then** the Review holds every tool that is on, each step after the programs it needs
 
+#### Scenario: A row the app installs is a step after the program that is still to come
+
+- **Given** a VS Code extension to install on a PC without VS Code
+- **When** the person checks the PC
+- **Then** the extension is a step after the one that installs VS Code
+
 ### Requirement: The Review shows the AI tools as a few steps
 
 ```meta
@@ -701,7 +731,7 @@ related: [.devbook/domain/dev-pc-management/features.md#script-steps]
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_review_shows_a_script_before_its_first_run_and_again_after_it_changed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_shows_the_scripts_to_read_and_starts_only_once_they_are_read, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_check_that_runs_a_script_not_read_yet_does_not_run_and_shows_the_script, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_only_a_left_out_step_runs_is_not_shown_to_read]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.The_review_shows_a_script_before_its_first_run_and_again_after_it_changed, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsSetupScreenTests.The_review_shows_the_scripts_to_read_and_starts_only_once_they_are_read, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_check_that_runs_a_script_not_read_yet_does_not_run_and_shows_the_script, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.An_installed_program_whose_check_script_is_not_read_yet_is_a_step_that_shows_the_script, unit:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.SetupRunTests.A_script_only_a_left_out_step_runs_is_not_shown_to_read]
 ```
 
 The Review SHALL show each script that is new or changed since the person read it, and start no run that uses it until the person says it is read.
@@ -723,6 +753,12 @@ The Review SHALL show each script that is new or changed since the person read i
 - **Given** a check that runs an unread script
 - **When** the person checks the PC
 - **Then** the check does not run and the Review shows its script
+
+#### Scenario: An installed program whose check script is not read yet is a step that shows the script
+
+- **Given** an installed program whose check runs an unread script
+- **When** the person checks the PC
+- **Then** the program is a step and the Review shows the script to read
 
 #### Scenario: A script only a left out step runs is not shown to read
 
@@ -792,6 +828,12 @@ The check of the step that installs herdr SHALL fail while herdr's settings are 
 - **Given** herdr settings that name another worktrees folder
 - **When** the check runs
 - **Then** the step is not done
+
+#### Scenario: The check fails on a herdr settings file it cannot read
+
+- **Given** a herdr settings file that is not valid JSON
+- **When** the check runs
+- **Then** the check fails and names the file without its content
 
 #### Scenario: The check passes once herdr makes its worktrees on the dev drive
 
@@ -925,7 +967,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_servers_on_for_herdr, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_registered_otherwise_than_the_list_has_it_is_registered_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_that_holds_more_than_the_list_knows_is_named_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_registered_server_that_is_off_for_herdr_is_noted_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_a_command_file_would_read_wrong_is_skipped_with_a_note]
 ```
 
-The herdr step SHALL register in each account folder this machine names every MCP server on for herdr that the list gives in full and this PC's Claude CLI can take, leaving those off or holding other settings.
+The herdr step SHALL register in each account folder this machine names every fully listed MCP server on for herdr that this PC's Claude CLI can take, leaving those off or holding settings the list does not know.
 
 #### Scenario: Each herdr account gets the servers on for herdr
 
@@ -1121,6 +1163,12 @@ The Guide page SHALL show the whole guide, split into what the person does, what
 - **Given** a step that names the part on Git
 - **When** the person opens the guide from it
 - **Then** the page opens at Git
+
+#### Scenario: A part is the apps whatever this pc can install now
+
+- **Given** a guide part on a VS Code extension and a PC without VS Code
+- **When** the person opens the Guide page
+- **Then** the part stands under what the app does
 
 ### Requirement: The guide holds every part the list names
 

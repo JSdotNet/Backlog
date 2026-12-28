@@ -516,6 +516,19 @@ public sealed class SetupRunTests : IDisposable
     }
 
     [Fact]
+    public async Task An_installed_program_whose_check_script_is_not_read_yet_is_a_step_that_shows_the_script()
+    {
+        var herdr = Answering(Scripted("herdr", check: "powershell", checkArgs: ["-File", "test-pc.ps1"]));
+        var scripts = ReadScripts("herdr.ps1");
+        scripts.Content["test-pc.ps1"] = "Test-Path D:\\";
+
+        var review = await Coordinator(new ScriptedSteps(), [herdr], scripts).ReviewAsync(Ct);
+
+        Assert.Equal(["app:herdr"], Keys(review.Steps));
+        Assert.Equal(["test-pc.ps1"], review.ScriptsToRead.Select(read => read.Script.Name));
+    }
+
+    [Fact]
     public void An_installed_program_without_a_check_is_no_step()
     {
         var review = SetupPlan.Review([Answering(Scripted("tool"))], true);
