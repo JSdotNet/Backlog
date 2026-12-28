@@ -21,7 +21,7 @@ related: [.devbook/domain/dev-pc-management/features.md#system-tools-pane]
 
 ```meta
 type: requirement
-related: [.devbook/domain/dev-pc-management/context.md#system-tools, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/context.md#system-tools, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.No_choice_stored, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_pane_was_open_last, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Switched_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Settings_from_an_earlier_build, integration:dotnet:Backlog.Desktop.UI.UnitTests.AppFeatureSettingsStoreTests.Switched_on_and_restarted]
 ```
 
@@ -61,7 +61,7 @@ Backlog SHALL offer its tools pane only on a device where a person has switched 
 
 ```meta
 type: requirement
-related: [.devbook/domain/dev-pc-management/context.md#system-tools, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/context.md#system-tools, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_pane_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_pane_is_on]
 ```
 

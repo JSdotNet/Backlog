@@ -23,7 +23,8 @@ Never assume it is. Gather evidence in this order and stop at the first conclusi
 
 ## Prerequisites
 
-Look for the same evidence for every `after:` id; one missing → warn and ask whether to proceed,
+An `after:` read off a stored step is a backlog id: `read_item` answers its status. Look for the same
+evidence for every `after:` id; one missing → warn and ask whether to proceed,
 never silently build on a step that has not landed. Without the
 connector, an `after:` id naming a `task` or `test` the user does leaves no trace in the
 repository: ask whether it is done.

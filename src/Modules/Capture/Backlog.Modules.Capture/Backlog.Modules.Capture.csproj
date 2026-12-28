@@ -30,7 +30,7 @@
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Capture</RootNamespace>
     <!-- The Capture component's one-line description in the C4 workspace:
-         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+         devbook:c4-update reads it into .devbook/architecture/c4/generated/components.dsl. -->
     <Description>Source monitors for YouTube channels, website feeds, event pages and import manifests, delivering into the inbox, with their web readers and workspace stores (local ADR 0085 §8).</Description>
     <C4Tags>Core</C4Tags>
   </PropertyGroup>

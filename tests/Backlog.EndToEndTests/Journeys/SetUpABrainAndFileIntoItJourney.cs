@@ -17,7 +17,7 @@ namespace Backlog.EndToEndTests.Journeys;
 [Collection(BrainCollection.Name)]
 public sealed partial class SetUpABrainAndFileIntoItJourney
 {
-    private const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
+    private const string Adr = ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
 
     /// <summary>A sentence of ADR 0092, so the pane is known to show that chapter.</summary>
     private const string AdrSentence = "The Brain is the person's own notes.";

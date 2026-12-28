@@ -125,7 +125,7 @@ public static class InboxModuleRegistration
             // host registers as singletons or transients for the same reason.
             handlers.AddTransient<ICommandHandler<ReceiveCapture.Command, Result<InboxIntakeOutcome>>, ReceiveCapture.Handler>();
 
-            // A note's two-way sync (.devbook/arc42/06-runtime-view.md#mobile-note-sync),
+            // A note's two-way sync (.devbook/architecture/06-runtime-view.md#mobile-note-sync),
             // transient for the reason the intake is: the sync loop resolves it from
             // the root provider.
             handlers.AddTransient<ICommandHandler<ReceiveNote.Command, Result<InboxIntakeOutcome>>, ReceiveNote.Handler>();

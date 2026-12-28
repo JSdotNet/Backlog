@@ -47,7 +47,7 @@
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Work</RootNamespace>
     <!-- The Work component's one-line description in the C4 workspace:
-         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+         devbook:c4-update reads it into .devbook/architecture/c4/generated/components.dsl. -->
     <Description>Tasks, plans, goals and impediments (local ADRs 0085 §1, 0097): entries, sub-items and the entry text language, the Roadmap's planned work, and the Goals view and stand-up, with their SQLite storage, MCP tools, sync documents and the GitHub and spec-manager connectors (local ADR 0085 §8).</Description>
     <C4Tags>Core</C4Tags>
   </PropertyGroup>

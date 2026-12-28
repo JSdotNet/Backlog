@@ -1,6 +1,6 @@
 ---
 name: repository-conventions
-description: The branch and pull request names a Backlog plan lands under in one repository — the keys of its committed .devbook/backlog-tools.json, their defaults, placeholders and ticket rule — read by execute-plan, final-check and close-merged alike.
+description: The branch and pull request names a Backlog plan lands under in one repository — the keys of its committed .devbook/backlog-tools.json, their defaults, placeholders and ticket rule — read by execute-plan and close-merged alike.
 ---
 
 # Repository conventions
@@ -21,7 +21,7 @@ missing required one, or a rendered name `git check-ref-format --branch` refuses
 and names the key.
 
 - **Ticket.** An opaque value a skill only substitutes: it never looks one up, and never
-  assumes a tracker. An entry's ticket is its `Ticket:` line (grammar's `## Ticket line`),
+  assumes a tracker. An entry's ticket is its `Ticket:` line (`plan-extension.md`'s `## Ticket line`),
   else `ticket:<value>` from the request, else the `plan` entry's `Ticket:` line. The integration
   branch and the closing pull request take the last two only.
 - **Refuse, never invent.** When a pattern holds `{ticket}` and a name or title still to be

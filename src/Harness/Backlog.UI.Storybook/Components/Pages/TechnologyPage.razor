@@ -134,7 +134,7 @@
     private static readonly IReadOnlyList<SelectorOption> StatusOptions =
         [.. DevbookStatus.Values(DevbookFolder.Tech).Select(value => new SelectorOption(value, value))];
 
-    private static readonly DevbookReference Boundary = DevbookReference.Parse(".devbook/arc42/03-context-and-scope.md")!;
+    private static readonly DevbookReference Boundary = DevbookReference.Parse(".devbook/architecture/03-context-and-scope.md")!;
 
     private string _type = "All";
     private string _query = string.Empty;

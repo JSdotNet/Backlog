@@ -124,11 +124,7 @@ public static class WriteOutsideCommand
         }
         finally
         {
-            var scope = scopes.CreateAsyncScope();
-            await using (scope.ConfigureAwait(false))
-            {
-                await HandlerEvents.HandOnCommittedAsync(tracked, scope.ServiceProvider).ConfigureAwait(false);
-            }
+            await HandlerEvents.HandOnCommittedAsync(tracked, scopes).ConfigureAwait(false);
         }
     }
 }

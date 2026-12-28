@@ -59,6 +59,10 @@ flowchart LR
     outstanding["Establish the item is still outstanding"] --> after["Check its after: items have landed"] --> gate["Run the instructions through the gate"]
 ```
 
+A session `execute-plan` starts gets the same entry in its brief, with the lines Backlog adds to a
+plan put in where the step carries none. A step without those lines runs as well: the skill takes
+its plan and its `after:` items from the entry's metadata or over MCP.
+
 The skill reads the entry's status over MCP and falls back to git when it cannot. The gate
 treats the instructions like any other request, once the `after:` items have landed.
 
@@ -67,7 +71,8 @@ treats the instructions like any other request, once the `after:` items have lan
 - **Evidence** — the `devbook-adoption` plan's items, each linked to the session and pull
   request that ran it.
 - **Limits** — it refuses a `plan`, `task`, or `test` entry. It never redoes an item the
-  evidence says has landed, and pasting twice is expected.
+  evidence says has landed, and pasting twice is expected. Without the app, a copied step that
+  carries none of those lines names neither its plan nor what it waits on; the report says so.
 
 ## Roles bound to specialist agents
 
@@ -167,7 +172,7 @@ stage: [decide]
 feeds: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec: what you pick"]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-09-25
 ```
 
@@ -285,7 +290,7 @@ Agents once read the organization's architecture and design guidance from the
 
 - **Used for** — nothing since 2026-08-27.
 - **Adopted by** — nobody.
-- **Evidence** — the imported guidance under `.devbook/arc42/adr/guidelines/` and
+- **Evidence** — the imported guidance under `.devbook/architecture/adr/guidelines/` and
   `.devbook/design/`, each guideline ending with where Backlog deviates.
 - **Limits** — none left to state: the servers are no longer read.
 - **Why:** guidance a server serves cannot be diffed, reviewed, or corrected where this

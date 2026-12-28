@@ -1,6 +1,6 @@
 // generator.mjs — which devbook generator indexes a repository.
 //
-// A repository keeps its devbook folders under one parent (`.devbook/arc42`,
+// A repository keeps its devbook folders under one parent (`.devbook/architecture`,
 // `.devbook/domain`, …), and the generator that indexes them is the one the
 // devbook plugin materializes into the repository itself, at
 // `.devbook/_tools/devbook-meta/`. This file finds it and imports the seam the
@@ -36,7 +36,7 @@ import { pathToFileURL } from 'node:url';
 export const DEVBOOK_ROOT = '.devbook';
 
 /** The folders the devbook layout recognizes under `.devbook/`. */
-export const DEVBOOK_FOLDER_NAMES = ['arc42', 'domain', 'tech', 'design', 'ai'];
+export const DEVBOOK_FOLDER_NAMES = ['architecture', 'domain', 'tech', 'design', 'ai'];
 
 /** Where a devbook-layout repository's generator is looked for, first match
  *  wins: where `devbook:init` materializes it, then where the repository that

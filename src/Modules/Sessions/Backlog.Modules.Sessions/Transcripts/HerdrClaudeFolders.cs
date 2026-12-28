@@ -20,7 +20,7 @@ namespace Backlog.Modules.Sessions.Transcripts;
 /// a kebab-case id other than <c>default</c>, a name, a <c>claude</c> provider and an absolute folder other than
 /// <c>~/.claude</c>. Read on every call, as an account may be added while the app runs.
 /// </summary>
-/// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
+/// <remarks>Adapter: .devbook/architecture/05-building-block-view.md#sessions-adapters</remarks>
 internal sealed partial class HerdrClaudeFolders
 {
     private const string SettingsFile = "backlog/agent-settings.json";

@@ -180,7 +180,7 @@ The scripting language for build, release, and hook automation on Windows.
 rating: adopted
 type: language
 depends-on: [".devbook/tech/tooling.md#azure-cli"]
-related: [".devbook/arc42/07-deployment-view.md#provisioning-and-delivery"]
+related: [".devbook/architecture/07-deployment-view.md#provisioning-and-delivery"]
 ```
 
 The infrastructure-as-code language for this repository's Azure resources.
@@ -220,7 +220,7 @@ The deployment and diagnostics entry point for Azure.
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/tooling.md#bicep"]
-related: [".devbook/tech/cloud.md#azure-cosmos-db", ".devbook/tech/cloud.md#azure-container-apps", ".devbook/tech/tooling.md#github-actions", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery"]
+related: [".devbook/tech/cloud.md#azure-cosmos-db", ".devbook/tech/cloud.md#azure-container-apps", ".devbook/tech/tooling.md#github-actions", ".devbook/architecture/07-deployment-view.md#provisioning-and-delivery"]
 alternatives: ["Azure CLI"]
 ```
 
@@ -263,7 +263,7 @@ The local orchestration and diagnostics entry point.
 rating: adopted
 type: service
 depends-on: [".devbook/tech/shared.md#github-platform"]
-related: [".devbook/arc42/07-deployment-view.md#release"]
+related: [".devbook/architecture/07-deployment-view.md#release"]
 ```
 
 The CI/CD automation platform.
@@ -324,9 +324,9 @@ Automated dependency and security updates.
 ```meta
 rating: adopted
 type: tool
-version: "1.50.0"
+version: "1.51.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#json", ".devbook/tech/ai-development.md#devbook-plugin"]
-related: [".devbook/tech/tooling.md#github-actions", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
+related: [".devbook/tech/tooling.md#github-actions", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 ```
 
 The devbook plugin's checker for the `meta` blocks and the references between
@@ -403,7 +403,7 @@ The devbook plugin's deterministic package scanners, materialized at
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#sqlite"]
-related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/domain/devbook/context.md"]
+related: [".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/domain/devbook/context.md"]
 ```
 
 The two writers of the generated devbook database: the desktop app's C# builder
@@ -417,7 +417,7 @@ app builds it are [Devbook Database](../domain/devbook/context.md).
   a Brain (local ADR 0092 §1) by `tools/devbook/brain.mjs`. Neither writes into a
   repository.
 - **Why** — the derived layer is a generated local database built in
-  app storage ([local ADR 0089 §6](../arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#6-one-database-per-repository-path-in-the-apps-storage)).
+  app storage ([local ADR 0089 §6](../architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#6-one-database-per-repository-path-in-the-apps-storage)).
 - **Package facts** — `node:sqlite` provides SQLite and FTS5, so the Node writer
   adds no dependency. It imports the devbook-meta generator rather than forking
   it. The schema is one text, `tools/devbook/devbook-schema.sql`, which the Node
@@ -432,7 +432,7 @@ rating: retired
 type: tool
 version: "2.16.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#mermaid"]
-related: [".devbook/tech/tooling.md#ajv", ".devbook/tech/tooling.md#simple-icons", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
+related: [".devbook/tech/tooling.md#ajv", ".devbook/tech/tooling.md#simple-icons", ".devbook/architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
 date: 2026-11-19
 ```
 
@@ -442,7 +442,7 @@ A JSON-IR diagram renderer, once vendored under `tools/archify/`.
   specification and rendered a self-contained HTML artifact from it, which the
   desktop app showed in place of the mermaid behind the `archify-diagrams` flag.
 - **Why `retired`** — Mermaid draws every chapter diagram
-  ([local ADR 0091 §2](../arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md)).
+  ([local ADR 0091 §2](../architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md)).
 
 ## c4hero
 
@@ -458,7 +458,7 @@ A browser-based visual editor for C4 architecture diagrams that saves Structuriz
 DSL, under the Apache-2.0 licence. It is **not vendored and not a runtime
 dependency**.
 
-- **Used for** — authoring `.devbook/arc42/workspace.dsl`, the C4 model kept
+- **Used for** — authoring `.devbook/architecture/workspace.dsl`, the C4 model kept
   beside the architecture chapters. The desktop app reads that DSL and draws it
   itself on the Architecture panel's C4 surface, which is always on.
   [C4 workspaces](../design/component-libraries.md#c4-workspaces) holds the
@@ -469,7 +469,7 @@ dependency**.
   is no part of the product. Structurizr DSL is the format because Structurizr
   Lite, Studio and the JSON exporters already read it.
 - **How** — a person opens it at `app.c4hero.com`, or runs it from a clone
-  (Node 22+), and points it at the `.devbook/arc42/` folder. Nothing here
+  (Node 22+), and points it at the `.devbook/architecture/` folder. Nothing here
   installs, vendors, or shells out to it, and it has no CLI. The app reads the DSL
   with its own reader in `src/Core/Backlog.SharedKernel/C4/`, a second
   implementation of c4hero's dialect. It is pinned against c4hero's conformance

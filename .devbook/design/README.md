@@ -1,12 +1,12 @@
 # Design (`.devbook/design`)
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/04-solution-strategy.md#technology-choices", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync"]
 ```
 
 > `.devbook/design` is the checked-in record of the Backlog product's UX and
 > visual design guidelines. It says *how the product should look and behave*
-> across desktop and mobile. It complements `.devbook/arc42`
+> across desktop and mobile. It complements `.devbook/architecture`
 > (architecture) and `.devbook/domain` (domain model). Design tokens and UX
 > guidance were adapted from the JSdotNet design style guide. This folder holds
 > the relevant, product-specific rules and **is the authoritative source for
@@ -64,7 +64,7 @@ every channel and component:
 ## Living Reference: The UI Storybook
 
 ```meta
-related: [".devbook/design/color-scheme.md", ".devbook/design/typography-and-layout.md", ".devbook/design/component-libraries.md", ".devbook/arc42/05-building-block-view.md#ui-components"]
+related: [".devbook/design/color-scheme.md", ".devbook/design/typography-and-layout.md", ".devbook/design/component-libraries.md", ".devbook/architecture/05-building-block-view.md#ui-components"]
 ```
 
 These files are the written rules; the **storybook** is where they are visible
@@ -73,7 +73,7 @@ against the same stylesheet the desktop app links, so it is the review surface
 for anything specified here. Each storybook page links the chapters here that
 govern it and restates none of them.
 
-Where each rule lives in code is [UI Components](../arc42/05-building-block-view.md#ui-components).
+Where each rule lives in code is [UI Components](../architecture/05-building-block-view.md#ui-components).
 How a page and a story are written, and the storybook's own order, are
 [`.agents/rules/storybook.md`](../../.agents/rules/storybook.md).
 

@@ -736,7 +736,7 @@ type: context-map
 \`\`\`meta
 type: bounded-context
 deployment: module
-related: [.devbook/domain/<bounded-context-name>/context.md, .devbook/arc42/05-building-block-view.md#<host-heading-slug>]
+related: [.devbook/domain/<bounded-context-name>/context.md, .devbook/architecture/05-building-block-view.md#<host-heading-slug>]
 \`\`\`
 
 What the context is for, in one sentence, and where it runs: the service it

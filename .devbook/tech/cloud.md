@@ -2,12 +2,12 @@
 
 ```meta
 rating: candidate
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure"]
+related: [".devbook/tech/technology-graph.md", ".devbook/architecture/07-deployment-view.md#cloud-deployment-azure"]
 ```
 
 > The Azure side of the system: a deliberately thin sync service (sync
 > coordination, webhook forwarding, push, and the machine registry). Backlog
-> calls no hosted model ([local ADR 0095 §1](../arc42/adr/0095-model-calls-and-audio.md)).
+> calls no hosted model ([local ADR 0095 §1](../architecture/adr/0095-model-calls-and-audio.md)).
 >
 > [.NET Aspire](shared.md#net-aspire) runs this service locally. It composes
 > every channel, so it lives in `shared.md`.
@@ -18,7 +18,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/07-deployment-vie
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/architecture/04-solution-strategy.md#thin-cloud-rich-desktop", ".devbook/architecture/09-architecture-decisions.md"]
 alternatives: ["Azure Functions", "Controller-based ASP.NET Core"]
 ```
 
@@ -40,7 +40,7 @@ rating: adopted
 type: package
 version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core"]
-related: [".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/domain/sync/context.md"]
+related: [".devbook/architecture/adr/guidelines/0011-security.md", ".devbook/domain/sync/context.md"]
 ```
 
 Validates the device token on every sync request.
@@ -130,16 +130,16 @@ Microsoft Entra token credentials.
 rating: trial
 type: platform
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
+related: [".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/architecture/07-deployment-view.md#release", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Azure App Service"]
 ```
 
 The compute host for the cloud service: one consumption-plan container app,
-scaled to zero, as [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure)
-and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-delivery) describe.
+scaled to zero, as [Cloud Deployment](../architecture/07-deployment-view.md#cloud-deployment-azure)
+and [Provisioning and Delivery](../architecture/07-deployment-view.md#provisioning-and-delivery) describe.
 
 - **Why** — scale-to-zero costs nothing while nobody syncs
-  ([local ADR 0087](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
+  ([local ADR 0087](../architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`: the `Deploy Sync` workflow has completed only a `preview`
   run, and no second device has synced against the service in real use.
 
@@ -148,7 +148,7 @@ and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-
 ```meta
 rating: candidate
 type: service
-related: [".devbook/tech/desktop.md#leaflet", ".devbook/arc42/03-context-and-scope.md#external-interfaces", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
+related: [".devbook/tech/desktop.md#leaflet", ".devbook/architecture/03-context-and-scope.md#external-interfaces", ".devbook/architecture/adr/0101-events-its-own-context-and-its-map.md"]
 alternatives: ["MapTiler", "OpenStreetMap tiles and Nominatim", "OpenFreeMap"]
 ```
 
@@ -160,25 +160,25 @@ module's `AzureMaps/` folder, `Backlog.Modules.Events/AzureMaps/`. Built; the ac
   - **Search**, Get Geocoding: the point for an event address, once per saved change.
 - **Why** — Backlog already runs in Azure, the free tier covers one person's map, and
   the EU endpoint keeps the address in the EU
-  ([local ADR 0101](../arc42/adr/0101-events-its-own-context-and-its-map.md)).
+  ([local ADR 0101](../architecture/adr/0101-events-its-own-context-and-its-map.md)).
 
 ## Azure Cosmos DB
 
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
+related: [".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Azure PostgreSQL", "Azure Table Storage"]
 ```
 
 The serverless cloud store for cross-device coordination state: one account and
-one database, whose containers [Cloud Service](../arc42/05-building-block-view.md#cloud-service)
+one database, whose containers [Cloud Service](../architecture/05-building-block-view.md#cloud-service)
 names and whose keys, identity and retention are
-[Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure).
+[Cloud Deployment](../architecture/07-deployment-view.md#cloud-deployment-azure).
 Local runs use the Cosmos vNext emulator the Aspire AppHost starts.
 
 - **Why** — serverless billing and the change feed as the sync protocol
-  ([local ADR 0087](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
+  ([local ADR 0087](../architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`: the hand-deployed sync service reaches it, but no real
   multi-device use has validated it.
 
@@ -188,16 +188,16 @@ Local runs use the Cosmos vNext emulator the Aspire AppHost starts.
 rating: trial
 type: service
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/cloud.md#azure-cosmos-db"]
+related: [".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/cloud.md#azure-cosmos-db"]
 ```
 
 The attachment store beside the Cosmos replica, provisioned as
-[Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
+[Cloud Deployment](../architecture/07-deployment-view.md#cloud-deployment-azure) describes.
 `Backlog.Sync.Api/BlobStorage` uses `Azure.Storage.Blobs` through the
 `Aspire.Azure.Storage.Blobs` client integration; locally the AppHost runs Azurite.
 
 - **Why** — a capture carries metadata only, and a device holds no storage
-  credential ([local ADR 0087 §9](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
+  credential ([local ADR 0087 §9](../architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`, like the rest of the Azure tier: provisioned and running,
   not validated by real use.
 
@@ -206,27 +206,27 @@ The attachment store beside the Cosmos replica, provisioned as
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0011-security.md"]
+related: [".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/architecture/adr/guidelines/0011-security.md"]
 ```
 
 The secret store for the cloud service; what it holds and who reads it are
-[Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure).
+[Cloud Deployment](../architecture/07-deployment-view.md#cloud-deployment-azure).
 
 - **Why** — no secret lives in app configuration, a Bicep parameter or a GitHub
-  secret ([local ADR 0093 §16](../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
+  secret ([local ADR 0093 §16](../architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
 
 ## Azure Monitor
 
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
+related: [".devbook/architecture/07-deployment-view.md#provisioning-and-delivery", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Aspire dashboard only"]
 ```
 
 The telemetry sink for the deployed cloud service: a Log Analytics workspace and
 a workspace-based Application Insights resource over it, provisioned and capped as
-[Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-delivery)
+[Provisioning and Delivery](../architecture/07-deployment-view.md#provisioning-and-delivery)
 describes. Locally the same signals go to the Aspire dashboard.
 
 - **Why** — the deployed service scales to zero and has no dashboard, so without
@@ -241,7 +241,7 @@ describes. Locally the same signals go to the Aspire dashboard.
 rating: candidate
 type: service
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/arc42/05-building-block-view.md#cloud-service"]
+related: [".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/architecture/05-building-block-view.md#cloud-service"]
 alternatives: ["Server-sent events on the sync service"]
 ```
 
@@ -251,7 +251,7 @@ The realtime channel to the desktops (local ADR 0039).
   desktop holds a WebSocket to one hub, and the sync service publishes to it when
   a notification or a reply lands. The message carries no document.
 - **Why** — the hub holds the connections, so the sync service keeps scaling to
-  zero ([local ADR 0039](../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)).
+  zero ([local ADR 0039](../architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)).
 - **How** — the Free tier (`Free_F1`), whose 20 concurrent connections and 20,000
   messages a day cover a personal setup. `infra/sync/main.bicep` declares the
   resource with local auth off and a `notifications` hub that refuses anonymous
@@ -269,7 +269,7 @@ The realtime channel to the desktops (local ADR 0039).
 rating: candidate
 type: service
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis", ".devbook/tech/cloud.md#firebase-cloud-messaging"]
-related: [".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/tech/mobile.md#android"]
+related: [".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/tech/mobile.md#android"]
 alternatives: ["Firebase Cloud Messaging called directly, with workload identity federation"]
 ```
 
@@ -281,10 +281,10 @@ ADR 0039).
   body.
 - **Why** — the sync service talks only to Azure, and the hub relays to
   [Firebase Cloud Messaging](#firebase-cloud-messaging) (FCM)
-  ([local ADR 0039](../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)).
+  ([local ADR 0039](../architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)).
 - **How** — the Free tier, which allows one million pushes a month and 500
   devices. It takes no managed identity, so the service holds two rule keys, as
-  [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
+  [Cloud Deployment](../architecture/07-deployment-view.md#cloud-deployment-azure) describes.
   The service-side client is
   `Microsoft.Azure.NotificationHubs` 4.2.0, in
   `Backlog.Sync.Api` alone. It keeps one FCM v1
@@ -298,7 +298,7 @@ ADR 0039).
 ```meta
 rating: candidate
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/mobile.md#android", ".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
+related: [".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/mobile.md#android", ".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
 ```
 
 The Android push transport behind

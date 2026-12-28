@@ -10,6 +10,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Windows PowerShell can hang on its first JSON call, where System.Web starts its performance counters;
+# with webengine4.dll loaded first it does not.
+# Each script holds this itself, because the Dev PCs app copies them one by one.
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+  Add-Type -Namespace JsonHang -Name Kernel32 -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibrary(string path);'
+  [void][JsonHang.Kernel32]::LoadLibrary((Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'webengine4.dll'))
+}
+
 # Uninstalls the plugins a project installs a second time: each one installed for a project, or for you
 # in one project, that is also installed and on for you everywhere, in Claude's own folder and in each
 # herdr account of this PC. Claude takes the plugin out of that project's .claude\settings.json, or

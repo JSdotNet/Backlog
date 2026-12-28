@@ -4,7 +4,7 @@
 /// How far along a feature is, which is a different question from whether it is
 /// switched on: a half-built feature can be enabled by whoever wants to try it.
 /// </summary>
-/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
+/// <remarks>Rule: .devbook/architecture/08-crosscutting-concepts.md#feature-enablement</remarks>
 public enum AppFeatureStatus
 {
     /// <summary>Finished, and carries no flag. First so that it is the default:
@@ -46,7 +46,7 @@ public enum AppFeatureGroup
 /// it is finished, independent of whether it is on; <paramref name="Group"/> is the
 /// heading it is listed under and nothing else.
 /// </summary>
-/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
+/// <remarks>Rule: .devbook/architecture/08-crosscutting-concepts.md#feature-enablement</remarks>
 public sealed record AppFeatureDefinition(
     string Key,
     string Name,

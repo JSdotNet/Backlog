@@ -4,7 +4,7 @@ namespace Backlog.Modules.Inbox.Contracts.Services;
 
 /// <summary>
 /// The port the sync client moves notes through, both ways
-/// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>), apart from <see cref="IInboxIntake"/> because a note
+/// (<c>.devbook/architecture/06-runtime-view.md#mobile-note-sync</c>), apart from <see cref="IInboxIntake"/> because a note
 /// is never acknowledged away (<c>.devbook/domain/inbox/domain.md#note</c>). A note's tombstone leaves through
 /// <see cref="IInboxCaptureOutbox"/>. A head without an inbox store, the phone, leaves it null.
 /// </summary>

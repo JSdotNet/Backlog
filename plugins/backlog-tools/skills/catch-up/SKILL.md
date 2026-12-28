@@ -27,9 +27,10 @@ Edit only an output the base made stale; republish to its same URL.
    requests, open or merged, covering the same ground.
 4. **Re-check each output** against the updated base:
    - **Artifact:** read it back by URL, edit only the stale parts, republish.
-   - **Import plan** (`import-plan`): update the plan text, keeping every `id:` and the `+tag`,
-     against `../import-plan/assets/backlog-import-grammar.md` as it is now; republish its review view
-     per that skill's step 6.
+   - **Plan** (written with the `devbook` plugin's `plan-write`, or an older one): update the plan text, keeping every `id:` and the
+     `+tag`, against the plan format as it is now (`../../resources/plan-extension.md`,
+     `## The plan format`); check it and republish its review page to the same
+     link per steps 5 and 6 of `skills/plan-write/SKILL.md` in that plugin's folder.
    - **Branch diff:** a semantic duplicate of, or contradiction with, what landed → fix it here.
    - **Pull request:** conflicts, checks (`gh pr checks`), and a description that no longer matches → rewrite it.
    Any other repository edit these need runs through the repository's code gate (its `flow-*`).
