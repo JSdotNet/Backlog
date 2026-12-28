@@ -6,6 +6,7 @@ using Backlog.Infrastructure.FileSystem;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.HostComposition.UnitTests;
@@ -22,10 +23,12 @@ public sealed class HarnessWorkspaceTests : IDisposable
     public void Dispose() => _temp.Dispose();
 
     /// <summary>The harness as the AppHost starts it — Development, for provider
-    /// validation — with its own workspace store left in place.</summary>
+    /// validation — with its own workspace store left in place, and only GitHub cut off.</summary>
     private sealed class UnreplacedHarness : WebApplicationFactory<DesktopHarness::Program>
     {
-        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Development");
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
+            .UseEnvironment("Development")
+            .ConfigureTestServices(services => services.IsolateGitHub());
     }
 
     /// <summary>
@@ -44,6 +47,8 @@ public sealed class HarnessWorkspaceTests : IDisposable
 
         try
         {
+            IsolatedGitHub.AssertIn(harness.Services);
+
             var workspace = harness.Services.GetRequiredService<WorkspaceSettingsStore>();
 
             Assert.Equal(Path.GetFullPath(folder), workspace.DefaultRootDirectory, ignoreCase: true);
