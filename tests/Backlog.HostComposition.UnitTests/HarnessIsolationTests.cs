@@ -9,9 +9,11 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite.Mcp;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
+using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Work.FileSystem;
@@ -77,6 +79,33 @@ public class HarnessIsolationTests
                 IsUnder(path, WorkspaceSettingsStore.DefaultAppDataDirectory),
                 $"{path} lies in the per-user workspace folder.");
         }
+    }
+
+    /// <summary>
+    /// The profile folders hold this machine's transcripts, so a harness reading them is as
+    /// slow as they are large. The readers are internal to their module, hence the names; the
+    /// doubles are asserted too, so a renamed reader or key cannot pass unnoticed.
+    /// </summary>
+    [Fact]
+    public void The_desktop_harness_composes_no_reader_that_scans_the_agent_profile_folders()
+    {
+        using var harness = new Harness();
+        var services = harness.Services;
+
+        object[] sources =
+        [
+            .. services.GetKeyedServices<IAgentSessionSource>(KeyedService.AnyKey),
+            .. services.GetKeyedServices<IAgentActivitySource>(KeyedService.AnyKey),
+            .. services.GetServices<IDeliveryRunSource>()
+        ];
+        var names = sources.Select(source => source.GetType().Name).ToList();
+
+        Assert.DoesNotContain("LocalAgentSessionSource", names);
+        Assert.DoesNotContain("LocalAgentActivitySource", names);
+        Assert.DoesNotContain("LocalDeliveryRunSource", names);
+        Assert.Single(sources.OfType<StubSessionSource>());
+        Assert.Single(sources.OfType<NoActivity>());
+        Assert.Single(sources.OfType<NoRuns>());
     }
 
     /// <summary>
