@@ -18,6 +18,7 @@ import { fakeBacklogApp } from "./fake-backlog-app.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FORWARDER = path.join(HERE, "..", "hooks", "telemetry-forwarder.mjs");
+const HOOKS = path.join(HERE, "..", "hooks", "hooks.json");
 const REAL_HELPER = path.join(HERE, "..", "..", "..", "tools", "mcp", "backlog-mcp-headers.mjs");
 
 const grants = { delivery: "g_delivery", questionHook: "g_hook", telemetry: "g_telemetry", manager: "g_manager" };
@@ -149,19 +150,44 @@ test("the hook returns before the post is answered, and the detached sender stil
     assert.equal(received[0].answered, true, "the post was abandoned before the app answered it");
 });
 
-test("a PreToolUse posts nothing; its PostToolUse carries the start and the hook's own moment", async () => {
-    const call = { session_id: "s1", tool_name: "Edit", tool_use_id: "toolu_01AbC" };
-    const { received, code, drained } = await forward((port) => ({ mcpServer: { port, grants } }), {
-        events: [
-            { ...call, hook_event_name: "PreToolUse" },
-            { ...call, hook_event_name: "PostToolUse" },
-        ],
+test("the telemetry hook runs in the background on every event but SessionEnd, and never before a tool call", async () => {
+    const { hooks } = JSON.parse(await readFile(HOOKS, "utf8"));
+    const forwarders = Object.entries(hooks).flatMap(([event, groups]) =>
+        groups
+            .flatMap((group) => group.hooks)
+            .filter((hook) => hook.command.includes("telemetry-forwarder.mjs"))
+            .map((hook) => [event, hook.async === true]),
+    );
+    assert.deepEqual(forwarders, [
+        ["PostToolUse", true],
+        ["SubagentStop", true],
+        ["PreCompact", true],
+        ["Stop", true],
+        ["SessionEnd", false],
+    ]);
+    // Its output has to reach the prompt, which a background hook's does not.
+    assert.equal(hooks.UserPromptSubmit[0].hooks[0].async, undefined);
+});
+
+test("a tool call starts its reported duration before the hook's own moment, with or without an id", async () => {
+    const call = { hook_event_name: "PostToolUse", session_id: "s1", tool_name: "Bash" };
+    const { received, code } = await forward((port) => ({ mcpServer: { port, grants } }), {
+        events: [{ ...call, tool_use_id: "toolu_01AbC", duration_ms: 113 }, { ...call, duration_ms: 962 }],
     });
     assert.equal(code, 0);
-    assert.ok(drained, "the start file or a spooled event was left behind");
-    assert.equal(received.length, 1);
-    const { backlog_started_at: startedAt, backlog_at: at } = received[0].body;
-    assert.ok(Date.parse(startedAt) <= Date.parse(at), `${startedAt} should not be after ${at}`);
+    const lengths = received.map(({ body }) => Date.parse(body.backlog_at) - Date.parse(body.backlog_started_at));
+    // Senders finish in any order.
+    assert.deepEqual(lengths.sort((a, b) => a - b), [113, 962]);
+});
+
+test("a tool call whose duration is missing or no usable number is posted without a start", async () => {
+    const call = { hook_event_name: "PostToolUse", session_id: "s1", tool_name: "Bash" };
+    const { received, code } = await forward((port) => ({ mcpServer: { port, grants } }), {
+        // 1e300 is finite, but no date lies that far back.
+        events: [call, ...[null, "113", -1, 1e300].map((duration_ms) => ({ ...call, duration_ms }))],
+    });
+    assert.equal(code, 0);
+    assert.deepEqual(received.map(({ body }) => body.backlog_started_at), Array(5).fill(undefined));
 });
 
 test("SessionEnd sweeps this forwarder's files a day old, and nothing else", async () => {

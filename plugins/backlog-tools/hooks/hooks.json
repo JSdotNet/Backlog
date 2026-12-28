@@ -10,40 +10,32 @@
         ]
       }
     ],
-    "PreToolUse": [
-      {
-        "matcher": "^(Bash|PowerShell|Edit|MultiEdit|Write|NotebookEdit|Artifact|Task|Agent|Skill|Workflow)$|^mcp__",
-        "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5 }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "^(Bash|PowerShell|Edit|MultiEdit|Write|NotebookEdit|Artifact|Task|Agent|Skill|Workflow)$|^mcp__",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5, "async": true }
         ]
       }
     ],
     "SubagentStop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5, "async": true }
         ]
       }
     ],
     "PreCompact": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5, "async": true }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/telemetry-forwarder.mjs\"", "timeout": 5, "async": true }
         ]
       }
     ],

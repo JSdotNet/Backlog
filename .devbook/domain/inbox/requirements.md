@@ -8,6 +8,60 @@ related: [.devbook/domain/inbox/features.md]
 > What this context's features guarantee, one chapter per feature. Each
 > requirement is one SHALL sentence with the scenarios that prove it.
 
+## Incoming queue
+
+```meta
+type: requirements
+related: [.devbook/domain/inbox/features.md#incoming-queue]
+```
+
+### Requirement: A loaded Inbox re-reads after a sync
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_rereads_the_inbox_once_when_it_applied_something_and_not_when_it_applied_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_applied_a_task_is_shown_once_when_an_idle_cycle_ends_before_the_renderer_is_free]
+```
+
+The system SHALL re-read the main window's Inbox, once loaded, after a sync cycle that applied changes, also when the next cycle starts or ends before the screen is free.
+
+#### Scenario: A cycle with a change, then one without
+
+- **Given** a loaded Inbox
+- **When** one cycle brings in a task
+- **And** the next brings in nothing
+- **Then** the Inbox re-read once, after the first
+
+#### Scenario: An idle cycle ends before the screen is free
+
+- **Given** a loaded Inbox
+- **And** a cycle that brought in a task while the screen was busy
+- **And** a next cycle that ended with nothing new
+- **When** the screen is free
+- **Then** the Inbox re-reads once
+
+### Requirement: A loaded Inbox re-reads after a failed sync
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_failed_rereads_the_inbox, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.A_sync_cycle_that_failed_rereads_the_inbox_when_the_next_one_succeeds_before_the_renderer_is_free]
+```
+
+The system SHALL re-read the main window's Inbox, once loaded, after a sync cycle that failed, also when the next cycle starts or ends before the screen is free.
+
+#### Scenario: A sync cycle that failed rereads the Inbox
+
+- **Given** a loaded Inbox
+- **When** a sync cycle fails
+- **Then** the Inbox re-reads
+
+#### Scenario: The next cycle succeeds before the screen is free
+
+- **Given** a loaded Inbox
+- **And** a cycle that failed while the screen was busy
+- **And** a next cycle that succeeded with nothing new
+- **When** the screen is free
+- **Then** the Inbox re-reads
+
 ## Columns
 
 ```meta

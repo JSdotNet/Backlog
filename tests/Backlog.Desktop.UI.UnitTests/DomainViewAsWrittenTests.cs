@@ -75,6 +75,24 @@ public sealed class DomainViewAsWrittenTests : IDisposable
         Assert.Empty(component.FindAll("textarea"));
     }
 
+    /// <summary>The reading can redraw while its window closes, when the window's services can no
+    /// longer be asked for anything.</summary>
+    [Fact]
+    public void Compare_still_opens_once_the_windows_services_are_gone()
+    {
+        using var harness = CreateHarness();
+        var window = new ClosingWindow();
+        window.Add(harness.Context.Services, harness.Folders);
+
+        var component = harness.Render(harness.First);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-chapter-file-compare']")), Patience);
+
+        window.Close();
+        component.Find("[data-testid='domain-chapter-file-compare']").Click();
+
+        component.WaitForAssertion(() => Assert.Equal("true", component.Find("[data-testid='domain-chapter-file-compare']").GetAttribute("aria-pressed")), Patience);
+    }
+
     private Harness CreateHarness()
     {
         var first = NewRoot("The first repository's map.");
@@ -104,7 +122,7 @@ public sealed class DomainViewAsWrittenTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<IGitFileHistoryService>(history);
 
-        return new Harness(context, configured[0].Alias, configured[1].Alias);
+        return new Harness(context, folders, configured[0].Alias, configured[1].Alias);
     }
 
     private string NewRoot(string prose)
@@ -121,7 +139,7 @@ public sealed class DomainViewAsWrittenTests : IDisposable
         foreach (var temp in _temps) temp.Dispose();
     }
 
-    private sealed record Harness(BunitContext Context, string First, string Second) : IDisposable
+    private sealed record Harness(BunitContext Context, IDevbookFolderSource Folders, string First, string Second) : IDisposable
     {
         public IRenderedComponent<DomainViewAsWritten> Render(string alias) =>
             Context.Render<DomainViewAsWritten>(parameters => parameters

@@ -1450,6 +1450,122 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         }
     }
 
+    /// <summary>
+    /// A reset's own dispatch starts the next cycle before the interrupted one has looked for
+    /// unmet resets, so both ask for the same reset. It costs one exchange, not two.
+    /// </summary>
+    [Fact]
+    public async Task A_reset_asked_for_twice_by_a_closing_cycle_runs_one_more_exchange()
+    {
+        var cursors = new List<string?>();
+        var heldBack = new List<Func<Task>>();
+        using var fixture = CreateWithEmptyFeed(cursors);
+
+        await OvertakeAClosingCycleAsync(fixture, heldBack);
+
+        await heldBack[1]().WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, cursors.Count);
+    }
+
+    /// <summary>
+    /// The interrupted cycle's follow-up is stale once the next cycle has run, but a reset asked
+    /// for since then is not: it still runs, with the stale follow-up released first.
+    /// </summary>
+    [Fact]
+    public async Task A_reset_asked_for_after_the_next_cycle_runs_despite_a_stale_follow_up()
+    {
+        var cursors = new List<string?>();
+        var heldBack = new List<Func<Task>>();
+        using var fixture = CreateWithEmptyFeed(cursors);
+
+        await OvertakeAClosingCycleAsync(fixture, heldBack);
+
+        fixture.Worker.RehydrateFromScratch();
+        await heldBack[1]().WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+        await heldBack[2]().WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, cursors.Count);
+        Assert.Null(cursors[2]);
+    }
+
+    /// <summary>A gated worker over an empty feed. <paramref name="cursors"/> gets one entry per
+    /// pull: its query, or null where it carried no cursor.</summary>
+    private static Fixture CreateWithEmptyFeed(List<string?> cursors) => Fixture.Create(
+        featureOn: true,
+        paired: true,
+        gated: true,
+        initialState: Mine(Noon.AddHours(1), "cursor-0"),
+        respond: (request, _) =>
+        {
+            if (request.Method == HttpMethod.Post)
+            {
+                return StubHttpMessageHandler.Json(HttpStatusCode.OK, """{"accepted":0}""");
+            }
+
+            var query = request.RequestUri!.Query;
+            cursors.Add(query.Contains("since=", StringComparison.Ordinal) ? query : null);
+
+            return StubHttpMessageHandler.Json(
+                HttpStatusCode.OK,
+                """{"tasks":[],"since":"cursor-1","hasMore":false}""");
+        });
+
+    /// <summary>
+    /// Runs two cycles, the second taking the guard before the first has looked for unmet resets
+    /// and carrying the reset out only afterwards. Every dispatch goes to
+    /// <paramref name="heldBack"/>: the reset's own, already run, then the first cycle's
+    /// follow-up, not yet run.
+    /// </summary>
+    private static async Task OvertakeAClosingCycleAsync(Fixture fixture, List<Func<Task>> heldBack)
+    {
+        using var secondOpened = new ManualResetEventSlim();
+        using var followUpAsked = new ManualResetEventSlim();
+        var overtaking = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var raises = 0;
+
+        fixture.Worker.Dispatch = work =>
+        {
+            heldBack.Add(work);
+            if (heldBack.Count == 2) followUpAsked.Set();
+            return Task.CompletedTask;
+        };
+        fixture.Worker.Changed += OnChanged;
+
+        fixture.Clock.Advance(TaskSyncWorker.FirstCycleDelay);
+        await fixture.Gate.Entered.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        fixture.Worker.RehydrateFromScratch();
+        fixture.Gate.Release();
+
+        var secondCycle = await overtaking.Task.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+        await secondCycle.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+        fixture.Worker.Changed -= OnChanged;
+
+        // The race itself, asserted so a caller cannot pass without it.
+        Assert.True(secondOpened.IsSet);
+        Assert.Equal(2, heldBack.Count);
+
+        void OnChanged()
+        {
+            switch (Interlocked.Increment(ref raises))
+            {
+                // The first cycle closing. On the pool, because the stubs complete
+                // synchronously and inline the second cycle would be over within this raise.
+                case 2:
+                    overtaking.SetResult(Task.Run(heldBack[0], TestContext.Current.CancellationToken));
+                    secondOpened.Wait(Fixture.Patience, TestContext.Current.CancellationToken);
+                    break;
+
+                // The second cycle opening, held before it consumes the reset.
+                case 3:
+                    secondOpened.Set();
+                    followUpAsked.Wait(Fixture.Patience, TestContext.Current.CancellationToken);
+                    break;
+            }
+        }
+    }
+
     /// <summary>The changes a push actually put on the wire, read back through
     /// the contract rather than matched inside the JSON - a substring check
     /// cannot tell a tombstone from a live task, because the field that carries

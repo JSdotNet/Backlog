@@ -64,8 +64,8 @@
                       RenderDevbookMetadataFields="false"
                       DevbookFolder="DevbookFolder.Domain"
                       DevbookDocumentPath="@DocumentPath"
-                      ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Services.GetService<IDevbookFolderSource>(), RepositoryAlias, DocumentPath, _traces?.Peek(RepositoryAlias))"
-                      ChapterInsert="@DevbookProofInsert.For(Services.GetService<IDevbookFolderSource>(), RepositoryAlias, DocumentPath, _chapter.Text, _traces?.Peek(RepositoryAlias), PaneImages)"
+                      ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, _folders, RepositoryAlias, DocumentPath, _traces?.Peek(RepositoryAlias))"
+                      ChapterInsert="@DevbookProofInsert.For(_folders, RepositoryAlias, DocumentPath, _chapter.Text, _traces?.Peek(RepositoryAlias), PaneImages)"
                       CanEditDevbookStatus="false"
                       ShowDevbookStatus="@StatusShown"
                       OnDevbookNavigate="NavigateAsync"
@@ -125,6 +125,7 @@
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
 
     private DomainDevbookStore? _store;
+    private IDevbookFolderSource? _folders;
     private IGitFileHistoryService? _history;
     private IDevbookAnnotationStore _annotations = null!;
     private IDevbookSyncDirectionStore _directions = null!;
@@ -190,8 +191,11 @@
     {
         // Resolved rather than injected, as the Domain view's pages resolve their
         // stores: a host composing fewer services gets less, not a render failure.
+        // Read once, up front: the reading can redraw as its window closes, when the
+        // window's services are gone.
         _store = Services.GetService<DomainDevbookStore>();
         if (_store is not null) _store.Changed += OnStoreChanged;
+        _folders = Services.GetService<IDevbookFolderSource>();
         _history = Services.GetService<IGitFileHistoryService>();
         _reader = Services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk;
 

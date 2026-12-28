@@ -697,6 +697,8 @@ with the others through the sync service, whose cloud replica is not the authori
 Working offline is the ordinary case: every task can be created, edited, completed
 and deleted with no connection, and
 [a change to an entry being edited waits](requirements.task.md#requirement-a-synced-change-waits-for-the-editing-to-end).
+[The Tasks pane re-reads](requirements.task.md#requirement-the-tasks-pane-re-reads-after-a-sync)
+once a sync has brought changes in.
 When one task was edited in two places,
 [the later edit wins whole](requirements.task.md#requirement-the-later-edit-wins-whole),
 because the domain has no rule for merging two priorities or statuses.

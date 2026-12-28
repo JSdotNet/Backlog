@@ -106,9 +106,7 @@
         "claude",
         "herdr"
       ],
-      "enabled": [
-        "claude"
-      ]
+      "enabled": false
     },
     {
       "name": "architecture",
@@ -180,10 +178,7 @@
     {
       "name": "jira",
       "source": "JSdotNet/ai-plugins:plugins/jira",
-      "enabled": [
-        "claude",
-        "herdr"
-      ]
+      "enabled": false
     },
     {
       "name": "ux-design",
@@ -241,10 +236,7 @@
       "name": "devbook-skills",
       "source": "JSdotNet/devbook:plugins/devbook-skills",
       "claudeMarketplace": "jsdotnet-devbook",
-      "enabled": [
-        "claude",
-        "herdr"
-      ]
+      "enabled": false
     },
     {
       "name": "devbook-openspec",
@@ -404,6 +396,16 @@
       "enabled": [
         "herdr"
       ]
+    },
+    {
+      "name": "herdr-ide-from-backlog",
+      "claudeName": "herdr-ide",
+      "claudeMarketplace": "jsdotnet-backlog",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": false
     },
     {
       "name": "app-defaults",
