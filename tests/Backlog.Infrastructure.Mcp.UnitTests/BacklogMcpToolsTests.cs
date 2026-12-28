@@ -43,6 +43,7 @@ public class BacklogMcpToolsTests
                 "link_change",
                 "link_session",
                 "create_item",
+                "import_plan",
                 "set_devbook_references",
                 "list_devbook_references",
 
@@ -391,6 +392,7 @@ public class BacklogMcpToolsTests
             LinkChange.Tool.Name,
             LinkSession.Tool.Name,
             CreateItem.Tool.Name,
+            ImportPlanForAgent.Tool.Name,
             SetItemDevbookReferences.Tool.Name,
             SurfaceTools.OpenDashboard,
             SurfaceTools.StartRun,
@@ -461,6 +463,8 @@ public class BacklogMcpToolsTests
             TransitionItem.Tool.Name,
             SetItemBlocked.Tool.Name,
             LinkSession.Tool.Name,
+            // The same document again matches every step it wrote and archives nothing new.
+            ImportPlanForAgent.Tool.Name,
             SetItemDevbookReferences.Tool.Name,
             SurfaceTools.OpenDashboard,
             SurfaceTools.StartRun,

@@ -34,8 +34,8 @@ stateDiagram-v2
     Ready --> Draft : revise
     InProgress --> Ready : paused
     Done --> InProgress : reopened
-    Draft --> Archived : drop straight there when their repository is archived
-    Ready --> Archived : drop straight there when their repository is archived
+    Draft --> Archived : repository archived, or dropped by an agent's import
+    Ready --> Archived : repository archived, or dropped by an agent's import
     InProgress --> Archived : drop straight there when their repository is archived
     note right of Draft : StatusChanged on every move
     classDef active stroke-width:2px
@@ -51,6 +51,8 @@ stateDiagram-v2
   lifecycle's own transitions, as a person's `!archived` edit does. The task
   keeps its filing and nothing is deleted. `Done` and `Archived` tasks are left
   alone.
+- An agent's import takes the same edges from `Draft` and `Ready`, for
+  [the steps its version of the plan drops](requirements.task.md#requirement-an-agents-import-archives-the-steps-it-drops).
 
 - The `Ready → InProgress` transition would emit `TaskProjected`, and `Done`
   would emit `TaskCompleted`. Both are documented, not yet emitted; see
@@ -176,8 +178,9 @@ A task created by importing a plan carries `import_plan_id` and
 `import_item_id`, naming the plan and the item that produced it. Both are provenance with no invariant. Together they are
 also the key a later import of the same plan uses to recognize the task an item
 already produced. Re-importing an updated plan therefore brings a task under way
-up to date instead of standing a second one beside it. Such an import
-clears the plan's not-yet-started tasks by `import_plan_id` alone; see
+up to date instead of standing a second one beside it. Any such import but an agent's
+clears the plan's not-yet-started tasks by `import_plan_id` alone. An agent's import updates
+the ones it matches and archives the rest; see
 [Re-importing an updated plan](features.task.md#re-importing-an-updated-plan).
 
 `import_plan_id` is also added to the task's `tags`, so filing and filtering by plan
