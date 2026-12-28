@@ -26,4 +26,8 @@
     <ProjectReference Include="..\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Notifications.UnitTests" />
+  </ItemGroup>
+
 </Project>

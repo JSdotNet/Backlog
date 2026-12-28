@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +25,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class DevbookPanelLoadStatesTests
 {
-    public static TheoryData<string> Panels => ["arc42", "technology", "design"];
+    public static TheoryData<string> Panels => ["arc42", "technology", "design", "instructions"];
 
     [Theory]
     [MemberData(nameof(Panels))]
@@ -110,6 +111,155 @@ public sealed class DevbookPanelLoadStatesTests
         });
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task An_instructions_read_that_ends_after_its_repository_was_left_changes_nothing(int failures)
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders) { Held = true, FailuresLeft = failures };
+        await using var context = Context(workspace, folders);
+
+        var component = context.Render<InstructionsDevbookPanel>();
+        var left = ShowAsync(component, DevbookWorkspace.Alias);
+        await ShowAsync(component, null);
+
+        folders.Release();
+        await left;
+
+        Assert.Empty(component.FindAll("[data-testid='instructions-load-error']"));
+        Assert.Contains("Select a repository to read its instructions", component.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_retry_that_is_out_shows_the_spinner_and_never_says_no_source_is_configured()
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders) { FailuresLeft = 1 };
+        using var context = Context(workspace, folders);
+
+        var component = context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='instructions-load-error']")));
+
+        folders.Held = true;
+        component.Find("[data-testid='instructions-load-retry']").Click();
+
+        Assert.DoesNotContain("No instruction source is configured", component.Markup, StringComparison.Ordinal);
+        Assert.NotEmpty(component.FindAll("[data-testid='instructions-loading']"));
+
+        folders.Release();
+    }
+
+    [Fact]
+    public async Task A_read_of_a_repository_since_left_does_not_end_the_wait_for_the_next_one()
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders) { Held = true };
+        await using var context = Context(workspace, folders);
+
+        var component = context.Render<InstructionsDevbookPanel>();
+        var left = ShowAsync(component, DevbookWorkspace.Alias);
+        var next = ShowAsync(component, "other");
+
+        folders.Release(DevbookWorkspace.Alias);
+        await left;
+
+        Assert.NotEmpty(component.FindAll("[data-testid='instructions-loading']"));
+
+        folders.Release();
+        await next;
+
+        Assert.Empty(component.FindAll("[data-testid='instructions-loading']"));
+    }
+
+    [Fact]
+    public async Task Going_back_to_a_repository_on_screen_does_not_wait_for_the_one_that_was_left()
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders);
+        await using var context = Context(workspace, folders);
+
+        var component = context.Render<InstructionsDevbookPanel>();
+        await ShowAsync(component, DevbookWorkspace.Alias);
+
+        folders.Held = true;
+        var left = ShowAsync(component, "other");
+        await ShowAsync(component, DevbookWorkspace.Alias);
+
+        Assert.Empty(component.FindAll("[data-testid='instructions-loading']"));
+        Assert.Contains("Instructions: Alpha", component.Markup, StringComparison.Ordinal);
+
+        folders.Release();
+        await left;
+    }
+
+    [Fact]
+    public async Task A_folder_change_keeps_the_instructions_on_screen_while_it_reads_them_again()
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders);
+        await using var context = Context(workspace, folders);
+
+        var component = context.Render<InstructionsDevbookPanel>();
+        await ShowAsync(component, DevbookWorkspace.Alias);
+        var reads = folders.ContentReads;
+
+        folders.Held = true;
+        folders.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.True(folders.ContentReads > reads));
+        component.Render();
+
+        Assert.Empty(component.FindAll("[data-testid='instructions-loading']"));
+        Assert.Contains("Instructions: Alpha", component.Markup, StringComparison.Ordinal);
+
+        folders.Release();
+    }
+
+    [Fact]
+    public void The_alert_for_one_repository_is_gone_while_the_next_one_is_being_read()
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders) { FailuresLeft = 1 };
+        using var context = Context(workspace, folders);
+
+        var component = context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='instructions-load-error']")));
+
+        folders.Held = true;
+        component.Render(parameters => parameters.Add(parameter => parameter.RepositoryAlias, "other"));
+
+        Assert.Equal(2, folders.ContentReads);
+        Assert.Empty(component.FindAll("[data-testid='instructions-load-error']"));
+
+        folders.Release();
+    }
+
+    [Fact]
+    public void Going_back_to_a_repository_that_read_before_another_failed_shows_its_instructions()
+    {
+        using var workspace = DevbookWorkspace.Create();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders);
+        using var context = Context(workspace, folders);
+
+        var component = context.Render<InstructionsDevbookPanel>(parameters => parameters
+            .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
+        component.WaitForAssertion(() => Assert.Contains("Instructions: Alpha", component.Markup, StringComparison.Ordinal));
+
+        folders.FailuresLeft = 1;
+        component.Render(parameters => parameters.Add(parameter => parameter.RepositoryAlias, "other"));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='instructions-load-error']")));
+
+        component.Render(parameters => parameters.Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains("Instructions: Alpha", component.Markup, StringComparison.Ordinal);
+            Assert.Empty(component.FindAll("[data-testid='instructions-load-error']"));
+        });
+    }
+
     /// <summary>What each panel shows once its folder did read. The workspace
     /// writes a design folder, and neither an architecture nor a
     /// technology one, so those two answer with their own "no folder here" state —
@@ -118,8 +268,17 @@ public sealed class DevbookPanelLoadStatesTests
     {
         "arc42" => "No architecture folder here yet",
         "technology" => "Open repository settings",
+        "instructions" => "Instructions: Alpha",
         _ => "Design: Alpha"
     };
+
+    /// <summary>Points the panel at a repository; the task ends when the read that starts does.</summary>
+    private static Task ShowAsync(IRenderedComponent<InstructionsDevbookPanel> component, string? alias) =>
+        component.InvokeAsync(() => component.Instance.SetParametersAsync(
+            ParameterView.FromDictionary(new Dictionary<string, object?>
+            {
+                [nameof(InstructionsDevbookPanel.RepositoryAlias)] = alias
+            })));
 
     private static BunitContext Context(DevbookWorkspace workspace, IDevbookFolderSource folders)
     {
@@ -136,6 +295,7 @@ public sealed class DevbookPanelLoadStatesTests
         {
             "arc42" => typeof(Arc42DevbookPanel),
             "technology" => typeof(TechnologyDevbookPanel),
+            "instructions" => typeof(InstructionsDevbookPanel),
             _ => typeof(DesignDevbookView)
         });
         builder.AddAttribute(1, "RepositoryAlias", DevbookWorkspace.Alias);
@@ -144,7 +304,7 @@ public sealed class DevbookPanelLoadStatesTests
 
     /// <summary>
     /// Delegates every question, and can hold or fail the content read every store
-    /// makes: <c>Held</c> keeps it out until <see cref="Release"/>, and
+    /// makes: <c>Held</c> keeps it out until <see cref="Release()"/>, and
     /// <c>FailuresLeft</c> throws the way a folder moving mid-pull does, that many
     /// times, before reading normally.
     /// </summary>
@@ -153,13 +313,21 @@ public sealed class DevbookPanelLoadStatesTests
     {
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public bool Held { get; init; }
+        private readonly ConcurrentDictionary<string, TaskCompletionSource> _releases = [];
+
+        public bool Held { get; set; }
 
         public int FailuresLeft { get; set; }
 
         public int ContentReads { get; private set; }
 
         public void Release() => _release.TrySetResult();
+
+        /// <summary>Lets only one repository's reads go on.</summary>
+        public void Release(string repositoryAlias) => ReleaseOf(repositoryAlias).TrySetResult();
+
+        private TaskCompletionSource ReleaseOf(string? repositoryAlias) =>
+            _releases.GetOrAdd(repositoryAlias ?? string.Empty, _ => new(TaskCreationOptions.RunContinuationsAsynchronously));
 
         public event Action? Changed
         {
@@ -181,7 +349,7 @@ public sealed class DevbookPanelLoadStatesTests
         {
             ContentReads++;
 
-            if (Held) await _release.Task;
+            if (Held) await Task.WhenAny(_release.Task, ReleaseOf(repositoryAlias).Task);
 
             if (FailuresLeft > 0)
             {

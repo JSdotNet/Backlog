@@ -14,10 +14,10 @@ public static class McpScopes
     /// <summary>Find, read and list backlog entries, plans, the roadmap and goals.</summary>
     public const string WorkRead = "work:read";
 
-    /// <summary>Create, comment on, move and block entries; set goals and impediments.</summary>
+    /// <summary>Create, comment on, move and block entries; bring in a plan; set goals and impediments.</summary>
     public const string WorkWrite = "work:write";
 
-    /// <summary>Delete a goal and any bulk change.</summary>
+    /// <summary>Delete a goal and any bulk change but bringing in a plan (local ADR 0093 §11).</summary>
     public const string WorkAdmin = "work:admin";
 
     /// <summary>The scope names retired by local ADR 0085 §4, each to the name it now goes by.</summary>

@@ -1,7 +1,7 @@
 # ADR 0093: Backlog's MCP server: hosting, telemetry, grants and scopes
 
 ```meta
-date: 2026-12-24
+date: 2026-12-28
 related: [".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/architecture/03-context-and-scope.md#access-channels-scope", ".devbook/architecture/05-building-block-view.md#desktop-app", ".devbook/architecture/07-deployment-view.md#local-deployment-desktop", ".devbook/architecture/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/architecture/08-crosscutting-concepts.md#feature-enablement", ".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/guidelines/0012-observability.md", ".devbook/architecture/adr/guidelines/0009-http-api.md", ".devbook/architecture/adr/guidelines/0011-security.md", ".devbook/architecture/adr/guidelines/0016-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
@@ -294,8 +294,8 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 | Scope | Reaches | Default holder |
 | --- | --- | --- |
 | `work:read` | Entries, plans, goals, iterations, the Inbox, change sets, repositories | Every agent |
-| `work:write` | Creating and changing entries, goals and impediments, notes, events, `propose_restore` | Coding agents |
-| `work:admin` | `delete_goal`, `clear_notifications`, any bulk change | None |
+| `work:write` | Creating and changing entries, goals and impediments, bringing in one plan, notes, events, `propose_restore` | Coding agents |
+| `work:admin` | `delete_goal`, `clear_notifications`, any other bulk change | None |
 | `devbook:read` | Chapters, remarks, a subject's state, sync directions, Brain reviews | Every agent |
 | `devbook:write` | Posting and resolving remarks; `devbook_set_state` to `draft` | Coding agents |
 | `devbook:decide` | Approve, accept, decide, decline | Never an agent (§18) |
@@ -310,6 +310,8 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 | `herdr:mods` | Its own list, below | The Herdr mods grant |
 
 - **The retired names still resolve.** `tasks:read`, `tasks:write` and `tasks:admin` read as `work:*`.
+- **Bringing in a plan is a bulk change under `work:write`.** An `import_plan` call reaches only the
+  plans its document names and deletes nothing. It is one change set, which a person can restore whole.
 - **An argument may need a second scope.** A `notify` or `ask` call with images also needs
   `runs:write` (ADR 0039 §8), because an image is read off the person's disk.
 - **The app's own Manager grant reaches more:** `list_needs_you`, `list_sessions`, `start_session`,

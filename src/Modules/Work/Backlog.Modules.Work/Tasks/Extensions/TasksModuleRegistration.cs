@@ -75,6 +75,7 @@ public static class TasksModuleRegistration
             handlers.AddScoped<ICommandHandler<LinkChange.Command, LinkChange.Response>, LinkChange.Handler>();
             handlers.AddScoped<ICommandHandler<LinkSession.Command, LinkSession.Response>, LinkSession.Handler>();
             handlers.AddScoped<ICommandHandler<CreateItem.Command, EntryRefPayload>, CreateItem.Handler>();
+            handlers.AddScoped<ICommandHandler<ImportPlanForAgent.Command, ImportPlanForAgent.Response>, ImportPlanForAgent.Handler>();
             handlers.AddScoped<ICommandHandler<SetItemDevbookReferences.Command, DevbookReferencesPayload>, SetItemDevbookReferences.Handler>();
             handlers.AddScoped<ICommandHandler<StartEntrySession.Command, StartEntrySession.Response>, StartEntrySession.Handler>();
         });

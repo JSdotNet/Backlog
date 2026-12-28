@@ -84,6 +84,8 @@ public static class CreateItem
             + "`task` `*high` `!ready` tokens, prose, and `##` headings for steps. Every metadata token is wrapped in "
             + "its own backticks; a line of bare tokens is refused, since it would be saved as prose. A plan entry "
             + "carries its plan tag on the metadata line as `+plan` and names its plan item with `id:<slug>`. "
+            + "A new step of a plan that is already imported goes through import_plan, with the whole document; a "
+            + "follow-up to the plan is filed here with the plan's tag and no `id:`. "
             + "Appended to the end of the backlog. Not idempotent: calling it twice files two entries.")]
         public Task<EntryRefPayload> CreateItemAsync(
             [Description(

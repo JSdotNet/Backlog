@@ -46,14 +46,16 @@
 
     // A chapter asked with no press token — a popped-out window opened on
     // /window/devbook?chapter=…, or a jump inside one (local ADR 0098 §9) — is a
-    // press of its own, keyed by the chapter: followed once in this window. A tab is
-    // asked the same way, and only where no chapter is.
+    // press of its own, keyed by the chapter and its repository: followed once in this
+    // window, until the window is shown with neither a chapter nor a tab. A tab is
+    // asked the same way, by the tab alone, and only where no chapter is.
     protected override void OnParametersSet()
     {
         var chapter = Value(DevbookSurfaceQuery.Chapter);
         var tab = string.IsNullOrEmpty(chapter) ? Value(DevbookSurfaceQuery.Tab) : null;
         var request = Value(DevbookSurfaceQuery.Request);
-        _openRequest = Requests.For(chapter, request ?? chapter);
+        if (string.IsNullOrEmpty(chapter) && string.IsNullOrEmpty(tab)) Requests.Forget();
+        _openRequest = Requests.For(chapter, request ?? $"{Value(DevbookSurfaceQuery.Scope)} {chapter}");
         _tabRequest = Requests.ForTab(tab, request ?? tab);
     }
 

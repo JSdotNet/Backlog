@@ -52,6 +52,31 @@ public sealed class ImportPlanHandler(
         "import.invalid_devbook_reference",
         $"`devbook:{reference}` names no page — write a path with a folder or a .md ending, optionally followed by #anchor.");
 
+    /// <summary>An entry an in-place import could not match on the next version, because it has no <c>id:</c>.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-agents-import-refuses-a-step-it-could-not-match-again</remarks>
+    public static Error MissingItemId(string title) => Error.Validation(
+        "import.missing_item_id",
+        $"The entry '{title}' has no `id:`, so a later version could not match it. Give every entry its own `id:<slug>` and send the whole plan again.");
+
+    /// <summary>As <see cref="MissingItemId"/>, for an entry that names no one plan.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-agents-import-refuses-a-step-it-could-not-match-again</remarks>
+    public static Error MissingPlanTag(string title) => Error.Validation(
+        "import.missing_plan_tag",
+        $"The entry '{title}' does not carry exactly one `+plan` tag, so a later version could not match it. A `+tag` in its title counts too. Correct the entry and send the whole plan again.");
+
+    /// <summary>A step an in-place import would duplicate, because a stored entry no import brought in already carries its plan tag and <c>id:</c>.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-agents-import-refuses-a-step-held-outside-an-import</remarks>
+    public static Error StepNotImported(string importItemId, string title, Guid id) => Error.Validation(
+        "import.step_not_imported",
+        $"The step `id:{importItemId}` is already in the backlog as '{title}' ({id}), which no import brought in, so it would be filed twice. Leave the step out of the document, or give it another `id:`.");
+
+    /// <summary>As <see cref="StepNotImported"/>, for an entry an import filed under another plan id: the dialog
+    /// files by the tag every step shares, an in-place import by each step's own.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-agents-import-refuses-a-step-held-outside-an-import</remarks>
+    public static Error StepUnderAnotherPlan(string importItemId, string title, Guid id, string filedUnder) => Error.Validation(
+        "import.step_under_another_plan",
+        $"The step `id:{importItemId}` is already in the backlog as '{title}' ({id}), filed under the plan '{filedUnder}', so it would be filed twice. A plan filed that way is updated through the Import dialog in Backlog, by the person, with '{filedUnder}' still on every step.");
+
     public Task<Result<ImportPlan.Response>> Handle(ImportPlan.Command command, CancellationToken cancellationToken = default) =>
         StaleWriteRefusal.Run(() => HandleCore(command, cancellationToken));
 
@@ -85,6 +110,11 @@ public sealed class ImportPlanHandler(
         if (FirstDuplicateItemId(parsedEntries) is { } duplicate) return DuplicateItemId(duplicate);
         if (FirstInvalidDevbookReference(parsedEntries) is { } invalid) return InvalidDevbookReference(invalid);
         if (FirstInvalidKnowledgeReference(planEntries) is { } invalidOnPlan) return InvalidDevbookReference(invalidOnPlan);
+        if (command.Unstarted is ImportPlan.UnstartedSteps.UpdateInPlace)
+        {
+            if (FirstUnmatchable(parsedEntries) is { } unmatchable) return unmatchable;
+            if (FirstHeldElsewhere(parsedEntries, await entries.ListAsync(cancellationToken)) is { } heldElsewhere) return heldElsewhere;
+        }
 
         // Each level resolves after: against its own ids only. A task naming a
         // `plan` entry would otherwise be stored as a dependency on an id no task
@@ -128,7 +158,7 @@ public sealed class ImportPlanHandler(
         // just gathered rather than the previous version's.
         var tasks = parsedEntries.Count == 0
             ? TaskHalf.None
-            : await ImportTasksAsync(parsedEntries, command.SourceInboxId, command.SourceInboxIds, cancellationToken);
+            : await ImportTasksAsync(parsedEntries, command, cancellationToken);
 
         var roadmap = await LayOutOnRoadmapAsync(planEntries, parsedEntries, levels, command, cancellationToken);
 
@@ -143,7 +173,12 @@ public sealed class ImportPlanHandler(
             tasks.Entries,
             roadmap,
             unresolvedTaskDependencies.Count == 0 ? null : unresolvedTaskDependencies,
-            archived.Count == 0 ? null : archived);
+            archived.Count == 0 ? null : archived,
+            NullWhenEmpty(tasks.UpdatedEntries),
+            NullWhenEmpty(tasks.ArchivedEntries),
+            NullWhenEmpty(tasks.SkippedEntries));
+
+        static IReadOnlyList<TaskView>? NullWhenEmpty(IReadOnlyList<TaskView> views) => views.Count == 0 ? null : views;
 
         // Null once the entry is kept, so the next one is resolved.
         Error? Resolved(EntryTextParser.ParsedEntry entry)
@@ -168,16 +203,18 @@ public sealed class ImportPlanHandler(
             .Select(repository => repository!.Id)];
 
     /// <summary>
-    /// The task half, exactly as ADR 0096 has it: the shared tag, clear-then-write,
-    /// and the two-pass <c>after:</c>.
+    /// The task half, exactly as ADR 0096 has it: the shared tag, what happens to the
+    /// unstarted steps (<see cref="ImportPlan.UnstartedSteps"/>), and the two-pass <c>after:</c>.
     /// </summary>
     private async Task<TaskHalf> ImportTasksAsync(
         List<EntryTextParser.ParsedEntry> parsedEntries,
-        string? sourceInboxId,
-        IReadOnlyDictionary<string, string>? sourceInboxIds,
+        ImportPlan.Command command,
         CancellationToken cancellationToken)
     {
-        var sharedTag = SharedTag(parsedEntries);
+        var sourceInboxId = command.SourceInboxId;
+        var sourceInboxIds = command.SourceInboxIds;
+        var inPlace = command.Unstarted is ImportPlan.UnstartedSteps.UpdateInPlace;
+        var planIdOf = PlanIds(parsedEntries, inPlace);
 
         string? SourceOf(EntryTextParser.ParsedEntry parsed) =>
             sourceInboxIds is not null
@@ -185,26 +222,26 @@ public sealed class ImportPlanHandler(
             && sourceInboxIds.TryGetValue(itemId, out var own)
                 ? own
                 : sourceInboxId;
-        string? PlanIdOf(EntryTextParser.ParsedEntry parsed) => sharedTag ?? OwnPlanTag(parsed);
 
         var existing = await entries.ListAsync(cancellationToken);
 
-        var cleared = new List<TaskItem>();
-        foreach (var id in parsedEntries.Select(PlanIdOf).OfType<string>().Distinct(StringComparer.Ordinal))
+        var planIds = parsedEntries.Select(planIdOf).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var unstarted = existing.Where(entry => IsUnstartedStepOf(planIds, entry) && (!inPlace || IsImported(entry))).ToList();
+
+        if (!inPlace && unstarted.Count > 0)
         {
-            cleared.AddRange(await ClearNotStartedAsync(id, existing, cancellationToken));
+            await ClearAsync(unstarted, cancellationToken);
+            existing = [.. existing.Except(unstarted)];
         }
 
-        if (cleared.Count > 0) existing = [.. existing.Except(cleared)];
-
-        // Which of the cleared entries this version can still be recognized as
+        // Which of the unstarted entries this version can still be recognized as
         // having rewritten, rather than simply dropped. Read before pass 1 so
         // the counts can tell a replacement from a create — ImportPlan.Response
         // says why that distinction is worth keeping. Keyed by plan as well, since
         // the store may hold a step of the same id under two plans. The value is the
-        // status the replacement keeps when its text states none; where the store holds
+        // status the step keeps when its text states none; where the store holds
         // two copies of one step, one held at draft is enough to keep it held.
-        var clearedStatuses = cleared
+        var unstartedStatuses = unstarted
             .Where(entry => !string.IsNullOrWhiteSpace(entry.ImportItemId))
             .GroupBy(entry => (entry.ImportPlanId, entry.ImportItemId!))
             .ToDictionary(copies => copies.Key, copies => copies.Any(copy => copy.Status is EntryStatus.Draft) ? EntryStatus.Draft : EntryStatus.Ready);
@@ -219,12 +256,13 @@ public sealed class ImportPlanHandler(
         foreach (var parsed in parsedEntries)
         {
             TaskItem? match = null;
-            var planId = PlanIdOf(parsed);
+            var planId = planIdOf(parsed);
             if (planId is not null && !string.IsNullOrWhiteSpace(parsed.ImportItemId))
             {
-                match = existing.FirstOrDefault(e =>
+                var copies = existing.Where(e =>
                     string.Equals(e.ImportPlanId, planId, StringComparison.Ordinal)
                     && string.Equals(e.ImportItemId, parsed.ImportItemId, StringComparison.Ordinal));
+                match = inPlace ? copies.Where(IsImported).MinBy(InPlaceRank) : copies.FirstOrDefault();
             }
 
             if (match is null)
@@ -232,7 +270,7 @@ public sealed class ImportPlanHandler(
                 // The prompt as this version of the plan writes it: either new,
                 // or written again in place of the copy just cleared.
                 EntryStatus? replacedStatus =
-                    parsed.ImportItemId is { } id && clearedStatuses.TryGetValue((planId, id), out var status) ? status : null;
+                    parsed.ImportItemId is { } id && unstartedStatuses.TryGetValue((planId, id), out var status) ? status : null;
                 outcomes.Add(Outcome.ForCreate(parsed, CreateEntry(parsed, nextOrder++, SourceOf(parsed), replacedStatus)));
             }
             else if (match.IsCompleted || match.Status is EntryStatus.Done or EntryStatus.Archived)
@@ -246,12 +284,21 @@ public sealed class ImportPlanHandler(
             }
             else
             {
-                // Work already under way — the one thing a match can be, now
-                // that the entries nobody had started are gone. Brought up to
-                // date in place rather than replaced out from under whoever
-                // picked it up.
+                // Work already under way, or in an in-place import a step nobody
+                // has started. Brought up to date in place rather than replaced
+                // out from under whoever picked it up.
                 outcomes.Add(Outcome.ForUpdate(parsed, match));
             }
+        }
+
+        // What an in-place import leaves unmatched: the steps this version dropped, those
+        // stored without an `id:`, and a second copy of a step. Archived, never deleted.
+        List<TaskItem> archived = inPlace ? [.. unstarted.Except(outcomes.Select(outcome => outcome.Entry))] : [];
+        foreach (var entry in archived)
+        {
+            // Outright: the lifecycle draws no move from draft or ready to archived.
+            entry.OverrideStatus(EntryStatus.Archived, TaskEntryFields.LocalToday(_clock));
+            await entries.SaveAsync(entry, cancellationToken);
         }
 
         // A dependency on an entry that this run skips or updates is still a
@@ -264,23 +311,26 @@ public sealed class ImportPlanHandler(
         // What a value the document itself does not name may still mean: a step
         // an earlier import of this plan already created. Read once for the run
         // — the store does not change under pass 2 — and over what is left
-        // standing, so a step this version just cleared cannot be resolved to.
+        // standing, so a step this version just cleared cannot be resolved to. In place,
+        // that is every archived step of these plans: one dropped by an earlier call reads
+        // as one dropped by this call, so sending a document twice stores the same `after:`.
         var stored = existing
+            .Where(entry => !inPlace || entry.Status is not EntryStatus.Archived || entry.ImportPlanId is not { } owner || !planIds.Contains(owner))
             .Select(entry => new DependencyResolution.Candidate(entry.Id, entry.ImportItemId, entry.ImportPlanId))
             .ToList();
 
         var created = 0;
         var replaced = 0;
-        var updated = 0;
-        var skipped = 0;
         var resultEntries = new List<TaskView>();
+        var updatedEntries = new List<TaskView>();
+        var skippedEntries = new List<TaskView>();
 
         // Pass 2: resolve depends_on against the map just built, then persist.
         foreach (var outcome in outcomes)
         {
             if (outcome.Kind is OutcomeKind.Skip)
             {
-                skipped++;
+                skippedEntries.Add(outcome.Entry.ToView());
                 continue;
             }
 
@@ -290,7 +340,7 @@ public sealed class ImportPlanHandler(
             // (see DependencyResolution for the order it is asked in) — and only
             // what neither knows is written through as a real, already-existing
             // backlog_item_id, unchanged from ordinary `after:` behaviour.
-            var planId = PlanIdOf(outcome.Parsed);
+            var planId = planIdOf(outcome.Parsed);
             var resolvedDependsOn = DependencyResolution.ResolveAll(
                 (outcome.Parsed.DependsOn ?? [])
                     .Select(id => localIds.TryGetValue(id, out var real) ? real.ToString() : id),
@@ -309,11 +359,15 @@ public sealed class ImportPlanHandler(
                 await entries.SaveAsync(entry, cancellationToken);
                 resultEntries.Add(entry.ToView());
 
-                if (outcome.Parsed.ImportItemId is { } itemId && clearedStatuses.ContainsKey((planId, itemId))) replaced++;
+                if (outcome.Parsed.ImportItemId is { } itemId && unstartedStatuses.ContainsKey((planId, itemId))) replaced++;
                 else created++;
             }
             else
             {
+                // Read before the fields are applied: the text may tick the step.
+                EntryStatus? heldStatus =
+                    IsUnstarted(entry) && unstartedStatuses.TryGetValue((planId, outcome.Parsed.ImportItemId!), out var held) ? held : null;
+
                 // A block somebody set by hand is kept unless the plan itself writes
                 // a `blocked:` token. ApplyToExisting reads an absent token as
                 // "unblock", which is right for the editor and wrong here: a plan
@@ -326,7 +380,7 @@ public sealed class ImportPlanHandler(
                     BlockedSince = outcome.Parsed.BlockedSince ?? entry.BlockedSince,
                     WaitingFor = outcome.Parsed.WaitingFor ?? entry.WaitingFor
                 });
-                if (outcome.Parsed.Status is { } status) entry.OverrideStatus(status, TaskEntryFields.LocalToday(_clock));
+                if ((outcome.Parsed.Status ?? heldStatus) is { } status) entry.OverrideStatus(status, TaskEntryFields.LocalToday(_clock));
 
                 // The plan says what the step is about when it writes a `devbook:`
                 // token, and then the list is the plan's — set whole, like every
@@ -341,14 +395,17 @@ public sealed class ImportPlanHandler(
                 }
 
                 await entries.SaveAsync(entry, cancellationToken);
-                resultEntries.Add(entry.ToView());
-                updated++;
+                var view = entry.ToView();
+                resultEntries.Add(view);
+                updatedEntries.Add(view);
             }
         }
 
-        // What was cleared and not written again: the prompts this version of
-        // the plan has stopped asking for.
-        return new TaskHalf(created, replaced, updated, skipped, cleared.Count - replaced, resultEntries);
+        // The prompts this version of the plan has stopped asking for: archived in place,
+        // or cleared and not written again.
+        var removed = inPlace ? archived.Count : unstarted.Count - replaced;
+
+        return new TaskHalf(created, replaced, removed, resultEntries, updatedEntries, [.. archived.Select(entry => entry.ToView())], skippedEntries);
     }
 
     /// <summary>
@@ -608,45 +665,59 @@ public sealed class ImportPlanHandler(
         private bool NamesPlan(string value) => _plans.Contains(value) || _planTags.Contains(Bare(value));
     }
 
-    /// <summary>What the task half wrote, as the five counts the result reports.</summary>
-    private sealed record TaskHalf(int Created, int Replaced, int Updated, int Skipped, int Removed, IReadOnlyList<TaskView> Entries)
+    /// <summary>What the task half did, as the counts and lists the result reports.</summary>
+    private sealed record TaskHalf(
+        int Created,
+        int Replaced,
+        int Removed,
+        IReadOnlyList<TaskView> Entries,
+        IReadOnlyList<TaskView> UpdatedEntries,
+        IReadOnlyList<TaskView> ArchivedEntries,
+        IReadOnlyList<TaskView> SkippedEntries)
     {
-        public static TaskHalf None { get; } = new(0, 0, 0, 0, 0, []);
+        public static TaskHalf None { get; } = new(0, 0, 0, [], [], [], []);
+
+        public int Updated => UpdatedEntries.Count;
+
+        public int Skipped => SkippedEntries.Count;
     }
+
+    /// <summary>Whether nobody has started <paramref name="entry"/>: draft or ready, and not
+    /// ticked off. A ticked entry is finished work whatever its status says.</summary>
+    private static bool IsUnstarted(TaskItem entry) =>
+        entry.Status is EntryStatus.Draft or EntryStatus.Ready && !entry.IsCompleted;
+
+    /// <summary>Whether <paramref name="entry"/> is an unstarted step an import brought in under one of <paramref name="planIds"/>.</summary>
+    private static bool IsUnstartedStepOf(HashSet<string> planIds, TaskItem entry) =>
+        entry.ImportPlanId is { } planId && planIds.Contains(planId) && IsUnstarted(entry);
+
+    /// <summary>Whether an import brought <paramref name="entry"/> in. The linked-task sync writes a plan id
+    /// too, from a source's label, so the id alone does not say so.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.task.md#source-ref</remarks>
+    private static bool IsImported(TaskItem entry) => entry.ImportPlanId is not null && entry.SourceRef is null;
+
+    /// <summary>Which stored copy of one step an in-place import takes, lowest first: work begun or
+    /// finished, then an unstarted copy, then an archived one. Archived is last because an earlier
+    /// call archives the spare copies, and one of those must not then hide the step itself.</summary>
+    private static int InPlaceRank(TaskItem copy) =>
+        copy.Status is EntryStatus.Archived ? 2 : IsUnstarted(copy) ? 1 : 0;
 
     /// <summary>
     /// Clears the previous version of this plan: every stored entry carrying the
     /// plan's <c>import_plan_id</c> that is still <see cref="EntryStatus.Draft"/> or
-    /// <see cref="EntryStatus.Ready"/> is tombstoned before the new version is written. A plan
-    /// with no shared tag (see <see cref="SharedTag"/>) clears nothing.
+    /// <see cref="EntryStatus.Ready"/> is tombstoned before the new version is written.
     /// <para>
     /// Clearing first, not matching each entry in place, because an entry without an <c>id:</c>
     /// matches nothing. Tombstoned, not deleted, so another device's sync cannot bring it back.
     /// </para></summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-re-import-replaces-the-plans-unstarted-tasks</remarks>
-    private async Task<IReadOnlyList<TaskItem>> ClearNotStartedAsync(
-        string? planId,
-        IReadOnlyList<TaskItem> existing,
-        CancellationToken cancellationToken)
+    private async Task ClearAsync(IReadOnlyList<TaskItem> unstarted, CancellationToken cancellationToken)
     {
-        if (planId is null) return [];
-
-        var superseded = existing
-            .Where(entry =>
-                string.Equals(entry.ImportPlanId, planId, StringComparison.Ordinal)
-                && entry.Status is EntryStatus.Draft or EntryStatus.Ready
-                // An entry the person has ticked off is finished work whatever
-                // its status says, and finished work is kept, not cleared.
-                && !entry.IsCompleted)
-            .ToList();
-
-        foreach (var entry in superseded)
+        foreach (var entry in unstarted)
         {
             entry.MarkDeleted();
             await entries.SaveAsync(entry, cancellationToken);
         }
-
-        return superseded;
     }
 
     /// <summary>Constructs a new entry from a parsed segment the way every
@@ -694,6 +765,45 @@ public sealed class ImportPlanHandler(
         return null;
     }
 
+    /// <summary>The refusal for the first entry a later version could not match, naming it, or
+    /// null when each has an <c>id:</c> and a plan id.</summary>
+    private static Error? FirstUnmatchable(IReadOnlyList<EntryTextParser.ParsedEntry> parsedEntries)
+    {
+        var planIdOf = PlanIds(parsedEntries, inPlace: true);
+
+        foreach (var parsed in parsedEntries)
+        {
+            if (string.IsNullOrWhiteSpace(parsed.ImportItemId)) return MissingItemId(parsed.Title.Trim());
+            if (planIdOf(parsed) is null) return MissingPlanTag(parsed.Title.Trim());
+        }
+
+        return null;
+    }
+
+    /// <summary>The refusal for the first step without a match of its own that an unarchived entry holds, one no
+    /// import brought in or one filed under another plan id, or null when there is none.</summary>
+    private static Error? FirstHeldElsewhere(IReadOnlyList<EntryTextParser.ParsedEntry> parsedEntries, IReadOnlyList<TaskItem> existing)
+    {
+        var planIdOf = PlanIds(parsedEntries, inPlace: true);
+
+        foreach (var parsed in parsedEntries)
+        {
+            var planId = planIdOf(parsed)!;
+            var carriers = existing.Where(entry => string.Equals(entry.ImportItemId, parsed.ImportItemId, StringComparison.Ordinal)).ToList();
+            if (carriers.Any(entry => IsImported(entry) && string.Equals(entry.ImportPlanId, planId, StringComparison.Ordinal))) continue;
+
+            var held = carriers.FirstOrDefault(entry =>
+                entry.Status is not EntryStatus.Archived && entry.Tags.Contains(planId, StringComparer.Ordinal));
+            if (held is null) continue;
+
+            return IsImported(held)
+                ? StepUnderAnotherPlan(parsed.ImportItemId!, held.Title, held.Id, held.ImportPlanId!)
+                : StepNotImported(parsed.ImportItemId!, held.Title, held.Id);
+        }
+
+        return null;
+    }
+
     /// <summary>The first <c>devbook:</c> value an entry wrote that names no page,
     /// or null when every one does. Read before pass 1 for the reason
     /// <see cref="FirstDuplicateItemId"/> is.</summary>
@@ -728,6 +838,18 @@ public sealed class ImportPlanHandler(
             .Select(reference => BrainNoteAddress.Is(reference)
                 ? reference.Trim()
                 : TaskDevbookReference.TryParse(reference, out var chapter) ? chapter.Value : reference.Trim())];
+
+    /// <summary>The plan id of each entry of the document: the tag they all share, else the entry's own
+    /// (<see cref="SharedTag"/>, <see cref="OwnPlanTag"/>), or null for none. In place, always the entry's
+    /// own one <c>+</c> tag: a shared one changes with a single step's tags, and an agent has no preview to show it.</summary>
+    /// <remarks>Decision: local ADR 0096 §2</remarks>
+    private static Func<EntryTextParser.ParsedEntry, string?> PlanIds(IReadOnlyList<EntryTextParser.ParsedEntry> parsedEntries, bool inPlace)
+    {
+        if (inPlace) return OwnPlanTag;
+
+        var sharedTag = SharedTag(parsedEntries);
+        return parsed => sharedTag ?? OwnPlanTag(parsed);
+    }
 
     /// <summary>The one plan tag every parsed entry has in common — the
     /// <c>+tag</c> written with its sigil, or for a legacy plan the bare

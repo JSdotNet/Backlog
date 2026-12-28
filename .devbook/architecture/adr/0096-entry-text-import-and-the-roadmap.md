@@ -1,7 +1,7 @@
 # ADR 0096: Entry text, import and the roadmap
 
 ```meta
-date: 2026-12-26
+date: 2026-12-28
 related: [".devbook/domain/work/context.md", ".devbook/domain/work/domain.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.task.md#source-ref", ".devbook/domain/work/domain.task.md#projection-ref", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/domain.md#linked-task", ".devbook/domain/work/domain.md#task-connector", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#repository-resolution-on-import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/requirements.task.md#linked-tasks", ".devbook/domain/work/features.plan.md#laying-out-imported-plans", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/features.plan.md#reading-the-near-term-closely", ".devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.plan.md#setting-days-off-in-a-list", ".devbook/domain/work/requirements.plan.md", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours", ".devbook/domain/sessions/domain.session-log.md#activity-window", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0088-what-rides-the-task-feed.md", ".devbook/architecture/adr/0100-inbox-capture-and-clarify.md", ".devbook/architecture/adr/guidelines/0005-persistence.md"]
 c4: [backlog.desktop.work, github]
 c4-touches: [backlog.desktop.devbook, backlog.desktop.insights, backlog.desktop.sessions, backlog.taskStore, backlog.cloud]
@@ -9,8 +9,9 @@ c4-touches: [backlog.desktop.devbook, backlog.desktop.insights, backlog.desktop.
 
 An entry is its Markdown, and Work owns its parser and every use case over it. devbook owns the
 plan format; Backlog implements it and extends it with tokens of its own, in one grammar. A plan
-is entry text with more than one entry, imported by one path that clears what nobody started and
-writes the new version. On the roadmap an imported plan is one Roadmap Item
+is entry text with more than one entry, imported by one use case. Any import but an agent's clears what
+nobody started and writes the new version; an agent's `import_plan` updates those entries in place and
+archives the ones the new version drops. On the roadmap an imported plan is one Roadmap Item
 joined to its tasks by the plan tag; the importer places its window from the effort the tasks
 registered, the person's pace and the person's working week. Items from GitHub and spec-manager
 arrive as linked tasks through one connector contract.
@@ -123,7 +124,8 @@ name the owner of every token.
   steps with one `id:`, and a `devbook:` value that is no address. A cycle between plans refuses
   the roadmap half alone (§4).
 - **A shared `#tag` can still name the plan.** When steps carry different plan tags and one
-  common `#tag`, Import files them under the common tag, as it does for a plan written before `+`.
+  common `#tag`, Import files them under the common tag, as it does for a plan written before `+`. An agent's
+  import never does.
 - **Another application's address is left out.** A `devbook:` value opening with `#` is an
   application's own. Import keeps `#brain:` and drops any other without a report.
 
@@ -140,21 +142,33 @@ file and a paste feed the one path ([Import](../../domain/work/features.task.md#
 - **Each level waits on its own.** A step's `after:` naming a `plan` entry, or a `plan` entry's
   naming a step, is dropped and reported. A plan's tag matches in any case, with or without its
   `+`; an `id:` matches exactly.
-- **`repo:` may register a repository in Import alone.** Import asks Repositories' registration
-  for an unknown name; the token stays strict everywhere else
+- **`repo:` may register a repository in any import but an agent's.** Import asks Repositories'
+  registration for an unknown name; the token stays strict everywhere else
   ([Repository resolution on import](../../domain/work/features.task.md#repository-resolution-on-import)).
+  `import_plan` [refuses an unknown name](../../domain/work/requirements.task.md#requirement-an-agents-import-registers-no-repository).
 - **The plan's identity is its tag, nothing else.** `import_plan_id` is the tag every entry
   shares, verbatim; `import_item_id` is each entry's `id:`. When the document shares no tag, an
   entry carrying exactly one `+` plan tag takes that tag
   ([An entry's one plan tag is its plan when the document shares none](../../domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none)),
-  and clear-then-write runs once per plan the document names. An entry with neither still
-  imports, and cannot be re-imported against.
-- **A re-import clears the plan's not-yet-started entries, then writes.** Every stored entry of
-  the plan whose status is `draft` or `ready` is tombstoned through the one task store (ADR 0086
+  and a re-import runs once per plan the document names. An entry with neither still
+  imports, except from an agent, and cannot be re-imported against. An agent's import takes
+  each step's own `+` tag and requires exactly one: a shared tag can change with one step's tags,
+  and an agent has no preview to show it. A legacy `#tag` plan stays with the dialog,
+  and so does one the dialog filed under a shared tag other than its steps' own `+` tag.
+- **Any re-import but an agent's clears the plan's not-yet-started entries, then writes.** Every
+  stored entry of the plan whose status is `draft` or `ready` is tombstoned through the one task store (ADR 0086
   §1), so the replacement syncs (ADR 0087) instead of returning on the next pull. Matching reads
   only the two provenance fields. What happens to each task by status is
   [Re-importing an updated plan](../../domain/work/features.task.md#re-importing-an-updated-plan).
-  Only Import writes `import_plan_id`, so a hand-typed entry with the plan's tag is untouched.
+  Only Import and the linked-task sync (§16) write `import_plan_id`, so a hand-typed entry with the
+  plan's tag is untouched.
+- **`import_plan` updates in place and deletes nothing.** An agent's re-import keeps the id of each
+  unstarted entry it matches on the two provenance fields, and
+  [archives those the new version drops](../../domain/work/requirements.task.md#requirement-an-agents-import-archives-the-steps-it-drops).
+  A linked task is never one of them, though the sync gives it the plan's tag. Matching needs both
+  fields, so it
+  [refuses a document with an entry it could not match again](../../domain/work/requirements.task.md#requirement-an-agents-import-refuses-a-step-it-could-not-match-again),
+  or [one held by a task filed outside an import or under another plan id](../../domain/work/requirements.task.md#requirement-an-agents-import-refuses-a-step-held-outside-an-import).
 - **No new table, and the raw text is not kept.** Imported entries persist through the task
   repository port (guidelines 0005); nothing reads the source text back.
 
@@ -222,8 +236,9 @@ creates an item for a touched tag that has none
 ([Laying out a plan whose tasks arrived first](../../domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first)).
 Placement reads the gathered effort, so it waits for the tasks.
 
-**The plan still subscribes to nothing.** A person pressing Import is a person changing the plan;
-the port carries that gesture to a command of the plan's own.
+**The plan still subscribes to nothing.** A person pressing Import, or an agent calling
+`import_plan`, is changing the plan; the port carries that act to a command of the plan's own. An
+agent's call never lays out a touched tag that has no item: only a person asks for that.
 
 ### 6. The importer places the window; the pace is the person's
 
@@ -395,8 +410,8 @@ no task when it is edited. Connectors only normalise; Work maps. The sync walks 
 
 A label starting with `+` becomes the plan tag, any other a general tag, slugged; of several `+`
 labels the first wins and the task is flagged. The sync writes tags and nothing else: the roadmap
-changes only through a person's gesture (§5), so a new tag waits on the shelf. Promote to plan was
-proposed, never built, and dropped: no action on a linked task creates a Roadmap Item.
+changes only through an import or a person's gesture (§5), so a new tag waits on the shelf.
+Promote to plan was proposed, never built, and dropped: no action on a linked task creates a Roadmap Item.
 
 ### 17. spec-manager is reached over REST with OAuth
 
@@ -438,10 +453,15 @@ failure until the next success, and Settings lists disconnected targets whose ta
 - **A devbook release can fail Backlog's tests**, when it changes the plan format. The parser
   follows in the pull request that installs the release.
 - **A re-import cannot duplicate** whatever the plan wrote, and states plainly that the plan is
-  its latest version. An `after:` elsewhere naming a replaced entry dangles, and hand edits to a
-  not-yet-started imported entry are lost, except
+  its latest version. After any re-import but an agent's, an `after:` elsewhere naming a replaced
+  entry dangles, and hand edits to a not-yet-started imported entry are lost, except
   [its status](../../domain/work/requirements.task.md#requirement-a-replaced-entry-stating-no-status-keeps-its-tasks-status);
-  both are accepted.
+  both are accepted. An agent's keeps the entry, its status, blocked mark, waiting-for and Devbook
+  references, but writes the text's other fields over what a person set: My Day, due date, reminder,
+  effort, attachment and sub-item ticks. An absent token clears its field.
+- **A step an agent's version drops still counts in its plan.** The roadmap reads an archived task as
+  done, so a plan with two of five steps dropped shows two done. A step any other import clears leaves
+  the count.
 - **The importer places, the person decides.** A dragged window is never written by the importer
   again. An `effort`-placed window shows when the work will land, not when it was hoped to; a
   person who wants a date to hold places the item or gives it a `due:`.
@@ -465,11 +485,11 @@ failure until the next success, and Settings lists disconnected targets whose ta
 | A plan file format of Backlog's own | A second grammar that drifts from the entry's, and from the plans devbook writes |
 | A reader for devbook's plans beside `EntryTextParser` | Two readers of one text, and an entry's tokens would be lost in one of them |
 | A copy of devbook's contract in this repository | It drifts; the shared cases fail instead |
-| A plain upsert on re-import | An entry with no `id:` matched nothing and arrived again on every import |
+| A plain upsert on re-import | Without a required `id:`, an entry matched nothing and arrived again on every import; `import_plan` requires one, no other import does |
 | Keeping the raw imported text | A second copy of a fact nothing reads |
 | Dropping the sigil from `import_plan_id` | Rewrites a persisted identifier, and merges two plans brought in apart |
 | A `start:` token on a `plan` entry | A date the first re-import would argue with |
-| A Tasks event the plan subscribes to | The plan changes only by a person's command |
+| A Tasks event the plan subscribes to | The plan changes only by a command, a person's or an agent's |
 | Keeping the working week, or its overrides, per device | The same plan would draw different bars on two devices |
 | Narrowing the columns of days off | A drag of the same distance would move a bar by different days |
 | A pace per working day or per hour | Every typed and synced pace would change meaning |
