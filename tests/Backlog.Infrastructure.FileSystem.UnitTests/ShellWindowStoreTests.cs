@@ -241,6 +241,57 @@ public sealed class ShellWindowStoreTests : IDisposable
         Assert.Equal(["second"], new ShellWindowStore(FilePath).Remembered.Select(window => window.Key));
     }
 
+    [Fact]
+    public void Changing_a_window_that_is_not_remembered_remembers_nothing()
+    {
+        var store = new ShellWindowStore(FilePath);
+
+        store.UpdateRemembered("window-1", window => window with { SurfaceId = "devbook" });
+
+        Assert.Empty(store.Remembered);
+    }
+
+    /// <summary>The window closes on one thread while its page reports on another.</summary>
+    [Fact]
+    public async Task A_window_forgotten_while_it_changes_stays_forgotten()
+    {
+        var store = new ShellWindowStore(FilePath);
+        store.Remember(new RememberedShellWindow("window-1", "roadmap", new Dictionary<string, string>(), null));
+        Task? forgetting = null;
+
+        store.UpdateRemembered("window-1", window =>
+        {
+            forgetting = Task.Run(() => store.Forget("window-1"), TestContext.Current.CancellationToken);
+            forgetting.Wait(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+            return window with { SurfaceId = "devbook" };
+        });
+        await forgetting!;
+
+        Assert.Null(store.GetRemembered("window-1"));
+    }
+
+    [Fact]
+    public async Task Two_changes_at_once_to_a_remembered_window_both_hold()
+    {
+        var store = new ShellWindowStore(FilePath);
+        store.Remember(new RememberedShellWindow("window-1", "roadmap", new Dictionary<string, string>(), null));
+        var moved = new ShellWindowBounds(1, 2, 300, 400, false);
+        Task? moving = null;
+
+        store.UpdateRemembered("window-1", window =>
+        {
+            moving = Task.Run(
+                () => store.UpdateRemembered("window-1", other => other with { Bounds = moved }),
+                TestContext.Current.CancellationToken);
+            moving.Wait(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+            return window with { SurfaceId = "devbook" };
+        });
+        await moving!;
+
+        var remembered = store.GetRemembered("window-1")!;
+        Assert.Equal(("devbook", moved), (remembered.SurfaceId, remembered.Bounds));
+    }
+
     /// <summary>The remembered windows sit beside the per-surface bounds, which keep
     /// their stored name: a file an earlier build wrote still loads.</summary>
     [Fact]

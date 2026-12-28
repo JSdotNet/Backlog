@@ -41,6 +41,10 @@ public interface IShellWindows
     /// without it, that window keeps what it shows.</param>
     Task<bool> FocusAnyOrOpenAsync(string surfaceId, IReadOnlyDictionary<string, string> query, bool show = false) => OpenAsync(surfaceId, query);
 
+    /// <summary>Whether <paramref name="windowKey"/> names a popped-out window that is open here.
+    /// False from a host that names none.</summary>
+    bool HasWindow(string windowKey) => false;
+
     /// <summary>Closes the popped-out window <paramref name="windowKey"/> names. The
     /// main window is never closed this way.</summary>
     void Close(string windowKey);

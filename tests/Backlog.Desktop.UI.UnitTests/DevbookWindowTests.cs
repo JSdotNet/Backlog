@@ -7,6 +7,7 @@ using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Tasks.Services;
+using Backlog.UI.Components.Layout;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -189,6 +190,34 @@ public sealed class DevbookWindowTests
         await ArchitectureIsReadAsync(window, "backlog");
         Assert.Contains("Introduction", ChapterText(window), StringComparison.Ordinal);
         Assert.DoesNotContain("The blocks of", ChapterText(window), StringComparison.Ordinal);
+    }
+
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-devbook-window-shows-one-repository</remarks>
+    [Fact]
+    public async Task A_named_record_stays_open_under_another_alias_of_the_same_clone()
+    {
+        const string record = ".devbook/architecture/adr/0001-one-store.md";
+        await using var host = new Host();
+        var docs = host.Settings.Current.Repositories.Single(repository => repository.Alias == "docs");
+        var recordFile = Path.Combine(docs.CloneDirectory!, record);
+        Directory.CreateDirectory(Path.GetDirectoryName(recordFile)!);
+        await File.WriteAllTextAsync(recordFile, "# One store\n\nThe record of docs.\n", TestContext.Current.CancellationToken);
+        var mirror = Assert.Single(GitHubSettings.ParseText("mirror = JSdotNet/Mirror").Item1) with
+        {
+            CloneDirectory = docs.CloneDirectory,
+            DevbookFolders = docs.DevbookFolders,
+        };
+        Assert.IsType<Ok>(host.Settings.AddRepository(mirror).Value);
+        var window = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(record)}");
+        window.WaitForAssertion(() => Assert.Contains("The record of docs.", ChapterText(window), StringComparison.Ordinal), Patience);
+
+        await PressAsync(window, "mirror");
+
+        await ArchitectureIsReadAsync(window, "mirror");
+        Assert.Equal(["mirror"], Pressed(window));
+        // The header follows the selected chapter at once; its text can lag a re-render behind.
+        Assert.Equal("One store", window.FindComponents<FileView>().Single(view => view.Instance.TestId == "arc42-chapter-file").Instance.Name);
+        Assert.Contains("The record of docs.", ChapterText(window), StringComparison.Ordinal);
     }
 
     [Fact]

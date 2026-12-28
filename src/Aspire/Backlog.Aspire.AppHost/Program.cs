@@ -22,15 +22,21 @@ var builder = DistributedApplication.CreateBuilder(args);
 // Data Explorer off by default, so it is asked for explicitly. It is still not
 // quick — the image is ~2.5 GB and a cold start takes a couple of minutes — which
 // is why nothing below waits on it.
+#pragma warning disable ASPIRECERTIFICATES001 // WithoutHttpsCertificate is an evaluation API; goes with that call.
 var cosmos = builder.AddAzureCosmosDB("cosmos")
     .RunAsEmulator(emulator => emulator
         .WithDataExplorer()
+        // HTTP, because image EN20260810's HTTPS listener never answers a request whose size
+        // meets its buffer boundary (about 4 KB): the write hangs and sync answers 503.
+        // Remove once a later image is shown not to hang.
+        .WithoutHttpsCertificate()
         // Persistent, so the container survives between AppHost runs and only the
         // first one on a machine pays that cold start.
         .WithLifetime(ContainerLifetime.Persistent)
         // Labelled with the orchestrator session's worktree, when it runs in one, so the
         // project manager's release removes this container with the worktree (WorktreeOwnership).
         .WithWorktreeLabel());
+#pragma warning restore ASPIRECERTIFICATES001
 
 var cosmosDatabase = cosmos.AddCosmosDatabase("backlog");
 cosmosDatabase.AddContainer("tasks", "/ownerId");

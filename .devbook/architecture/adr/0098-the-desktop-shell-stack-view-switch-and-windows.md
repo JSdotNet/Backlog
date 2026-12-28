@@ -1,17 +1,17 @@
 # ADR 0098: The desktop shell: stack, view switch and windows
 
 ```meta
-date: 2026-12-26
+date: 2026-12-28
 related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/04-solution-strategy.md", ".devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/architecture/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/factory/requirements.md#factory-map", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md#deviations-and-gaps", ".devbook/domain/brain/requirements.md#requirement-setting-up-the-brain-leaves-its-window-open", ".devbook/domain/devbook/requirements.md#requirement-settings-followed-from-a-devbook-window-opens-in-the-main-window"]
 c4: [backlog.desktop, backlog.desktop.shell]
-c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory]
+c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory, backlog.desktop.mcp]
 ```
 
 The desktop channel is a .NET MAUI Blazor Hybrid app: Razor components in WebView2 inside the
 WinUI 3 head. Its shell shows one **main view** or one **takeover** per window, and each module
 brings its screens as **surfaces** registered in one catalog. Any surface can open in OS windows
 of its own, as a page on the app's loopback listener, through the `open_window` tool or from a
-`backlog://` link. The Devbook and the Brain open only that way, so the main view stays in place.
+`backlog://` link. The Devbook and the Brain open only in windows, which show the listener's page.
 Closing the main window hides the app in the notification area.
 
 ## Status
@@ -21,7 +21,8 @@ Closing the main window hides the app in the notification area.
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the two decisions of
 2026-12-25: the Devbook and the Brain in their own windows (§2 to §7, §9, §10), in plan
-`devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). A **local**
+`devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). Built
+2026-12-28: the Devbook and Brain windows show the served page (§7, §10). A **local**
 decision; every bare ADR number below means the local one.
 
 ## Context
@@ -233,11 +234,11 @@ and in a tab no head names, the surface title stays.
 ```meta
 ```
 
-`WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, one per circuit in the
-harness. Data and change signals stay singletons, so a task saved in one window reloads in the
-others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
-UI thread; the [quality scenario](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)
-holds what that costs.
+`WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, and one per circuit in
+the harness and in a served window, where a reload starts with new view state. Data and change signals
+stay singletons, so a task saved in one window reloads in the others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
+UI thread, but the Devbook and Brain windows' pages render off it (§10). The [quality scenario](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)
+holds what an open window costs a press in Work.
 
 Nothing reopens by default. **Remember this window** marks one popped-out window to reopen at the
 next start, after the main window, on what it last showed and at its own last bounds. Quitting
@@ -313,6 +314,34 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
 - **No feature flag** gates pop-out, the routes or the tool; a surface's own flag hides it
   everywhere the catalog is read.
 
+**The Devbook and Brain windows show the served page.** Their pages render on a circuit, off the UI
+thread. The window stays the app's own: its title bar and toggles, its bounds, whether it is
+remembered, and the one Brain window. Every other window keeps drawing its surface in process.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Waiting: the listener is still starting
+  [*] --> Served: the listener has its port
+  [*] --> InProcess: the port is taken
+  Waiting --> Served: the listener has its port
+  Waiting --> InProcess: the port is taken, or 10 seconds pass
+  Served --> Served: the port changes, the cookie expired, or the person reloads
+  Served --> InProcess: the listener stops, or the page fails twice
+```
+
+- **A window always opens.** Without the listener it shows the same surface in process, and stays so
+  until it closes, because a swap would lose what is being read.
+- **The page names its window** by a key in its address. The listener follows the key only while that
+  window is open. The page then reports to the app's own windows. Any other page is a browser tab.
+- **Each load gets a new single-use token,** so the app starts every load of the window's own page.
+  A reload is cancelled, and the app then loads the page on what the window last reported: its
+  repository, and the chapter, view or tab the reader has open.
+- **A page fails** when it does not load, when it does not report what it shows within 10 seconds, when
+  it goes to another window address before it reported, or when its WebView2 process ends. A load that
+  a reload broke off is loaded again, up to ten times in a row, and is no failure. A page that reports
+  clears an earlier failure, except that two processes ending within a minute always count as two.
+- **The window shows no other site.** A link to one opens in the system browser.
+
 ## Why
 
 ```meta
@@ -359,6 +388,8 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
 | The toggles among the caption buttons | Windows keeps that area for its own buttons. |
 | A title bar drawn by Blazor | Drag regions would be re-sent on every layout and DPI change. |
 | A surface's own ✕ in a popped-out window | It repeats the OS close button. |
+| Serve every window from the listener | Only a Devbook window was measured holding up a press. |
+| An error in the window when the listener has no port | The surface can still be drawn in process. |
 
 ## Consequences
 
@@ -380,8 +411,11 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
 - **A chapter cannot be read beside the task list in one window;** the Devbook's own window does that.
 - **A restart returns to the Devbook, the Brain or the Factory tab only through a remembered window.**
   An unremembered Devbook window does not come back.
-- **More windows are open at once, on one UI thread,** so heavy work in one window can hold up the
-  others.
+- **Most windows still share one UI thread,** so heavy work in one of them can hold up the others.
+- **The Devbook and Brain windows depend on the loopback listener,** and are drawn in one of two ways.
+  A fault can show in one and not in the other.
+- **A pane in those windows runs off the UI thread,** beside the main window's. A singleton it reads
+  has to be thread-safe.
 - **2026-12-26: a Devbook window opening the largest Domain page held up a press in Work** by 408 and
   653 milliseconds at the slowest, in two runs of 30 presses, over the limit of 200. The medians did
   not move, and the largest architecture page stayed within the limit

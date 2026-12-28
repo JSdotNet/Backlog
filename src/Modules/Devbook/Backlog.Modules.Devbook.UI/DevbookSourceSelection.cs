@@ -61,6 +61,10 @@ public sealed class DevbookSourceSelection(
     /// pick or Enter leaves exactly where it was.</summary>
     public static bool IsLoadingEntry(string? value) => string.Equals(value, LoadingBranchesValue, StringComparison.Ordinal);
 
+    /// <summary>Guards <see cref="_branches"/>, its lists and <see cref="_generations"/>: every window
+    /// reads and loads through this one instance, on its own thread.</summary>
+    private readonly Lock _gate = new();
+
     /// <summary>Branch lists already fetched, per repository alias. Fetched once
     /// and kept for the session: the list changes far more slowly than the panes
     /// that ask for it, and nothing here is a decision anybody makes twice. With
@@ -293,9 +297,9 @@ public sealed class DevbookSourceSelection(
     {
         if (Repository(repositoryAlias) is not { } repository) return 0;
 
-        return overview is null
-            ? _generations.GetValueOrDefault(repository.Alias)
-            : overview.Generation(repository.Alias);
+        if (overview is not null) return overview.Generation(repository.Alias);
+
+        lock (_gate) return _generations.GetValueOrDefault(repository.Alias);
     }
 
     /// <summary>Whether the branch list for this repository is already in — with
@@ -342,7 +346,7 @@ public sealed class DevbookSourceSelection(
         try
         {
             var listed = await branches.ListBranchesAsync(repository, cancellationToken).ConfigureAwait(false);
-            _branches[repository.Alias] = [.. listed];
+            lock (_gate) _branches[repository.Alias] = [.. listed];
 
             return listed.Count == 0 ? $"{repository.FullName} reported no branches." : null;
         }
@@ -352,7 +356,7 @@ public sealed class DevbookSourceSelection(
         }
         finally
         {
-            _generations[repository.Alias] = _generations.GetValueOrDefault(repository.Alias) + 1;
+            lock (_gate) _generations[repository.Alias] = _generations.GetValueOrDefault(repository.Alias) + 1;
         }
     }
 
@@ -379,8 +383,11 @@ public sealed class DevbookSourceSelection(
             var head = await branches.ResolveHeadAsync(repository, typed, cancellationToken).ConfigureAwait(false);
             if (head is null) return null;
 
-            var loaded = _branches.TryGetValue(repository.Alias, out var list) ? list : _branches[repository.Alias] = [];
-            if (!loaded.Contains(head.Branch, StringComparer.Ordinal)) loaded.Add(head.Branch);
+            lock (_gate)
+            {
+                var loaded = _branches.TryGetValue(repository.Alias, out var list) ? list : _branches[repository.Alias] = [];
+                if (!loaded.Contains(head.Branch, StringComparer.Ordinal)) loaded.Add(head.Branch);
+            }
 
             return head.Branch;
         }
@@ -390,8 +397,11 @@ public sealed class DevbookSourceSelection(
         }
     }
 
-    private List<string> Loaded(string alias) =>
-        _branches.TryGetValue(alias, out var loaded) ? loaded : [];
+    /// <summary>A copy of the branches fetched for <paramref name="alias"/>; empty before a load.</summary>
+    private List<string> Loaded(string alias)
+    {
+        lock (_gate) return _branches.TryGetValue(alias, out var loaded) ? [.. loaded] : [];
+    }
 
     /// <summary>The branches the list shows: those loaded, or — with an overview
     /// — those changing the devbook, then any typed past it.</summary>
@@ -409,7 +419,7 @@ public sealed class DevbookSourceSelection(
     /// typed past it.</summary>
     private List<string> Known(string alias)
     {
-        if (overview is null) return [.. Loaded(alias)];
+        if (overview is null) return Loaded(alias);
 
         var known = new List<string>();
         if (overview.Current(alias) is { } list)

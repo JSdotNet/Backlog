@@ -1,15 +1,20 @@
 using Backlog.Aspire.ServiceDefaults;
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Mcp;
 using Backlog.UI.Components.Feedback;
+
+using Microsoft.Extensions.Logging;
 
 namespace Backlog.Desktop.Services;
 
 /// <summary>
 /// The desktop head's windows: the main window <see cref="App.CreateWindow"/> asks for, and
 /// every popped-out window <see cref="Open"/> adds beside it, each a <see cref="MainPage"/>
-/// with a <c>BlazorWebView</c> — and so a scope — of its own. Every window's
+/// with a <c>BlazorWebView</c> — and so a scope — of its own, or a <see cref="ServedWindowPage"/>
+/// for a surface that is served. Every window's
 /// <see cref="Window.Destroying"/> flushes <see cref="ShellNavigationStore"/>; a popped-out
 /// window's bounds go to <see cref="ShellWindowStore"/>, and its title bar is
 /// <see cref="SurfaceWindowTitleBar"/>.
@@ -21,7 +26,10 @@ public sealed class ShellWindows(
     ShellWindowStore windowBounds,
     ISurfaceCatalog catalog,
     WorkspaceSettingsStore settings,
-    PendingEdits pendingEdits) : IShellWindows, IDisposable
+    PendingEdits pendingEdits,
+    IMcpEndpointSource listener,
+    WindowLinkTokens links,
+    ILogger<ShellWindows> log) : IShellWindows, IDisposable
 {
     private const string AppTitle = "Backlog.Desktop";
 
@@ -44,6 +52,10 @@ public sealed class ShellWindows(
     /// <summary>Where each popped-out window stands, kept for that window alone, as the
     /// per-surface bounds are kept for the surface.</summary>
     private readonly Dictionary<string, ShellWindowBounds> _placed = new(StringComparer.Ordinal);
+
+    /// <summary>The page of each popped-out window that loads from the listener, until it closes
+    /// or shows its surface in process.</summary>
+    private readonly Dictionary<string, ServedWindowPage> _served = new(StringComparer.Ordinal);
 
     /// <summary>Which window shows a surface that has one, and the pages to ask.</summary>
     private readonly SingleSurfaceWindows _single = new();
@@ -404,6 +416,7 @@ public sealed class ShellWindows(
         }
         catch (Exception)
         {
+            DropServedPage(key);
             lock (_gate)
             {
                 Forget(key);
@@ -424,7 +437,8 @@ public sealed class ShellWindows(
         string title,
         RememberedShellWindow? reopening)
     {
-        var window = new Window(new MainPage(path, key)) { Title = WindowTitle(title) };
+        var served = catalog.TryGet(surfaceId, out var shown) && shown.Window.Served ? NewServedPage(key) : null;
+        var window = new Window(served ?? (Page)new MainPage(path, key)) { Title = WindowTitle(title) };
         var caption = new SurfaceWindowTitleBar(WindowTitle(title), kind => SurfaceWindowCaption.Press(this, key, kind));
 #if WINDOWS
         // Set before the window opens, so it never shows MAUI's default title bar
@@ -439,6 +453,8 @@ public sealed class ShellWindows(
         // stood before a close by the person forgets it.
         window.Destroying += (_, _) =>
         {
+            DropServedPage(key);
+
             bool quitting;
             lock (_gate)
             {
@@ -463,6 +479,7 @@ public sealed class ShellWindows(
             _showing[key] = (surfaceId, new Dictionary<string, string>(query ?? new Dictionary<string, string>(), StringComparer.Ordinal));
             _surfaceOf[key] = surfaceId;
             _captions[key] = caption;
+            if (served is not null) _served[key] = served;
             if (catalog.TryGet(surfaceId, out _)) _available.Add(key);
             if (windowBounds.IsOnTop(surfaceId)) _onTop.Add(key);
         }
@@ -470,7 +487,56 @@ public sealed class ShellWindows(
         _single.Showing(key, surfaceId);
         ShowCaption(key);
 
+        // Last: the listener serves the page as this window's only once the key is known here.
+        served?.Start();
+
         return window;
+    }
+
+    /// <summary>The page of the window <paramref name="key"/> names, which loads from the listener.</summary>
+    /// <remarks>Decision: local ADR 0098 §10</remarks>
+    private ServedWindowPage NewServedPage(string key) => new(
+        listener,
+        TimeProvider.System,
+        new ServedWindowHead(
+            PageWent: () => _single.PageWent(key),
+            Link: port => Showing(key) is { } showing
+                ? WindowPageLink.MintForWindow(links, port, showing.SurfaceId, showing.Query, key, log)
+                : null,
+            TurnTo: link =>
+            {
+                var request = catalog.Read(link.SurfaceId, link.Query);
+                TurnTo(key, request.SurfaceId, request.Query);
+            },
+            Open: link => Open(link.SurfaceId, link.Query),
+            HasWindowOfItsOwn: link => HasSingleWindow(catalog.Read(link.SurfaceId, link.Query).SurfaceId),
+            ShowInProcess: () => ShowInProcess(key)),
+        log);
+
+    /// <summary>Puts what the window <paramref name="key"/> names last reported in it in process, in
+    /// place of the served page. Called on the main thread.</summary>
+    private void ShowInProcess(string key)
+    {
+        DropServedPage(key);
+        if (Popped(key) is not { } window || Showing(key) is not { } showing) return;
+
+        _single.PageWent(key);
+        window.Page = new MainPage(SurfaceWindowRoute.PathFor(showing.SurfaceId, showing.Query), key);
+
+        // MAUI forgets the native window behind the title bar as it swaps the page, and then no
+        // longer follows a resize with the area the caption toggles take presses in.
+        window.Handler?.UpdateValue(nameof(IWindow.TitleBar));
+    }
+
+    private void DropServedPage(string key)
+    {
+        ServedWindowPage? page;
+        lock (_gate)
+        {
+            _served.Remove(key, out page);
+        }
+
+        page?.Dispose();
     }
 
     /// <summary>Draws the window <paramref name="key"/> names' caption toggles as they
@@ -523,9 +589,15 @@ public sealed class ShellWindows(
         {
             windowBounds.Forget(windowKey);
         }
-        else if (Showing(windowKey) is { } showing)
+        else
         {
-            windowBounds.Remember(new RememberedShellWindow(windowKey, showing.SurfaceId, showing.Query, showing.Placed));
+            // Under the gate: a window that closes meanwhile is forgotten after this, and what its
+            // page reports meanwhile is kept after this.
+            lock (_gate)
+            {
+                if (Showing(windowKey) is { } showing)
+                    windowBounds.Remember(new RememberedShellWindow(windowKey, showing.SurfaceId, showing.Query, showing.Placed));
+            }
         }
 
         // Whoever asked, the bookmark says what the store now holds.
@@ -551,25 +623,53 @@ public sealed class ShellWindows(
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
         ArgumentNullException.ThrowIfNull(query);
 
-        var showing = (surfaceId, (IReadOnlyDictionary<string, string>)new Dictionary<string, string>(query, StringComparer.Ordinal));
+        if (!TurnTo(windowKey, surfaceId, query)) return;
+
+        ServedWindowPage? page;
+        lock (_gate)
+        {
+            page = _served.GetValueOrDefault(windowKey);
+        }
+
+        page?.Reported();
+    }
+
+    /// <summary>The window <paramref name="windowKey"/> names shows <paramref name="surfaceId"/> on
+    /// <paramref name="query"/> from now on. A served page says so on its circuit's thread, so the
+    /// window may close meanwhile.</summary>
+    /// <returns>False when the window has gone.</returns>
+    private bool TurnTo(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query)
+    {
+        var shown = new Dictionary<string, string>(query, StringComparer.Ordinal);
         bool becameAvailable;
         lock (_gate)
         {
-            if (!_popped.ContainsKey(windowKey)) return;
-            _showing[windowKey] = showing;
+            if (!_popped.ContainsKey(windowKey)) return false;
+            _showing[windowKey] = (surfaceId, shown);
 
-            // Only a surface the window shows is reported, so the window can be
-            // remembered from here on.
-            becameAvailable = _available.Add(windowKey);
+            // A window that shows a surface on offer can be remembered from here on.
+            becameAvailable = catalog.TryGet(surfaceId, out _) && _available.Add(windowKey);
+
+            // Under the gate, so two reports are kept in the order they are shown in.
+            windowBounds.UpdateRemembered(windowKey, remembered => remembered with { SurfaceId = surfaceId, Query = shown });
         }
 
         _single.Showing(windowKey, surfaceId);
 
-        if (windowBounds.GetRemembered(windowKey) is { } remembered)
-            windowBounds.Remember(remembered with { SurfaceId = surfaceId, Query = showing.Item2 });
+        // Announced outside the gate, so the window may have closed before it: a key put back
+        // then would be found as an open window until the app ends.
+        if (Popped(windowKey) is null)
+        {
+            _single.Forget(windowKey);
+            return false;
+        }
 
         if (becameAvailable) ShowCaption(windowKey);
+        return true;
     }
+
+    /// <inheritdoc />
+    public bool HasWindow(string windowKey) => !string.IsNullOrWhiteSpace(windowKey) && Popped(windowKey) is not null;
 
     /// <inheritdoc />
     public void Close(string windowKey)
@@ -924,9 +1024,8 @@ public sealed class ShellWindows(
 
             kept = next(_placed.GetValueOrDefault(key));
             _placed[key] = kept;
+            windowBounds.UpdateRemembered(key, remembered => remembered with { Bounds = kept });
         }
-
-        if (windowBounds.GetRemembered(key) is { } remembered) windowBounds.Remember(remembered with { Bounds = kept });
     }
 
     /// <summary>The work area of every monitor connected now, the primary one first.

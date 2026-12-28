@@ -69,8 +69,7 @@ public sealed record PlanSectionsView(
     IReadOnlyList<PlanLaterWave> LaterWaves,
     IReadOnlyDictionary<string, string>? Repositories = null)
 {
-    /// <summary>The repositories a row names, or null when it names none: only in a
-    /// plan whose entries span more than one.</summary>
+    /// <summary>The repositories a row names, or null when its entry names none.</summary>
     public string? RepositoryOf(EntryRow row) =>
         Repositories is not null && row is not null && Repositories.TryGetValue(row.TaskId, out var label) ? label : null;
 
@@ -179,9 +178,8 @@ public static partial class PlanSections
 
     /// <summary>
     /// Which repository each entry is for, by task id, as its row names it: the
-    /// configured alias, else the name after the owner, several joined by commas. Empty
-    /// unless the plan's entries name more than one repository between them; repositories
-    /// are told apart by alias, else by the name as written. An entry naming none is left out.
+    /// configured alias, else the name after the owner, several joined by commas.
+    /// An entry naming none is left out.
     /// </summary>
     /// <param name="entries">The plan's entries.</param>
     /// <param name="aliasOf">A repository's configured alias, or null.</param>
@@ -193,7 +191,6 @@ public static partial class PlanSections
         ArgumentNullException.ThrowIfNull(aliasOf);
 
         var names = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        var repositories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in entries)
         {
             var labels = new List<string>();
@@ -201,17 +198,12 @@ public static partial class PlanSections
             {
                 if (string.IsNullOrWhiteSpace(repo)) continue;
 
-                var alias = aliasOf(repo);
-                repositories.Add(alias ?? repo.Trim());
-
-                var label = alias ?? ShortName(repo);
+                var label = aliasOf(repo) ?? ShortName(repo);
                 if (label.Length > 0 && !labels.Contains(label, StringComparer.OrdinalIgnoreCase)) labels.Add(label);
             }
 
             names.TryAdd(entry.Row.TaskId, labels);
         }
-
-        if (repositories.Count < 2) return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         return names
             .Where(pair => pair.Value.Count > 0)

@@ -78,7 +78,8 @@ async function readEndpointOf(repository, env) {
 
 // Whether Backlog is there under the project manager grant of `repository`: { answer, sentence }.
 export async function presenceFor(repository, env = process.env) {
-    return presenceOf(() => readEndpointOf(repository, env), `project manager (${repository})`, { env });
+    const missing = `Backlog has no project manager grant for ${repository}: register the repository in Backlog, then restart the app.`;
+    return presenceOf(() => readEndpointOf(repository, env), `project manager (${repository})`, { env, missing });
 }
 
 // Calls `tool` with `args` as the project manager of `repository`: its result, or a thrown reason.

@@ -46,6 +46,45 @@ public sealed class SessionsPaneLoadStatesTests
         });
     }
 
+    /// <summary>A window can close while its first read is out, when the window's services can no
+    /// longer be asked for anything. The read is held at the loops, with the session requests and
+    /// the questions still to come, and still lands.</summary>
+    [Fact]
+    public async Task The_first_read_finishes_once_the_windows_services_are_gone()
+    {
+        var loops = new InMemoryLoopRegister();
+        await loops.CheckInAsync(
+            new LoopCheckIn("5905cf2d", LoopKind.Dispatcher, LoopActivity.Listening, HeartbeatMinutes: 5, LoopHeldWork.None, Noon),
+            TestContext.Current.CancellationToken);
+        var processes = new GatedSessionSource();
+        var gate = processes.HoldNextRead();
+        var monitor = new LoopSessionMonitor(loops, processes);
+        var requests = new InMemorySessionRequestStore();
+        var questions = new HeldWaitingQuestions();
+        var windowClosed = false;
+
+        // Transient, so each ask reaches the closed window. A provider really disposed would also
+        // stop bUnit creating the components the finished read draws.
+        T WhileOpen<T>(T service) => Volatile.Read(ref windowClosed) ? throw new ObjectDisposedException(nameof(IServiceProvider)) : service;
+
+        using var context = Context(new FlakySessionSource(unreadableReads: 0), new CountingRunSource());
+        context.Services.AddTransient(_ => WhileOpen(monitor));
+        context.Services.AddTransient<ISessionRequestStore>(_ => WhileOpen(requests));
+        context.Services.AddTransient<IWaitingQuestionStore>(_ => WhileOpen(questions));
+
+        var pane = context.Render<SessionsPane>();
+        await Polling.WaitUntilAsync(() => Task.FromResult(processes.Reads == 1));
+
+        Volatile.Write(ref windowClosed, true);
+        gate.SetResult();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loading']"));
+            Assert.Single(pane.FindAll("[data-testid='sessions-row']"));
+        });
+    }
+
     [Fact]
     public void An_unreadable_source_is_an_alert_with_a_retry()
     {
