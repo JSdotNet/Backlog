@@ -1098,6 +1098,183 @@ public sealed class Arc42SurfaceTests : IDisposable
             .Select(heading => heading.TextContent.Trim())
     ];
 
+    private const string FootnotedRecord = """
+        # ADR 0007: Notes
+
+        One file holds it.[^1]
+
+        ## Why
+
+        - One copy.[^2]
+
+        ## Rejected
+
+        - Two files.[^1]
+
+        ## History
+
+        | Date | Change | Why |
+        | --- | --- | --- |
+        | 2026-12-16 | One file. | Simple. |
+
+        [^1]: The first note.
+        [^2]: The second note.
+        """;
+
+    /// <summary>The notes stand under the parts, outside every fold, so no mark leads into a
+    /// closed one; and they are no part of the section the file happens to end on.</summary>
+    [Fact]
+    public async Task A_decision_records_footnotes_are_drawn_under_its_parts()
+    {
+        await using var harness = CreateHarness(extra: new Dictionary<string, string> { ["adr/0007-notes.md"] = FootnotedRecord });
+
+        var component = harness.Render(".arc42/adr/0007-notes.md");
+
+        component.WaitForAssertion(() =>
+        {
+            var record = component.Find("[data-testid='decision-record']");
+            Assert.Equal(["fn-1", "fn-2"], record.QuerySelectorAll(".md-footnotes li").Select(note => note.Id));
+            Assert.Null(record.QuerySelector(".md-footnotes")!.Closest("[hidden]"));
+            Assert.Contains("The second note.", record.QuerySelector("#fn-2")!.TextContent, StringComparison.Ordinal);
+            Assert.Equal("#fn-2", record.QuerySelector("[data-testid='decision-record-why-text'] .md-fnref a")!.GetAttribute("href"));
+        });
+    }
+
+    /// <summary>Two passes of the first read overlap a folder that comes back: the second finds the
+    /// chapters, and the model still as the first pass left it, unread.</summary>
+    [Fact]
+    public async Task A_requested_view_opens_once_the_model_is_read_though_the_chapters_were_read_before_it()
+    {
+        await using var harness = CreateHarness();
+        var registered = harness.Context.Services.Last(service => service.ServiceType == typeof(IDevbookFolderSource));
+        var folder = new ReturningFolderSource((IDevbookFolderSource)registered.ImplementationInstance!);
+        harness.Context.Services.AddSingleton<IDevbookFolderSource>(folder);
+        var asked = ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(Arc42DevbookPanel.RepositoryAlias)] = harness.RepositoryAlias,
+            [nameof(Arc42DevbookPanel.SelectedC4View)] = ".arc42/workspace.dsl#containers-backlog"
+        });
+
+        var component = harness.Context.Render<Arc42DevbookPanel>(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, harness.RepositoryAlias)
+            .Add(panel => panel.SelectedC4View, ".arc42/workspace.dsl#containers-backlog"));
+        var secondPass = component.InvokeAsync(() => component.Instance.SetParametersAsync(asked));
+        Assert.Equal(2, folder.Held);
+
+        folder.LetGo(0);
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-empty")));
+        folder.IsThere = true;
+        folder.LetGo(1);
+        await secondPass.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        folder.NotifyContentChanged();
+
+        component.WaitForAssertion(() => Assert.Equal("containers-backlog", component.FindComponent<C4ZoomExplorer>().Instance.ViewKey));
+    }
+
+    /// <summary>A refresh of the repository on screen that lands after the reader moved on is
+    /// dropped, and must not answer the view asked for in the next one.</summary>
+    [Fact]
+    public async Task A_view_requested_with_a_move_to_another_repository_waits_for_that_repositorys_model()
+    {
+        await using var harness = CreateHarness();
+        var other = AddRepositoryWithItsOwnView(harness);
+        var registered = harness.Context.Services.Last(service => service.ServiceType == typeof(IDevbookFolderSource));
+        var folder = new ReturningFolderSource((IDevbookFolderSource)registered.ImplementationInstance!) { IsThere = true, Holds = 0 };
+        harness.Context.Services.AddSingleton<IDevbookFolderSource>(folder);
+        var component = harness.Render(null);
+        component.WaitForAssertion(() => Assert.Equal("context-backlog", component.FindComponent<C4ZoomExplorer>().Instance.ViewKey));
+
+        // The panel hears one change from both its stores and refreshes for each.
+        folder.Holds = 3;
+        folder.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Equal(2, folder.Held));
+        var move = component.InvokeAsync(() => component.Instance.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(Arc42DevbookPanel.RepositoryAlias)] = other,
+            [nameof(Arc42DevbookPanel.SelectedC4View)] = ".arc42/workspace.dsl#containers-other"
+        })));
+        component.WaitForAssertion(() => Assert.Equal(3, folder.Held));
+
+        // A dropped refresh ends in a render, which says it is over.
+        var renders = component.RenderCount;
+        folder.LetGo(0);
+        component.WaitForAssertion(() => Assert.True(component.RenderCount > renders));
+        folder.LetGo(1);
+        folder.LetGo(2);
+        await move.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        component.WaitForAssertion(() => Assert.Equal("containers-other", component.FindComponent<C4ZoomExplorer>().Instance.ViewKey));
+    }
+
+    /// <summary>A second repository whose container view has a key the first one lacks; its alias.</summary>
+    private string AddRepositoryWithItsOwnView(Harness harness)
+    {
+        var temp = new TemporaryDirectory("backlog-arc42-surface-tests");
+        _temps.Add(temp);
+        Directory.CreateDirectory(Path.Combine(temp.Path, ".arc42"));
+        File.WriteAllText(Path.Combine(temp.Path, ".arc42", C4DevbookStore.WorkspaceFile), Workspace.Replace("containers-backlog", "containers-other", StringComparison.Ordinal));
+        File.WriteAllText(Path.Combine(temp.Path, ".arc42", "01-introduction.md"), "# 01. Introduction and Goals\n\nOther goals.\n");
+
+        var gitHub = (GitHubSettingsStore)harness.Context.Services.Last(service => service.ServiceType == typeof(GitHubSettingsStore)).ImplementationInstance!;
+        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Other");
+        Assert.Empty(errors);
+        var first = Assert.Single(gitHub.Current.Repositories);
+        var second = repositories[0] with
+        {
+            CloneDirectory = temp.Path,
+            DevbookFolders = [.. first.DevbookFolders.Select(setting => setting.Key == ".arc42" ? setting with { Path = Path.Combine(temp.Path, ".arc42") } : setting)]
+        };
+        Assert.IsType<Ok>(gitHub.SetRepositories([first, second]).Value);
+        return second.Alias;
+    }
+
+    /// <summary>A folder that is not there until the test says so, and whose first
+    /// <see cref="Holds"/> content reads wait to be let go.</summary>
+    // Differs from StubFolderSource: wraps the real source, so what comes back is read from disk.
+    private sealed class ReturningFolderSource(IDevbookFolderSource inner) : IDevbookFolderSource
+    {
+        private readonly List<TaskCompletionSource> _held = [];
+
+        public bool IsThere { get; set; }
+
+        public int Holds { get; set; } = 2;
+
+        public int Held => _held.Count;
+
+        public void LetGo(int read) => _held[read].SetResult();
+
+        public event Action? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => inner.Folders(repositoryAlias);
+
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) =>
+            IsThere ? inner.Resolve(key, repositoryAlias) : DevbookFolderLocation.Unavailable(key, "Not there yet.");
+
+        public IDevbookFileTree FileTree(DevbookFolderLocation location) => inner.FileTree(location);
+
+        public void NotifyContentChanged() => inner.NotifyContentChanged();
+
+        public async Task<DevbookFolderLocation> PrepareContentAsync(
+            string key,
+            string? repositoryAlias = null,
+            IReadOnlyCollection<string>? relativePaths = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (_held.Count < Holds)
+            {
+                var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _held.Add(read);
+                await read.Task.WaitAsync(cancellationToken);
+            }
+
+            return Resolve(key, repositoryAlias);
+        }
+    }
+
     private static string? DecisionsLabel(IRenderedComponent<Arc42DevbookPanel> component) =>
         component.Find("[data-testid='arc42-surface-decisions']").GetAttribute("aria-label");
 

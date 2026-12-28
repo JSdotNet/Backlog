@@ -1189,6 +1189,30 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         component.WaitForAssertion(() => Assert.True(store.Find(remark.Id)?.Resolved));
     }
 
+    /// <summary>Two copies would share their ids, and a mark would go to the first. A remarked
+    /// note shows with its thread, so the copy among the remarks is then the one.</summary>
+    [Theory]
+    [InlineData(typeof(MdParagraph), false)]
+    [InlineData(typeof(MdFootnotes), true)]
+    public async Task A_remarked_records_footnotes_are_drawn_once(Type remarked, bool amongTheRemarks)
+    {
+        const string footnoted = "# ADR 0001: Test decision\n\nOriginal prose.[^1]\n\n## Why\n\n- One copy.[^1]\n\n[^1]: The note.\n";
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: footnoted);
+        var place = MarkdownPreview.ParseDocument(footnoted).Select((block, index) => (block, index))
+            .Single(pair => pair.block.GetType() == remarked).index;
+        var remark = harness.Annotations!.Add(harness.RepositoryAlias, DecisionPath, place, "someone");
+        harness.Annotations.Edit(remark.Id, "Is this still true?");
+
+        var component = harness.Render(DecisionPath);
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Single(component.FindAll("[data-testid='decision-record-remarks']"));
+            var notes = Assert.Single(component.FindAll("[data-testid='decision-record'] .md-footnotes"));
+            Assert.Equal(amongTheRemarks, notes.Closest("[data-testid='decision-record-remarks']") is not null);
+        });
+    }
+
     [Fact]
     public async Task A_remark_added_from_the_parts_view_keeps_its_passages_digest()
     {

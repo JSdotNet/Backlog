@@ -243,7 +243,7 @@ public static partial class DocumentDevbookParser
         MdTable table => ParseTable(DevbookMarkdownBlocks.SourceLines(lines, table.Source)),
         MdQuote quote => new DocumentDevbookQuote(quote.Content),
         MdList list => new DocumentDevbookList(list.Ordered, DevbookMarkdownBlocks.FlatItems(list)),
-        MdFootnotes notes => new DocumentDevbookList(true, DevbookMarkdownBlocks.NoteItems(notes)),
+        MdFootnotes notes => new DocumentDevbookFootnotes(notes.Notes),
         MdDivider => new DocumentDevbookDivider(),
         _ => null
     };
@@ -355,6 +355,10 @@ public sealed record DocumentDevbookSubheading(int Level, string Text) : Documen
 public sealed record DocumentDevbookParagraph(IReadOnlyList<MdInline> Content) : DocumentDevbookBlock;
 
 public sealed record DocumentDevbookList(bool Ordered, IReadOnlyList<IReadOnlyList<MdInline>> Items) : DocumentDevbookBlock;
+
+/// <summary>The notes the file's footnote marks point at, always the last block of its last
+/// section.</summary>
+public sealed record DocumentDevbookFootnotes(IReadOnlyList<MdFootnote> Notes) : DocumentDevbookBlock;
 
 public sealed record DocumentDevbookTable(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows, bool IsTokenTable) : DocumentDevbookBlock;
 

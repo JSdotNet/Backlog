@@ -89,6 +89,41 @@ public sealed class InPageLinkScriptTests
         Assert.Equal("reading 60 prevented true", result);
     }
 
+    /// <summary>A mark is a link in its reading wherever it is drawn, a view of its own parts
+    /// included.</summary>
+    [Fact]
+    public void A_mark_drawn_outside_a_reading_is_followed_too()
+    {
+        var result = Run("""
+            const mark = anchor('#fn-1');
+            const reading = scroller('reading', [node({ tag: 'sup', id: 'fnref-1', classes: ['md-fnref'], children: [mark] }), node({ id: 'fn-1', top: 400 })]);
+            show(reading);
+            const event = press(mark);
+            report(`${where(reading)} prevented ${event.defaultPrevented}`);
+            """);
+
+        Assert.Equal("reading 400 prevented true", result);
+    }
+
+    /// <summary>The same mark can stand twice, once in a closed fold, which has no place to
+    /// scroll to.</summary>
+    [Fact]
+    public void A_press_goes_past_a_target_in_a_closed_fold()
+    {
+        var result = Run("""
+            const back = anchor('#fnref-1');
+            const reading = scroller('reading', [
+                node({ attrs: { hidden: '' }, children: [node({ id: 'fnref-1', top: 0 })] }),
+                node({ id: 'fnref-1', top: 250 }),
+                node({ classes: ['md-footnotes'], children: [back] })]);
+            show(reading);
+            press(back);
+            report(where(reading));
+            """);
+
+        Assert.Equal("reading 250", result);
+    }
+
     /// <summary>Two documents side by side may each have a first note.</summary>
     [Fact]
     public void A_press_goes_to_the_note_of_its_own_document_when_another_uses_the_same_label()
@@ -194,6 +229,7 @@ public sealed class InPageLinkScriptTests
                     setAttribute(name, value) { attrs[name] = value; },
                     focus(options) { focused = { element, preventScroll: options?.preventScroll === true }; },
                     closest(selector) { for (let at = element; at; at = at.parentElement) if (matches(at, selector)) return at; return null; },
+                    querySelectorAll: selector => descendants(element).filter(child => matches(child, selector)),
                     querySelector: selector => descendants(element).find(child => matches(child, selector)) ?? null,
                     getBoundingClientRect() {
                         if (element.overflowY) return { top: 100 };

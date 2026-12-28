@@ -331,11 +331,12 @@
     // `#fn-1` is the address `/#fn-1`, and the window leaves what it shows. Taken in
     // the capture phase, because Blazor's own link handling stands back only from a
     // press already prevented. Ids repeat between documents on one page, so the target
-    // is the one in the closest element around the link that holds it.
+    // is the one in the closest element around the link that holds it, past any in a
+    // closed fold. A mark is taken wherever it is drawn, in a view of its own too.
     //
     // Only these links: elsewhere a `#` link may be meant to change the address, and
     // one with a target of its own asks for a window.
-    const inPageLinks = '.md-view a[href^="#"]:not([target]), .md-footnotes a[href^="#"]:not([target]), .folder-devbook__nav a[href^="#"]:not([target])';
+    const inPageLinks = '.md-fnref a[href^="#"]:not([target]), .md-view a[href^="#"]:not([target]), .md-footnotes a[href^="#"]:not([target]), .folder-devbook__nav a[href^="#"]:not([target])';
 
     document.addEventListener?.('click', event => {
         const link = event.target instanceof Element ? event.target.closest(inPageLinks) : null;
@@ -347,9 +348,10 @@
         if (!id) return;
 
         const named = `[id="${CSS.escape(id)}"]`;
-        let around = link.parentElement;
-        while (around && !around.querySelector(named)) around = around.parentElement;
-        const target = around?.querySelector(named);
+        let target = null;
+        for (let around = link.parentElement; around && !target; around = around.parentElement) {
+            target = [...around.querySelectorAll(named)].find(element => !element.closest('[hidden]'));
+        }
         if (!target) return;
 
         scrollToTopOfReading(target);

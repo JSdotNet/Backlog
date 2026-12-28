@@ -425,6 +425,29 @@ public sealed class DesignDevbookViewTests : IDisposable
         Assert.Empty(component.FindAll(".folder-document > .devbook-meta"));
     }
 
+    /// <summary>A mark in the overview goes to the note of its own document, though both have a
+    /// first note.</summary>
+    [Fact]
+    public async Task A_footnote_in_the_overview_is_drawn_as_the_note_its_mark_points_at()
+    {
+        await using var harness = CreateHarness();
+        File.WriteAllText(Path.Combine(harness.DesignFolder, "color-scheme.md"), "# Colors\n\n## Palette\n\nGold is kept.[^1]\n\n[^1]: For later.\n");
+        File.WriteAllText(Path.Combine(harness.DesignFolder, "interaction-guidelines.md"), "# Interaction\n\n## Rules\n\nOne press.[^1]\n\n[^1]: Never two.\n");
+
+        var component = harness.Render(null);
+
+        component.WaitForAssertion(() =>
+        {
+            var documents = component.FindAll(".folder-document");
+            Assert.Equal(["For later.", "Never two."], documents.Select(document => NoteText(document, "fn-1")));
+            Assert.All(documents, document => Assert.Equal("#fn-1", document.QuerySelector("#fnref-1 a")?.GetAttribute("href")));
+            Assert.All(documents, document => Assert.Equal("#fnref-1", document.QuerySelector("#fn-1 a.md-footnotes__back")?.GetAttribute("href")));
+        });
+
+        static string? NoteText(AngleSharp.Dom.IElement document, string id) =>
+            document.QuerySelector($"#{id}")?.TextContent.Replace("↩", string.Empty, StringComparison.Ordinal).Trim();
+    }
+
     /// <summary>
     /// Deletes the temp folders once every test has awaited its harness away, so
     /// nothing this class rendered can still be writing into one of them. The

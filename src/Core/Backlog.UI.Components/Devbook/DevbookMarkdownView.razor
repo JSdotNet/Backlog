@@ -168,6 +168,7 @@
     {
         DevbookParagraphBlock paragraph => new MdParagraph(paragraph.Content),
         DevbookListBlock list => new MdList(list.Ordered, [.. list.Items.Select(item => new MdListItem(null, item, null))]),
+        DevbookFootnotesBlock footnotes => new MdFootnotes(footnotes.Notes),
         DevbookQuoteBlock quote => new MdQuote(quote.Content),
         DevbookCodeBlock code => new MdCode(code.Text, code.Language),
         DevbookDiagramBlock diagram => new MdCode(diagram.Text, diagram.Language),
@@ -187,6 +188,7 @@
         DevbookHeadingBlock heading => MarkdownRender.PlainText(MarkdownPreview.ParseInlines(heading.Text)),
         DevbookParagraphBlock paragraph => MarkdownRender.PlainText(paragraph.Content),
         DevbookListBlock { Items: [var first, ..] } => MarkdownRender.PlainText(first),
+        DevbookFootnotesBlock { Notes: [var first, ..] } => MarkdownRender.PlainText(first.Content),
         DevbookQuoteBlock quote => MarkdownRender.PlainText(quote.Content),
         DevbookTableBlock { Rows: [var header, ..] } => MarkdownRender.PlainText(header),
         DevbookDiagramBlock diagram => diagram.Title,

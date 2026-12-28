@@ -9,7 +9,8 @@ namespace Backlog.UI.Components.Markdown;
 /// </summary>
 /// <remarks>Rules: .devbook/domain/devbook/requirements.md#requirement-a-decision-records-remarks-show-in-its-parts,
 /// .devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter</remarks>
-/// <param name="Blocks">The remarked blocks, in file order.</param>
+/// <param name="Blocks">The remarked blocks, in file order, then the file's footnotes where
+/// one of them has a mark.</param>
 /// <param name="Comments">Every remark, its index renumbered onto <paramref name="Blocks"/>;
 /// one whose block is gone keeps an index past the end, so it shows as orphaned.</param>
 /// <param name="FileIndices">For each of <paramref name="Blocks"/>, its index in the file.</param>
@@ -22,8 +23,9 @@ public sealed record MarkdownRemarkedPassages(
 
     /// <summary>The remarks of a file whose blocks are <paramref name="fileBlocks"/>.
     /// A remark with a block digest follows it, as the read view would; one without
-    /// keeps its index.</summary>
-    public static MarkdownRemarkedPassages For(IReadOnlyList<MdBlock> fileBlocks, IReadOnlyList<MarkdownComment> comments)
+    /// keeps its index. A host that draws the footnotes itself passes false for
+    /// <paramref name="bringNotes"/>; remarked ones come along either way.</summary>
+    public static MarkdownRemarkedPassages For(IReadOnlyList<MdBlock> fileBlocks, IReadOnlyList<MarkdownComment> comments, bool bringNotes = true)
     {
         ArgumentNullException.ThrowIfNull(fileBlocks);
         ArgumentNullException.ThrowIfNull(comments);
@@ -32,6 +34,7 @@ public sealed record MarkdownRemarkedPassages(
 
         var anchors = comments.Select(comment => (Comment: comment, Index: AnchorOf(fileBlocks, comment))).ToList();
         var indices = anchors.Select(anchor => anchor.Index).OfType<int>().Distinct().Order().ToList();
+        if (bringNotes && Footnotes(fileBlocks) is { } notes && !indices.Contains(notes) && indices.Any(index => DrawsMark(fileBlocks[index]))) indices.Add(notes);
         var placeOf = indices.Select((index, place) => (index, place)).ToDictionary(pair => pair.index, pair => pair.place);
 
         return new MarkdownRemarkedPassages(
@@ -39,6 +42,24 @@ public sealed record MarkdownRemarkedPassages(
             [.. anchors.Select(anchor => anchor.Comment with { BlockIndex = anchor.Index is { } index ? placeOf[index] : indices.Count })],
             indices);
     }
+
+    private static int? Footnotes(IReadOnlyList<MdBlock> blocks) =>
+        blocks.Count > 0 && blocks[^1] is MdFootnotes ? blocks.Count - 1 : null;
+
+    private static bool DrawsMark(MdBlock block) => block switch
+    {
+        MdParagraph paragraph => HasMark(paragraph.Content),
+        MdHeading heading => HasMark(heading.Content),
+        MdQuote quote => HasMark(quote.Content),
+        MdList list => ListHasMark(list),
+        MdTable table => table.Rows.Prepend(table.Header).SelectMany(row => row.Cells).Any(cell => HasMark(cell.Content)),
+        _ => false
+    };
+
+    private static bool ListHasMark(MdList list) =>
+        list.Items.Any(item => HasMark(item.Content) || item.Nested.Any(ListHasMark));
+
+    private static bool HasMark(IReadOnlyList<MdInline> content) => content.OfType<MdFootnoteRef>().Any();
 
     /// <summary>The file's block index for a place in <see cref="Blocks"/>; a place
     /// past the end, an orphan's, comes back as it is.</summary>

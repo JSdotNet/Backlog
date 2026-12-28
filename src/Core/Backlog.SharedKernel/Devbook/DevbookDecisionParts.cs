@@ -27,6 +27,10 @@ public sealed record DevbookDecisionParts(
     /// shape, whose text under the title is the choice.</summary>
     public IReadOnlyList<DevbookBlock> Lead { get; init; } = [];
 
+    /// <summary>The record's footnotes, which any part may point at: the section the file ends
+    /// on does not hold them.</summary>
+    public IReadOnlyList<DevbookBlock> Notes { get; init; } = [];
+
     /// <summary>
     /// The parts of the record at <paramref name="path"/> from its parsed blocks. Pure:
     /// a caller holding a document in another spelling — a configured arc42 folder —
@@ -37,7 +41,7 @@ public sealed record DevbookDecisionParts(
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(blocks);
 
-        var (underTitle, sections) = Split(blocks);
+        var (underTitle, sections) = Split([.. blocks.Where(block => block is not DevbookFootnotesBlock)]);
         var claimed = new HashSet<DevbookDecisionSection>();
 
         DevbookDecisionSection? Take(params string[] headings)
@@ -74,6 +78,7 @@ public sealed record DevbookDecisionParts(
             [.. sections.Where(section => !claimed.Contains(section))])
         {
             Lead = decision is null ? [] : underTitle,
+            Notes = [.. blocks.OfType<DevbookFootnotesBlock>()],
         };
     }
 

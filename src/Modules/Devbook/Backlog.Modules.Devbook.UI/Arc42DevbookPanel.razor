@@ -1777,8 +1777,9 @@
     {
         // On the surface a view the host names is a request once: asked again on every
         // parameter set it would close any chapter the reader opened since. Not answered
-        // until the folder can be read.
-        if (_catalog is not { Exists: true }) return;
+        // until the model could be read, which a read of the chapters can land ahead of,
+        // nor from the repository the panel is moving away from.
+        if (!_c4.Available || !string.Equals(_loadedRepositoryAlias, RepositoryAlias, StringComparison.Ordinal)) return;
         if (string.Equals(_seenC4View, SelectedC4View, StringComparison.Ordinal)) return;
         _seenC4View = SelectedC4View;
 

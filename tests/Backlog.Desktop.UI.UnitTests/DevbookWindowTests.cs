@@ -454,6 +454,44 @@ public sealed class DevbookWindowTests
         AssertReports(window, host, "devbook", "chapter=instructions/;scope=backlog");
     }
 
+    [Fact]
+    public async Task A_hidden_Brain_file_is_not_remembered()
+    {
+        await using var host = new Host();
+        host.AddBrainSetup();
+        host.WriteNote(BrainConventions.FileName, "## Areas\n\n- Work — `work`\n");
+        host.WriteNote("work/plan.md", "# Plan\n\nThe plan.\n");
+        host.WriteNote("_templates/recipe.md", "# Recipe\n");
+        var window = host.Render("brain", "?chapter=work/plan.md");
+        AssertReports(window, host, "brain", "chapter=work/plan.md");
+
+        await PressTabAsync(window, "[data-testid='brain-setup-button']");
+        await PressTabAsync(window, "[data-testid='brain-setup-template-recipe.md']");
+
+        AssertReports(window, host, "brain", "");
+    }
+
+    [Fact]
+    public async Task All_documents_of_a_folder_is_remembered()
+    {
+        await using var host = new Host();
+        host.WriteDesign("docs");
+        var window = host.Render("devbook", "?scope=docs");
+        await PressTabAsync(window, "#tab-design");
+        AssertReports(window, host, "devbook", "chapter=.design/color-scheme.md;scope=docs");
+
+        await PressAsync(window, ".devbook-menu__item", "All documents");
+        window.WaitForAssertion(() => Assert.DoesNotContain("color-scheme", host.Windows.LastShowing?.Query, StringComparison.Ordinal), Patience);
+        var remembered = Assert.Single(host.Windows.LastShowing!.Value.Query.Split(';'), part => part.StartsWith("chapter=", StringComparison.Ordinal))["chapter=".Length..];
+
+        var again = host.Render("devbook", $"?scope=docs&chapter={Uri.EscapeDataString(remembered)}");
+        again.WaitForAssertion(() =>
+        {
+            Assert.Contains("The colours.", again.Markup, StringComparison.Ordinal);
+            Assert.Contains("The interactions.", again.Markup, StringComparison.Ordinal);
+        }, Patience);
+    }
+
     /// <summary>A chapter, a task and the Atlas, each pressed in the Brain window: every one
     /// goes to its own window, and the Brain stays on its note.</summary>
     [Fact]
@@ -1229,6 +1267,9 @@ public sealed class DevbookWindowTests
             _harness.Brain.NotifyContentChanged();
         }
 
+        public void AddBrainSetup() =>
+            Context.Services.AddSingleton<IBrainSetup>(new BrainSetupReader(_harness.Brain, new BrainFolderSetup(_ => null)));
+
         public void WriteNote(string path, string content) => _harness.WriteNote(path, content);
 
         /// <summary>Takes a clone's folder off the disk, as an unmounted drive does.</summary>
@@ -1282,6 +1323,14 @@ public sealed class DevbookWindowTests
 
             Assert.IsType<Ok>(Settings.SetRepositories(Settings.Current.Repositories.Select(repository =>
                 repository.Alias == alias ? repository with { ReviewFolders = [.. folders] } : repository)).Value);
+        }
+
+        /// <summary>Two design documents, and the reader of that folder.</summary>
+        public void WriteDesign(string alias)
+        {
+            Context.Services.AddSingleton<DesignDevbookProvider>();
+            Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/design/color-scheme.md", "# Colours\n\n## Palette\n\nThe colours.\n");
+            Write(Path.Combine(_harness.Root, "clones", alias), ".devbook/design/interaction-guidelines.md", "# Interactions\n\n## Rules\n\nThe interactions.\n");
         }
 
         public void WriteTechnology(string alias) =>

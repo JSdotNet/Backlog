@@ -315,6 +315,7 @@ public sealed partial record C4RecordPlacement(
                 DevbookParagraphBlock paragraph => [paragraph.Content],
                 DevbookQuoteBlock quote => [quote.Content],
                 DevbookListBlock list => list.Items,
+                DevbookFootnotesBlock footnotes => footnotes.Notes.Select(note => note.Content),
                 _ => []
             };
 
