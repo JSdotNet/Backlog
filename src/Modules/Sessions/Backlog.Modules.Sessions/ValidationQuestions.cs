@@ -588,7 +588,7 @@ internal static partial class ValidationQuestions
         }
 
         var line = string.Join(" · ", parts) + (pulls.Count > 0
-            ? ". Approving marks the pull request ready for review."
+            ? ". Approving marks the pull request ready; it may then merge by itself."
             : ". The pull request is still opened at the desktop.");
 
         return line.Length <= SummaryBound ? line : line[..(SummaryBound - 1)].TrimEnd() + "…";

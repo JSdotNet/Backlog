@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Storage;
+
 namespace Backlog.Modules.Brain.FileSystem;
 
 /// <summary>
@@ -9,8 +11,8 @@ internal static class BrainImageFiles
 {
     /// <summary>The file <paramref name="relative"/> names beside the note at
     /// <paramref name="notePath"/>, or null when either leaves the Brain, it is not
-    /// there, or it or any folder between it and the Brain's root is a link — a
-    /// symbolic link, junction or other reparse point is never followed.</summary>
+    /// there, or it or any folder between it and the Brain's root is a symbolic link
+    /// or a junction. A file or folder OneDrive marked is neither.</summary>
     public static FileInfo? File(string root, string notePath, string relative)
     {
         if (Path.IsPathRooted(notePath) || Path.IsPathRooted(relative)) return null;
@@ -41,23 +43,12 @@ internal static class BrainImageFiles
     /// neither it nor a folder between it and the root is a link.</summary>
     private static FileInfo? Checked(string fullRoot, string full)
     {
-        if (!Inside(fullRoot, full)) return null;
+        // The links are asked first: looking for the file would follow one.
+        if (!Inside(fullRoot, full) || LocalPaths.PassesThroughLink(fullRoot, full)) return null;
 
         var file = new FileInfo(full);
-        if (!file.Exists || IsLink(file)) return null;
-
-        var trimmedRoot = Path.TrimEndingDirectorySeparator(fullRoot);
-        for (var folder = file.Directory; folder is not null; folder = folder.Parent)
-        {
-            if (string.Equals(Path.TrimEndingDirectorySeparator(folder.FullName), trimmedRoot, StringComparison.OrdinalIgnoreCase)) return file;
-            if (IsLink(folder)) return null;
-        }
-
-        return null;
+        return file.Exists ? file : null;
     }
-
-    private static bool IsLink(FileSystemInfo entry) =>
-        entry.Attributes.HasFlag(FileAttributes.ReparsePoint) || entry.LinkTarget is not null;
 
     /// <summary>The media type of an image file the view may show; null for any
     /// other file.</summary>
