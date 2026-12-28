@@ -832,7 +832,7 @@ public sealed class SettingsDevicesTests
 
     /// <summary>The element the last FocusAsync was aimed at.</summary>
     private static string? LastFocused(SettingsRenderContext context) =>
-        context.TestContext.JSInterop.Invocations
+        context.TestContext.RecordedCalls()
             .LastOrDefault(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal))
             .Arguments is [Microsoft.AspNetCore.Components.ElementReference reference, ..] ? reference.Id : null;
 

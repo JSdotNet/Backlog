@@ -96,7 +96,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
             Assert.Equal("Open in the pane", component.Find("[data-testid='lobes-atlas-card-action']").TextContent.Trim());
         });
 
-        var invocations = _context.JSInterop.Invocations.Count(invocation => invocation.Identifier == RenderFunction);
+        var invocations = _context.RecordedCalls(RenderFunction).Count;
         var nowhere = Render("repo:nowhere");
         nowhere.WaitForAssertion(() =>
         {
@@ -107,7 +107,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
         Assert.Empty(nowhere.FindAll("[data-testid='lobes-atlas-graph']"));
         Assert.NotEmpty(nowhere.FindAll("[data-testid='lobes-atlas-labels']"));
         Assert.NotEmpty(nowhere.FindAll("[data-testid='lobes-atlas-ghosts']"));
-        Assert.Equal(invocations, _context.JSInterop.Invocations.Count(invocation => invocation.Identifier == RenderFunction));
+        Assert.Equal(invocations, _context.RecordedCalls(RenderFunction).Count);
     }
 
     /// <summary>A ghost handed back after its alias was registered — the graph
@@ -1635,8 +1635,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
 
     /// <summary>The model the renderer was last handed.</summary>
     private LobesAtlasModel LastModel() =>
-        Assert.IsType<LobesAtlasModel>(_context.JSInterop.Invocations
-            .Where(invocation => invocation.Identifier == RenderFunction)
+        Assert.IsType<LobesAtlasModel>(_context.RecordedCalls(RenderFunction)
             .Last()
             .Arguments[2]);
 

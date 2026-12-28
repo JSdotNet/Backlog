@@ -409,8 +409,7 @@ public sealed class DevbookPaneDomainAnchorTests : IDisposable
         component.FindAll("[data-testid='domain-view']").SingleOrDefault()?.GetAttribute("data-page");
 
     private static List<string?> RevealedHeadings(Harness harness) =>
-        [.. harness.Context.JSInterop.Invocations
-            .Where(invocation => invocation.Identifier == DevbookPane.RevealHeadingFunction)
+        [.. harness.Context.RecordedCalls(DevbookPane.RevealHeadingFunction)
             .Select(invocation => invocation.Arguments[1] as string)];
 
     private Harness CreateHarness()

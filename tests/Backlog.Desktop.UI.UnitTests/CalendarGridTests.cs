@@ -262,7 +262,7 @@ public sealed class CalendarGridTests : IDisposable
         Assert.Equal(2, calendar.FindAll("[data-calendar-task]").Count);
         Assert.Equal(35, calendar.FindAll("[data-calendar-day]").Count);
 
-        var attach = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == "backlogCalendarDrag.attach");
+        var attach = Assert.Single(context.RecordedCalls("backlogCalendarDrag.attach"));
         Assert.Equal(owner, attach.Arguments[1]);
     }
 

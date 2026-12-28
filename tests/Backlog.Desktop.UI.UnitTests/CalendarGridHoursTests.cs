@@ -446,8 +446,7 @@ public sealed class CalendarGridHoursTests : IDisposable
     }
 
     private static string? LastFocused(BunitContext context) =>
-        context.JSInterop.Invocations
-            .Where(invocation => invocation.Identifier == "backlogFocus")
+        context.RecordedCalls("backlogFocus")
             .Select(invocation => invocation.Arguments[0] as string)
             .LastOrDefault();
 

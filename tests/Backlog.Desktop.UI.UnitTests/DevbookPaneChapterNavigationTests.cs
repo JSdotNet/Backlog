@@ -572,7 +572,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
         // The script is told where to look and which file it is: the section on
         // screen — the hidden panels of the other sections come first and hold
         // nothing — and a path the file view on screen ends with.
-        var asked = Assert.Single(harness.Context.JSInterop.Invocations[DevbookPane.RevealHeadingFunction]);
+        var asked = Assert.Single(harness.Context.RecordedCalls(DevbookPane.RevealHeadingFunction));
         Assert.Equal(DevbookPane.RevealHeadingScope, asked.Arguments[0]);
         var reading = component.Find(DevbookPane.RevealHeadingScope);
         var shownPath = reading.QuerySelector("[data-testid='arc42-chapter-file'] .file-view__path")?.TextContent;
@@ -598,8 +598,7 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
     }
 
     private static List<string?> RevealedHeadings(Harness harness) =>
-        [.. harness.Context.JSInterop.Invocations
-            .Where(invocation => invocation.Identifier == DevbookPane.RevealHeadingFunction)
+        [.. harness.Context.RecordedCalls(DevbookPane.RevealHeadingFunction)
             .Select(invocation => invocation.Arguments[1] as string)];
 
     /// <summary>A section switched to and back is the reader's own pick too.</summary>
