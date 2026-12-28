@@ -116,7 +116,7 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
                 var note = Assert.Single(scenario.NotesIn("_inbox"));
                 Assert.StartsWith($"# {article}", await File.ReadAllTextAsync(note, cancellationToken), StringComparison.Ordinal);
                 await desktop.ShowBrainAsync();
-                await desktop.OpenAreaAsync(await InboxAreaAsync(desktop));
+                await desktop.OpenAreaAsync(await desktop.BrainAreaAsync(InboxArea()));
                 var queue = desktop.DevbookPane.GetByRole(AriaRole.Region, new LocatorGetByRoleOptions { Name = "Inbox queue" });
                 await Expect(queue.GetByRole(AriaRole.Button).Filter(new LocatorFilterOptions { HasText = article })).ToBeVisibleAsync(new() { Timeout = 30_000 });
             });
@@ -130,7 +130,7 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
             {
                 scenario.Write("projects/plan.md", $"# Plan\n\nSee [the Brain decision](repo:backlog/{Adr}).\n");
                 await desktop.ShowBrainAsync();
-                var projects = (await desktop.BrainAreasAsync()).First(area => ProjectsArea().IsMatch(area));
+                var projects = await desktop.BrainAreaAsync(ProjectsArea());
                 await Interactive.EventuallyAsync(
                     async () =>
                     {
@@ -165,10 +165,6 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
 
         await run.FinishAsync(cancellationToken);
     }
-
-    /// <summary>The tab of the Brain's inbox area, whatever the conventions call it.</summary>
-    private static async Task<string> InboxAreaAsync(DesktopHarness desktop) =>
-        (await desktop.BrainAreasAsync()).First(area => InboxArea().IsMatch(area));
 
     [GeneratedRegex("inbox", RegexOptions.IgnoreCase)]
     private static partial Regex InboxArea();

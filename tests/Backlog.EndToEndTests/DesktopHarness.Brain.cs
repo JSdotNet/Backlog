@@ -164,11 +164,13 @@ internal sealed partial class DesktopHarness
     /// <summary>The Devbook pane's area tabs, in the order it draws them.</summary>
     public ILocator BrainAreaTabs => DevbookPane.GetByRole(AriaRole.Tab);
 
-    /// <summary>The names on <see cref="BrainAreaTabs"/>, once there are any.</summary>
-    public async Task<IReadOnlyList<string>> BrainAreasAsync()
+    /// <summary>The name on the area tab <paramref name="name"/> matches, once it is there: the first
+    /// tabs to show are not all of them yet.</summary>
+    public async Task<string> BrainAreaAsync(Regex name)
     {
-        await BrainAreaTabs.First.WaitForAsync();
-        return (await BrainAreaTabs.AllInnerTextsAsync()).Select(s => s.Trim()).ToList();
+        var tab = BrainAreaTabs.Filter(new LocatorFilterOptions { HasTextRegex = name }).First;
+        await tab.WaitForAsync();
+        return (await tab.InnerTextAsync()).Trim();
     }
 
     /// <summary>Opens one area tab of the Brain.</summary>
