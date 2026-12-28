@@ -42,8 +42,8 @@
         <uap:SplashScreen Image="$placeholder$.png" />
       </uap:VisualElements>
       <!--
-        devpcs:// is how Backlog opens this app, and the only connection between the two (local
-        ADR 0103 §8). Windows starts a process per link; one that finds the app already running
+        devpcs:// is how Backlog opens this app; this app opens Backlog through a link of its own,
+        backlog://open, and nothing else connects the two (local ADR 0103 §8). Windows starts a process per link; one that finds the app already running
         hands it the activation and ends (DevPcsInstance.cs). Unpackaged (Debug), nothing
         registers the scheme.
       -->

@@ -1,0 +1,61 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IServiceProvider Services
+
+@*
+    A folder on this PC, typed or picked. A host without a folder picker draws no Browse.
+*@
+<div class="devpcs-source__checkout">
+    <TextField Bare="true"
+               AriaLabel="@Label"
+               Placeholder="@(Placeholder ?? Label)"
+               Value="@Value"
+               ValueChanged="OnTypedAsync"
+               Disabled="@Disabled"
+               InputCssClass="devpcs-source__path"
+               TestId="@TestId" />
+    @if (Picker is not null)
+    {
+        <AppButton Variant="ButtonVariant.Secondary" Disabled="@Disabled" OnClick="BrowseAsync" TestId="@BrowseTestId">Browse</AppButton>
+    }
+</div>
+
+@code {
+    /// <summary>The folder; null when none was named.</summary>
+    [Parameter]
+    public string? Value { get; set; }
+
+    /// <summary>Raised when the folder is typed or picked.</summary>
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>What a screen reader calls the field.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>What the empty field shows; <see cref="Label"/> when null.</summary>
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>The field's test id.</summary>
+    [Parameter]
+    public string? TestId { get; set; }
+
+    /// <summary>The test id of Browse.</summary>
+    [Parameter]
+    public string? BrowseTestId { get; set; }
+
+    private IDevPcsFolderPicker? Picker => Services.GetService(typeof(IDevPcsFolderPicker)) as IDevPcsFolderPicker;
+
+    private Task OnTypedAsync(string? folder) => ValueChanged.InvokeAsync(folder);
+
+    private async Task BrowseAsync()
+    {
+        if (Picker is { } picker && await picker.PickFolderAsync() is { Length: > 0 } folder)
+        {
+            await ValueChanged.InvokeAsync(folder);
+        }
+    }
+}

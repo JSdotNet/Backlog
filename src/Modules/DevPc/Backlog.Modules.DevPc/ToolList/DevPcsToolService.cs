@@ -108,6 +108,7 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
         if (inner is null) return new DevToolCatalog([], reading.Message, CatalogExists: false, CatalogPath: string.Empty, CanEditCatalog: false);
 
         var catalog = await inner.ListAsync(ct).ConfigureAwait(false);
+        if (!reading.Found && !catalog.CatalogExists) catalog = catalog with { Message = reading.Message };
 
         return LeavePluginsToScript(catalog with { CanEditCatalog = catalog.CanEditCatalog && reading.CanEdit });
     }
@@ -140,6 +141,17 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
 
     public Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default) =>
         PluginAsync(key, () => ForwardAsync(service => service.DisableAsync(key, ct), ct), ct);
+
+    /// <summary>Forwarded for a plugin row too: this changes this PC's choices, not what is installed.</summary>
+    public async Task<DevToolActionResult> FollowListAsync(string key, CancellationToken ct = default)
+    {
+        var result = await ForwardAsync(service => service.FollowListAsync(key, ct), ct).ConfigureAwait(false);
+
+        // The row may be the AI tools step itself, and Settings lists nothing after this.
+        _pluginsByScript = null;
+
+        return result;
+    }
 
     public Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default) =>
         ForwardAsync(service => service.AcknowledgeAsync(key, acknowledged, ct), ct);
@@ -199,13 +211,26 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
         return inner is null ? DevToolActionResult.Failed(reading.Message) : await act(inner).ConfigureAwait(false);
     }
 
+    /// <summary>Forwards an edit of the list when it may be edited. Where there was no list, it is read again
+    /// after the edit, so a list just made, here or meanwhile by another, opens as the checkout's own.</summary>
     private async Task<DevToolActionResult> EditAsync(Func<IDevToolService, Task<DevToolActionResult>> act, CancellationToken ct)
     {
         var (_, reading) = await OpenAsync(ct).ConfigureAwait(false);
 
-        if (reading.CanEdit) return await ForwardAsync(act, ct).ConfigureAwait(false);
+        if (!reading.CanEdit)
+        {
+            return DevToolActionResult.Failed(reading.Origin switch
+            {
+                ToolListOrigin.GitHub => ReadOnlyMessage,
+                ToolListOrigin.None => reading.Message,
+                _ => CopyMessage
+            });
+        }
 
-        return DevToolActionResult.Failed(reading.Origin is ToolListOrigin.GitHub ? ReadOnlyMessage : CopyMessage);
+        var result = await ForwardAsync(act, ct).ConfigureAwait(false);
+        if (!reading.Found) await ReloadAsync(ct).ConfigureAwait(false);
+
+        return result;
     }
 
     /// <summary>

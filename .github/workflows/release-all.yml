@@ -141,6 +141,7 @@ jobs:
             'build/New-AppInstaller.ps1',
             'build/Get-ReleasePaths.ps1',
             'build/Get-NextReleaseVersion.ps1',
+            'build/Test-DesktopPackage.ps1',
             '.github/workflows/release-all.yml',
             '.github/workflows/deploy-sync.yml'
           )
@@ -439,6 +440,7 @@ jobs:
           $stagedMsix = Join-Path $outDir $msixName
           Copy-Item $msix.FullName $stagedMsix -Force
           Write-Output "Staged MSIX: $stagedMsix"
+          ./build/Test-DesktopPackage.ps1 -Path $stagedMsix
 
           $publicCertificate = Join-Path $outDir 'Backlog.Desktop.cer'
           $certificate = Get-ChildItem -LiteralPath "Cert:\CurrentUser\My\${{ steps.cert.outputs.thumbprint }}"

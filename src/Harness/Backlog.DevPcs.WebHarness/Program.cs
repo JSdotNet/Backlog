@@ -6,6 +6,8 @@ using Backlog.Modules.DevPc.Cli.Setup;
 using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.DevPc.Extensions;
 using Backlog.Modules.DevPc.Mcp;
+using Backlog.Modules.DevPc.UI.DevPcs;
+using Backlog.UI.Components.AppUpdate;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +55,29 @@ builder.Services.AddSingleton<IDevPcsClaudeRegistration>(sp => new DevPcsClaudeR
     folders,
     Path.Combine(folders.Root, "claude", ".claude.json"),
     () => sp.GetRequiredService<IDevPcsMcpServer>().Address ?? DevPcsMcpServerRegistration.EndpointUri(DevPcsSettings.DefaultMcpPort)));
+
+// Settings' App updates and Backlog sections simulated (local ADR 0103 §1): Harness:AppUpdate:State is an
+// AppUpdateAvailability, Harness:Backlog:Installed says whether Backlog is on this PC, and
+// Harness:Backlog:OpenFails makes Open Backlog fail.
+builder.Services.AddSingleton<IDevPcsAppUpdate>(sp => new SimulatedAppUpdate(
+    builder.Configuration.GetValue("Harness:AppUpdate:State", AppUpdateAvailability.UpToDate),
+    TimeSpan.FromMilliseconds(800),
+    sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<IBacklogLauncher>(new SimulatedBacklog(
+    builder.Configuration.GetValue("Harness:Backlog:Installed", true),
+    builder.Configuration.GetValue("Harness:Backlog:OpenFails", false)));
+
+// A choice of this PC's own to look at in Settings: Harness:ThisPc:SwitchedOn names the rows, by key, that
+// this PC switched on, by default a row the repository's list has off. Written once, so following the list
+// is not undone by the next start.
+if (!File.Exists(folders.PcConfigPath))
+{
+    foreach (var key in (builder.Configuration["Harness:ThisPc:SwitchedOn"] ?? "app:Atlassian.Sourcetree")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        await DevToolConfiguration.WriteEnabledOverrideAsync(folders.PathsFor(folders.ListCopyPath), key, enabled: true);
+    }
+}
 
 // The setup run with its steps simulated: nothing is installed and nothing restarts. A row that
 // needs a restart asks for one once; Harness:SetupRun:Fail names rows whose step fails, and

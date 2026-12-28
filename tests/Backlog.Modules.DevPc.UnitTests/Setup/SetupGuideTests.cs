@@ -136,6 +136,18 @@ public sealed class SetupGuideTests
         Assert.Equal(["Developer PC setup", "References"], outline.Other.Select(section => section.Heading));
     }
 
+    /// <summary>Nothing installs such a server, yet the setup run registers it by its command.</summary>
+    [Fact]
+    public void A_part_an_mcp_server_names_is_the_apps()
+    {
+        var server = Row("aspire", "Install Docker Desktop", byHand: true) with { Key = "mcp:aspire", Kind = DevToolKind.McpServer };
+
+        var outline = SetupGuide.Parse(Guide).Outline([server]);
+
+        Assert.Empty(outline.ByPerson);
+        Assert.Equal(["Install Docker Desktop"], outline.ByApp.Select(section => section.Heading));
+    }
+
     [Fact]
     public void Every_guide_heading_the_tool_list_names_is_in_the_guide()
     {

@@ -6,7 +6,7 @@ namespace Backlog.ArchitectureTests;
 /// <summary>
 /// <c>build/Get-SyncServiceVersion.ps1 -Side wanted</c> names the commit the sync service should be
 /// running: the newest one that touches what the service is built from
-/// (<c>docs/deployment/sync.md</c>, "Run from the System tools pane").
+/// (<c>docs/deployment/sync.md</c>, "Run from Dev PCs").
 ///
 /// <para>Run through <c>pwsh</c>, over a temporary git repository that holds this repository's own
 /// project files, so the reference graph is the real one and the history is the test's.</para>

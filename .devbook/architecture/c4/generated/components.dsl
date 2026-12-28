@@ -5,7 +5,6 @@
     brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." ".NET" "Core"
     calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." ".NET" "Composition"
     capture = component "Capture" "Source monitors for YouTube channels, website feeds, event pages and import manifests, delivering into the inbox, with their web readers and workspace stores (local ADR 0085 §8)." ".NET" "Core"
-    devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." ".NET" "Supporting"
     devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." ".NET" "Core"
     events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." ".NET" "Supporting"
     factory = component "Factory" "Each repository's committed factory configuration, read and checked and edited through pull requests, its autonomy record, and the delivery sequencer's answers, gates, ship flow and merge queue (local ADR 0094 §22 to §27)." ".NET" "Supporting"
@@ -16,6 +15,10 @@
     sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." ".NET" "Supporting"
     sync = component "Sync" "Device pairing and the push and pull loops against the cloud service." ".NET" "Generic"
     work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0085 §1, 0097): entries, sub-items and the entry text language, the Roadmap's planned work, and the Goals view and stand-up, with their SQLite storage, MCP tools, sync documents and the GitHub and spec-manager connectors (local ADR 0085 §8)." ".NET" "Core"
+}
+
+!element backlog.devPcs {
+    devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." ".NET" "Supporting"
 }
 
 backlog.desktop.brain -> backlog.desktop.devbook "References"

@@ -107,8 +107,8 @@ type: sub-feature
 related: [.devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
 ```
 
-Track the plugins, marketplaces, MCP servers and applications a development
-machine should run, in a catalog the repository declares and each machine
+Track the plugins, marketplaces, MCP servers, applications and command-line tools
+a development machine should run, in a catalog the repository declares and each machine
 layers its own choices over. Each tool reads up to
 date, behind or not installed, and a manual check takes this machine's
 acknowledgement instead. The catalog is the
@@ -118,14 +118,15 @@ acknowledgement instead. The catalog is the
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#catalog-authoring]
 ```
 
-Author the catalog from the machine rather than by editing a file. A person
-can create it where none exists, add or remove an entry with the download page
-somebody installing it by hand gets it from, or
+Author the catalog without editing a file. A person can create one, empty or
+[from this machine](domain.md#team-tools-baseline), on
+[the start screen](requirements.md#requirement-the-start-screen-creates-a-list) or on the Tool list page of
+[a checkout without one](requirements.md#requirement-a-checkout-without-a-list-can-be-given-one).
+They can also add an entry with its download page, remove one, or
 [import a whole catalog](requirements.md#requirement-an-import-replaces-the-whole-catalog-or-nothing)
 from a file or pasted text.
 
@@ -133,7 +134,6 @@ from a file or pasted text.
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-format]
 ```
@@ -145,50 +145,6 @@ herdr among them, says whether it
 and carries its needs, script and check for a [setup run](#setup-run), and
 [other ids it installs as](requirements.md#requirement-a-program-installed-another-way-is-not-missing).
 The list also holds Claude's rules and a marketplace's earlier names.
-
-### System tools pane
-
-```meta
-type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
-depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
-related: [.devbook/domain/dev-pc-management/requirements.md#system-tools-pane]
-```
-
-```mermaid
-flowchart TD
-    Pane[System tools pane] --> Headline[Headline: what is outstanding]
-    Pane --> Checked[Line: last check and counts]
-    Pane --> Filter[Host filter]
-    Pane --> Strip[Tab strip]
-    Strip --> Overview[Overview]
-    Strip --> Kinds[Kind tabs]
-    Kinds --> Toolbar[Toolbar]
-    Kinds --> Groups[Catalog groups]
-```
-
-Read the catalog against this machine one kind at a time, on an Overview and
-a tab per kind, and find what needs doing without reading what matches. A
-[headline](requirements.md#requirement-the-headline-counts-each-kind-of-outstanding-in-order) says what
-is outstanding, and a [host filter](requirements.md#requirement-the-host-filter-narrows-every-tab-and-every-count)
-and a toolbar narrow to one host, to what needs action or to a name.
-
-### Overview tab
-
-```meta
-type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
-depends-on: [.devbook/domain/dev-pc-management/features.md#system-tools-pane, .devbook/domain/dev-pc-management/features.md#last-run-record]
-related: [.devbook/domain/dev-pc-management/requirements.md#overview-tab]
-```
-
-See the whole machine at once: the
-[headline figures](requirements.md#requirement-the-headline-figures-count-the-entries-this-machine-wants),
-[Needs you](requirements.md#requirement-needs-you-lists-every-action-in-a-fixed-order), a bar per kind,
-the [last run](requirements.md#requirement-last-run-shows-the-last-finished-run) and where the setup comes
-from. A machine with no catalog yet is
-[offered a start](requirements.md#requirement-a-machine-with-no-catalog-is-offered-three-ways-to-start):
-built from what its hosts have installed, imported from the team, or empty.
 
 ## Remote tool updates
 
@@ -226,21 +182,19 @@ the machine's native package manager. Once it completes or fails, it is kept as 
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#local-tool-enablement-and-updates, .devbook/domain/dev-pc-management/domain.invariants.md#invariant-the-only-missing-tools-update-all-takes-are-marketplaces-and-installable-applications]
 ```
 
 Act on the machine the person is sitting at: re-check the catalog for newer
 versions, update one tool or every updatable one at once, and switch a tool on
-or off for this machine alone. A run of every tool shows its progress tool by
-tool beside its transcript as it is written.
+or off for this machine alone. While every tool updates, the other
+[update buttons wait](requirements.md#requirement-a-running-update-all-locks-update-all-and-the-row-buttons).
 
 ### Last run record
 
 ```meta
 type: sub-feature
-feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
 related: [.devbook/domain/dev-pc-management/domain.md#last-tool-run, .devbook/domain/dev-pc-management/requirements.md#requirement-a-read-only-hosts-update-all-is-kept-as-a-failed-run]
 ```
@@ -255,7 +209,7 @@ finishes.
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
-related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#setup-run, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 ```mermaid
@@ -281,12 +235,25 @@ only the steps that need the restart wait for it.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/domain/dev-pc-management/requirements.md#script-steps]
 ```
 
 Run a script from the list's scripts folder as a step, read before its first run and after
 it changes. A script asks nothing, can run again, and ends done, failed or restart needed.
 A check says whether a step is done; without one, the person ticks it. Plugin rows stay
 read-only while the AI tools script is a step.
+
+### AI tools steps
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/domain/dev-pc-management/requirements.md#setup-run]
+```
+
+Install the list's marketplaces, plugins, MCP servers and command-line tools in the same run, once
+the programs they need are there. The Review shows them as a few steps: one per plugin repository,
+one for the servers, one for the command-line tools. Each says what it installs and takes off.
 
 ### Claude steps
 
@@ -297,15 +264,16 @@ related: [.devbook/domain/dev-pc-management/requirements.md#claude-steps]
 ```
 
 Do for Claude and the herdr accounts what a plugin row does not, each a script step: close the
-programs that lock plugin files, follow a renamed marketplace, install herdr's plugins, add the
-list's allow and deny rules, and remove a plugin a project installs a second time. Claude's own
-and Copilot's plugins are installed from their rows.
+programs that lock plugin files, follow a renamed or moved marketplace, install herdr's plugins,
+add the list's allow and deny rules, and remove a plugin a project installs a second time. The
+rules wait for the [step that brings their plugin](#ai-tools-steps).
 
 ### Setup guide in the app
 
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/domain/dev-pc-management/requirements.md#setup-guide-in-the-app]
 ```
 
 Read the setup guide where a step needs it: how to do a step by hand, and what to try when a
@@ -335,30 +303,57 @@ flowchart LR
 Keep the list in Dev PCs on [a page of its Settings](requirements.md#requirement-settings-holds-the-tool-list-page):
 one tab per kind, a name filter,
 [a host filter where entries name hosts](requirements.md#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts), and per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
-can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
-updates this PC. Backlog's own tools pane keeps all of it until it leaves (local ADR 0103 §9).
+can be edited, Remove; [Add and Import](requirements.md#requirement-the-tool-list-page-offers-add-tool-and-import-only-where-the-host-can-write)
+sit beside it. It reopens on
+[the tab and host it was left on](requirements.md#requirement-the-tab-and-the-host-filter-are-remembered-on-this-machine).
+A machine with no list yet is offered
+[three ways to start](requirements.md#requirement-a-machine-with-no-catalog-is-offered-three-ways-to-start).
+Nothing on it checks, installs or updates this PC.
 
 ### Overview list
 
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
-related: [.devbook/domain/dev-pc-management/requirements.md#overview-list, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
+related: [.devbook/domain/dev-pc-management/requirements.md#overview-list, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates, .devbook/domain/dev-pc-management/features.md#last-run-record]
 ```
 
-See on Dev PCs' Overview [what needs the person or the whole list](requirements.md#requirement-the-overview-shows-what-needs-the-person-or-the-whole-list),
+See [what needs the person or the whole list](requirements.md#requirement-the-overview-shows-what-needs-the-person-or-the-whole-list),
 [one type at a time](requirements.md#requirement-the-overview-filters-on-type) if they want, each row with
-[what to do about it](requirements.md#requirement-every-row-on-the-overview-says-what-to-do). Plugins show
-[by repository, on or off](requirements.md#requirement-plugins-show-by-repository-with-what-is-on-and-off),
-and [one Update per repository](requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them)
-installs, updates and removes them to match the list.
+[what to do about it](requirements.md#requirement-every-row-on-the-overview-says-what-to-do), and
+[when this PC was last checked](requirements.md#requirement-the-overview-says-when-this-pc-was-last-checked).
+[A type's count](requirements.md#requirement-the-overviews-count-of-a-type-opens-its-tab) opens its tab. Plugins show
+[by repository](requirements.md#requirement-plugins-show-by-repository-with-what-is-on-and-off), with
+[one Update each](requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them) to match the list.
+
+## Settings
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#settings, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+Set what is this PC's own, beside where the list comes from, the disk limits and the MCP server:
+
+- [Different on this PC](requirements.md#requirement-settings-lists-what-this-pc-switched-itself)
+  lists each entry this PC switched on or off itself. A switch on the tool list page keeps this
+  PC's choice whatever the list says later, even when the two agree.
+  [Follow the list](requirements.md#requirement-follow-the-list-takes-this-pcs-choice-out) gives
+  the entry back to the list; what is then missing or left over shows on the Overview.
+- [App updates](requirements.md#requirement-settings-says-whether-dev-pcs-is-up-to-date) says
+  whether Dev PCs is up to date and checks again when asked. Windows offers the update when Dev
+  PCs starts.
+- [Backlog](requirements.md#requirement-settings-opens-backlog-when-it-is-installed) says whether
+  Backlog is on this PC and opens it. Backlog's header
+  [links back](requirements.md#requirement-backlogs-header-links-to-dev-pcs).
 
 ## Disk space
 
 ```meta
 type: feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
-related: [.devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+related: [.devbook/domain/dev-pc-management/requirements.md#disk-space, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
 Notice a drive running full and free space without losing work. The app checks each drive on
@@ -374,6 +369,7 @@ is merged or gone on the remote.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
+related: [.devbook/domain/dev-pc-management/requirements.md#worktrees-in-use]
 ```
 
 Leave a worktree somebody is working in off the list: one where a file, or a Claude or
@@ -403,6 +399,25 @@ Clean up one project's stopped containers and keep another's. They are listed pe
 created them, with their number, size and when the last one stopped. Where only a Compose project or
 an Aspire application is known, that is the group. The rest are a group of their own. Nothing is
 ticked at first.
+
+## MCP server
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#mcp-server, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+Let an AI session on this PC work with the tool list through Dev PCs' own MCP server, while Dev
+PCs is open. The session can read:
+
+- the list's entries, by kind and by host, each with its state here;
+- this PC's status;
+- the output of the last run.
+
+It can also add, change or remove an entry when the list is read from a checkout, under the rules
+the screens follow. Installing, updating and running a setup step stay a click in the app. The
+person registers the server with Claude from Settings.
 
 ## Security
 

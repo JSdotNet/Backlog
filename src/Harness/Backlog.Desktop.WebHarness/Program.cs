@@ -26,7 +26,6 @@ using Backlog.Modules.Sessions.Contracts;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.GitHub;
 using Backlog.Modules.Devbook.Storage;
-using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
@@ -142,19 +141,6 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     // Per worktree, like the Claude file: a map key typed in a harness session is not the
     // installed app's, and the harness never reads the person's own.
     AzureMapsSettings = _ => CreateLocalDevelopmentAzureMapsSettingsStore(builder.Environment.ContentRootPath),
-    // The desktop head's own tools adapter, configured to read the catalog and run
-    // nothing: a browser session operates the pane without touching the machine.
-    // Sessions' Machine names the PC whose per-PC folder Dev PC keeps, by its device
-    // identity (local ADR 0085 §3, local ADR 0103).
-    DevToolService = sp =>
-    {
-        var machine = sp.GetRequiredService<Backlog.Modules.Sessions.Contracts.IMachineRegistry>().Current;
-        return DevToolService.CatalogOnly(
-            Backlog.Modules.DevPc.Contracts.DevToolConfigurationPaths.CatalogPathUnder(sp.GetRequiredService<ITaskStore>().RootDirectory),
-            new Backlog.Modules.DevPc.Contracts.PcFolder(machine.Id.ToString(), machine.Name));
-    },
-    // Per worktree: a tab chosen in a harness session is not the installed app's.
-    DevPcSettingsPath = Path.Combine(localDevelopment, "dev-pc.settings.json"),
     // Per worktree, like the other per-user files: a Brain folder picked in a
     // harness session is not the installed app's. No folder picker is registered,
     // so the card here is typed into rather than browsed.

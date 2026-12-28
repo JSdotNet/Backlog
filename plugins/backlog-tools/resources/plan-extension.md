@@ -1,6 +1,6 @@
 ---
 name: plan-extension
-description: Where a skill reads devbook's plan format, and what Backlog adds to it — what Import does with a plan, the plan item line, session title line, ticket line, Brain notes line and entry line, `#brain:` addresses, and the tokens only Backlog reads. Read by execute-plan, which writes the lines into a step's brief, by run-plan-item, which reads them, and by catch-up.
+description: Where a skill reads devbook's plan format, and what Backlog adds to it — what Import does with a plan, the plan item line, session title line, ticket line, Brain notes line and entry line, `#brain:` addresses, and the tokens only Backlog reads. Read by execute-plan, which writes the lines into a step's brief, by run-plan-item, which reads them, and by final-check and catch-up.
 ---
 
 # Backlog's extension of a plan
@@ -8,7 +8,7 @@ description: Where a skill reads devbook's plan format, and what Backlog adds to
 The plan format is `devbook.plan@1`: entries, metadata line, order, identity, `Read first:`,
 sub-items. This file holds only what Backlog adds to it, and nothing here changes how that format
 reads a plan. The `devbook` plugin's `plan-write` writes a plan and its `plan-check` checks a
-finished one; Backlog has no skill of its own for either.
+finished one. Backlog's `final-check` follows `plan-check` and adds the session's artifacts.
 
 ## The plan format
 

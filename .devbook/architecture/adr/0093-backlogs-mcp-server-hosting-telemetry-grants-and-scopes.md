@@ -273,8 +273,7 @@ The app makes its own grants on start, each once, and never makes a revoked one 
 | Project manager · owner/name | `work:read`, `devbook:read`, and the fixed list of §11 | That repository's project manager (ADR 0094 §16) |
 
 The person creates, edits and revokes grants on the **Agents** card of the MCP server's Settings
-page, by `.devbook/design/settings-pages.md`. The Tools pane reads nothing of a
-grant.
+page, by `.devbook/design/settings-pages.md`.
 
 **The escape hatch is for development and CI.** The listener accepts the app process's
 `BACKLOG_MCP_TOKEN` only under the hand-edited setting
