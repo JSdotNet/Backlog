@@ -27,20 +27,20 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_chip_leads_the_scope_behind_a_divider_in_band_two, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.With_no_repository_configured_the_scope_holds_the_brain_alone, seam:dotnet:Backlog.UI.Components.UnitTests.ScopeGlyphIconTests.The_brain_keeps_the_icon_contract, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
 ```
 
-The system SHALL render the Brain chip first in the repository scope, behind a divider, in [band 2](../../design/color-scheme.md#the-brains-accent), with no control that removes it.
+The system SHALL render the Brain chip and its ↗ first in the repository scope, set off from the repository chips by a divider, in [band 2](../../design/color-scheme.md#the-brains-accent), with no control that removes them.
 
 #### Scenario: Two repositories configured
 
 - **Given** two repositories are configured
 - **When** the desktop shell opens
-- **Then** the scope shows the Brain chip, a divider and the two repository chips in that order
+- **Then** the scope shows the Brain chip, its ↗, a divider and the two repository chips in that order
 - **And** the Brain chip offers no remove control
 
 #### Scenario: No repository configured
 
 - **Given** no repository is configured
 - **When** the desktop shell opens
-- **Then** the scope renders with the Brain chip alone
+- **Then** the scope renders with the Brain chip and its ↗ alone
 
 ### Requirement: Brain alone narrows to the tasks with no repository
 
@@ -315,13 +315,13 @@ related: [.devbook/design/interaction-guidelines.md#shell-header]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Brain_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_devbook_and_brain_buttons_are_always_there_and_never_pressed, e2e:dotnet:Backlog.EndToEndTests.BrainTests.In_a_browser]
 ```
 
-The system SHALL offer a **Brain** button in the main window's header, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
+The system SHALL offer the Brain button, the ↗ beside the main window's Brain chip, whatever is in scope, that opens the Brain window or brings the open one forward and leaves the main window as it was.
 
 #### Scenario: Pressed while the Brain window is open
 
 - **Given** the main window shows the Board
 - **And** the Brain window is open
-- **When** the person presses **Brain**
+- **When** the person presses the Brain button
 - **Then** the Brain window comes forward and no second one opens
 - **And** the main window still shows the Board
 
@@ -333,7 +333,7 @@ related: [.devbook/design/interaction-guidelines.md#workspace-panes]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Brain_window_closes, integration:dotnet:Backlog.Desktop.UI.UnitTests.SingleSurfaceWindowsTests.A_window_that_opens_turns_or_closes_is_announced_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.A_tab_that_opens_turns_or_goes_is_seen_by_the_others, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_window_no_head_names_says_what_it_shows_and_that_it_went, integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_renders_the_devbook_at_its_popped_out_window_route, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close]
 ```
 
-The system SHALL name the Brain button's tooltip "Show the Brain window" while the window it would bring forward is open and "Open the Brain" otherwise, without a press or a reload.
+The system SHALL name the Brain button, in its tooltip and to assistive technology, "Show the Brain window" while the window it would bring forward is open and "Open the Brain" otherwise, without a press or a reload.
 
 #### Scenario: The Brain window opens
 

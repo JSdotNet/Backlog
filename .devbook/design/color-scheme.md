@@ -326,13 +326,12 @@ use one:
 | A repository's band in the dashboard's sessions-by-repository columns (`MetricStackedBars` with `IdentityOf`), while the header's Colors switch is on | the band painting below, as a fill |
 | A repository box in the Inbox triage picker, "Move to backlog in" | the identity edge below, along the box's leading edge |
 | The colour picker in Settings → Repositories | a solid swatch of the hue itself |
-| The **Brain** chip leading the repository scope in the app header | the identity edge below, in `color-band-2`; see [The Brain's accent](#the-brains-accent) |
+| The **Brain** chip leading the repository scope in the app header, its ↗ segment included | the identity edge below, in `color-band-2`; see [The Brain's accent](#the-brains-accent) |
 | The Brain's surfaces in its own window, on tasks and in its atlas, listed below | `color-band-2`, as [The Brain's accent](#the-brains-accent) paints it |
 
 - **The dashboard band:** the fill matches the roadmap's bars, with the alias
   beside it in the legend, so the fill is never the sole carrier.
 - **The Brain's surfaces:**
-  - the header's **Brain** button
   - the **Brain** badge after the Brain window's title
   - a Brain note's Properties panel
   - the **◆ n note** badge on a task row
@@ -508,8 +507,7 @@ repository's devbook*.
 
 | Surface | Mark |
 |---|---|
-| The Brain chip in the header's repository scope | the identity edge along the chip's bottom, as a repository chip's |
-| The header's **Brain** button | the identity edge along its bottom |
+| The Brain chip in the header's repository scope, its ↗ segment included | one identity edge along the bottom of both, as a repository chip's |
 | The Brain badge after the Brain window's title | a badge in the band painting: 4px `color-band-2` leading border, its 24% surface, `color-text-primary` ink |
 | The **Brain** card on Settings › Storage | a 1px `color-band-2` border round the card and a 10px `color-band-2` swatch before its title, which reads *Brain* |
 | The edge from a Brain note in the Brain's atlas | `color-band-2` stroke, solid when the link resolves and dashed when it does not |
