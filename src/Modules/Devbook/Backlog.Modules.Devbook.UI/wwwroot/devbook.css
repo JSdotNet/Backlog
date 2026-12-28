@@ -198,6 +198,11 @@
     grid-column: 1 / -1;
 }
 
+/* The pane fills the stack's height, which would stretch an empty state over all of it. */
+.tech-devbook-pane > .devbook-empty {
+    align-self: start;
+}
+
 /* --------------------------------------------------------------------------
    Technology views: Dependencies
    --------------------------------------------------------------------------
