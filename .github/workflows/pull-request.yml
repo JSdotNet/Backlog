@@ -588,6 +588,12 @@ jobs:
           -p:AppxPackageSigningEnabled=false
           -p:GenerateAppxPackageOnBuild=false
 
+      # This build is unpackaged, so it proves the head's output; release-all.yml runs
+      # the same check on the MSIX itself.
+      - name: Check the Windows head's web files
+        shell: pwsh
+        run: ./build/Test-DesktopPackage.ps1 -Path src/App/Backlog.Desktop/bin/Release/net11.0-windows10.0.26100.0/win-x64
+
       # Dev PCs (local ADR 0103 §1): the second Windows head, built the same way.
       - name: Build the Dev PCs head
         run: >
