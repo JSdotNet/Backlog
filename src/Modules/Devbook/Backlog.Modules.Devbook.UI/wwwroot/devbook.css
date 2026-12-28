@@ -2464,6 +2464,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    justify-self: start;
     min-width: 2rem;
     min-height: 2rem;
     padding: 0 var(--spacing-xs);

@@ -43,27 +43,28 @@
             </Action>
         </EmptyState>
     }
+    else if (_view.RootMissing)
+    {
+        <EmptyState BaseClass="devbook-empty"
+                    Title="No technology graph"
+                    TitleCssClass="devbook-empty__title"
+                    DescriptionCssClass="@(null)"
+                    ActionCssClass="@(null)"
+                    TestId="technology-root-missing"
+                    role="status">
+            <DescriptionContent>
+                The technology folder exists, but it has no <code>technology-graph.md</code>.
+            </DescriptionContent>
+            <Action>
+                @FolderLauncher
+            </Action>
+        </EmptyState>
+    }
     else
     {
         <header class="devbook-pane__header">
             <h2>@_view.Title</h2>
-            @* A branch snapshot is an app-managed cache folder, not somebody's
-               working copy, so the launcher is left out rather than disabled. *@
-            @if (CanEdit)
-            {
-                <AppButton BaseClass="devbook-folder-open"
-                           Variant="ButtonVariant.None"
-                           TestId="technology-open-vscode-button"
-                           Disabled="@_openingTechnologyFolder"
-                           title="Open Technology in VS Code"
-                           aria-label="Open Technology in VS Code"
-                           OnClick="OpenTechnologyFolderAsync">
-                    @(_openingTechnologyFolder ? "..." : "Open in VS Code")
-                </AppButton>
-                <Alert Message="@_technologyFolderOpenError"
-                       TestId="technology-open-vscode-error"
-                       CssClass="devbook-folder-open-error" />
-            }
+            @FolderLauncher
         </header>
 
         <Tabs AriaLabel="Technology views"
@@ -302,6 +303,28 @@
 
             StateHasChanged();
         });
+
+    /// <summary>The way into the folder and why it last failed, where the panel may write.</summary>
+    private RenderFragment FolderLauncher =>
+        @<text>
+        @* A branch snapshot is an app-managed cache folder, not somebody's
+           working copy, so the launcher is left out rather than disabled. *@
+        @if (CanEdit)
+        {
+            <AppButton BaseClass="devbook-folder-open"
+                       Variant="ButtonVariant.None"
+                       TestId="technology-open-vscode-button"
+                       Disabled="@_openingTechnologyFolder"
+                       title="Open Technology in VS Code"
+                       aria-label="Open Technology in VS Code"
+                       OnClick="OpenTechnologyFolderAsync">
+                @(_openingTechnologyFolder ? "..." : "Open in VS Code")
+            </AppButton>
+            <Alert Message="@_technologyFolderOpenError"
+                   TestId="technology-open-vscode-error"
+                   CssClass="devbook-folder-open-error" />
+        }
+        </text>;
 
     private async Task OpenTechnologyFolderAsync()
     {

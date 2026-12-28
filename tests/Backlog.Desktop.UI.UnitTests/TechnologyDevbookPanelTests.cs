@@ -364,6 +364,7 @@ public sealed class TechnologyDevbookPanelTests : IDisposable
         // The settings link belongs to the answer "there is no folder here", so
         // waiting for it waits for the load to have finished.
         component.WaitForAssertion(() => Assert.Contains("Open repository settings", component.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("No technology graph", component.Markup, StringComparison.Ordinal);
         Assert.Empty(component.FindAll("[data-testid='technology-tabs']"));
         Assert.Empty(component.FindAll("[data-testid='technology-row']"));
         Assert.Empty(component.FindAll("[data-testid='technology-inspector']"));
