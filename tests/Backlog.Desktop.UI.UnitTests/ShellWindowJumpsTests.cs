@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class ShellWindowJumpsTests
 {
-    private const string Chapter = ".devbook/arc42/05-building-block-view.md#shell";
+    private const string Chapter = ".devbook/architecture/05-building-block-view.md#shell";
 
     /// <summary>Every surface with a link into a repository, a Devbook window included.</summary>
     [Theory]

@@ -157,7 +157,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         Assert.Equal(new DevbookChapterLink("arc42", record, null), DevbookChapterLink.From(reference));
 
     [Theory]
-    [InlineData(".devbook/arc42/workspace.dsl#container-view")]
+    [InlineData(".devbook/architecture/workspace.dsl#container-view")]
     [InlineData(".arc42/workspace.dsl#container-view")]
     [InlineData(".devbook/arc42/c4/model.dsl#container-view")]
     [InlineData(".arc42/_c4/backlog.dsl#containers-backlog")]
@@ -174,7 +174,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
     /// a file it includes from <c>c4/</c>, and a workspace in the <c>_c4/</c> folder
     /// that held it before contract 33 — all of them the one workspace, by key.</summary>
     [Theory]
-    [InlineData(".devbook/arc42/workspace.dsl#container-view")]
+    [InlineData(".devbook/architecture/workspace.dsl#container-view")]
     [InlineData(".arc42/workspace.dsl#Container-View")]
     [InlineData(".devbook/arc42/c4/model.dsl#container-view")]
     [InlineData(".arc42/_c4/backlog.dsl#container-view")]
@@ -218,7 +218,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         var reference = DevbookReference.ParseDevbookPath("../../arc42/05-building-block-view.md#tasks", ".domain/tasks/domain.md");
 
         Assert.NotNull(reference);
-        Assert.Equal(".devbook/arc42/05-building-block-view.md", reference.Path);
+        Assert.Equal(".devbook/architecture/05-building-block-view.md", reference.Path);
         Assert.Equal(DevbookFolder.Arc42, DevbookFolders.FromPath(reference.Path));
     }
 
@@ -232,8 +232,8 @@ public sealed class DevbookLayoutReadingTests : IDisposable
     }
 
     [Theory]
-    [InlineData(".arc42/05-building-block-view.md#tasks", ".devbook/arc42/05-building-block-view.md")]
-    [InlineData(".devbook/arc42/05-building-block-view.md", ".arc42/05-building-block-view.md")]
+    [InlineData(".arc42/05-building-block-view.md#tasks", ".devbook/architecture/05-building-block-view.md")]
+    [InlineData(".devbook/architecture/05-building-block-view.md", ".arc42/05-building-block-view.md")]
     public void A_c4_view_documents_a_chapter_whichever_layout_names_either(string documented, string chapter)
     {
         var view = new C4ViewEntry(".arc42/workspace.dsl#containers", "workspace.dsl", "Backlog", "containers", default(C4ViewKind), "Containers", string.Empty, [documented]);

@@ -44,7 +44,7 @@ public sealed class DecisionRecordPartsTests
 
     private const string Path0003 = ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md";
     private const string Path0010 = ".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md";
-    private const string Path0082 = ".devbook/arc42/adr/0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md";
+    private const string Path0082 = ".devbook/architecture/adr/0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md";
     private const string PathGuideline0003 = ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md";
     private const string Path0083 = ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md";
 
@@ -205,9 +205,9 @@ public sealed class DecisionRecordPartsTests
     }
 
     [Theory]
-    [InlineData(".devbook/arc42/05-building-block-view.md")]
+    [InlineData(".devbook/architecture/05-building-block-view.md")]
     [InlineData(".devbook/arc42/tdr/0027-x.md")]
-    [InlineData(".devbook/arc42/adr/README.md")]
+    [InlineData(".devbook/architecture/adr/README.md")]
     [InlineData(".devbook/domain/work/domain.md")]
     public void A_file_that_is_no_decision_record_has_no_parts(string path) =>
         Assert.Null(DevbookMarkdownParser.Parse(path, NewShape).Decision);
@@ -224,7 +224,7 @@ public sealed class DecisionRecordPartsTests
         var parts = Parse(Path0010).Decision!;
 
         var linked = Assert.Single(parts.ConsequenceItems, item => item.DebtLinks.Count > 0);
-        Assert.Equal([".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md"], linked.DebtLinks);
+        Assert.Equal([".devbook/architecture/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md"], linked.DebtLinks);
     }
 
     [Fact]

@@ -33,7 +33,7 @@ public sealed class DevbookPaneBrainLinkTests
         Assert.NotNull(resolution);
         Assert.True(resolution.Resolved);
         Assert.Null(resolution.Problem);
-        Assert.Equal(".devbook/arc42/05-building-block-view.md#devbook", resolution.Link.Reference);
+        Assert.Equal(".devbook/architecture/05-building-block-view.md#devbook", resolution.Link.Reference);
     }
 
     [Fact]
