@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-quest
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-28 | §6, §17 and §26: a fixer's brief holds its run at Manual, through an optional `level` on `start_run`, so its small change never passes Personal Validation. A bot's pull request becomes a draft before its fixer pushes. §17 names the small change among the merges without the person. | §17 already kept a fixer's gate for the person, but the small-change rule never asked who started the run, and a push to a ready pull request merged on green. |
 | 2026-12-28 | §2 and §26: once a plan's closing pull request has merged, the plan's branch is retired. Each later entry is a draft of its own, cut from `main` or from the unmerged entry it waits on. One cut from `main` meets the gate; an unmerged one moved or restacked onto `main` stays a draft until the person takes it out. §26 stays proposed in part. | The person decided it, because follow-ups landed on a branch nobody merged again ([PR #3036](https://github.com/JSdotNet/Backlog/pull/3036)). |
 | 2026-12-28 | §26: every lane of this repository lets a change of at most 3 files and 30 lines, all under `tests/`, pass Personal Validation into `main`. | The person asked for it, for tests only. The app and the delivery plugin that read the key are released. |
 | 2026-12-26 | §23: the figure held against the agents at once counts the sessions working on a run under way, not the runs marked in progress. | A run nobody closed stays in progress for good, so the figure read 70 of 5. |
