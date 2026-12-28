@@ -74,18 +74,22 @@ public sealed class StageChipsTests
 
     private static async Task<Shape> ShapeAsync(IPage page, string stage)
     {
-        var chip = page.GetByTestId($"stage-list-{stage}-mode");
-        await Expect(chip).ToBeVisibleAsync();
-        var style = await chip.EvaluateAsync<string[]>(
+        // Found and read in one script: Blazor replaces the prerendered chip, and a detached
+        // element answers "" for every computed property.
+        var read = await page.WaitForFunctionAsync(
             """
-            chip => {
+            testId => {
+                const chip = document.querySelector(`[data-testid="${testId}"]`);
+                if (!chip || chip.getClientRects().length === 0) return null;
                 const style = getComputedStyle(chip);
                 const border = style.borderTopWidth !== '0px' ? style.borderTopStyle : 'none';
                 const outline = border !== 'none' ? border : style.boxShadow.includes('inset') ? 'solid' : 'none';
                 const filled = style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
                 return [outline, String(filled)];
             }
-            """);
+            """,
+            $"stage-list-{stage}-mode");
+        var style = await read.JsonValueAsync<string[]>();
         return new Shape(style[0], style[1] == "true");
     }
 
