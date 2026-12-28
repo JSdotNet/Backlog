@@ -142,7 +142,7 @@ public sealed class InstructionSourceDiscovery
     /// because somebody picked it in the Devbook menu: the instructions panel shows
     /// it rather than nothing. Only from <c>.github</c>, <c>.claude</c>, <c>.agent</c> and
     /// <c>.agents</c> (a menu's <c>.agent</c> reads <c>.agents</c> when only that exists),
-    /// and only inside the root. Null for anything refused or not on disk.
+    /// and only inside the root. Null for anything refused, not on disk, or unreadable.
     /// </summary>
     public static InstructionDocument? ReadDocument(string? root, string selectedPath)
     {
@@ -163,15 +163,22 @@ public sealed class InstructionSourceDiscovery
 
         if (!fullPath.StartsWith(fullRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath)) return null;
 
-        var info = new FileInfo(fullPath);
-        return new InstructionDocument(
-            Path.GetFileName(relativePath),
-            relativePath.Replace('/', Path.DirectorySeparatorChar),
-            InstructionAgent(relativePath),
-            "Repository file",
-            File.ReadAllText(fullPath),
-            info.Length,
-            info.LastWriteTimeUtc);
+        try
+        {
+            var info = new FileInfo(fullPath);
+            return new InstructionDocument(
+                Path.GetFileName(relativePath),
+                relativePath.Replace('/', Path.DirectorySeparatorChar),
+                InstructionAgent(relativePath),
+                "Repository file",
+                File.ReadAllText(fullPath),
+                info.Length,
+                info.LastWriteTimeUtc);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static bool IsInstructionRootPath(string path) =>

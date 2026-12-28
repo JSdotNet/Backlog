@@ -76,6 +76,16 @@ public sealed class InstructionDocumentReadTests : IDisposable
     public void Reads_nothing_for_a_file_that_is_not_there() =>
         Assert.Null(InstructionSourceDiscovery.ReadDocument(Root, ".github/copilot-instructions.md"));
 
+    [Fact]
+    public void Reads_nothing_for_a_file_another_process_holds()
+    {
+        const string path = ".github/prompts/release.prompt.md";
+        Write(path, "# Release");
+        using var held = new FileStream(Path.Combine(Root, path), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        Assert.Null(InstructionSourceDiscovery.ReadDocument(Root, path));
+    }
+
     private void Write(string relativePath, string content)
     {
         var full = Path.Combine(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
