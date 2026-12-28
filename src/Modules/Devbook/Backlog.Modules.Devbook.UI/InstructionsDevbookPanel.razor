@@ -18,7 +18,19 @@
 *@
 
 <aside class="devbook-pane instructions-devbook" data-testid="instructions-devbook-panel" aria-label="Instructions area">
-    @if (!_repositories.Any())
+    @if (_loadError is not null)
+    {
+        <Alert Message="@_loadError"
+               ActionLabel="Retry"
+               OnAction="RetryAsync"
+               ActionTestId="instructions-load-retry"
+               TestId="instructions-load-error" />
+    }
+    else if (_loading)
+    {
+        <Spinner Label="Loading the instructions area" TestId="instructions-loading" />
+    }
+    else if (!_repositories.Any())
     {
         <EmptyState BaseClass="devbook-empty"
                     TestId="instructions-empty-state"
@@ -103,6 +115,14 @@
                                       EditingChanged="OnEditingChangedAsync"
                                       EditBodyContent="@(_chapter.Chapter is null ? null : ChapterEditor(selectedDocument))" />
                         }
+                        else if (!string.IsNullOrWhiteSpace(SelectedPath))
+                        {
+                            <Alert Message="@($"Could not read {SelectedPath}.")"
+                                   ActionLabel="Retry"
+                                   OnAction="RetryAsync"
+                                   ActionTestId="instructions-document-retry"
+                                   TestId="instructions-document-error" />
+                        }
                     </div>
                         </TabPanel>
 
@@ -158,6 +178,14 @@
 @code {
     private IReadOnlyList<InstructionRepositoryView> _repositories = [];
     private string? _loadedRepositoryAlias;
+
+    /// <summary>Whether a load is out. It takes the document and its editor off screen, so a
+    /// folder change or a save must not raise it.</summary>
+    private bool _loading;
+
+    /// <summary>Why the folder could not be read, when the last load failed; null otherwise.</summary>
+    private string? _loadError;
+
     private DevbookChapterContent _chapter = DevbookChapterContent.None;
     private int _chapterRead;
     /// <summary>Resolved once when the panel starts, never per read: a read a
@@ -309,7 +337,12 @@
 
         if (_repositories.Count == 0 || otherRepository)
         {
-            await DiscoverAsync();
+            await LoadOrReportAsync();
+        }
+        else
+        {
+            // Back on the list still on screen, while a read of the scope just left may be out.
+            _loading = false;
         }
 
         // A file picked in the Devbook menu is a request to read that file, so
@@ -320,6 +353,45 @@
         await LoadSelectedChapterAsync();
     }
 
+    private async Task RetryAsync()
+    {
+        await LoadOrReportAsync();
+        await LoadSelectedChapterAsync();
+    }
+
+    /// <summary>The load a scope change asks for, and the Retry after one failed.
+    /// Caught here rather than in <see cref="DiscoverAsync"/>, which the folder-change
+    /// handler calls with a list already on screen to keep.</summary>
+    private async Task LoadOrReportAsync()
+    {
+        var alias = RepositoryAlias;
+        _loadError = null;
+        _loading = !string.IsNullOrWhiteSpace(alias);
+
+        try
+        {
+            await DiscoverAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A scope left behind, or one a newer read has already answered.
+            if (!IsCurrentScope(alias) || ActiveRepository is not null) return;
+
+            // Emptied, so that going back to the repository last read reads it again.
+            _repositories = [];
+            _loadError = $"Could not read the instructions area. {ex.Message}";
+        }
+        finally
+        {
+            // The read of a scope since left ends no wait but its own.
+            if (IsCurrentScope(alias)) _loading = false;
+        }
+    }
+
+    private bool IsCurrentScope(string? alias) => string.Equals(alias, RepositoryAlias, StringComparison.Ordinal);
+
+    /// <summary>Reads the scope's instructions and puts them on screen. A read whose
+    /// scope was left while it was out is dropped.</summary>
     private async Task DiscoverAsync()
     {
         // A branch carries its instruction files on demand, and discovery reads
@@ -332,8 +404,12 @@
         {
             _repositories = [];
             _loadedRepositoryAlias = alias;
+            _loadError = null;
             _tree = [];
-            _userContext = await Task.Run(() => UserContextSources.Read(null));
+            var ownContext = await Task.Run(() => UserContextSources.Read(null));
+            if (!IsCurrentScope(alias)) return;
+
+            _userContext = ownContext;
             _changes = [];
             DrawProposals();
             ReadTheFolder();
@@ -355,11 +431,11 @@
             return (views, InstructionPathTreeNodes.Read(root), UserContextSources.Read(root), DevbookChangeFolders.Read(root));
         });
 
-        // The other repository's own read has the answer.
-        if (!string.Equals(alias, RepositoryAlias, StringComparison.Ordinal)) return;
+        if (!IsCurrentScope(alias)) return;
 
         _repositories = discovered;
         _loadedRepositoryAlias = alias;
+        _loadError = null;
         _tree = tree;
         _userContext = userContext;
         _changes = changes;
