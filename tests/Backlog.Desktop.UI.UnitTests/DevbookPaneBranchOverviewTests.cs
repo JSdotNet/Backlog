@@ -502,6 +502,7 @@ public sealed class DevbookPaneBranchOverviewTests
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookChapterWriter>();
 
         return new Harness(temp, context, configuredRepository.Alias, git, catalog, comparisons, held);

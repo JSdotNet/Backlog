@@ -295,7 +295,9 @@ public sealed class DevbookPaneAtlasTests : IDisposable
         context.Services.AddSingleton<DevbookSourceSelection>();
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
+        context.Services.AddSingleton<IDevbookFolderFinder, DevbookFolderFinder>();
         context.Services.AddSingleton<DevbookAtlasService>();
+        context.Services.AddSingleton<IDevbookGraphDocuments, DevbookGraphDocuments>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
 
         return new Harness(context, repository.Alias);

@@ -118,12 +118,11 @@ public sealed class BrainAtlas(IDevbookFolderSource repositories)
                     DevbookAtlasService.IndexedAt(database));
             }
 
-            var devbookAtlas = new DevbookAtlasService(repositories);
             var devbooks = new List<DevbookLobesDevbookSource>();
             foreach (var alias in repositoryAliases.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                devbooks.Add(devbookAtlas.ReadLobesDevbook(alias));
+                devbooks.Add(DevbookAtlasService.ReadLobesDevbook(repositories, alias));
             }
 
             return BrainLobesReader.Read(brain, devbooks, new BrainRepoLinkResolver(repositories).Resolve);
