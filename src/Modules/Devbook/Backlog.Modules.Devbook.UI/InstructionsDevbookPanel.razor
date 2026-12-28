@@ -587,10 +587,14 @@
     /// </summary>
     private Task OnChapterSavedAsync()
     {
-        // A flush on the way to another file saves the one being left.
-        if (_editor?.Saved is { } saved && saved.Chapter == _chapter.Chapter) _chapter = saved;
-
+        TakeSavedText(_editor);
         return RereadAsync();
+    }
+
+    private void TakeSavedText(DevbookChapterEditor? editor)
+    {
+        // A flush on the way to another file saves the one being left.
+        if (editor?.Saved is { } saved && saved.Chapter == _chapter.Chapter) _chapter = saved;
     }
 
     /// <summary>
@@ -607,7 +611,11 @@
             return;
         }
 
+        // The renders during the flush can dispose this editor, whose save then raises
+        // no OnSaved, and put a new one in the field.
+        var editor = _editor;
         await FlushEditorAsync();
+        TakeSavedText(editor);
         _editing = false;
         await RereadAsync();
     }

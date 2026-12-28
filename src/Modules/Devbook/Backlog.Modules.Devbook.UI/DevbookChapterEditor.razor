@@ -351,7 +351,6 @@
             }
 
             AdoptWrite(written, result);
-            Saved = new DevbookChapterContent(chapter, result.Text);
             _saveState = SaveState.Saved;
 
             if (!_disposed) await OnSaved.InvokeAsync();
@@ -380,7 +379,9 @@
         await _writeGate.WaitAsync().ConfigureAwait(true);
         try
         {
-            return await Writer.WriteAsync(chapter, text, baseline);
+            var result = await Writer.WriteAsync(chapter, text, baseline);
+            Saved = new DevbookChapterContent(chapter, result.Text);
+            return result;
         }
         finally
         {
