@@ -97,8 +97,14 @@
 
     /// <summary>What lands on the clipboard, verbatim. Whitespace is content:
     /// nothing is trimmed or reflowed on the way out.</summary>
-    [Parameter, EditorRequired]
+    [Parameter]
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>Asked for the text on the press, and wins over <see cref="Text"/>. For a
+    /// text that costs something to build, or that must be read as of the press; a draw
+    /// never asks it. Null copies <see cref="Text"/>.</summary>
+    [Parameter]
+    public Func<string>? TextSource { get; set; }
 
     /// <summary>What a screen reader calls it. Says what is being copied, since
     /// a page may hold several of these.</summary>
@@ -118,8 +124,8 @@
     /// <summary>
     /// The same content as HTML, for a paste that keeps its formatting — a table into
     /// PowerPoint or a mail. When set, the clipboard carries both: <c>text/html</c> from
-    /// this and <c>text/plain</c> from <see cref="Text"/>, which stays the fallback for
-    /// whatever takes no HTML. Null copies <see cref="Text"/> alone.
+    /// this and <c>text/plain</c> from <see cref="TextSource"/> or <see cref="Text"/>, which
+    /// stays the fallback for whatever takes no HTML. Null copies that text alone.
     /// </summary>
     [Parameter]
     public string? Html { get; set; }
@@ -211,11 +217,14 @@
     {
         if (Disabled) return;
 
+        // Outside the try: a source that throws is the host's failure, not a browser's refusal.
+        var text = TextSource?.Invoke() ?? Text;
+
         try
         {
             var copied = Html is null
-                ? await Js.InvokeAsync<bool>("backlogClipboard.copy", Text)
-                : await Js.InvokeAsync<bool>("backlogClipboard.copyRich", Html, Text);
+                ? await Js.InvokeAsync<bool>("backlogClipboard.copy", text)
+                : await Js.InvokeAsync<bool>("backlogClipboard.copyRich", Html, text);
             ShowStatus(copied ? Copied : Failed);
         }
         catch (JSException)

@@ -45,7 +45,7 @@
     reader just opened. See the guard in OnPaneFocusOutAsync.
 *@
 
-<section @key=@("backlog-pane") class="backlog-workspace" id="backlog-pane" data-testid="backlog-pane" aria-label="Tasks" @onfocusout="OnPaneFocusOutAsync">
+<section @key=@("backlog-pane") class="backlog-workspace" id="backlog-pane" data-testid="backlog-pane" aria-label="Tasks" @onfocusout="@WithoutRedraw((FocusEventArgs _) => OnPaneFocusOutAsync())">
 
     @* The separator drags now, which it did not before: the shared resizer kept a
        single owner for the whole document and the desktop shell claims it for the
@@ -5344,9 +5344,9 @@
     /// The focus left both halves, so nothing is open any more; a failed check leaves
     /// the selection alone.
     /// </summary>
-    /// <remarks>Focusout on the region, not blur, so row-to-pane moves clear nothing. Blazor's
-    /// <c>FocusEventArgs</c> has no <c>relatedTarget</c>, so the document is asked whether focus
-    /// landed elsewhere; focus landing nowhere (a closing date picker) is not leaving.</remarks>
+    /// <remarks>Focusout, not blur, so row-to-pane moves clear nothing. The event has no <c>relatedTarget</c>,
+    /// so the document is asked; focus landing nowhere (a closing date picker) is not leaving. Bound
+    /// <see cref="WithoutRedraw{T}"/>, because closing raises the state's own change, which draws.</remarks>
     private async Task OnPaneFocusOutAsync()
     {
         if (State.SelectedRow is not { } openedRow) return;

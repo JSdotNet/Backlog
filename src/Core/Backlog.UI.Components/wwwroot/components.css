@@ -6379,16 +6379,28 @@ button.brain-note-chip__label:focus-visible {
    the list; the row's own automatic minimum is still `min-content`, so a row
    holding something that will not shrink grows past the track it was placed in
    and out of the list's scroll container. Capping the track was half the fix the
-   comment on `.task-list` describes; this is the other half. */
+   comment on `.task-list` describes; this is the other half.
+
+   A row off the screen is not laid out or painted: a backlog holds thousands. Until
+   it is first drawn it stands in at the height of a title and its metadata line —
+   the content's height, so the padding and border come on top — and after that at
+   the height it had. */
 .task-item {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
     min-width: 0;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 2.75rem;
     padding: var(--spacing-sm) var(--spacing-md);
     border: var(--border-width) solid transparent;
     border-radius: var(--border-radius-md);
     background: var(--color-background-alt);
+}
+
+/* `content-visibility: auto` clips a row to its own box, and this list opens below it. */
+.task-item:has(.brain-notes-badge__list) {
+    content-visibility: visible;
 }
 
 .task-item:hover {

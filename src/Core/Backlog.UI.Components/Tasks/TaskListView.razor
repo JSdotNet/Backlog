@@ -473,7 +473,7 @@
                    OnDelete="@DeleteRequest"
                    OnContextMenu="OnContextMenu"
                    AllowCopy="@AllowCopy"
-                   CopyValue="@RowCopyValue?.Invoke(task)"
+                   CopyValueOf="@RowCopyValue"
                    BodyLabel="@BodyLabel"
                    Status="@StatusOf(task)"
                    Next="@(string.Equals(_nextId, task.Id, StringComparison.Ordinal))"
@@ -732,7 +732,8 @@
     /// What a row hands to the clipboard, when the row's own text is not it. Null for
     /// a row — or unsupplied for the list — copies its title, and its body under it.
     /// A function, as <see cref="RowCssClass"/> is: a backlog entry's row carries no
-    /// body, so only the host holds the document it came from.
+    /// body, so only the host holds the document it came from. Asked when a row's Copy is
+    /// pressed, for that row, and never while the list draws.
     /// </summary>
     [Parameter]
     public Func<TaskRow, string?>? RowCopyValue { get; set; }

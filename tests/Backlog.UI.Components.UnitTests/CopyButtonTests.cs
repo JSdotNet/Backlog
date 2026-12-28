@@ -409,4 +409,68 @@ public sealed class CopyButtonTests
         Assert.Equal("btn btn--ghost btn--small", control.ClassName);
         Assert.Equal("Copy as table", control.TextContent.Trim());
     }
+
+    /// <summary>A text that costs something to build is built for the press alone: a
+    /// draw and a redraw ask nothing, and the press copies what the source says then.</summary>
+    [Fact]
+    public void A_text_source_is_asked_on_the_press_and_never_on_a_draw()
+    {
+        using var context = new BunitContext();
+        var clipboard = context.JSInterop.Setup<bool>("backlogClipboard.copy", _ => true);
+        clipboard.SetResult(true);
+
+        var asked = 0;
+        var answer = "As drawn.";
+
+        var button = context.Render<CopyButton>(parameters => parameters
+            .Add(c => c.Text, "The standing text.")
+            .Add(c => c.TextSource, () => { asked++; return answer; })
+            .Add(c => c.ButtonTestId, "copy"));
+
+        button.Render(parameters => parameters.Add(c => c.Label, "Copy again"));
+        Assert.Equal(0, asked);
+
+        answer = "As of the press.";
+        button.Find("[data-testid='copy']").Click();
+
+        Assert.Equal(1, asked);
+        Assert.Equal(["As of the press."], Assert.Single(clipboard.Invocations).Arguments);
+    }
+
+    [Fact]
+    public void A_disabled_copy_never_asks_its_text_source()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var asked = 0;
+
+        var button = context.Render<CopyButton>(parameters => parameters
+            .Add(c => c.TextSource, () => { asked++; return "Not handed over."; })
+            .Add(c => c.Disabled, true)
+            .Add(c => c.ButtonTestId, "copy"));
+
+        button.Find("[data-testid='copy']").Click();
+
+        Assert.Equal(0, asked);
+    }
+
+    /// <summary>The button forgives a browser that refuses, not a host whose text could
+    /// not be built. An <see cref="InvalidOperationException"/>, because that is the type
+    /// the clipboard call is forgiven while prerendering.</summary>
+    [Fact]
+    public async Task A_text_source_that_fails_is_not_swallowed()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var button = context.Render<CopyButton>(parameters => parameters
+            .Add(c => c.TextSource, () => throw new InvalidOperationException("No such entry."))
+            .Add(c => c.ButtonTestId, "copy"));
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => button.Find("[data-testid='copy']").ClickAsync(new()));
+
+        Assert.Equal("No such entry.", thrown.Message);
+    }
 }
