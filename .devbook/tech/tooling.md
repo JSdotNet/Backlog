@@ -54,7 +54,7 @@ No project sets `LangVersion`: the C# version is the default of the SDK `global.
 (org ADR 0001), and `BuildPolicyTests` fails a project file or props that sets one.
 
 The solution is `Backlog.slnx`, the XML solution format (org ADR 0004).
-`Backlog.WithoutAppHeads.slnf` names it and lists every project but the two MAUI heads; the
+`Backlog.WithoutAppHeads.slnf` names it and lists every project but the three MAUI heads; the
 pull request and nightly runs restore, build and test that filter.
 
 ## .NET SDK
@@ -82,11 +82,11 @@ type: tool
 depends-on: [".devbook/tech/tooling.md#net-sdk", ".devbook/tech/shared.md#net-maui"]
 ```
 
-The optional SDK workloads the two app heads need to build.
+The optional SDK workloads the three app heads need to build.
 
 - **Used for** — `dotnet workload restore` in the pull-request workflow, and the
-  targeted `dotnet workload install maui-windows` or `maui-android` in the two
-  release workflows.
+  targeted `dotnet workload install maui-windows` or `maui-android` in the
+  build jobs of `release-all`.
 - **Why** — the MAUI heads do not build without them, and installing only the
   platform workload a release job needs keeps that job short.
 
@@ -269,7 +269,8 @@ related: [".devbook/architecture/07-deployment-view.md#release"]
 The CI/CD automation platform.
 
 - **Used for** — the workflows under `.github/workflows/`:
-  - `pull-request`: builds and tests, and uploads the TRX artifact.
+  - `pull-request`: builds the solution and runs the .NET suite across three runners,
+    builds the app heads, runs the plugins' Node tests, and uploads the TRX artifacts.
   - `nightly-tests`: the same suite at default parallelism, so a parallel flake
     surfaces there first.
   - `auto-merge`: turns on auto-merge for every pull request that is not a draft.
@@ -278,9 +279,10 @@ The CI/CD automation platform.
   - `branch-cleanup`: deletes the head branches of merged pull requests.
   - `devbook-meta` and `devbook-metadata`: the two halves of the devbook gate.
   - `deploy-sync` and `deploy-all`.
-  - `release-all`: one release of the desktop MSIX, the Android APK, and the
-    sync service under one `vX.Y.Z` number, nightly and on demand.
-  - `evidence`: publishes the nightly test evidence to the `evidence/main` branch.
+  - `release-all`: one release of the desktop MSIX, the Dev PCs MSIX, the Android
+    APK, and the sync service under one `vX.Y.Z` number, nightly and on demand.
+  - `evidence`: publishes the nightly test evidence to the `evidence/main` branch, and
+    deletes the evidence branches of closed pull requests.
   - `app-insights-exceptions`: the exceptions report, run by hand only.
   - `sync-key-rotation-reminder`: opens a quarterly issue to rotate the sync signing key.
 - **Why** — native to the repository host, with least-privilege and OIDC support.
@@ -322,7 +324,7 @@ Automated dependency and security updates.
 ```meta
 rating: adopted
 type: tool
-version: "1.46.0"
+version: "1.51.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#json", ".devbook/tech/ai-development.md#devbook-plugin"]
 related: [".devbook/tech/tooling.md#github-actions", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 ```
