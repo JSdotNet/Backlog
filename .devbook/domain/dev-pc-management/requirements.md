@@ -231,7 +231,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_secret_anywhere_in_a_list_is_found_by_its_path, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_secret_is_not_a_secret, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_name_that_only_contains_a_credential_word_is_not_a_credential, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_refusal_names_the_path_and_never_the_value, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_holding_a_secret_is_not_read, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_credential_written_out_in_an_argument_is_found_at_that_argument, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_credential_in_an_argument_is_not_a_secret]
 ```
 
-Dev PCs SHALL refuse to read, import or write a tool list that holds what it recognises as a literal secret: a token, or a value written out in a header, environment entry, argument or URL named for a credential. It names where it sits and never its value; a reference to an environment variable is not a secret.
+Dev PCs SHALL refuse to read, import or write a tool list that holds what it recognises as a token or a written-out credential, naming where it sits and never its value; an environment variable reference is none.
 
 #### Scenario: A token in a server's environment
 
@@ -925,7 +925,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_servers_on_for_herdr, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_registered_otherwise_than_the_list_has_it_is_registered_again, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_that_holds_more_than_the_list_knows_is_named_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_registered_server_that_is_off_for_herdr_is_noted_and_left_alone, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_server_a_command_file_would_read_wrong_is_skipped_with_a_note]
 ```
 
-The herdr step SHALL register in each account folder this machine names every MCP server on for herdr that the list gives in full and the Claude CLI found here can take, and leave one that is off or holds settings the list does not know.
+The herdr step SHALL register in each account folder this machine names every MCP server on for herdr that the list gives in full and this PC's Claude CLI can take, leaving those off or holding other settings.
 
 #### Scenario: Each herdr account gets the servers on for herdr
 
