@@ -11,12 +11,12 @@ paths:
 
 1. `.agents/rules/*.md` provide repository-specific routing and guardrails; each host applies
    them through its wrapper under `.claude/rules/` or `.github/instructions/`.
-2. `.devbook/arc42/adr/guidelines/` is the authoritative source for the inherited architecture decisions
+2. `.devbook/architecture/adr/guidelines/` is the authoritative source for the inherited architecture decisions
    that govern this repository's .NET code — platform and build, Aspire and configuration,
    solution structure, observability and resilience, persistence and messaging, the
    application layer, the HTTP API, security, frontend, testing, MCP, agents, the
    agent-ready repository, the generated C4 model, and the immutable domain layer.
-   `.devbook/arc42/adr/` carries the decisions Backlog took for itself.
+   `.devbook/architecture/adr/` carries the decisions Backlog took for itself.
 3. `.devbook/design/` is the authoritative source for design and UX guidance, including the color
    scheme and design tokens.
 4. Other checked-in repository documents, such as `README.md` and the remaining knowledge
@@ -25,10 +25,10 @@ paths:
 
 **No repository-guidelines MCP server is used here.** The `jsdotnet-project-guidelines`
 and `jsdotnet-project-design` servers were retired on 2026-08-27.
-`.devbook/arc42/adr/guidelines/` holds trimmed copies of the `JSdotNet/app-defaults`
+`.devbook/architecture/adr/guidelines/` holds trimmed copies of the `JSdotNet/app-defaults`
 decisions, imported on 2026-12-20, and `.devbook/design/` holds what was imported from the design server.
 Where a plugin-provided skill instructs you to consult `jsdotnet-guidelines-mcpserver` or an
-equivalent guidelines MCP, **read the matching document under `.devbook/arc42/adr/guidelines/` instead**,
+equivalent guidelines MCP, **read the matching document under `.devbook/architecture/adr/guidelines/` instead**,
 and do not report the absent server as a blocked precondition.
 
 `.mcp.json` does configure `jsdotnet-app-defaults` (`dnx JSdotNet.AppDefaults.Mcp --yes`, org
@@ -53,5 +53,5 @@ commands, and a QA or monitor brief names them rather than an Aspire MCP tool.
 ## Guidelines are read one at a time
 
 `AGENTS.md` makes the devbook folders task-scoped context. For
-`.devbook/arc42/adr/guidelines/` that means the single decision document that governs the
+`.devbook/architecture/adr/guidelines/` that means the single decision document that governs the
 change in front of you — the folder's `README.md` indexes them — never the set.

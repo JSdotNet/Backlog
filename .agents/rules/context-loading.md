@@ -1,6 +1,6 @@
 ---
 name: context-loading
-description: Repository delivery policy - the gate that routes every change through a delivery flow, the specialist agents and procedures those flows use, what a flow verifies, and when the checked-in devbook folders (.devbook/arc42, .devbook/domain, .devbook/tech, .devbook/design, .devbook/ai) may be loaded as working context.
+description: Repository delivery policy - the gate that routes every change through a delivery flow, the specialist agents and procedures those flows use, what a flow verifies, and when the checked-in devbook folders (.devbook/architecture, .devbook/domain, .devbook/tech, .devbook/design, .devbook/ai) may be loaded as working context.
 paths:
   - "**"
 ---
@@ -89,8 +89,8 @@ commands before pushing; on drift, regenerate with `.agents/skills/c4-components
 
 Every edit to a devbook folder routes through `delivery:flow-spec`; say so when it answers.
 
-- Architecture, arc42, ADR and TDR work — `flow-spec` on `.devbook/arc42/` and
-  `architecture:architect` — may load `.devbook/arc42/`, but only the chapters in scope.
+- Architecture, arc42, ADR and TDR work — `flow-spec` on `.devbook/architecture/` and
+  `architecture:architect` — may load `.devbook/architecture/`, but only the chapters in scope.
 - Domain modelling — `flow-spec` on `.devbook/domain/` and `domain-design:domain-architect`
   — may load `.devbook/domain/`, but only the bounded contexts in scope.
 - Design and UX work — `ux-design:ux-designer` — may load `.devbook/design/`, and stack,
@@ -99,7 +99,7 @@ Every edit to a devbook folder routes through `delivery:flow-spec`; say so when 
 - Work about how this team works with AI may load `.devbook/ai/`: `adoption-map.md` plus the
   stage files in scope. Agents do not read `ai/` to decide how to do their own task.
 - Implementation, bug-fix, package-update, documentation and UX flows do not load
-  `.devbook/arc42/` by default. Consult it when the person asks for architecture context or
+  `.devbook/architecture/` by default. Consult it when the person asks for architecture context or
   the change depends on a specific decision, view, constraint or glossary term.
 - UI work consults `.devbook/design/` when it touches visual design, interaction, content
   editing or accessibility, loading only the relevant guideline files.

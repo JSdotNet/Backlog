@@ -69,7 +69,7 @@ Access channels:
 
 See the bounded contexts in the C4 workspace, [`.devbook/architecture/workspace.dsl`](.devbook/architecture/workspace.dsl), with their published languages
 and strategic rules in [chapter 8](.devbook/architecture/08-crosscutting-concepts.md#published-languages), for functional boundaries and
-[`.devbook/arc42/`](.devbook/arc42/) for technical design.
+[`.devbook/architecture/`](.devbook/architecture/) for technical design.
 
 ## Solution structure
 
