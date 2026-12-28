@@ -31,22 +31,24 @@ public sealed class FactoryConfigurationFilesTests : IDisposable
         (arguments, _) => Task.FromResult(
             answers.TryGetValue(string.Join(' ', arguments.Skip(2)), out var output) ? output : new GitOutput(128, string.Empty));
 
-    private static Dictionary<string, GitOutput> CloneWith(string? file, string? branch = "main") =>
+    private static Dictionary<string, GitOutput> CloneWith(string? file, string? branch = "main", string? config = null) =>
         new(StringComparer.Ordinal)
         {
+            [$"ls-tree --name-only {Head} -- .devbook/config.json"] = new(0, config is null ? string.Empty : ".devbook/config.json\n"),
+            [$"show {Head}:.devbook/config.json"] = new(0, config ?? string.Empty),
             ["rev-parse --verify --quiet HEAD^{commit}"] = new(0, Head + "\n"),
             ["symbolic-ref --quiet --short HEAD"] = branch is null ? new(1, string.Empty) : new(0, branch + "\n"),
-            ["ls-tree --name-only HEAD -- .devbook/factory.json"] = new(0, file is null ? string.Empty : ".devbook/factory.json\n"),
+            [$"ls-tree --name-only {Head} -- .devbook/factory.json"] = new(0, file is null ? string.Empty : ".devbook/factory.json\n"),
             [$"show {Head}:.devbook/factory.json"] = new(0, file ?? string.Empty),
         };
 
     private ClonedFactoryConfigurationFiles Clone(Dictionary<string, GitOutput> answers) =>
         new(_ => _clone.Path, Git(answers));
 
-    private static GitHubDefaultBranchSafeguards Tip(string? factory, bool read = true) =>
+    private static GitHubDefaultBranchSafeguards Tip(string? factory, bool read = true, string? config = null, bool configRead = true) =>
         new("main", "fedcba", true, true, new Dictionary<string, GitHubFileRead>(StringComparer.Ordinal)
         {
-            [AutonomyLevels.ConfigPath] = new(true, null),
+            [AutonomyLevels.ConfigPath] = new(configRead, config),
             [FactoryConfigurationFile.Path] = new(read, factory),
         });
 
@@ -64,6 +66,89 @@ public sealed class FactoryConfigurationFilesTests : IDisposable
         var read = await Clone(CloneWith(null)).ReadAsync(Alias, Cancellation);
 
         Assert.Equal(new FactoryFileRead(FactoryConfigurationSource.None, null, Head, "main"), read);
+    }
+
+    [Theory]
+    [InlineData("{ \"start\": [] }")]
+    [InlineData(null)]
+    public async Task The_clone_answers_config_json_at_the_same_commit_with_or_without_the_file(string? file)
+    {
+        var read = await Clone(CloneWith(file, config: "{ \"phases\": {} }")).ReadAsync(Alias, Cancellation);
+
+        Assert.Equal(Head, read.Commit);
+        Assert.Equal("{ \"phases\": {} }", read.StackConfig);
+        Assert.False(read.StackConfigUnreadable);
+    }
+
+    [Fact]
+    public async Task An_absent_config_json_in_the_clone_is_no_error()
+    {
+        var read = await Clone(CloneWith("{ }")).ReadAsync(Alias, Cancellation);
+
+        Assert.Null(read.StackConfig);
+        Assert.False(read.StackConfigUnreadable);
+    }
+
+    [Theory]
+    [InlineData($"ls-tree --name-only {Head} -- .devbook/config.json")]
+    [InlineData($"show {Head}:.devbook/config.json")]
+    public async Task A_config_json_git_cannot_read_is_said_and_leaves_the_factory_file_read(string failing)
+    {
+        var answers = CloneWith("{ \"start\": [] }", config: "{ }");
+        answers[failing] = new(128, string.Empty);
+
+        var read = await Clone(answers).ReadAsync(Alias, Cancellation);
+
+        Assert.Equal(new FactoryFileRead(FactoryConfigurationSource.Clone, "{ \"start\": [] }", Head, "main", StackConfigUnreadable: true), read);
+    }
+
+    private static Dictionary<string, GitOutput> CloneBehind(GitOutput count, string? file = "{ }")
+    {
+        var answers = CloneWith(file, "feature/x");
+        answers["symbolic-ref --quiet --short refs/remotes/origin/HEAD"] = new(0, "origin/main\n");
+        answers[$"rev-list --count {Head}..origin/main"] = count;
+        return answers;
+    }
+
+    [Theory]
+    [InlineData("3\n", 3)]
+    [InlineData("0\n", 0)]
+    public async Task The_clone_counts_the_commits_its_default_branch_is_ahead(string printed, int commits)
+    {
+        Assert.Equal(new FactoryCloneDistance(commits, "main"), (await Clone(CloneBehind(new(0, printed))).ReadAsync(Alias, Cancellation)).Behind);
+        Assert.Equal(new FactoryCloneDistance(commits, "main"), (await Clone(CloneBehind(new(0, printed), file: null)).ReadAsync(Alias, Cancellation)).Behind);
+    }
+
+    [Theory]
+    [InlineData(128, "")]
+    [InlineData(0, "many")]
+    public async Task A_count_git_does_not_answer_is_not_known(int exitCode, string printed)
+    {
+        var read = await Clone(CloneBehind(new(exitCode, printed))).ReadAsync(Alias, Cancellation);
+
+        Assert.Equal(FactoryConfigurationSource.Clone, read.Source);
+        Assert.Null(read.Behind);
+    }
+
+    [Fact]
+    public async Task A_clone_that_names_no_default_branch_has_no_known_distance()
+    {
+        Assert.Null((await Clone(CloneWith("{ }")).ReadAsync(Alias, Cancellation)).Behind);
+    }
+
+    [Fact]
+    public async Task Reading_the_clone_never_fetches()
+    {
+        var calls = new List<IReadOnlyList<string>>();
+        var git = Git(CloneBehind(new(0, "3\n")));
+
+        await new ClonedFactoryConfigurationFiles(_ => _clone.Path, (arguments, cancellation) =>
+        {
+            calls.Add(arguments);
+            return git(arguments, cancellation);
+        }).ReadAsync(Alias, Cancellation);
+
+        Assert.DoesNotContain(calls, call => call.Contains("fetch") || call.Contains("pull") || call.Contains("ls-remote"));
     }
 
     [Fact]
@@ -154,6 +239,29 @@ public sealed class FactoryConfigurationFilesTests : IDisposable
         var read = await new GitHubFactoryConfigurationFiles(_ => Backlog, new FakeClient(Tip(null)), clone: null).ReadAsync(Alias, Cancellation);
 
         Assert.Equal(new FactoryFileRead(FactoryConfigurationSource.None, null, "fedcba", "main"), read);
+    }
+
+    [Theory]
+    [InlineData("{ }")]
+    [InlineData(null)]
+    public async Task The_default_branch_answers_config_json_from_the_same_call_with_or_without_the_file(string? file)
+    {
+        var client = new FakeClient(Tip(file, config: "{ \"phases\": {} }"));
+
+        var read = await new GitHubFactoryConfigurationFiles(_ => Backlog, client, clone: null).ReadAsync(Alias, Cancellation);
+
+        Assert.Equal("{ \"phases\": {} }", read.StackConfig);
+        Assert.False(read.StackConfigUnreadable);
+        Assert.Null(read.Behind);
+        Assert.Equal(1, client.Calls);
+    }
+
+    [Fact]
+    public async Task A_config_json_GitHub_refuses_is_said_and_leaves_the_factory_file_read()
+    {
+        var read = await new GitHubFactoryConfigurationFiles(_ => Backlog, new FakeClient(Tip("{ }", configRead: false)), clone: null).ReadAsync(Alias, Cancellation);
+
+        Assert.Equal(new FactoryFileRead(FactoryConfigurationSource.DefaultBranch, "{ }", "fedcba", "main", StackConfigUnreadable: true), read);
     }
 
     [Fact]

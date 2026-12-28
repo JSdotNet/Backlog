@@ -1,6 +1,5 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Factory.Contracts;
-using Backlog.Modules.Factory.Autonomy;
 
 namespace Backlog.Modules.Factory.GitHub;
 
@@ -36,7 +35,7 @@ public sealed class GitHubFactoryConfigurationFiles(
         GitHubDefaultBranchSafeguards tip;
         try
         {
-            tip = await client.ReadAsync(repository, [AutonomyLevels.ConfigPath, FactoryConfigurationFile.Path], cancellationToken).ConfigureAwait(false);
+            tip = await client.ReadAsync(repository, [FactoryConfigurationFile.StackConfigPath, FactoryConfigurationFile.Path], cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is GitHubException or GitHubNotConfiguredException or HttpRequestException
             || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
@@ -46,9 +45,14 @@ public sealed class GitHubFactoryConfigurationFiles(
 
         if (!tip.Files.TryGetValue(FactoryConfigurationFile.Path, out var file) || !file.Read) return FactoryFileRead.Unreadable;
 
-        return file.Text is { } text
-            ? new FactoryFileRead(FactoryConfigurationSource.DefaultBranch, text, tip.HeadOid, tip.Branch)
-            : new FactoryFileRead(FactoryConfigurationSource.None, null, tip.HeadOid, tip.Branch);
+        var configRead = tip.Files.TryGetValue(FactoryConfigurationFile.StackConfigPath, out var config) && config.Read;
+        return new FactoryFileRead(
+            file.Text is null ? FactoryConfigurationSource.None : FactoryConfigurationSource.DefaultBranch,
+            file.Text,
+            tip.HeadOid,
+            tip.Branch,
+            configRead ? config!.Text : null,
+            StackConfigUnreadable: !configRead);
     }
 
     /// <inheritdoc />

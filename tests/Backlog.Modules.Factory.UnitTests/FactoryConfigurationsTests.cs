@@ -75,6 +75,45 @@ public sealed class FactoryConfigurationsTests
     }
 
     [Fact]
+    public async Task A_read_carries_config_json_and_the_clone_s_distance()
+    {
+        _files.Answer(Repository, new FactoryFileRead(FactoryConfigurationSource.None, null, "abc123", "main", "{ \"phases\": {} }", Behind: new FactoryCloneDistance(3, "main")));
+
+        var read = await _configurations.ReadAsync(Repository, Cancellation);
+
+        Assert.Equal("{ \"phases\": {} }", read.StackConfig);
+        Assert.False(read.StackConfigUnreadable);
+        Assert.Equal(new FactoryCloneDistance(3, "main"), read.Behind);
+    }
+
+    [Fact]
+    public async Task An_unreadable_config_json_is_carried()
+    {
+        _files.Answer(Repository, new FactoryFileRead(FactoryConfigurationSource.Clone, Edited(), "abc123", "main", StackConfigUnreadable: true));
+
+        Assert.True((await _configurations.ReadAsync(Repository, Cancellation)).StackConfigUnreadable);
+    }
+
+    [Fact]
+    public async Task With_no_source_answering_config_json_is_not_known_either()
+    {
+        _files.Answer(Repository, FactoryFileRead.Unreadable);
+
+        Assert.True((await _configurations.ReadAsync(Repository, Cancellation)).StackConfigUnreadable);
+    }
+
+    [Fact]
+    public async Task A_save_still_carries_config_json_as_last_read()
+    {
+        _files.Commit(Repository, Edited(), config: "{ \"phases\": {} }");
+        await _configurations.ReadAsync(Repository, Cancellation);
+
+        var result = await _configurations.SaveAsync(Repository, Invalid(), "Pat", Cancellation);
+
+        Assert.Equal("{ \"phases\": {} }", result.Read.StackConfig);
+    }
+
+    [Fact]
     public async Task An_unreadable_source_is_said_and_keeps_the_last_file_read()
     {
         _files.Commit(Repository, Edited(), "abc123");

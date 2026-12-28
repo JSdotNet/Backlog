@@ -16,7 +16,7 @@ namespace Backlog.Modules.Factory.UnitTests;
 /// <summary>
 /// How the Factory map draws its lanes, as <c>.devbook/design/interaction-guidelines.md#factory-map</c>
 /// states it: Horizontal or Vertical beside Map and Grid, both remembered on the device; every
-/// lane on the same slots, a role a lane skips a dashed slot; two-line cards naming the agent or
+/// lane on the same slots, a role a lane skips a dashed slot; step cards naming the agent or
 /// skill with its model and effort; the ready check a checkpoint pill; loops as brackets.
 /// </summary>
 public sealed class FactoryMapLayoutTests : IDisposable

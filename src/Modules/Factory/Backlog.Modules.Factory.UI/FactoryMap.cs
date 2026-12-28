@@ -58,8 +58,15 @@ public sealed record FactoryStep(
     string? Forward)
 {
     /// <summary>Whether <see cref="Agent"/> names an agent or a skill, as the step's key says;
-    /// a step that names neither runs delivery's default agent.</summary>
+    /// a step that names neither reads as an agent, with <see cref="Agent"/> null.</summary>
     public FactoryRunnerKind Runner { get; init; }
+
+    /// <summary>The skill the step names, beside or without an agent, or null.</summary>
+    public string? Skill { get; init; }
+
+    /// <summary>Whether the step sets <c>agent</c> to null, which runs it in the run's own
+    /// session; a step that leaves <c>agent</c> out does not.</summary>
+    public bool AgentIsNull { get; init; }
 
     /// <summary>The gate the step holds, as the gate catalogue names it: a notification by its
     /// mode, any other gate by its kind; null for a step that is no added gate.</summary>
@@ -329,8 +336,9 @@ public sealed partial class FactoryMap
     // ------------------------------------------------------------------ edits
 
     /// <summary>Sets a phase's agent, model or effort; an empty value removes the key, so the
-    /// step uses delivery's default. The agent goes under the key the step's runner already
-    /// uses, so a skill step stays a skill step (<see cref="FactoryStep.Runner"/>).</summary>
+    /// step uses what the phase map sets, else delivery's default. The agent goes under the key
+    /// the step's runner already uses, so a skill step stays a skill step
+    /// (<see cref="FactoryStep.Runner"/>).</summary>
     public string SetStepValue(string laneId, string stepId, string field, string? value)
     {
         if (field is not ("agent" or "model" or "effort")) throw new ArgumentOutOfRangeException(nameof(field), field, "Only agent, model and effort are a step's values.");
@@ -746,7 +754,13 @@ public sealed partial class FactoryMap
             whenKinds,
             forward);
 
-        return draft with { Name = NameOf(draft), Runner = RunnerOf(step) };
+        return draft with
+        {
+            Name = NameOf(draft),
+            Runner = RunnerOf(step),
+            Skill = step["skill"] is JsonValue skill && skill.TryGetValue<string>(out var named) ? named : null,
+            AgentIsNull = step.TryGetPropertyValue("agent", out var agent) && agent is null,
+        };
     }
 
     /// <summary>A skill when the step names a skill and no agent, as the agent wins the read.</summary>
@@ -775,6 +789,10 @@ public sealed partial class FactoryMap
     /// <summary>The block a phase names, without its qualifier: <c>phase-verify:mobile</c> is
     /// <c>phase-verify</c>.</summary>
     public static string BlockOf(string phase) => phase.Split(':', 2)[0];
+
+    /// <summary>The phase a step of <see cref="Start"/> runs: <c>scope</c> is
+    /// <c>phase-scope</c>.</summary>
+    public static string StartPhase(string start) => start.StartsWith("phase-", StringComparison.Ordinal) ? start : "phase-" + start;
 
     /// <summary>The name the map draws on a step.</summary>
     public static string NameOf(FactoryStep step) => step.Kind switch

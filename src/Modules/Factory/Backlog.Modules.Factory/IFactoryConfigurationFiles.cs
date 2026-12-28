@@ -8,14 +8,28 @@ namespace Backlog.Modules.Factory;
 /// <param name="Text">The file's text, or null when it is absent or unread.</param>
 /// <param name="Commit">The commit it was read at, or null when unknown.</param>
 /// <param name="Branch">The branch that commit is on, or null when unknown.</param>
-public sealed record FactoryFileRead(FactoryConfigurationSource Source, string? Text, string? Commit, string? Branch)
+/// <param name="StackConfig">The text of <c>.devbook/config.json</c> at the same commit, or null
+/// when it is absent or unread. <see cref="IFactoryConfigurationFiles.ReadAtCommitAsync"/> never
+/// reads it.</param>
+/// <param name="StackConfigUnreadable">Whether the source could not say what
+/// <c>.devbook/config.json</c> holds; false for an absent one.</param>
+/// <param name="Behind">How far the clone is behind its default branch, or null when unknown.</param>
+public sealed record FactoryFileRead(
+    FactoryConfigurationSource Source,
+    string? Text,
+    string? Commit,
+    string? Branch,
+    string? StackConfig = null,
+    bool StackConfigUnreadable = false,
+    FactoryCloneDistance? Behind = null)
 {
     /// <summary>Nothing answered.</summary>
     public static FactoryFileRead Unreadable { get; } = new(FactoryConfigurationSource.Unreadable, null, null, null);
 }
 
 /// <summary>
-/// Reads a repository's committed <c>.devbook/factory.json</c> (local ADR 0094 §22):
+/// Reads a repository's committed <c>.devbook/factory.json</c>, and <c>.devbook/config.json</c>
+/// at the same commit (local ADR 0094 §22):
 /// from its clone on this machine first, then from its default branch on GitHub. Never throws
 /// for a source that cannot answer: the read says
 /// <see cref="FactoryConfigurationSource.Unreadable"/>.

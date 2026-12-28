@@ -32,7 +32,7 @@ public static class AutonomyLevels
     public const string CeilingPolicyKey = "autonomy.ceiling";
 
     /// <summary>Where the ceiling is committed, relative to the repository root.</summary>
-    public const string ConfigPath = ".devbook/config.json";
+    public const string ConfigPath = FactoryConfigurationFile.StackConfigPath;
 
     /// <summary>The ceiling a repository that commits none has.</summary>
     public const AutonomyLevel DefaultCeiling = AutonomyLevel.Assisted;
