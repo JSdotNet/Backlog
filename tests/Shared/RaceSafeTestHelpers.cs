@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Backlog.Tests;
 
 /// <summary>
-/// Gestures and file reads for a test whose component is still busy when the test acts.
+/// Gestures, JS call reads and file reads for a test whose component is still busy when the test acts.
 /// <para>
 /// A pane or a calendar that loads on the thread pool keeps landing renders after the
 /// first one a test waited for. Each render can redraw a control under a new event-handler
@@ -74,6 +74,16 @@ internal static class RaceSafeTestHelpers
     public static Task BlurAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector)
         where TComponent : IComponent =>
         component.InvokeAsync(() => Find(component, selector).BlurAsync(new FocusEventArgs()));
+
+    /// <summary>The JS calls recorded so far, as a copy that later calls do not change; only those
+    /// to <paramref name="identifier"/>, in call order, when it is given.</summary>
+    /// <remarks>bUnit records into a plain dictionary on the renderer's dispatcher. Enumerating
+    /// <c>JSInterop.Invocations</c> on the test thread throws when a busy component makes a call
+    /// meanwhile, so the copy is made on the dispatcher; a call from there runs inline.</remarks>
+    public static IReadOnlyList<JSRuntimeInvocation> RecordedCalls(this BunitContext context, string? identifier = null) =>
+        context.Renderer.Dispatcher.InvokeAsync(() => (JSRuntimeInvocation[])(identifier is null
+            ? [.. context.JSInterop.Invocations]
+            : [.. context.JSInterop.Invocations[identifier]])).GetAwaiter().GetResult();
 
     /// <summary>The file's text, or null while it is missing or held by the write that is
     /// replacing it. A poll reads null as "not yet".</summary>

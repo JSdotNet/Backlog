@@ -612,7 +612,7 @@ public sealed class TechnologyClustersViewTests : IDisposable
         [.. component.FindAll("[data-testid='technology-clusters-pill'] .tech-clusters__pill-label").Select(label => label.TextContent.Trim())];
 
     private static int FocusCalls(Harness harness) =>
-        harness.Context.JSInterop.Invocations.Count(invocation => invocation.Identifier.EndsWith(".focus", StringComparison.Ordinal));
+        harness.Context.RecordedCalls().Count(invocation => invocation.Identifier.EndsWith(".focus", StringComparison.Ordinal));
 
     private static string[] TrailNames(IRenderedComponent<TechnologyDevbookPanel> component) =>
         [.. component.FindAll("[data-testid='technology-clusters-trail-step']").Select(step => step.TextContent.Trim())];

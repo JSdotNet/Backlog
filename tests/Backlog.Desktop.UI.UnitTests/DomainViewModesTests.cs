@@ -246,8 +246,7 @@ public sealed class DomainViewModesTests : IDisposable
         Open(component, ".devbook/domain/tasks/domain.task.invariants.md#invariant-a-new-task-starts-in-draft", 2);
 
         component.WaitForAssertion(() => Assert.Equal(".domain/tasks/domain.task.invariants.md", component.Find("[data-testid='domain-chapter-file'] .file-view__path").TextContent.Trim()), Patience);
-        var asked = harness.Context.JSInterop.Invocations
-            .Where(invocation => invocation.Identifier == DevbookPane.RevealHeadingFunction)
+        var asked = harness.Context.RecordedCalls(DevbookPane.RevealHeadingFunction)
             .Select(invocation => (Anchor: invocation.Arguments[1] as string, Path: invocation.Arguments[2] as string))
             .ToList();
         Assert.Contains(("invariant-a-new-task-starts-in-draft", "tasks/domain.task.invariants.md"), asked);
@@ -303,8 +302,7 @@ public sealed class DomainViewModesTests : IDisposable
         component.FindAll("[data-testid='domain-chapter-file'] .file-view__path").SingleOrDefault()?.TextContent.Trim();
 
     private static List<(string? Anchor, string? Path)> Revealed(Harness harness) =>
-        [.. harness.Context.JSInterop.Invocations
-            .Where(invocation => invocation.Identifier == DevbookPane.RevealHeadingFunction)
+        [.. harness.Context.RecordedCalls(DevbookPane.RevealHeadingFunction)
             .Select(invocation => (invocation.Arguments[1] as string, invocation.Arguments[2] as string))];
 
     private static void Open(IRenderedComponent<DevbookPane> component, string reference, long sequence) =>

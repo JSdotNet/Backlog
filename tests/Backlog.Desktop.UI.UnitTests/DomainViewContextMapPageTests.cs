@@ -175,7 +175,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
     }
 
     private static int FocusCount(BunitContext context) =>
-        context.JSInterop.Invocations.Count(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal));
+        context.RecordedCalls().Count(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal));
 
     /// <summary>The element reference of a reading's button as drawn now, read off the
     /// button: bUnit writes <c>blazor:elementreference</c> blank once the button has been
@@ -192,7 +192,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
 
     /// <summary>The element the last FocusAsync was aimed at.</summary>
     private static string? LastFocused(BunitContext context) =>
-        context.JSInterop.Invocations
+        context.RecordedCalls()
             .LastOrDefault(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal))
             .Arguments is [Microsoft.AspNetCore.Components.ElementReference reference, ..] ? reference.Id : null;
 

@@ -135,7 +135,7 @@ public sealed class SettingsSearchRenderingTests
         settings.TestContext.Services.GetRequiredService<NavigationManager>().NavigateTo("settings/storage#card-claude-usage-api");
         SettingsMenu.Navigate(settings.Component, "storage");
 
-        Assert.DoesNotContain(settings.TestContext.JSInterop.Invocations, call => call.Identifier == "backlogRevealSettingsCard");
+        Assert.Empty(settings.TestContext.RecordedCalls("backlogRevealSettingsCard"));
     }
 
     private static void Search(IRenderedComponent<Settings> component, string text) =>

@@ -1546,7 +1546,7 @@ public sealed class HomeWorkspaceSurfaceTests
             // The Tasks pane's SplitPane registers through the same interop name with
             // a minted key; the shell's registration was the keyless, one-argument one.
             Assert.DoesNotContain(
-                harness.Context.JSInterop.Invocations,
+                harness.Context.RecordedCalls(),
                 invocation => invocation.Identifier == "backlogPaneResizer.initialize" && invocation.Arguments.Count == 1);
         });
     }

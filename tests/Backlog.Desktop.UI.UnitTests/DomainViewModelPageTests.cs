@@ -398,7 +398,7 @@ public sealed class DomainViewModelPageTests : IDisposable
 
     // The FocusAsync calls the pages made: on the Domain page, a flow section.
     private static IReadOnlyList<JSRuntimeInvocation> Focused(BunitContext context) =>
-        [.. context.JSInterop.Invocations.Where(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal))];
+        [.. context.RecordedCalls().Where(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal))];
 
     /// <summary>One menu row, by the label a reader reads; null while it is not drawn.</summary>
     private static IElement? MenuItem(IRenderedComponent<DevbookPane> component, string label) =>

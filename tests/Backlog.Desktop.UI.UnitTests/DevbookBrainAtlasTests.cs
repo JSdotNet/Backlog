@@ -375,7 +375,7 @@ public sealed class DevbookBrainAtlasTests : IDisposable
         for (var attempt = 0; attempt < 100; attempt++)
         {
             var model = await harness.Context.Renderer.Dispatcher.InvokeAsync(() =>
-                harness.Context.JSInterop.Invocations["backlogDiagrams.renderDevbookAtlas"] is { Count: > 0 } renders
+                harness.Context.RecordedCalls("backlogDiagrams.renderDevbookAtlas") is { Count: > 0 } renders
                     ? JsonSerializer.SerializeToElement(renders[^1].Arguments[2])
                     : default);
 

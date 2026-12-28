@@ -327,7 +327,7 @@ public sealed class SurfaceWindowTests
         Assert.Empty(host.Windows.Closed);
         Assert.Empty(host.MainWindowRequests);
         Assert.DoesNotContain(
-            host.Pane.Context.JSInterop.Invocations,
+            host.Pane.Context.RecordedCalls(),
             invocation => invocation.Identifier.StartsWith("backlogTakeoverEscape.", StringComparison.Ordinal));
     }
 

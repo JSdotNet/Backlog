@@ -141,7 +141,7 @@ public sealed class DevbookDemoSurfaceTests : IDisposable
     /// <summary>Every document handed to the frame, in order: the load runs after the
     /// render, so a wait on renders alone would miss it.</summary>
     private static List<object?> Loaded(Harness harness) =>
-        [.. harness.Context.JSInterop.Invocations["backlogDemos.load"].Select(load => load.Arguments[2])];
+        [.. harness.Context.RecordedCalls("backlogDemos.load").Select(load => load.Arguments[2])];
 
     private static Dictionary<string, string> Query(string alias, string page, string demo, string? place) =>
         DevbookDemoSurfaceQuery.For(alias, page, demo, place);

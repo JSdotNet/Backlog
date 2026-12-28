@@ -344,7 +344,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             Assert.Equal("true", component.Find("[id='tab-review/defaults']").GetAttribute("aria-selected"));
             Assert.Contains("One file per device.", component.Find("[data-testid='review-folder-panel']").TextContent, StringComparison.Ordinal);
         });
-        Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == DevbookPane.RevealHeadingFunction);
+        Assert.Empty(context.RecordedCalls(DevbookPane.RevealHeadingFunction));
     }
 
     [Theory]
@@ -360,7 +360,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         component.WaitForAssertion(() =>
         {
             Assert.Contains(text, component.Find("[data-testid='review-folder-panel']").TextContent, StringComparison.Ordinal);
-            var reveal = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == DevbookPane.RevealHeadingFunction);
+            var reveal = Assert.Single(context.RecordedCalls(DevbookPane.RevealHeadingFunction));
             Assert.Equal([slug, page], reveal.Arguments.Skip(1));
         });
     }
