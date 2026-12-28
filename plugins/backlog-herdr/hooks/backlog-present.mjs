@@ -14,7 +14,7 @@
 //   not-answering  the broker is not known to be gone but gave no token, or it gave one and nothing
 //                  answers JSON-RPC on the app's MCP port; the sentence says which
 //   no-grant       settings.json records no such grant; BACKLOG_MCP_TOKEN does not stand in
-//   not-installed  no settings.json
+//   not-installed  no settings.json, neither the installed app's nor a Debug build's
 // Exits 2 without a grant to ask for. Writes nothing.
 
 import { existsSync } from "node:fs";
