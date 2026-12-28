@@ -24,6 +24,18 @@
                     Description="Add a repository and local clone directory in Settings to read its instruction files."
                     data-testid="instructions-empty-state" />
     }
+    else if (_loading)
+    {
+        <Spinner Label="Loading the instructions" TestId="instructions-loading" />
+    }
+    else if (_loadError is not null)
+    {
+        <Alert Message="@_loadError"
+               ActionLabel="Retry"
+               OnAction="LoadOrReportAsync"
+               ActionTestId="instructions-load-retry"
+               TestId="instructions-load-error" />
+    }
     else
     {
         @* Same shared strip as Settings, wearing the repo-subpage classes. *@
@@ -115,6 +127,11 @@
     private string? _selectedRepositoryAlias;
     private string? _selectedDocumentPath;
 
+    private bool _loading;
+
+    /// <summary>Why the repositories could not be read, when the last load failed; null otherwise.</summary>
+    private string? _loadError;
+
     private InstructionRepositoryView? ActiveRepository =>
         _repositories.FirstOrDefault(r => string.Equals(r.Repository.Alias, _selectedRepositoryAlias, StringComparison.Ordinal))
         ?? _repositories.FirstOrDefault();
@@ -123,9 +140,28 @@
         ActiveRepository?.Documents.FirstOrDefault(d => string.Equals(d.RelativePath, _selectedDocumentPath, StringComparison.OrdinalIgnoreCase))
         ?? ActiveRepository?.Documents.FirstOrDefault();
 
-    protected override void OnInitialized()
+    protected override Task OnInitializedAsync() => LoadOrReportAsync();
+
+    private async Task LoadOrReportAsync()
     {
-        _repositories = InstructionSources.Discover(Repositories.Current.Repositories);
+        _loading = true;
+
+        try
+        {
+            var configured = Repositories.Current.Repositories;
+            _repositories = await Task.Run(() => InstructionSources.Discover(configured));
+            _loadError = null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _loadError = $"Could not read the instructions. {ex.Message}";
+            return;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
         _selectedRepositoryAlias = _repositories.FirstOrDefault()?.Repository.Alias;
         _selectedDocumentPath = ActiveRepository?.Documents.FirstOrDefault()?.RelativePath;
     }

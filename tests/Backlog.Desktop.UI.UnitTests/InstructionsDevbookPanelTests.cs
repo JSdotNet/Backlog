@@ -543,6 +543,96 @@ public sealed class InstructionsDevbookPanelTests
         Assert.Empty(component.FindAll("[data-testid='instructions-reach-tab']"));
     }
 
+    [Fact]
+    public async Task An_instruction_file_locked_during_the_first_read_is_an_alert_and_retry_opens_it_ready_to_edit()
+    {
+        await using var harness = CreateCloneHarness();
+        var file = new FileStream(CopilotInstructions(harness), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        IRenderedComponent<InstructionsDevbookPanel> component;
+        using (file)
+        {
+            component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+                .Add(parameter => parameter.RepositoryAlias, "backlog"));
+
+            component.WaitForAssertion(() =>
+                Assert.Contains("Could not read", component.Find("[data-testid='instructions-load-error']").TextContent, StringComparison.Ordinal));
+        }
+
+        component.Find("[data-testid='instructions-load-retry']").Click();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='instructions-load-error']"));
+            Assert.Contains("Repository-wide guidance.", component.Markup, StringComparison.Ordinal);
+            Assert.Single(component.FindAll("[data-testid='instructions-document-edit']"));
+        });
+    }
+
+    [Fact]
+    public async Task A_picked_file_that_is_locked_is_an_alert_and_retry_shows_it()
+    {
+        await using var harness = CreateCloneHarness();
+        var prompt = Path.Combine(harness.Root, "clone", ".github", "prompts", "x.prompt.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(prompt)!);
+        File.WriteAllText(prompt, "# Release\n\nHow to release.\n");
+        var file = new FileStream(prompt, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        IRenderedComponent<InstructionsDevbookPanel> component;
+        using (file)
+        {
+            component = harness.Context.Render<InstructionsDevbookPanel>(parameters => parameters
+                .Add(parameter => parameter.RepositoryAlias, "backlog")
+                .Add(parameter => parameter.SelectedPath, ".github/prompts/x.prompt.md"));
+
+            component.WaitForAssertion(() =>
+            {
+                var error = component.Find("[data-testid='instructions-document-error']");
+                Assert.Equal("alert", error.GetAttribute("role"));
+                Assert.Contains("Could not read .github/prompts/x.prompt.md.", error.TextContent, StringComparison.Ordinal);
+            });
+        }
+
+        component.Find("[data-testid='instructions-document-retry']").Click();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='instructions-document-error']"));
+            Assert.Contains("How to release.", component.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public async Task The_instructions_page_answers_a_locked_file_with_an_alert_and_retry_shows_the_document()
+    {
+        await using var harness = CreateCloneHarness();
+        var file = new FileStream(CopilotInstructions(harness), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        IRenderedComponent<Instructions> component;
+        using (file)
+        {
+            component = harness.Context.Render<Instructions>();
+
+            component.WaitForAssertion(() =>
+            {
+                var error = component.Find("[data-testid='instructions-load-error']");
+                Assert.Equal("alert", error.GetAttribute("role"));
+                Assert.Contains("Could not read", error.TextContent, StringComparison.Ordinal);
+            });
+        }
+
+        component.Find("[data-testid='instructions-load-retry']").Click();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='instructions-load-error']"));
+            Assert.Contains("Repository-wide guidance.", component.Find("[data-testid='instructions-document']").TextContent, StringComparison.Ordinal);
+        });
+    }
+
+    private static string CopilotInstructions(Harness harness) =>
+        Path.Combine(harness.Root, "clone", ".github", "copilot-instructions.md");
+
     /// <summary>A clone with one file each side and one that only Copilot can
     /// reach, which is the asymmetry the comparison is for.</summary>
     private static Harness CreateComparisonHarness(bool withDocuments = true)
