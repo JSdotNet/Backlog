@@ -1,7 +1,7 @@
 # ADR 0104: The herdr IDE moves to its own repository
 
 ```meta
-date: 2026-12-25
+date: 2026-12-28
 related: [".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/05-building-block-view.md#agent-sessions"]
 c4: [backlog.herdrPlugin]
 c4-touches: [herdrIde, herdr]
