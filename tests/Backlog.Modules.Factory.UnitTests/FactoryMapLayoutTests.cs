@@ -168,7 +168,6 @@ public sealed class FactoryMapLayoutTests : IDisposable
     }
 
     [Theory]
-    [InlineData("bug", "structure", "Reproduce")]
     [InlineData("spec", "structure", "Structure")]
     [InlineData("spec", "build-test", "Build & test")]
     [InlineData("spec", "verify", "Verify")]
@@ -188,17 +187,20 @@ public sealed class FactoryMapLayoutTests : IDisposable
     [Fact]
     public void No_card_or_dashed_slot_reads_Plan_for_a_file_with_the_earlier_name()
     {
+        _files.Commit(Repository, FactoryContracts.EarlierLanes);
         var cut = RenderTab();
 
         var names = cut.FindAll(".factory-card__name, .factory-slot__name").Select(name => name.TextContent.Trim()).ToList();
         Assert.Contains("Structure", names);
         Assert.DoesNotContain("Plan", names);
+        // Its Bug lane has no first step, so the dashed slot is named for what the lane skips.
+        Assert.Equal("Reproduce", cut.Find(Testid("factory-slot-bug-structure")).TextContent.Trim());
     }
 
     [Fact]
     public void A_file_that_mixes_the_block_names_is_still_drawn_with_its_problem()
     {
-        _files.Commit(Repository, FactoryContracts.NextLanes.Replace(
+        _files.Commit(Repository, FactoryContractResources.DefaultLanes.Replace(
             "\"phase\": \"phase-structure\"", "\"phase\": \"phase-plan\"", StringComparison.Ordinal));
 
         var cut = RenderTab();
@@ -305,7 +307,7 @@ public sealed class FactoryMapLayoutTests : IDisposable
     {
         var cut = RenderTab();
 
-        Assert.Equal("create only", cut.Find($"{Testid("factory-step-feature-plan")} .factory-card__note").TextContent.Trim());
+        Assert.Equal("create only", cut.Find($"{Testid("factory-step-feature-structure")} .factory-card__note").TextContent.Trim());
     }
 
     // ---- loops -----------------------------------------------------------------------

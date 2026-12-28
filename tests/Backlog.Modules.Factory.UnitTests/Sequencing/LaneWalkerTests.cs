@@ -45,8 +45,8 @@ public sealed class LaneWalkerTests
 
     [Theory]
     [InlineData("feature", "feature", "implement")]
-    [InlineData("create", "feature", "plan")]
-    [InlineData("defect", "bug", "implement")]
+    [InlineData("create", "feature", "structure")]
+    [InlineData("defect", "bug", "reproduce")]
     [InlineData("arc42", "spec", "drafting")]
     [InlineData("architecture", "spec", "drafting")]
     public void Scope_picks_the_lane_that_claims_the_kind_and_skips_a_step_whose_when_does_not_hold(string kind, string lane, string first)
@@ -62,7 +62,7 @@ public sealed class LaneWalkerTests
     [Fact]
     public void Reproduce_without_a_budget_hands_back_to_Scope_more_than_once()
     {
-        var (run, configuration) = Scoped(FactoryContracts.NextLanes, "defect");
+        var (run, configuration) = Scoped(SequencerFixtures.DefaultLanes, "defect");
         Assert.Equal("reproduce", run.Current);
 
         LaneWalker.Complete(run, configuration, "reproduce", "revise-scope", null, Facts(run), Now);
@@ -115,15 +115,15 @@ public sealed class LaneWalkerTests
     {
         var (run, _) = Scoped(SequencerFixtures.EveryField, "feature", target: "plan/factory");
 
-        // spec-approval's approve edge leads to plan, whose when skips it for a feature: both
+        // spec-approval's approve edge leads to structure, whose when skips it for a feature: both
         // are listed, the gate with its condition and the step with its when.
-        Assert.Equal(["spec-approval", "plan"], run.Skipped.Select(passed => passed.Step));
+        Assert.Equal(["spec-approval", "structure"], run.Skipped.Select(passed => passed.Step));
         var skipped = run.Skipped[0];
         Assert.Equal("approval", skipped.Gate);
         Assert.Equal("""{"step":"spec-approval","gate":"approval","condition":{"target":"default-branch"}}""", skipped.ToAnswer().ToJsonString());
         Assert.Contains("plan/factory", skipped.Reason, StringComparison.Ordinal);
         Assert.Contains("main", skipped.Reason, StringComparison.Ordinal);
-        Assert.Equal("""{"step":"plan","when":{"kinds":["create"]}}""", run.Skipped[1].ToAnswer().ToJsonString());
+        Assert.Equal("""{"step":"structure","when":{"kinds":["create"]}}""", run.Skipped[1].ToAnswer().ToJsonString());
 
         Assert.Equal("implement", run.Current);
     }
@@ -378,12 +378,13 @@ public sealed class LaneWalkerTests
     [Fact]
     public void Off_the_default_branch_a_conditional_personal_validation_and_fact_gate_pass_and_an_inform_holds_nothing()
     {
-        // The bug lane: a dependencies gate first, Personal Validation only into the default
+        // The bug lane: Reproduce, a dependencies gate, Personal Validation only into the default
         // branch, a pr-checks gate only into main or release/* under src/payments, then an inform.
         var run = SequencerFixtures.Run(SequencerFixtures.EveryField, target: "plan/factory");
         var configuration = LaneWalker.Parse(SequencerFixtures.EveryField);
         LaneWalker.Complete(run, configuration, "update-base", "updated", null, Facts(run), Now);
         LaneWalker.Complete(run, configuration, "scope", "scoped", "defect", Facts(run), Now);
+        LaneWalker.Complete(run, configuration, "reproduce", "reproduced", null, Facts(run), Now);
 
         Assert.Equal("dependencies", run.Current);
         run.Decisions["dependencies"] = new GateDecision("cleared", null, null, null, null, null, null, Now);
@@ -440,7 +441,7 @@ public sealed class LaneWalkerTests
     {
         var clean = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["plan"] = "planned", ["implement"] = "built", ["review"] = "clean", ["build-test"] = "green",
+            ["structure"] = "structured", ["reproduce"] = "reproduced", ["implement"] = "built", ["review"] = "clean", ["build-test"] = "green",
             ["verify"] = "passed", ["spec-check"] = "aligned", ["ready"] = "ready",
         };
 

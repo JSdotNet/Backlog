@@ -29,20 +29,20 @@
               }
             },
             "next": {
-              "approve": "plan",
+              "approve": "structure",
               "revise": "scope",
               "decline": "summary"
             }
           },
-          "plan": {
-            "phase": "phase-plan",
+          "structure": {
+            "phase": "phase-structure",
             "when": {
               "kinds": [
                 "create"
               ]
             },
             "next": {
-              "planned": "implement",
+              "structured": "implement",
               "revise-scope": "scope",
               "skipped": "implement"
             }
@@ -128,8 +128,18 @@
         "kinds": [
           "defect"
         ],
-        "first": "dependencies",
+        "first": "reproduce",
         "steps": {
+          "reproduce": {
+            "phase": "phase-reproduce",
+            "next": {
+              "reproduced": "dependencies",
+              "revise-scope": "scope"
+            },
+            "agent": "csharp-coding:coding",
+            "model": "opus",
+            "effort": "high"
+          },
           "dependencies": {
             "gate": {
               "kind": "dependencies",

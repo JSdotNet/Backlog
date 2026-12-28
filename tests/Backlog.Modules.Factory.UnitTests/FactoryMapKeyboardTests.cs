@@ -95,15 +95,15 @@ public sealed class FactoryMapKeyboardTests : IDisposable
     }
 
     // Along a lane the way it runs; across to the same slot in the next lane, else that lane's
-    // nearest step, the earlier on a tie (Bug skips Plan; Spec's Check review takes Review's
-    // slot and it skips Build & test).
+    // nearest step, the earlier on a tie (Structure and Reproduce share the first slot; Spec's Check
+    // review takes Review's slot and it skips Build & test).
     [Theory]
     [InlineData("horizontal", "feature-implement", "ArrowRight", "feature-review")]
     [InlineData("horizontal", "feature-review", "ArrowLeft", "feature-implement")]
     [InlineData("horizontal", "feature-implement", "ArrowDown", "bug-implement")]
     [InlineData("horizontal", "bug-review", "ArrowUp", "feature-review")]
     [InlineData("horizontal", "feature-summary", "ArrowDown", "bug-summary")]
-    [InlineData("horizontal", "feature-plan", "ArrowDown", "bug-implement")]
+    [InlineData("horizontal", "feature-structure", "ArrowDown", "bug-reproduce")]
     [InlineData("horizontal", "bug-review", "ArrowDown", "spec-check-review")]
     [InlineData("horizontal", "bug-build-test", "ArrowDown", "spec-check-review")]
     [InlineData("horizontal", "spec-drafting", "ArrowUp", "bug-implement")]
@@ -111,7 +111,7 @@ public sealed class FactoryMapKeyboardTests : IDisposable
     [InlineData("vertical", "feature-review", "ArrowUp", "feature-implement")]
     [InlineData("vertical", "feature-implement", "ArrowRight", "bug-implement")]
     [InlineData("vertical", "bug-review", "ArrowLeft", "feature-review")]
-    [InlineData("vertical", "feature-plan", "ArrowRight", "bug-implement")]
+    [InlineData("vertical", "feature-structure", "ArrowRight", "bug-reproduce")]
     [InlineData("vertical", "bug-ready", "ArrowRight", "spec-ready")]
     public void An_arrow_moves_the_focus_to_the_card_the_table_names_and_leaves_the_selection(string orientation, string from, string key, string to)
     {
@@ -127,11 +127,11 @@ public sealed class FactoryMapKeyboardTests : IDisposable
     }
 
     [Theory]
-    [InlineData("horizontal", "feature-plan", "ArrowLeft")]
+    [InlineData("horizontal", "feature-structure", "ArrowLeft")]
     [InlineData("horizontal", "feature-summary", "ArrowRight")]
     [InlineData("horizontal", "feature-review", "ArrowUp")]
     [InlineData("horizontal", "spec-check-review", "ArrowDown")]
-    [InlineData("vertical", "feature-plan", "ArrowUp")]
+    [InlineData("vertical", "feature-structure", "ArrowUp")]
     [InlineData("vertical", "feature-summary", "ArrowDown")]
     [InlineData("vertical", "feature-review", "ArrowLeft")]
     [InlineData("vertical", "spec-summary", "ArrowRight")]
@@ -193,7 +193,7 @@ public sealed class FactoryMapKeyboardTests : IDisposable
 
         cut.Find("[data-testid='factory-route']").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("0", cut.Find(PickOf("feature-plan")).GetAttribute("tabindex")));
+        cut.WaitForAssertion(() => Assert.Equal("0", cut.Find(PickOf("feature-structure")).GetAttribute("tabindex")));
         Assert.Single(cut.FindAll(".factory-lanes .factory-card__pick"), button => button.GetAttribute("tabindex") == "0");
     }
 

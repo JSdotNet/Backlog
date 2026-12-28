@@ -1,5 +1,5 @@
 {
-  "description": "Plan, Verify, and Spec Check are optional and left out.",
+  "description": "Structure, Reproduce, Verify, and Spec Check are optional and left out.",
   "valid": true,
   "configuration": {
     "start": [

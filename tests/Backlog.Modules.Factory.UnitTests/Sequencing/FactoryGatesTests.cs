@@ -51,7 +51,8 @@ public sealed class FactoryGatesTests
     {
         await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, null, Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
-        var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
+        await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
+        var answer = await _sequencing.CompleteStepAsync("run-1", "reproduce", "reproduced", null, null, Cancellation);
         Assert.Equal("dependencies", answer["gate"]!["id"]!.GetValue<string>());
     }
 

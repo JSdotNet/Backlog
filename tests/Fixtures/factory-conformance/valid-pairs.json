@@ -1,5 +1,5 @@
 {
-  "description": "Every pairing: Review sliced with Implement handing its blockers back past it to Plan, Verify together with Build & Test handing back to Implement, and Check & Review together with Drafting handing back to it, each within its own budget.",
+  "description": "Every pairing: Review sliced with Implement handing its blockers back past it to Structure, Verify together with Build & Test handing back to Implement, and Check & Review together with Drafting handing back to it, each within its own budget.",
   "valid": true,
   "configuration": {
     "start": [
@@ -18,17 +18,17 @@
           "dependency",
           "project"
         ],
-        "first": "plan",
+        "first": "structure",
         "steps": {
-          "plan": {
-            "phase": "phase-plan",
+          "structure": {
+            "phase": "phase-structure",
             "when": {
               "kinds": [
                 "create"
               ]
             },
             "next": {
-              "planned": "implement",
+              "structured": "implement",
               "revise-scope": "scope",
               "skipped": "implement"
             }
@@ -46,7 +46,7 @@
             "next": {
               "clean": "build-test",
               "next-slice": "implement",
-              "blockers": "plan"
+              "blockers": "structure"
             },
             "withPrevious": "sliced"
           },

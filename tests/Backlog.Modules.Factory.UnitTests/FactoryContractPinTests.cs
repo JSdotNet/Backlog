@@ -55,31 +55,30 @@ public sealed class FactoryContractPinTests
     }
 
     [Fact]
-    public void Every_file_of_the_next_contract_is_its_source_commits_byte_for_byte()
+    public void Every_file_of_the_earlier_contract_is_its_source_commits_byte_for_byte()
     {
-        const string folder = "tests/Fixtures/factory-contract-next";
+        const string folder = "tests/Fixtures/factory-contract-earlier";
         var source = Read($"{folder}/source.json")["files"]!.AsObject().ToDictionary(file => file.Key, file => file.Value!.GetValue<string>(), StringComparer.Ordinal);
-        string[] copies = ["lanes.json", .. Next("conformance"), .. Next("walks")];
+        string[] copies = ["lanes.json", .. Earlier("conformance"), .. Earlier("walks")];
 
         Assert.Equal(source.Keys.Order(StringComparer.Ordinal), copies.Order(StringComparer.Ordinal));
         Assert.All(copies, copy => Assert.Equal(source[copy], Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(Root, folder, copy))))));
 
-        static IEnumerable<string> Next(string vectors) => Vectors($"{folder}/{vectors}").Select(file => file[(folder.Length + 1)..]);
+        static IEnumerable<string> Earlier(string vectors) => Vectors($"{folder}/{vectors}").Select(file => file[(folder.Length + 1)..]);
     }
 
     /// <remarks>Term: .devbook/domain/factory/domain.md#built-in-order</remarks>
     [Fact]
-    public void The_built_in_order_keeps_the_earlier_block_names()
+    public void The_built_in_order_names_Structure_and_Reproduce_and_never_the_earlier_Plan()
     {
-        const string why = "Backlog proposes the built-in order to a repository without .devbook/factory.json and does not know that repository's "
-            + "delivery version: an engine without the new blocks refuses them. Keep the earlier names in Contract/lanes.json, or decide first that every such engine has the new ones.";
         var phases = JsonNode.Parse(FactoryContractResources.DefaultLanes)!["lanes"]!.AsObject()
             .SelectMany(lane => lane.Value!["steps"]!.AsObject())
             .Select(step => step.Value!["phase"]?.GetValue<string>())
             .ToList();
 
-        Assert.True(phases.Contains("phase-plan"), $"The built-in order no longer names phase-plan. {why}");
-        Assert.False(phases.Contains("phase-structure") || phases.Contains("phase-reproduce"), $"The built-in order names a new block. {why}");
+        Assert.Contains("phase-structure", phases);
+        Assert.Contains("phase-reproduce", phases);
+        Assert.DoesNotContain("phase-plan", phases);
     }
 
     [Fact]

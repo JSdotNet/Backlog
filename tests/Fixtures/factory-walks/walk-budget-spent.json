@@ -35,6 +35,19 @@
         "kind": "defect"
       },
       "expect": {
+        "step": "reproduce",
+        "phase": "phase-reproduce",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "reproduce",
+        "outcome": "reproduced"
+      },
+      "expect": {
         "step": "implement",
         "phase": "phase-implement",
         "budgetLeft": null,

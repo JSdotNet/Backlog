@@ -29,7 +29,7 @@ public sealed class FactoryMapTests
         Assert.Equal(["update-base", "scope"], map.Start);
         Assert.Equal(["feature", "bug", "spec"], map.Lanes.Select(lane => lane.Id));
         Assert.Equal(
-            ["plan", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
+            ["structure", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
             map.Lane("feature")!.Steps.Select(step => step.Id));
         Assert.Equal(
             ["drafting", "check-review", "ready", "personal-validation", "create-pr", "report-back", "summary"],
@@ -66,7 +66,7 @@ public sealed class FactoryMapTests
     {
         var feature = Seed().Lane("feature")!;
 
-        Assert.Equal(["plan", "verify", "spec-check"], feature.Steps.Where(step => step.Removable).Select(step => step.Id));
+        Assert.Equal(["structure", "verify", "spec-check"], feature.Steps.Where(step => step.Removable).Select(step => step.Id));
     }
 
     [Theory]
@@ -150,7 +150,7 @@ public sealed class FactoryMapTests
     [InlineData("sliced")]
     public void A_removed_gate_leaves_what_the_next_step_runs_with(string mode)
     {
-        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
         var steps = configuration["lanes"]!["bug"]!["steps"]!;
         steps["implement"]!["model"] = "opus";
         steps["review"]!["withPrevious"] = mode;
@@ -172,7 +172,7 @@ public sealed class FactoryMapTests
     [Fact]
     public void Leaving_Plan_out_starts_the_lane_on_Implement()
     {
-        var removed = Seed().RemoveStep("feature", "plan");
+        var removed = Read(FactoryContracts.EarlierLanes).RemoveStep("feature", "plan");
 
         AssertValid(removed);
         Assert.Equal("implement", Read(removed).Lane("feature")!.Steps[0].Id);
@@ -193,7 +193,7 @@ public sealed class FactoryMapTests
     [InlineData("bug", "reproduce")]
     public void Leaving_a_new_block_out_starts_the_lane_on_Implement(string lane, string step)
     {
-        var removed = Read(FactoryContracts.NextLanes).RemoveStep(lane, step);
+        var removed = Read(FactoryContractResources.DefaultLanes).RemoveStep(lane, step);
 
         AssertValid(removed);
         Assert.Equal("implement", Read(removed).Lane(lane)!.Steps[0].Id);
@@ -398,7 +398,7 @@ public sealed class FactoryMapTests
     [Fact]
     public void A_new_lane_copies_the_Bug_lane_and_says_it_takes_no_kind_yet()
     {
-        var (configuration, id) = Seed().AddLane();
+        var (configuration, id) = Read(FactoryContracts.EarlierLanes).AddLane();
 
         var map = Read(configuration);
         var lane = map.Lane(id)!;
@@ -414,7 +414,7 @@ public sealed class FactoryMapTests
     [Fact]
     public void A_new_lane_leaves_Reproduce_out_of_the_copy()
     {
-        var (configuration, id) = Read(FactoryContracts.NextLanes).AddLane();
+        var (configuration, id) = Read(FactoryContractResources.DefaultLanes).AddLane();
 
         var map = Read(configuration);
         Assert.Equal("reproduce", map.Lane("bug")!.Steps[0].Id);
@@ -429,7 +429,7 @@ public sealed class FactoryMapTests
     [InlineData("together")]
     public void A_new_lane_that_starts_after_Reproduce_drops_what_its_first_step_ran_with(string mode)
     {
-        var paired = Read(FactoryContracts.NextLanes).SetWithPrevious("bug", "implement", mode);
+        var paired = Read(FactoryContractResources.DefaultLanes).SetWithPrevious("bug", "implement", mode);
         AssertValid(paired);
 
         var (configuration, id) = Read(paired).AddLane();
@@ -439,12 +439,12 @@ public sealed class FactoryMapTests
     }
 
     [Theory]
-    [InlineData(true, "bug", "reproduce", "continue")]
-    [InlineData(true, "bug", "reproduce", "together")]
-    [InlineData(false, "feature", "plan", "continue")]
-    public void Leaving_the_first_step_out_drops_what_the_next_one_ran_with(bool next, string lane, string first, string mode)
+    [InlineData(false, "bug", "reproduce", "continue")]
+    [InlineData(false, "bug", "reproduce", "together")]
+    [InlineData(true, "feature", "plan", "continue")]
+    public void Leaving_the_first_step_out_drops_what_the_next_one_ran_with(bool earlier, string lane, string first, string mode)
     {
-        var paired = Read(FactoryContracts.Lanes(next)).SetWithPrevious(lane, "implement", mode);
+        var paired = Read(FactoryContracts.Lanes(earlier)).SetWithPrevious(lane, "implement", mode);
         AssertValid(paired);
 
         var removed = Read(paired).RemoveStep(lane, first);
@@ -453,11 +453,11 @@ public sealed class FactoryMapTests
         Assert.Null(Read(removed).Lane(lane)!.Steps[0].WithPrevious);
     }
 
-    /// <summary>The next default lanes with an approval first in the Bug lane, before Reproduce,
+    /// <summary>The default lanes with an approval first in the Bug lane, before Reproduce,
     /// and Implement run with Reproduce by <paramref name="mode"/>.</summary>
     private static FactoryMap GateBeforeReproduce(string mode)
     {
-        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
         var bug = configuration["lanes"]!["bug"]!;
         bug["steps"]!["hold"] = JsonNode.Parse("""{ "gate": { "kind": "approval" }, "next": { "approve": "reproduce", "revise": "scope", "decline": "summary" } }""");
         bug["steps"]!["implement"]!["withPrevious"] = mode;
@@ -491,7 +491,7 @@ public sealed class FactoryMapTests
     [Fact]
     public void Leaving_Verify_out_after_a_gate_drops_what_Spec_check_ran_with()
     {
-        var (gated, _) = Read(FactoryContracts.NextLanes).InsertGate("bug", "build-test", FactoryGates.Approval);
+        var (gated, _) = Read(FactoryContractResources.DefaultLanes).InsertGate("bug", "build-test", FactoryGates.Approval);
         var paired = Read(gated).SetWithPrevious("bug", "spec-check", "continue");
         AssertValid(paired);
 
@@ -504,7 +504,7 @@ public sealed class FactoryMapTests
     [Fact]
     public void Leaving_a_later_step_out_makes_the_next_one_take_turns()
     {
-        var paired = Read(FactoryContracts.NextLanes).SetWithPrevious("bug", "spec-check", "continue");
+        var paired = Read(FactoryContractResources.DefaultLanes).SetWithPrevious("bug", "spec-check", "continue");
 
         var removed = Read(paired).RemoveStep("bug", "verify");
 
@@ -517,18 +517,18 @@ public sealed class FactoryMapTests
     [InlineData("together")]
     public void Leaving_Verify_out_between_a_pair_and_Spec_check_passes_the_checker(string mode)
     {
-        var overlapping = Read(FactoryContracts.NextLanes).SetWithPrevious("bug", "build-test", "together");
+        var overlapping = Read(FactoryContractResources.DefaultLanes).SetWithPrevious("bug", "build-test", "together");
         var paired = Read(overlapping).SetWithPrevious("bug", "spec-check", mode);
         AssertValid(paired);
 
         AssertValid(Read(paired).RemoveStep("bug", "verify"));
     }
 
-    /// <summary>The next default lanes with Reproduce on <c>opus</c>, Implement in its session, and
+    /// <summary>The default lanes with Reproduce on <c>opus</c>, Implement in its session, and
     /// Review in that session too, naming the model.</summary>
     private static FactoryMap OneSessionFromReproduce()
     {
-        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
         var steps = configuration["lanes"]!["bug"]!["steps"]!;
         steps["reproduce"]!["model"] = "opus";
         steps["implement"]!["withPrevious"] = "continue";
@@ -563,11 +563,11 @@ public sealed class FactoryMapTests
     public void Leaving_any_step_out_of_any_accepted_arrangement_passes_the_checker()
     {
         string[] modes = [FactoryMap.InTurns, FactoryMap.Together, FactoryMap.Sliced, FactoryMap.Continue];
-        var bug = Read(FactoryContracts.NextLanes).Lane("bug")!;
+        var bug = Read(FactoryContractResources.DefaultLanes).Lane("bug")!;
         var accepted = bug.Steps
             .TakeWhile(step => step.Kind == FactoryStepKind.Phase)
             .Aggregate(
-                new List<string> { FactoryContracts.NextLanes },
+                new List<string> { FactoryContractResources.DefaultLanes },
                 (held, step) => [.. held
                     .SelectMany(configuration => modes.Select(mode => Read(configuration).SetWithPrevious("bug", step.Id, mode)))
                     .Where(configuration => FactoryChecker.Check(configuration).Count == 0)]);
@@ -635,7 +635,7 @@ public sealed class FactoryMapTests
     [Fact]
     public void A_file_that_mixes_the_block_names_says_so_and_what_to_use()
     {
-        var map = Read(FactoryContracts.NextLanes.Replace(
+        var map = Read(FactoryContractResources.DefaultLanes.Replace(
             "\"phase\": \"phase-structure\"", "\"phase\": \"phase-plan\"", StringComparison.Ordinal));
 
         Assert.Equal("Structure", map.Lane("feature")!.Step("structure")!.Name);
@@ -647,7 +647,7 @@ public sealed class FactoryMapTests
     [Fact]
     public void A_block_delivery_does_not_have_is_said_as_one_in_a_file_with_the_new_names()
     {
-        var map = Read(FactoryContracts.NextLanes.Replace(
+        var map = Read(FactoryContractResources.DefaultLanes.Replace(
             "\"phase\": \"phase-verify\"", "\"phase\": \"phase-polish\"", StringComparison.Ordinal));
 
         Assert.Equal(

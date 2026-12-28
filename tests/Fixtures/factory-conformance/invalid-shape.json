@@ -20,17 +20,17 @@
           "project",
           "architecture"
         ],
-        "first": "plan",
+        "first": "structure",
         "steps": {
-          "plan": {
-            "phase": "phase-plan",
+          "structure": {
+            "phase": "phase-structure",
             "when": {
               "kinds": [
                 "create"
               ]
             },
             "next": {
-              "planned": "implement",
+              "structured": "implement",
               "revise-scope": "scope",
               "skipped": "implement"
             }

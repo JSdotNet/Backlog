@@ -25,12 +25,12 @@ public sealed class FactoryPhaseMap
     /// every other one in the run's session.</summary>
     private static readonly HashSet<string> OwnContext = new(StringComparer.Ordinal)
     {
-        "phase-scope", "phase-plan", Implement, "phase-review", "phase-build-test",
-        "phase-verify", "phase-spec-check", Drafting, "phase-report-back",
+        "phase-scope", FactoryMap.Plan, FactoryMap.Structure, FactoryMap.Reproduce, Implement, "phase-review",
+        "phase-build-test", "phase-verify", "phase-spec-check", Drafting, "phase-report-back",
     };
 
     /// <summary>The phases whose own skill sets a model and an effort, used while nothing is set.</summary>
-    private static readonly HashSet<string> OwnTuning = new(StringComparer.Ordinal) { Implement, "phase-review" };
+    private static readonly HashSet<string> OwnTuning = new(StringComparer.Ordinal) { FactoryMap.Reproduce, Implement, "phase-review" };
 
     private static readonly string[] DefaultAreas = ["frontend", "backend"];
 

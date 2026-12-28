@@ -1,5 +1,5 @@
 {
-  "description": "Implement sends the run back to Scope, whose new kind picks the other lane.",
+  "description": "Implement sends the run back to Scope, whose new kind picks the other lane; there Reproduce sends it back once more, and the defect it then shows goes to Implement.",
   "from": "lanes.json",
   "start": {
     "flow": "flow-code"
@@ -39,7 +39,7 @@
         "fields": {},
         "skipped": [
           {
-            "step": "plan",
+            "step": "structure",
             "when": {
               "kinds": [
                 "create"
@@ -67,6 +67,46 @@
         "step": "scope",
         "outcome": "scoped",
         "kind": "defect"
+      },
+      "expect": {
+        "step": "reproduce",
+        "phase": "phase-reproduce",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "reproduce",
+        "outcome": "revise-scope"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "defect"
+      },
+      "expect": {
+        "step": "reproduce",
+        "phase": "phase-reproduce",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "reproduce",
+        "outcome": "reproduced"
       },
       "expect": {
         "step": "implement",
