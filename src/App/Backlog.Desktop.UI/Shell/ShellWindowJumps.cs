@@ -168,8 +168,8 @@ public sealed class ShellWindowJumps(IServiceProvider services)
             && (!offered || _brain is null))
         {
             return Unavailable(
-                "The Devbook is not available here",
-                request.Value(DevbookSurfaceQuery.Chapter) is { Length: > 0 } ? "this Brain note cannot be opened" : "the Brain cannot be opened in it");
+                "The Brain is not available here",
+                request.Value(DevbookSurfaceQuery.Chapter) is { Length: > 0 } ? "this note cannot be opened" : null);
         }
 
         var keys = surface!.QueryKeys ?? [];

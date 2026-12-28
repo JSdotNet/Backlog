@@ -209,6 +209,7 @@
     private EventsMapView _view = new();
     private TimeProvider _time = TimeProvider.System;
     private EventMapTilesDto? _tiles;
+    private IEventMapKey? _mapKey;
     private TileMapViewport? _viewport;
     private readonly string _addOpenId = "events-add-open-" + Guid.NewGuid().ToString("N");
     private readonly string _addTitleId = "events-add-title-" + Guid.NewGuid().ToString("N");
@@ -292,6 +293,8 @@
         _time = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         Pane.Changed += OnChanged;
         _writes.Drained += OnDrained;
+        _mapKey = Services.GetService<IEventMapKey>();
+        if (_mapKey is not null) _mapKey.Changed += OnMapKeyChanged;
         await LoadAsync();
     }
 
@@ -304,7 +307,16 @@
     {
         Pane.Changed -= OnChanged;
         _writes.Drained -= OnDrained;
+        if (_mapKey is not null) _mapKey.Changed -= OnMapKeyChanged;
     }
+
+    // The key was saved or cleared in Settings, in this window or another. Only the map
+    // depends on it, so no event is read again.
+    private void OnMapKeyChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadTilesAsync();
+        StateHasChanged();
+    });
 
     // The queue ran dry. A held write's answer reads what is owed in SavedAsync; a refused or
     // failed one brings no answer, so the open event owed a read is read here. The flag stays
@@ -451,8 +463,8 @@
         }
     }
 
-    /// <summary>Asks where the tiles come from again: on open, and on every change heard, so a
-    /// map key saved in Settings shows once the pane is back. A host with no tile source
+    /// <summary>Asks where the tiles come from again: on open, on every change heard, and when
+    /// the map key is saved or cleared. A host with no tile source
     /// answers none, and the map shows its missing-key note; a source that throws is the same.
     /// The template carries the key, so it goes to the map and nowhere else.</summary>
     private async Task LoadTilesAsync()

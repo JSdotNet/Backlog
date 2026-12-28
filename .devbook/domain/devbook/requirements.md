@@ -578,7 +578,7 @@ related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_opens_in_the_scope_given, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_nothing_supplies_is_ignored, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_older_factory_address_without_a_repository_asks_for_one_and_then_shows_the_tab, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.A_tab_travels_with_an_optional_scope]
 ```
 
-The system SHALL open the supplied tab a `tab` key names, in the scope given or in the repository picked when none is, and open the Devbook as without the key when nothing supplies that tab there.
+The system SHALL open the supplied or Quality tab a `tab` key names, in the scope given or the repository picked, and open the Devbook as without the key when that tab is not offered there.
 
 #### Scenario: A tab opens in the scope given
 
@@ -659,15 +659,27 @@ The system SHALL refuse an `open_window` call that names both a chapter and a ta
 - **When** it calls `open_window` with a chapter and a tab
 - **Then** the call is refused with no window opened
 
-### Requirement: A window remembers the supplied tab it has open
+### Requirement: A window remembers what it last showed
 
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_left_is_not_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_picked_is_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_opened_on_a_chapter_keeps_it_when_the_reader_picks_a_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_keeps_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_picked_by_hand_stays_when_another_repository_is_picked]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_left_is_not_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_the_reader_picked_is_what_the_window_shows, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_chapter_read_after_the_one_the_window_opened_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_Brain_note_read_after_the_one_the_window_opened_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_scope_press_keeps_the_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tab_picked_by_hand_stays_when_another_repository_is_picked, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.The_Quality_tab_is_remembered, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_page_of_a_review_folder_is_remembered, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_repository_that_cannot_be_read_leaves_the_remembered_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_remembered_chapter_opens_once_its_repository_can_be_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.All_documents_of_a_folder_is_remembered, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookWindowTests.A_hidden_Brain_file_is_not_remembered]
 ```
 
-The system SHALL remember for a popped-out Devbook window the supplied tab it has open, not the one it was opened with, except that a window opened on a chapter keeps that chapter until another repository is picked.
+The system SHALL remember for a popped-out Devbook or Brain window the page or tab it last showed, not the one it was opened with, except a hidden Brain file and a collection note its area's tab omits.
+
+#### Scenario: A chapter read after the one the window opened on
+
+- **Given** a Devbook window opened on one chapter
+- **When** the reader opens another
+- **Then** the remembered window reopens on the other chapter
+
+#### Scenario: A Brain note read after the one the window opened on
+
+- **Given** the Brain window opened on one note
+- **When** the reader opens another
+- **Then** the remembered window reopens on the other note
 
 #### Scenario: A tab the reader left is not what the window shows
 
@@ -680,6 +692,42 @@ The system SHALL remember for a popped-out Devbook window the supplied tab it ha
 - **Given** a window opened on the Devbook with neither a chapter nor a tab
 - **When** the reader picks a supplied tab
 - **Then** the window is remembered on it
+
+#### Scenario: The Quality tab is remembered
+
+- **Given** a window opened on a chapter
+- **When** the reader opens the Quality tab
+- **Then** the remembered window reopens on the Quality tab
+
+#### Scenario: A page of a review folder is remembered
+
+- **Given** a repository with a review folder
+- **When** the reader opens a page of that folder
+- **Then** the remembered window reopens on that page
+
+#### Scenario: All documents of a folder is remembered
+
+- **Given** a window on the Design tab
+- **When** the reader opens All documents
+- **Then** the remembered window reopens on All documents
+
+#### Scenario: A hidden Brain file is not remembered
+
+- **Given** the Brain window opened on one note
+- **When** the reader opens a template from Brain setup
+- **Then** the remembered window names no note
+
+#### Scenario: A repository that cannot be read leaves the remembered chapter
+
+- **Given** a window remembered on a chapter
+- **When** it reopens while the repository cannot be read
+- **Then** the window stays remembered on that chapter
+
+#### Scenario: A remembered chapter opens once its repository can be read
+
+- **Given** a window reopened while its repository could not be read
+- **When** the repository can be read again
+- **Then** the remembered chapter shows
 
 #### Scenario: A scope press keeps the tab
 

@@ -286,6 +286,8 @@ internal sealed class RecordingRepositoryFolders(IDevbookFolderSource inner) : I
         return inner.Folders(repositoryAlias);
     }
 
+    public IReadOnlyList<string> ReviewFolders(string? repositoryAlias) => inner.ReviewFolders(repositoryAlias);
+
     public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null)
     {
         Interlocked.Increment(ref _calls);

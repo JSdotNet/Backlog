@@ -323,6 +323,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.Same(tasks, first.ServiceProvider.GetRequiredService<TasksDesktopState>());
         Assert.Same(tasks, first.ServiceProvider.GetRequiredService<ISaveStatusSource>());
         Assert.NotSame(tasks, second.ServiceProvider.GetRequiredService<TasksDesktopState>());
+        // One for every window, so the head's quit reaches each window's editors.
+        Assert.Same(provider.GetService<PendingEdits>(), first.ServiceProvider.GetRequiredService<PendingEdits>());
         // Which task a session or a pull request belongs to is Tasks' answer over that
         // window's one state (local ADR 0102, V8): one lookup per window, as its rows are.
         Assert.Same(tasks, first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookupCandidates>());

@@ -158,6 +158,21 @@ public sealed class BacklogRevealHeadingScriptTests
         Assert.Equal("scrollTop 500 focus Quality Goals -1 true", result);
     }
 
+    /// <summary>The desktop's page hides its overflow, and a script could scroll it all the
+    /// same: a reading too short to scroll leaves it where it is.</summary>
+    [Fact]
+    public void A_heading_in_a_reading_too_short_to_scroll_leaves_the_page_where_it_is()
+    {
+        var result = Run("""
+            container.scrollHeight = 500;
+            setBody(view('.devbook/architecture/01-introduction-and-goals.md', [heading('Quality Goals', 300)]));
+            reveal('quality-goals', '01-introduction-and-goals.md');
+            report = () => `scrollTop ${container.scrollTop} page ${page.scrollTop} focus ${focused?.element.textContent}`;
+            """);
+
+        Assert.Equal("scrollTop 0 page 0 focus Quality Goals", result);
+    }
+
     /// <summary>The reader moving first keeps their focus where it is.</summary>
     [Fact]
     public void The_reader_moving_first_keeps_focus_where_it_is()
@@ -306,9 +321,10 @@ public sealed class BacklogRevealHeadingScriptTests
 
             const setBody = (...views) => { container.children = views; adopt(container); };
 
+            const page = { overflowY: 'hidden', scrollTop: 0, scrollHeight: 900, clientHeight: 500 };
             const window = {};
             const document = {
-                body,
+                body, documentElement: page, scrollingElement: page,
                 querySelector: selector => {
                     const [ancestor, ...own] = selector.split(' ');
                     const roots = descendants(body).filter(element => matches(element, ancestor));

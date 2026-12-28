@@ -43,24 +43,25 @@ public static class WorkAdaptersRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         // The rollup also captures the storage root, read per call rather than
-        // pinned, so it stays a factory — but a scoped one, resolving the scoped
-        // ListTasks handler from the same scope the request runs in, per call: the backlog's
-        // plan import reaches the roadmap importer, which gathers through this, so
-        // taking the backlog in the constructor deadlocks the scope, as for the
-        // finished work AddWorkJoins registers. The session source is optional: it dates work its entry
-        // left undated, and a host without one draws the entries' own dates, as before.
+        // pinned, so it stays a factory. The settings store itself is taken once: a plan
+        // import can outlive its window, and an ended scope resolves nothing. The session
+        // source is optional: it dates work its entry left undated, and a host without one
+        // draws the entries' own dates.
         //
         // The Brain's notes are read through Work's own port (local ADR 0092 §13): none
         // in a host without a Brain, the Brain's database where its adapters replace
         // this empty answer. A singleton either way — it holds no scoped service.
         services.TryAddSingleton<IRoadmapBrainNotes, NoRoadmapBrainNotes>();
         services.AddScoped<IRoadmapItemRollup>(sp =>
-            new RoadmapItemRollupService(
-                () => sp.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
-                () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory,
+        {
+            var settings = sp.GetRequiredService<WorkspaceSettingsStore>();
+            return new RoadmapItemRollupService(
+                sp.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
+                () => settings.RootDirectory,
                 sp.GetService<IAgentSessionSource>(),
                 sp.GetService<TimeProvider>(),
-                sp.GetService<IRoadmapBrainNotes>()));
+                sp.GetService<IRoadmapBrainNotes>());
+        });
 
         // A finished plan's project note and its move to the archive (local ADR 0092 §12),
         // scoped as the rollup it reads is. The Brain's areas are its adapter's answer:

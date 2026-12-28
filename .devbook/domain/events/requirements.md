@@ -566,7 +566,7 @@ The system SHALL tell the person when Look up now gets no answer from the geocod
 ```meta
 type: requirement
 related: [.devbook/domain/events/features.md#events-map, .devbook/architecture/adr/0101-events-its-own-context-and-its-map.md]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_no_map_key_the_map_says_so_offers_settings_and_sends_nothing_and_the_list_still_opens_events, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.With_no_tile_source_the_map_says_so_and_loads_nothing, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.The_missing_source_note_offers_the_hosts_way_to_fix_it]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_no_map_key_the_map_says_so_offers_settings_and_sends_nothing_and_the_list_still_opens_events, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_map_key_saved_or_cleared_in_another_window_shows_or_hides_the_map_of_an_open_pane, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.With_no_tile_source_the_map_says_so_and_loads_nothing, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.The_missing_source_note_offers_the_hosts_way_to_fix_it]
 ```
 
 The system SHALL show a note offering Settings in place of the map while no map key is saved, and keep the list and the editor working.

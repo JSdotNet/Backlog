@@ -15,8 +15,8 @@ public static class DevbookSurfaceQuery
     /// <c>path#anchor</c>.</summary>
     public const string Chapter = "chapter";
 
-    /// <summary>The tab another context supplies to open on, by its
-    /// <see cref="DevbookSuppliedTab.Id"/>. One nothing supplies for what the surface reads
+    /// <summary>The tab with no folder to open on: one another context supplies, by its
+    /// <see cref="DevbookSuppliedTab.Id"/>, or the Quality tab, <c>quality</c>. One nothing supplies for what the surface reads
     /// is ignored, and so is one asked together with a <see cref="Chapter"/>.</summary>
     public const string Tab = "tab";
 

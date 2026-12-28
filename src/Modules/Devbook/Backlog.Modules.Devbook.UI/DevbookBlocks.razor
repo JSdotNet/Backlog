@@ -114,6 +114,7 @@
     {
         DocumentDevbookParagraph paragraph => new MdParagraph(paragraph.Content),
         DocumentDevbookList list => new MdList(list.Ordered, [.. list.Items.Select(item => new MdListItem(null, item, null))]),
+        DocumentDevbookFootnotes footnotes => new MdFootnotes(footnotes.Notes),
         DocumentDevbookQuote quote => new MdQuote(quote.Content),
         DocumentDevbookCode code => new MdCode(code.Text, code.Language),
         DocumentDevbookDiagram diagram => new MdCode(diagram.Source, diagram.Language),

@@ -915,7 +915,7 @@ The system SHALL read each value of a Brain note's `tasks` field from the Brain'
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellBrainTaskTitlesTests.A_note_read_in_a_Devbook_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_brings_it_forward, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_main_window_that_has_drawn_nothing_yet_is_shown_first_and_then_shows_the_task, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_main_window_on_settings_goes_back_to_the_shell_and_shows_the_task, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.In_a_browser_tab_the_main_window_shows_the_task_and_the_brain_tab_says_so, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_brings_it_forward, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_main_window_that_has_drawn_nothing_yet_is_shown_first_and_then_shows_the_task, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_main_window_on_settings_goes_back_to_the_shell_and_shows_the_task, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.In_a_browser_tab_the_main_window_shows_the_task_and_the_brain_tab_says_so, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so]
 ```
 
 The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening it in the main window, or reading *not in this backlog* when the window's list lacks it.
@@ -941,12 +941,6 @@ The system SHALL show in a Brain note's Properties panel a `tasks` row with one 
 - **When** the person presses a task's chip in the Brain's tab
 - **Then** the main window's tab opens that task
 - **And** the Brain's tab says so
-
-#### Scenario: A note read in a Devbook window
-
-- **Given** a Devbook window, which [reads no tasks](../devbook/requirements.md#requirement-a-devbook-window-reads-no-tasks)
-- **When** it shows a Brain note naming a task
-- **Then** the task shows as a chip that reads its id and opens it
 
 ### Requirement: A task row counts the notes naming it, for the owner only
 

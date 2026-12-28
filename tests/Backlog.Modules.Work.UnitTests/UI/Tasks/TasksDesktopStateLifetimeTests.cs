@@ -31,6 +31,9 @@ namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 [Collection(WorkspaceSettingsCollection.Name)]
 public sealed class TasksDesktopStateLifetimeTests : IDisposable
 {
+    private static readonly TimeSpan QuitBound = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     private readonly FiringClock _clock = new();
     private readonly List<TemporaryDirectory> _tempDirs = [];
     private readonly List<TasksDesktopState> _states = [];
@@ -295,6 +298,154 @@ public sealed class TasksDesktopStateLifetimeTests : IDisposable
         Assert.Contains(next.Rows, other => other.Id == row.Id && other.RawText.Contains("Typed as the window closed", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task Quitting_writes_a_task_still_waiting_on_its_debounce_once()
+    {
+        var calls = new TaskStoreCalls();
+        var edits = new PendingEdits(_clock);
+        var state = State(TempRoot(), calls, edits);
+        await state.InitializeAsync();
+        state.NewRow();
+        var row = state.Rows[^1];
+        state.OnRawTextInput(row, "# Typed as the app quit\n`task` `!draft`\n");
+
+        await edits.FlushAllAsync(QuitBound).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(row.Id);
+        var callsAfterFlush = calls.Count;
+
+        await edits.FlushAllAsync(QuitBound).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(callsAfterFlush, calls.Count);
+    }
+
+    [Fact]
+    public async Task Quitting_waits_for_a_task_save_that_is_already_running()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var edits = new PendingEdits(_clock);
+        var state = State(TempRoot(), new TaskStoreCalls { HoldSaves = held }, edits);
+        await state.InitializeAsync();
+        state.NewRow();
+        var row = state.Rows[^1];
+        state.OnRawTextInput(row, "# Saving as the app quit\n`task` `!draft`\n");
+        _clock.Advance(TimeSpan.FromMilliseconds(750));
+
+        var flush = edits.FlushAllAsync(QuitBound);
+        await StillWaitingAsync(flush);
+        held.SetResult();
+        await flush.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(row.Id);
+    }
+
+    [Fact]
+    public async Task Quitting_while_a_new_task_is_first_saved_writes_the_newer_text_to_that_one_task()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var edits = new PendingEdits(_clock);
+        var root = TempRoot();
+        var state = State(root, new TaskStoreCalls { HoldSaves = held }, edits);
+        await state.InitializeAsync();
+        state.NewRow();
+        var row = state.Rows[^1];
+        state.OnRawTextInput(row, "# Typed first\n`task` `!draft`\n");
+        _clock.Advance(TimeSpan.FromMilliseconds(750));
+        state.OnRawTextInput(row, "# Typed first and then more\n`task` `!draft`\n");
+
+        var flush = edits.FlushAllAsync(QuitBound);
+        await StillWaitingAsync(flush);
+        held.SetResult();
+        await flush.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        await OnlyTheNewerTextIsStoredAsync(root);
+    }
+
+    /// <summary>At a Windows sign-out a save begun on the UI thread cannot finish until the app
+    /// has answered.</summary>
+    [Fact]
+    public async Task Quitting_writes_the_other_tasks_while_the_save_of_one_is_held_up()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new TaskStoreCalls { HoldSaves = held };
+        var edits = new PendingEdits(_clock);
+        var state = State(TempRoot(), calls, edits);
+        await state.InitializeAsync();
+        state.NewRow();
+        var stuck = state.Rows[^1];
+        state.OnRawTextInput(stuck, "# Held up\n`task` `!draft`\n");
+        _clock.Advance(TimeSpan.FromMilliseconds(750));
+        state.OnRawTextInput(stuck, "# Held up and typed on\n`task` `!draft`\n");
+        calls.HoldSaves = null;
+        state.NewRow();
+        var other = state.Rows.Single(row => row != stuck);
+        state.OnRawTextInput(other, "# Typed in another task\n`task` `!draft`\n");
+
+        var flush = edits.FlushAllAsync(QuitBound);
+        await Polling.WaitUntilAsync(() => Task.FromResult(other.Id is not null), () => "The other task was not written.");
+
+        Assert.Null(stuck.Id);
+        Assert.False(flush.IsCompleted);
+        held.SetResult();
+        await flush.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        Assert.NotNull(stuck.Id);
+    }
+
+    /// <summary>The press on the window's close takes the focus out of the editor, so its own
+    /// save and the quit's arrive together.</summary>
+    [Fact]
+    public async Task Leaving_a_new_task_while_it_is_first_saved_writes_the_newer_text_to_that_one_task()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var root = TempRoot();
+        var state = State(root, new TaskStoreCalls { HoldSaves = held });
+        await state.InitializeAsync();
+        state.NewRow();
+        var row = state.Rows[^1];
+        state.OnRawTextInput(row, "# Typed first\n`task` `!draft`\n");
+        _clock.Advance(TimeSpan.FromMilliseconds(750));
+        state.OnRawTextInput(row, "# Typed first and then more\n`task` `!draft`\n");
+
+        var leaving = state.EndEditAsync(row);
+        held.SetResult();
+        await leaving.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        await OnlyTheNewerTextIsStoredAsync(root);
+    }
+
+    private async Task OnlyTheNewerTextIsStoredAsync(string root)
+    {
+        var next = State(root);
+        await next.InitializeAsync();
+        var stored = Assert.Single(next.Rows);
+        Assert.Contains("Typed first and then more", stored.RawText, StringComparison.Ordinal);
+    }
+
+    /// <summary>A flush that does not wait answers at once, well inside this.</summary>
+    private static Task StillWaitingAsync(Task flush) =>
+        Assert.ThrowsAsync<TimeoutException>(() => flush.WaitAsync(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken));
+
+    [Fact]
+    public async Task Quitting_waits_for_the_save_of_a_window_closed_just_before()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var edits = new PendingEdits(_clock);
+        var state = State(TempRoot(), new TaskStoreCalls { HoldSaves = held }, edits);
+        await state.InitializeAsync();
+        state.NewRow();
+        var row = state.Rows[^1];
+        state.OnRawTextInput(row, "# Typed as the window closed\n`task` `!draft`\n");
+        var closing = state.DisposeAsync().AsTask();
+
+        var flush = edits.FlushAllAsync(QuitBound);
+        await StillWaitingAsync(flush);
+        held.SetResult();
+        await flush.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(row.Id);
+        await closing.WaitAsync(Patience, TestContext.Current.CancellationToken);
+    }
+
     public void Dispose()
     {
         foreach (var state in _states)
@@ -325,13 +476,13 @@ public sealed class TasksDesktopStateLifetimeTests : IDisposable
         return root.Path;
     }
 
-    private TasksDesktopState State(string root, TaskStoreCalls? storeCalls = null)
+    private TasksDesktopState State(string root, TaskStoreCalls? storeCalls = null, PendingEdits? pendingEdits = null)
     {
         var store = new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"));
         Assert.Null(store.TryUseRoot(Path.Combine(root, "local")));
 
         var settings = new GitHubSettingsStore(Path.Combine(root, "github.json"));
-        var state = TasksTestHost.StateFor(store, new GitHubIntegration(settings, new StubGitHubClient(), new StubProbe(new GitHubConnection(false, "Not configured."))), clock: _clock, storeCalls: storeCalls);
+        var state = TasksTestHost.StateFor(store, new GitHubIntegration(settings, new StubGitHubClient(), new StubProbe(new GitHubConnection(false, "Not configured."))), clock: _clock, storeCalls: storeCalls, pendingEdits: pendingEdits);
         _states.Add(state);
         return state;
     }

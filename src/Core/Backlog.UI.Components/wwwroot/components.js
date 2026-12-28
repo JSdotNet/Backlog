@@ -181,19 +181,46 @@
         revealWhenDrawn(scopeSelector, scope => scope.querySelector(cards), () => false);
     };
 
+    // Brings an element to the top of the nearest container that actually scrolls,
+    // and moves nothing above it. Where no container does, the document is what
+    // scrolls on the phone and in the storybook, below what the host's
+    // scroll-padding keeps for its pinned chrome. The desktop hides its page's
+    // overflow, which a script could scroll all the same, so there nothing moves.
+    const scrollToTopOfReading = element => {
+        let container = element.parentElement;
+        while (container && container !== document.body) {
+            const overflowY = getComputedStyle(container).overflowY;
+            if ((overflowY === 'auto' || overflowY === 'scroll') && container.scrollHeight > container.clientHeight) break;
+            container = container.parentElement;
+        }
+        if (!container || container === document.body) {
+            const page = document.scrollingElement;
+            if (!page) return;
+
+            // The viewport takes the root's overflow, and the body's where the root sets none.
+            const root = getComputedStyle(document.documentElement).overflowY;
+            const overflow = root === 'visible' ? getComputedStyle(document.body).overflowY : root;
+            if (overflow === 'hidden' || overflow === 'clip') return;
+
+            const pinned = parseFloat(getComputedStyle(page).scrollPaddingTop) || 0;
+            page.scrollTop += element.getBoundingClientRect().top - pinned;
+            return;
+        }
+
+        const inset = parseFloat(getComputedStyle(container).paddingTop) || 0;
+        const offset = element.getBoundingClientRect().top - container.getBoundingClientRect().top - inset;
+        if (Math.abs(offset) > 1) container.scrollTop += offset;
+    };
+
+    // Focus on an element that takes none by itself, without scrolling to it again.
+    const focusInPlace = element => {
+        if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
+        element.focus({ preventScroll: true });
+    };
+
     // The waiting, settling and focus both reveals above share: find answers the
     // element in the scope or null, taken whether the scope is someone else's to scroll.
     const revealWhenDrawn = (scopeSelector, find, taken) => {
-        const scrollerOf = heading => {
-            let container = heading.parentElement;
-            while (container && container !== document.body) {
-                const overflowY = getComputedStyle(container).overflowY;
-                if ((overflowY === 'auto' || overflowY === 'scroll') && container.scrollHeight > container.clientHeight) return container;
-                container = container.parentElement;
-            }
-            return null;
-        };
-
         let readerMoved = false;
         let watched = null;
         const moved = () => { readerMoved = true; };
@@ -211,23 +238,14 @@
             }
 
             const heading = find(scope);
-            const container = heading ? scrollerOf(heading) : null;
-            if (container) {
-                const inset = parseFloat(getComputedStyle(container).paddingTop) || 0;
-                const offset = heading.getBoundingClientRect().top - container.getBoundingClientRect().top - inset;
-                if (Math.abs(offset) > 1) container.scrollTop += offset;
-            }
+            if (heading) scrollToTopOfReading(heading);
 
-            // A heading in a reading too short to scroll is already in view.
             const settling = found || heading !== null;
             if (settling ? settleLeft > 0 : waitLeft > 0) {
                 requestAnimationFrame(() => attempt(waitLeft - 1, settling ? settleLeft - 1 : settleLeft, settling));
             } else {
                 done();
-                if (heading) {
-                    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-                    heading.focus({ preventScroll: true });
-                }
+                if (heading) focusInPlace(heading);
             }
         };
 
@@ -307,6 +325,38 @@
 
         requestAnimationFrame(() => window.backlogRevealSettingsCard(link.dataset.settingsCard));
     });
+
+    // A link to a place in the reading it is in: a footnote's mark, its way back, a
+    // document in a folder overview. Every page has <base href="/">, so left alone
+    // `#fn-1` is the address `/#fn-1`, and the window leaves what it shows. Taken in
+    // the capture phase, because Blazor's own link handling stands back only from a
+    // press already prevented. Ids repeat between documents on one page, so the target
+    // is the one in the closest element around the link that holds it, past any in a
+    // closed fold. A mark is taken wherever it is drawn, in a view of its own too.
+    //
+    // Only these links: elsewhere a `#` link may be meant to change the address, and
+    // one with a target of its own asks for a window.
+    const inPageLinks = '.md-fnref a[href^="#"]:not([target]), .md-view a[href^="#"]:not([target]), .md-footnotes a[href^="#"]:not([target]), .folder-devbook__nav a[href^="#"]:not([target])';
+
+    document.addEventListener?.('click', event => {
+        const link = event.target instanceof Element ? event.target.closest(inPageLinks) : null;
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+        event.preventDefault();
+
+        const id = link.getAttribute('href').slice(1);
+        if (!id) return;
+
+        const named = `[id="${CSS.escape(id)}"]`;
+        let target = null;
+        for (let around = link.parentElement; around && !target; around = around.parentElement) {
+            target = [...around.querySelectorAll(named)].find(element => !element.closest('[hidden]'));
+        }
+        if (!target) return;
+
+        scrollToTopOfReading(target);
+        focusInPlace(target);
+    }, true);
 
     // Tab inside a quick edit belongs to the list, not to the browser: it commits
     // the rename and opens the field on the next row, and a browser that also

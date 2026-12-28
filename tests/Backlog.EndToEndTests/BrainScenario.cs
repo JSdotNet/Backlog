@@ -150,6 +150,7 @@ internal sealed class BrainScenario : IAsyncDisposable
 
         // A token of its own: a test that ran into its timeout has its own cancelled.
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        var left = _filed.Count;
         try
         {
             var desktop = await DesktopHarness.OpenAsync(_browser, AppHost, deadline.Token);
@@ -157,12 +158,16 @@ internal sealed class BrainScenario : IAsyncDisposable
             await desktop.ClearScopeAsync();
 
             // Last filed first: a delete ranks, and so saves, every entry after it again.
-            for (var last = _filed.Count - 1; last >= 0; last--) await TryDeleteAsync(desktop, _filed[last]);
+            for (; left > 0; left--)
+            {
+                deadline.Token.ThrowIfCancellationRequested();
+                await TryDeleteAsync(desktop, _filed[left - 1]);
+            }
         }
         catch (Exception exception)
         {
             TestContext.Current.SendDiagnosticMessage(
-                $"Could not delete this scenario's tasks: {exception.Message}. Delete every 'Brain scenario {Token} task <n>' by hand.");
+                $"Could not delete {left} of this scenario's {_filed.Count} tasks: {exception.Message}. Delete 'Brain scenario {Token} task 1' to 'task {left}' by hand.");
         }
     }
 

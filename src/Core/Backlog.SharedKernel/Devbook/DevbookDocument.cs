@@ -180,6 +180,9 @@ public sealed record DevbookParagraphBlock(IReadOnlyList<MdInline> Content) : De
 
 public sealed record DevbookListBlock(bool Ordered, IReadOnlyList<IReadOnlyList<MdInline>> Items) : DevbookBlock;
 
+/// <summary>The notes the file's footnote marks point at, always its last block.</summary>
+public sealed record DevbookFootnotesBlock(IReadOnlyList<MdFootnote> Notes) : DevbookBlock;
+
 public sealed record DevbookQuoteBlock(IReadOnlyList<MdInline> Content) : DevbookBlock;
 
 public sealed record DevbookCodeBlock(string Language, string Text) : DevbookBlock;

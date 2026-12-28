@@ -14,18 +14,14 @@
 @inject IJSRuntime JS
 
 @*
-    The Devbook pane. Everything it needs arrives as a repository alias:
-    which repository is being read follows the scope chosen above the backlog, so
-    the knowledge beside an entry is the knowledge of the repository that entry
-    belongs to — but the pane resolves that alias through DevbookScope rather
-    than reading backlog state, so nothing here knows an entry exists.
+    The Devbook pane. Which repository it reads arrives as an alias, which it
+    resolves through DevbookScope.
 *@
 
 <section @key=@("devbook-pane") class="devbook-stack @(BrainMode ? "devbook-stack--brain" : null)" id="repository-devbook-pane" data-testid="devbook-stack" aria-label="@(BrainMode ? "Brain devbook" : "Repository devbook")">
-    @* No repository line above the strip. The repository was chosen by the scope
-       strip over the workspace and is named there, and every file this pane opens
-       carries its own path, so a third copy of the name only cost the sections a
-       row of height. *@
+    @* No repository line above the strip. The window's header names the repository,
+       and every file this pane opens carries its own path, so a third copy of the
+       name only cost the sections a row of height. *@
 
     @* The section strip is the shared Tabs component wearing this pane's
        classes, rendered bare: the panels sit inside the body next to the menu. *@
@@ -827,10 +823,9 @@
     public EventCallback<long> OnOpenReferenceFollowed { get; set; }
 
     /// <summary>
-    /// A supplied tab somebody outside the pane asked to open on. Followed once per
-    /// <see cref="DevbookTabRequest.Sequence"/>, so a tab picked since stays; one
-    /// <see cref="DevbookScope.SuppliedTabs"/> does not offer for what the pane reads is
-    /// ignored, and asked no more.
+    /// A supplied tab, or the Quality tab, somebody outside the pane asked to open on. Followed
+    /// once per <see cref="DevbookTabRequest.Sequence"/>, so a tab picked since stays; one the
+    /// pane does not offer for what it reads is ignored, and asked no more.
     /// </summary>
     [Parameter]
     public DevbookTabRequest? OpenTab { get; set; }
@@ -839,10 +834,10 @@
     [Parameter]
     public EventCallback<long> OnOpenTabFollowed { get; set; }
 
-    /// <summary>Raised with the supplied tab the pane now has open, or null for a tab of its
-    /// own: when the pane has settled, then each time that changes.</summary>
+    /// <summary>Raised with what the pane shows: when it has settled, each time that changes, and
+    /// once more after a request was followed. A pane with nothing to show says nothing.</summary>
     [Parameter]
-    public EventCallback<string?> OnSuppliedTabShown { get; set; }
+    public EventCallback<DevbookShown> OnShown { get; set; }
 
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of a Brain
@@ -894,8 +889,10 @@
     /// does not pull the reader back to it.</summary>
     private long? _openedSequence;
     private long? _openedTabSequence;
-    private bool _suppliedTabReported;
-    private string? _reportedSuppliedTab;
+
+    /// <summary>What <see cref="OnShown"/> last said, and of which repository; null when the host
+    /// has to be told again.</summary>
+    private (string? RepositoryAlias, DevbookShown Shown)? _reported;
 
     protected override void OnInitialized()
     {
@@ -1215,6 +1212,7 @@
         if (OpenReference is not { } request || request.Sequence == _openedSequence) return;
 
         _openedSequence = request.Sequence;
+        _reported = null;
 
         // Said before the reference is even read: one naming no chapter has been
         // answered too, and is no more worth following a second time.
@@ -1238,9 +1236,10 @@
         if (OpenTab is not { } request || request.Sequence == _openedTabSequence) return;
 
         _openedTabSequence = request.Sequence;
+        _reported = null;
         _ = OnOpenTabFollowed.InvokeAsync(request.Sequence);
 
-        if (!OffersSuppliedTab(request.TabId)) return;
+        if (!OffersTab(request.TabId)) return;
 
         _searchOpen = false;
         CloseReview();
@@ -1248,37 +1247,138 @@
         _pendingTab = request.TabId;
     }
 
-    private bool OffersSuppliedTab(string id) =>
-        Scope.SuppliedTabs(RepositoryAlias).Any(tab => string.Equals(tab.Id, id, StringComparison.Ordinal));
+    /// <summary>Whether a tab with no folder, the Quality tab or a supplied one, is offered for
+    /// what the pane reads.</summary>
+    private bool OffersTab(string id) => TabId(id) is not null && VisibleAreas.Any(area => area.Key == id);
+
+    /// <summary>The id a request names the tab by, or null for a tab a chapter reference opens.</summary>
+    private string? TabId(string section) =>
+        section == DevbookQualityView.Key ? section : Scope.SuppliedTab(section)?.Id;
 
     /// <summary>Opens the chapter or the tab that waited for the menu. A tab the pane no
-    /// longer offers, its reader gone elsewhere meanwhile, is let go.</summary>
+    /// longer offers, its reader gone elsewhere meanwhile, is let go. A chapter whose folder
+    /// cannot be read yet waits on, for as long as the pane reads the same repository.</summary>
     private void FollowPending()
     {
         var (chapter, tab) = (_pendingChapter, _pendingTab);
+        var elsewhere = _waitsForFolderOf is { } alias && !string.Equals(alias, ActiveRepositoryAlias, StringComparison.Ordinal);
+        if (!elsewhere && chapter is { IsC4View: false } && RootOf(chapter.AreaKey) is { Available: false })
+        {
+            _waitsForFolderOf = ActiveRepositoryAlias;
+            return;
+        }
+
         ForgetPending();
+        if (elsewhere) return;
+
         if (chapter is not null) SelectChapter(chapter);
-        else if (tab is not null && OffersSuppliedTab(tab)) SelectSection(tab);
+        else if (tab is not null && OffersTab(tab)) SelectSection(tab);
     }
+
+    /// <summary>The repository whose folder <see cref="_pendingChapter"/> waits for; null while it
+    /// waits for the menu alone.</summary>
+    private string? _waitsForFolderOf;
 
     private void ForgetPending()
     {
         _pendingChapter = null;
         _pendingTab = null;
+        _waitsForFolderOf = null;
     }
 
-    /// <summary>Says which supplied tab is open, once the pane has settled on a tab.</summary>
-    private async Task ReportSuppliedTabAsync()
+    /// <summary>Says what is shown, once the pane has settled on it. Nothing while its folder
+    /// cannot be read: that is no choice of the reader's, and the folder may come back.</summary>
+    private async Task ReportShownAsync()
     {
-        if (_menuLoading || _loadedMenuBrain is null || _pendingTab is not null) return;
+        // The panel that would correct it is gone with its section.
+        if (!SurfaceOwnsMenu) _shownC4View = default;
 
-        var shown = Scope.SuppliedTab(EffectiveSection)?.Id;
-        if (_suppliedTabReported && shown == _reportedSuppliedTab) return;
+        if (_menuLoading || _loadedMenuBrain is null || _pendingTab is not null || _pendingChapter is not null) return;
+        if (EffectiveSection.Length == 0) return;
 
-        _suppliedTabReported = true;
-        _reportedSuppliedTab = shown;
-        await OnSuppliedTabShown.InvokeAsync(shown);
+        var tab = TabId(EffectiveSection);
+        if (tab is null && RootOf(EffectiveSection) is not { Available: true }) return;
+
+        var shown = (RepositoryAlias, new DevbookShown(tab is null ? ShownReference() : null, tab));
+        if (_reported == shown) return;
+
+        _reported = shown;
+        await OnShown.InvokeAsync(shown.Item2);
     }
+
+    /// <summary>The C4 view the architecture surface shows, by its reference, and the repository
+    /// it said so of; no view while it shows a document.</summary>
+    private (string? Alias, string? View) _shownC4View;
+
+    /// <summary>
+    /// What the architecture surface shows. A move from one view to another is the reader's pick,
+    /// and ends the wait of a chapter whose folder cannot be read; the view the surface opens on is
+    /// not. A chapter the surface let go with its repository is let go here too, for the one it
+    /// shows instead.
+    /// </summary>
+    private void TakeShownArchitecture(Arc42Shown shown)
+    {
+        var view = shown.IsView ? shown.Reference : null;
+        if (shown is { LetGo: true, IsView: false, Reference: { } reference }
+            && LinkFor(reference) is { } document
+            && _selectedChapterPaths.ContainsKey(document.AreaKey))
+        {
+            _selectedChapterPaths[document.AreaKey] = document.RelativePath;
+        }
+
+        if (_waitsForFolderOf is not null
+            && view is not null
+            && _shownC4View is { View: { } before } said
+            && said.Alias == ActiveRepositoryAlias
+            && before != view)
+        {
+            ForgetPending();
+        }
+
+        _shownC4View = (ActiveRepositoryAlias, view);
+    }
+
+    /// <summary>
+    /// The reference that opens what is on screen again: the chapter, a tab drawn whole by its
+    /// folder, or a C4 view. Null where none does, such as a Brain file no tab lists.
+    /// </summary>
+    private string? ShownReference()
+    {
+        if (_openFile is not null) return null;
+
+        var section = EffectiveSection;
+        var folder = BrainMode
+            ? _brainTabs.GetValueOrDefault(section)?.Folder + "/"
+            : (DevbookTabKeys.TryReviewFolder(section, out var reviewed) ? reviewed : DevbookAreaCatalog.FolderKey(section)) + "/";
+
+        if (SurfaceOwnsMenu && _shownC4View is { View: { } view } said && said.Alias == ActiveRepositoryAlias) return LinkFor(view) is { IsC4View: true } ? view : folder;
+
+        if (SelectedChapterPath is not { } path || ModeDrawsActiveTab)
+        {
+            return LinkFor(folder) is { IsFolder: true } ? folder : null;
+        }
+
+        // A file read on another page's row is named itself, as the reference that opened it did.
+        var focus = FocusFor(section, path);
+        var file = focus?.File ?? path;
+        var reference = (BrainMode ? file : folder + file)
+            + (file.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ? string.Empty : "/")
+            + (focus is { Anchor.Length: > 0 } ? $"#{focus.Anchor}" : string.Empty);
+
+        // A page two review folders hold opens under the inner one, so its tab is not compared.
+        if (DevbookTabKeys.TryReviewFolder(section, out _)) return LinkFor(reference) is null ? null : reference;
+
+        return LinkFor(reference) is { } link
+            && RootOf(link.AreaKey) is { Available: true } root
+            && string.Equals(PageOf(root, link.RelativePath), path, StringComparison.OrdinalIgnoreCase)
+                ? reference
+                : null;
+    }
+
+    /// <summary>The row that shows a path: its own, or the page a Domain file is read on; null for
+    /// neither.</summary>
+    private static string? PageOf(DevbookMenuNode root, string relativePath) =>
+        ContainsPath(root, relativePath) ? relativePath : UnitHostIn(root, relativePath);
 
     /// <summary>The answer is forgotten once the render that used it is on
     /// screen, so the next render asks the scope once rather than once per row.</summary>
@@ -1286,7 +1386,7 @@
     {
         var reveal = HeadingToReveal();
         var remarks = RemarksToReveal();
-        await ReportSuppliedTabAsync();
+        await ReportShownAsync();
         _visibleAreas = null;
 
         if (reveal is { } heading) await RevealHeadingAsync(heading.Anchor, heading.Path);
@@ -2030,9 +2130,27 @@
     }
 
     /// <summary>A reference as the pane can follow it on what it shows now: a
-    /// Brain note on the Brain, a repository chapter on a repository.</summary>
+    /// Brain note on the Brain; on a repository a page of a review folder or a chapter.</summary>
     private DevbookChapterLink? LinkFor(string reference) =>
-        BrainMode ? DevbookChapterLink.ForBrainNote(reference) : DevbookChapterLink.From(reference);
+        BrainMode
+            ? DevbookChapterLink.ForBrainNote(reference)
+            : ReviewLinkFor(reference) ?? DevbookChapterLink.From(reference) ?? DevbookChapterLink.ForFolderPath(reference);
+
+    /// <summary>A page of a listed review folder, or such a folder itself by its path and a
+    /// trailing slash; the innermost folder where one lies in another.</summary>
+    private DevbookChapterLink? ReviewLinkFor(string reference)
+    {
+        if (DevbookReference.Parse(reference) is not { } parsed) return null;
+
+        foreach (var area in VisibleAreas.OrderByDescending(area => area.Key.Length))
+        {
+            if (!DevbookTabKeys.TryReviewFolder(area.Key, out var folder)) continue;
+            if (string.Equals(reference, folder + "/", StringComparison.OrdinalIgnoreCase)) return new DevbookChapterLink(area.Key, reference, null);
+            if (DevbookChapterLink.ForReviewFolder(folder, parsed) is { } page) return page;
+        }
+
+        return null;
+    }
 
     /// <summary>The C4 view a reference from another section asked for, handed to the
     /// architecture panel. Held here because it is a selection and the pane is what
@@ -2046,7 +2164,7 @@
     /// the newer request.</summary>
     private DevbookChapterLink? _pendingChapter;
 
-    /// <summary>The supplied tab asked for while the menu was loading, held and dropped as
+    /// <summary>The tab asked for while the menu was loading, held and dropped as
     /// <see cref="_pendingChapter"/> is. One at a time: the newer request replaces the other.</summary>
     private string? _pendingTab;
 
@@ -2722,6 +2840,7 @@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter"
+                                           OnShown="TakeShownArchitecture"
                                            NavigationWidthRem="@_architectureNavigationWidthRem"
                                            NavigationWidthRemChanged="rem => _architectureNavigationWidthRem = rem"
                                            PanelWidthRem="@_architecturePanelWidthRem"

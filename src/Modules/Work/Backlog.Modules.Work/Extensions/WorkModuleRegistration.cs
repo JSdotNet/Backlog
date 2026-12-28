@@ -48,16 +48,9 @@ public static class WorkModuleRegistration
         // for the same reason: the ListTasks handler is.
         services.AddScoped<IImportedPlanSource, ImportedPlanSource>();
 
-        // The finished work a measured pace is counted from, read from the backlog —
-        // scoped because the ListTasks handler is, and resolving it per call because the backlog's
-        // plan import reaches the roadmap importer, which reaches the pace, which
-        // reaches this: taken in the constructor, that loop deadlocks the scope. The
-        // repository directory, which turns a task's repository ids into the aliases a
-        // pace is kept under, is resolved per call for the same reason.
-        services.AddScoped<IRoadmapCompletedWork>(sp =>
-            new RoadmapCompletedWork(
-                () => sp.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
-                () => sp.GetRequiredService<IRepositoryDirectory>()));
+        // The finished work a measured pace is counted from, read from the backlog:
+        // scoped because the ListTasks handler is.
+        services.AddScoped<IRoadmapCompletedWork, RoadmapCompletedWork>();
 
         // A singleton: a write in one window has to reach a band open in another.
         services.AddSingleton<RoadmapWorkChanges>();

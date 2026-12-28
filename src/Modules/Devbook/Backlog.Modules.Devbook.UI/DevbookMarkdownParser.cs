@@ -102,7 +102,7 @@ public static partial class DevbookMarkdownParser
                     break;
 
                 case MdFootnotes notes:
-                    blocks.Add(new DevbookListBlock(true, DevbookMarkdownBlocks.NoteItems(notes)) { BlockIndex = place });
+                    blocks.Add(new DevbookFootnotesBlock(notes.Notes) { BlockIndex = place });
                     break;
 
                 case MdDivider:

@@ -69,10 +69,6 @@ internal static partial class DevbookMarkdownBlocks
         }
     }
 
-    /// <summary>The notes of a footnote block, each led by its number.</summary>
-    public static IReadOnlyList<IReadOnlyList<MdInline>> NoteItems(MdFootnotes footnotes) =>
-        [.. footnotes.Notes.Select(note => (IReadOnlyList<MdInline>)[new MdText($"[{note.Number}] "), .. note.Content])];
-
     [GeneratedRegex(@"^#{1,6}[ \t]+(.*)$")]
     private static partial Regex HeadingLine();
 }

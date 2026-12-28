@@ -151,7 +151,7 @@ public sealed class ShellWindowJumpsTests
     /// Brain that is not there.</summary>
     [Theory]
     [InlineData("elsewhere", "No repository called elsewhere is configured, so this reference cannot be opened.")]
-    [InlineData("brain", "The Devbook is not available here, so this Brain note cannot be opened.")]
+    [InlineData("brain", "The Brain is not available here, so this note cannot be opened.")]
     public async Task What_is_not_available_says_so_and_opens_no_window(string scope, string said)
     {
         await using var host = new Host(brain: false);
@@ -160,6 +160,16 @@ public sealed class ShellWindowJumpsTests
 
         Assert.Equal((said, ShellWindowJumps.UnavailableTestId), host.Said);
         Assert.Empty(host.Windows.Calls);
+    }
+
+    [Fact]
+    public async Task A_Brain_that_is_not_available_says_so_when_no_note_was_named()
+    {
+        await using var host = new Host(brain: false);
+
+        Assert.Equal(ShellWindowJump.Refused, await host.FollowAsync("tasks", "brain"));
+
+        Assert.Equal(("The Brain is not available here.", ShellWindowJumps.UnavailableTestId), host.Said);
     }
 
     [Theory]

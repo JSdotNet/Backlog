@@ -15,6 +15,11 @@ html, body {
     font-family: var(--font-family-base);
 }
 
+/* What is scrolled to lands below the status bar strip (.status-bar-safe-area). */
+html {
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
 a, .btn-link {
     color: var(--color-text-link);
 }

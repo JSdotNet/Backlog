@@ -621,6 +621,8 @@ stateDiagram-v2
 ```
 
 - **A hide flushes as a close does.** The navigation and window-bounds stores are written before the window hides, so a hidden app that is later ended loses nothing.
+- **Exiting writes the edits first.** Every edit still waiting on its delay is written, in every window, before the first window closes. The app waits at most 2 seconds for them. A hide starts the same writes and does not wait.
+- **A sign-out, shutdown or MSIX update can lose an event edit.** Windows asks on the thread that draws the app's windows. The app keeps that thread busy until it answers, and saving an event needs it. So does saving a chapter or a Brain note in a window that fell back to drawing in process ([ADR 0098 §10](adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog)). Task edits, and edits in a served window, do not, so they are written within the same 2 seconds.
 - **Hidden is not idle.** The MCP listener answers and `open_window` opens pop-outs. Popped-out windows stay open, and a jump to the main window re-shows it.
 - **A second launch finds the running app.** A plain launch is redirected to the running instance, as a `backlog://` link already is, so two apps never compete for the MCP port.
 - **The first hide says where the app went.** A one-time toast says Backlog is still running in the tray.
