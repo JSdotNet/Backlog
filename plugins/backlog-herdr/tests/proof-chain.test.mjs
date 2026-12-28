@@ -111,10 +111,7 @@ test("a change that touches only the linked test is marked test and reaches the 
   assert.ok(decision.note.includes(`- ${SHIPS}: test, passed — https://github.com/o/r/blob/abc1234/${manifest.commit}/tests/results.trx`), decision.note);
 });
 
-// devbook's change marks match a dotnet selector's bare method name in any changed file, so a script
-// that merely says "Today" marks the requirement whose test is DayTests.Today, with no result, and
-// the gate goes to the person. Drop the todo once devbook matches the test's class too.
-test("a file that only names a linked test's method marks no spec", { todo: "devbook marks it test: plan +proof-of-intent, id:test-mark-bare-name" }, () => {
+test("a file that only names a linked test's method marks no spec", () => {
   const { trace, manifest } = runOf({ "tools/notes.mjs": "export const notes = []; // Today\n" }, []);
 
   assert.deepEqual(marked(trace), []);

@@ -11,15 +11,15 @@ paths:
 is `.agents/rules/context-loading.md`. A skill added to a plugin gets its path there and its
 relation to the gate here.
 
-None of the sixteen skills, nor the plugins' hooks, is a flow or adds an execution path beside the
+None of the seventeen skills, nor the plugins' hooks, is a flow or adds an execution path beside the
 gate. The plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`) only read the
 calls an `execute-plan` run makes.
 
 ## Plans
 
 - **`import-inbox`** — user-invoked (`disable-model-invocation: true`) and one-shot: it writes an
-  import file for the Backlog app, so it does not go through the gate. A plan is written and checked
-  by the `devbook` plugin's `plan-write` and `plan-check`, not by a skill of this repository.
+  import file for the Backlog app, so it does not go through the gate. A plan is written
+  by the `devbook` plugin's `plan-write`, not by a skill of this repository.
 - **`run-plan-item`** — model-invoked when a plan item is pasted in; it checks the item is still
   outstanding, then runs its instructions *through* the gate, by the matching flow.
 - **`execute-plan`** (`backlog-desktop`) — started by the person, or by a session whose prompt is its
@@ -35,6 +35,12 @@ calls an `execute-plan` run makes.
   plan's herdr tab (`hc run --bg`) in its own worktree, briefed from the same shared assets;
   user-invoked, the integration branch's upkeep its own too. The one other file it writes is herdr's
   plan file under the herdr app home (local ADR 0080 §8), outside every repository.
+- **`final-check`** — user-invoked (`disable-model-invocation: true`), once the work has landed, in the
+  session that designed it: it judges each promise of that session's artifacts at the landed tip,
+  follows the `devbook` plugin's `plan-check` for the plan and CI, and, where `test-evidence` is adopted,
+  lists each spec the work touched with its proof. It runs the suite only when the person accepts that
+  offer. The review changes nothing; the gaps the person then accepts go through the gate. It never
+  transitions an entry.
 - **`catch-up`** — model- or user-invoked in a session that has already produced work: it brings the
   branch level with its base, then re-checks that session's artifacts, plans, branch and pull
   requests against what landed and republishes a stale artifact or plan view to its same link. A
