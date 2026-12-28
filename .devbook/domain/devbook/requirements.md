@@ -13,24 +13,98 @@ related: [.devbook/domain/devbook/features.md]
 
 ```meta
 type: requirements
-related: [.devbook/domain/devbook/features.md#unified-search]
+related: [.devbook/domain/devbook/features.md#unified-search, .devbook/domain/devbook/features.md#from-the-brain, .devbook/domain/brain/requirements.md#requirement-work-and-personal-narrow-every-tab-and-the-brains-search]
 ```
+
+### Requirement: Results are grouped by source, Brain first
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.Everywhere]
+```
+
+The system SHALL ask the Brain and every configured repository's devbook in a search from the Brain window, and group the results by devbook, the Brain's group first.
+
+#### Scenario: Everywhere
+
+- **Given** a word that occurs in a Brain note and in a chapter of `backlog`
+- **When** the reader searches for it from the Brain window
+- **Then** the Brain's group comes first and the `backlog` group after it
+
+### Requirement: A scope chip narrows to one source
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.Brain_only, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_repository_chip_lists_only_that_repository]
+```
+
+The system SHALL search only the devbook whose chip the reader chose, the Brain or one repository, in a search from the Brain window.
+
+#### Scenario: Brain only
+
+- **Given** a word that occurs in a Brain note and in a chapter of `backlog`
+- **When** the reader chooses the Brain chip and searches for it
+- **Then** only the Brain note is listed
+
+#### Scenario: A repository chip lists only that repository
+
+- **Given** a word that occurs in a Brain note and in a chapter of `backlog`
+- **When** the reader chooses the `backlog` chip and searches for it
+- **Then** only the `backlog` group is listed
+
+### Requirement: A result opens in its own devbook
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_brain_result_opens_the_note_on_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_chapter_found_on_the_Brain]
+```
+
+The system SHALL open a result found from the Brain window in that same window when it is a note, and in a new Devbook window on its repository when it is a chapter.
+
+#### Scenario: A Brain result opens the note on the Brain
+
+- **Given** a search from the Brain window that lists a note
+- **When** the reader opens that result
+- **Then** the search closes
+- **And** the Brain window shows the note
+
+#### Scenario: A repository chapter found on the Brain
+
+- **Given** a search from the Brain window that lists a chapter of `backlog`
+- **When** the reader opens that result
+- **Then** a new Devbook window opens on that chapter of `backlog`
+- **And** the first window still shows the Brain
 
 ### Requirement: A source with no database is named
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.With_no_database_search_says_so_and_names_the_command]
+related: [.devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_repository_with_no_index, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_brain_with_no_database_is_named_as_not_searchable, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneUnifiedSearchTests.A_repository_search_names_no_other_devbook_as_not_searchable, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneSearchTests.With_no_database_search_says_so_and_names_the_command]
 ```
 
-The system SHALL say that the repository a Devbook window shows is not searchable yet, with the reason, while its database has not been built, rather than show an empty list.
+The system SHALL name every devbook a search covers but cannot search yet, with the reason, rather than leave it out or show an empty list.
 
 #### Scenario: A repository with no index
 
-- **Given** a Devbook window on a repository whose devbook database has not been built
-- **When** the reader opens the search
-- **Then** it says that repository is not searchable yet, with the reason
-- **And** it shows no result list
+- **Given** a configured repository whose devbook database has not been built
+- **When** the reader searches from the Brain window for a word a Brain note holds
+- **Then** that repository is named as not searchable yet, with the reason, after the Brain's group
+
+#### Scenario: A Brain with no database is named as not searchable
+
+- **Given** a Brain whose database has not been built
+- **When** the reader searches from the Brain window for a word a chapter of `backlog` holds
+- **Then** the Brain is named as not searchable yet
+- **And** the `backlog` group is listed
+
+#### Scenario: A repository search names no other devbook as not searchable
+
+- **Given** neither the Brain's database nor that of `backlog` has been built
+- **When** the reader opens the search in a Devbook window on `backlog`
+- **Then** only `backlog` is named as not searchable yet
+- **And** no result list is shown
 
 ### Requirement: A search stays in the repository on screen
 

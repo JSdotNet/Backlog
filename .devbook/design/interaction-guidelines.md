@@ -42,7 +42,7 @@ the product has no save affordance.
 ### Save Timing and Debounce
 
 ```meta
-related: [".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
+related: [".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit"]
 ```
 
 | Rule | Requirement |
@@ -53,6 +53,9 @@ related: [".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-docu
 | Max in-flight latency | If a save has no acknowledgement within ~5 s, the indicator MUST move from `Saving` toward `Offline`/retry. |
 | Local-first ordering | Update UI (optimistic) → write local canonical Markdown → background sync; editing MUST NOT wait on sync. |
 | Commit-on-leave text | A short entry that can be taken back — a rename, a margin remark — has no debounce. Enter, Tab or blur commits it; Shift+Enter adds a newline where the entry takes several lines; Escape reverts to the last committed text. A debounced save would leave Escape nothing to revert. |
+
+What a sign-out, shutdown or app update can still lose is in
+[Main Window Close, Hide and Quit](../architecture/06-runtime-view.md#main-window-close-hide-and-quit).
 
 The indicator must never look stuck while a save is in flight.
 

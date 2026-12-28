@@ -15,13 +15,27 @@ depends-on: [.devbook/domain/devbook/features.md#devbook-retrieval]
 related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/domain/devbook/context.md]
 ```
 
-Ask one question of the whole devbook on screen, every area at once. The search reads
-[the repository the window shows](requirements.md#requirement-a-search-stays-in-the-repository-on-screen)
-and nothing else: another repository is searched in a window of its own, and the
-person's notes in the Brain. It searches by words, as
-[Devbook retrieval](#devbook-retrieval) describes. A repository with no database yet
+Ask one question of a whole devbook, every area at once. In a Devbook window the search
+reads [the repository the window shows](requirements.md#requirement-a-search-stays-in-the-repository-on-screen)
+and nothing else: another repository is searched in a window of its own.
+[The Brain window](#from-the-brain) searches every devbook together. Both search by words, as
+[Devbook retrieval](#devbook-retrieval) describes. A devbook with no database yet
 [is named as not searchable](requirements.md#requirement-a-source-with-no-database-is-named),
 so an empty answer means nothing was found.
+
+### From the Brain
+
+```meta
+type: sub-feature
+related: [.devbook/domain/devbook/requirements.md#unified-search, .devbook/domain/brain/features.md#life-lens]
+```
+
+In the Brain window, ask the Brain and every configured repository's devbook at once.
+Results are
+[grouped by devbook](requirements.md#requirement-results-are-grouped-by-source-brain-first),
+the Brain first, and
+[a chip](requirements.md#requirement-a-scope-chip-narrows-to-one-source) narrows the search
+to one. [A result opens in its own devbook](requirements.md#requirement-a-result-opens-in-its-own-devbook).
 
 ## Repository devbook areas
 
