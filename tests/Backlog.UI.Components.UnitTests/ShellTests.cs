@@ -222,4 +222,27 @@ public sealed class ShellTests
 
         Assert.Equal("Synced 3m ago", line.Find(".sync-status__text").TextContent);
     }
+
+    /// <summary>A reading can move while the window closes, when the window's services can no longer
+    /// be asked for anything. The line already on screen still says the new state.</summary>
+    [Fact]
+    public async Task The_line_still_says_a_new_reading_once_the_windows_services_are_gone()
+    {
+        using var context = new BunitContext();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 9, 25, 9, 30, 0, TimeSpan.Zero));
+        context.Services.AddSingleton<TimeProvider>(time);
+
+        var line = context.Render<SyncStatusLine>(parameters => parameters
+            .Add(p => p.Reading, SyncStatusReading.Synced(time.GetUtcNow().AddMinutes(-3))));
+
+        await context.Services.DisposeAsync();
+
+        // Not line.Render or line.InvokeAsync: both ask the services this test closed.
+        await context.Renderer.Dispatcher.InvokeAsync(() => line.Instance.SetParametersAsync(ParameterView.FromDictionary(
+            new Dictionary<string, object?> { [nameof(SyncStatusLine.Reading)] = SyncStatusReading.Synced(time.GetUtcNow().AddMinutes(-5)) })));
+
+        var failure = context.Renderer.UnhandledException;
+        Assert.False(failure.IsCompleted, failure.IsCompleted ? $"The redraw failed: {await failure}" : null);
+        Assert.Contains("Synced 5m ago", line.Markup, StringComparison.Ordinal);
+    }
 }

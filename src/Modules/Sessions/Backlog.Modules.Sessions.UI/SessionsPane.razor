@@ -1345,7 +1345,7 @@ else
     /// command at once; a register that fails says so on the card and changes nothing.</summary>
     private async Task SetLoopCommandAsync(LoopSessionReading? loop, LoopCommand command)
     {
-        if (loop is null || _commanding || Services.GetService<LoopSessionMonitor>() is not { } monitor) return;
+        if (loop is null || _commanding || _loopMonitor is not { } monitor) return;
 
         _commanding = true;
         _commandError = null;
@@ -1464,7 +1464,7 @@ else
     /// </summary>
     private async Task CancelWaitingRequestsAsync()
     {
-        if (_cancelling || Services.GetService<ISessionRequestStore>() is not { } queue) return;
+        if (_cancelling || _requestQueue is not { } queue) return;
 
         _cancelling = true;
         _commandError = null;
@@ -1517,7 +1517,7 @@ else
         var now = _clock.GetUtcNow();
         var loops = new Dictionary<string, LoopSessionReading>(StringComparer.Ordinal);
 
-        if (Services.GetService<LoopSessionMonitor>() is { } monitor)
+        if (_loopMonitor is { } monitor)
         {
             try
             {
@@ -1532,7 +1532,7 @@ else
         IReadOnlyList<SessionRequest>? requests = null;
         var queuePaused = false;
 
-        if (Services.GetService<ISessionRequestStore>() is { } queue)
+        if (_requestQueue is { } queue)
         {
             try
             {
@@ -1557,7 +1557,7 @@ else
 
         IReadOnlyList<WaitingQuestion> undelivered = [];
 
-        if (Services.GetService<IWaitingQuestionStore>() is { } questions)
+        if (_questions is { } questions)
         {
             try
             {
@@ -1583,7 +1583,7 @@ else
         // One Manager runs per machine, so the latest to check in says whose plan usage counts.
         if (withCapacity
             && loops.Values.Select(loop => loop.Loop.CheckIn).Where(checkIn => checkIn.Kind is LoopKind.Dispatcher).MaxBy(checkIn => checkIn.At) is { } dispatcher
-            && Services.GetService<ICapacityReader>() is { } reader)
+            && _capacityReader is { } reader)
         {
             try
             {
@@ -1612,7 +1612,7 @@ else
     /// as the dispatcher's count of today's runs reads it; null where none can be read.</summary>
     private async Task<IReadOnlyList<ProjectManagerDigestEntry>?> ReadDigestAsync(DateOnly day)
     {
-        if (Services.GetService<IProjectManagerDigest>() is not { } digests) return null;
+        if (_digests is not { } digests) return null;
 
         try
         {
@@ -1626,7 +1626,7 @@ else
     }
 
     private EventCallback<DateOnly?> DigestDayStep(string rowKey) =>
-        Services.GetService<IProjectManagerDigest>() is null
+        _digests is null
             ? default
             : EventCallback.Factory.Create<DateOnly?>(this, day => ShowDigestDayAsync(rowKey, day));
 
@@ -1671,7 +1671,7 @@ else
     /// without a strip rather than failing the list.</summary>
     private async Task<IReadOnlyDictionary<string, SessionAsk>> ReadAsksAsync()
     {
-        if (Services.GetService<IWaitingQuestionStore>() is not { } store)
+        if (_questions is not { } store)
             return NoAsks;
 
         try
@@ -2338,7 +2338,7 @@ else
     /// as no schedules rather than a failure.</summary>
     private async Task<(IReadOnlyList<ScheduleRecord> Records, string? Error)> ReadSchedulesAsync()
     {
-        if (Services.GetService<IScheduleRegister>() is not { } register) return ([], null);
+        if (_scheduleRegister is not { } register) return ([], null);
 
         try
         {
@@ -2536,13 +2536,31 @@ else
         ? $"Scheduled, unattended. {RunCount(row)} recorded on this PC."
         : $"No session record on this PC. Recorded by {row.Runs[0].Dashboard} under {row.Runs[0].Worktree}.";
 
+    // Each is null where the host composed none.
+    private LoopSessionMonitor? _loopMonitor;
+    private ISessionRequestStore? _requestQueue;
+    private IWaitingQuestionStore? _questions;
+    private ICapacityReader? _capacityReader;
+    private IProjectManagerDigest? _digests;
+    private IScheduleRegister? _scheduleRegister;
+    private IToastChannel? _toasts;
+
     protected override async Task OnInitializedAsync()
     {
+        // Every service is read here, before the first await: a read or a press can still be
+        // out as the window closes, when the window's services are gone.
         _keeper = Services.GetService<ISessionRecordKeeper>();
         _requestStore = Services.GetService<IClaudeApiRequestStore>();
         _priceStore = Services.GetService<IModelPriceStore>();
         _records = Services.GetService<IAgentSessionRecordStore>();
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+        _loopMonitor = Services.GetService<LoopSessionMonitor>();
+        _requestQueue = Services.GetService<ISessionRequestStore>();
+        _questions = Services.GetService<IWaitingQuestionStore>();
+        _capacityReader = Services.GetService<ICapacityReader>();
+        _digests = Services.GetService<IProjectManagerDigest>();
+        _scheduleRegister = Services.GetService<IScheduleRegister>();
+        _toasts = Services.GetService<IToastChannel>();
 
         // The readings start at the pane's own now (app-defaults ADR 0007); a field
         // initialiser runs before the clock is known, so they are set here.
@@ -2559,7 +2577,7 @@ else
         // The loops are the one part of the list that moves on its own: a check-in can
         // turn Holding into Listening at any time, so they are read again on a timer of
         // the pane's own rather than waiting for a click (QA finding F5).
-        if (Services.GetService<LoopSessionMonitor>() is not null && !_disposed)
+        if (_loopMonitor is not null && !_disposed)
         {
             _loopTimer = _clock.CreateTimer(_ => _ = RereadLoopsAsync(), null, LoopRefreshInterval, LoopRefreshInterval);
         }
@@ -2624,7 +2642,7 @@ else
             // pane's own notice line where the host composed no toast channel.
             var message = $"Couldn't update the session records: {exception.Message}";
 
-            if (Services.GetService<IToastChannel>() is { } toasts)
+            if (_toasts is { } toasts)
             {
                 toasts.Publish(ToastMessage.Error(message, "sessions-records-failed"));
             }
