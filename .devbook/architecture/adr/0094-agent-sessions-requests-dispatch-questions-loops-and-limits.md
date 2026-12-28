@@ -295,7 +295,7 @@ With the queue empty, not paused, and room left, the dispatcher starts a **fixer
 - **The brief is fixed,** from the repository, the number and the head commit alone. The fixer works
   on the pull request's own branch, through the repository's gate. It stops at Personal Validation,
   opens no second pull request and never merges.
-- **Its gate is the person's** (§17).
+- **Its gate is the person's** (§17), so its brief holds the run at Manual, whatever the size of the fix.
 - **At most two start in one tick.**
 - **Only the orchestrator starts update fixers,** in the project manager's merge order, else oldest
   first.
@@ -648,8 +648,8 @@ repository's `.github/workflows/auto-merge.yml`, which merges every pull request
 once its required checks pass, may then merge it. The workflow merges, never an agent. Such a change
 reaches `main` unseen by a person: only the checks above, the fresh-context judge and the required
 checks stand before it, and the digest names it afterwards, with each spec it adjusted. A commit pushed after the approval, such
-as a branch update or a check fix, has only the required checks before it. Every other merge into
-`main` stays the person's:
+as a branch update or a check fix, has only the required checks before it. A small change (§26) may
+merge without the person too. Every other merge into `main` stays the person's:
 
 - a pull request no project manager approved, including one whose approval Backlog refused;
 - a stacked pull request whose base moved to `main` after its approval, because the approval judged
@@ -931,8 +931,8 @@ person again for what Personal Validation had just approved, so it is gone.
 **A small change may pass Personal Validation into `main`.** A lane may set `unlessSmall` beside its
 default-branch condition: the most files, the most lines, and the paths such a change may touch,
 within the caps devbook's contract sets. Backlog measures the committed change with git and never
-reads a size a session reports. The gate stays for a change it cannot measure, at Manual, for a path
-the repository's record protects, and for the paths devbook's engine never counts as small. The run
+reads a size a session reports. The gate stays for a change it cannot measure, at Manual, for a
+fixer's run, which its brief holds at Manual through `start_run`'s `level`, for a path the repository's record protects, and for the paths devbook's engine never counts as small. The run
 records the skip with its size and commit, never as an approval. Every lane of this repository sets it for
 tests alone: at most 3 files and 30 lines, all under `tests/`. A machine needs Backlog 0.1.182 and delivery
 1.51.0 or later, since an older one refuses the file.

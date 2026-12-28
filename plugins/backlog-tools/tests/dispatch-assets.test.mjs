@@ -392,6 +392,7 @@ test("the fixer's brief names only the repository, the number and the commit", (
     assert.match(brief, /a68212e/);
     assert.match(brief, /never merge/);
     assert.match(brief, /Keep this session's title/);
+    assert.match(brief, /Hold this run for the person: it runs at autonomy level `manual`/);
     assert.equal(brief, fixBrief("JSdotNet/Backlog", 1938, "a68212e"));
 });
 

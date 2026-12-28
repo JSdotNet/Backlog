@@ -217,6 +217,8 @@ public sealed class FactorySequencing(
     /// <param name="configuration">The file's path, as <c>get_configuration</c> answered.</param>
     /// <param name="version">The commit to pin, as <c>get_configuration</c> answered; null pins the tip.</param>
     /// <param name="entryId">The Backlog entry the run works, or null.</param>
+    /// <param name="heldTo">The level the run's brief holds it to, or null: it only ever lowers
+    /// the run's level, so a fixer's run at Manual is the person's to approve (local ADR 0094 §17).</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <exception cref="SequencerRefusal">The path is not the file's; the commit holds no file Backlog
     /// can read, or one the checker refuses; the repository is paused; or the open pull requests limit
@@ -230,11 +232,20 @@ public sealed class FactorySequencing(
         string configuration,
         string? version,
         Guid? entryId,
+        string? heldTo,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worktree);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
+
+        var most = AutonomyLevel.Dark;
+        if (!string.IsNullOrWhiteSpace(heldTo))
+        {
+            // Never guessed: a level misread as none would let the run pass what its brief holds.
+            most = AutonomyLevels.Parse(heldTo.Trim())
+                ?? throw new SequencerRefusal("sequencer.unknown_level", $"'{heldTo}' is not a level: manual, assisted, factory or dark.");
+        }
 
         // The file, the level and the open pull requests are read before the sequencer's lock:
         // each may be a git or GitHub call, and a slow one must never hold every other run's call.
@@ -248,7 +259,7 @@ public sealed class FactorySequencing(
             RequireFilePath(configuration, repository);
             file = await ReadPinnableAsync(repositoryAlias, worktree, version, cancellationToken).ConfigureAwait(false);
             ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
-            level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
+            level = AutonomyLevels.InFlight(most, AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling));
             if (level >= AutonomyLevel.Factory) open = await BestEffortAsync(() => _openPullRequests.CountAsync(repository, cancellationToken)).ConfigureAwait(false);
         }
 

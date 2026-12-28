@@ -466,7 +466,7 @@ public sealed class ProjectManagerGatesTests
     {
         _managers.Ticks[Repository] = Tick;
         _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, "flow-spec", FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, "flow-spec", FactoryConfigurationFile.Path, "c1", Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "domain", Cancellation);
         foreach (var (step, outcome) in new[] { ("drafting", "drafted"), ("check-review", "passed"), ("ready", "ready") })
@@ -795,7 +795,7 @@ public sealed class ProjectManagerGatesTests
 
     private async Task WalkToValidationAsync()
     {
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
         foreach (var (step, outcome) in new[]
@@ -826,7 +826,7 @@ public sealed class ProjectManagerGatesTests
         _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
         _facts.Facts.Readings[FactGates.PrChecks] = FactReading.Waiting("No open pull request has the head feature/x yet.");
 
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "create", Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "plan", "planned", null, null, Cancellation);
@@ -847,7 +847,7 @@ public sealed class ProjectManagerGatesTests
         };
         _configurations.Hold(Alias, configuration.ToJsonString());
 
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
         Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());

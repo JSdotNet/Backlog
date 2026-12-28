@@ -1511,7 +1511,7 @@ public sealed class ValidationQuestionTests : IDisposable
 
         public List<(string Worktree, string RunId)> Asked { get; } = [];
 
-        public Task<DeliveryRunSequenced?> StartAsync(string worktree, string runId, string? repository, string skillId, string configuration, string? version, Guid? entryId, CancellationToken cancellationToken = default) =>
+        public Task<DeliveryRunSequenced?> StartAsync(string worktree, string runId, string? repository, string skillId, string configuration, string? version, Guid? entryId, string? level, CancellationToken cancellationToken = default) =>
             Task.FromResult<DeliveryRunSequenced?>(null);
 
         public Task<DateTimeOffset?> ProjectManagerHoldAsync(string worktree, string runId, CancellationToken cancellationToken = default)
