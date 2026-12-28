@@ -1,16 +1,16 @@
 # ADR 0103: Dev PCs is a second app in this repository
 
 ```meta
-date: 2026-12-24
-related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on", ".devbook/domain/dev-pc-management/requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says", ".devbook/architecture/07-deployment-view.md#release", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0062-repository-automation-stays-powershell-and-node.md"]
-c4-touches: [backlog.desktop.devPc, backlog.desktop.shell]
+date: 2026-12-25
+related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/domain/dev-pc-management/requirements.md#requirement-backlogs-header-links-to-dev-pcs", ".devbook/architecture/07-deployment-view.md#release", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0062-repository-automation-stays-powershell-and-node.md"]
+c4-touches: [backlog.devPcs.devPc, backlog.desktop.shell]
 ```
 
 Dev PC Management leaves the Backlog desktop app and becomes **Dev PCs**, a second .NET MAUI
 Blazor app in this repository with its own package, settings, MCP server and installer. It sets
 up a whole PC from one tool list kept in this repository under `.tools/`, and keeps it up to
-date. Backlog keeps the machine list and its own MCP registration, and opens Dev PCs through a
-`devpcs://` link and nothing else.
+date. Backlog keeps the machine list and its own MCP registration, and each app opens the
+other through a link and nothing else.
 
 ## Status
 
@@ -139,17 +139,22 @@ of it.
 ```
 
 Dev PCs releases together with Backlog in `release-all.yml`, with its own MSIX identity and its
-own `DevPCs.appinstaller`, until it moves to its own repository. Backlog opens it through a
-`devpcs://` link. There is no other connection between the two.
+own `DevPCs.appinstaller`, until it moves to its own repository. Each app opens the
+other through one link that carries nothing more: Backlog opens `devpcs://open`, and Dev PCs opens
+`backlog://open` (ADR 0098 §10). Dev PCs reads whether Backlog is installed from Windows, which
+knows the app registered for that link. There is no other connection between the two.
 
 ### 9. What stays in Backlog
 
 ```meta
 ```
 
-The machine list and Backlog's own MCP registration stay in Backlog. Backlog's tools pane leaves
-once Dev PCs has set up one PC and updated it once. Until it leaves, the pane is off by default,
-for one release, behind the System tools switch in Settings › Features.
+The machine list, Backlog's own MCP registration and the header's link to Dev PCs stay in
+Backlog. Backlog has no tools pane, and no setting for one.
+
+The condition for the pane to leave was one PC set up and updated once with Dev PCs. The person
+skipped that trial on 24 December 2026 and chose to remove the pane without it, so the condition
+is not shown.
 
 ### 10. Left out
 
@@ -219,8 +224,8 @@ This record amends:
 
 - **A blocked Backlog release blocks Dev PCs,** and the other way round, while they share
   `release-all.yml`.
-- **Two apps edit the same tool settings until the pane leaves.** Backlog's pane becomes
-  read-only once Dev PCs ships, so only one app writes.
+- **Only the tests show that Dev PCs works.** The trial on a real PC was skipped (§9), and
+  Backlog has no pane to fall back on.
 - **The package name is fixed.** `JSdotNet.DevPcs` cannot change later without a reinstall.
 - **Moving to its own repository needs:** Dev PC modules that reference no other Backlog module,
   kept by an architecture test; `Backlog.UI.Components` and the kernel types it uses as
@@ -228,6 +233,3 @@ This record amends:
   here pointing its installer file at the new address, which is assumed and not yet tested.
 - **Backlog's own registration must reach the herdr accounts.** Settings › MCP server lists the
   account folders on this PC and writes the registration into each.
-- **The domain chapters describe more than is built.** Until the plan lands, the setup run, the
-  scripts, the MCP server and disk space are described in
-  [Dev PC Management](../../domain/dev-pc-management/features.md) and not built.

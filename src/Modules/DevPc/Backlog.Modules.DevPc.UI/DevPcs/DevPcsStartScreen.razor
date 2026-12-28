@@ -1,12 +1,13 @@
 @namespace Backlog.Modules.DevPc.UI.DevPcs
 @inject IDevPcsSettingsStore SettingsStore
 @inject IDevPcsToolList ToolList
-@inject IServiceProvider Services
+@inject ICommandHandler<CreateDevToolCatalogFromMachine.Command, DevToolActionResult> SendCreateFromThisPc
+@inject ICommandHandler<CreateDevToolCatalog.Command, DevToolActionResult> SendCreateEmpty
 
 @*
     The first start (the design's Main artboard): where the tool list comes from, checked before
-    anything else happens, and the one-time offer to take old per-PC choices over from a folder the
-    person points at (local ADR 0103 §4, §5). Review, Install and Finish by hand are the setup run,
+    anything else happens, the one-time offer to take old per-PC choices over from a folder the
+    person points at, and a new list for a folder without one (local ADR 0103 §4, §5). Review, Install and Finish by hand are the setup run,
     DevPcsSetupScreen, which "Check this PC" opens.
 *@
 <div class="devpcs-start" data-testid="devpcs-start">
@@ -30,11 +31,12 @@
                                   SourceChanged="OnSourceChangedAsync"
                                   CheckoutPath="@_checkoutPath"
                                   CheckoutPathChanged="OnCheckoutPathChanged"
-                                  Reading="_reading" />
+                                  Reading="_reading"
+                                  Disabled="_creating" />
             <div class="devpcs-actions">
-                <AppButton Variant="ButtonVariant.Secondary" Busy="_checking" BusyLabel="Reading" OnClick="CheckListAsync" TestId="devpcs-start-check-list">Read the list</AppButton>
+                <AppButton Variant="ButtonVariant.Secondary" Disabled="_creating" Busy="_checking" BusyLabel="Reading" OnClick="CheckListAsync" TestId="devpcs-start-check-list">Read the list</AppButton>
                 <AppButton Variant="ButtonVariant.Primary"
-                           Disabled="@(_reading is not { Found: true })"
+                           Disabled="@(_creating || _reading is not { Found: true })"
                            OnClick="StartAsync"
                            TestId="devpcs-start-continue">Check this PC</AppButton>
                 <span class="devpcs-quiet">Nothing is installed yet.</span>
@@ -50,10 +52,10 @@
             <Alert BaseClass="devpcs-source__status" CssClass="devpcs-source__status--found" Role="status" Message="@imported" TestId="devpcs-start-imported" />
         }
 
-        @if (!_settings.ImportOffered)
-        {
-            <section class="devpcs-else" aria-labelledby="devpcs-start-else">
-                <h2 id="devpcs-start-else" class="devpcs-else__title">Something else?</h2>
+        <section class="devpcs-else" aria-labelledby="devpcs-start-else">
+            <h2 id="devpcs-start-else" class="devpcs-else__title">Something else?</h2>
+            @if (!_settings.ImportOffered)
+            {
                 <div class="devpcs-row">
                     <span class="devpcs-row__text">You switched tools off for this PC in Backlog before. Take those choices over once.</span>
                     <AppButton Variant="ButtonVariant.Ghost" OnClick="() => _importOpen = !_importOpen" aria-expanded="@(_importOpen ? "true" : "false")" TestId="devpcs-start-import-open">Import choices</AppButton>
@@ -62,8 +64,24 @@
                 {
                     <ImportChoicesFields Imported="OnImportedAsync" SetAside="SetImportAsideAsync" />
                 }
-            </section>
-        }
+            }
+            <div class="devpcs-row">
+                <span class="devpcs-row__text">You want to start a new list from what is on this PC.</span>
+                <AppButton @ref="_createToggle" Variant="ButtonVariant.Ghost" OnClick="() => _createOpen = !_createOpen" aria-expanded="@(_createOpen ? "true" : "false")" TestId="devpcs-start-create-open">Create a list</AppButton>
+            </div>
+            @if (_createOpen)
+            {
+                <CreateListFields InitialFolder="@_checkoutPath" Busy="@(_creating || _checking)" Create="CreateListAsync" />
+            }
+            @if (_created is { } created)
+            {
+                <Alert BaseClass="devpcs-source__status"
+                       CssClass="@(created.HasList ? "devpcs-source__status--found" : "devpcs-source__status--problem")"
+                       Role="status"
+                       Message="@created.Message"
+                       TestId="devpcs-create-status" />
+            }
+        </section>
     </main>
 </div>
 
@@ -80,6 +98,12 @@
     private bool _importOpen;
     private string? _imported;
     private string? _saveProblem;
+    private AppButton? _createToggle;
+    private bool _createOpen;
+    private bool _creating;
+
+    // What the last "Create a list" came to, and whether the folder holds a list now; null before the first.
+    private (bool HasList, string Message)? _created;
 
     protected override async Task OnInitializedAsync()
     {
@@ -100,12 +124,14 @@
     {
         _checkoutPath = path;
         _reading = null;
+        _created = null;
     }
 
     /// <summary>Saves the choice and reads the list from it, so the status line says what was found.</summary>
     private async Task CheckListAsync()
     {
         _checking = true;
+        _created = null;
         try
         {
             _settings = _settings with { Source = _source, CheckoutPath = _checkoutPath };
@@ -116,6 +142,81 @@
         {
             _checking = false;
         }
+    }
+
+    /// <summary>Creates the list asked for and says what it came to.</summary>
+    private async Task CreateListAsync(CreateListFields.Request request)
+    {
+        _creating = true;
+        _created = null;
+        try
+        {
+            _created = await CreateListInAsync(request);
+        }
+        finally
+        {
+            _creating = false;
+        }
+
+        if (_created is not { HasList: true }) return;
+
+        // The pressed button goes with the panel, so the focus goes back to what opened it.
+        _createOpen = false;
+        if (_createToggle is { } toggle) await toggle.FocusAsync();
+    }
+
+    /// <summary>Makes the folder asked for the source and creates a list there when it holds none. Without a
+    /// list there in the end, the source chosen before is saved and read again.</summary>
+    private async Task<(bool HasList, string Message)> CreateListInAsync(CreateListFields.Request request)
+    {
+        var before = SettingsStore.Load();
+
+        // The list is read from the source the file names, so without this save it would go somewhere else.
+        if (!SettingsStore.Save(before with { Source = ToolListSource.Checkout, CheckoutPath = request.Folder }))
+        {
+            return (false, "No list was created, because this folder could not be saved as your choice. The settings file cannot be read or written.");
+        }
+
+        var answer = await CreateListInSourceAsync(request);
+
+        // Loaded again, so a choice saved meanwhile is kept.
+        _settings = SettingsStore.Load();
+        if (answer.HasList)
+        {
+            _source = _settings.Source;
+            _checkoutPath = _settings.CheckoutPath;
+            _saveProblem = null;
+            _reading = ToolList.Current;
+        }
+        else
+        {
+            _settings = _settings with { Source = before.Source, CheckoutPath = before.CheckoutPath };
+            Save(_settings);
+            var reading = await ToolList.ReloadAsync();
+
+            // A folder typed above and not read yet stays unread.
+            if (_reading is not null) _reading = reading;
+        }
+
+        return answer;
+    }
+
+    private async Task<(bool HasList, string Message)> CreateListInSourceAsync(CreateListFields.Request request)
+    {
+        var reading = await ToolList.ReloadAsync();
+        var alreadyThere = $"{request.Folder} already has a tool list. It was left as it was, and Dev PCs uses it now.";
+        if (reading.Origin is ToolListOrigin.Checkout) return (true, alreadyThere);
+        if (reading is not { Origin: ToolListOrigin.None, CanEdit: true }) return (false, $"No list was created. {reading.Problem ?? reading.Message}");
+
+        var result = request.FromThisPc
+            ? await SendCreateFromThisPc.Handle(new CreateDevToolCatalogFromMachine.Command())
+            : await SendCreateEmpty.Handle(new CreateDevToolCatalog.Command());
+
+        if (result.Succeeded) return (true, result.Message);
+
+        return ToolList.Current is { Origin: ToolListOrigin.Checkout }
+            ? (true, alreadyThere)
+            : (false, $"No list was created. {result.Message}");
     }
 
     private async Task StartAsync()

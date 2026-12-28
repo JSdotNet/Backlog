@@ -591,7 +591,6 @@ public sealed class HomeInboxWiringTests
         if (inboxOpenOnStart) shellNavigation.SetLastSurface("Inbox");
         if (startOnRoadmap) shellNavigation.SetLastView("Roadmap");
 
-        _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, false);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, false);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 
@@ -606,7 +605,6 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
-        context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource());
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings, store));

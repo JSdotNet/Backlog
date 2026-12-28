@@ -25,8 +25,8 @@
     reading is taken out.
 
     The adapter that answers the port is Backlog.Modules.DevPc (Cli/): one
-    DevToolService both hosts compose - the desktop app to shell out to the
-    Copilot, Claude, dotnet and winget CLIs, the web harness in its catalog-only
+    DevToolService both hosts compose - the Dev PCs app to shell out to the
+    Copilot, Claude, dotnet and winget CLIs, its web harness in its catalog-only
     configuration, which reads the JSON and starts no process. The command lines
     it runs, the refresh ordering and the other rules it applies are the
     module's, in Backlog.Modules.DevPc (local ADR 0085 §10); what stays here is
@@ -40,7 +40,6 @@
     <!-- The catalog merge and the per-machine path resolution decide what a
          person sees as "installed", so they are worth testing directly rather
          than only through whichever host happens to call them. -->
-    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
     <InternalsVisibleTo Include="Backlog.Modules.DevPc.UnitTests" />
 
     <!-- And the tools adapter, for McpPlaceholders alone: the adapter is the one

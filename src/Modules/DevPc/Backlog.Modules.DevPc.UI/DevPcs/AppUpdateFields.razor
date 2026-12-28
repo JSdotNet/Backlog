@@ -1,0 +1,68 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IServiceProvider Services
+
+@*
+    Whether Dev PCs itself is up to date: .devbook/domain/dev-pc-management/features.md#settings
+    It checks when it opens and on Check now, and installs nothing. A host that composes no check
+    draws nothing. The 8 hours are what the installer file asks Windows for
+    (build/DevPCs.appinstaller.template).
+*@
+@if (Update is not null)
+{
+    <section aria-labelledby="devpcs-settings-update" data-testid="devpcs-settings-update">
+        <h2 id="devpcs-settings-update" class="devpcs-card__title">App updates</h2>
+        <div class="devpcs-row">
+            <div class="devpcs-row__text" role="status">
+                <div>@Title</div>
+                @if (Line is { Length: > 0 } line)
+                {
+                    <p class="devpcs-quiet">@line</p>
+                }
+            </div>
+            @if (_result?.Availability is not AppUpdateAvailability.Unsupported)
+            {
+                <AppButton Variant="ButtonVariant.Secondary" Busy="_checking" BusyLabel="Checking" OnClick="CheckAsync" TestId="devpcs-settings-update-check">Check now</AppButton>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private AppUpdateCheckResult? _result;
+    private bool _checking;
+
+    private IDevPcsAppUpdate? Update => Services.GetService(typeof(IDevPcsAppUpdate)) as IDevPcsAppUpdate;
+
+    private string Title => _result?.Availability switch
+    {
+        null => "Checking for a new version",
+        AppUpdateAvailability.UpToDate => "Dev PCs is up to date",
+        AppUpdateAvailability.Available or AppUpdateAvailability.Required => "A new version of Dev PCs is available",
+        AppUpdateAvailability.Unsupported => "Dev PCs does not update this copy itself",
+        _ => "Dev PCs could not check for a new version"
+    };
+
+    private string? Line => _result?.Availability switch
+    {
+        AppUpdateAvailability.UpToDate => "Looks for a new version when it starts, every 8 hours at most",
+        AppUpdateAvailability.Available or AppUpdateAvailability.Required => "Windows offers it when Dev PCs starts, every 8 hours at most",
+        _ => _result?.Message
+    };
+
+    protected override async Task OnInitializedAsync() => await CheckAsync();
+
+    private async Task CheckAsync()
+    {
+        if (Update is not { } update || _checking) return;
+
+        _checking = true;
+        try
+        {
+            _result = await update.CheckAsync();
+        }
+        finally
+        {
+            _checking = false;
+        }
+    }
+}

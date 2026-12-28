@@ -1,15 +1,18 @@
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Backlog.Modules.DevPc.FileSystem;
+using Backlog.Modules.DevPc.UnitTests.DevPcs;
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using static Backlog.Modules.DevPc.UnitTests.ToolsPaneTests;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
-/// Dev PCs' Tool list page, the list alone, and the Overview that took over what the page no
-/// longer checks or clears (.devbook/domain/dev-pc-management/features.md#tool-list-page).
+/// Dev PCs' Tool list page, and the Overview that checks, updates and clears what the page lists
+/// (.devbook/domain/dev-pc-management/features.md#tool-list-page).
 /// </summary>
 public sealed class DevPcsToolListTests
 {
@@ -17,21 +20,19 @@ public sealed class DevPcsToolListTests
     public void The_list_alone_offers_no_check_update_or_overview()
     {
         using var context = Context(FakeDevToolService.With(Behind("plugin:devbook")));
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
-        Assert.Empty(pane.FindAll("[data-testid='tools-refresh']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-update-all']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-tab-overview']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-transcript-link']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-needs-filter']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-tab-plugins-count']"));
+        Assert.Empty(pane.FindAll("[data-testid='tools-header'] button"));
+        Assert.Equal(
+            ["Plugins", "Marketplaces", "MCP servers", "Applications", "PC settings", "Checklist", "Command lines"],
+            pane.FindAll("[role='tab']").Select(tab => tab.TextContent.Trim()));
     }
 
     [Fact]
     public void A_row_on_the_list_alone_has_its_switch_and_remove()
     {
         using var context = Context(FakeDevToolService.With(Tool("plugin:devbook", "devbook")));
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         var row = pane.Find("[data-tool-key='plugin:devbook']");
 
@@ -43,13 +44,12 @@ public sealed class DevPcsToolListTests
     public void A_row_on_the_list_alone_shows_no_version_or_action()
     {
         using var context = Context(FakeDevToolService.With(Behind("plugin:devbook")));
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         var row = pane.Find("[data-tool-key='plugin:devbook']");
 
-        Assert.Null(row.QuerySelector("[data-testid='tools-row-installed']"));
-        Assert.Null(row.QuerySelector("[data-testid='tools-row-status']"));
-        Assert.Null(row.QuerySelector(".tools-inventory__action"));
+        Assert.Equal(2, row.QuerySelectorAll("td").Length);
+        Assert.Single(row.QuerySelectorAll("button"), button => button.GetAttribute("data-testid") == "tools-row-remove");
         Assert.DoesNotContain("Update", row.TextContent, StringComparison.Ordinal);
     }
 
@@ -60,7 +60,7 @@ public sealed class DevPcsToolListTests
             Behind("plugin:devbook"),
             Tool("plugin:delivery", "delivery"),
             Tool("plugin:qa", "qa") with { ConfiguredEnabled = false }));
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         Assert.Equal("true", pane.Find("[data-testid='tools-tab-plugins']").GetAttribute("aria-selected"));
         Assert.Equal("Three plugins in the list", pane.Find("#installed-tools-title").TextContent.Trim());
@@ -76,7 +76,7 @@ public sealed class DevPcsToolListTests
         preferences.SetTab("overview");
         context.Services.AddSingleton<IToolsViewPreferences>(preferences);
 
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         Assert.Equal("true", pane.Find("[data-testid='tools-tab-plugins']").GetAttribute("aria-selected"));
     }
@@ -86,21 +86,46 @@ public sealed class DevPcsToolListTests
     {
         var service = FakeDevToolService.With(Tool("plugin:devbook", "devbook"));
         using var context = Context(service);
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         pane.Find("[data-tool-key='plugin:devbook'] [role='switch']").Click();
 
         pane.WaitForAssertion(() => Assert.Equal(["plugin:devbook"], service.Disabled));
     }
 
+    /// <summary>Escape pressed in the Add tool dialog closes the dialog and goes no further: what
+    /// hosts the page never hears the key, so the page stays.</summary>
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-escape-closes-a-dialog-before-the-pane</remarks>
+    [Fact]
+    public async Task Dialog_open()
+    {
+        using var context = Context(FakeDevToolService.With(Tool("plugin:devbook", "devbook")));
+        var heardByTheHost = 0;
+        var host = context.Render(builder =>
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, () => heardByTheHost++));
+            builder.OpenComponent<ToolsPane>(2);
+            builder.CloseComponent();
+            builder.CloseElement();
+        });
+        host.FindAll("[data-testid='tools-add-open']")[0].Click();
+        host.WaitForAssertion(() => Assert.NotEmpty(host.FindAll("[data-testid='tools-add-dialog']")));
+
+        await host.Find("[data-testid='tools-add-dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        host.WaitForAssertion(() => Assert.Empty(host.FindAll("[data-testid='tools-add-dialog']")));
+        Assert.Equal(0, heardByTheHost);
+        Assert.NotEmpty(host.FindAll("[data-tool-key='plugin:devbook']"));
+    }
+
     [Fact]
     public void The_list_alone_leaves_the_stale_cache_to_the_overview()
     {
         using var context = Context(FakeDevToolService.With(WithStaleCache("plugin:devbook")));
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
-        Assert.Empty(pane.FindAll("[data-testid='tools-cache-clear']"));
-        Assert.Empty(pane.FindAll("[data-testid='tools-row-cache']"));
+        Assert.DoesNotContain("cache", pane.Find("[data-testid='tools-panel']").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
@@ -114,7 +139,7 @@ public sealed class DevPcsToolListTests
     public void The_list_alone_offers_the_host_filter_only_where_entries_name_hosts(string tab, bool offered)
     {
         using var context = Context(FakeDevToolService.With(Tool("plugin:devbook", "devbook")));
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         pane.Find($"[data-testid='tools-tab-{tab}']").Click();
 
@@ -130,7 +155,7 @@ public sealed class DevPcsToolListTests
         preferences.SetHostFilter("copilot");
         context.Services.AddSingleton<IToolsViewPreferences>(preferences);
 
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         Assert.Single(pane.FindAll("[data-testid='tools-applications'] [data-tool-key='app:herdr']"));
         Assert.Equal("One application in the list", pane.Find("#installed-tools-title").TextContent.Trim());
@@ -140,11 +165,111 @@ public sealed class DevPcsToolListTests
     public void A_row_that_sets_up_the_pc_is_a_pc_setting_and_not_an_application()
     {
         using var context = Context(FakeDevToolService.With(Program("herdr"), Program("dev-drive") with { IsSetting = true }));
-        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+        var pane = context.Render<ToolsPane>();
 
         Assert.Empty(pane.FindAll("[data-testid='tools-applications'] [data-tool-key='app:dev-drive']"));
         Assert.Single(pane.FindAll("[data-testid='tools-pc-settings'] [data-tool-key='app:dev-drive']"));
         Assert.Empty(pane.FindAll("[data-testid='tools-pc-settings'] [data-tool-key='app:herdr']"));
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-a-checkout-without-a-list-can-be-given-one</remarks>
+    [Fact]
+    public void A_checkout_without_a_list()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        checkout.InstallProjectPlugin();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>();
+
+        pane.WaitForElement("[data-testid='tools-create-catalog']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(pane.FindAll("[data-testid='tools-add-open']"));
+            Assert.Contains("1 Claude plugin installed only for a project", pane.Find(".tools-panel__message").TextContent, StringComparison.Ordinal);
+        });
+        Assert.True(File.Exists(checkout.ListPath));
+    }
+
+    [Fact]
+    public void A_checkout_without_a_list_starts_with_tools_added_one_at_a_time()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>();
+
+        pane.WaitForElement("[data-testid='tools-start-one-at-a-time']").Click();
+
+        pane.WaitForElement("[data-testid='tools-add-dialog']");
+        Assert.True(checkout.Tools.Current is { Origin: ToolListOrigin.Checkout, CanEdit: true });
+    }
+
+    [Fact]
+    public void A_checkout_without_a_list_takes_an_imported_one()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>();
+
+        pane.WaitForElement("[data-testid='tools-import-open']").Click();
+        pane.WaitForElement("[data-testid='tools-import-json'] textarea").Input("""{ "format": 2, "plugins": [ { "name": "qa", "enabled": true } ] }""");
+        pane.Find("[data-testid='tools-import-submit']").Click();
+
+        pane.WaitForElement("[data-tool-key='plugin:qa'] [data-testid='tools-row-remove']");
+    }
+
+    [Fact]
+    public void A_create_refused_for_a_list_that_appeared_shows_that_list()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>();
+        pane.WaitForElement("[data-testid='tools-create-catalog']");
+        checkout.WriteList("""{ "format": 2, "plugins": [ { "name": "qa", "enabled": true } ] }""");
+
+        pane.Find("[data-testid='tools-create-catalog']").Click();
+
+        pane.WaitForElement("[data-tool-key='plugin:qa']");
+        Assert.Empty(pane.FindAll("[data-testid='tools-create-catalog']"));
+        Assert.Contains("already exists", pane.Find(".tools-panel__message").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>The dialog covers the pane's message, and its button would replace the list the second time.</summary>
+    [Fact]
+    public void An_import_refused_for_a_list_that_appeared_says_so_in_the_dialog()
+    {
+        const string appeared = """{ "format": 2, "plugins": [ { "name": "qa", "enabled": true } ] }""";
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        using var context = Context(checkout.Tools);
+        var pane = context.Render<ToolsPane>();
+        pane.WaitForElement("[data-testid='tools-import-open']").Click();
+        checkout.WriteList(appeared);
+
+        pane.WaitForElement("[data-testid='tools-import-json'] textarea").Input("""{ "format": 2, "plugins": [] }""");
+        pane.Find("[data-testid='tools-import-submit']").Click();
+
+        pane.WaitForElement("[data-tool-key='plugin:qa']");
+        Assert.Contains("changed since it was loaded", pane.Find("[data-testid='tools-import-dialog']").TextContent, StringComparison.Ordinal);
+        Assert.Equal(appeared, File.ReadAllText(checkout.ListPath));
+    }
+
+    [Fact]
+    public void A_checkout_folder_that_does_not_exist()
+    {
+        using var checkout = new CheckoutOnThisPc();
+        checkout.Choose();
+        Directory.Delete(checkout.Folder);
+        using var context = Context(checkout.Tools);
+
+        var pane = context.Render<ToolsPane>();
+
+        pane.WaitForElement("[data-testid='tools-start-read-only']");
+        Assert.Empty(pane.FindAll("[data-testid='tools-create-catalog']"));
     }
 
     [Fact]
@@ -183,6 +308,34 @@ public sealed class DevPcsToolListTests
         app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-tool-key='plugin:devbook']")));
         Assert.Equal("page", app.Find("[data-testid='devpcs-nav-settings']").GetAttribute("aria-current"));
         Assert.Equal("page", app.Find("[data-testid='devpcs-settings-page-toollist']").GetAttribute("aria-current"));
+    }
+
+    [Fact]
+    public void The_overviews_count_of_vs_code_extensions_opens_the_applications_tab()
+    {
+        using var context = OverviewContext(FakeDevToolService.With(Program("ms-dotnettools.csharp") with { Source = "vscode-extension" }));
+        context.Services.AddSingleton<IDevPcsSettingsStore>(new NoSettings(new DevPcsSettings { FirstStartDone = true }));
+        context.Services.AddSingleton<ISetupRun>(new NoSetupRun());
+        context.Services.AddSingleton<IToolsViewPreferences>(new ToolsViewPreferences(null));
+        var app = context.Render<DevPcsApp>();
+
+        app.Find("[data-testid='devpcs-kind-extensions']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal("true", app.Find("[data-testid='tools-tab-applications']").GetAttribute("aria-selected")));
+    }
+
+    [Fact]
+    public void A_refused_switch_says_why()
+    {
+        using var context = Context(FakeDevToolService.With(Tool("plugin:devbook", "devbook")) with { Succeeds = false });
+        var pane = context.Render<ToolsPane>();
+
+        pane.Find("[data-tool-key='plugin:devbook'] [role='switch']").Click();
+
+        pane.WaitForAssertion(() => Assert.Contains(
+            FakeDevToolService.RefusalMessage,
+            pane.Find(".tools-panel__message").TextContent,
+            StringComparison.Ordinal));
     }
 
     [Fact]
@@ -265,7 +418,7 @@ public sealed class DevPcsToolListTests
             ]
         };
 
-    internal static BunitContext OverviewContext(FakeDevToolService service)
+    internal static BunitContext OverviewContext(IDevToolService service)
     {
         var context = Context(service);
         context.Services.AddSingleton<IDiskSpace>(new NoDisk());

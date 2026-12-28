@@ -12,6 +12,24 @@ public static class SurfaceLink
     /// <summary>The scheme the installed app registers (local ADR 0098 §10).</summary>
     public const string Scheme = "backlog";
 
+    /// <summary>The link that shows the running app's main window, or starts the app, and opens no
+    /// other window. Another app opens Backlog with it, so it carries nothing more.</summary>
+    /// <remarks>Decision: local ADR 0098 §10</remarks>
+    public const string Open = Scheme + "://open";
+
+    /// <summary>Whether <paramref name="text"/> is <see cref="Open"/>. The case, surrounding whitespace and
+    /// quotes, and one trailing slash are ignored: Windows may hand the link over as
+    /// <c>backlog://open/</c>.</summary>
+    public static bool IsOpen(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        var link = text.Trim().Trim('"').Trim();
+        if (link.EndsWith('/')) link = link[..^1];
+
+        return link.Equals(Open, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>The path a surface's window renders: <c>/window/{surfaceId}</c> and the
     /// query, each key and value escaped, in the order <paramref name="query"/> lists
     /// them.</summary>

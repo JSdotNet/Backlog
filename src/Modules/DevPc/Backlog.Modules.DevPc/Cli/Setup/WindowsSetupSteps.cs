@@ -8,7 +8,7 @@ namespace Backlog.Modules.DevPc.Cli.Setup;
 /// <summary>
 /// Runs a setup step on this PC. An administrator step runs elevated through <see cref="ElevatedStepRunner"/>:
 /// its script when the row names one, else its winget package. Any other step runs its script when it
-/// names one, else the row's own install through the tools service.
+/// names one, else the row's own install through the tools service: each row in turn for a step of several.
 /// </summary>
 /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
 public sealed class WindowsSetupStepRunner : ISetupStepRunner
@@ -17,17 +17,21 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
     private readonly Func<string?> _catalogPath;
     private readonly ElevatedStepRunner _elevated;
     private readonly IDevToolProcessRunner _processes;
+    private readonly ProcessPath _path;
 
     /// <param name="tools">Installs a row that is no administrator step and names no script.</param>
     /// <param name="catalogPath">The list open now; its scripts sit in <c>scripts</c> beside it.</param>
     /// <param name="elevated">Runs an administrator step.</param>
     public WindowsSetupStepRunner(IDevToolService tools, Func<string?> catalogPath, ElevatedStepRunner elevated)
-        : this(tools, catalogPath, elevated, DevToolProcessRunner.Instance)
+        : this(tools, catalogPath, elevated, DevToolProcessRunner.Instance, ProcessPath.Windows)
     {
     }
 
-    internal WindowsSetupStepRunner(IDevToolService tools, Func<string?> catalogPath, ElevatedStepRunner elevated, IDevToolProcessRunner processes)
+    /// <param name="processes">Starts a script or a check.</param>
+    /// <param name="path">The PATH this process looks programs up in.</param>
+    internal WindowsSetupStepRunner(IDevToolService tools, Func<string?> catalogPath, ElevatedStepRunner elevated, IDevToolProcessRunner processes, ProcessPath path)
     {
+        _path = path ?? throw new ArgumentNullException(nameof(path));
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
         _catalogPath = catalogPath ?? throw new ArgumentNullException(nameof(catalogPath));
         _elevated = elevated ?? throw new ArgumentNullException(nameof(elevated));
@@ -50,13 +54,21 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
     {
         ArgumentNullException.ThrowIfNull(step);
 
+        // A script reads the PATH for itself; every other step finds its program through this process.
+        if (step.Script is null)
+        {
+            _path.Refresh();
+        }
+
         if (Command(step) is not { } command)
         {
             return step.Script is not null
                 ? new SetupStepOutcome(SetupStepResult.Failed, $"Its script {step.Script} is not in the list's scripts folder.")
                 : step.NeedsAdmin
                     ? new SetupStepOutcome(SetupStepResult.Failed, "The list names nothing to run as administrator for this step.")
-                    : await InstallAsync(step.Key, ct).ConfigureAwait(false);
+                    : step.Rows.Count > 0
+                        ? await InstallRowsAsync(step.Rows, ct).ConfigureAwait(false)
+                        : await InstallAsync(step.Key, ct).ConfigureAwait(false);
         }
 
         if (step.NeedsAdmin)
@@ -160,10 +172,37 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
     private async Task<SetupStepOutcome> InstallAsync(string key, CancellationToken ct)
     {
         var result = await _tools.UpdateAsync(key, ct).ConfigureAwait(false);
-        var output = string.Join(Environment.NewLine, result.Commands.Select(command => $"> {command.CommandLine}{Environment.NewLine}{command.Output}")).Trim();
 
-        return new SetupStepOutcome(result.Succeeded ? SetupStepResult.Done : SetupStepResult.Failed, result.Message, output);
+        return new SetupStepOutcome(result.Succeeded ? SetupStepResult.Done : SetupStepResult.Failed, result.Message, Transcript(result));
     }
+
+    /// <summary>Has the tools service bring each row in line with the list, one after another; a row that fails
+    /// fails the step and stops no other row.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-failed-step-holds-back-only-the-steps-that-need-it</remarks>
+    private async Task<SetupStepOutcome> InstallRowsAsync(IReadOnlyList<SetupStepRow> rows, CancellationToken ct)
+    {
+        var failures = new List<(string Name, string Reason)>();
+        var output = new List<string>();
+
+        foreach (var row in rows)
+        {
+            var result = await _tools.UpdateAsync(row.Key, ct).ConfigureAwait(false);
+            output.Add($"{SetupRowFailures.Named(row.Name, result.Message)}{Environment.NewLine}{Transcript(result)}".Trim());
+            if (!result.Succeeded)
+            {
+                failures.Add((row.Name, result.Message));
+            }
+        }
+
+        var text = string.Join(Environment.NewLine + Environment.NewLine, output);
+
+        return failures.Count == 0
+            ? new SetupStepOutcome(SetupStepResult.Done, "Done", text)
+            : new SetupStepOutcome(SetupStepResult.Failed, SetupRowFailures.Describe(failures, rows.Count), text);
+    }
+
+    private static string Transcript(DevToolActionResult result) =>
+        string.Join(Environment.NewLine, result.Commands.Select(command => $"> {command.CommandLine}{Environment.NewLine}{command.Output}")).Trim();
 
     private static string IdOf(string key) => key.StartsWith("app:", StringComparison.Ordinal) ? key["app:".Length..] : key;
 }

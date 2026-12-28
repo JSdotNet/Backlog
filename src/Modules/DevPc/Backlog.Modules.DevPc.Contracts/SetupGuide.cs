@@ -164,12 +164,13 @@ public sealed partial record SetupGuide(IReadOnlyList<SetupGuideSection> Section
             [.. withText.Where(section => !linked.Contains(section.Anchor) && !person.Contains(section.Anchor) && !app.Contains(section.Anchor))]);
     }
 
-    /// <summary>Whether the person does <paramref name="row"/>: nothing installs it and it runs no script.</summary>
+    /// <summary>Whether the person does <paramref name="row"/>: an application or setting nothing installs, which runs
+    /// no script. A row of another kind is the app's: an MCP server has nothing to install, yet the run registers it.</summary>
     /// <remarks>The same split the setup run's check makes: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
     public static bool IsByHand(DevToolInfo row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return !row.Installable && row.Setup?.Script is null;
+        return row is { Kind: DevToolKind.Application, Installable: false, Setup: null or { Script: null } };
     }
 
     /// <summary>The anchor GitHub gives <paramref name="heading"/>: lower case, spaces as hyphens, and only letters,

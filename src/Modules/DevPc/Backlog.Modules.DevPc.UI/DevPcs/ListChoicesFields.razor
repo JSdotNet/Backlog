@@ -1,0 +1,112 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDevPcsToolList ToolList
+@inject DevPcsFolders Folders
+@inject ICommandHandler<FollowDevToolList.Command, DevToolActionResult> SendFollow
+@implements IDisposable
+
+@*
+    What this PC switched on or off itself, a row per entry, with the way back to the list:
+    .devbook/domain/dev-pc-management/features.md#settings
+    A choice equal to the list is a row too: it still keeps a later change to the list away.
+*@
+@foreach (var choice in _choices)
+{
+    <div class="devpcs-row" @key="choice.Key" data-testid="devpcs-settings-choice" data-tool-key="@choice.Key">
+        <div class="devpcs-row__text">
+            <div>@choice.Name</div>
+            <p class="devpcs-quiet">@LineOf(choice)</p>
+        </div>
+        <AppButton Variant="ButtonVariant.Secondary"
+                   Busy="@(_following == choice.Key)"
+                   OnClick="() => FollowAsync(choice)"
+                   @ref="_buttons[choice.Key]"
+                   aria-label="@($"Follow the list for {choice.Name}")">Follow the list</AppButton>
+    </div>
+}
+<Alert BaseClass="devpcs-source__status"
+       CssClass="devpcs-source__status--problem"
+       Message="@_problem"
+       TestId="devpcs-settings-choices-problem" />
+
+@code {
+    /// <summary>Raised with what to tell the person once an entry follows the list again.</summary>
+    [Parameter]
+    public EventCallback<string> Saved { get; set; }
+
+    /// <summary>Raised when the row whose button was pressed is gone and none stands in its place, so the
+    /// focus needs somewhere to go.</summary>
+    [Parameter]
+    public EventCallback FocusLost { get; set; }
+
+    private readonly Dictionary<string, AppButton> _buttons = [];
+    private IReadOnlyList<DevToolEnabledOverride> _choices = [];
+    private string? _following;
+    private string? _problem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ToolList.Reloaded += OnReloaded;
+        await ReloadAsync();
+    }
+
+    /// <summary>Reads the choices again, after something else wrote them.</summary>
+    public async Task ReloadAsync()
+    {
+        try
+        {
+            _choices = await DevToolConfiguration.ReadEnabledOverridesAsync(Folders.PathsFor(ToolList.Current?.CatalogPath ?? Folders.ListCopyPath));
+            _problem = null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            _choices = [];
+            _problem = $"This PC's choices could not be read: {ex.Message}";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task FollowAsync(DevToolEnabledOverride choice)
+    {
+        if (_following is not null) return;
+
+        _following = choice.Key;
+        try
+        {
+            var result = await SendFollow.Handle(new FollowDevToolList.Command(choice.Key));
+            if (!result.Succeeded)
+            {
+                _problem = $"{choice.Name} does not follow the list yet: {result.Message}";
+                return;
+            }
+
+            var index = _choices.TakeWhile(other => other.Key != choice.Key).Count();
+            await ReloadAsync();
+            await FocusAtAsync(index);
+            await Saved.InvokeAsync("All changes saved");
+        }
+        finally
+        {
+            _following = null;
+        }
+    }
+
+    /// <summary>Focuses the row that took the followed one's place: the pressed button is gone with its row.</summary>
+    private async Task FocusAtAsync(int index)
+    {
+        if (index < _choices.Count && _buttons.TryGetValue(_choices[index].Key, out var next)) await next.FocusAsync();
+        else await FocusLost.InvokeAsync();
+    }
+
+    private static string LineOf(DevToolEnabledOverride choice) => (choice.OnInList, choice.OnHere) switch
+    {
+        (true, false) => "On in the list, off here",
+        (false, true) => "Off in the list, on here",
+        (true, true) => "On in the list and on here, by this PC's own choice",
+        (false, false) => "Off in the list and off here, by this PC's own choice"
+    };
+
+    private void OnReloaded() => _ = InvokeAsync(ReloadAsync);
+
+    public void Dispose() => ToolList.Reloaded -= OnReloaded;
+}
