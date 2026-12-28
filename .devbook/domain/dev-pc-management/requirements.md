@@ -3104,7 +3104,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Registering_through_a_linked_settings_file_writes_its_target_and_keeps_the_link, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Removing_through_a_linked_settings_file_writes_its_target_and_keeps_the_link, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.Registering_through_a_link_whose_target_is_missing_creates_the_target, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_link_to_a_share_that_cannot_be_reached_is_a_failure_and_stays, integration:dotnet:Backlog.Modules.DevPc.UnitTests.Mcp.DevPcsClaudeRegistrationTests.A_link_to_a_drive_that_is_not_connected_is_a_failure_and_stays]
 ```
 
-When Claude's settings file is a link, Dev PCs SHALL read and change the file it leads to, leave the link in place, and report a failure when that file's share or drive cannot be reached.
+When Claude's settings file is a link, Dev PCs SHALL read and change its registration in the file it leads to, leave the link in place, and report a failure when that file's share or drive cannot be reached.
 
 #### Scenario: Registering through a linked settings file writes its target and keeps the link
 
