@@ -172,6 +172,8 @@
     <!-- The race-safe gestures the Sessions pane's tests use too. -->
     <Compile Include="..\Shared\StubFeatureSettings.cs" Link="Shared\StubFeatureSettings.cs" />
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
+    <!-- The unreadable-folder test denies itself a listing, and must on an elevated runner too. -->
+    <Compile Include="..\Shared\ListingDenial.cs" Link="Shared\ListingDenial.cs" />
   </ItemGroup>
 
   <!-- The Tasks pane host, the Roadmap band harness and the task and plan state

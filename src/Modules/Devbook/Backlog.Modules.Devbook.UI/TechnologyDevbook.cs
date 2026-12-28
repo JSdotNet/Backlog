@@ -87,6 +87,9 @@ public sealed record TechnologyDevbookView(
 {
     public bool Available => Location.Available;
 
+    /// <summary>The folder is there and was listed, but holds no <c>technology-graph.md</c>.</summary>
+    public bool RootMissing { get; init; }
+
     public static TechnologyDevbookView Unavailable(DevbookFolderLocation location) => new(
         location,
         "Technology",
@@ -277,18 +280,17 @@ internal static class TechnologyDevbookReader
     internal static TechnologyDevbookView Read(DevbookFolderLocation location, Cache? cache)
     {
         var folderPath = location.FullPath ?? throw new InvalidOperationException("A technology folder path is required.");
-        var rootPath = Path.Combine(folderPath, "technology-graph.md");
 
-        if (!File.Exists(rootPath))
+        // Listed rather than probed, so that a folder that cannot be listed throws instead of reading as one without a root.
+        var names = Directory.GetFiles(folderPath, "*.md").Select(Path.GetFileName).OfType<string>().ToList();
+        var rootName = names.Find(IsRoot);
+        if (rootName is null)
         {
-            return TechnologyDevbookView.Unavailable(location with
-            {
-                Message = $"Technology graph root was not found at {rootPath}."
-            });
+            return TechnologyDevbookView.Unavailable(location) with { RootMissing = true };
         }
 
-        var root = Parse(rootPath, cache);
-        var files = OrderedLayerFiles(folderPath);
+        var root = Parse(Path.Combine(folderPath, rootName), cache);
+        var files = OrderedLayerFiles(folderPath, names);
         var documents = files.Select(path => Parse(path, cache)).ToList();
 
         var layers = documents.Select(document => ToLayer(document)).ToList();
@@ -315,21 +317,20 @@ internal static class TechnologyDevbookReader
             index.Stats);
     }
 
+    private static bool IsRoot(string name) =>
+        string.Equals(name, "technology-graph.md", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// The layer files in reading order: every <c>.md</c> in the folder but the root
     /// <c>technology-graph.md</c>, in the order the folder convention derives from their
     /// names (<see cref="DevbookReadingConvention"/>, local ADR 0089 §2); a layer the
     /// convention does not name is placed among the rest, never left out.
     /// </summary>
-    private static IReadOnlyList<string> OrderedLayerFiles(string folderPath)
+    private static IReadOnlyList<string> OrderedLayerFiles(string folderPath, IReadOnlyList<string> names)
     {
-        var names = Directory.GetFiles(folderPath, "*.md")
-            .Select(Path.GetFileName)
-            .OfType<string>()
-            .Where(name => !name.StartsWith('_'))
-            .Where(name => !string.Equals(name, "technology-graph.md", StringComparison.OrdinalIgnoreCase));
+        var layers = names.Where(name => !name.StartsWith('_') && !IsRoot(name));
 
-        return [.. DevbookReadingConvention.Order("tech", 0, names).Select(name => Path.Combine(folderPath, name))];
+        return [.. DevbookReadingConvention.Order("tech", 0, layers).Select(name => Path.Combine(folderPath, name))];
     }
 
     private static TechnologyLayer ToLayer(TechnologyMarkdownDocument document)

@@ -602,6 +602,77 @@ public sealed class DevbookPanelLoadStatesTests
         });
     }
 
+    /// <summary>.devbook/design/interaction-guidelines.md#empty-states</summary>
+    [Fact]
+    public async Task A_technology_folder_without_its_root_file_is_an_empty_state_that_names_the_file()
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        DeleteTechnologyRoot(workspace);
+        await using var context = Context(workspace, workspace.Folders);
+
+        var component = Render(context, "technology", DevbookWorkspace.Alias, selectedPath: null);
+
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='technology-loading']")));
+        AssertTechnologyRootMissing(component);
+        Assert.Equal("Open in VS Code", component.Find("[data-testid='technology-open-vscode-button']").TextContent.Trim());
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#empty-states</summary>
+    [Fact]
+    public async Task A_technology_folder_without_its_root_file_says_why_it_could_not_be_opened()
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        DeleteTechnologyRoot(workspace);
+        await using var context = Context(workspace, workspace.Folders);
+        var component = Render(context, "technology", DevbookWorkspace.Alias, selectedPath: null);
+        component.WaitForAssertion(() => AssertTechnologyRootMissing(component));
+
+        await component.Find("[data-testid='technology-open-vscode-button']").ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Contains(
+            "only available in the desktop app",
+            component.Find("[data-testid='technology-open-vscode-error']").TextContent,
+            StringComparison.Ordinal));
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#empty-states</summary>
+    [Fact]
+    public async Task A_branch_snapshot_without_its_technology_root_file_offers_no_folder_to_open()
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        DeleteTechnologyRoot(workspace);
+        await using var context = Context(workspace, new StubFolderSource(workspace.RepositoryPath, DevbookSourceKind.Branch));
+
+        var component = Render(context, "technology", DevbookWorkspace.Alias, selectedPath: null);
+
+        component.WaitForAssertion(() => AssertTechnologyRootMissing(component));
+        Assert.Empty(component.FindAll("[data-testid='technology-open-vscode-button']"));
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#error-states</summary>
+    [Fact]
+    public async Task A_technology_folder_that_cannot_be_listed_is_an_alert_with_a_retry_and_never_a_missing_file()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        // With the root file there, listing the layers fails anyway and this proves nothing.
+        DeleteTechnologyRoot(workspace);
+        await using var context = Context(workspace, workspace.Folders);
+        using var denial = ListingDenial.Deny(new DirectoryInfo(Path.Combine(workspace.RepositoryPath, ".tech")));
+
+        var component = Render(context, "technology", DevbookWorkspace.Alias, selectedPath: null);
+
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='technology-loading']")));
+        Assert.Equal("alert", component.Find("[data-testid='technology-load-error']").GetAttribute("role"));
+        Assert.DoesNotContain("No technology graph", component.Markup, StringComparison.Ordinal);
+
+        denial.Dispose();
+        await component.Find("[data-testid='technology-load-retry']").ClickAsync(new());
+
+        component.WaitForAssertion(() => AssertTechnologyRootMissing(component));
+    }
+
     /// <summary>.devbook/design/interaction-guidelines.md#scoped-loading</summary>
     [Fact]
     public async Task A_technology_file_that_fails_in_a_folder_change_leaves_the_view_on_screen()
@@ -727,6 +798,19 @@ public sealed class DevbookPanelLoadStatesTests
     /// <summary>Keeps the file from every other reader until disposed.</summary>
     private static FileStream LockTechnologyFile(DevbookWorkspace workspace, string file) =>
         new(Path.Combine(workspace.RepositoryPath, ".tech", file), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+    private static void DeleteTechnologyRoot(DevbookWorkspace workspace) =>
+        File.Delete(Path.Combine(workspace.RepositoryPath, ".tech", "technology-graph.md"));
+
+    private static void AssertTechnologyRootMissing(IRenderedComponent<IComponent> component)
+    {
+        var missing = component.Find("[data-testid='technology-root-missing']");
+        Assert.Contains("No technology graph", missing.TextContent, StringComparison.Ordinal);
+        Assert.Contains("technology-graph.md", missing.TextContent, StringComparison.Ordinal);
+        Assert.Empty(component.FindAll("[data-testid='technology-tabs']"));
+        Assert.Empty(component.FindAll("[data-testid='technology-load-error']"));
+        Assert.DoesNotContain("Open repository settings", component.Markup, StringComparison.Ordinal);
+    }
 
     private static string Control(string panel, string action) =>
         $"[data-testid='{(panel == "instructions" ? "instructions-document" : $"{panel}-chapter-file")}-{action}']";
