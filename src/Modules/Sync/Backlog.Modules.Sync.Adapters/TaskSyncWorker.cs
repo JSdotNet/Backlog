@@ -78,18 +78,13 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
     /// rather than left running against a provider that is going away.</summary>
     private readonly CancellationTokenSource _lifetime = new();
 
-    /// <summary>Zero or one, moved only by
-    /// <see cref="Interlocked.CompareExchange(ref int, int, int)"/>. Also what
-    /// <see cref="IsSyncing"/> reports.</summary>
-    private int _cycleInFlight;
-
     /// <summary>
-    /// How many cycles have taken the guard, moved only by
-    /// <see cref="Interlocked.Increment(ref long)"/> inside it. A request reads it when
-    /// made and again at the guard: a cycle that started in between has already done
-    /// what the request asked, so a held-back dispatch runs no extra exchange.
+    /// The guard and the count of cycles in one number: one step up when a cycle takes the
+    /// guard, one when it lets go, so it is odd while a cycle is in flight.
     /// </summary>
-    private long _cyclesStarted;
+    /// <remarks>One word, so <see cref="TryTakeGuard"/> can turn an answered request away
+    /// without holding the guard.</remarks>
+    private long _cycleState;
 
     /// <summary>
     /// A reset that has been asked for and not yet taken effect, one flag each, applied
@@ -177,7 +172,10 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
     public string? LastError { get; private set; }
 
     /// <summary>True while a cycle is in flight, for a button to show busy.</summary>
-    public bool IsSyncing => Volatile.Read(ref _cycleInFlight) == 1;
+    public bool IsSyncing => (Volatile.Read(ref _cycleState) & 1) != 0;
+
+    /// <summary>How many cycles have taken the guard, one in flight included.</summary>
+    private long CyclesStarted => (Interlocked.Read(ref _cycleState) + 1) / 2;
 
     /// <inheritdoc/>
     TaskSyncCycle? ITaskSyncCycles.LastCycle => LastSummary is { } summary ? new TaskSyncCycle(summary.At, summary.Applied) : null;
@@ -279,19 +277,21 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
     /// otherwise "a request that arrives during a cycle starts no second one" can
     /// only be written as a sleep, and a sleep asserts the machine's speed rather
     /// than the guard.</summary>
-    internal Task RequestSyncAsync()
+    /// <param name="requestedAfter">The number of the last cycle that cannot have answered this
+    /// request, or null for the latest one started by now.</param>
+    internal Task RequestSyncAsync(long? requestedAfter = null)
     {
         lock (_gate)
         {
             if (_disposed) return Task.CompletedTask;
         }
 
-        var requestedAfter = Interlocked.Read(ref _cyclesStarted);
+        var after = requestedAfter ?? CyclesStarted;
 
         // A cycle is nobody's gesture: its pages open their own sync change sets.
         using (ChangeContext.Detach())
         {
-            return Dispatch(() => RunGuardedAsync(requestedAfter));
+            return Dispatch(() => RunGuardedAsync(after));
         }
     }
 
@@ -399,9 +399,9 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
     }
 
     /// <summary>The cycle with its own catch around it, so both the timer and the
-    /// button call something that cannot fail. <paramref name="requestedAfter"/> is
-    /// <see cref="_cyclesStarted"/> as a request read it, or null for a tick, which
-    /// always runs.</summary>
+    /// button call something that cannot fail. <paramref name="requestedAfter"/> is the
+    /// number of the last cycle that cannot have answered the request, or null for a tick,
+    /// which no earlier cycle answers.</summary>
     private async Task RunGuardedAsync(long? requestedAfter)
     {
         try
@@ -430,17 +430,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
         // advance the watermark from what they read before the other saved, and
         // the lower of the two writes last - so the device would skip whatever
         // fell between them, permanently and with nothing failing to say so.
-        if (Interlocked.CompareExchange(ref _cycleInFlight, 1, 0) != 0) return;
-
-        // A cycle that started after this request was made has run and finished - the
-        // guard was free - so it answered the request: see _cyclesStarted.
-        if (requestedAfter is { } after && Interlocked.Read(ref _cyclesStarted) > after)
-        {
-            Volatile.Write(ref _cycleInFlight, 0);
-            return;
-        }
-
-        Interlocked.Increment(ref _cyclesStarted);
+        if (TryTakeGuard(requestedAfter) is not { } cycle) return;
 
         // After the guard, never before it: a raise from a cycle that turned out
         // not to be starting would put a screen into a busy state nothing was
@@ -504,7 +494,8 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
         }
         finally
         {
-            Volatile.Write(ref _cycleInFlight, 0);
+            // A full fence, so the flags below are read only once the guard is free.
+            Interlocked.Increment(ref _cycleState);
 
             // Succeeded or failed, this device has now tried to pull: whatever was
             // waiting to read the roadmap reads what it holds.
@@ -518,7 +509,34 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
             // next cycle rather than the next tick, five minutes away. It cannot
             // spin: the cycle it starts consumes the flags before it reads
             // anything, so the second pass finds nothing pending.
-            if (ResetPending || Volatile.Read(ref _changeSettled) == 1) RequestSync();
+            // Asked under this cycle's own number: the turned-away request may have started
+            // the next cycle already, and that one answers this request too.
+            if (ResetPending || Volatile.Read(ref _changeSettled) == 1) _ = RequestSyncAsync(cycle);
+        }
+    }
+
+    /// <summary>
+    /// Takes the guard and returns the number of the cycle that now holds it, or null when a
+    /// cycle is in flight or one numbered above <paramref name="requestedAfter"/> has run and
+    /// so answered the request. No cycle answers a null one, a tick.
+    /// </summary>
+    /// <remarks>Neither refusal ever holds the guard: a new request arriving at that moment
+    /// would be turned away, and nothing would look at its flag before the next tick.</remarks>
+    private long? TryTakeGuard(long? requestedAfter)
+    {
+        var seen = Volatile.Read(ref _cycleState);
+
+        while (true)
+        {
+            if ((seen & 1) != 0) return null;
+
+            var started = seen / 2;
+            if (started > requestedAfter) return null;
+
+            var was = Interlocked.CompareExchange(ref _cycleState, seen + 1, seen);
+            if (was == seen) return started + 1;
+
+            seen = was;
         }
     }
 
