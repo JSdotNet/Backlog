@@ -14,7 +14,7 @@ namespace Backlog.EndToEndTests.Journeys;
 /// setting back afterwards, pass or fail (<see cref="BrainScenario"/>), so it runs in
 /// the Brain tests' collection, never beside them.</para>
 /// </summary>
-[Journey(".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it", "ba7dfd81")]
+[Journey(".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it", "d61f1f1f")]
 [Collection(BrainCollection.Name)]
 public sealed partial class SetUpABrainAndFileIntoItJourney
 {
@@ -126,7 +126,7 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
         DesktopHarness? devbook = null;
         await run.PartAsync("a-repo-link-opens-the-repository-chapter", async () =>
         {
-            await run.StepAsync("Given a Brain note linking `repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`", async () =>
+            await run.StepAsync("Given a Brain note linking `repo:backlog/.devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`", async () =>
             {
                 scenario.Write("projects/plan.md", $"# Plan\n\nSee [the Brain decision](repo:backlog/{Adr}).\n");
                 await desktop.ShowBrainAsync();
@@ -144,7 +144,7 @@ public sealed partial class SetUpABrainAndFileIntoItJourney
             await run.StepAsync("When the person follows the link's chip", async () => devbook = await desktop.FollowRepoLinkAsync());
             await run.StepAsync("Then a new Devbook window shows that chapter of `backlog`", async () =>
             {
-                await Expect(devbook!.DevbookPane).ToContainTextAsync(AdrSentence, new() { Timeout = 30_000 });
+                await devbook!.ExpectArchitectureChapterStaysOnAsync(AdrSentence);
                 await Expect(devbook.BrainBadge).ToHaveCountAsync(0);
             });
             await run.Shot("repo-link-opened", devbook!.Page);

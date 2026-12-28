@@ -8,7 +8,7 @@ namespace Backlog.Modules.Devbook.UnitTests;
 /// derived database stays the devbook's, so search, the atlas and the parity with
 /// the reference builder see only the sections. Asserted on the walk the builder
 /// fingerprints and on the graph it builds, for a folder that looks like a devbook
-/// — <c>defaults/arc42/…</c> beside the real <c>.devbook/arc42</c>.
+/// — <c>defaults/arc42/…</c> beside the real <c>.devbook/architecture</c>.
 /// </summary>
 public sealed class DevbookBuildLayoutReviewFolderTests : IDisposable
 {
@@ -17,12 +17,12 @@ public sealed class DevbookBuildLayoutReviewFolderTests : IDisposable
     [Fact]
     public void The_devbook_layout_indexes_no_review_folder()
     {
-        Write(".devbook/arc42/05-building-block-view.md", "# Building blocks\n");
+        Write(".devbook/architecture/05-building-block-view.md", "# Building blocks\n");
         WriteReviewFolder();
 
         var layout = DevbookBuildLayout.Discover(_temp.Path);
 
-        Assert.Equal([".devbook/arc42"], layout.Folders);
+        Assert.Equal([".devbook/architecture"], layout.Folders);
         AssertNothingUnder("defaults/", layout);
         Assert.Null(layout.FolderKindForPath("defaults/arc42/adr/0001-use-sqlite.md"));
     }

@@ -1285,7 +1285,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.LobesAnatomyScriptTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLobesTests.A_devbook_chapter_is_placed_by_its_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLobesTests.A_convention_root_is_in_the_stem_not_its_folders_region, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookLobesTests.The_folder_mapping_covers_every_devbook_folder_in_either_layout]
 ```
 
-The system SHALL place each devbook chapter by its folder: `arc42` in Frontal, `tech` in Parietal, `domain` in Temporal, `design` in Occipital, `ai` in Cerebellum, and convention and reading-order roots in the Brain stem.
+The system SHALL place each devbook chapter by its folder: `architecture` in Frontal, `tech` in Parietal, `domain` in Temporal, `design` in Occipital, `ai` in Cerebellum, and convention and reading-order roots in the Brain stem.
 
 #### Scenario: A decision record
 

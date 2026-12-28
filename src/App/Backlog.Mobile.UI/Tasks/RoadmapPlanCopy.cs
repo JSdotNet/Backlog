@@ -7,7 +7,7 @@ namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
 /// The roadmap plan document as the phone last pulled it: the whole plan a desktop writes
-/// on the task feed (.devbook/arc42/adr/0088 §4), kept verbatim beside the rows. The phone
+/// on the task feed (.devbook/architecture/adr/0088 §4), kept verbatim beside the rows. The phone
 /// reads one thing off it — which plans were put on My Day, and for which day (local ADR
 /// 0097 §15) — and never writes it.
 /// </summary>

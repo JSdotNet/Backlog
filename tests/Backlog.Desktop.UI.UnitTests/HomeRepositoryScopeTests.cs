@@ -728,7 +728,7 @@ public sealed class HomeRepositoryScopeTests
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindComponents<TasksPane>()));
 
         await component.InvokeAsync(() => component.FindComponent<TasksPane>().Instance.OnOpenDevbookReference.InvokeAsync(
-            new DevbookReferenceRequest("elsewhere", ".devbook/arc42/05-building-block-view.md")));
+            new DevbookReferenceRequest("elsewhere", ".devbook/architecture/05-building-block-view.md")));
 
         var toasts = harness.Context.Services.GetRequiredService<ToastChannel>();
         component.WaitForAssertion(() => Assert.Equal(
@@ -888,7 +888,7 @@ public sealed class HomeRepositoryScopeTests
     public async Task A_repository_chapter_found_on_the_Brain()
     {
         // Given: the Brain window, and a search lists a chapter of backlog.
-        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
+        const string Adr = ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-search-result-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));

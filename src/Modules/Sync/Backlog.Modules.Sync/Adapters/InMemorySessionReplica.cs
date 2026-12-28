@@ -87,7 +87,7 @@ public sealed class InMemorySessionReplica : ISessionReplica
             lock (_gate)
             {
                 // Keyed the same way the Cosmos document is, and the machine id
-                // leading the key is what makes .devbook/arc42/adr/0087's single-writer
+                // leading the key is what makes .devbook/architecture/adr/0087's single-writer
                 // rule structural: this machine can only ever address records
                 // whose key begins with its own id, so re-pushing a session
                 // replaces its own record and can never touch another machine's

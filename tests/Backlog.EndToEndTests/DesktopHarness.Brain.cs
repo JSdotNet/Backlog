@@ -210,13 +210,15 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>Follows the open note's gold <c>repo:</c> chip, and answers the Devbook in the
-    /// tab that opened.</summary>
+    /// tab that opened, once that tab is interactive: its prerendered page can show another
+    /// chapter than the live one.</summary>
     public async Task<DesktopHarness> FollowRepoLinkAsync()
     {
         var chip = Page.GetByTestId("brain-repo-link").Locator("button").First;
         var opened = InTab(await Page.Context.RunAndWaitForPageAsync(() => chip.ClickAsync()));
         await opened.Page.Locator("[data-testid='surface-window'][data-surface-id='devbook']").WaitForAsync();
         await opened.DevbookPane.WaitForAsync();
+        await opened.WaitUntilInteractiveAsync();
         return opened;
     }
 

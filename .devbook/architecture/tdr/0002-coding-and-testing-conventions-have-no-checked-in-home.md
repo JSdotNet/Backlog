@@ -99,7 +99,7 @@ Add the conventions under `.devbook/architecture/adr/guidelines/` beside the imp
 decisions.
 
 - *Pro:* one import step, the same as the decisions took.
-- *Con:* `devbook-arc42.md` says process rules and coding conventions are not
+- *Con:* `devbook-architecture.md` says process rules and coding conventions are not
   architecture. A devbook chapter is also task-scoped context, so it would not load
   while code is being edited. Rejected.
 

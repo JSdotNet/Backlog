@@ -319,7 +319,7 @@ public sealed class BrainTests
         await scenario.Evidence.ScreenshotAsync(brain.Page, "note-with-gold-chip");
 
         var devbook = await brain.FollowRepoLinkAsync();
-        await Expect(devbook.DevbookPane).ToContainTextAsync(ScopeAdrSentence, new() { Timeout = 30_000 });
+        await devbook.ExpectArchitectureChapterStaysOnAsync(ScopeAdrSentence);
         await Expect(devbook.BrainBadge).ToHaveCountAsync(0);
         await scenario.Evidence.ScreenshotAsync(devbook.Page, "repository-chapter-in-its-own-tab");
 
@@ -328,7 +328,7 @@ public sealed class BrainTests
         await scenario.Evidence.ScreenshotAsync(brain.Page, "brain-stayed");
 
         var second = await brain.FollowRepoLinkAsync();
-        await Expect(second.DevbookPane).ToContainTextAsync(ScopeAdrSentence, new() { Timeout = 30_000 });
+        await second.ExpectArchitectureChapterStaysOnAsync(ScopeAdrSentence);
         Assert.Equal(3, brain.Page.Context.Pages.Count);
     }
 
