@@ -21,26 +21,30 @@ The four desktop places do not:
 
 | Place | What writes the failed text again |
 |---|---|
-| Devbook chapter editor | Only the next keystroke |
+| Devbook chapter editor | The next edit, blur, Done, opening another chapter, closing or quitting |
 | Tasks, through the app footer | The next edit, or leaving the entry's text editor |
 | Event editor | A new change to the same field |
 | Factory map | The next edit, which writes the failed one too |
 
-In the Devbook editor, blur, Done, opening another chapter and closing do not write the
-failed text. `DevbookChapterEditor.razor` clears `_pendingSave` before the write and does not
-set it again when the write fails. This was read from the code, not reproduced.
+In the Devbook editor, a failed write leaves its text unsaved, so each of those acts tries it
+again. When that try fails too, Done, opening another chapter and closing drop the text, and
+the editor's message goes with it. `DocumentDevbookView.razor` and
+`InstructionsDevbookPanel.razor` pass no `OnSaveFailed`, so there nobody is told. What the two
+views do was read from the code, not reproduced.
 
 ## Impact
 
-A person who sees that a save failed has nothing to press. In the Devbook editor, leaving
-the chapter after a failed save drops the text.
+A person who sees that a save failed has nothing to press. In the Devbook editor, the
+text is lost only when the file still cannot be written as they press Done, open another
+chapter, close or quit.
 
 ## Remediation options
 
 ### Option A — Each place offers "Try again" beside the indicator
 
 - *Pro:* the phone already works this way, and the indicator itself stays no button.
-- *Con:* each place has to keep the failed text as unsaved, so that a retry has something to write.
+- *Con:* each place has to keep the failed text as unsaved, so that a retry has something to write,
+  as the Devbook editor does.
 
 ### Option B — The shared `SaveIndicator` draws the retry
 
