@@ -1,7 +1,10 @@
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
+using Backlog.Modules.Factory.Gates;
 using Backlog.Modules.Factory.Sequencing;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
@@ -35,10 +38,12 @@ public sealed class ProjectManagerGatesTests
     private readonly FakeProjectManagers _managers = new();
     private readonly SwitchableGateFacts _facts = new();
     private readonly FakeSpend _spend = new();
+    private readonly InMemoryLoopRegister _loops;
     private readonly FactorySequencing _sequencing;
 
     public ProjectManagerGatesTests()
     {
+        _loops = new InMemoryLoopRegister(_time);
         _configurations.Hold(Alias, SequencerFixtures.DefaultLanes);
         _sequencing = new FactorySequencing(
             _configurations, _autonomy, _runs, _workspace, _records, new FakeEntries(), _reviewer, _time,
@@ -185,6 +190,129 @@ public sealed class ProjectManagerGatesTests
         await WaitAsync("personal-validation");
 
         Assert.Equal(2, _records.AskedHeld.Count);
+    }
+
+    /// <summary>The gate's report reads no hold, so it asks the person itself.</summary>
+    [Fact]
+    public async Task A_project_manager_that_decides_no_gates()
+    {
+        await ProjectManagerChecksInAsync(decidesGates: false);
+        await WalkToValidationAsync();
+
+        Assert.Null(await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation));
+        Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task A_project_manager_that_stops_deciding_gates()
+    {
+        await AtHeldValidationAsync();
+
+        await ProjectManagerChecksInAsync(decidesGates: false);
+
+        Assert.Equal((Worktree, "run-1"), Assert.Single(_records.AskedHeld));
+        Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+    }
+
+    /// <summary>A second no, the run's own wait, the watch and the tick it was held for ask nothing more.</summary>
+    [Fact]
+    public async Task A_released_gate_is_asked_of_the_person_once()
+    {
+        await AtHeldValidationAsync();
+        await ProjectManagerChecksInAsync(decidesGates: false);
+
+        await ProjectManagerChecksInAsync(decidesGates: false);
+        await WaitAsync("personal-validation");
+        _time.Advance(Tick);
+        await _sequencing.ReleaseHeldValidationsAsync(Cancellation);
+
+        Assert.Single(_records.AskedHeld);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_decision_by_a_project_manager_that_decides_no_gates_is_refused(bool heldBefore)
+    {
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        if (heldBefore) await AtHeldValidationAsync();
+        await ProjectManagerChecksInAsync(decidesGates: false);
+        if (!heldBefore) await WalkToValidationAsync();
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.hold_ended", refusal.Code);
+        Assert.Contains(
+            heldBefore ? "hold on the 'personal-validation' gate ended at 2026-12-15T09:00:00" : "no project manager that decides gates was checked in when the run reached it",
+            refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(_records.Recorded);
+    }
+
+    [Fact]
+    public async Task Another_repositorys_gate_stays_held_when_a_project_manager_stops_deciding_gates()
+    {
+        await AtHeldValidationAsync();
+
+        await ProjectManagerChecksInAsync(decidesGates: false, session: "pm-other", repository: "JSdotNet/Other");
+
+        Assert.Single((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+        Assert.Empty(_records.AskedHeld);
+    }
+
+    [Fact]
+    public async Task A_project_manager_that_answers_no_questions_still_gets_the_gates()
+    {
+        await AtHeldValidationAsync();
+
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+
+        Assert.Single((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+        Assert.Empty(_records.AskedHeld);
+    }
+
+    /// <summary>An ask that did not settle — a publish that failed, or a report still on its way
+    /// when the hold was released — is made again by the next look, whichever comes first.</summary>
+    [Theory]
+    [InlineData("check-in")]
+    [InlineData("wait")]
+    [InlineData("watch")]
+    public async Task A_released_gate_whose_ask_did_not_settle_is_asked_again_by_the_next_look(string look)
+    {
+        _records.UnsettledAsks = 1;
+        await AtHeldValidationAsync();
+        await ProjectManagerChecksInAsync(decidesGates: false);
+
+        await (look switch
+        {
+            "check-in" => ProjectManagerChecksInAsync(decidesGates: false),
+            "wait" => WaitAsync("personal-validation"),
+            _ => _sequencing.ReleaseHeldValidationsAsync(Cancellation),
+        });
+        await _sequencing.ReleaseHeldValidationsAsync(Cancellation);
+
+        Assert.Equal(2, _records.AskedHeld.Count);
+    }
+
+    [Fact]
+    public async Task A_gate_already_decided_asks_nothing_when_the_project_manager_stops_deciding_gates()
+    {
+        await AtHeldValidationAsync();
+        await _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, Cancellation);
+
+        await ProjectManagerChecksInAsync(decidesGates: false);
+
+        Assert.Empty(_records.AskedHeld);
+    }
+
+    [Fact]
+    public async Task With_the_factory_flag_off_a_check_in_releases_no_gate()
+    {
+        await AtHeldValidationAsync();
+
+        await ProjectManagerChecksInAsync(decidesGates: false, factory: false);
+
+        Assert.Empty(_records.AskedHeld);
     }
 
     [Fact]
@@ -779,6 +907,34 @@ public sealed class ProjectManagerGatesTests
         Assert.Equal("session", (await _sequencing.DecideGateAsync("run-1", gate, decision, null, Cancellation))["by"]!.GetValue<string>());
     }
 
+    /// <summary>Stands the run at Personal Validation, its hold for a checked-in project manager read.</summary>
+    private async Task AtHeldValidationAsync()
+    {
+        await ProjectManagerChecksInAsync();
+        await WalkToValidationAsync();
+        Assert.NotNull(await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation));
+    }
+
+    /// <summary>What <c>check_in</c> does for a project manager: records it, then releases what is
+    /// held of the gates it says no to.</summary>
+    private async Task ProjectManagerChecksInAsync(
+        bool answersQuestions = true, bool decidesGates = true, string session = "pm-1", string repository = Repository, bool factory = true)
+    {
+        _managers.CheckedIn ??= new SessionProjectManagerGates(() => new LoopRegisterProjectManagerPresence(_loops, _time), () => null, surface: null);
+        var checkIn = new LoopCheckIn(session, LoopKind.ProjectManager, LoopActivity.Listening, (int)Tick.TotalMinutes, LoopHeldWork.None, _time.GetUtcNow())
+        {
+            Repository = repository,
+            AnswersQuestions = answersQuestions,
+            DecidesGates = decidesGates,
+        };
+        await _loops.CheckInAsync(checkIn, Cancellation);
+
+        var features = new FakeAppFeatureSettings(FactoryFeatures.Factory);
+        features.SetEnabled(FactoryFeatures.Factory, factory);
+        IProjectManagerHolds holds = new FactoryGateHolds(_sequencing, features);
+        if (!checkIn.Takes(holds.Duty)) await holds.ReleaseAsync(repository, Cancellation);
+    }
+
     /// <summary>The engine's shape of a delegated answer, complete.</summary>
     private static void AssertDelegated(
         JsonObject answer, string decision, string queued, string? at = null, string provider = "anthropic", string model = "claude-opus-5-5")
@@ -858,10 +1014,13 @@ public sealed class ProjectManagerGatesTests
     {
         public Dictionary<string, TimeSpan> Ticks { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>Reads the tick from the check-ins instead of <see cref="Ticks"/>, once set.</summary>
+        public IProjectManagerGates? CheckedIn { get; set; }
+
         public Dictionary<string, RunQueueApproval> Approvals { get; } = new(StringComparer.Ordinal);
 
         public Task<TimeSpan?> TickForAsync(string repository, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Ticks.TryGetValue(repository, out var tick) ? tick : (TimeSpan?)null);
+            CheckedIn?.TickForAsync(repository, cancellationToken) ?? Task.FromResult(Ticks.TryGetValue(repository, out var tick) ? tick : (TimeSpan?)null);
 
         public Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default) =>
             Task.FromResult(Approvals.GetValueOrDefault(runId));

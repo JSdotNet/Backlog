@@ -690,7 +690,7 @@ public sealed class FactorySequencing(
                     "sequencer.hold_ended",
                     run.ProjectManagerHoldUntil is { } ended
                         ? $"The project manager's hold on the '{gate}' gate ended at {ended:O}, and the gate has gone to the person, whose answer it waits on; pass it on to the person rather than decide it."
-                        : $"The '{gate}' gate was not held for a project manager — none was checked in when the run reached it — so it went to the person, whose answer it waits on; pass it on to the person rather than decide it.");
+                        : $"The '{gate}' gate was not held for a project manager — no project manager that decides gates was checked in when the run reached it — so it went to the person, whose answer it waits on; pass it on to the person rather than decide it.");
             }
 
             if (notPassed is not null) throw notPassed;
@@ -939,6 +939,54 @@ public sealed class FactorySequencing(
         return asked;
     }
 
+    /// <summary>
+    /// Ends the hold on every undecided Personal Validation gate held for
+    /// <paramref name="repository"/>'s project manager, and asks the person each question held back
+    /// for it. A hold that already ended with its question still unasked is asked again. Answers how
+    /// many holds it ended.
+    /// </summary>
+    /// <remarks>Rule: local ADR 0094 §17</remarks>
+    public async Task<int> ReleaseHoldsAsync(string repository, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+
+        var ended = 0;
+
+        foreach (var open in runs.ListOpen())
+        {
+            if (open.Done || !SameRepository(open.Repository, repository) || !UndecidedValidation(open)) continue;
+
+            if (await EndHoldAsync(open, open.Current, cancellationToken).ConfigureAwait(false)) ended++;
+
+            await ReleaseHeldValidationAsync(open, open.Current, cancellationToken).ConfigureAwait(false);
+        }
+
+        return ended;
+    }
+
+    /// <summary>Ends the hold read for the run's visit of <paramref name="gate"/> now, when it still
+    /// runs and the gate is undecided. Answers whether it did.</summary>
+    private async Task<bool> EndHoldAsync(SequencerRun run, string gate, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (runs.Find(run.RunId) is not { Done: false } current || !StillAt(current, run, gate)) return false;
+            if (current.Decisions.ContainsKey(gate) || current.ProjectManagerHoldFor != HoldKey(current)) return false;
+
+            var now = _clock.GetUtcNow();
+            if (current.ProjectManagerHoldUntil is not { } until || until <= now) return false;
+
+            current.ProjectManagerHoldUntil = now;
+            runs.Save(current);
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <summary>Whether the run stands at a Personal Validation gate nobody decided yet.</summary>
     private static bool UndecidedValidation(SequencerRun run)
     {
@@ -958,7 +1006,7 @@ public sealed class FactorySequencing(
     /// Asks the person the Personal Validation question held back while the gate was held for the
     /// project manager, once per gate visit, when that hold ended with no decision recorded; a
     /// gate the project manager decided asks nothing (local ADR 0094 §17). Answers whether the run's
-    /// record settled the question — asked it, or holds none any more. The ask goes through the
+    /// record settled the question (<see cref="IRunRecords.AskHeldValidationAsync"/>). The ask goes through the
     /// run's record outside the lock; one that did not settle is tried again at the next look.
     /// </summary>
     private async Task<bool> ReleaseHeldValidationAsync(SequencerRun run, string gate, CancellationToken cancellationToken)
@@ -975,8 +1023,8 @@ public sealed class FactorySequencing(
             _gate.Release();
         }
 
-        // Stamped only once the question is settled: a publish that failed leaves it held, and
-        // the next wait or watch tick asks again.
+        // Stamped only once the question is settled: a publish that failed leaves it held, and a
+        // stage report still on its way holds it back later, so the next wait or watch tick asks again.
         var settled = await BestEffortAsync(() => records.AskHeldValidationAsync(run.Worktree, run.RunId, cancellationToken)).ConfigureAwait(false);
         if (!settled) return false;
 
@@ -999,8 +1047,8 @@ public sealed class FactorySequencing(
     private static DateTimeOffset HoldKey(SequencerRun run) => run.GateReachedAt ?? DateTimeOffset.MinValue;
 
     /// <summary>Whether the gate's hold for the project manager has been read for this visit and
-    /// is over — it ran out, or none was set because no project manager was checked in — so the
-    /// gate has gone to the person. Read only after <see cref="HeldForProjectManagerAsync"/> has
+    /// is over — it ran out, was released, or none was set because no project manager that decides
+    /// gates was checked in — so the gate has gone to the person. Read only after <see cref="HeldForProjectManagerAsync"/> has
     /// looked at the visit.</summary>
     private bool HoldEnded(SequencerRun run) =>
         run.ProjectManagerHoldFor == HoldKey(run)

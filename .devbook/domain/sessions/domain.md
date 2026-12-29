@@ -909,7 +909,8 @@ One question a session asked the person and is waiting on. It carries:
   published, never whether the session asks it;
 - when it was **asked**, and when it **escalates**: the moment it becomes a
   notification if still open. That is the notify delay after it was asked, or at once
-  when the person was away, but never before a project manager's hold ends;
+  when the person was away, but never before a project manager's hold ends. A hold ends
+  after one tick, or once the project manager checks in as answering no questions;
 - its **delivery state**, once Backlog accepted an answer for the Manager to send to
   the session;
 - the **device** each answer came from, as the sync service authenticated it, or this
@@ -932,8 +933,9 @@ stateDiagram-v2
 ```
 
 - **InSession.** Every question starts here, and nothing is published until its
-  escalate at. While a project manager is checked in for the repository, Backlog holds
-  every question here for at least one of its ticks, even when the person is away (local
+  escalate at. While a project manager that answers questions is checked in for the
+  repository, Backlog holds every question here for at least one of its ticks, even when
+  the person is away (local
   [ADR 0094 §17](../../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).
 - **Notified.** Published as one notification per question, under the session as
   subject. [Coming back to the keyboard never takes it
@@ -1119,6 +1121,11 @@ name the [account](../../architecture/adr/0094-agent-sessions-requests-dispatch-
 it starts its sessions on. It also keeps the [Capacity Reading](#capacity-reading) Backlog took
 when it arrived, and the number of session requests then waiting. None wait while the queue is
 paused, and the number is unknown when the queue could not be read.
+
+A project manager's check-in also says whether it answers questions and whether it decides gates.
+Each is yes when the check-in leaves it out, and no other loop may say it. A no changes nothing
+about the [Loop State](#loop-state). It only decides what Backlog holds for that project manager
+(local [ADR 0094 §17](../../architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).
 
 A dispatch wait is a check-in with only the session and the time. It moves the time of the
 session's last `check_in` and keeps the rest, its limits and reading included. It also keeps

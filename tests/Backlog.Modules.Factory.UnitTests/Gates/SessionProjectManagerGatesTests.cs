@@ -49,6 +49,28 @@ public sealed class SessionProjectManagerGatesTests
     public async Task With_no_project_manager_checked_in_there_is_no_session() =>
         Assert.Null(await ReadAsync(["builder-1"], checkedIn: false, "claude-opus-5-5"));
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, false)]
+    public async Task A_gate_is_held_only_for_a_project_manager_that_decides_gates(bool answersQuestions, bool decidesGates, bool held)
+    {
+        var clock = new FakeTimeProvider(Noon);
+        var loops = new InMemoryLoopRegister(clock);
+        await loops.CheckInAsync(
+            new LoopCheckIn("pm-1", LoopKind.ProjectManager, LoopActivity.Working, 5, LoopHeldWork.None, Noon)
+            {
+                Repository = Repository,
+                AnswersQuestions = answersQuestions,
+                DecidesGates = decidesGates,
+            },
+            Ct);
+        var gates = new SessionProjectManagerGates(() => new LoopRegisterProjectManagerPresence(loops, clock), () => null, surface: null);
+
+        Assert.Equal(held ? TimeSpan.FromMinutes(5) : null, await gates.TickForAsync(Repository, Ct));
+    }
+
     /// <summary>A dispatcher in Claude Desktop reports the desktop app's session id; the run names
     /// the session by its transcript's id.</summary>
     [Fact]

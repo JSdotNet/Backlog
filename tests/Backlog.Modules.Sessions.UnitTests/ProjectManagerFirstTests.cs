@@ -8,6 +8,7 @@ using Backlog.Modules.Sessions.Storage;
 using Backlog.Modules.Sessions.Subjects;
 using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sessions.Transcripts;
+using Backlog.Modules.Sessions.UnitTests.Mcp;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
@@ -37,18 +38,15 @@ public sealed class ProjectManagerFirstTests
     private readonly AwayPresence _presence = new() { IsAway = true };
     private readonly InMemoryLoopRegister _loops;
     private readonly QuestionRelay _relay;
+    private bool _notificationsOn = true;
 
     public ProjectManagerFirstTests()
     {
         _loops = new InMemoryLoopRegister(_clock);
-        var sessions = new StubSessionSource(
-            new AgentSession("session-1", AgentSessionKind.Claude, "machine", "PC", "session-1", @"D:\work", null, null, Noon, Noon, AgentSessionState.Running, null, AgentSessionOrigin.Local)
-            {
-                ResolvedRepository = Repository,
-            });
+        var sessions = new StubSessionSource(SessionIn("session-1", Repository), SessionIn("session-other", "JSdotNet/Other"));
         var managers = new LoopRegisterProjectManagerPresence(_loops, _clock);
 
-        _relay = new QuestionRelay(_store, _presence, () => NotifyAfter, () => _notifications, _clock, sessions: () => sessions, projectManagers: () => managers);
+        _relay = new QuestionRelay(_store, _presence, () => NotifyAfter, () => _notifications, _clock, available: () => _notificationsOn, sessions: () => sessions, projectManagers: () => managers);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -232,18 +230,191 @@ public sealed class ProjectManagerFirstTests
     }
 
     [Fact]
+    public async Task A_check_in_that_does_not_say_whether_it_answers_questions()
+    {
+        await ProjectManagerChecksInAsync();
+
+        var asked = await AskAsync("session-1");
+
+        Assert.Equal(WaitingQuestionState.InSession, asked.State);
+        Assert.Empty(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task A_project_manager_that_takes_no_questions()
+    {
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+
+        var asked = await AskAsync("session-1");
+
+        Assert.Equal(WaitingQuestionState.Notified, asked.State);
+        Assert.Single(_notifications.Published);
+        Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_project_manager_that_stops_taking_questions()
+    {
+        await ProjectManagerChecksInAsync();
+        var asked = await AskAsync("session-1");
+
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+
+        Assert.Equal(WaitingQuestionState.Notified, (await _relay.GetAsync(asked.Id, Ct))!.State);
+        Assert.Single(_notifications.Published);
+    }
+
+    /// <summary>A second no, and the tick the question was held for, publish nothing more.</summary>
+    [Fact]
+    public async Task A_released_question_reaches_the_person_once()
+    {
+        await ProjectManagerChecksInAsync();
+        await AskAsync("session-1");
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+        _clock.Advance(Tick);
+        await _relay.EscalateDueAsync(Ct);
+
+        Assert.Single(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task With_no_questions_taken_one_asked_at_the_keyboard_waits_out_the_notify_delay_and_is_offered_to_nobody()
+    {
+        _presence.IsAway = false;
+        await ProjectManagerChecksInAsync(answersQuestions: false, heartbeatMinutes: 30);
+
+        await AskAsync("session-1");
+
+        await AssertItWaitsOutTheNotifyDelayAsync();
+    }
+
+    [Fact]
+    public async Task A_released_question_asked_at_the_keyboard_waits_out_the_notify_delay_and_is_offered_to_nobody()
+    {
+        _presence.IsAway = false;
+        await ProjectManagerChecksInAsync(heartbeatMinutes: 30);
+        await AskAsync("session-1");
+
+        await ProjectManagerChecksInAsync(answersQuestions: false, heartbeatMinutes: 30);
+
+        await AssertItWaitsOutTheNotifyDelayAsync();
+    }
+
+    [Fact]
+    public async Task Another_repositorys_question_stays_held_when_a_project_manager_stops_taking_questions()
+    {
+        await ProjectManagerChecksInAsync();
+        await ProjectManagerChecksInAsync(session: "pm-other", repository: "JSdotNet/Other");
+        var other = await AskAsync("session-other");
+
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+
+        Assert.Equal(WaitingQuestionState.InSession, (await _relay.GetAsync(other.Id, Ct))!.State);
+        Assert.Equal(other.Id, Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct)).Id);
+    }
+
+    [Fact]
+    public async Task A_project_manager_that_decides_no_gates_still_gets_the_questions()
+    {
+        await ProjectManagerChecksInAsync();
+        var asked = await AskAsync("session-1");
+
+        await ProjectManagerChecksInAsync(decidesGates: false);
+
+        Assert.Equal(asked.Id, Assert.Single(await ((IHeldQuestions)_relay).ListAsync(Ct)).Id);
+        Assert.Empty(_notifications.Published);
+    }
+
+    /// <summary>The repository is matched without regard to case, as the hold was.</summary>
+    [Fact]
+    public async Task A_release_matches_the_repository_whatever_its_case()
+    {
+        await ProjectManagerChecksInAsync();
+        await AskAsync("session-1");
+
+        await ProjectManagerChecksInAsync(answersQuestions: false, repository: Repository.ToUpperInvariant());
+
+        Assert.Single(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task With_the_notifications_flag_off_a_release_publishes_nothing_until_the_flag_is_on()
+    {
+        await ProjectManagerChecksInAsync();
+        await AskAsync("session-1");
+
+        _notificationsOn = false;
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+        Assert.Empty(_notifications.Published);
+
+        _notificationsOn = true;
+        await ProjectManagerChecksInAsync(answersQuestions: false);
+        Assert.Single(_notifications.Published);
+    }
+
+    private async Task AssertItWaitsOutTheNotifyDelayAsync()
+    {
+        Assert.Empty(await ((IHeldQuestions)_relay).ListAsync(Ct));
+
+        _clock.Advance(NotifyAfter - TimeSpan.FromSeconds(1));
+        Assert.Equal(0, await _relay.EscalateDueAsync(Ct));
+
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, await _relay.EscalateDueAsync(Ct));
+    }
+
+    private async Task<WaitingQuestion> AskAsync(string sessionId) =>
+        Assert.IsType<Ok<WaitingQuestion>>((await _relay.AskAsync(sessionId, $"toolu_{sessionId}", [Pick], Ct)).Value).Value;
+
+    /// <summary>A <c>check_in</c> as a project manager sends it, over the relay's own holds.</summary>
+    private Task ProjectManagerChecksInAsync(
+        bool? answersQuestions = null,
+        bool? decidesGates = null,
+        string session = "pm-1",
+        string repository = Repository,
+        int heartbeatMinutes = 5) =>
+        new LoopToolsUnderTest(_loops, _clock, holds: [_relay]).CheckIn.CheckInAsync(
+            "project-manager", session, "listening", heartbeatMinutes, repository: repository,
+            answersQuestions: answersQuestions, decidesGates: decidesGates, cancellationToken: Ct);
+
+    private static AgentSession SessionIn(string id, string repository) =>
+        new(id, AgentSessionKind.Claude, "machine", "PC", id, @"D:\work", null, null, Noon, Noon, AgentSessionState.Running, null, AgentSessionOrigin.Local)
+        {
+            ResolvedRepository = repository,
+        };
+
+    [Fact]
     public async Task A_stopped_or_stalled_project_manager_holds_nothing()
     {
         await CheckInAsync(Repository);
         await _loops.SetCommandAsync("pm-1", LoopCommand.Stop, Ct);
 
-        Assert.Null(await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository, Ct));
+        Assert.Null(await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository, ProjectManagerDuty.Questions, Ct));
 
         await _loops.SetCommandAsync("pm-1", LoopCommand.Resume, Ct);
-        Assert.Equal(Tick, await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository.ToUpperInvariant(), Ct));
+        Assert.Equal(Tick, await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository.ToUpperInvariant(), ProjectManagerDuty.Questions, Ct));
 
         _clock.Advance(TimeSpan.FromHours(2));
-        Assert.Null(await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository, Ct));
+        Assert.Null(await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository, ProjectManagerDuty.Questions, Ct));
+    }
+
+    [Theory]
+    [InlineData(true, true, true, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(true, false, true, false)]
+    [InlineData(false, false, false, false)]
+    public async Task A_project_manager_has_a_tick_only_for_the_work_it_takes_and_is_present_all_the_same(
+        bool answersQuestions, bool decidesGates, bool holdsQuestions, bool holdsGates)
+    {
+        var presence = new LoopRegisterProjectManagerPresence(_loops, _clock);
+
+        await _loops.CheckInAsync(ProjectManager(Repository) with { AnswersQuestions = answersQuestions, DecidesGates = decidesGates }, Ct);
+
+        Assert.Equal(holdsQuestions ? Tick : null, await presence.TickForAsync(Repository, ProjectManagerDuty.Questions, Ct));
+        Assert.Equal(holdsGates ? Tick : null, await presence.TickForAsync(Repository, ProjectManagerDuty.Gates, Ct));
+        Assert.Equal("pm-1", await presence.SessionForAsync(Repository, Ct));
     }
 
     /// <summary>The session a project manager decides from is the one its tick is read of.</summary>
@@ -344,10 +515,10 @@ public sealed class ProjectManagerFirstTests
             DesktopSessionId = desktopId,
         };
 
-    private Task CheckInAsync(string repository) =>
-        _loops.CheckInAsync(
-            new LoopCheckIn("pm-1", LoopKind.ProjectManager, LoopActivity.Listening, (int)Tick.TotalMinutes, LoopHeldWork.None, _clock.GetUtcNow()) { Repository = repository },
-            Ct);
+    private Task CheckInAsync(string repository) => _loops.CheckInAsync(ProjectManager(repository), Ct);
+
+    private LoopCheckIn ProjectManager(string repository) =>
+        new("pm-1", LoopKind.ProjectManager, LoopActivity.Listening, (int)Tick.TotalMinutes, LoopHeldWork.None, _clock.GetUtcNow()) { Repository = repository };
 
     // Differs from QuestionRelayTests' presence: settable at construction.
     private sealed class AwayPresence : IPresence

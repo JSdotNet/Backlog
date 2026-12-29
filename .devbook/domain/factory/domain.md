@@ -600,4 +600,5 @@ related: [.devbook/domain/factory/domain.md#gate-decision, .devbook/architecture
 
 A checked-in session that may decide Personal Validation for work the person queued,
 as a delegated answer (local ADR 0094 §17). Sessions keeps its check-in. The Factory
-holds the gate for one of its ticks before the person is asked.
+holds the gate for one of its ticks before the person is asked, unless its check-in
+says it decides no gates.

@@ -19,7 +19,7 @@ namespace Backlog.Modules.Sessions;
 /// delivery for the Manager. It keeps only the waiting question; the rest is Notifications'.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#question-relay (local ADR 0094 §8)</remarks>
-public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
+public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions, IProjectManagerHolds
 {
     /// <summary>
     /// An answer becomes a delivery only when the device it came from is one of
@@ -74,8 +74,8 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// <param name="audit">Where an answer dropped for its device is recorded; null records it
     /// in the log alone.</param>
     /// <param name="projectManagers">Whether a project manager is checked in for the asking
-    /// session's repository, and its tick: while one is, the question goes to it first and is held
-    /// from the person for that tick (local ADR 0094 §17). Null, or a factory answering null, holds
+    /// session's repository, and its tick: while one that answers questions is, the question goes to
+    /// it first and is held from the person for that tick (local ADR 0094 §17). Null, or a factory answering null, holds
     /// nothing, as does a session whose repository cannot be read.</param>
     public QuestionRelay(
         IWaitingQuestionStore store,
@@ -145,15 +145,15 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         if (registered.Id != candidate.Id || registered.Route != WaitingQuestionRoute.Backlog)
             return registered;
 
-        return await PublishIfDueAsync(registered.Id, cancellationToken).ConfigureAwait(false);
+        return await PublishIfDueAsync(registered.Id, asking: null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Every question Backlog holds for a project manager now — open, published to nobody yet
     /// (InSession), not yet due to the person, and asked in a session whose repository has a
-    /// project manager checked in —
+    /// project manager checked in that answers questions —
     /// one per unanswered question of a dialog, oldest first: what a project manager reads first
-    /// (local ADR 0094 §17). With no project manager checked in, none is held. The first question of a waiting question is held under its own id, each
+    /// (local ADR 0094 §17). With none checked in, or one that answers no questions, none is held. The first question of a waiting question is held under its own id, each
     /// later one under an id derived from it (<see cref="HeldId"/>).
     /// </summary>
     public async Task<IReadOnlyList<HeldQuestion>> ListHeldAsync(CancellationToken cancellationToken = default)
@@ -233,8 +233,8 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         // gone to the person, and the first answer wins, so the project manager's would race theirs.
         if (found.State != WaitingQuestionState.InSession || HoldEnded(found, Now)) return HoldEndedFor(found);
 
-        // Held only while its repository's project manager is checked in: a question waiting in
-        // the session with no project manager present stays the person's.
+        // Held only while its repository's project manager is checked in and answers questions: a
+        // question waiting in the session without one stays the person's.
         if (await ProjectManagerTickAsync(found.SessionId, cancellationToken).ConfigureAwait(false) is null) return null;
 
         if (HeldAnswerOf(found.Questions[index], choiceIds, text) is not { } answer)
@@ -261,6 +261,58 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         return new HeldAnswer(id, [.. choiceIds], string.IsNullOrWhiteSpace(text) ? null : text.Trim(), string.IsNullOrWhiteSpace(note) ? null : note.Trim(), now);
     }
+
+    /// <summary>
+    /// Ends the hold on every question held for <paramref name="repository"/>'s project manager and
+    /// publishes each one due without it, answering how many holds it ended. A question whose
+    /// session or repository is not known stays held. With the <c>notifications</c> flag off it
+    /// ends none.
+    /// </summary>
+    /// <exception cref="TimeoutException">The sessions could not be read in time; every question
+    /// stays held.</exception>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-question-is-held-for-a-project-manager-first</remarks>
+    public async Task<int> ReleaseHeldAsync(string repository, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+
+        if (!_available()) return 0;
+
+        var held = (await _store.ListAsync(openOnly: true, cancellationToken).ConfigureAwait(false))
+            .Where(question => question.EscalateAtUnheld is not null)
+            .ToList();
+
+        if (held.Count == 0) return 0;
+
+        var sessions = await SessionsAsync(cancellationToken).ConfigureAwait(false);
+        var released = 0;
+
+        foreach (var question in held)
+        {
+            var session = SessionIn(sessions, question.SessionId);
+            if (!string.Equals(RepositoryOf(session)?.Trim(), repository.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+
+            try
+            {
+                var now = Now;
+                var outcome = await _store.ChangeAsync(question.Id, asked => WaitingQuestions.ReleaseHold(asked, now), cancellationToken).ConfigureAwait(false);
+                if (outcome.Succeeded) released++;
+
+                // Also for one whose tick has just passed, which the escalation timer has not reached yet.
+                await PublishIfDueAsync(question.Id, session, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                PublishingQuestionFailed(_logger, exception, question.Id);
+            }
+        }
+
+        return released;
+    }
+
+    ProjectManagerDuty IProjectManagerHolds.Duty => ProjectManagerDuty.Questions;
+
+    Task<int> IProjectManagerHolds.ReleaseAsync(string repository, CancellationToken cancellationToken) =>
+        ReleaseHeldAsync(repository, cancellationToken);
 
     /// <summary>Whether <paramref name="question"/>'s hold for a project manager is over at
     /// <paramref name="now"/>: it is due to be published to the person.</summary>
@@ -320,8 +372,8 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         AnswerHeldAsync(id, choiceIds, text, note, cancellationToken);
 
     /// <summary>The tick of the project manager checked in for the repository
-    /// <paramref name="sessionId"/> runs in, or null: none composed, none checked in, or a
-    /// repository that cannot be read. Never stops a question being asked.</summary>
+    /// <paramref name="sessionId"/> runs in, or null: none composed, none checked in, one
+    /// that answers no questions, or a repository that cannot be read. Never stops a question being asked.</summary>
     private async Task<TimeSpan?> ProjectManagerTickAsync(string sessionId, CancellationToken cancellationToken)
     {
         if (_projectManagers?.Invoke() is not { } presence) return null;
@@ -329,9 +381,8 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         try
         {
             var session = await SessionOfAsync(sessionId, cancellationToken).ConfigureAwait(false);
-            var repository = string.IsNullOrWhiteSpace(session?.ResolvedRepository) ? session?.Repository : session.ResolvedRepository;
 
-            return await presence.TickForAsync(repository, cancellationToken).ConfigureAwait(false);
+            return await presence.TickForAsync(RepositoryOf(session), ProjectManagerDuty.Questions, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -472,7 +523,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
             try
             {
-                var result = await PublishIfDueAsync(question.Id, cancellationToken).ConfigureAwait(false);
+                var result = await PublishIfDueAsync(question.Id, asking: null, cancellationToken).ConfigureAwait(false);
                 if (result is Ok<WaitingQuestion> { Value.State: WaitingQuestionState.Notified }) published++;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -710,7 +761,8 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     private static Error NotAvailable() =>
         Error.Unexpected("notifications.not_available", "Notifications are not available on this desktop.");
 
-    private async Task<Result<WaitingQuestion>> PublishIfDueAsync(Guid id, CancellationToken cancellationToken)
+    /// <param name="asking">The session that asked, where the caller already read it; looked up when null.</param>
+    private async Task<Result<WaitingQuestion>> PublishIfDueAsync(Guid id, AgentSession? asking, CancellationToken cancellationToken)
     {
         await _publishing.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -738,7 +790,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
             question = claim.Question!;
 
-            var session = await SessionOfAsync(question.SessionId, cancellationToken).ConfigureAwait(false);
+            var session = asking ?? await SessionOfAsync(question.SessionId, cancellationToken).ConfigureAwait(false);
             var ids = new List<Guid>(question.Questions.Count);
 
             for (var i = 0; i < question.Questions.Count; i++)
@@ -810,17 +862,9 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// <see cref="SessionLookupLimit"/>, only leaves it naming no place.</summary>
     private async Task<AgentSession?> SessionOfAsync(string sessionId, CancellationToken cancellationToken)
     {
-        if (_sessions is null) return null;
-
         try
         {
-            if (_sessions() is not { } source) return null;
-
-            var catalog = await source.GetSessionsAsync(cancellationToken)
-                .WaitAsync(SessionLookupLimit, _clock, cancellationToken)
-                .ConfigureAwait(false);
-
-            return catalog.Sessions.FirstOrDefault(session => string.Equals(session.Id, sessionId, StringComparison.OrdinalIgnoreCase));
+            return SessionIn(await SessionsAsync(cancellationToken).ConfigureAwait(false), sessionId);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -828,6 +872,26 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
             return null;
         }
     }
+
+    /// <summary>The sessions this machine knows, none where no source is composed.</summary>
+    /// <exception cref="TimeoutException">Not read within <see cref="SessionLookupLimit"/>.</exception>
+    private async Task<IReadOnlyList<AgentSession>> SessionsAsync(CancellationToken cancellationToken)
+    {
+        if (_sessions?.Invoke() is not { } source) return [];
+
+        var catalog = await source.GetSessionsAsync(cancellationToken)
+            .WaitAsync(SessionLookupLimit, _clock, cancellationToken)
+            .ConfigureAwait(false);
+
+        return catalog.Sessions;
+    }
+
+    private static AgentSession? SessionIn(IReadOnlyList<AgentSession> sessions, string sessionId) =>
+        sessions.FirstOrDefault(session => string.Equals(session.Id, sessionId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The repository <paramref name="session"/> runs in, or null when it names none.</summary>
+    private static string? RepositoryOf(AgentSession? session) =>
+        string.IsNullOrWhiteSpace(session?.ResolvedRepository) ? session?.Repository : session.ResolvedRepository;
 
     private async Task CloseNotificationsAsync(WaitingQuestion question, CancellationToken cancellationToken)
     {
@@ -862,7 +926,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     {
         var header = string.IsNullOrWhiteSpace(asked.Header) ? null : asked.Header;
         var several = question.Questions.Count > 1;
-        var repository = string.IsNullOrWhiteSpace(session?.ResolvedRepository) ? session?.Repository : session.ResolvedRepository;
+        var repository = RepositoryOf(session);
 
         // The name the sidebar shows, ahead of the transcript's, which is often only the
         // worktree folder's (AgentSession.DesktopTitle).

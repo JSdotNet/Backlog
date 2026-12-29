@@ -214,7 +214,9 @@ internal static partial class ValidationQuestions
     /// approval was decided since the hold began — by the project manager, the stand-in or the
     /// desktop. Writes what it did into <paramref name="run"/>, which the caller saves. Answers
     /// whether the held question is settled — asked, or nothing held any more — or false while it
-    /// is still held, as after a publish that failed or a pull request read as ended.
+    /// is still held, as after a publish that failed or a pull request read as ended, and while the
+    /// run keeps no open question: a stage report that read the hold before it ended may still
+    /// hold one back.
     /// </summary>
     internal static async Task<bool> AskHeldAsync(
         JsonObject run,
@@ -227,7 +229,7 @@ internal static partial class ValidationQuestions
         TimeProvider? clock = null,
         CancellationToken cancellationToken = default)
     {
-        if (!StillHeld(run, out var asked, out var heldAt)) return true;
+        if (!StillHeld(run, out var asked, out var heldAt)) return AskedAndOpen(asked);
 
         var decided = Decided(run) is { } decision && !string.Equals(decision, "pending", StringComparison.Ordinal);
         if (decided && DecidedAt(run) is { } decidedAt && decidedAt >= heldAt) return true;
@@ -247,6 +249,11 @@ internal static partial class ValidationQuestions
 
         return !StillHeld(run, out _, out _);
     }
+
+    /// <summary>Whether the run's question was put to the person and waits on an answer. One already
+    /// ended may be an earlier visit's.</summary>
+    private static bool AskedAndOpen(JsonObject asked) =>
+        Text(asked, "notificationId") is not null && !Flag(asked, "answered") && !Flag(asked, "closed") && !Flag(asked, "dismissed");
 
     /// <summary>Whether the run keeps an armed question held back for the project manager.</summary>
     private static bool StillHeld(JsonObject run, out JsonObject asked, out DateTimeOffset heldAt)

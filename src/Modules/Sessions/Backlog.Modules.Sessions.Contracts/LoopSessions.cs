@@ -129,6 +129,24 @@ public sealed record LoopCheckIn(
     /// (local ADR 0094 §13); null when it named none, and for the other kinds.</summary>
     public string? AccountFolder { get; init; }
 
+    /// <summary>Whether a project manager answers its sessions' questions; true when its check-in
+    /// left it out, and for the other kinds, which cannot say it.</summary>
+    /// <remarks>Rule: local ADR 0094 §17</remarks>
+    public bool AnswersQuestions { get; init; } = true;
+
+    /// <summary>Whether a project manager decides its runs' Personal Validation gates; true when
+    /// its check-in left it out, and for the other kinds, which cannot say it.</summary>
+    /// <remarks>Rule: local ADR 0094 §17</remarks>
+    public bool DecidesGates { get; init; } = true;
+
+    /// <summary>Whether this check-in leaves <paramref name="duty"/> with the project manager.</summary>
+    public bool Takes(ProjectManagerDuty duty) => duty switch
+    {
+        ProjectManagerDuty.Questions => AnswersQuestions,
+        ProjectManagerDuty.Gates => DecidesGates,
+        _ => throw new ArgumentOutOfRangeException(nameof(duty), duty, "No such duty.")
+    };
+
     /// <summary>When the full check-in that said all of this arrived, once a dispatch wait has
     /// moved <see cref="At"/> past it; null while <see cref="At"/> is that time. What the
     /// check-in said about holding stands only until its heartbeat from here (local ADR 0094 §12).</summary>
@@ -328,6 +346,14 @@ public static class LoopSessions
             ? null
             : $"repository must be in owner/name form, not '{named}'.";
     }
+
+    /// <summary>Why a check-in of <paramref name="kind"/> that says whether it answers questions
+    /// or decides gates is refused, or null when it is not. Null says nothing, which every kind may.</summary>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-only-a-project-manager-says-which-work-it-takes</remarks>
+    public static string? DutyRefusal(LoopKind kind, bool? answersQuestions, bool? decidesGates) =>
+        kind == LoopKind.ProjectManager || (answersQuestions is null && decidesGates is null)
+            ? null
+            : "Only a project manager says whether it answers questions or decides gates.";
 
     /// <summary>A check-in as it arrives, its session id trimmed.</summary>
     /// <exception cref="ArgumentException">When <see cref="Refusal"/> refuses it.</exception>

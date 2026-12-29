@@ -108,6 +108,8 @@ public static class FactoryAdaptersRegistration
             sp.GetService<IDeliverySurfaceLifecycle>()));
         services.TryAddSingleton<IRunResumer>(sp => new SessionRequestResumer(() => sp.GetService<ISessionRequestStore>(), sp.GetService<TimeProvider>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationAnswerHandler, FactoryGateAnswers>());
+        // What a project manager's check-in releases when it decides no gates (local ADR 0094 §17).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IProjectManagerHolds, FactoryGateHolds>());
         // The open pull requests limit's count (§27), through Repositories' surface; a host without
         // it counts nothing, and no run starts at Factory or Dark there.
         services.TryAddSingleton<IOpenPullRequestCount>(sp =>

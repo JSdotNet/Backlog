@@ -184,9 +184,10 @@ continue. A parked run whose fact cleared is resumed by a new session.
 type: sub-feature
 ```
 
-With a project manager checked in, Personal Validation is held for it first, for one
-of its ticks. The project manager lists the gates held for it, and decides those of
-work the person queued.
+With a project manager checked in that decides gates, Personal Validation is held for
+it first, for one of its ticks. The project manager lists the gates held for it, and
+decides those of work the person queued. Once it checks in as deciding no gates, the
+gates it held go to the person at once.
 
 ## Shipping to merged
 

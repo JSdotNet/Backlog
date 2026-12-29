@@ -1,7 +1,7 @@
 # ADR 0094: Agent sessions: requests, dispatch, questions, loops and limits
 
 ```meta
-date: 2026-12-28
+date: 2026-12-29
 related: [".devbook/architecture/adr/0104-the-herdr-ide-moves-to-its-own-repository.md", ".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/architecture/01-introduction-and-goals.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/08-crosscutting-concepts.md#feature-enablement", ".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/10-quality-requirements.md", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/interaction-guidelines.md#factory-map", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
 c4: [backlog.desktop.sessions, backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService, backlog.herdrPlugin]
@@ -599,6 +599,12 @@ Validation for one of its ticks. After that tick it is the person's, and a late 
 manager, §8 applies unchanged. The person's notification asking to approve or revise a held Personal
 Validation waits with the gate: Backlog sends it once when the hold ends undecided, and never when the
 project manager decided.
+
+**A project manager may take less.** Its `check_in` can say `answersQuestions: false` or
+`decidesGates: false`. Backlog then holds no question, or no Personal Validation, for it. §8 routes the
+question, and the gate goes to the person. What Backlog already held for it is released at that
+check-in. A check-in that leaves one out says yes, so an older plugin keeps both. Neither changes how
+the loop's state reads (§12), and only a project manager may send them.
 
 **Queueing is the approval.** The click approves the entries, their acceptance criteria and their
 budget. Inside it the project manager approves a step's Personal Validation, from an effective Assisted
