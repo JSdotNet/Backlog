@@ -45,7 +45,8 @@ public sealed class FilterClearingTests
         var now = desktop.Page.GetByTestId("plan-rail-now");
         // Drawn beside the list, or inside the Plan menu when the list is narrow.
         if (await now.CountAsync() == 0) await desktop.Page.GetByTestId("filter-menu-button").ClickAsync();
-        await Expect(now).ToHaveAttributeAsync("aria-pressed", "false");
+        // Closing the window and opening the menu each show late.
+        await Expect(now).ToHaveAttributeAsync("aria-pressed", "false", new() { Timeout = 30_000 });
         await Expect(desktop.Page.Locator("[data-testid^='plan-rail'][aria-pressed='true']")).ToHaveCountAsync(0);
     }
 

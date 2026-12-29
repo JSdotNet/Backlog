@@ -273,15 +273,15 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>
-    /// Shows the Tasks view narrowed to today's My Day, every status, with
-    /// Completed unfolded. The filters are the shared workspace's and outlive a
-    /// run — another session may have left "Done" or "Ready in a plan" on — so
-    /// each is set rather than assumed.
+    /// Shows the Tasks view narrowed to today's My Day, every status and no
+    /// repository scope, with Completed unfolded. The filters outlive a run —
+    /// another test may have left a repository, "Done" or "Ready in a plan"
+    /// on — so each is set rather than assumed.
     /// </summary>
     public async Task ShowMyDayAsync()
     {
         await ShowTasksAsync();
-        await WaitUntilInteractiveAsync();
+        await ClearScopeAsync();
         await Interactive.SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
         await SetQuickViewAsync("MyDay");
         await ShowEveryStatusAsync();
