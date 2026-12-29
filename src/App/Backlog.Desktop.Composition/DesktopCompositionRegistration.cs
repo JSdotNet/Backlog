@@ -453,10 +453,10 @@ public static partial class DesktopCompositionRegistration
 
         // The shell's surfaces (local ADR 0098 §2): each module's .UI registers its
         // ShellSurface, one catalog holds them, and each window jumps between them
-        // through a navigator of its own (§3). The five views — Tasks and Board from
-        // Tasks, the Calendar from its own module, which draws its own grid from the
-        // layers it reads (local ADR 0099), the Roadmap, Goals — and the takeovers: the
-        // Inbox, the Devbook, Events, Sessions, Insights, the notification centre
+        // through a navigator of its own (§3). The views — Tasks and Board from
+        // Tasks, the Roadmap, Goals — and the takeovers: the
+        // Inbox, the Devbook, the Calendar, which draws its own grid from the
+        // layers it reads (local ADR 0099), Events, Sessions, Insights, the notification centre
         // and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();

@@ -39,7 +39,6 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("id=\"repository-devbook-pane\"", NormalizeLineEndings(File.ReadAllText(FindDevbookPane())), StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"backlog-pane\"", home, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"roadmap-view\"", home, StringComparison.Ordinal);
-        Assert.Contains("aria-controls=\"calendar-view\"", home, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"inbox-surface\"", home, StringComparison.Ordinal);
         // A registered takeover's, from its surface id.
         Assert.Contains("aria-controls=\"@($\"{surfaceId}-surface\")\"", home, StringComparison.Ordinal);
@@ -75,7 +74,6 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"brain-window-button\"",
             "data-testid=\"brain-scope-divider\"",
             "TestId=\"repository-filter-option\"",
-            "TestId=\"calendar-view-option\"",
             "@foreach (var surface in RegisteredTakeoversOffered)",
             "TestId=\"sessions-switcher\"",
             "TestId=\"sessions-toggle-button\"",
@@ -83,6 +81,8 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"workspace-surface-switcher\"",
             "TestId=\"insights-toggle-button\"",
             "data-testid=\"window-links\"",
+            "TestId=\"calendar-window-button\"",
+            "TestId=\"events-window-button\"",
             "TestId=\"devbook-window-button\"",
             "<DevPcsLink />",
             "</nav>",
@@ -158,9 +158,9 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("header-group--panes", home, StringComparison.Ordinal);
 
         // Three standalone toggles — the Inbox, the weekly review and the registered
-        // takeovers' — the Calendar tab, and the three loose takeovers wear the loose
+        // takeovers' — and the three loose takeovers wear the loose
         // option. Changes opens from the footer's Settings menu instead.
-        Assert.Equal(7, CountOccurrences(home, "<ToggleButton BaseClass=\"header-group__option header-group__option--loose\""));
+        Assert.Equal(6, CountOccurrences(home, "<ToggleButton BaseClass=\"header-group__option header-group__option--loose\""));
 
         // The workspace's own three controls are one cluster, closer together than
         // the groups around them.
@@ -543,7 +543,7 @@ public sealed class GlobalPaneMarkupTests
         var takeoverComponent = home.IndexOf("<DynamicComponent ", StringComparison.Ordinal);
         Assert.True(takeoverComponent > takeover && takeoverComponent < workspace);
 
-        // The main view — Tasks, Board, Calendar, the Roadmap or Goals — is rendered
+        // The main view — Tasks, Board, the Roadmap or Goals — is rendered
         // from the catalog directly inside the workspace (local ADR 0098 §2), and the
         // shell names none of their panes.
         Assert.True(home.IndexOf("<DynamicComponent Type=\"view.Component\"", StringComparison.Ordinal) > workspace);

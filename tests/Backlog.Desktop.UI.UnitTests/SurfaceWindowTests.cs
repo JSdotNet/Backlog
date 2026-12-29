@@ -1,6 +1,20 @@
+using System.Text.Json;
+
 using Backlog.Desktop.Composition;
+using Backlog.Desktop.Composition.Shell;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Calendar;
+using Backlog.Modules.Calendar.Contracts.Services;
+using Backlog.Modules.Calendar.Extensions;
+using Backlog.Modules.Calendar.FileSystem;
+using Backlog.Modules.Calendar.UI;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Services;
+using Backlog.Modules.Inbox.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Repositories.GitHub;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.DeliveryRuns;
 using Backlog.Modules.Sessions.Extensions;
 using Backlog.Modules.Sessions.FileSystem;
@@ -10,10 +24,6 @@ using Backlog.Modules.Sessions.Storage;
 using Backlog.Modules.Sessions.Subjects;
 using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sessions.Transcripts;
-using Backlog.Modules.Inbox.Contracts.Services;
-using Backlog.Modules.Inbox.Services;
-using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
@@ -23,6 +33,7 @@ using Backlog.Modules.Work.Tasks.Services;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -1150,6 +1161,444 @@ public sealed class SurfaceWindowTests
 
         public ValueTask DisposeAsync() => harness.DisposeAsync();
     }
+
+    private static readonly MouseEventArgs WithCtrl = new() { CtrlKey = true };
+
+    private static readonly DateOnly CalendarToday = DateOnly.FromDateTime(DateTime.Now);
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-the-calendar-window-has-repository-chips-of-its-own</summary>
+    [Fact]
+    public async Task A_chip_pressed_in_the_Calendar_window()
+    {
+        // Given: the main window scoped to backlog and the Calendar window open.
+        using var host = await CreateCalendarHostAsync(mainScope: ["backlog"], tasks: [DueToday("Of backlog", "backlog"), DueToday("Of docs", "docs")]);
+        var window = host.Render("calendar");
+        window.WaitForAssertion(() => Assert.Equal(["Of backlog"], DrawnTasks(window)));
+
+        // When
+        Chip(window, "docs").Click();
+
+        // Then
+        window.WaitForAssertion(() => Assert.Equal(["Of docs"], DrawnTasks(window)));
+        Assert.Equal(["docs"], PressedScopes(window));
+        Assert.Equal(["backlog"], MainScope(host));
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-the-calendar-window-has-repository-chips-of-its-own</summary>
+    [Fact]
+    public async Task A_second_chip_with_Ctrl()
+    {
+        using var host = await CreateCalendarHostAsync(tasks: [DueToday("Of backlog", "backlog"), DueToday("Of docs", "docs"), DueToday("Of nothing", null)]);
+        var window = host.Render("calendar", "?scope=docs");
+        window.WaitForAssertion(() => Assert.Equal(["Of docs"], DrawnTasks(window)));
+
+        Chip(window, "backlog").Click(WithCtrl);
+
+        window.WaitForAssertion(() => Assert.Equal(["Of backlog", "Of docs"], DrawnTasks(window)));
+        // The first chip taken is the anchor, and only beside a second one.
+        Assert.Equal("true", Chip(window, "docs").GetAttribute("aria-current"));
+        Assert.False(Chip(window, "backlog").HasAttribute("aria-current"));
+        Assert.Equal(
+            "JSdotNet/Backlog. Click to scope to it alone, Ctrl+click to remove it from the scope",
+            Chip(window, "backlog").GetAttribute("title"));
+    }
+
+    [Fact]
+    public async Task Ctrl_on_a_pressed_chip_of_the_calendar_window_takes_it_out_of_the_scope()
+    {
+        using var host = await CreateCalendarHostAsync();
+        var window = host.Render("calendar", "?scope=docs%2Cbrain");
+        Assert.Equal("true", BrainChip(window).GetAttribute("aria-pressed"));
+
+        BrainChip(window).Click(new MouseEventArgs { MetaKey = true });
+
+        Assert.Equal(["docs"], PressedScopes(window));
+        Assert.Equal("false", BrainChip(window).GetAttribute("aria-pressed"));
+        Assert.Equal(("calendar", "scope=docs"), host.Windows.LastShowing);
+    }
+
+    /// <summary>Only a surface that keeps a scope of its own takes several.</summary>
+    [Fact]
+    public async Task Ctrl_on_a_chip_of_another_window_scopes_that_one_alone()
+    {
+        using var host = await CreateHostAsync();
+        var window = host.Render("alpha", "?scope=docs");
+
+        Chip(window, "backlog").Click(WithCtrl);
+
+        Assert.Equal(["backlog"], PressedScopes(window));
+        Assert.Equal("JSdotNet/Backlog", Chip(window, "backlog").GetAttribute("title"));
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-window-reopens-on-its-own-chips</summary>
+    [Fact]
+    public async Task Another_scope_in_the_main_window()
+    {
+        // Given: two chips pressed in the window, and what it said of them last.
+        IReadOnlyDictionary<string, string> remembered;
+        using (var before = await CreateCalendarHostAsync())
+        {
+            var closing = before.Render("calendar");
+            Chip(closing, "docs").Click();
+            Chip(closing, "backlog").Click(WithCtrl);
+            remembered = before.Windows.Reports[^1];
+        }
+
+        // When: the app starts again, its main window on Brain.
+        using var host = await CreateCalendarHostAsync(mainScope: [BrainScope.Value]);
+        var window = host.Render("calendar", ReopenedOn(remembered));
+
+        // Then
+        Assert.Equal(["backlog", "docs"], PressedScopes(window).Order(StringComparer.Ordinal));
+        Assert.Equal("false", BrainChip(window).GetAttribute("aria-pressed"));
+        Assert.Equal("true", Chip(window, "docs").GetAttribute("aria-current"));
+        Assert.Equal([BrainScope.Value], MainScope(host));
+    }
+
+    [Theory]
+    [InlineData("docs", new[] { "docs" }, "false")]
+    [InlineData("brain", new string[0], "true")]
+    [InlineData("brain,docs", new[] { "docs" }, "true")]
+    public async Task A_remembered_calendar_window_reopens_on_one_chip_on_the_brain_or_on_both(string scope, string[] pressed, string brain)
+    {
+        using var host = await CreateCalendarHostAsync(mainScope: ["backlog"]);
+
+        var window = host.Render("calendar", ReopenedOn(new Dictionary<string, string> { ["scope"] = scope }));
+
+        Assert.Equal(pressed, PressedScopes(window));
+        Assert.Equal(brain, BrainChip(window).GetAttribute("aria-pressed"));
+        Assert.Equal(("calendar", $"scope={scope}"), host.Windows.LastShowing);
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-window-reopens-on-its-own-chips</summary>
+    [Fact]
+    public async Task No_chip_pressed()
+    {
+        // Given: the one chip pressed in the window let go of.
+        IReadOnlyDictionary<string, string> remembered;
+        using (var before = await CreateCalendarHostAsync(mainScope: ["docs"]))
+        {
+            var closing = before.Render("calendar");
+            Chip(closing, "docs").Click();
+            remembered = before.Windows.Reports[^1];
+        }
+
+        // When: the app starts again, its main window on docs.
+        using var host = await CreateCalendarHostAsync(mainScope: ["docs"]);
+        var window = host.Render("calendar", ReopenedOn(remembered));
+
+        // Then
+        Assert.Empty(PressedScopes(window));
+        Assert.Equal("false", BrainChip(window).GetAttribute("aria-pressed"));
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-window-reopens-on-its-own-chips</summary>
+    [Fact]
+    public async Task A_window_not_remembered()
+    {
+        using var host = await CreateCalendarHostAsync(mainScope: ["docs"]);
+
+        var window = host.Render("calendar");
+
+        Assert.Equal(["docs"], PressedScopes(window));
+        Assert.Equal(("calendar", "scope=docs"), host.Windows.LastShowing);
+    }
+
+    /// <summary>Each report is written over what the window is remembered on, so none made while it
+    /// opens may name other chips.</summary>
+    [Theory]
+    [InlineData("docs,backlog")]
+    [InlineData("")]
+    public async Task Opening_a_remembered_calendar_window_reports_no_other_chips(string scope)
+    {
+        using var host = await CreateCalendarHostAsync(mainScope: ["backlog"]);
+
+        host.Render("calendar", ReopenedOn(new Dictionary<string, string> { ["scope"] = scope }));
+
+        Assert.NotEmpty(host.Windows.Reports);
+        Assert.All(host.Windows.Reports, report => Assert.Equal([new("scope", scope)], report));
+    }
+
+    /// <summary>An unreadable registry offers no repository's chip, which is nobody letting go of one.</summary>
+    [Fact]
+    public async Task An_unreadable_registry_leaves_the_remembered_chips_until_it_reads_again()
+    {
+        using var host = await CreateCalendarHostAsync(mainScope: ["backlog"]);
+        var registry = await File.ReadAllTextAsync(host.Pane.GitHub.Settings.RegistryPath, TestContext.Current.CancellationToken);
+        await ReplaceRegistryAsync(host, UnreadableRegistry);
+
+        var window = host.Render("calendar", "?scope=docs");
+        await window.InvokeAsync(() => host.Pane.State.SetStatusFilterSuspended(true));
+        Assert.Empty(PressedScopes(window));
+        Assert.Equal(("calendar", "scope=docs"), host.Windows.LastShowing);
+
+        await ReplaceRegistryAsync(host, registry);
+        window.WaitForAssertion(() => Assert.Equal(["docs"], PressedScopes(window)));
+
+        // Lost while the window is open, and read once more.
+        await ReplaceRegistryAsync(host, UnreadableRegistry);
+        await window.InvokeAsync(() => host.Pane.State.SetStatusFilterSuspended(false));
+        window.WaitForAssertion(() => Assert.Empty(PressedScopes(window)));
+        await ReplaceRegistryAsync(host, registry);
+        window.WaitForAssertion(() => Assert.Equal(["docs"], PressedScopes(window)));
+        Assert.All(host.Windows.Reports, report => Assert.Equal([new("scope", "docs")], report));
+    }
+
+    /// <summary>The Brain's chip is there whatever the registry says, so a press on it counts, and a
+    /// repository only Ctrl was held over stays in the scope.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-window-reopens-on-its-own-chips</remarks>
+    [Theory]
+    [InlineData("docs", false, "brain", new string[0], "true")]
+    [InlineData("docs", true, "docs,brain", new[] { "docs" }, "true")]
+    [InlineData("brain", false, "", new string[0], "false")]
+    [InlineData("docs,brain", true, "docs", new[] { "docs" }, "false")]
+    public async Task A_press_on_the_brain_while_the_registry_is_unreadable_is_kept(string scope, bool ctrl, string reported, string[] pressed, string brain)
+    {
+        using var host = await CreateCalendarHostAsync(mainScope: ["backlog"]);
+        var registry = await File.ReadAllTextAsync(host.Pane.GitHub.Settings.RegistryPath, TestContext.Current.CancellationToken);
+        var window = host.Render("calendar", ReopenedOn(new Dictionary<string, string> { ["scope"] = scope }));
+        await ReplaceRegistryAsync(host, UnreadableRegistry);
+        window.WaitForAssertion(() => Assert.Empty(window.FindAll("[data-testid='surface-window-scope-option']")));
+
+        BrainChip(window).Click(ctrl ? WithCtrl : new MouseEventArgs());
+
+        Assert.Equal(("calendar", $"scope={reported}"), host.Windows.LastShowing);
+
+        await ReplaceRegistryAsync(host, registry);
+
+        window.WaitForAssertion(() => Assert.Equal(pressed, PressedScopes(window)));
+        window.WaitForAssertion(() => Assert.Equal(brain, BrainChip(window).GetAttribute("aria-pressed")));
+        Assert.Equal(("calendar", $"scope={reported}"), host.Windows.LastShowing);
+    }
+
+    /// <summary>A window opened while the registry is unreadable has no chip pressed yet, so Ctrl on
+    /// the Brain adds it to the scope still to be restored.</summary>
+    [Theory]
+    [InlineData("?scope=docs")]
+    [InlineData("?scope=docs%2Cbrain")]
+    [InlineData("")]
+    public async Task Ctrl_on_the_brain_in_a_window_opened_without_a_registry_adds_it_to_the_scope_it_opens_on(string query)
+    {
+        using var host = await CreateCalendarHostAsync(mainScope: ["docs"]);
+        var registry = await File.ReadAllTextAsync(host.Pane.GitHub.Settings.RegistryPath, TestContext.Current.CancellationToken);
+        await ReplaceRegistryAsync(host, UnreadableRegistry);
+        var window = host.Render("calendar", query);
+
+        BrainChip(window).Click(WithCtrl);
+        await ReplaceRegistryAsync(host, registry);
+
+        window.WaitForAssertion(() => Assert.Equal(["docs"], PressedScopes(window)));
+        Assert.Equal("true", BrainChip(window).GetAttribute("aria-pressed"));
+        Assert.Equal(("calendar", "scope=docs,brain"), host.Windows.LastShowing);
+    }
+
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-the-calendar-window-has-repository-chips-of-its-own</remarks>
+    [Fact]
+    public async Task Archiving_the_scoped_repository_leaves_the_calendar_window_on_every_repository()
+    {
+        using var host = await CreateCalendarHostAsync(tasks: [DueToday("Of backlog", "backlog"), DueToday("Of docs", "docs")]);
+        var window = host.Render("calendar", "?scope=docs");
+        window.WaitForAssertion(() => Assert.Equal(["Of docs"], DrawnTasks(window)));
+
+        Assert.IsType<Ok>(host.Pane.GitHub.Settings.SetRepositoryArchived("docs", archived: true).Value);
+
+        window.WaitForAssertion(() => Assert.Equal(["Of backlog"], DrawnTasks(window)));
+        Assert.Empty(PressedScopes(window));
+        Assert.Equal(("calendar", "scope="), host.Windows.LastShowing);
+    }
+
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-the-calendar-window-has-repository-chips-of-its-own</remarks>
+    [Fact]
+    public async Task Relabelling_the_scoped_repository_keeps_the_calendar_window_on_it()
+    {
+        using var host = await CreateCalendarHostAsync(tasks: [DueToday("Of backlog", "backlog"), DueToday("Of docs", "JSdotNet/Docs")]);
+        var window = host.Render("calendar", "?scope=docs");
+        window.WaitForAssertion(() => Assert.Equal(["Of docs"], DrawnTasks(window)));
+
+        var settings = host.Pane.GitHub.Settings;
+        Assert.IsType<Ok>(settings.SetRepositories(settings.Current.Repositories
+            .Select(repository => repository.Alias == "docs" ? repository with { Alias = "handbook" } : repository)).Value);
+
+        window.WaitForAssertion(() => Assert.Equal(["handbook"], PressedScopes(window)));
+        window.WaitForAssertion(() => Assert.Equal(["Of docs"], DrawnTasks(window)));
+        Assert.Equal(("calendar", "scope=handbook"), host.Windows.LastShowing);
+    }
+
+    private const string UnreadableRegistry = "{ not json";
+
+    private static async Task ReplaceRegistryAsync(Host host, string content)
+    {
+        var settings = host.Pane.GitHub.Settings;
+        await File.WriteAllTextAsync(settings.RegistryPath, content, TestContext.Current.CancellationToken);
+        settings.Reload();
+    }
+
+    /// <summary>An alias may hold what separates the members, and may be the word that names the
+    /// Brain, which has no alias.</summary>
+    [Theory]
+    [InlineData("docs, old", BrainScope.Value, "100% & more")]
+    [InlineData("brain")]
+    [InlineData(BrainScope.Value, "brain")]
+    [InlineData("%62rain", "brainstorm")]
+    public void A_scope_of_several_reads_back_as_it_was_written(params string[] members)
+    {
+        var query = SurfaceWindowRoute.QueryOf(SurfaceWindowRoute.PathFor(
+            "calendar", new Dictionary<string, string> { [SurfaceWindowRoute.ScopeKey] = SurfaceWindowRoute.ScopeOf(members) }));
+
+        Assert.Equal(members, SurfaceWindowRoute.ScopeMembers(query[SurfaceWindowRoute.ScopeKey]));
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-pressing-a-task-opens-it-in-tasks</summary>
+    [Fact]
+    public async Task Pressing_a_calendar_chip_asks_the_main_window_for_the_task_and_keeps_the_calendar()
+    {
+        using var host = await CreateCalendarHostAsync(tasks: [DueToday("Refactor sync", "backlog")]);
+        var entry = Assert.Single(host.Pane.State.Rows).TaskId;
+        var window = host.Render("calendar");
+
+        window.WaitForElement("[data-testid='task-calendar'] [data-calendar-task]").Click();
+
+        window.WaitForAssertion(() => Assert.Equal(1, host.Windows.Activations));
+        var asked = Assert.Single(host.MainWindowRequests);
+        Assert.Equal(("tasks", entry), (asked.SurfaceId, asked.Value("entry")));
+        Assert.Equal(["Refactor sync"], DrawnTasks(window));
+        Assert.Empty(host.Windows.Opened);
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-the-calendar-offers-no-github-check-on-tasks</summary>
+    [Fact]
+    public async Task The_calendar_windows_header_has_its_title_and_chips_and_no_action()
+    {
+        using var host = await CreateCalendarHostAsync();
+
+        var window = host.Render("calendar");
+
+        Assert.Equal("Calendar", window.Find("[data-testid='surface-window-title']").TextContent.Trim());
+        Assert.NotEmpty(window.FindAll("[data-testid='surface-window-scope-option']"));
+        Assert.Empty(window.FindAll(".surface-window__actions > *"));
+        Assert.Empty(window.FindAll("[data-testid='github-sync-button']"));
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-no-tasks-filter-narrows-the-calendar</summary>
+    [Fact]
+    public async Task A_tasks_type_filter_does_not_narrow_the_calendar()
+    {
+        using var host = await CreateCalendarHostAsync(tasks: [DueToday("A prompt", null, "prompt"), DueToday("A task", null)]);
+        host.Pane.State.SetTypeFilter(EntryType.Prompt);
+
+        var window = host.Render("calendar");
+
+        window.WaitForAssertion(() => Assert.Equal(["A prompt", "A task"], DrawnTasks(window)));
+        Assert.Empty(window.FindAll(".filter-bar"));
+    }
+
+    /// <summary>The range is remembered on this device, and Month again takes the key back out.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-the-range-is-a-month-or-a-week-and-is-remembered</remarks>
+    [Fact]
+    public async Task The_calendar_range_is_remembered_and_a_fresh_window_opens_on_it()
+    {
+        using var temp = new TemporaryDirectory("backlog-calendar-window-tests");
+        var path = temp.Combine("shell", "shell-navigation.json");
+        using (var before = await CreateCalendarHostAsync(new ShellNavigationStore(path)))
+        {
+            before.Render("calendar").WaitForElement("[data-testid='task-calendar-range-week']").Click();
+        }
+
+        var monday = CalendarToday.AddDays(-(((int)CalendarToday.DayOfWeek + 6) % 7));
+        using var host = await CreateCalendarHostAsync(new ShellNavigationStore(path));
+        var window = host.Render("calendar");
+
+        window.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", window.Find("[data-testid='task-calendar-range-week']").GetAttribute("aria-pressed"));
+            Assert.Equal(7, window.FindAll("[data-testid='task-calendar'] [data-calendar-day]").Count);
+            Assert.NotEmpty(window.FindAll($"[data-calendar-day='{monday:yyyy-MM-dd}']"));
+        });
+
+        window.Find("[data-testid='task-calendar-range-month']").Click();
+        Assert.DoesNotContain("calendarRange", ShellNavigationStoreTests.Written(path), StringComparison.Ordinal);
+    }
+
+    /// <summary>The main view the file names is read as Tasks; the Calendar's own keys keep their
+    /// names and values.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-the-calendar-keeps-only-its-range-and-choices</remarks>
+    [Fact]
+    public async Task A_shell_navigation_file_from_before_the_window_opens_the_calendar_on_its_range_and_choices()
+    {
+        using var temp = new TemporaryDirectory("backlog-calendar-window-tests");
+        var path = temp.Combine("shell", "shell-navigation.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, """
+            {"lastSurface":"Workspace","lastView":"calendar","calendarRange":"Week","calendarPlansShown":true,"calendarEventsShown":true}
+            """, TestContext.Current.CancellationToken);
+        using var host = await CreateCalendarHostAsync(new ShellNavigationStore(path), tasks: [DueToday("Ship the calendar", "backlog")]);
+        host.Pane.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(CalendarToday));
+        host.Pane.Context.Services.AddSingleton<ICalendarEventReads>(new FakeCalendarEvents(CalendarToday));
+
+        var window = host.Render("calendar");
+
+        window.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", window.Find("[data-testid='task-calendar-range-week']").GetAttribute("aria-pressed"));
+            Assert.True(window.Find("[data-testid='task-calendar-show-plans'] input").HasAttribute("checked"));
+            Assert.NotEmpty(window.FindAll($"[data-testid='task-calendar-plan-{FakeCalendarPlans.PlanId:N}']"));
+            Assert.True(window.Find("[data-testid='task-calendar-show-events'] input").HasAttribute("checked"));
+            // No calendarTasksShown in the file: the tasks are drawn (local ADR 0099 §4).
+            Assert.True(window.Find("[data-testid='task-calendar-show-tasks'] input").HasAttribute("checked"));
+            Assert.Equal(["Ship the calendar"], DrawnTasks(window));
+        });
+
+        var navigation = host.Pane.Context.Services.GetRequiredService<ShellNavigationStore>();
+        navigation.SetCalendarTasksShown(false);
+        using var written = JsonDocument.Parse(ShellNavigationStoreTests.Written(path));
+        Assert.Equal("tasks", written.RootElement.GetProperty("lastView").GetString());
+        Assert.Equal("Week", written.RootElement.GetProperty("calendarRange").GetString());
+        Assert.True(written.RootElement.GetProperty("calendarPlansShown").GetBoolean());
+        Assert.True(written.RootElement.GetProperty("calendarEventsShown").GetBoolean());
+        Assert.False(written.RootElement.GetProperty("calendarTasksShown").GetBoolean());
+    }
+
+    /// <summary>A host with the Calendar's own surface, drawing the tasks of the host's store as the
+    /// app composes it, whose main window last held <paramref name="mainScope"/>.</summary>
+    private static async Task<Host> CreateCalendarHostAsync(
+        ShellNavigationStore? navigation = null, string[]? mainScope = null, string[]? tasks = null)
+    {
+        var host = await CreateHostAsync(canRemember: true);
+        foreach (var task in tasks ?? []) await host.Pane.WriteEntryAsync(task);
+
+        navigation ??= new ShellNavigationStore(Path.Combine(host.Pane.StorageRoot, "shell", "shell-navigation.json"));
+        if (mainScope is not null) navigation.SetRepositoryScope(mainScope);
+
+        var services = host.Pane.Context.Services;
+        services.AddSingleton(navigation);
+        services.AddSingleton<IShellNavigation>(navigation);
+        services.AddSingleton<IShownRepositories>(new GitHubShownRepositories(host.Pane.GitHub.Settings));
+        services.AddCalendarSurface();
+        services.AddCalendarModule();
+        services.AddSingleton<ICalendarTaskReads>(new TasksCalendarTasks(host.Pane.EntriesElsewhere()));
+        services.AddSingleton<ICalendarWindowScope>(new ShellCalendarWindowScope(host.Pane.State));
+        services.AddSingleton<ICalendarViewPreferences>(new ShellCalendarViewPreferences(navigation));
+        return host;
+    }
+
+    private static string DueToday(string title, string? repository, string type = "task") =>
+        $"# {title}\n`{type}` `!ready` `due:{CalendarToday:yyyy-MM-dd}`{(repository is null ? "" : $" `repo:{repository}`")}\n";
+
+    private static string[] DrawnTasks(IRenderedComponent<SurfaceWindow> window) =>
+        [.. window.FindAll("[data-testid='task-calendar'] [data-calendar-task]").Select(chip => chip.TextContent.Trim()).Order(StringComparer.Ordinal)];
+
+    private static AngleSharp.Dom.IElement Chip(IRenderedComponent<SurfaceWindow> window, string alias) =>
+        window.FindAll("[data-testid='surface-window-scope-option']").Single(chip => chip.TextContent.Trim() == alias);
+
+    private static AngleSharp.Dom.IElement BrainChip(IRenderedComponent<SurfaceWindow> window) =>
+        window.Find("[data-testid='surface-window-brain-scope-option']");
+
+    private static string[] MainScope(Host host) =>
+        [.. host.Pane.Context.Services.GetRequiredService<ShellNavigationStore>().RepositoryScope];
+
+    /// <summary>The address query the head reopens a window remembered on <paramref name="query"/> at.</summary>
+    private static string ReopenedOn(IReadOnlyDictionary<string, string> query) =>
+        SurfaceWindowRoute.PathFor("calendar", query)["/window/calendar".Length..];
 
     private static string[] RowTitles(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];

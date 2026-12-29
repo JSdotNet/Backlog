@@ -1,5 +1,6 @@
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Modules.Repositories.UI.PullRequests;
+using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.UI.Extensions;
@@ -30,6 +31,7 @@ public sealed class TakeoverSurfaceRegistrationTests
     {
         { "inbox", "Inbox", null, ["item"] },
         { "brain", "Brain", null, ["chapter"] },
+        { "calendar", "Calendar", null, [] },
         { "events", "Events", EventsFeatures.Events, ["event"] },
         { "sessions", "Sessions", SessionFeatures.Sessions, ["session", "page", "schedule"] },
         { "pull-requests", "Pull requests", RepositoriesFeatures.PullRequests, ["pullRequest"] },
@@ -50,6 +52,15 @@ public sealed class TakeoverSurfaceRegistrationTests
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(["brain", "devbook", "events"], served);
+    }
+
+    [Fact]
+    public void The_calendar_has_one_window_with_a_scope_of_its_own_and_never_the_main_windows_screen()
+    {
+        var window = Assert.Single(Registered(), surface => surface.Id == "calendar").Window;
+
+        Assert.Equal(new ShellSurfaceWindow(Single: true, RepositoryChips: true, ShowInMainWindow: false, OwnScope: true), window);
+        Assert.Equal(["calendar"], Registered().Where(surface => surface.Window.OwnScope).Select(surface => surface.Id));
     }
 
     [Theory]
@@ -73,6 +84,7 @@ public sealed class TakeoverSurfaceRegistrationTests
         {
             services.AddInboxSurface();
             services.AddBrainSurface();
+            services.AddCalendarSurface();
             services.AddEventsSurface();
             services.AddSessionsSurface();
             services.AddPullRequestsSurface();
@@ -81,7 +93,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             services.AddAtlasSurface();
         }
 
-        Assert.Equal(8, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
+        Assert.Equal(9, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
     }
 
     [Fact]
@@ -94,7 +106,7 @@ public sealed class TakeoverSurfaceRegistrationTests
 
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
-        Assert.Equal(["inbox", "weekly-review", "devbook", "brain", "events", "sessions", "pull-requests", "insights", "notifications", "atlas", "devbook-demo"], order);
+        Assert.Equal(["inbox", "weekly-review", "devbook", "brain", "calendar", "events", "sessions", "pull-requests", "insights", "notifications", "atlas", "devbook-demo"], order);
     }
 
     /// <summary>The Factory's page is a tab of the Devbook (local ADR 0094 §23), so the header

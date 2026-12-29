@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Calendar.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -109,6 +110,25 @@ public sealed class ShellWindowReopenPlanTests
         var plan = ShellWindowReopenPlan.For(remembered, DevbookAndBrainCatalog.With(factoryOn: false));
 
         Assert.Equal(["first", "one-devbook", "another-devbook"], plan.Open.Select(open => open.Window.Key));
+        Assert.Equal(["second"], plan.Drop);
+    }
+
+    /// <summary>An earlier build opened as many Calendar windows as asked for.</summary>
+    [Fact]
+    public void Of_two_remembered_calendar_windows_the_first_reopens_and_the_second_is_dropped()
+    {
+        using var services = new ServiceCollection().AddCalendarSurface().BuildServiceProvider();
+        var catalog = new SurfaceCatalog(services.GetServices<ShellSurface>(), new StubFeatureSettings(true));
+        RememberedShellWindow[] remembered =
+        [
+            new("first", "calendar", new Dictionary<string, string> { ["scope"] = "docs,backlog" }, null),
+            new("second", "calendar", new Dictionary<string, string>(), null),
+        ];
+
+        var plan = ShellWindowReopenPlan.For(remembered, catalog);
+
+        var reopened = Assert.Single(plan.Open);
+        Assert.Equal(("first", "docs,backlog"), (reopened.Window.Key, reopened.Request.Value("scope")));
         Assert.Equal(["second"], plan.Drop);
     }
 

@@ -7,8 +7,6 @@ using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Calendar.Contracts.Services;
-using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Repositories.Contracts;
@@ -219,7 +217,6 @@ public sealed class HomeWorkspaceSurfaceTests
             ("inbox", "inbox-pane-option", "Inbox"),
             ("tasks", "tasks-view-option", "Tasks"),
             ("board", "board-view-option", "Board"),
-            ("calendar", "calendar-view-option", "Calendar"),
             ("roadmap", "roadmap-view-option", "Roadmap"),
             ("goals", "goals-view-option", "Goals"),
             ("sessions", "sessions-toggle-button", "Sessions"),
@@ -243,9 +240,9 @@ public sealed class HomeWorkspaceSurfaceTests
         }
 
         // Nothing the nav draws goes without one: every option stands in an item
-        // that carries its ⧉, and there is one ⧉ per item. Devbook and Dev PCs leave this
-        // window themselves.
-        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'], [data-testid='devbook-window-button'])");
+        // that carries its ⧉, and there is one ⧉ per item. Calendar, Devbook and Dev PCs
+        // leave this window themselves.
+        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'], [data-testid='devbook-window-button'], [data-testid='calendar-window-button'])");
         Assert.Equal(items.Length, options.Count);
         Assert.All(options, option =>
             Assert.NotNull(option.Closest(".header-surface-item")?.QuerySelector(".header-surface-item__pop")));
@@ -430,14 +427,14 @@ public sealed class HomeWorkspaceSurfaceTests
             var groups = nav.Children.Select(child => child.GetAttribute("data-testid")).ToList();
             Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher", "window-links"], groups);
             Assert.Equal(
-                [null, "devbook-window-button", "dev-pcs-link"],
+                [null, "calendar-window-button", "devbook-window-button", "dev-pcs-link"],
                 component.Find("[data-testid='window-links']").Children.Select(child => child.GetAttribute("data-testid")));
 
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
             // Each option stands in its header item, beside its ⧉ where the host
             // opens windows (local ADR 0098 §6).
-            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope", "calendar-header-item"], workspace);
+            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope"], workspace);
             Assert.Empty(component.FindAll("[data-testid='changes-view-option']"));
             Assert.Equal("inbox-pane-option",
                 component.Find("[data-testid='inbox-header-item']").FirstElementChild?.GetAttribute("data-testid"));
@@ -635,6 +632,54 @@ public sealed class HomeWorkspaceSurfaceTests
         });
         Assert.Empty(component.FindAll("[data-testid='events-surface']"));
         Assert.Empty(harness.Context.Services.GetRequiredService<ToastChannel>().Visible);
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-view-opens-tasks</summary>
+    [Fact]
+    public void The_Calendar_was_the_main_view_last()
+    {
+        // Given: an earlier Backlog closed on the Calendar.
+        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
+        var path = temp.Combine("shell", "shell-navigation.json");
+        WriteShellNavigation(path, """{ "lastSurface": "Workspace", "lastView": "calendar" }""");
+        using var harness = CreateHarness(shellNavigation: new ShellNavigationStore(path));
+
+        // When: the app reopens.
+        var component = Render(harness);
+
+        // Then: Tasks shows, and nothing is reported as failed.
+        component.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='backlog-pane']"));
+            Assert.Equal("true", component.Find("[data-testid='tasks-view-option']").GetAttribute("aria-pressed"));
+        });
+        Assert.Empty(component.FindAll("[data-testid='calendar-view']"));
+        Assert.Empty(harness.Context.Services.GetRequiredService<ToastChannel>().Visible);
+    }
+
+    /// <summary>What the Calendar window asks of this window when a task is pressed there.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-pressing-a-task-opens-it-in-tasks</remarks>
+    [Fact]
+    public async Task A_task_asked_of_this_window_by_another_opens_in_tasks_selected_and_open()
+    {
+        var mainWindow = new MainWindowSurfaces();
+        using var harness = CreateHarness(
+            seed: "# Refactor sync\n`task` `!ready`\n",
+            configureServices: services => services.AddSingleton(mainWindow));
+        var component = Render(harness);
+        OpenTheRoadmap(component);
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        component.WaitForAssertion(() => Assert.True(state.HasLoaded));
+        var task = Assert.Single(state.Rows).TaskId;
+
+        Assert.True(await mainWindow.ShowAsync(new SurfaceRequest("tasks", new Dictionary<string, string> { ["entry"] = task })));
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", component.Find("[data-testid='tasks-view-option']").GetAttribute("aria-pressed"));
+            Assert.Equal("Refactor sync", state.SelectedRow?.PreviewTitle);
+            Assert.Contains("Refactor sync", Assert.Single(component.FindAll("[data-testid='entry-detail']")).TextContent, StringComparison.Ordinal);
+        });
     }
 
     /// <summary>
@@ -881,268 +926,6 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Calendar is a view of its own (local ADR 0099 §3 and §6): its tab shows the grid in
-    /// the Calendar's own region, with no Tasks filter bar and no list, and the tab reads
-    /// pressed. Its name is what the shell remembers, and a fresh shell reopens on it.
-    /// </summary>
-    [Fact]
-    public void The_calendar_tab_shows_the_grid_in_its_own_region_and_is_remembered()
-    {
-        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
-        var path = temp.Combine("shell", "shell-navigation.json");
-
-        var shellNavigation = new ShellNavigationStore(path);
-        using (var harness = CreateHarness(shellNavigation: shellNavigation, configureServices: AddCalendarTasks))
-        {
-            var component = Render(harness);
-
-            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='entry-list'], [data-testid='empty-state']")));
-            component.Find("[data-testid='calendar-view-option']").Click();
-
-            component.WaitForAssertion(() =>
-            {
-                Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='calendar-view'] [data-testid='task-calendar']"));
-                Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-                Assert.Empty(component.FindAll(".filter-bar"));
-                Assert.Empty(component.FindAll("[data-testid='entry-list']"));
-                Assert.Equal("true", component.Find("[data-testid='calendar-view-option']").GetAttribute("aria-pressed"));
-                Assert.Equal("calendar-view", component.Find("[data-testid='calendar-view-option']").GetAttribute("aria-controls"));
-                Assert.Equal("false", component.Find("[data-testid='tasks-view-option']").GetAttribute("aria-pressed"));
-                Assert.Equal("calendar", shellNavigation.LastView);
-            });
-
-            // Pressed again, it changes nothing: a view is never closed.
-            component.Find("[data-testid='calendar-view-option']").Click();
-            Assert.NotEmpty(component.FindAll("[data-testid='task-calendar']"));
-
-            component.Find("[data-testid='tasks-view-option']").Click();
-            component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='task-calendar']")));
-            component.Find("[data-testid='calendar-view-option']").Click();
-            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='task-calendar']")));
-        }
-
-        using var reopened = CreateHarness(shellNavigation: new ShellNavigationStore(path), configureServices: AddCalendarTasks);
-        var again = Render(reopened);
-
-        again.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(again.FindAll("[data-testid='calendar-view'] [data-testid='task-calendar']"));
-            Assert.Equal("true", again.Find("[data-testid='calendar-view-option']").GetAttribute("aria-pressed"));
-        });
-    }
-
-    /// <summary>The Calendar is not the task list: while it shows there is no GitHub check
-    /// (local ADR 0099 §6).</summary>
-    [Fact]
-    public void While_the_calendar_shows_there_is_no_github_check()
-    {
-        using var harness = CreateHarness(
-            features => features.SetEnabled(TasksFeatures.GitHubIntegration, true),
-            configureServices: AddCalendarTasks);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='calendar-view-option']")));
-
-        component.Find("[data-testid='calendar-view-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='task-calendar']"));
-            Assert.Empty(component.FindAll("[data-testid='github-sync-button']"));
-        });
-    }
-
-    /// <summary>The scope narrows the Calendar's Tasks layer, so it stays plural there: the
-    /// Calendar does not narrow it to its anchor, and Ctrl on a chip adds a member.</summary>
-    [Fact]
-    public void The_calendar_keeps_a_plural_scope_and_ctrl_on_a_chip_adds_to_it()
-    {
-        using var harness = CreateHarness(configureServices: AddCalendarTasks);
-        var component = Render(harness);
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-
-        component.WaitForElement("[data-testid='repository-filter-option']").Click();
-        component.Find("[data-testid='brain-scope-option']").Click(new MouseEventArgs { CtrlKey = true });
-        component.WaitForAssertion(() => Assert.Equal(2, state.SelectedRepositoryAliases.Count));
-
-        component.Find("[data-testid='calendar-view-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='task-calendar']"));
-            Assert.Equal(2, state.SelectedRepositoryAliases.Count);
-        });
-
-        component.Find("[data-testid='brain-scope-option']").Click(new MouseEventArgs { CtrlKey = true });
-        component.WaitForAssertion(() => Assert.Equal(["backlog"], state.SelectedRepositoryAliases));
-
-        component.Find("[data-testid='brain-scope-option']").Click(new MouseEventArgs { CtrlKey = true });
-        component.WaitForAssertion(() => Assert.Equal(2, state.SelectedRepositoryAliases.Count));
-    }
-
-    /// <summary>Pressing a chip shows the task in Tasks, through this window's navigator:
-    /// the Tasks view on screen with that row selected and its detail open (local ADR 0099
-    /// §2, Verification 8).</summary>
-    [Fact]
-    public void Pressing_a_calendar_chip_shows_the_task_in_tasks_selected_and_open()
-    {
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        using var harness = CreateHarness(
-            seed: $"# Ship the calendar\n`task` `!ready` `due:{today:yyyy-MM-dd}`\n",
-            configureServices: AddCalendarTasks);
-        var component = Render(harness);
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='calendar-view-option']")));
-        component.Find("[data-testid='calendar-view-option']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='task-calendar'] [data-calendar-task]")));
-        Assert.Null(state.SelectedRow);
-
-        component.Find("[data-testid='task-calendar'] [data-calendar-task]").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal("true", component.Find("[data-testid='tasks-view-option']").GetAttribute("aria-pressed"));
-            Assert.Empty(component.FindAll("[data-testid='task-calendar']"));
-            Assert.Equal("Ship the calendar", state.SelectedRow?.PreviewTitle);
-            Assert.Contains("Ship the calendar", Assert.Single(component.FindAll("[data-testid='entry-detail']")).TextContent, StringComparison.Ordinal);
-        });
-    }
-
-    /// <summary>A Tasks type filter narrows the list, never the Calendar (local ADR 0099
-    /// §4, Verification 7).</summary>
-    [Fact]
-    public void A_tasks_type_filter_does_not_narrow_the_calendar()
-    {
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        using var harness = CreateHarness(
-            seed: $"# A prompt\n`prompt` `due:{today:yyyy-MM-dd}`\n",
-            moreSeeds: [$"# A task\n`task` `due:{today:yyyy-MM-dd}`\n"],
-            configureServices: AddCalendarTasks);
-        var component = Render(harness);
-
-        // The list opens on the rail with Now, across plans selected, whose bar keeps Type
-        // in a menu; letting go of Now lists every entry.
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='flat-type-menu-button']")));
-        component.Find("[data-testid='plan-rail-now']").Click();
-        component.Find("[data-testid='flat-type-menu-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='type-filter-option'][data-type='prompt']")));
-        component.Find("[data-testid='type-filter-option'][data-type='prompt']").Click();
-        component.WaitForAssertion(() => Assert.DoesNotContain("A task", component.Find("[data-testid='entry-list']").TextContent, StringComparison.Ordinal));
-
-        component.Find("[data-testid='calendar-view-option']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            var day = component.Find($"[data-testid='task-calendar'] [data-calendar-day='{today:yyyy-MM-dd}']");
-            Assert.Contains("A task", day.TextContent, StringComparison.Ordinal);
-            Assert.Contains("A prompt", day.TextContent, StringComparison.Ordinal);
-        });
-    }
-
-    /// <summary>
-    /// The Calendar's Month | Week range is remembered beside the view, as the Board's
-    /// columns are: a fresh shell reopens the Calendar on Week, and picking Month again
-    /// takes the key back out. Only the range is kept, so the week shown is today's.
-    /// </summary>
-    [Fact]
-    public void The_calendar_range_is_remembered_and_a_fresh_shell_reopens_on_it()
-    {
-        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
-        var path = temp.Combine("shell", "shell-navigation.json");
-
-        var shellNavigation = new ShellNavigationStore(path);
-        using (var harness = CreateHarness(shellNavigation: shellNavigation))
-        {
-            var component = Render(harness);
-
-            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='calendar-view-option']")));
-            component.Find("[data-testid='calendar-view-option']").Click();
-            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='task-calendar-range-week']")));
-            Assert.Equal(ShellNavigationStore.DefaultCalendarRange, shellNavigation.CalendarRange);
-
-            component.Find("[data-testid='task-calendar-range-week']").Click();
-            component.WaitForAssertion(() =>
-            {
-                Assert.Equal("Week", shellNavigation.CalendarRange);
-                Assert.Equal("true", component.Find("[data-testid='task-calendar-range-week']").GetAttribute("aria-pressed"));
-            });
-        }
-
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
-        var reopenedNavigation = new ShellNavigationStore(path);
-        using (var reopened = CreateHarness(shellNavigation: reopenedNavigation))
-        {
-            var again = Render(reopened);
-
-            again.WaitForAssertion(() =>
-            {
-                Assert.Equal("true", again.Find("[data-testid='calendar-view-option']").GetAttribute("aria-pressed"));
-                Assert.Equal("true", again.Find("[data-testid='task-calendar-range-week']").GetAttribute("aria-pressed"));
-                Assert.Equal(7, again.FindAll("[data-testid='task-calendar'] [data-calendar-day]").Count);
-                Assert.NotEmpty(again.FindAll($"[data-calendar-day='{monday:yyyy-MM-dd}']"));
-            });
-
-            again.Find("[data-testid='task-calendar-range-month']").Click();
-            again.WaitForAssertion(() => Assert.Equal(ShellNavigationStore.DefaultCalendarRange, reopenedNavigation.CalendarRange));
-        }
-
-        Assert.DoesNotContain("calendarRange", ShellNavigationStoreTests.Written(path), StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// A navigation file written while the Calendar was a layout of the Tasks pane reopens
-    /// on the Calendar, now its own module's view (local ADR 0099 §6: every stored name
-    /// stays): on its Week range, with Show plans and Show events ticked as they were, and
-    /// the file still saying all of it under the same names.
-    /// </summary>
-    [Fact]
-    public void A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices()
-    {
-        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
-        var path = temp.Combine("shell", "shell-navigation.json");
-
-        WriteShellNavigation(path, """
-            {"lastSurface":"Workspace","lastView":"calendar","calendarRange":"Week","calendarPlansShown":true,"calendarEventsShown":true}
-            """);
-        var shellNavigation = new ShellNavigationStore(path);
-        var today = DateOnly.FromDateTime(DateTime.Now);
-
-        using var harness = CreateHarness(
-            shellNavigation: shellNavigation,
-            seed: $"# Ship the calendar\n`task` `!ready` `due:{today:yyyy-MM-dd}`\n",
-            configureServices: services =>
-            {
-                AddCalendarTasks(services);
-                services.AddSingleton<Backlog.Modules.Calendar.ICalendarPlanReads>(new FakeCalendarPlans(today));
-                services.AddSingleton<Backlog.Modules.Calendar.ICalendarEventReads>(
-                    new FakeCalendarEvents(today));
-            });
-        var component = Render(harness);
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.Equal("true", component.Find("[data-testid='calendar-view-option']").GetAttribute("aria-pressed"));
-            Assert.Equal("true", component.Find("[data-testid='task-calendar-range-week']").GetAttribute("aria-pressed"));
-            Assert.Equal(7, component.FindAll("[data-testid='task-calendar'] [data-calendar-day]").Count);
-            Assert.True(component.Find("[data-testid='task-calendar-show-plans'] input").HasAttribute("checked"));
-            Assert.NotEmpty(component.FindAll($"[data-testid='task-calendar-plan-{FakeCalendarPlans.PlanId:N}']"));
-            Assert.True(component.Find("[data-testid='task-calendar-show-events'] input").HasAttribute("checked"));
-            // No calendarTasksShown in the file: the tasks are drawn (local ADR 0099 §4).
-            Assert.True(component.Find("[data-testid='task-calendar-show-tasks'] input").HasAttribute("checked"));
-            Assert.Contains("Ship the calendar", component.Find($"[data-calendar-day='{today:yyyy-MM-dd}']").TextContent, StringComparison.Ordinal);
-        });
-
-        using var written = System.Text.Json.JsonDocument.Parse(ShellNavigationStoreTests.Written(path));
-        Assert.Equal("calendar", written.RootElement.GetProperty("lastView").GetString());
-        Assert.Equal("Week", written.RootElement.GetProperty("calendarRange").GetString());
-        Assert.True(written.RootElement.GetProperty("calendarPlansShown").GetBoolean());
-        Assert.True(written.RootElement.GetProperty("calendarEventsShown").GetBoolean());
-        Assert.False(written.RootElement.TryGetProperty("calendarTasksShown", out _));
-    }
-
-    /// <summary>
     /// Every view option and every Sessions group option leads with a glyph. The
     /// glyph is decoration, hidden from assistive technology and out of the tab
     /// order, so the option's name is still its word alone
@@ -1151,7 +934,6 @@ public sealed class HomeWorkspaceSurfaceTests
     [Theory]
     [InlineData("tasks-view-option", "list-icon", "Tasks")]
     [InlineData("board-view-option", "columns-3-icon", "Board")]
-    [InlineData("calendar-view-option", "calendar-icon", "Calendar")]
     [InlineData("roadmap-view-option", "chart-gantt-icon", "Roadmap")]
     [InlineData("goals-view-option", "target-icon", "Goals")]
     [InlineData("sessions-toggle-button", "square-terminal-icon", "Sessions")]
@@ -1196,7 +978,6 @@ public sealed class HomeWorkspaceSurfaceTests
     [InlineData("inbox-pane-option", "Inbox", 3)]
     [InlineData("tasks-view-option", "Tasks", 4)]
     [InlineData("board-view-option", "Board", 4)]
-    [InlineData("calendar-view-option", "Calendar", 4)]
     [InlineData("roadmap-view-option", "Roadmap", 4)]
     public void Each_header_option_word_folds_in_its_tier(string option, string name, int tier)
     {
@@ -1656,7 +1437,7 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope", "calendar-header-item"], workspace);
+            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope"], workspace);
 
             var badge = component.Find("[data-testid='weekly-review-feature-status']");
             Assert.Equal("DEV", badge.TextContent.ToUpperInvariant());
@@ -3118,20 +2899,6 @@ public sealed class HomeWorkspaceSurfaceTests
             // does not hold what they asked for.
             Assert.NotEmpty(component.FindAll("[data-testid='sessions-panel']"));
         });
-    }
-
-    /// <summary>The Calendar's layers and its Tasks read port over the harness's own store,
-    /// composed as the hosts compose them (local ADR 0099 §2): the join over the Tasks
-    /// handlers, so a chip is a stored entry, and the Calendar's writes sent to the same handlers
-    /// unless the harness composed Work's own.</summary>
-    private static void AddCalendarTasks(IServiceCollection services)
-    {
-        services.AddCalendarModule();
-        services.AddScoped<Backlog.Modules.Calendar.ICalendarTaskReads>(sp =>
-            new Backlog.Modules.Calendar.FileSystem.TasksCalendarTasks(TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>())));
-        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.IQueryHandler<Backlog.Modules.Work.Contracts.Tasks.GetTask.Query, Backlog.Modules.Work.Contracts.Tasks.TaskView?>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
-        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Work.Contracts.Tasks.SetTaskDue.Command, Result<Backlog.Modules.Work.Contracts.Tasks.SetTaskDue.Response>>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
-        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Command, Result<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Response>>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
     }
 
     /// <summary>A page that reloads while the shell closes cancels the call it is making.

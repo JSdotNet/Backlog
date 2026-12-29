@@ -30,7 +30,7 @@
 
     It holds this screen's own controls: the repository scope, the view switch,
     the takeover toggles, the surfaces they choose between, and the controls that open
-    the Devbook, the Brain, Events and Dev PCs in windows of their own; the window-wide ones are
+    the Devbook, the Brain, the Calendar, Events and Dev PCs in windows of their own; the window-wide ones are
     AppFooter's. The wrapper keeps the `.shell` class because every layout rule in app.css is written against it.
 
     Exactly one surface renders: the workspace — the main view the view switch
@@ -145,8 +145,7 @@
                 }
 
                 @* The view switch. Goals, Tasks and Board are always offered; the
-                   Roadmap while its flag is on. The Calendar is a view too, but its
-                   option stands alone after the scope. Tasks' option is still the way back
+                   Roadmap while its flag is on. Tasks' option is still the way back
                    from a takeover. Each option leads with a glyph from
                    the library's Icons folder: decorative, hidden from assistive
                    technology by the glyph itself, so every option's name is still
@@ -287,22 +286,8 @@
                     }
                 </ButtonGroup>
 
-                @* The Calendar tab, outside the switch: local ADR 0099 §6 and
-                   .devbook/design/interaction-guidelines.md#shell-header. *@
-                @HeaderItem(CalendarViewId, @<ToggleButton BaseClass="header-group__option header-group__option--loose"
-                              PressedCssClass="header-group__option--selected"
-                              Pressed="ViewOptionPressed(CalendarViewId)"
-                              id="calendar-view-option"
-                              Title="Calendar"
-                              TestId="calendar-view-option"
-                              aria-controls="calendar-view"
-                              OnClick="() => ShowView(CalendarViewId)">
-                    <CalendarIcon />
-                    <span class="header-nav-label header-nav-label--tier-4">Calendar</span>
-                </ToggleButton>)
-
                 @* The registered takeovers the header does not place itself, from the surface
-                   catalog (local ADR 0098 §2), after the Calendar in catalog order. Each
+                   catalog (local ADR 0098 §2), after the scope in catalog order. Each
                    option's id, test id and the surface it controls are its surface id's. *@
                 @foreach (var surface in RegisteredTakeoversOffered)
                 {
@@ -439,6 +424,16 @@
                data-opens-window as on the ↗ beside the Brain chip. *@
             <div class="app-header__window-links" data-testid="window-links">
                 <span class="app-header__window-divider" aria-hidden="true"></span>
+                @if (Catalog.TryGet(CalendarSurfaceId, out _))
+                {
+                    <AppButton BaseClass="header-group__option header-group__option--quiet"
+                               Variant="ButtonVariant.None"
+                               id="calendar-window-button"
+                               TestId="calendar-window-button"
+                               title="@CalendarButtonTitle"
+                               data-opens-window
+                               OnClick="OpenCalendarWindowAsync">Calendar<span class="header-group__leaves" aria-hidden="true"></span></AppButton>
+                }
                 @if (Catalog.TryGet(EventsSurfaceId, out _))
                 {
                     <AppButton BaseClass="header-group__option header-group__option--quiet"
@@ -629,7 +624,7 @@
         @* The main view and nothing beside it. *@
         <main class="workspace" id="workspace" data-testid="workspace">
             @* The main view, rendered from its catalog entry (local ADR 0098 §2) with
-               the query this window last asked it with: Tasks, Board, Calendar, the
+               the query this window last asked it with: Tasks, Board, the
                Roadmap or Goals, each its module's own surface. A view is replaced and
                never closed, so the close callback it is handed does nothing. *@
             @if (ViewOnScreen is { } view)
@@ -877,6 +872,7 @@
     private const string InboxSurfaceId = Backlog.Modules.Inbox.UI.InboxSurfaceRegistration.SurfaceId;
     private const string SessionsSurfaceId = Backlog.Modules.Sessions.UI.SessionsSurfaceRegistration.SurfaceId;
     private const string PullRequestsSurfaceId = Backlog.Modules.Sessions.UI.SessionsSurfaceRegistration.PullRequestsSurfaceId;
+    private const string CalendarSurfaceId = Backlog.Modules.Calendar.UI.CalendarSurfaceRegistration.SurfaceId;
     private const string EventsSurfaceId = Backlog.Modules.Events.UI.EventsSurfaceRegistration.SurfaceId;
     private const string InsightsSurfaceId = Backlog.Modules.Insights.UI.Extensions.InsightsSurfaceRegistration.SurfaceId;
     private const string NotificationsSurfaceId = NotificationsSurfaceRegistration.SurfaceId;
@@ -885,7 +881,7 @@
 
     /// <summary>The takeovers the header places itself — each in its group, with its
     /// glyph and its fold tier. Any other takeover the main window can show is drawn after
-    /// the Calendar, without a shell edit.</summary>
+    /// the repository scope, without a shell edit.</summary>
     private static readonly HashSet<string> PlacedTakeovers = new(StringComparer.Ordinal)
     {
         InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, InsightsSurfaceId, NotificationsSurfaceId, AtlasSurfaceId,
@@ -954,12 +950,11 @@
     /// back returns to: the takeover that was up, or null — the workspace.</summary>
     private string? _takeoverBeforeAtlas;
 
-    /// <summary>The surface ids of the five views (local ADR 0098 §2). The views are
+    /// <summary>The surface ids of the views (local ADR 0098 §2). The views are
     /// their modules' surfaces; the shell names their ids, to place each option in the
     /// header, and never their components.</summary>
     private const string TasksViewId = TasksSurfaceQuery.SurfaceId;
     private const string BoardViewId = TasksSurfaceQuery.BoardId;
-    private const string CalendarViewId = Backlog.Modules.Calendar.UI.CalendarSurfaceRegistration.SurfaceId;
     private const string RoadmapViewId = RoadmapSurfaceQuery.SurfaceId;
     private const string GoalsViewId = Backlog.Modules.Work.UI.Goals.GoalsSurfaceQuery.SurfaceId;
     private const string ChangesViewId = Backlog.SharedKernel.Changes.ChangesSurfaceQuery.SurfaceId;
@@ -1010,12 +1005,8 @@
     /// <summary>Whether the task list is in front of the reader — the Tasks view, or
     /// the Board laying out the same filtered rows, on screen in the workspace, not
     /// merely chosen underneath a takeover. The GitHub check acts on the list and is
-    /// offered on this answer. The Calendar is not the
-    /// list (local ADR 0099 §6): it does not carry it.</summary>
+    /// offered on this answer.</summary>
     private bool TasksListOnScreen => WorkspaceVisible && EffectiveView is TasksViewId or BoardViewId;
-
-    /// <summary>Whether the Calendar is the main view on screen.</summary>
-    private bool CalendarViewVisible => WorkspaceVisible && EffectiveView == CalendarViewId;
 
     /// <summary>Whether the header offers the GitHub check: the list is on screen,
     /// the integration is on and configured, and a row links to GitHub. Read by the
@@ -1026,7 +1017,7 @@
     /// counts though it reads one: triage must not cost the list its scope.</summary>
     /// <remarks>Rule: .devbook/design/interaction-guidelines.md#focus-and-selection</remarks>
     private bool RepositoryScopeTakesSeveral =>
-        TasksListOnScreen || CalendarViewVisible || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || NotificationsVisible || AtlasVisible;
+        TasksListOnScreen || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || NotificationsVisible || AtlasVisible;
 
     /// <summary>Whether the loose takeover group — Insights, Notifications and the Atlas — is
     /// offered at all: with none of them offered it would be an empty group. Sessions
@@ -1393,6 +1384,10 @@
     /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-there-is-one-brain-window</remarks>
     private Task OpenBrainWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(BrainSurfaceRegistration.SurfaceId, NoQuery), from: null);
 
+    /// <summary>The Calendar button: the one Calendar window, opened or brought forward.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-there-is-one-calendar-window</remarks>
+    private Task OpenCalendarWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(CalendarSurfaceId, NoQuery), from: null);
+
     /// <summary>The Events button: the one Events window, opened or brought forward.</summary>
     /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-there-is-one-events-window</remarks>
     private Task OpenEventsWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(EventsSurfaceId, NoQuery), from: null);
@@ -1430,7 +1425,7 @@
     /// workspace.</summary>
     private bool InboxVisible => TakeoverVisible(InboxSurfaceId);
 
-    /// <summary>The registered takeovers the header draws after the Calendar, in the
+    /// <summary>The registered takeovers the header draws after the repository scope, in the
     /// catalog's order: every one this window offers that the header does not place
     /// itself.</summary>
     private IEnumerable<ShellSurface> RegisteredTakeoversOffered =>
@@ -1460,6 +1455,11 @@
     /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open</remarks>
     private string BrainButtonTitle =>
         _shellWindows?.IsOpen(BrainSurfaceRegistration.SurfaceId) == true ? "Show the Brain window" : "Open the Brain";
+
+    /// <summary>What a press on Calendar will do: its tooltip.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-the-calendar-buttons-tooltip-says-whether-its-window-is-open</remarks>
+    private string CalendarButtonTitle =>
+        _shellWindows?.IsOpen(CalendarSurfaceId) == true ? "Show the Calendar window" : "Open the Calendar";
 
     /// <summary>What a press on Events will do: its tooltip.</summary>
     /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-the-events-buttons-tooltip-says-whether-its-window-is-open</remarks>

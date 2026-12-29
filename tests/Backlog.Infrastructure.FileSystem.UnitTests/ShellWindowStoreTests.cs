@@ -196,6 +196,21 @@ public sealed class ShellWindowStoreTests : IDisposable
         Assert.Equal(new ShellWindowBounds(-1800, 40, 1600, 1000, true), remembered.Bounds);
     }
 
+    /// <summary>An empty scope is no chip pressed, which no scope at all is not.</summary>
+    [Theory]
+    [InlineData("docs,backlog%2C2")]
+    [InlineData("")]
+    public void A_remembered_window_keeps_a_scope_of_several_and_an_empty_one(string scope)
+    {
+        var store = new ShellWindowStore(FilePath);
+        store.Remember(new RememberedShellWindow("window-1", "calendar", new Dictionary<string, string> { ["scope"] = scope }, Bounds: null));
+        store.Flush();
+
+        var remembered = Assert.Single(new ShellWindowStore(FilePath).Remembered);
+
+        Assert.Equal([new("scope", scope)], remembered.Query);
+    }
+
     [Fact]
     public void A_remembered_window_with_no_bounds_keeps_its_surface_and_query()
     {

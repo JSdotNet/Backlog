@@ -431,7 +431,34 @@ public sealed class ShellNavigationStoreTests
         var store = new ShellNavigationStore(path);
 
         Assert.False(store.CalendarPlansShown);
-        Assert.Equal("calendar", store.LastView);
+    }
+
+    /// <summary>The Calendar's own choices beside the view are left as they were.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-view-opens-tasks</remarks>
+    [Theory]
+    [InlineData("calendar")]
+    [InlineData("Calendar")]
+    public void A_calendar_view_an_earlier_build_stored_reads_as_tasks(string stored)
+    {
+        using var temp = new TemporaryDirectory("backlog-shell-navigation-tests");
+        var path = temp.Combine("shell-navigation.json");
+        File.WriteAllText(path, $$"""
+            {"lastView":"{{stored}}","calendarRange":"Week","calendarTasksShown":false,"calendarPlansShown":true,"calendarEventsShown":true}
+            """);
+
+        var store = new ShellNavigationStore(path);
+        Assert.Equal("tasks", store.LastView);
+
+        store.SetLastView(stored);
+        Assert.Equal("tasks", store.LastView);
+
+        store.SetRepositoryScope(["docs"]);
+        using var written = JsonDocument.Parse(Written(path));
+        Assert.Equal("tasks", written.RootElement.GetProperty("lastView").GetString());
+        Assert.Equal("Week", written.RootElement.GetProperty("calendarRange").GetString());
+        Assert.False(written.RootElement.GetProperty("calendarTasksShown").GetBoolean());
+        Assert.True(written.RootElement.GetProperty("calendarPlansShown").GetBoolean());
+        Assert.True(written.RootElement.GetProperty("calendarEventsShown").GetBoolean());
     }
 
     /// <summary>
@@ -525,7 +552,7 @@ public sealed class ShellNavigationStoreTests
         var store = new ShellNavigationStore(path);
         Assert.Equal("Month", store.CalendarRange);
 
-        store.SetLastView("Calendar");
+        store.SetLastView("Board");
         using (var none = JsonDocument.Parse(Written(path)))
         {
             Assert.False(none.RootElement.TryGetProperty("calendarRange", out _));
@@ -539,7 +566,7 @@ public sealed class ShellNavigationStoreTests
 
         var restarted = new ShellNavigationStore(path);
         Assert.Equal("Week", restarted.CalendarRange);
-        Assert.Equal("calendar", restarted.LastView);
+        Assert.Equal("board", restarted.LastView);
 
         restarted.SetCalendarRange("Month");
         Assert.Equal("Month", new ShellNavigationStore(path).CalendarRange);
@@ -1061,7 +1088,7 @@ public sealed class ShellNavigationStoreTests
         using var temp = new TemporaryDirectory("backlog-shell-navigation-tests");
         var path = temp.Combine("shell-navigation.json");
         var store = new ShellNavigationStore(path);
-        string[] views = ["board", "calendar", "roadmap", "goals", "tasks", "board", "calendar"];
+        string[] views = ["board", "changes", "roadmap", "goals", "tasks", "board", "changes"];
 
         foreach (var view in views)
         {
@@ -1072,7 +1099,7 @@ public sealed class ShellNavigationStoreTests
         store.Flush();
 
         using var document = JsonDocument.Parse(File.ReadAllText(path));
-        Assert.Equal("calendar", document.RootElement.GetProperty("lastView").GetString());
+        Assert.Equal("changes", document.RootElement.GetProperty("lastView").GetString());
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!, "*.tmp"));
     }
 

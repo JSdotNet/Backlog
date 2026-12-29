@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Events.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -87,6 +88,22 @@ public sealed class BrowserTabShellWindowsTests
         var call = Assert.Single(context.JSInterop.Invocations);
         Assert.Equal("backlogShellWindow.openNamed", call.Identifier);
         Assert.Equal([path, "backlog-events", asksForAnEvent], call.Arguments);
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-there-is-one-calendar-window</summary>
+    [Fact]
+    public async Task The_calendar_opens_in_its_one_named_tab()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
+        using var services = new ServiceCollection().AddCalendarSurface().BuildServiceProvider();
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new SurfaceCatalog(services.GetServices<ShellSurface>(), new StubFeatureSettings(true)));
+
+        Assert.True(await windows.OpenAsync("calendar"));
+
+        var call = Assert.Single(context.JSInterop.Invocations);
+        Assert.Equal("backlogShellWindow.openNamed", call.Identifier);
+        Assert.Equal(["/window/calendar", "backlog-calendar", false], call.Arguments);
     }
 
     [Fact]

@@ -169,7 +169,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.inbox "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.capture "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.events "Offers the pane"
-        backlog.desktop.shell -> backlog.desktop.calendar "Offers the view"
+        backlog.desktop.shell -> backlog.desktop.calendar "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.devbook "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.brain "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.insights "Offers the pane"

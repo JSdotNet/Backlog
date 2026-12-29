@@ -13,7 +13,8 @@
     slim header — the surface's title, the repository scope chips, and Show in main
     window, the last two only where the surface's registration has them. No view switch.
     A surface registered for one repository gets the chips of the registry instead, and is
-    asked for one in the body until it has it.
+    asked for one in the body until it has it. One registered with a scope of its own takes
+    several chips with Ctrl and reopens on them.
 
     Keep on top and Remember this window are not drawn here: they sit in the head's
     native title bar, beside the system's minimise, maximise and close, which
@@ -65,28 +66,35 @@
         else if (_state is { } state && _surface?.Window.RepositoryChips != false)
         {
             @* The window's own repository scope. A plain press scopes one, and a press
-               on the only one in scope clears it, as the main window's chips do
-               without Ctrl. It narrows what this window shows and never the main
-               window's scope: each window has its own view state (§5). *@
+               on the only one in scope clears it. Ctrl adds or removes one only where the
+               surface keeps a scope of its own. It narrows what this window shows and never
+               the main window's scope: each window has its own view state (§5). *@
+            var several = OwnScope && state.SelectedRepositoryAliases.Count > 1;
+            var brainAnchor = several && state.BrainIsAnchor;
             <ButtonGroup CssClass="header-group app-header__repository-scope surface-window__scope" AriaLabel="Repository scope">
                 <ToggleButton BaseClass="chip chip--scope"
-                              CssClass="repo-mark repo-mark--2 app-header__brain-chip"
+                              CssClass="@(brainAnchor ? $"{BrainChipClass} chip--anchor" : BrainChipClass)"
                               PressedCssClass="chip--active"
                               Pressed="state.BrainInScope"
                               TestId="surface-window-brain-scope-option"
-                              Title="@BrainScope.Name"
+                              Title="@ChipTitle(BrainScope.Name, state.BrainInScope, several)"
+                              aria-current="@(brainAnchor ? "true" : null)"
                               OnClick="ScopeBrain">
                     <BrainIcon CssClass="chip__icon" />@BrainScope.Name
                 </ToggleButton>
                 @foreach (var repository in state.Repositories)
                 {
                     var alias = repository.Alias;
+                    var pressed = state.SelectedRepositoryAliases.Contains(alias, StringComparer.Ordinal);
+                    var anchor = several && string.Equals(state.AnchorRepositoryAlias, alias, StringComparison.Ordinal);
                     <ToggleButton BaseClass="chip chip--scope"
+                                  CssClass="@(anchor ? "chip--anchor" : null)"
                                   PressedCssClass="chip--active"
-                                  Pressed="state.SelectedRepositoryAliases.Contains(alias, StringComparer.Ordinal)"
+                                  Pressed="pressed"
                                   TestId="surface-window-scope-option"
-                                  Title="@repository.Id"
-                                  OnClick="() => ScopeRepository(alias)">
+                                  Title="@ChipTitle(repository.Id, pressed, several)"
+                                  aria-current="@(anchor ? "true" : null)"
+                                  OnClick="args => ScopeRepository(alias, args)">
                         @alias
                     </ToggleButton>
                 }
@@ -200,6 +208,18 @@
     /// <summary>Whether the surface shown takes one repository of its own
     /// (<see cref="ShellSurfaceWindow.OneRepository"/>). Its <c>scope</c> says which.</summary>
     private bool OneRepository => _surface?.Window.OneRepository == true;
+
+    /// <summary>Whether the surface shown keeps repository chips of its own
+    /// (<see cref="ShellSurfaceWindow.OwnScope"/>).</summary>
+    private bool OwnScope => _surface?.Window.OwnScope == true;
+
+    /// <summary>What an <see cref="OwnScope"/> window reports its chips as
+    /// (<see cref="SurfaceWindowRoute.ScopeOf"/>): what it was asked to open on until the chips hold
+    /// that, and what they hold from then on. Null while it was asked for none.</summary>
+    private string? _ownScope;
+
+    /// <summary>Whether the chips still have to be put on <see cref="_ownScope"/>.</summary>
+    private bool _ownScopeOwed;
 
     private bool AsksForRepository => OneRepository && !_query.ContainsKey(ScopeKey);
 
@@ -333,9 +353,12 @@
         }
 
         var unpicked = AsksForRepository;
+        // Before the switch, whose report is written over the chips the window is remembered on.
+        if (opens || !OwnScope) (_ownScope, _ownScopeOwed) = (request.Value(ScopeKey), opens);
         Switch(request.SurfaceId, request.Query);
 
         if (OneRepository) ScopeToPicked();
+        else if (OwnScope) KeepOwnScope();
         else if (opens || unpicked) RestoreScope(opens ? request.Value(ScopeKey) : null);
         else if (request.Value(ScopeKey) is null) FollowScope(keepChapter: true);
         else if (_query.TryGetValue(ScopeKey, out var scope)) ScopeTo(scope);
@@ -386,15 +409,21 @@
     }
 
     /// <summary>The query that opens what the window shows now: the one it was asked with, on
-    /// the chapter or the tab the reader has open since.</summary>
+    /// the chapter or the tab the reader has open since, and on the chips of an
+    /// <see cref="OwnScope"/> window.</summary>
     /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-window-remembers-what-it-last-showed</remarks>
     private Dictionary<string, string> ShownQuery()
     {
-        if (_shown is not { } now) return _query;
+        if (_shown is null && !OwnScope) return _query;
 
         var shown = new Dictionary<string, string>(_query, StringComparer.Ordinal);
-        Put(ChapterKey, now.Chapter);
-        Put(TabKey, now.Tab);
+        if (OwnScope) Put(ScopeKey, _ownScope);
+        if (_shown is { } now)
+        {
+            Put(ChapterKey, now.Chapter);
+            Put(TabKey, now.Tab);
+        }
+
         return shown;
 
         void Put(string key, string? value)
@@ -468,6 +497,68 @@
         FollowScope(keepChapter: true);
     }
 
+    /// <summary>
+    /// Puts the chips of an <see cref="OwnScope"/> window on the scope it opens on — the one it was
+    /// asked for, else the main window's last — and from then on reports what they hold. An
+    /// unreadable registry empties the chips with nobody letting go of them, so while it is
+    /// unreadable the scope stays as last reported, owed to the chips again, and only
+    /// <see cref="OweBrain"/> changes it.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-window-reopens-on-its-own-chips</remarks>
+    private void KeepOwnScope()
+    {
+        if (_state is not { } state) return;
+
+        if (!state.RepositoryRegistryReadable)
+        {
+            _ownScopeOwed = true;
+            return;
+        }
+
+        var holds = _ownScopeOwed ? OwedScope() : state.SelectedRepositoryAliases;
+        _ownScopeOwed = false;
+        // Also with nothing owed: the state itself follows a relabel or an archived repository only
+        // at its next filter, and the surface would go on drawing the scope before.
+        state.RestoreRepositoryScope(holds);
+
+        Report(state.SelectedRepositoryAliases);
+    }
+
+    /// <summary>The members the chips of an <see cref="OwnScope"/> window still have to be put
+    /// on.</summary>
+    private IReadOnlyList<string> OwedScope() =>
+        _ownScope is { } asked ? SurfaceWindowRoute.ScopeMembers(asked) : _remembered?.RepositoryScope ?? [];
+
+    /// <summary>Reports <paramref name="members"/> as the chips of an <see cref="OwnScope"/>
+    /// window, unless they were reported last.</summary>
+    private void Report(IEnumerable<string> members)
+    {
+        var scope = SurfaceWindowRoute.ScopeOf(members);
+        if (scope == _ownScope) return;
+
+        _ownScope = scope;
+        ReportShowing();
+    }
+
+    /// <summary>
+    /// Takes a press on the Brain's chip into the scope owed to the chips: it is the one chip an
+    /// unreadable registry leaves to press. Does nothing while the registry reads, when the chips
+    /// say it themselves.
+    /// </summary>
+    /// <param name="alone">Whether the press was plain, so no repository stays in the scope.</param>
+    private void OweBrain(bool alone)
+    {
+        if (!OwnScope || _state is not { RepositoryRegistryReadable: false } state) return;
+
+        // Beside the repositories in their order, so the anchor stays the anchor.
+        var members = alone ? [] : OwedScope().ToList();
+        if (!state.BrainInScope) members.RemoveAll(BrainScope.Is);
+        else if (!BrainScope.In(members)) members.Add(BrainScope.Value);
+
+        _ownScopeOwed = true;
+        Report(members);
+    }
+
     /// <summary>Shows <paramref name="alias"/> in a window of one repository. The rest of the
     /// address stays for the first pick, which it was waiting for, and goes with a later one, but
     /// for the tab.</summary>
@@ -519,21 +610,48 @@
 
     private const string UnreadableRepositories = "The repository list could not be read.";
 
-    private void ScopeRepository(string alias)
+    private const string BrainChipClass = "repo-mark repo-mark--2 app-header__brain-chip";
+
+    /// <summary>What a scope chip's tooltip reads: the name, and in an <see cref="OwnScope"/>
+    /// window what a press does, since nothing else on screen names Ctrl.</summary>
+    private string ChipTitle(string name, bool pressed, bool several) =>
+        !OwnScope ? name
+        : !pressed ? $"{name}. Ctrl+click to add it to the scope"
+        : several ? $"{name}. Click to scope to it alone, Ctrl+click to remove it from the scope"
+        : $"Deselect {name}";
+
+    private bool TakesSeveral(MouseEventArgs args) => OwnScope && (args.CtrlKey || args.MetaKey);
+
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#focus-and-selection</remarks>
+    private void ScopeRepository(string alias, MouseEventArgs args)
     {
         if (_state is null) return;
+
+        if (TakesSeveral(args))
+        {
+            _state.ToggleRepositoryInScope(alias);
+            return;
+        }
 
         var alone = _state.SelectedRepositoryAliases is [var only] && string.Equals(only, alias, StringComparison.Ordinal);
         _state.SetRepositoryFilter(alone ? string.Empty : alias);
         FollowScope(keepChapter: false);
     }
 
-    private void ScopeBrain()
+    private void ScopeBrain(MouseEventArgs args)
     {
         if (_state is null) return;
 
+        if (TakesSeveral(args))
+        {
+            _state.ToggleBrainInScope();
+            OweBrain(alone: false);
+            return;
+        }
+
         if (_state.SelectedRepositoryAliases is [var only] && BrainScope.Is(only)) _state.SetRepositoryFilter(null);
         else _state.SetBrainFilter();
+        OweBrain(alone: true);
         FollowScope(keepChapter: false);
     }
 
@@ -619,7 +737,8 @@
         if (moved) _seenScope = scope;
         if (OneRepository) return;
 
-        if (moved) FollowScope(keepChapter: true);
+        if (OwnScope) KeepOwnScope();
+        else if (moved) FollowScope(keepChapter: true);
         StateHasChanged();
     });
 
@@ -637,6 +756,13 @@
 
     private void HandleRepositoriesChanged() => _ = InvokeAsync(() =>
     {
+        if (OwnScope)
+        {
+            KeepOwnScope();
+            StateHasChanged();
+            return;
+        }
+
         if (!OneRepository) return;
 
         // The window's state let go of a name no repository answered to.

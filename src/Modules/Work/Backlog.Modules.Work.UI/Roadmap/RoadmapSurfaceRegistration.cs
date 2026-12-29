@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// </summary>
 public static class RoadmapSurfaceRegistration
 {
-    /// <summary>The Roadmap's place among the views: after Tasks, Board and Calendar.</summary>
+    /// <summary>The Roadmap's place among the views: after Tasks and Board.</summary>
     public const int Order = 40;
 
     public static IServiceCollection AddRoadmapSurface(this IServiceCollection services)

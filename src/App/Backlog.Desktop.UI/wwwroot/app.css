@@ -308,8 +308,8 @@ h1, h2, h3 {
     gap: var(--spacing-md);
 }
 
-/* The workspace's own controls — the Inbox toggle, the view switch, the
-   repository scope and the Calendar tab — sit closer
+/* The workspace's own controls — the Inbox toggle, the view switch and the
+   repository scope — sit closer
    to each other than to the takeover groups: the Inbox takes the screen over
    whichever view the switch shows and returns to it, and the scope filters what the
    views show, so they read as one cluster. */

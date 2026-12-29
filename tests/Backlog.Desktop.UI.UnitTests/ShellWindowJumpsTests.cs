@@ -296,6 +296,35 @@ public sealed class ShellWindowJumpsTests
         Assert.Equal([new("event", NdcOslo)], host.Windows.Opened[^1].Query);
     }
 
+    /// <summary>Asked for with no query, so the open window keeps the chips pressed in it.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-there-is-one-calendar-window</remarks>
+    [Fact]
+    public async Task The_Calendar_is_asked_for_again()
+    {
+        await using var host = new Host();
+        await host.FollowAsync(null, "calendar");
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(null, "calendar"));
+
+        Assert.Equal(["calendar", "calendar"], host.Windows.Focused);
+        Assert.All(host.Windows.Opened, opened => Assert.Empty(opened.Query));
+    }
+
+    /// <summary>The Calendar window is never turned: nothing but the main window is asked for.</summary>
+    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-pressing-a-task-opens-it-in-tasks</remarks>
+    [Fact]
+    public async Task A_task_followed_from_the_calendar_shows_in_the_main_window()
+    {
+        await using var host = new Host();
+        host.AttachMainWindow();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("calendar", "tasks", ("entry", "42")));
+
+        var asked = Assert.Single(host.Asked);
+        Assert.Equal(("tasks", "42"), (asked.SurfaceId, asked.Value("entry")));
+        Assert.Equal(["main"], host.Windows.Calls);
+    }
+
     private const string Techorama = "2f7a1f34-5a0f-4d0e-8a6e-6c1f3f1a7b01";
     private const string NdcOslo = "5b0f8f0e-7d5c-4a3e-9a55-0d0f3e3c2b11";
 

@@ -70,12 +70,16 @@ public sealed record ShellSurface(
 /// out. Such a window reads no task.</param>
 /// <param name="Served">Whether the desktop app's window loads the page its loopback listener serves,
 /// so the surface renders off the window's own thread. See local ADR 0098 §10.</param>
+/// <param name="OwnScope">Whether the window keeps repository chips of its own: they take several
+/// with Ctrl, and a remembered window reopens on them. Such a surface registers no <c>scope</c>
+/// query key: it reads the scope from the window's state.</param>
 public sealed record ShellSurfaceWindow(
     bool Single = false,
     bool RepositoryChips = true,
     bool ShowInMainWindow = true,
     bool OneRepository = false,
-    bool Served = false);
+    bool Served = false,
+    bool OwnScope = false);
 
 /// <summary>
 /// The two kinds of surface the shell header lists (local ADR 0098 §2), in the
@@ -83,7 +87,7 @@ public sealed record ShellSurfaceWindow(
 /// </summary>
 public enum ShellSurfaceGroup
 {
-    /// <summary>A main view the view switch picks — Tasks, Roadmap, Calendar, Board,
+    /// <summary>A main view the view switch picks — Tasks, Roadmap, Board,
     /// Goals. Exactly one is on screen while no takeover is.</summary>
     View,
 

@@ -594,8 +594,8 @@ public class WebHarnessHostTests
     }
 
     /// <summary>
-    /// The Calendar is its own module's view (local ADR 0099, local ADR 0099): one view-group
-    /// surface with id <c>calendar</c> at order 30 from Calendar.UI, no Tasks part, the
+    /// The Calendar is its own module's surface (local ADR 0099): one takeover-group
+    /// surface with id <c>calendar</c> at order 22 from Calendar.UI, no Tasks part, the
     /// window's scope, its Tasks port answered from Tasks, its Plans and
     /// working-week ports answered from Roadmap and its Events port answered from Events, all
     /// under the Calendar's namespace, one Plans layer and one Events layer per window, and its
@@ -610,8 +610,9 @@ public class WebHarnessHostTests
         var services = first.ServiceProvider;
 
         var calendar = Assert.Single(services.GetServices<Backlog.SharedKernel.ShellSurface>(), surface => surface.Id == "calendar");
-        Assert.Equal(Backlog.SharedKernel.ShellSurfaceGroup.View, calendar.Group);
-        Assert.Equal(30, calendar.Order);
+        Assert.Equal(Backlog.SharedKernel.ShellSurfaceGroup.Takeover, calendar.Group);
+        Assert.Equal(22, calendar.Order);
+        Assert.True(calendar.Window is { Single: true, ShowInMainWindow: false, Served: false, OwnScope: true });
         Assert.Equal("Backlog.Modules.Calendar.UI", calendar.Component.Assembly.GetName().Name);
 
         // No part: the Calendar draws its own grid, so Tasks offers nothing to host (local

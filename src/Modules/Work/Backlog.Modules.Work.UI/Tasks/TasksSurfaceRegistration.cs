@@ -22,7 +22,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 public static class TasksSurfaceRegistration
 {
     /// <summary>The views' places in the header, lowest first: Tasks, then Board; the
-    /// Calendar registers after them, then the Roadmap, and Goals last.</summary>
+    /// Roadmap registers after them, and Goals last.</summary>
     public const int TasksOrder = 10;
     public const int BoardOrder = 20;
 
