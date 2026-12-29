@@ -59,7 +59,7 @@
     else
     {
         <article class="devbook-document" data-testid="brain-note" aria-label="@_document.Title" @ref="_noteElement">
-            <Alert Message="@_saveError" TestId="brain-note-save-error" Role="status" />
+            <Alert Message="@_saveError" CssClass="devbook-pane__save-error" TestId="brain-note-save-error" Role="status" />
 
             @* Picking work up from the note (local ADR 0092 §11): Create task, from the
                note or the line the reader selected in it. It stays on screen when it

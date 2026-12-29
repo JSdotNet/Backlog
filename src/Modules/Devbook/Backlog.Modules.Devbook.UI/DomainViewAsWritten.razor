@@ -46,7 +46,7 @@
             </ButtonGroup>
         }
 
-        <Alert Message="@_saveError" TestId="domain-chapter-save-error" Role="status" />
+        <Alert Message="@_saveError" CssClass="devbook-pane__save-error" TestId="domain-chapter-save-error" Role="status" />
         <Alert Message="@_syncError" TestId="domain-chapter-sync-error" Role="status" />
 
         <CascadingValue Value="@_syncScope" IsFixed="false">
