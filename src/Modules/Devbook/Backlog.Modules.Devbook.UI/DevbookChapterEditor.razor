@@ -217,8 +217,19 @@
         _pendingEdits = _edits?.Register(() => _pendingSave || Volatile.Read(ref _saving) > 0, FlushForQuitAsync);
     }
 
-    /// <summary>What a quit asks for: the pending save, and any write already running.</summary>
-    private Task FlushForQuitAsync() => InvokeAsync(FlushAsync);
+    /// <summary>What a quit asks for: the pending save, and any write already running. Throws when
+    /// the text it tried is still unsaved, which is how <see cref="PendingEdits"/> knows to stop
+    /// asking; text typed meanwhile is left for it to ask again.</summary>
+    private Task FlushForQuitAsync() => InvokeAsync(async () =>
+    {
+        var tried = _pendingSave ? _buffer : null;
+        await FlushAsync();
+
+        if (tried is not null && _pendingSave && string.Equals(_buffer, tried, StringComparison.Ordinal))
+        {
+            throw new IOException("The chapter could not be saved before the app quit.");
+        }
+    });
 
     private async Task WritesDoneAsync()
     {
@@ -371,7 +382,7 @@
 
         try
         {
-            DevbookChapterWriteResult result;
+            DevbookChapterWriteResult? result = null;
             _writesOut.Add(chapter);
             try
             {
@@ -383,6 +394,7 @@
             finally
             {
                 _writesOut.Remove(chapter);
+                if (result is null) KeepUnsaved(chapter, written);
             }
 
             if (IsSameChapter(chapter, _loadedChapter)) _landedTexts.Add(result.Text);
@@ -402,6 +414,19 @@
         {
             Interlocked.Decrement(ref _saving);
         }
+    }
+
+    /// <summary>Counts the text of a failed write as unsaved again, so the next flush writes it.
+    /// Not when the buffer has moved on, or while another write of the chapter is out and answers
+    /// for it. Starts no timer: a file that stays unwritable would be tried forever.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#optimistic-ui</remarks>
+    private void KeepUnsaved(DevbookChapterRef chapter, string written)
+    {
+        if (!IsSameChapter(chapter, _loadedChapter)) return;
+        if (!string.Equals(_buffer, written, StringComparison.Ordinal)) return;
+        if (_writesOut.Exists(other => IsSameChapter(other, chapter))) return;
+
+        _pendingSave = true;
     }
 
     /// <summary>Raises <see cref="OnSaved"/>. A folder the host cannot read again says nothing

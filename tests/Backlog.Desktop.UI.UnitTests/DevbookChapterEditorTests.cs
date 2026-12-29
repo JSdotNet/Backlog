@@ -279,6 +279,141 @@ public sealed class DevbookChapterEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_blur_writes_the_text_a_failed_write_left_unsaved()
+    {
+        await using var context = NewContext();
+        var (component, chapter) = await FailOneWriteAsync(context);
+        File.WriteAllText(chapter.FullPath, Original);
+
+        await component.Find("textarea").BlurAsync(new FocusEventArgs());
+
+        await WaitForTextAsync(chapter.FullPath, text => text == Second);
+        Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Done_writes_the_text_a_failed_write_left_unsaved()
+    {
+        await using var context = NewContext();
+        var (component, chapter) = await FailOneWriteAsync(context);
+        File.WriteAllText(chapter.FullPath, Original);
+
+        component.Find("[data-testid='devbook-chapter-done']").Click();
+
+        await WaitForTextAsync(chapter.FullPath, text => text == Second);
+    }
+
+    [Fact]
+    public async Task Moving_to_another_chapter_writes_the_text_a_failed_write_left_unsaved()
+    {
+        await using var context = NewContext();
+        var (component, chapter) = await FailOneWriteAsync(context);
+        var (_, other) = Chapter("other.md", Outside);
+        File.WriteAllText(chapter.FullPath, Original);
+
+        component.Render(parameters => parameters
+            .Add(editor => editor.Chapter, other)
+            .Add(editor => editor.InitialText, Outside));
+
+        await WaitForTextAsync(chapter.FullPath, text => text == Second);
+        Assert.Equal(Outside, File.ReadAllText(other.FullPath));
+    }
+
+    [Fact]
+    public async Task Closing_writes_the_text_a_failed_write_left_unsaved()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = await FailOneWriteAsync(context);
+        File.WriteAllText(chapter.FullPath, Original);
+
+        await context.DisposeComponentsAsync();
+
+        Assert.Equal(Second, File.ReadAllText(chapter.FullPath));
+    }
+
+    [Fact]
+    public async Task Quitting_writes_the_text_a_failed_write_left_unsaved()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = await FailOneWriteAsync(context);
+        File.WriteAllText(chapter.FullPath, Original);
+
+        await _edits.FlushAllAsync(Patience).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(Second, File.ReadAllText(chapter.FullPath));
+    }
+
+    /// <summary>The quit's bound is on a clock that stands still, so only the editor's own answer
+    /// can end the quit.</summary>
+    [Fact]
+    public async Task Quitting_ends_before_its_bound_while_a_chapter_cannot_be_written()
+    {
+        await using var context = NewContext();
+        var edits = new PendingEdits(_clock);
+        context.Services.AddSingleton(edits);
+        var (component, _) = await FailOneWriteAsync(context);
+
+        try
+        {
+            await edits.FlushAllAsync(Patience).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            // Ends the quit of a failing run, which would otherwise go on asking.
+            _clock.Advance(Patience);
+        }
+
+        Assert.Equal(Second, component.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_failed_write_is_not_tried_again_on_a_timer()
+    {
+        await using var context = NewContext();
+        await FailOneWriteAsync(context);
+        var firedBefore = _clock.Fired;
+
+        // Well past the 750 ms debounce.
+        _clock.Advance(TimeSpan.FromSeconds(2));
+
+        Assert.Equal(firedBefore, _clock.Fired);
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#error-states</summary>
+    [Fact]
+    public async Task A_landed_write_is_not_written_again_when_the_host_fails_after_it()
+    {
+        await using var context = NewContext();
+        var (_, chapter) = Chapter("notes.md", Original);
+        var component = context.Render<DevbookChapterEditor>(parameters => parameters
+            .Add(editor => editor.Chapter, chapter)
+            .Add(editor => editor.InitialText, Original)
+            .Add(editor => editor.Bare, true)
+            .Add(editor => editor.OnSaved, () => throw new InvalidOperationException("The panel refused to reload.")));
+        await SaveAsync(component, First);
+        Assert.Equal(First, File.ReadAllText(chapter.FullPath));
+        File.WriteAllText(chapter.FullPath, Outside);
+
+        await component.Find("textarea").BlurAsync(new FocusEventArgs());
+
+        Assert.Equal(Outside, File.ReadAllText(chapter.FullPath));
+    }
+
+    /// <summary>Types <see cref="Second"/> into a chapter whose file is gone, and blurs. The file is
+    /// still gone afterwards.</summary>
+    private async Task<(IRenderedComponent<DevbookChapterEditor> Component, DevbookChapterRef Chapter)> FailOneWriteAsync(BunitContext context)
+    {
+        var (_, chapter) = Chapter("notes.md", Original);
+        var component = Render(context, chapter, Original);
+        component.Find("[data-testid='devbook-chapter-edit']").Click();
+        File.Delete(chapter.FullPath);
+        await SaveAsync(component, Second);
+        Assert.Equal("Could not save", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
+
+        return (component, chapter);
+    }
+
+    [Fact]
     public async Task A_saved_chapter_says_so()
     {
         await using var context = NewContext();
