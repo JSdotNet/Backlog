@@ -433,7 +433,7 @@ function harness(answers, records = []) {
   const fake = path.join(home, "fake-grant.mjs");
   fs.writeFileSync(fake, FAKE_GRANT);
   fs.writeFileSync(path.join(home, "answers.json"), JSON.stringify(answers));
-  const env = { ...process.env, HOME: home, USERPROFILE: home, HERDR_APP_HOME: "", BACKLOG_HERDR_PM_CALL: fake, PM_LOG: path.join(home, "log.jsonl"), PM_ANSWERS: path.join(home, "answers.json") };
+  const env = { ...process.env, HOME: home, USERPROFILE: home, HERDR_APP_HOME: "", CLAUDE_CONFIG_DIR: "", BACKLOG_HERDR_PM_CALL: fake, PM_LOG: path.join(home, "log.jsonl"), PM_ANSWERS: path.join(home, "answers.json") };
   const pm = (...args) => {
     const r = spawnSync(process.execPath, [PM_CALL, ...args], { env, encoding: "utf8" });
     return { status: r.status, out: r.stdout ? JSON.parse(r.stdout) : null, err: r.stderr };
@@ -615,7 +615,7 @@ test("a paused tick still beats for the orchestrator; a failed check-in carries 
 
   const failing = harness({ list_sessions: { sessions: [] }, list_needs_you: { questions: [] } });
   fs.writeFileSync(path.join(failing.home, "fail.mjs"), "process.stderr.write('check_in: refused'); process.exit(1);");
-  const env = { ...process.env, HOME: failing.home, USERPROFILE: failing.home, HERDR_APP_HOME: "", BACKLOG_HERDR_PM_CALL: path.join(failing.home, "fail.mjs") };
+  const env = { ...process.env, HOME: failing.home, USERPROFILE: failing.home, HERDR_APP_HOME: "", CLAUDE_CONFIG_DIR: "", BACKLOG_HERDR_PM_CALL: path.join(failing.home, "fail.mjs") };
   const out = spawnSync(process.execPath, [PM_CALL, "tick", REPO, "--session", "pm"], { env, encoding: "utf8" });
   // Every call fails here, so the tick fails at list_sessions, past its check-in.
   assert.match(out.stderr, /refused/);
@@ -948,7 +948,7 @@ function withTools(h, toolAnswers) {
   fs.writeFileSync(tool, FAKE_TOOL);
   fs.writeFileSync(path.join(h.home, "tool-answers.json"), JSON.stringify(toolAnswers));
   const env = {
-    ...process.env, HOME: h.home, USERPROFILE: h.home, HERDR_APP_HOME: "", BACKLOG_HERDR_PM_CALL: path.join(h.home, "fake-grant.mjs"),
+    ...process.env, HOME: h.home, USERPROFILE: h.home, HERDR_APP_HOME: "", CLAUDE_CONFIG_DIR: "", BACKLOG_HERDR_PM_CALL: path.join(h.home, "fake-grant.mjs"),
     PM_LOG: path.join(h.home, "log.jsonl"), PM_ANSWERS: path.join(h.home, "answers.json"),
     BACKLOG_HERDR_PM_GH: tool, BACKLOG_HERDR_PM_GIT: tool, BACKLOG_HERDR_PM_HC: tool, BACKLOG_HERDR_PM_DOCKER: tool, BACKLOG_HERDR_PM_HERDR_APP: tool, PM_TOOL_LOG: path.join(h.home, "tool-log.jsonl"), PM_TOOL_ANSWERS: path.join(h.home, "tool-answers.json"),
   };
@@ -1201,7 +1201,7 @@ test("tick watches a recorded plan's herdr children in its repository, and steer
   fs.utimesSync(transcript, hourAgo, hourAgo);
   const pm = (...args) => {
     const r = spawnSync(process.execPath, [PM_CALL, ...args], {
-      env: { ...process.env, HOME: h.home, USERPROFILE: h.home, HERDR_APP_HOME: "", BACKLOG_HERDR_PM_CALL: path.join(h.home, "fake-grant.mjs"), PM_LOG: path.join(h.home, "log.jsonl"), PM_ANSWERS: path.join(h.home, "answers.json"), BACKLOG_HERDR_PM_GIT: env.BACKLOG_HERDR_PM_HC, PM_TOOL_LOG: path.join(h.home, "tool-log.jsonl"), PM_TOOL_ANSWERS: path.join(h.home, "tool-answers.json"), ...env },
+      env: { ...process.env, HOME: h.home, USERPROFILE: h.home, HERDR_APP_HOME: "", CLAUDE_CONFIG_DIR: "", BACKLOG_HERDR_PM_CALL: path.join(h.home, "fake-grant.mjs"), PM_LOG: path.join(h.home, "log.jsonl"), PM_ANSWERS: path.join(h.home, "answers.json"), BACKLOG_HERDR_PM_GIT: env.BACKLOG_HERDR_PM_HC, PM_TOOL_LOG: path.join(h.home, "tool-log.jsonl"), PM_TOOL_ANSWERS: path.join(h.home, "tool-answers.json"), ...env },
       encoding: "utf8",
     });
     return { status: r.status, out: r.stdout ? JSON.parse(r.stdout) : null, err: r.stderr };
@@ -1789,4 +1789,311 @@ test("facts with no marked spec lets the judge decide and says the change touche
   const scoped = factsOf(u, { ...proved(u, "proof/b"), stages: [...doneStages, { name: "Scope", status: "done", output: "Unchaptered: AC 4, the digest lists it" }] });
   assert.equal(scoped.judge, false);
   assert.ok(scoped.failures.includes("Scope recorded an unchaptered criterion, which only the person may accept: Unchaptered: AC 4, the digest lists it"));
+});
+
+// ── The Factory tab and the gates herdr-ide holds (local ADR 0094 §16 and §17) ───────────────
+
+const { entryFactOf, ideJudgeOf, protectedFailures, tabOf } = logic;
+
+// The defaults herdr-ide's gates.mjs answers while the person chose nothing.
+const TAB = { validation: "person", validationSince: null, questions: "on", nudge: "on", cleanup: "on", paceMinutes: 30, stuckMinutes: 30, protectedPaths: [], judgeModel: null, problems: [] };
+const FAKE_GATES = `
+import fs from "node:fs";
+const args = process.argv.slice(2);
+const here = new URL(".", import.meta.url);
+const judge = args[2]?.startsWith("@") ? JSON.parse(fs.readFileSync(args[2].slice(1), "utf8")) : undefined;
+fs.appendFileSync(new URL("log.jsonl", here), JSON.stringify({ args: judge ? args.slice(0, 2) : args, judge }) + "\\n");
+const answer = JSON.parse(fs.readFileSync(new URL("answers.json", here), "utf8"))[args[0]];
+if (answer?.refused) { process.stderr.write(answer.refused); process.exit(1); }
+process.stdout.write(JSON.stringify(answer));
+`;
+
+// Installs a stand-in herdr-ide in a harness' Claude folder. `chosen` is what the person chose on the
+// tab, `runs` the runs herdr-ide keeps, `answers` its script's per command.
+function withIde(h, { chosen = {}, runs = [], answers = {} } = {}) {
+  const ide = path.join(h.home, "herdr-ide");
+  const assets = path.join(ide, "skills", "project-manager", "assets");
+  fs.mkdirSync(assets, { recursive: true });
+  fs.writeFileSync(path.join(assets, "gates.mjs"), FAKE_GATES);
+  fs.mkdirSync(path.join(h.home, ".claude", "plugins"), { recursive: true });
+  fs.writeFileSync(path.join(h.home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ plugins: { "herdr-ide@jsdotnet-herdr": [{ installPath: ide }] } }));
+  const settings = { ...TAB, ...chosen };
+  fs.writeFileSync(path.join(assets, "answers.json"), JSON.stringify({ list: { repository: REPO, settings, gates: [], problems: [] }, ...answers }));
+  const backlog = path.join(h.home, ".config", "herdr-app", "backlog");
+  fs.writeFileSync(path.join(backlog, "project-managers.json"), JSON.stringify({ version: 1, repositories: { [REPO.toLowerCase()]: chosen } }));
+  fs.mkdirSync(path.join(backlog, "project-manager", "runs"), { recursive: true });
+  for (const held of runs) fs.writeFileSync(path.join(backlog, "project-manager", "runs", `${held.runId}.json`), JSON.stringify(held));
+  const log = path.join(assets, "log.jsonl");
+  return { ...h, asked: () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []) };
+}
+const quiet = { check_in: { command: null, limits: { budget: { reached: false } } }, list_sessions: { sessions: [] }, list_needs_you: { questions: [] } };
+const checkIns = (h) => h.calls().filter((c) => c.tool === "check_in").map((c) => c.args);
+const heldAt = (kind, over = {}) => ({ runId: "ide-1", repository: REPO, title: "A run", entryId: null, gate: { id: "gate-1", kind, visit: 3 }, ...over });
+
+test("tick reads the tab every round; its pace holds only when the loop names none", () => {
+  const h = withIde(harness(quiet), { chosen: { paceMinutes: 45 } });
+  const own = h.pm("tick", REPO, "--session", "pm");
+  assert.equal(own.out.tab.paceMinutes, 45, own.err);
+  assert.equal(h.pm("tick", REPO, "--session", "pm", "--every", "10m").out.tab.paceMinutes, 10);
+  assert.deepEqual(h.asked().map((a) => a.args), [["list", REPO], ["list", REPO, "10"]], "a loop's own interval is told, so a slow loop does not look absent");
+  assert.deepEqual(checkIns(h).map((c) => c.heartbeatMinutes), [45, 10]);
+});
+
+test("every check-in says whether it answers questions, and gives up gates only when the person chose themselves", () => {
+  const cases = [
+    [{}, { answersQuestions: true }],
+    [{ questions: "off" }, { answersQuestions: false }],
+    [{ validation: "person" }, { answersQuestions: true, decidesGates: false }],
+    [{ validation: "manager" }, { answersQuestions: true }],
+  ];
+  for (const [chosen, duties] of cases) {
+    const h = withIde(releaseHarness(), { chosen });
+    assert.equal(h.pm("tick", REPO, "--session", "pm", "--every", "20").status, 0);
+    h.pm("release", REPO, "--session", "pm");
+    const sent = checkIns(h);
+    assert.equal(sent.length, 2, "the tick and release both check in");
+    assert.deepEqual(sent[1], sent[0], "release sends what the tick sent, since the last check-in stands");
+    assert.deepEqual(sent[0], { kind: "project-manager", sessionId: "pm", state: "working", heartbeatMinutes: 20, repository: REPO, ...duties }, JSON.stringify(chosen));
+  }
+});
+
+test("settings that cannot be read leave every step to the person, and are said each tick", () => {
+  const h = withIde(harness(quiet), { answers: { list: { refused: "cannot read it" } } });
+  const r = h.pm("tick", REPO, "--session", "pm");
+  assert.match(r.out.tab.problems[0], /cannot read it/);
+  assert.deepEqual([checkIns(h)[0].answersQuestions, checkIns(h)[0].decidesGates], [false, false]);
+  assert.match(h.pm("release", REPO, "--session", "pm").out.held, /Clean up is off/);
+  // herdr-ide's own reading of a faulty file: the defaults, Personal Validation the person's, with why.
+  const faulty = tabOf({ listed: { settings: { ...TAB, questions: "off", problems: ["not JSON"] } } });
+  assert.deepEqual(faulty.duties, { answersQuestions: false, decidesGates: false });
+});
+
+test("Stop all keeps the duties the last round had", () => {
+  const last = tabOf({ listed: { settings: { ...TAB, questions: "off" } } });
+  assert.deepEqual(tabOf({ listed: { stopAll: true }, last }).duties, { answersQuestions: false });
+});
+
+test("a paused project manager stops telling herdr-ide's runs that it looks after them", () => {
+  const paused = { command: "pause", limits: { budget: { reached: false } } };
+  const h = withIde(harness({ ...quiet, check_in: paused }), { chosen: { questions: "off" } });
+  for (let i = 0; i < 3; i++) assert.equal(h.pm("tick", REPO, "--session", "pm").out.checkIn.pause, true);
+  assert.equal(h.asked().length, 1, "only the tick that learned of the pause read the tab");
+  assert.deepEqual(checkIns(h).map((c) => c.answersQuestions), [false, false, false]);
+  h.file("answers.json", quiet);
+  h.pm("tick", REPO, "--session", "pm");
+  assert.equal(h.asked().length, 2);
+});
+
+test("a herdr-ide without the script keeps today's behaviour and is said once a session", () => {
+  const h = harness({ ...quiet, list_sessions: { sessions: [] } });
+  assert.match(h.pm("tick", REPO, "--session", "pm").out.tab.sentence, /update it/);
+  assert.equal(h.pm("tick", REPO, "--session", "pm").out.tab.sentence, null);
+  assert.match(h.pm("tick", REPO, "--session", "another").out.tab.sentence, /update it/);
+  for (const c of checkIns(h)) assert.deepEqual(c, { kind: "project-manager", sessionId: c.sessionId, state: "working", heartbeatMinutes: 30, repository: REPO });
+  assert.deepEqual(h.pm("ide-gates", REPO).out.gates, []);
+  // An installed one from before the script reads the same.
+  const old = withIde(harness(quiet));
+  fs.rmSync(path.join(old.home, "herdr-ide", "skills"), { recursive: true });
+  assert.match(old.pm("tick", REPO, "--session", "pm").out.tab.sentence, /update it/);
+});
+
+test("Answer questions off: each question is the person's, and answer and up send nothing", () => {
+  const h = withIde(harness({
+    ...quiet,
+    list_sessions: { sessions: [{ id: MINE, title: "p:1 - T", workingFolder: worktree("x"), state: "Running", lastActivityAt: new Date().toISOString() }] },
+    list_needs_you: { questions: [question("Which folder?", { id: "q1" }), question("Budget left?", { id: "q2" })] },
+  }, [{ transcriptId: MINE, repository: REPO, kind: "entry" }]), { chosen: { questions: "off" } });
+  const inbox = path.join(h.home, ".config", "herdr-app", "backlog", "orchestrator-inbox");
+  fs.mkdirSync(inbox);
+  fs.writeFileSync(path.join(inbox, "q0.json"), JSON.stringify({ id: "q0", repository: REPO, routed: { to: "project-manager", answer: "12 left", about: "budget" } }));
+  const r = h.pm("tick", REPO, "--session", "pm");
+  assert.deepEqual(r.out.questions.map((q) => [q.id, q.route]), [["q1", "person"], ["q2", "person"]], r.err);
+  assert.equal(r.out.returned[0].act, "person");
+  assert.match(r.out.returned[0].reason, /12 left/);
+  for (const args of [["answer", REPO, "q1", h.file("a.json", { text: "x", settledBy: "y" })], ["up", REPO, "q2"]]) assert.match(h.pm(...args).err, /Answer questions is off/);
+  assert.equal(h.calls().some((c) => c.tool === "answer_question"), false);
+});
+
+const stuckHarness = (chosen) => withIde(withTools(harness({
+  ...quiet,
+  list_sessions: { sessions: [{ id: MINE, title: "p:1 - T", workingFolder: worktree("x"), state: "Running", lastActivityAt: new Date(Date.now() - 40 * 60_000).toISOString() }] },
+}, [{ transcriptId: MINE, repository: REPO, kind: "entry" }]), {}), { chosen });
+
+test("Nudge off: a stuck session is reported and never steered", () => {
+  const h = stuckHarness({ nudge: "off" });
+  h.pm("tick", REPO, "--session", "pm");
+  const r = h.pm("watch", REPO, h.file("runs.json", {}));
+  assert.deepEqual(r.out.stuck.map((s) => [s.session, s.steer]), [[MINE, false]]);
+  assert.match(h.pm("steer", REPO, MINE, h.file("s.json", { text: "What are you waiting for?", settledBy: "x" })).err, /Nudge is off/);
+  assert.deepEqual(h.toolCalls(), []);
+});
+
+test("Stuck after holds only when stall was not given", () => {
+  const h = stuckHarness({ stuckMinutes: 60 });
+  h.pm("tick", REPO, "--session", "pm");
+  const runs = h.file("runs.json", {});
+  assert.deepEqual([h.pm("watch", REPO, runs).out.stallMinutes, h.pm("watch", REPO, runs).out.stuck.length], [60, 0]);
+  assert.deepEqual(h.pm("watch", REPO, runs, "--stall", "30").out.stuck.map((s) => [s.why, s.steer]), [["stalled", true]]);
+});
+
+test("Clean up off: release checks nothing in and removes nothing", () => {
+  const h = withIde(releaseHarness(), { chosen: { cleanup: "off" } });
+  h.pm("tick", REPO, "--session", "pm");
+  const before = h.toolCalls().length;
+  const r = h.pm("release", REPO, "--session", "pm");
+  assert.match(r.out.held, /Clean up is off/);
+  assert.deepEqual([r.out.outcomes, h.toolCalls().length, checkIns(h).length], [[], before, 1]);
+});
+
+test("protected paths and judge model hold for a gate Backlog holds, unless the argument was given", () => {
+  const h = withIde(gateJudgeHarness(), { chosen: { protectedPaths: ["src/"], judgeModel: "opus" } });
+  h.pm("tick", REPO, "--session", "pm");
+  h.pm("gates", REPO);
+  const facts = (given, ...options) => h.pm("facts", REPO, "r", h.file("f.json", { ...proved(h, "b"), ...given }), ...options).out;
+  assert.deepEqual(facts({}).failures, ["it touches the protected path src/a.cs"]);
+  assert.deepEqual(facts({ protectedPaths: [] }).failures, ["it touches the protected path src/a.cs"], "no glob is no argument");
+  const own = facts({ protectedPaths: ["docs/**"] });
+  assert.deepEqual([own.failures, own.gateModel], [[], "opus"]);
+  assert.equal(facts({ protectedPaths: ["docs/**"] }, "--gate-model", "sonnet").gateModel, "sonnet");
+});
+
+test("a protected path covers all under a folder it names, and one that cannot be read holds the change", () => {
+  for (const glob of ["src", "/src/", "SRC/**", "src/?.cs", "**/a.cs", ".\\src"]) assert.equal(protectedFailures(["src/a.cs"], [glob]).length, 1, glob);
+  for (const glob of ["sr", "a.cs", "docs", "src/??.cs"]) assert.deepEqual(protectedFailures(["src/a.cs"], [glob]), [], glob);
+  for (const glob of ["{a,b}/**", "!src", "[ab].cs", ""]) assert.match(protectedFailures(["src/a.cs"], [glob])[0], /no glob/, glob);
+});
+
+test("a gate Backlog holds is the person's while they validate on the tab, whatever the judge said", () => {
+  const h = withIde(gateJudgeHarness(), {});
+  h.pm("tick", REPO, "--session", "pm");
+  h.pm("gates", REPO);
+  h.pm("facts", REPO, "r", h.file("f.json", proved(h, "b")));
+  // The person took it back, and the next round read that.
+  const taken = withIde(h, { chosen: { validation: "person" } });
+  taken.pm("tick", REPO, "--session", "pm");
+  assert.equal(taken.pm("gates", REPO).out.gates[0].route, "person");
+  assert.equal(taken.pm("decide", REPO, "r", h.file("j.json", yes)).out.decision, "person");
+  assert.equal(h.calls().some((c) => c.tool === "decide_gate"), false);
+});
+
+const IDE_FACTS = { run: "ide-1", repository: REPO, gate: "gate-1", files: ["src/a.cs"], failures: [], pending: false, judge: true, judgeModel: "opus", brief: "theirs", head: "h1", runFile: "r.json" };
+
+test("a gate herdr-ide holds is checked, judged by this skill's brief and approved through its script, a fixer's and an unqueued one's too", () => {
+  const h = withIde(harness(quiet), { runs: [heldAt("personal-validation")], answers: { facts: IDE_FACTS, decide: { run: "ide-1", gate: "gate-1", decision: "approve", note: "n" } } });
+  assert.match(h.pm("ide-decide", REPO, "ide-1", h.file("j.json", yes)).err, /ide-facts/, "never approved unchecked");
+  const facts = h.pm("ide-facts", REPO, "ide-1");
+  assert.deepEqual([facts.out.judge, facts.out.gateModel, facts.out.entryId, path.basename(path.dirname(path.dirname(facts.out.brief)))], [true, "opus", null, "project-manager"], facts.err);
+  const judge = { ...yes, run: "ide-1", head: "h1", model: "opus" };
+  assert.equal(h.pm("ide-decide", REPO, "ide-1", h.file("j.json", judge)).out.decision, "approve");
+  assert.deepEqual(h.asked(), [{ args: ["facts", "ide-1"] }, { args: ["decide", "ide-1"], judge }]);
+  assert.equal(h.calls().length, 0, "Backlog is not asked: this gate is not the app's");
+  const brief = fs.readFileSync(path.join(SKILL, "assets", "gate-judge.md"), "utf8");
+  for (const field of ['"run"', '"head"']) assert.ok(brief.includes(field), `the judge is never asked for ${field}`);
+});
+
+test("a gate herdr-ide holds and the project manager does not approve is recorded and left to the person", () => {
+  const h = withIde(harness({ record_digest: { kind: "gate-to-person" } }), { runs: [heldAt("personal-validation")], answers: { facts: IDE_FACTS, decide: { run: "ide-1", gate: "gate-1", decision: "person", reasons: ["No judge answered."] } } });
+  const facts = h.pm("ide-facts", REPO, "ide-1", "--protected", "docs,src");
+  assert.deepEqual([facts.out.judge, facts.out.failures], [false, ["it touches the protected path src/a.cs"]]);
+  const r = h.pm("ide-decide", REPO, "ide-1", h.file("j.json", yes));
+  assert.deepEqual([r.out.decision, r.out.reasons], ["person", ["it touches the protected path src/a.cs", "No judge answered."]]);
+  assert.equal(h.asked().at(-1).judge, undefined, "the argument's protected path keeps the judge's yes out");
+  assert.equal(h.calls().at(-1).args.kind, "gate-to-person");
+});
+
+test("gateModel wins over the tab's judge model, and the approval says so, since herdr-ide records the tab's", () => {
+  const judge = ideJudgeOf({ ...yes, model: "m" }, { provider: null, model: "sonnet" }, "opus");
+  assert.equal(judge.model, "sonnet");
+  assert.match(judge.settledBy, /judged on sonnet, as the loop's arguments say/);
+  assert.match(ideJudgeOf({ ...yes, model: "gpt" }, { provider: "openai", model: null }, "opus").settledBy, /judged on gpt/, "a provider given alone drops the tab's model");
+  assert.equal(ideJudgeOf(yes, { provider: null, model: "opus" }, "opus").settledBy, yes.settledBy);
+});
+
+test("another repository's run, and an option ide-facts does not know, are refused before the script runs", () => {
+  const h = withIde(harness({}), { runs: [heldAt("personal-validation", { repository: OTHER })], answers: { facts: IDE_FACTS } });
+  for (const command of ["ide-facts", "ide-decide", "ide-fact"]) assert.match(h.pm(command, REPO, "ide-1").err, /not JSdotNet\/Backlog's/);
+  assert.match(h.pm("ide-facts", REPO, "../x").err, /no run id/);
+  for (const options of [["--protcted", "a"], ["--protected"]]) assert.match(h.pm("ide-facts", REPO, "ide-1", ...options).err, /ide-facts takes/);
+  assert.deepEqual(h.asked(), []);
+});
+
+const E1 = "aaaaaaaa-0000-4000-8000-000000000001";
+const E2 = "aaaaaaaa-0000-4000-8000-000000000002";
+const entryRow = (over = {}) => ({ id: E1, title: "Mine", status: "in_progress", tags: ["+p"], dependsOn: [], planId: "+p", planItemId: "one", ...over });
+const iterations = (over = {}) => ({ next: { last: "2026-12-31" }, goals: [], impediments: [], ...over });
+
+test("dependencies clears once every entry it depends on is done, by id or by item id", () => {
+  const fact = (rows, over = {}) => entryFactOf({ kind: "dependencies", entry: entryRow({ dependsOn: [E2, "two"] }), rows, ...over });
+  const two = (status) => ({ id: E2, title: "Two", status, planId: "+p", planItemId: "two" });
+  assert.equal(entryFactOf({ kind: "dependencies", entry: entryRow() }).clear, true);
+  assert.equal(fact([two("done")]).clear, true);
+  assert.equal(fact([two("archived")]).clear, true);
+  assert.match(fact([two("in_progress")]).reason, /waits on 'Two'/);
+  // Another repository's entry is out of the grant's reach: read first, then judged; never cleared unread.
+  const foreign = entryFactOf({ kind: "dependencies", entry: entryRow({ dependsOn: [E2] }) });
+  assert.deepEqual([foreign.clear, foreign.needs, foreign.ids], [false, "entries", [E2]]);
+  assert.equal(entryFactOf({ kind: "dependencies", entry: entryRow({ dependsOn: [E2] }), others: [two("done")] }).clear, true);
+  assert.match(entryFactOf({ kind: "dependencies", entry: entryRow({ dependsOn: [E2] }), others: [] }).reason, /no such entry/);
+  // An item id only another plan of this repository carries is not the entry's: its own may be elsewhere.
+  const slug = (over) => entryFactOf({ kind: "dependencies", entry: entryRow({ dependsOn: ["two"] }), rows: [{ ...two("done"), planId: "+z" }], ...over });
+  assert.deepEqual([slug().clear, slug().needs, slug().items, slug().plan], [false, "entries", ["two"], "+p"]);
+  assert.equal(slug({ others: [two("in_progress")] }).clear, false);
+  assert.equal(slug({ others: [two("done")] }).clear, true);
+});
+
+test("no-impediment holds on an open impediment of the entry or its plan", () => {
+  const fact = (holdsBack) => entryFactOf({ kind: "no-impediment", entry: entryRow(), iterations: iterations({ impediments: [{ title: "Wall", holdsBack }] }) });
+  assert.equal(fact([]).clear, true);
+  assert.match(fact([{ kind: "task", taskId: E1 }]).reason, /'Wall'/);
+  assert.equal(fact([{ kind: "plan", planTag: "p" }]).clear, false);
+  assert.equal(fact([{ kind: "plan", planTag: "q" }]).clear, true);
+  assert.equal(entryFactOf({ kind: "no-impediment", entry: entryRow() }).needs, "iterations");
+});
+
+test("in-iteration holds while the entry's goal is due after the iteration", () => {
+  const fact = (dueDate, over = {}) => entryFactOf({ kind: "in-iteration", entry: entryRow(), goals: [{ id: "g", title: "G", dueDate, items: [{ kind: "plan", planTag: "p", taskId: null }] }], iterations: iterations(), ...over });
+  assert.equal(fact("2026-12-31").clear, true);
+  assert.equal(fact(null).clear, true);
+  assert.match(fact("2027-01-01").reason, /after the current iteration/);
+  assert.equal(fact("2027-01-01", { iterations: null }).needs, "iterations");
+  assert.equal(entryFactOf({ kind: "in-iteration", entry: entryRow() }).clear, true, "no goal holds it");
+  // Its import plan's goal counts before a tag's, whatever order they are listed in.
+  const goal = (id, planTag, dueDate) => ({ id, title: id, dueDate, items: [{ kind: "plan", planTag }] });
+  const both = entryFactOf({ kind: "in-iteration", entry: entryRow({ tags: ["+q"] }), goals: [goal("tag", "q", "2026-12-30"), goal("plan", "p", "2027-06-01")], iterations: iterations() });
+  assert.equal(both.clear, false);
+});
+
+test("ide-fact clears an entry's fact from Backlog and pr-checks through the script alone", () => {
+  const cleared = { run: "ide-1", gate: "gate-1", kind: "dependencies", cleared: true, reasons: [] };
+  const h = withIde(harness({ list_entries: { entries: [entryRow()] } }), { runs: [heldAt("dependencies", { entryId: E1.toUpperCase() })], answers: { fact: cleared } });
+  assert.equal(h.pm("ide-fact", REPO, "ide-1").out.cleared, true);
+  assert.deepEqual(h.asked().map((a) => a.args), [["fact", "ide-1", "cleared"]]);
+
+  const held = withIde(harness({ list_entries: { entries: [entryRow()] } }), { runs: [heldAt("no-impediment", { entryId: E1 })], answers: { fact: cleared } });
+  assert.equal(held.pm("ide-fact", REPO, "ide-1").out.needs, "iterations");
+  assert.equal(held.pm("ide-fact", REPO, "ide-1", held.file("r.json", { iterations: iterations({ impediments: [{ title: "Wall", holdsBack: [{ taskId: E1 }] }] }) })).out.cleared, false);
+  assert.deepEqual(held.asked(), [], "a fact that does not hold clears nothing");
+  assert.equal(held.pm("ide-fact", REPO, "ide-1", held.file("r.json", { iterations: iterations() })).out.cleared, true);
+
+  const checks = withIde(harness({}), { runs: [heldAt("pr-checks")], answers: { fact: cleared } });
+  assert.equal(checks.pm("ide-fact", REPO, "ide-1").out.cleared, true);
+  assert.deepEqual(checks.calls(), []);
+});
+
+test("a run with no entry, or one Backlog does not list, leaves its fact gate to the person, said once", () => {
+  for (const entryId of [null, E2]) {
+    const h = withIde(harness({ list_entries: { entries: [entryRow()] } }), { runs: [heldAt("dependencies", { entryId })], answers: { list: { settings: TAB, gates: [{ run: "ide-1" }], problems: [] } } });
+    const r = h.pm("ide-fact", REPO, "ide-1");
+    assert.deepEqual([r.out.cleared, r.out.to, r.out.already], [false, "person", false], r.err);
+    h.pm("ide-gates", REPO);
+    assert.equal(h.pm("ide-fact", REPO, "ide-1").out.already, true);
+    assert.equal(h.asked().some((a) => a.args[0] === "fact"), false);
+  }
+});
+
+test("the plugin depends on a herdr-ide with the script, and the skill names each step of it", () => {
+  const plugin = JSON.parse(fs.readFileSync(path.join(HERE, "..", ".claude-plugin", "plugin.json"), "utf8"));
+  assert.equal(plugin.dependencies.find((d) => d.name === "herdr-ide").version, ">=0.95.0 <1.0.0");
+  const text = ["SKILL.md", path.join("assets", "ide-gates.md")].map((f) => fs.readFileSync(path.join(SKILL, f), "utf8")).join("\n");
+  for (const phrase of ["ide-gates", "ide-facts", "ide-decide", "ide-fact", "Factory tab", "read_iterations"]) assert.ok(text.includes(phrase), `never names ${phrase}`);
 });

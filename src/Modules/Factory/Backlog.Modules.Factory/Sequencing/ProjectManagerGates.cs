@@ -22,7 +22,7 @@ public sealed record ProjectManagerSession(string? Provider, string? Model, bool
 public interface IProjectManagerGates
 {
     /// <summary>The tick of the project manager checked in for <paramref name="repository"/>, or
-    /// null when none is.</summary>
+    /// null when none is, or when its check-in says it decides no gates.</summary>
     Task<TimeSpan?> TickForAsync(string repository, CancellationToken cancellationToken = default);
 
     /// <summary>The person's queue approval the run carries — the entry or plan request the run was

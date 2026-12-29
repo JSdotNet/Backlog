@@ -33,7 +33,7 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
     // because no hook holds a dialog (local ADR 0094 §8), and keeping it needs no migration.
     private const string Columns =
         "id, session_id, tool_use_id, kind, route, state, questions, notification_ids, answers, " +
-        "asked_at, escalate_at, delivery, close_reason, ended_at, delivery_claimed_by, delivery_lease_ends_at";
+        "asked_at, escalate_at, delivery, close_reason, ended_at, delivery_claimed_by, delivery_lease_ends_at, escalate_at_unheld";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -224,7 +224,8 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
                 Instant(Text(reader, 13)))
             {
                 DeliveryClaimedBy = Text(reader, 14),
-                DeliveryLeaseEndsAt = Instant(Text(reader, 15))
+                DeliveryLeaseEndsAt = Instant(Text(reader, 15)),
+                EscalateAtUnheld = Instant(Text(reader, 16))
             });
         }
 
@@ -244,7 +245,7 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
             INSERT OR REPLACE INTO waiting_questions ({Columns})
             VALUES ($id, $session_id, $tool_use_id, $kind, $route, $state, $questions, $notification_ids, $answers,
                     $asked_at, $escalate_at, $delivery, $close_reason, $ended_at,
-                    $delivery_claimed_by, $delivery_lease_ends_at);
+                    $delivery_claimed_by, $delivery_lease_ends_at, $escalate_at_unheld);
             """;
 
         command.Parameters.AddWithValue("$id", question.Id.ToString("D"));
@@ -263,6 +264,7 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
         command.Parameters.AddWithValue("$ended_at", (object?)Text(question.EndedAt) ?? DBNull.Value);
         command.Parameters.AddWithValue("$delivery_claimed_by", (object?)question.DeliveryClaimedBy ?? DBNull.Value);
         command.Parameters.AddWithValue("$delivery_lease_ends_at", (object?)Text(question.DeliveryLeaseEndsAt) ?? DBNull.Value);
+        command.Parameters.AddWithValue("$escalate_at_unheld", (object?)Text(question.EscalateAtUnheld) ?? DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -310,7 +312,10 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
         [
             // The delivery's claim (local ADR 0094 §9), added after the table shipped.
             new("waiting_questions", "delivery_claimed_by", "TEXT NULL"),
-            new("waiting_questions", "delivery_lease_ends_at", "TEXT NULL")
+            new("waiting_questions", "delivery_lease_ends_at", "TEXT NULL"),
+            // When a question held for a project manager was due without the hold (local ADR 0094
+            // §17); null where nothing holds it, and in a row from before the column.
+            new("waiting_questions", "escalate_at_unheld", "TEXT NULL")
         ]);
 
     private sealed record StoredOption(string Label, string? Description);

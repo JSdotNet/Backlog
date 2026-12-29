@@ -513,6 +513,101 @@ public class LoopToolsTests
         Assert.Equal("JSdotNet/Backlog", reading.Loop.CheckIn.Repository);
     }
 
+    [Theory]
+    [InlineData(null, null, true, true)]
+    [InlineData(true, true, true, true)]
+    [InlineData(false, null, false, true)]
+    [InlineData(null, false, true, false)]
+    [InlineData(false, false, false, false)]
+    public async Task A_project_manager_takes_questions_and_gates_unless_its_check_in_says_no(
+        bool? answersQuestions, bool? decidesGates, bool questionsRecorded, bool gatesRecorded)
+    {
+        await _tools.CheckIn.CheckInAsync(
+            "project-manager", "pm-session", "listening", 10, repository: "JSdotNet/Backlog",
+            answersQuestions: answersQuestions, decidesGates: decidesGates, cancellationToken: Ct);
+
+        var stored = (await _register.GetAsync("pm-session", Ct))!.CheckIn;
+        Assert.Equal((questionsRecorded, gatesRecorded), (stored.AnswersQuestions, stored.DecidesGates));
+    }
+
+    [Fact]
+    public async Task A_dispatcher_says_it_answers_no_questions()
+    {
+        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 10, answersQuestions: false, cancellationToken: Ct));
+
+        Assert.Contains("loop.project_manager_only", refused.Message, StringComparison.Ordinal);
+        Assert.Empty(await _register.ListAsync(Ct));
+    }
+
+    [Theory]
+    [InlineData("dispatcher", true, null)]
+    [InlineData("dispatcher", null, false)]
+    [InlineData("dispatcher", null, true)]
+    [InlineData("brain-tender", false, null)]
+    [InlineData("brain-tender", true, null)]
+    [InlineData("brain-tender", null, false)]
+    [InlineData("brain-tender", null, true)]
+    public async Task No_other_loop_says_whether_it_takes_questions_or_gates(string kind, bool? answersQuestions, bool? decidesGates)
+    {
+        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync(
+            kind, "loop-session", "listening", 10, answersQuestions: answersQuestions, decidesGates: decidesGates, cancellationToken: Ct));
+
+        Assert.Contains("loop.project_manager_only", refused.Message, StringComparison.Ordinal);
+        Assert.Empty(await _register.ListAsync(Ct));
+    }
+
+    [Theory]
+    [InlineData(null, null, false, false)]
+    [InlineData(true, true, false, false)]
+    [InlineData(false, null, true, false)]
+    [InlineData(null, false, false, true)]
+    [InlineData(false, false, true, true)]
+    public async Task A_check_in_releases_what_is_held_of_the_work_it_says_no_to(
+        bool? answersQuestions, bool? decidesGates, bool questionsReleased, bool gatesReleased)
+    {
+        var questions = new HeldForProjectManager(ProjectManagerDuty.Questions, _register, _clock);
+        var gates = new HeldForProjectManager(ProjectManagerDuty.Gates, _register, _clock);
+        var tools = new LoopToolsUnderTest(_register, _clock, holds: [questions, gates]);
+
+        await tools.CheckIn.CheckInAsync(
+            "project-manager", "pm-session", "listening", 10, repository: " JSdotNet/Backlog ",
+            answersQuestions: answersQuestions, decidesGates: decidesGates, cancellationToken: Ct);
+
+        Assert.Equal(questionsReleased ? ["JSdotNet/Backlog"] : [], questions.Released);
+        Assert.Equal(gatesReleased ? ["JSdotNet/Backlog"] : [], gates.Released);
+    }
+
+    /// <summary>Work asked for while the release runs is not held again.</summary>
+    [Fact]
+    public async Task A_check_in_is_recorded_before_it_releases_what_is_held()
+    {
+        var questions = new HeldForProjectManager(ProjectManagerDuty.Questions, _register, _clock);
+        var tools = new LoopToolsUnderTest(_register, _clock, holds: [questions]);
+        await tools.CheckIn.CheckInAsync("project-manager", "pm-session", "listening", 10, repository: "JSdotNet/Backlog", cancellationToken: Ct);
+
+        await tools.CheckIn.CheckInAsync("project-manager", "pm-session", "listening", 10, repository: "JSdotNet/Backlog", answersQuestions: false, cancellationToken: Ct);
+
+        Assert.Equal([null], questions.TickAtRelease);
+    }
+
+    /// <summary>A release that times out is no cancellation of the check-in.</summary>
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(TaskCanceledException))]
+    public async Task A_release_that_fails_costs_neither_the_check_in_nor_the_other_release(Type failure)
+    {
+        var questions = new HeldForProjectManager(ProjectManagerDuty.Questions, _register, _clock) { Failure = (Exception)Activator.CreateInstance(failure)! };
+        var gates = new HeldForProjectManager(ProjectManagerDuty.Gates, _register, _clock);
+        var tools = new LoopToolsUnderTest(_register, _clock, holds: [questions, gates]);
+
+        var answer = await tools.CheckIn.CheckInAsync(
+            "project-manager", "pm-session", "listening", 10, repository: "JSdotNet/Backlog", answersQuestions: false, decidesGates: false, cancellationToken: Ct);
+
+        Assert.Equal("pm-session", answer.SessionId);
+        Assert.False((await _register.GetAsync("pm-session", Ct))!.CheckIn.AnswersQuestions);
+        Assert.Equal(["JSdotNet/Backlog"], gates.Released);
+    }
+
     [Fact]
     public async Task A_check_in_with_no_session_or_a_negative_count_is_refused()
     {
@@ -520,6 +615,28 @@ public class LoopToolsTests
         await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, requests: -1, cancellationToken: Ct));
 
         Assert.Empty(await _register.ListAsync(Ct));
+    }
+
+    /// <summary>What another context holds for a project manager: remembers which repositories it
+    /// was released for, and the tick it would have held new work for at that moment.</summary>
+    private sealed class HeldForProjectManager(ProjectManagerDuty duty, ILoopRegister register, TimeProvider clock) : IProjectManagerHolds
+    {
+        public ProjectManagerDuty Duty => duty;
+
+        public Exception? Failure { get; init; }
+
+        public List<string> Released { get; } = [];
+
+        public List<TimeSpan?> TickAtRelease { get; } = [];
+
+        public async Task<int> ReleaseAsync(string repository, CancellationToken cancellationToken = default)
+        {
+            TickAtRelease.Add(await new LoopRegisterProjectManagerPresence(register, clock).TickForAsync(repository, duty, cancellationToken));
+            if (Failure is not null) throw Failure;
+
+            Released.Add(repository);
+            return 1;
+        }
     }
 
     /// <summary>A capacity reader at the boundary — the machine's load and the plan usage

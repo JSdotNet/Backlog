@@ -625,8 +625,9 @@ public static partial class DesktopCompositionRegistration
                 // from a revoked or unknown device is dropped and audited (ADR 0093 §16).
                 sp.GetService<IPairedDevices>,
                 sp.GetService<IMcpAuditLog>,
-                // While a project manager is checked in for the session's repository, its
-                // question goes to it first and is held for one of its ticks (local ADR 0094 §17).
+                // While a project manager that answers questions is checked in for the session's
+                // repository, its question goes to it first and is held for one of its ticks
+                // (local ADR 0094 §17).
                 sp.GetService<IProjectManagerPresence>);
         });
         // The same relay as the port the MCP ask, get_answer and close tools reach it through.
@@ -634,6 +635,9 @@ public static partial class DesktopCompositionRegistration
         // And as the questions it holds for a project manager, which list_needs_you and
         // answer_question reach for a project manager's grant (local ADR 0094 §17).
         services.AddSingleton<IHeldQuestions>(sp => sp.GetRequiredService<QuestionRelay>());
+        // Which a check-in releases when the project manager answers no questions; the Factory's
+        // registration adds the gates beside it (local ADR 0094 §17).
+        services.AddSingleton<IProjectManagerHolds>(sp => sp.GetRequiredService<QuestionRelay>());
         services.AddSingleton(sp => new QuestionRelayEscalation(
             sp.GetRequiredService<QuestionRelay>(),
             sp.GetService<TimeProvider>(),

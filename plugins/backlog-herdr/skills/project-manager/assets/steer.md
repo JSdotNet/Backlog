@@ -6,6 +6,8 @@ as `blocked` a run that ended blocked.
 
 ## Steer a `stuck` row with `steer: true`
 
+With Nudge `off` on the Factory tab every row reads `steer: false`: report it, send nothing.
+
 1. Read its run (`get_run`), its entry and its plan.
 2. Write one short message — a nudge, a fact from the entry or plan that unblocks it, or a review
    finding to look at — as `{"text":"…","settledBy":"…"}`.

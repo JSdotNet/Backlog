@@ -212,6 +212,21 @@ public class LoopSessionsTests
         Assert.Equal(LoopState.Listening, LoopSessions.StateAt(checkIn, LoopProcess.Alive, Noon + TimeSpan.FromMinutes(40)));
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void Which_work_a_project_manager_takes_changes_nothing_about_its_state(bool answersQuestions, bool decidesGates)
+    {
+        var checkIn = CheckIn(heartbeat: 30, kind: LoopKind.ProjectManager) with { AnswersQuestions = answersQuestions, DecidesGates = decidesGates };
+
+        Assert.Equal(LoopState.Listening, LoopSessions.StateAt(checkIn, LoopProcess.Alive, Noon));
+        Assert.Equal(LoopState.Listening, LoopSessions.StateAt(checkIn with { Activity = LoopActivity.Holding }, LoopProcess.Alive, Noon));
+        Assert.Equal(LoopState.Stalled, LoopSessions.StateAt(checkIn, LoopProcess.Alive, Noon + TimeSpan.FromMinutes(41)));
+        Assert.Equal(LoopState.NotRunning, LoopSessions.StateAt(checkIn, LoopProcess.Gone, Noon));
+    }
+
     /// <summary>The scenario "A hung loop": a 30-minute heartbeat, 41 minutes quiet, a process.</summary>
     [Fact]
     public void A_live_loop_quiet_past_its_heartbeat_plus_ten_minutes_reads_Stalled()

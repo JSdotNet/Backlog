@@ -159,7 +159,7 @@ the target is green again.
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#sequencing-delivery-runs, .devbook/domain/factory/domain.md#sequencer, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-a-run-reaches-the-sequencer-through-backlog-herdrsequencer]
+related: [.devbook/domain/factory/requirements.md#sequencing-delivery-runs, .devbook/domain/factory/domain.md#sequencer, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-the-repositorys-binding-names-the-sequencer-a-run-reaches]
 ```
 
 A delivery run asks Backlog which step comes next, and reports each step's outcome.
@@ -184,9 +184,10 @@ continue. A parked run whose fact cleared is resumed by a new session.
 type: sub-feature
 ```
 
-With a project manager checked in, Personal Validation is held for it first, for one
-of its ticks. The project manager lists the gates held for it, and decides those of
-work the person queued.
+With a project manager checked in that decides gates, Personal Validation is held for
+it first, for one of its ticks. The project manager lists the gates held for it, and
+decides those of work the person queued. Once it checks in as deciding no gates, the
+gates it held go to the person at once.
 
 ## Shipping to merged
 

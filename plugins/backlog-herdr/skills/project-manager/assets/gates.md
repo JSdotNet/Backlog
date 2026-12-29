@@ -1,14 +1,15 @@
-# Decide a held gate
+# Decide a gate Backlog holds
 
 Read at step 3 for each gate `pm-call.mjs gates <repo>` lists (`list_held_gates`), by its `route`.
 Backlog holds each for one tick only.
 
 - **`person`** — no queue approval: a fixer's gate, or a run the person did not queue; or a gate
-  other than Personal Validation, the only one you may decide →
+  other than Personal Validation, the only one you may decide; or Personal Validation the person kept on the Factory tab →
   `pm-call.mjs decide <repo> <run>` with no judge, which passes it to the person.
 - **`judge`**:
   1. Find the run's worktree (the `watch` session's `get_run`, or the `watch` session of its
-     entry) and write `{"worktree":"…","base":"origin/<the branch the run targets>","flow":"<the run's skillId>","stages":[the run's stages],"itemSpentTokens":<the entry's runs' tokens so far, from list_run_usage>,"protectedPaths":[the protected argument's globs]}`.
+     entry) and write `{"worktree":"…","base":"origin/<the branch the run targets>","flow":"<the run's skillId>","stages":[the run's stages],"itemSpentTokens":<the entry's runs' tokens so far, from list_run_usage>,"protectedPaths":[the protected argument's globs]}`;
+     leave `protectedPaths` out when it was not given, so the Factory tab's hold.
      Copy each stage as `get_run` answers it, its `output` uncut: `facts` reads the trace and the unchaptered criteria there.
      Only when the stages carry no `output` key, an older app's answer, add `"trace":"<the trace.json path its latest Spec Check
      stage reported, relative to the worktree>"` and `"unchaptered":[each unchaptered criterion its Scope recorded]`.

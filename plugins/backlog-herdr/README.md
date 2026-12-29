@@ -146,10 +146,10 @@ itself.
 ## The project manager
 
 `skills/project-manager` is local ADR 0094 §16's project manager: one per repository, started as
-`/loop /backlog-herdr:project-manager <owner/name> [stall=30] [gateProvider=…] [gateModel=…]` from that repository's head row in
+`/loop /backlog-herdr:project-manager <owner/name> [stall=…] [protected=…] [gateProvider=…] [gateModel=…]` from that repository's head row in
 the [Projects](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#projects) menu, in a pinned tab in its clone folder. It queues nothing — only the
 person queues, and the orchestrator starts — and reads the repository's goals and arc42 chapters
-1, 2 and 10 only to answer. Each tick:
+1, 2 and 10 only to answer. [The Factory tab](#the-factory-tab) says which steps it takes. Each tick:
 
 | Step | Through |
 | --- | --- |
@@ -158,6 +158,7 @@ person queues, and the orchestrator starts — and reads the repository's goals 
 | Passes a question that crosses projects — the budget, a cap, capacity, a paused repository, another repository its machine works in — up to the orchestrator as one file in its inbox, in the shape above; next tick it answers the session with the orchestrator's answer, or notifies the person with its reason, and removes the file | `orchestrator-inbox/<id>.json`, `answer_question`, `notify` |
 | Leaves a question it cannot settle to the person, on the top bar's bell (`backlog-topbar`) and in Notifications (`backlog-notify`) where it already waits | — |
 | Decides each Personal Validation gate Backlog holds for it for one tick (local ADR 0094 §17); Backlog holds no other gate for it, since the delivery engine takes a delegated answer there alone. A gate with no queue approval — every fixer's, any run the person did not queue — goes to the person unjudged. Any other passes the scripted checks first: no protected path (the always-protected list, first copied from the app stand-in's and the `protected` argument's globs) and no decision record or devbook chapter touched — a requirement or invariant chapter excepted, which is proof — against the branch the run targets, no run on the spec lane, its pull request's checks green, or else the run's Review, Build & Test and Verify done — checks still running are waited for within the hold, never a reason to pass it on — today's budget not spent and the entry's spend under its cap — Backlog's and the herdr IDE's, both on Backlog's count, and no Stop all; its head commit is read again before the approval goes out. Then a judge in a fresh context — a sub-agent on `gateModel`, or `gateProvider`'s own command line, by `assets/gate-judge.md` — reads the entry, its plan, the diff and its evidence. `facts` and `decide` take `--gate-provider` and `--gate-model`; with neither the judge runs on this session's, and `decide` passes `decide_gate` the provider and model that judged it — the settings, else the judge's own report. It approves through `decide_gate` only when every check passed and the judge found it in scope, with its evidence, and approved; anything else, or a refusal from Backlog, it passes to the person with every reason. It never revises or declines a gate | `list_held_gates`, `get_run`, `git`, `gh pr list`, `decide_gate`, `notify` |
+| Decides each gate herdr-ide holds, for a repository whose sequencer is `herdr-ide:sequencer`: Personal Validation the person handed over, and the gates that check a fact ([The Factory tab](#the-factory-tab)) | `pm-call.mjs ide-gates`, `ide-facts`, `ide-decide`, `ide-fact`, over herdr-ide's `gates.mjs`; `list_entries`, `list_goals`, `read_iterations` |
 | Watches the sessions the orchestrator started for its repository, fixers included, and the herdr children of a plan session it started there — the entry sessions `execute-plan` runs under the plan's tab, or under one the plan was resumed away from, each whose worktree is in that repository — never a person's own: one with no transcript activity for `stall` minutes (30), or whose run passed one stage three times, is stuck. It reads the run, the entry and the plan and sends one message — a nudge, a fact from the entry or plan, a review finding to look at — to the terminal labelled `claude.session=<id>`, never `--force`, once per stuck spell. A steer never answers a gate, stops a session, changes its brief or runs a command | `list_sessions`, `list_runs`, `get_run`, `hc ls`, `hc get`, `git remote`, `hc send` |
 | Follows up a run of one of those sessions, a plan's children included, that ended `blocked`: notifies the person once with why and a proposal to retry, split or drop; the person decides | `get_run`, `notify` |
 | Reviews, read only, each open pull request of its repository at a new head commit: its fit to its entry and plan, its readiness — checks, behind its base, conflicts, open review threads — and the open pull requests whose files it overlaps. One verdict per head commit — `ready`, `fix` or `hold`, a `ready` refused for a draft, while GitHub disagrees or while the review threads are unread — recorded against the entry `find_item` names for it as a note — held and handed back until `noted` — and the order to merge in: a stacked parent and an earlier overlapping pull request first, then ready before fix before hold. It never posts to GitHub, approves, marks ready or merges | `gh pr list`, `gh api graphql` (review threads), `gh pr view`, `gh pr diff`, `find_item`, `comment` |
@@ -182,6 +183,32 @@ tick (`checked-in/<owner__name>.json`), so the orchestrator leaves watching its 
 digest is the app's alone, read back with `pm-call.mjs digest <owner/name>`. It changes no file in a
 repository and never merges.
 
+### The Factory tab
+
+What the person sets for the repository on herdr's
+[Factory tab](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#the-factory-tab)
+is read on every tick, through `gates.mjs list` of the installed `herdr-ide` (`assets/ide-gates.mjs` finds
+it by `plugins/installed_plugins.json` in the session's Claude folder). The project manager never writes it.
+
+| Setting | What it does here |
+| --- | --- |
+| Personal Validation | For the gates herdr-ide holds: who decides them, in every session of the repository, fixers and unqueued ones included. For the gates Backlog holds, *You* takes them back: each check-in then says `decidesGates: false`. Nothing chosen says nothing, so Backlog's rules hold |
+| Answer questions | Sent with every check-in as `answersQuestions`. Off: it answers and passes up nothing, and each question is the person's |
+| Nudge stuck sessions | Off: a stuck session is reported and never steered. A blocked run is still followed up |
+| Clean up after a merge | Off: `release` removes nothing |
+| Pace, Stuck after, Judge model | Hold unless the `/loop` interval, `stall`, or `gateModel` or `gateProvider` was given |
+| Extra protected paths | Hold for a gate Backlog holds unless `protected` was given. herdr-ide checks them itself for a gate it holds, and `protected` only adds to them there |
+
+A gate that checks a fact is cleared by what Backlog says of the run's entry, by the rules of Backlog's own
+fact gates: `dependencies` when every entry it depends on is done, `no-impediment` when no open impediment
+holds it or its plan back, `in-iteration` when its goal is due in the current iteration. A run that names no
+entry leaves the gate to the person. Backlog's digest takes an approval from its own `decide_gate` alone, so
+it holds only the gates herdr-ide holds that were left to the person; the tick's report names the approved ones.
+
+Settings that cannot be read leave questions, nudges, clean up and gates to the person until they can, and
+the tick says why. With a `herdr-ide` from before the script, everything runs as it did without the tab, and
+the tick says so once a session.
+
 ### Release
 
 Each tick `pm-call.mjs release <owner/name>` looks at every session started for its repository
@@ -201,7 +228,7 @@ released.
 It skips, and its `line` names, a worktree with uncommitted changes (`git status --porcelain`):
 nothing of it is removed until the person commits or discards them. While Docker's engine is down
 it skips every worktree, since its resources cannot be read; with no `docker` on the machine there
-is nothing to remove. The kill switch and the herdr IDE's Stop all hold it, and so do limits its check-in could not read. It
+is nothing to remove. Clean up switched off on [the Factory tab](#the-factory-tab) holds it, the kill switch and the herdr IDE's Stop all hold it, and so do limits its check-in could not read. It
 warns, naming each, of unlabelled containers whose `com.docker.compose.project.working_dir` or
 `devcontainer.local_folder` lies inside the worktree, and removes none of them.
 

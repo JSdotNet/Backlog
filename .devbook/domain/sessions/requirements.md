@@ -1102,10 +1102,10 @@ The system SHALL publish as a notification, once [no project manager holds it](#
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first]
-tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.With_a_project_manager_checked_in_the_question_is_held_from_the_person_for_its_tick, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.Unanswered_after_the_tick_it_routes_by_presence_and_reaches_the_person]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.With_a_project_manager_checked_in_the_question_is_held_from_the_person_for_its_tick, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.Unanswered_after_the_tick_it_routes_by_presence_and_reaches_the_person, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.A_check_in_that_does_not_say_whether_it_answers_questions, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.A_project_manager_that_takes_no_questions, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.A_project_manager_that_stops_taking_questions]
 ```
 
-The system SHALL publish no question to the person for one of the project manager's ticks after it is asked, while a project manager is checked in for the session's repository.
+The system SHALL publish no question to the person for one of the project manager's ticks after it is asked, while a project manager that answers questions is checked in for the session's repository.
 
 #### Scenario: The project manager's tick has not passed
 
@@ -1118,6 +1118,25 @@ The system SHALL publish no question to the person for one of the project manage
 - **Given** a held question asked while the person is away
 - **When** the project manager's tick passes without an answer
 - **Then** the question is Notified
+
+#### Scenario: A check-in that does not say whether it answers questions
+
+- **Given** a project manager whose check-in leaves out whether it answers questions
+- **When** a session of its repository asks a question
+- **Then** the question stays InSession
+
+#### Scenario: A project manager that takes no questions
+
+- **Given** the person is away
+- **And** the repository's project manager checked in as answering no questions
+- **When** a session of that repository asks a question
+- **Then** the question is Notified at once
+
+#### Scenario: A project manager that stops taking questions
+
+- **Given** a held question asked while the person is away
+- **When** the project manager checks in as answering no questions
+- **Then** the question is Notified at once
 
 ### Requirement: A question asked at the keyboard waits before it is notified
 
@@ -1577,6 +1596,23 @@ The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` th
 - **When** it checks in
 - **Then** the answer carries no session request waiting
 - **And** the Manager reads Listening
+
+### Requirement: Only a project manager says which work it takes
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/domain.md#loop-check-in]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.A_dispatcher_says_it_answers_no_questions]
+```
+
+The system SHALL refuse a `check_in` that says whether the loop answers questions or decides gates, unless a project manager makes it.
+
+#### Scenario: A dispatcher says it answers no questions
+
+- **Given** a Manager running as a dispatcher
+- **When** it checks in as answering no questions
+- **Then** the check-in is refused
+- **And** no check-in is recorded
 
 ### Requirement: The app measures capacity for a loop
 

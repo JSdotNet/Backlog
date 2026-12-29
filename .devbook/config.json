@@ -6,7 +6,7 @@
       "server": "backlog"
     },
     "delivery.sequencer": {
-      "provider": "backlog-herdr:sequencer"
+      "provider": "herdr-ide:sequencer"
     }
   },
   "phases": {

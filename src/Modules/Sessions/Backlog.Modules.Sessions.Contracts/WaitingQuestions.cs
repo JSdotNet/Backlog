@@ -177,6 +177,12 @@ public sealed record WaitingQuestion(
     WaitingQuestionCloseReason? CloseReason,
     DateTimeOffset? EndedAt) : IEntity<Guid>
 {
+    /// <summary>When it would have escalated with no project manager's hold, while such a hold
+    /// moves <see cref="EscalateAt"/> out; null when none does, and once a publish claimed or
+    /// postponed it.</summary>
+    /// <remarks>Rule: local ADR 0094 §17</remarks>
+    public DateTimeOffset? EscalateAtUnheld { get; init; }
+
     /// <summary>The dispatcher that last claimed its delivery — the holder while Claimed,
     /// the sender once Delivered; null while none has, and after a release.</summary>
     public string? DeliveryClaimedBy { get; init; }
@@ -221,6 +227,7 @@ public sealed record WaitingQuestion(
         && Answers.SequenceEqual(other.Answers)
         && AskedAt == other.AskedAt
         && EscalateAt == other.EscalateAt
+        && EscalateAtUnheld == other.EscalateAtUnheld
         && Delivery == other.Delivery
         && string.Equals(DeliveryClaimedBy, other.DeliveryClaimedBy, StringComparison.Ordinal)
         && DeliveryLeaseEndsAt == other.DeliveryLeaseEndsAt
@@ -388,7 +395,7 @@ public static class WaitingQuestions
 
         if (projectManagerTick is { } tick && tick > TimeSpan.Zero && routed.EscalateAt < now + tick)
         {
-            routed = routed with { EscalateAt = now + tick };
+            routed = routed with { EscalateAt = now + tick, EscalateAtUnheld = routed.EscalateAt };
         }
 
         return routed;
@@ -630,8 +637,24 @@ public static class WaitingQuestions
         ArgumentNullException.ThrowIfNull(question);
 
         return PresenceNeverTakesAQuestionBack.Check(question.State)
-            ? WaitingQuestionOutcome.Done(question with { EscalateAt = until })
+            ? WaitingQuestionOutcome.Done(question with { EscalateAt = until, EscalateAtUnheld = null })
             : WaitingQuestionOutcome.Refused(question, $"The question is {question.State}, and only an InSession question waits to be published.");
+    }
+
+    /// <summary>
+    /// Ends a project manager's hold on a question: its escalate at goes back to when it would have
+    /// escalated unheld, so one asked while away is due now and one asked at the keyboard keeps its
+    /// notify delay. The route is never changed. Refused unless such a hold still runs at
+    /// <paramref name="now"/>: a publish claim or a postponed publish is no hold.
+    /// </summary>
+    /// <remarks>Rule: local ADR 0094 §17</remarks>
+    public static WaitingQuestionOutcome ReleaseHold(WaitingQuestion question, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+
+        return question is { State: WaitingQuestionState.InSession, EscalateAtUnheld: { } unheld } && question.EscalateAt > now
+            ? WaitingQuestionOutcome.Done(question with { EscalateAt = unheld, EscalateAtUnheld = null })
+            : WaitingQuestionOutcome.Refused(question, $"No project manager's hold runs on the question at {now:O}.");
     }
 
     /// <summary>How long a publisher's claim holds a due question before another publisher
@@ -652,7 +675,7 @@ public static class WaitingQuestions
         ArgumentNullException.ThrowIfNull(question);
 
         return question.IsDueAt(now)
-            ? WaitingQuestionOutcome.Done(question with { EscalateAt = leaseEnds })
+            ? WaitingQuestionOutcome.Done(question with { EscalateAt = leaseEnds, EscalateAtUnheld = null })
             : WaitingQuestionOutcome.Refused(question, question.State == WaitingQuestionState.InSession
                 ? $"The question is not due until {question.EscalateAt:O}; another publisher may hold it."
                 : $"The question is {question.State}, and only an InSession question is published.");

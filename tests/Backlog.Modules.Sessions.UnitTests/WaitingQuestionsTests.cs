@@ -130,6 +130,68 @@ public sealed class WaitingQuestionsTests
         Assert.True(WaitingQuestions.ClaimPublish(claimed.Question, leaseEnds, leaseEnds + WaitingQuestions.PublishLease).Succeeded);
     }
 
+    /// <summary>The tick, in minutes, is shorter or longer than the 15-minute notify delay.</summary>
+    [Theory]
+    [InlineData(true, null, null)]
+    [InlineData(true, 5, 0)]
+    [InlineData(false, 5, null)]
+    [InlineData(false, 30, 15)]
+    public void Only_a_hold_that_moves_the_escalation_out_remembers_when_it_was_due(bool away, int? tick, int? unheld)
+    {
+        var question = Held(away, tick);
+
+        Assert.Equal(unheld is { } minutes ? Noon.AddMinutes(minutes) : null, question.EscalateAtUnheld);
+    }
+
+    [Theory]
+    [InlineData(true, WaitingQuestionRoute.Backlog, 0)]
+    [InlineData(false, WaitingQuestionRoute.Session, 15)]
+    public void A_released_hold_escalates_when_its_route_would_have(bool away, WaitingQuestionRoute route, int escalates)
+    {
+        var released = WaitingQuestions.ReleaseHold(Held(away, tick: 30), Noon.AddMinutes(1));
+
+        Assert.True(released.Succeeded);
+        Assert.Equal(route, released.Question!.Route);
+        Assert.Equal(WaitingQuestionState.InSession, released.Question.State);
+        Assert.Equal(Noon.AddMinutes(escalates), released.Question.EscalateAt);
+        Assert.Null(released.Question.EscalateAtUnheld);
+    }
+
+    public static TheoryData<string, WaitingQuestion> QuestionsWithNoHoldRunning()
+    {
+        var held = Held(away: true, tick: 5);
+        var due = Noon.AddMinutes(5);
+
+        return new()
+        {
+            { "never held", Dialog(away: false) },
+            { "claimed for publishing", WaitingQuestions.ClaimPublish(held, due, due + WaitingQuestions.PublishLease).Question! },
+            { "postponed after a refused publish", WaitingQuestions.Postpone(held, due + NotifyAfter).Question! },
+            { "published", Notified(held) },
+            { "answered by the project manager", WaitingQuestions.AnswerHeld(held, 0, new RelayAnswer(["SQLite"]), Noon).Question! },
+            { "already released", WaitingQuestions.ReleaseHold(held, Noon).Question! with { EscalateAt = due + NotifyAfter } },
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(QuestionsWithNoHoldRunning), DisableDiscoveryEnumeration = true)]
+    public void A_question_with_no_hold_running_is_not_released(string standing, WaitingQuestion question)
+    {
+        var refused = WaitingQuestions.ReleaseHold(question, Noon.AddMinutes(5));
+
+        Assert.False(refused.Succeeded, standing);
+        Assert.Equal(question, refused.Question);
+    }
+
+    [Fact]
+    public void A_hold_that_reached_its_tick_is_not_released()
+    {
+        Assert.False(WaitingQuestions.ReleaseHold(Held(away: true, tick: 5), Noon.AddMinutes(5)).Succeeded);
+    }
+
+    private static WaitingQuestion Held(bool away, int? tick) =>
+        WaitingQuestions.Ask("session-1", "toolu_1", [Pick], away, NotifyAfter, Noon, tick is { } minutes ? TimeSpan.FromMinutes(minutes) : null);
+
     [Fact]
     public void A_question_not_due_or_already_published_is_not_claimed()
     {

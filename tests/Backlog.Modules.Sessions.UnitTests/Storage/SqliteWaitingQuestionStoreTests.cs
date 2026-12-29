@@ -178,6 +178,72 @@ public sealed class SqliteWaitingQuestionStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task When_a_held_question_was_due_survives_a_round_trip()
+    {
+        var question = await Store().RegisterAsync(HeldDialog("toolu_1"), Ct);
+
+        var read = (await Store().GetAsync(question.Id, Ct))!;
+
+        Assert.Equal(Noon, read.EscalateAtUnheld);
+        Assert.Equal(question, read);
+    }
+
+    /// <summary>A held question written by the build before the column, stamped with that build's
+    /// fingerprint, reads as holding nothing to release, and a new one then round-trips.</summary>
+    [Fact]
+    public async Task A_row_from_before_the_unheld_column_keeps_its_escalation_and_cannot_be_released()
+    {
+        Directory.CreateDirectory(_root);
+
+        await using (var connection = new SqliteConnection($"Data Source={Path.Combine(_root, "backlog.db")}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var create = connection.CreateCommand();
+            create.CommandText = """
+                CREATE TABLE waiting_questions (
+                    id               TEXT PRIMARY KEY NOT NULL,
+                    session_id       TEXT NOT NULL,
+                    tool_use_id      TEXT NULL,
+                    kind             TEXT NOT NULL,
+                    route            TEXT NOT NULL,
+                    state            TEXT NOT NULL,
+                    questions        TEXT NOT NULL,
+                    notification_ids TEXT NOT NULL,
+                    answers          TEXT NOT NULL,
+                    asked_at         TEXT NOT NULL,
+                    escalate_at      TEXT NOT NULL,
+                    hook_polled_at   TEXT NULL,
+                    delivery         TEXT NULL,
+                    close_reason     TEXT NULL,
+                    ended_at         TEXT NULL,
+                    delivery_claimed_by    TEXT NULL,
+                    delivery_lease_ends_at TEXT NULL
+                );
+                INSERT INTO waiting_questions (id, session_id, kind, route, state, questions, notification_ids, answers, asked_at, escalate_at)
+                VALUES ('6f1f3a3c-0d0f-4b52-9f43-2f8f4d0f7a11', 'session-1', 'Prose', 'Backlog', 'InSession',
+                        '[{"question":"Ship it?","header":null,"options":[],"multiSelect":false}]', '[]', '[null]',
+                        '2026-10-27T12:00:00.0000000+00:00', '2026-10-27T12:05:00.0000000+00:00');
+                CREATE TABLE schema_stamps (owner TEXT PRIMARY KEY NOT NULL, fingerprint TEXT NOT NULL);
+                INSERT INTO schema_stamps VALUES ('waiting_questions', 'the-previous-build');
+                """;
+            await create.ExecuteNonQueryAsync(Ct);
+        }
+
+        SqliteConnection.ClearAllPools();
+
+        var before = Assert.Single(await Store().ListAsync(openOnly: true, Ct));
+        Assert.Null(before.EscalateAtUnheld);
+        Assert.Equal(Noon.AddMinutes(5), before.EscalateAt);
+        Assert.False((await Store().ChangeAsync(before.Id, held => WaitingQuestions.ReleaseHold(held, Noon), Ct)).Succeeded);
+
+        var question = await Store().RegisterAsync(HeldDialog("toolu_2"), Ct);
+        Assert.Equal(question, await Store().GetAsync(question.Id, Ct));
+    }
+
+    private static WaitingQuestion HeldDialog(string toolUse) =>
+        WaitingQuestions.Ask("session-1", toolUse, [Pick], isAway: true, TimeSpan.FromMinutes(15), Noon, projectManagerTick: TimeSpan.FromMinutes(5));
+
+    [Fact]
     public async Task A_row_that_recorded_a_hook_poll_still_reads()
     {
         var store = Store();

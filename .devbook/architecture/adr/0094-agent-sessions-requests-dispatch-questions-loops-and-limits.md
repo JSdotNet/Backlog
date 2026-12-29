@@ -1,17 +1,17 @@
 # ADR 0094: Agent sessions: requests, dispatch, questions, loops and limits
 
 ```meta
-date: 2026-12-28
+date: 2026-12-29
 related: [".devbook/architecture/adr/0104-the-herdr-ide-moves-to-its-own-repository.md", ".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/architecture/01-introduction-and-goals.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/08-crosscutting-concepts.md#feature-enablement", ".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/10-quality-requirements.md", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/interaction-guidelines.md#factory-map", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
 c4: [backlog.desktop.sessions, backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService, backlog.herdrPlugin]
 ```
 
 Only a person's click queues work for an agent. A dispatcher claims the request and starts a
-session on a fixed brief. Backlog holds the queue, the questions, the gates, the limits and the
-kill switch. One project manager per repository answers its sessions first and passes the rest to
-the person. Each repository commits the order its delivery runs follow, and Backlog answers the
-engine from it.
+session on a fixed brief. Backlog holds the queue, the questions, the limits and the kill switch.
+One project manager per repository answers its sessions first and passes the rest to the person.
+Each repository commits the order its delivery runs follow. Backlog, or herdr-ide where the
+repository binds its sequencer, answers the engine from it and holds the gates.
 
 ## Status
 
@@ -27,9 +27,9 @@ parts no person has accepted.
 
 Built, except what the table below names. Being built accepts nothing.
 
-This repository binds `backlog-herdr:sequencer` and commits `.devbook/factory.json` since
-2026-12-20, the version the app kept: the default lanes, with the Feature lane's Review
-reading each slice while Implement builds the next.
+This repository commits `.devbook/factory.json` since 2026-12-20, the version the app kept: the default
+lanes, with the Feature lane's Review reading each slice while Implement builds the next. It binds
+`herdr-ide:sequencer` since 2026-12-29 (§28).
 
 | Not built, or not proved | Where |
 | --- | --- |
@@ -126,6 +126,9 @@ flowchart LR
   PM -->|"crosses repositories"| Disp
   Backlog -->|"otherwise"| Person
 ```
+
+The diagram shows the gates Backlog holds; herdr-ide holds them where the repository binds its
+sequencer (§28).
 
 | § | Decides |
 | --- | --- |
@@ -555,7 +558,8 @@ nothing and starts no session. Each tick it:
 2. **Answers** its sessions' questions (§17) from the entry, its plan, Backlog's goals and arc42
    chapters 1, 2 and 10. There is no separate vision file.
 3. **Approves** Personal Validation, from an effective Assisted up, when every check of §17 passes,
-   and sends every other gate to the person.
+   and sends every other gate to the person. That holds for the gates of Backlog's app; a gate
+   herdr-ide holds follows herdr-ide's ADR 0008 (§17).
 4. **Watches** its sessions. One with no transcript activity for 30 minutes is stalled, or the span the
    person sets.
 5. **Steers** a stuck session with a message, which never answers a gate, stops the session or changes
@@ -568,6 +572,7 @@ nothing and starts no session. Each tick it:
    sessions alike, once its pull request merged or closed and its tab ended. It only reads the
    records the orchestrator and `execute-plan` keep, and releases a child through its own clone.
 10. **Records** each answer, steer and gate decision in a digest, with the line that settled it.
+    An approval of a gate herdr-ide holds is in herdr-ide's own record instead.
 
 **Releasing is careful.** It removes the worktree, the tab, the containers, volumes and networks with
 the worktree's label, and the worktree's own Aspire network. It skips a worktree with uncommitted
@@ -575,6 +580,12 @@ changes, only warns about an unlabelled container, and never runs `docker system
 nothing while the kill switch or the IDE's Stop all is on (§20) or the limits cannot be read. It leaves a resumed session alone
 until the orchestrator recorded its new terminal. Where no project manager runs,
 nothing is released.
+
+**The person sets its steps on herdr's Factory tab.** It reads them at each tick through herdr-ide.
+They can switch off answering questions, nudging a stuck session and releasing. They also set its pace,
+how long a session may stand still, the extra protected paths and the judge's model. What the person
+passes when starting the loop wins. Settings it cannot read leave those steps and the gates to the
+person.
 
 Its grant is bound to its repository and has no `start_session` (ADR 0093 §11).
 
@@ -600,7 +611,22 @@ manager, §8 applies unchanged. The person's notification asking to approve or r
 Validation waits with the gate: Backlog sends it once when the hold ends undecided, and never when the
 project manager decided.
 
-**Queueing is the approval.** The click approves the entries, their acceptance criteria and their
+**A project manager may take less.** Its `check_in` can say `answersQuestions: false` or
+`decidesGates: false`. Backlog then holds no question, or no Personal Validation, for it. §8 routes the
+question, and the gate goes to the person. What Backlog already held for it is released at that
+check-in. A check-in that leaves one out says yes, so an older plugin keeps both. Neither changes how
+the loop's state reads (§12), and only a project manager may send them.
+
+**A gate herdr-ide holds follows herdr-ide's rules.** Where a repository's sequencer is herdr-ide's,
+herdr-ide holds the gate and Backlog holds none. [herdr-ide's ADR 0008](https://github.com/JSdotNet/herdr-ide/blob/main/.devbook/architecture/adr/0008-project-manager-gates.md)
+then says who decides it. There the person's choice on herdr's Factory tab is the approval, and it
+covers every session of the repository, a fixer's and one nobody queued included. The project manager
+decides such a gate through herdr-ide's own script. It clears a gate on dependencies, impediments or
+the iteration from what Backlog says of the run's entry. A run with no entry leaves that gate to the
+person. The rest of this section is about the gates Backlog's app holds. For those, the Factory tab
+can only take Personal Validation back to the person.
+
+**Queueing is the approval, for the gates of Backlog's app.** The click approves the entries, their acceptance criteria and their
 budget. Inside it the project manager approves a step's Personal Validation, from an effective Assisted
 up, only when:
 
@@ -731,8 +757,8 @@ switch on. So Backlog's own budget, cap and kill switch keep holding, set from t
 A missing file limits nothing more than Backlog does. An unreadable file, a `version` the reader does
 not know, or a field of the wrong type is read as absent, and the orchestrator reports it each tick
 until it reads again; a file that sets some fields limits by those alone. Backlog's `decide_gate`
-refuses an approval on its own limits only (§17); the project manager passes a gate on itself when
-the IDE's budget or cap is spent.
+refuses an approval on its own limits only (§17); for a gate Backlog holds, the project manager itself
+passes it on when the IDE's budget or cap is spent. At a gate herdr-ide holds, no budget or cap is checked (§28).
 
 The IDE's top bar shows and sets the IDE's quotas and Stop all, not Backlog's (`get_agent_limits`,
 `set_kill_switch`).
@@ -988,14 +1014,21 @@ needs its red default branch repaired.
 the watch and goes to the person. The **spot-check share** asks the person **Looks right** or
 **Revert** for a sample of the merges.
 
-### 28. In herdr, a run reaches the sequencer through `backlog-herdr:sequencer`
+### 28. In herdr, the repository's binding names the sequencer a run reaches
 
 ```meta
 ```
 
 **[Proposed](#proposed).** No person has accepted this section.
 
-A herdr session binds `{ "provider": "backlog-herdr:sequencer" }`. The skill relays each operation to
+A repository's `delivery.sequencer` binding names who answers its runs in herdr:
+
+| Binding | Who holds the gates |
+| --- | --- |
+| `backlog-herdr:sequencer` | Backlog's app, as below |
+| `herdr-ide:sequencer`, which this repository binds | herdr-ide, by its own rules (§17). Backlog's app holds none, so its autonomy level (§24) does not apply there. No budget or cap is checked at such a gate, neither Backlog's nor the IDE's (§18) |
+
+`backlog-herdr:sequencer` stays for a repository that binds it. That skill relays each operation to
 Backlog's tool of the same name and returns the answer as it stands.
 
 | Case | Answer |
@@ -1007,9 +1040,8 @@ Backlog's tool of the same name and returns the answer as it stands.
 
 On `unavailable` the runner walks the committed file and asks every gate in the session. A run whose
 project manager stops mid-run keeps its relay, and Backlog routes its gates to the person (§17). A host
-without the `backlog-herdr` plugin, such as Claude Desktop, finds no provider behind the binding and
-does the same. The skill
-decides nothing and adds no path beside the delivery gate.
+without the plugin the binding names, such as Claude Desktop, finds no provider behind it and does the
+same. The skill decides nothing and adds no path beside the delivery gate.
 
 ### 29. A plan reaches the herdr IDE as a plan file
 

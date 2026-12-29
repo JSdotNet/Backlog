@@ -101,6 +101,102 @@ public sealed class SqliteLoopRegisterTests : IDisposable
         Assert.Null((await Register().GetAsync("pm-session", Ct))!.CheckIn.Repository);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task Which_work_a_project_manager_takes_comes_back_whole_until_a_later_check_in_says_otherwise(bool answersQuestions, bool decidesGates)
+    {
+        var checkIn = ProjectManagerTaking(answersQuestions, decidesGates);
+
+        await Register().CheckInAsync(checkIn, Ct);
+
+        Assert.Equal(checkIn, (await Register().GetAsync("pm-session", Ct))!.CheckIn);
+
+        var later = ProjectManagerTaking(answersQuestions: true, decidesGates: true) with { At = Noon.AddMinutes(1) };
+        await Register().CheckInAsync(later, Ct);
+
+        Assert.Equal(later, (await Register().GetAsync("pm-session", Ct))!.CheckIn);
+    }
+
+    [Fact]
+    public async Task Which_work_a_project_manager_takes_survives_a_wait_and_a_command()
+    {
+        var checkIn = ProjectManagerTaking(answersQuestions: false, decidesGates: false);
+        await Register().CheckInAsync(checkIn, Ct);
+
+        await Register().RecordWaitAsync("pm-session", Noon.AddMinutes(5), Ct);
+        await Register().SetCommandAsync("pm-session", LoopCommand.Pause, Ct);
+
+        Assert.Equal(checkIn with { At = Noon.AddMinutes(5), ReportedAt = Noon }, (await Register().GetAsync("pm-session", Ct))!.CheckIn);
+    }
+
+    /// <summary>A project manager's row written by the build before the two columns, stamped with
+    /// that build's fingerprint, reads as taking both, and a check-in that takes less then
+    /// round-trips over it.</summary>
+    [Fact]
+    public async Task A_project_managers_row_from_before_the_duty_columns_reads_as_taking_both()
+    {
+        Directory.CreateDirectory(_root);
+
+        await using (var connection = new SqliteConnection($"Data Source={Path.Combine(_root, "backlog.db")}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var create = connection.CreateCommand();
+            create.CommandText = """
+                CREATE TABLE loop_check_ins (
+                    session_id        TEXT PRIMARY KEY NOT NULL,
+                    kind              TEXT NOT NULL,
+                    activity          TEXT NOT NULL,
+                    heartbeat_minutes INTEGER NOT NULL,
+                    held_requests     INTEGER NOT NULL,
+                    held_deliveries   INTEGER NOT NULL,
+                    held_sessions     INTEGER NOT NULL,
+                    held_notes        INTEGER NOT NULL,
+                    checked_in_at     TEXT NOT NULL,
+                    command           TEXT NOT NULL,
+                    command_set_at    TEXT NULL,
+                    limit_sessions    INTEGER NULL,
+                    limit_usage_percent REAL NULL,
+                    limit_cpu_percent REAL NULL,
+                    limit_min_free_gb REAL NULL,
+                    reading_taken     INTEGER NULL,
+                    reading_working_sessions INTEGER NULL,
+                    reading_plan_usage_percent REAL NULL,
+                    reading_cpu_percent REAL NULL,
+                    reading_free_memory_gb REAL NULL,
+                    work_waiting      INTEGER NULL,
+                    reported_at       TEXT NULL,
+                    repository        TEXT NULL,
+                    account_folder    TEXT NULL
+                );
+                INSERT INTO loop_check_ins (session_id, kind, activity, heartbeat_minutes, held_requests, held_deliveries, held_sessions, held_notes, checked_in_at, command, repository)
+                VALUES ('pm-session', 'ProjectManager', 'Listening', 30, 1, 2, 3, 4, '2026-11-11T12:00:00.0000000+00:00', 'None', 'JSdotNet/Backlog');
+                CREATE TABLE schema_stamps (owner TEXT PRIMARY KEY NOT NULL, fingerprint TEXT NOT NULL);
+                INSERT INTO schema_stamps VALUES ('loop_check_ins', 'the-previous-build');
+                """;
+            await create.ExecuteNonQueryAsync(Ct);
+        }
+
+        SqliteConnection.ClearAllPools();
+
+        var read = (await Register().GetAsync("pm-session", Ct))!.CheckIn;
+        Assert.Equal((true, true), (read.AnswersQuestions, read.DecidesGates));
+
+        var later = ProjectManagerTaking(answersQuestions: false, decidesGates: false) with { At = Noon.AddMinutes(1) };
+        await Register().CheckInAsync(later, Ct);
+
+        Assert.Equal(later, (await Register().GetAsync("pm-session", Ct))!.CheckIn);
+    }
+
+    private static LoopCheckIn ProjectManagerTaking(bool answersQuestions, bool decidesGates) =>
+        CheckIn("pm-session", Noon, kind: LoopKind.ProjectManager) with
+        {
+            Repository = "JSdotNet/Backlog",
+            AnswersQuestions = answersQuestions,
+            DecidesGates = decidesGates
+        };
+
     [Fact]
     public async Task A_check_in_with_no_reading_comes_back_with_none()
     {

@@ -33,7 +33,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
         + "checked_in_at, command, command_set_at, "
         + "limit_sessions, limit_usage_percent, limit_cpu_percent, limit_min_free_gb, "
         + "reading_taken, reading_working_sessions, reading_plan_usage_percent, reading_cpu_percent, reading_free_memory_gb, "
-        + "work_waiting, reported_at, repository, account_folder";
+        + "work_waiting, reported_at, repository, account_folder, answers_questions, decides_gates";
 
     private readonly string _databasePath;
     private readonly TimeProvider _clock;
@@ -208,7 +208,10 @@ public sealed class SqliteLoopRegister : ILoopRegister
             ReportedAt = Instant(reader.IsDBNull(21) ? null : reader.GetString(21)),
             // A row from before the column, or a loop that serves every repository, names none.
             Repository = reader.IsDBNull(22) ? null : reader.GetString(22),
-            AccountFolder = reader.IsDBNull(23) ? null : reader.GetString(23)
+            AccountFolder = reader.IsDBNull(23) ? null : reader.GetString(23),
+            // A row from before the columns took both.
+            AnswersQuestions = reader.IsDBNull(24) || reader.GetBoolean(24),
+            DecidesGates = reader.IsDBNull(25) || reader.GetBoolean(25)
         };
 
         return new LoopSession(checkIn, command, Instant(reader.IsDBNull(10) ? null : reader.GetString(10)));
@@ -243,7 +246,8 @@ public sealed class SqliteLoopRegister : ILoopRegister
                     $held_sessions, $held_notes, $checked_in_at, $command, $command_set_at,
                     $limit_sessions, $limit_usage_percent, $limit_cpu_percent, $limit_min_free_gb,
                     $reading_taken, $reading_working_sessions, $reading_plan_usage_percent, $reading_cpu_percent,
-                    $reading_free_memory_gb, $work_waiting, $reported_at, $repository, $account_folder)
+                    $reading_free_memory_gb, $work_waiting, $reported_at, $repository, $account_folder,
+                    $answers_questions, $decides_gates)
             ON CONFLICT (session_id) DO UPDATE SET
                 kind = excluded.kind, activity = excluded.activity, heartbeat_minutes = excluded.heartbeat_minutes,
                 held_requests = excluded.held_requests, held_deliveries = excluded.held_deliveries,
@@ -255,7 +259,8 @@ public sealed class SqliteLoopRegister : ILoopRegister
                 reading_plan_usage_percent = excluded.reading_plan_usage_percent,
                 reading_cpu_percent = excluded.reading_cpu_percent, reading_free_memory_gb = excluded.reading_free_memory_gb,
                 work_waiting = excluded.work_waiting, reported_at = excluded.reported_at,
-                repository = excluded.repository, account_folder = excluded.account_folder{commandColumns};
+                repository = excluded.repository, account_folder = excluded.account_folder,
+                answers_questions = excluded.answers_questions, decides_gates = excluded.decides_gates{commandColumns};
             """;
 
         var checkIn = loop.CheckIn;
@@ -285,6 +290,8 @@ public sealed class SqliteLoopRegister : ILoopRegister
         command.Parameters.AddWithValue("$reported_at", (object?)Text(checkIn.ReportedAt) ?? DBNull.Value);
         command.Parameters.AddWithValue("$repository", (object?)checkIn.Repository ?? DBNull.Value);
         command.Parameters.AddWithValue("$account_folder", (object?)checkIn.AccountFolder ?? DBNull.Value);
+        command.Parameters.AddWithValue("$answers_questions", checkIn.AnswersQuestions);
+        command.Parameters.AddWithValue("$decides_gates", checkIn.DecidesGates);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -338,7 +345,10 @@ public sealed class SqliteLoopRegister : ILoopRegister
             // loop that serves every repository, which every row from before it is.
             new("loop_check_ins", "repository", "TEXT NULL"),
             // The account folder a dispatcher named (local ADR 0094 §13); null when it named none.
-            new("loop_check_ins", "account_folder", "TEXT NULL")
+            new("loop_check_ins", "account_folder", "TEXT NULL"),
+            // Which work a project manager takes (local ADR 0094 §17); null reads true.
+            new("loop_check_ins", "answers_questions", "INTEGER NULL"),
+            new("loop_check_ins", "decides_gates", "INTEGER NULL")
         ]);
 }
 

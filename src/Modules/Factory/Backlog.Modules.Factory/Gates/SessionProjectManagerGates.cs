@@ -27,7 +27,7 @@ public sealed class SessionProjectManagerGates(
 {
     /// <inheritdoc />
     public async Task<TimeSpan?> TickForAsync(string repository, CancellationToken cancellationToken = default) =>
-        presence() is { } present ? await present.TickForAsync(repository, cancellationToken).ConfigureAwait(false) : null;
+        presence() is { } present ? await present.TickForAsync(repository, ProjectManagerDuty.Gates, cancellationToken).ConfigureAwait(false) : null;
 
     /// <inheritdoc />
     public async Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default)
