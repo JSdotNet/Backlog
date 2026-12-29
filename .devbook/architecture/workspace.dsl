@@ -58,7 +58,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         !element backlog.desktop {
             properties {
-                "code" "src/App/Backlog.Desktop, src/App/Backlog.Desktop.Composition"
+                "code" "src/App/Backlog.Desktop, src/App/Backlog.Desktop.Composition, src/Infrastructure/Backlog.Infrastructure.Claude, src/Infrastructure/Backlog.Infrastructure.Copilot, src/Infrastructure/Backlog.Infrastructure.GitHub, src/Infrastructure/Backlog.Infrastructure.Web"
             }
             shell = component "Shell" "Hosts the panes and the settings screen, and decides which areas are offered." "Blazor" {
                 properties {

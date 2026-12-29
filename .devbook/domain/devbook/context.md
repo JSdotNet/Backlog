@@ -365,7 +365,7 @@ All are always listed. The decision and sync-direction tools compose two context
 | `Backlog.Modules.Devbook` | The chapter format, its parser and the write guard, and the remark rules (local ADR 0085 §10); the MCP tools and the write handlers, one file per use case; and its adapters as folders (local ADR 0085 §8): `Storage/` (the database builder and refresher, search), `FileSystem/` (the folder and scenario readers, the JSON stores), `Roslyn/` (the C# code reader), `Sync/`, `Mcp/` and `Remarks/` (the remark store's notification decorator) |
 | `Backlog.Modules.Devbook.UI` | The pane and its panels, the C4 surface among them, and what the pane publishes to another context: the extension points `IDevbookPaneMode` and `DevbookSuppliedTab`, the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0085 §3) |
 
-`code` names `src/Modules/Devbook` and `src/Core/Backlog.SharedKernel/Devbook`, the devbook
+`code` names `src/Modules/Devbook`, and `src/Core/Backlog.SharedKernel/Devbook` for the devbook
 paths and reading rules other contexts share. The generated component reads its description from
 `Backlog.Modules.Devbook`'s `<Description>`, and the Contracts project holds the block's two
 aggregates, a reading note and a record's workflow state:
