@@ -555,7 +555,8 @@ nothing and starts no session. Each tick it:
 2. **Answers** its sessions' questions (§17) from the entry, its plan, Backlog's goals and arc42
    chapters 1, 2 and 10. There is no separate vision file.
 3. **Approves** Personal Validation, from an effective Assisted up, when every check of §17 passes,
-   and sends every other gate to the person.
+   and sends every other gate to the person. That holds for the gates of Backlog's app; a gate
+   herdr-ide holds follows herdr-ide's ADR 0008 (§17).
 4. **Watches** its sessions. One with no transcript activity for 30 minutes is stalled, or the span the
    person sets.
 5. **Steers** a stuck session with a message, which never answers a gate, stops the session or changes
@@ -568,6 +569,7 @@ nothing and starts no session. Each tick it:
    sessions alike, once its pull request merged or closed and its tab ended. It only reads the
    records the orchestrator and `execute-plan` keep, and releases a child through its own clone.
 10. **Records** each answer, steer and gate decision in a digest, with the line that settled it.
+    An approval of a gate herdr-ide holds is in herdr-ide's own record instead.
 
 **Releasing is careful.** It removes the worktree, the tab, the containers, volumes and networks with
 the worktree's label, and the worktree's own Aspire network. It skips a worktree with uncommitted
@@ -575,6 +577,12 @@ changes, only warns about an unlabelled container, and never runs `docker system
 nothing while the kill switch or the IDE's Stop all is on (§20) or the limits cannot be read. It leaves a resumed session alone
 until the orchestrator recorded its new terminal. Where no project manager runs,
 nothing is released.
+
+**The person sets its steps on herdr's Factory tab.** It reads them at each tick through herdr-ide.
+They can switch off answering questions, nudging a stuck session and releasing. They also set its pace,
+how long a session may stand still, the extra protected paths and the judge's model. What the person
+passes when starting the loop wins. Settings it cannot read leave those steps and the gates to the
+person.
 
 Its grant is bound to its repository and has no `start_session` (ADR 0093 §11).
 
@@ -606,7 +614,16 @@ question, and the gate goes to the person. What Backlog already held for it is r
 check-in. A check-in that leaves one out says yes, so an older plugin keeps both. Neither changes how
 the loop's state reads (§12), and only a project manager may send them.
 
-**Queueing is the approval.** The click approves the entries, their acceptance criteria and their
+**A gate herdr-ide holds follows herdr-ide's rules.** Where a repository's sequencer is herdr-ide's,
+herdr-ide holds the gate and Backlog holds none. [herdr-ide's ADR 0008](https://github.com/JSdotNet/herdr-ide/blob/main/.devbook/architecture/adr/0008-project-manager-gates.md)
+then says who decides it. There the person's choice on herdr's Factory tab is the approval, and it
+covers every session of the repository, a fixer's and one nobody queued included. The project manager
+decides such a gate through herdr-ide's own script. It clears a gate on dependencies, impediments or
+the iteration from what Backlog says of the run's entry. A run with no entry leaves that gate to the
+person. The rest of this section is about the gates Backlog's app holds. For those, the Factory tab
+can only take Personal Validation back to the person.
+
+**Queueing is the approval, for the gates of Backlog's app.** The click approves the entries, their acceptance criteria and their
 budget. Inside it the project manager approves a step's Personal Validation, from an effective Assisted
 up, only when:
 

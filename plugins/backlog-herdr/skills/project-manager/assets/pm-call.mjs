@@ -16,6 +16,11 @@
 //                                                                       a held gate's scripted checks, for its judge
 //   node pm-call.mjs decide <owner/name> <run id> [@judge] [--gate-provider <p>] [--gate-model <m>]
 //                                                                       approve the gate, or pass it to the person
+//   node pm-call.mjs ide-gates <owner/name>                             the gates herdr-ide holds for it, each routed
+//   node pm-call.mjs ide-facts <owner/name> <run id> [--protected <globs>] [--gate-provider <p>] [--gate-model <m>]
+//                                                                       such a gate's scripted checks, for its judge
+//   node pm-call.mjs ide-decide <owner/name> <run id> [@judge]          approve such a gate, or leave it to the person
+//   node pm-call.mjs ide-fact <owner/name> <run id> [@read]             clear such a gate that checks a fact
 //   node pm-call.mjs answer <owner/name> <question id> @file            answer through Backlog's answer flow
 //   node pm-call.mjs up <owner/name> <question id>                      pass a question up: the orchestrator's inbox
 //   node pm-call.mjs settle <owner/name> <question id>                  remove an inbox file once acted on
@@ -45,6 +50,9 @@
 // children in plan-children.json included, which it reads and never writes; beyond that,
 // nothing here writes into a repository, and nothing here writes to GitHub: `gh` is only read.
 //
+// What the person set on herdr's Factory tab, and every gate herdr-ide holds, go through herdr-ide's
+// own gates.mjs (ide-gates.mjs); the ide- commands wrap it and hold each run to this repository.
+//
 // BACKLOG_HERDR_PM_CALL, a script run as `node <script> <tool> <arguments as JSON>` that prints
 // the result, stands in for the grant in tests; BACKLOG_HERDR_PM_GH, BACKLOG_HERDR_PM_GIT,
 // BACKLOG_HERDR_PM_HC, BACKLOG_HERDR_PM_DOCKER and BACKLOG_HERDR_PM_HERDR_APP, scripts run as
@@ -59,9 +67,12 @@ import { appHomeFrom, claudeFolders, repositoryOfOrigin, settingsFrom, settingsP
 import { labelsOf } from "../../execute-plan/assets/plan-children.mjs";
 import { herdrHost, planParentsOf, sendOutcome } from "../../orchestrator/assets/herdr-host.mjs";
 import { limitsFrom, quotasPath, readQuotas, stoppedBy } from "../../orchestrator/assets/orchestrator-logic.mjs";
+import { askGates, chosenValidation, gatesScript, heldRun } from "./ide-gates.mjs";
 import { callAsProjectManager, presenceFor } from "./pm-grant.mjs";
 import {
     CLOSABLE_STATUSES,
+    DEFAULT_PACE_MINUTES,
+    ENTRY_FACTS,
     blockedOf,
     checkInOf,
     closableEntries,
@@ -70,11 +81,15 @@ import {
     digestLineOf,
     approvedByManager,
     decideGateArgsOf,
+    entryFactOf,
     filesOf,
     gateChecksOf,
     gateJudgeOf,
     gateDecisionOf,
     gateRouteOf,
+    ideJudgeOf,
+    isOff,
+    leftToPerson,
     MAX_HEARTBEAT_MINUTES,
     mergeOrderOf,
     minutesOf,
@@ -90,16 +105,19 @@ import {
     publishedCommitOf,
     proofChecksOf,
     proofOf,
+    protectedFailures,
     reportedTraceOf,
     pullRequestOfRecord,
     releaseEnded,
     releaseLine,
     returnedOf,
+    returnedToPerson,
     routeAll,
     sessionOf,
     STALL_MINUTES,
     steerRefusal,
     stuckOf,
+    tabOf,
     watchListOf,
     worktreeGone,
 } from "./pm-logic.mjs";
@@ -119,10 +137,10 @@ const quotasNow = () => readQuotas(() => fs.readFileSync(QUOTAS, "utf8"));
 // `gh`, `git`, `hc`, `docker` and `herdr-app` may be stood in for by a script (tests).
 const STAND_IN = { gh: "BACKLOG_HERDR_PM_GH", git: "BACKLOG_HERDR_PM_GIT", hc: "BACKLOG_HERDR_PM_HC", docker: "BACKLOG_HERDR_PM_DOCKER", "herdr-app": "BACKLOG_HERDR_PM_HERDR_APP" };
 
-const run = (command, args) => {
+const run = (command, args, timeout = 120_000) => {
     const fake = STAND_IN[command] ? process.env[STAND_IN[command]] : null;
     if (fake) [command, args] = [process.execPath, [fake, ...args]];
-    const answer = spawnSync(command, args, { encoding: "utf8", windowsHide: true, timeout: 120_000 });
+    const answer = spawnSync(command, args, { encoding: "utf8", windowsHide: true, timeout });
     // 127 only for a program that is not there; a timeout or any other spawn failure is 124, so
     // Release never reads a docker that hangs as no docker at all.
     if (answer.error) return { status: answer.error.code === "ENOENT" ? 127 : 124, stdout: "", stderr: answer.error.message };
@@ -144,7 +162,7 @@ const stateFile = (repository) => path.join(STATE_DIR, `${fileName(repository)}.
 function readState(repository) {
     const file = stateFile(repository);
     const held = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
-    return { passed: {}, steered: {}, followed: {}, watch: [], reviewed: {}, verdicts: {}, notes: {}, prs: [], held: [], facts: {}, gates: {}, limits: null, ...held };
+    return { passed: {}, steered: {}, followed: {}, watch: [], reviewed: {}, verdicts: {}, notes: {}, prs: [], held: [], facts: {}, gates: {}, limits: null, tab: null, ideFacts: {}, ideLeft: {}, ...held };
 }
 
 function writeState(repository, state) {
@@ -256,6 +274,30 @@ function releaseRecords(repository) {
     };
 }
 
+// The check_in arguments: the tick's and Release's alike, since Backlog keeps the last one's duties.
+const checkInArgs = (repository, sessionId, tab) =>
+    ({ kind: "project-manager", sessionId, state: "working", heartbeatMinutes: tab?.every ?? DEFAULT_PACE_MINUTES, repository, ...tab?.duties });
+
+// What the person set on the Factory tab, read afresh each tick (tabOf), with the pace it goes by:
+// `given`, the loop's own interval, else the tab's. `list` tells the waiting runs of that pace.
+function readTab(repository, given, sessionId, last) {
+    const script = gatesScript();
+    let tab;
+    if (!script) {
+        tab = tabOf({});
+        tab.missing = sessionId;
+        // Said once a session.
+        if (last?.missing !== sessionId) tab.sentence = "The installed herdr-ide has no project manager settings: update it to follow the Factory tab and decide the gates it holds.";
+    } else {
+        try {
+            tab = tabOf({ listed: askGates(run, script, ["list", repository, ...(given ? [String(given)] : [])]), chosen: chosenValidation(repository), last });
+        } catch (failure) {
+            tab = tabOf({ failed: failure?.message ?? String(failure) });
+        }
+    }
+    return { ...tab, given, every: given ?? tab.settings?.paceMinutes ?? DEFAULT_PACE_MINUTES };
+}
+
 // Release (local ADR 0094 §16 item 9): each of its repository's sessions whose pull request merged or
 // closed and whose tab ended, through herdr-host.mjs' cleanUp. The limits are read now, by a check-in
 // under its grant — never the last tick's — and nothing is released while the kill switch or the
@@ -263,10 +305,12 @@ function releaseRecords(repository) {
 async function release(repository, rest = []) {
     const sessionId = optionOf(rest, "session", process.env.CLAUDE_CODE_SESSION_ID ?? null);
     const held = (why) => ({ repository, stopped: false, held: why, outcomes: [], line: null });
+    const { tab } = readState(repository);
+    if (isOff(tab, "cleanup")) return held("Clean up is off on the Factory tab");
     if (!sessionId) return held("the limits cannot be read: release needs --session <this session's id> to check in");
     let limits;
     try {
-        limits = limitsFrom({ checkIn: await call(repository, "check_in", { kind: "project-manager", sessionId, state: "working", repository }), quotas: quotasNow() });
+        limits = limitsFrom({ checkIn: await call(repository, "check_in", checkInArgs(repository, sessionId, tab)), quotas: quotasNow() });
     } catch (failure) {
         return held(`the limits cannot be read: ${failure?.message ?? String(failure)}`);
     }
@@ -381,16 +425,30 @@ const readFileArg = (spec) => JSON.parse(String(spec ?? "").startsWith("@") ? fs
 async function tick(repository, rest) {
     const sessionId = optionOf(rest, "session", process.env.CLAUDE_CODE_SESSION_ID ?? null);
     if (!sessionId) throw new Error("tick needs --session <this session's id> for its check-in.");
-    const every = minutesOptionOf(rest, "every", 30, MAX_HEARTBEAT_MINUTES);
+    const given = minutesOptionOf(rest, "every", null, MAX_HEARTBEAT_MINUTES);
+    const last = readState(repository).tab;
+    let tab;
     // A check-in that fails holds nothing back: the tick carries on and says so (standing-session.md).
     let checkIn;
     let limits = null;
     const quotas = quotasNow();
     try {
-        const answer = await call(repository, "check_in", { kind: "project-manager", sessionId, state: "working", heartbeatMinutes: every, repository });
+        let answer = null;
+        // Reading the tab tells herdr-ide's waiting runs that this one looks after them, which a paused
+        // one does not: while the last tick was paused, the check-in asks first, with its duties.
+        if (last?.paused) {
+            answer = await call(repository, "check_in", checkInArgs(repository, sessionId, last));
+            const { stop, pause } = checkInOf(answer, repository);
+            if (stop || pause) tab = last;
+        }
+        if (!tab) {
+            tab = readTab(repository, given, sessionId, last);
+            answer = await call(repository, "check_in", checkInArgs(repository, sessionId, tab));
+        }
         checkIn = checkInOf(answer, repository);
         limits = limitsFrom({ checkIn: answer, quotas });
     } catch (failure) {
+        tab ??= readTab(repository, given, sessionId, last);
         checkIn = { command: null, stop: false, pause: false, repositoryPaused: false, failed: failure?.message ?? String(failure) };
         limits = limitsFrom({ quotas });
     }
@@ -401,11 +459,15 @@ async function tick(repository, rest) {
     // The budget and caps a gate is judged against (ADR 0094 §17 and §18); unread, no gate is approved.
     const kept = readState(repository);
     kept.limits = limits;
+    const { sentence = null, ...keptTab } = tab;
+    const { every } = tab;
+    kept.tab = { ...keptTab, paused: checkIn.pause };
     writeState(repository, kept);
-    if (checkIn.stop) return { repository, checkIn };
+    const said = { settings: tab.settings, problems: tab.problems, sentence, paceMinutes: every };
+    if (checkIn.stop) return { repository, checkIn, tab: said };
     // A paused tick still beats, so the orchestrator does not take its sessions for unwatched.
     heartbeat(repository, every);
-    if (checkIn.pause) return { repository, checkIn };
+    if (checkIn.pause) return { repository, checkIn, tab: said };
 
     const listed = (await call(repository, "list_sessions", { repository }))?.sessions ?? [];
     const records = orchestrated(repository);
@@ -427,6 +489,7 @@ async function tick(repository, rest) {
         repositories: knownRepositories(repository),
     })
         .filter((r) => !r.already)
+        .map((r) => (isOff(tab, "questions") ? leftToPerson(r) : r))
         .map((r) => ({
             id: r.question.id,
             title: r.question.title,
@@ -441,9 +504,10 @@ async function tick(repository, rest) {
     return {
         repository,
         checkIn,
+        tab: said,
         questions,
         // What the orchestrator answered of the questions passed up: act on each, then settle it.
-        returned: returnedOf(readInbox(), repository),
+        returned: returnedOf(readInbox(), repository).map((r) => (isOff(tab, "questions") ? returnedToPerson(r) : r)),
         // The sessions to read runs for (list_runs on each worktree), then hand to `watch`.
         // A plan's child carries `parent`, its plan session, and `entryId`, the entry its label names.
         watch: watch.map(({ id, title, worktree, state: s, lastActivityAt, fixer, parent, entryId, plan, entryTitle }) => ({ id, title, worktree, state: s, lastActivityAt, fixer, parent, entryId, plan, entryTitle })),
@@ -452,13 +516,14 @@ async function tick(repository, rest) {
 
 // The stuck sessions and the blocked runs, from the runs the model read for the last tick's watch list.
 function watch(repository, rest) {
-    const stall = minutesOptionOf(rest, "stall", STALL_MINUTES);
-    const runsBySession = readFileArg(rest[0]);
     const state = readState(repository);
+    const stall = minutesOptionOf(rest, "stall", state.tab?.settings?.stuckMinutes ?? STALL_MINUTES);
+    const runsBySession = readFileArg(rest[0]);
     const now = Date.now();
     const stuck = state.watch
         .map((session) => stuckOf({ session, runs: runsBySession[session.id] ?? [], now, stallMinutes: stall, steered: state.steered[session.id] ?? null }))
-        .filter(Boolean);
+        .filter(Boolean)
+        .map((s) => (isOff(state.tab, "nudge") ? { ...s, steer: false, off: "Nudge is off on the Factory tab" } : s));
     const blocked = blockedOf({ watched: state.watch, runsBySession, followed: new Set(Object.keys(state.followed)) });
     state.stuck = Object.fromEntries(stuck.map((s) => [s.session, s]));
     writeState(repository, state);
@@ -470,6 +535,7 @@ function watch(repository, rest) {
 async function steer(repository, sessionId, spec) {
     const { text, settledBy } = readFileArg(spec);
     const state = readState(repository);
+    if (isOff(state.tab, "nudge")) throw new Error("Nudge is off on the Factory tab: a stuck session is reported, never steered.");
     const stuck = state.stuck?.[sessionId];
     if (!state.watch.some((s) => s.id === sessionId)) throw new Error(`Session ${sessionId} is not one of ${repository}'s: steer only its own.`);
     if (!stuck) throw new Error(`Session ${sessionId} is not stuck in the last watch: steer only a stuck session.`);
@@ -671,6 +737,10 @@ async function noted(repository, number) {
     return { number: Number(number), noted: true, entry: held.entry };
 }
 
+// Why no gate Backlog holds is this project manager's, or null: the person took them on the Factory
+// tab, or what they chose there cannot be read.
+const keptGate = (state) => (state.tab?.duties?.decidesGates === false ? state.tab.problems?.[0] ?? "Personal Validation is the person's on the Factory tab" : null);
+
 const gateKey = (gate) => `${gate.runId}:${gate.gate}`;
 
 // The gates Backlog holds for it this tick (list_held_gates), less the ones already decided or
@@ -685,7 +755,8 @@ async function gates(repository) {
     const live = new Set(open.map(gateKey));
     for (const key of Object.keys(state.facts)) if (!live.has(key)) delete state.facts[key];
     writeState(repository, state);
-    return { repository, gates: open.map((g) => ({ ...g, ...gateRouteOf(g) })) };
+    const own = keptGate(state);
+    return { repository, gates: open.map((g) => ({ ...g, ...(own ? { route: "person", why: own } : gateRouteOf(g)) })) };
 }
 
 // The paths a worktree's branch changes against the branch its run targets (`base`, e.g.
@@ -727,7 +798,9 @@ function headAt(repository, worktree) {
 }
 
 // The gate judge's provider and model from --gate-provider and --gate-model (the skill's
-// gateProvider and gateModel), or null when neither is given: then facts' own, else this session's.
+// gateProvider and gateModel), or null when neither is given: then facts' own, else the Factory tab's
+// judge model, else this session's. A provider given alone drops the tab's model, which is another's.
+const tabJudgeOf = (state) => gateJudgeOf({ model: state.tab?.settings?.judgeModel });
 const judgeOnOf = (rest) => {
     const provider = optionOf(rest, "gate-provider");
     const model = optionOf(rest, "gate-model");
@@ -785,8 +858,9 @@ function readProof({ repository, worktree, branch, head, stages, trace: named = 
 }
 
 function facts(repository, runId, spec, rest = []) {
-    const { worktree = null, flow = null, stages = null, protectedPaths = [], base = null, itemSpentTokens = null, trace = null, unchaptered = [] } = spec ? readFileArg(spec) : {};
+    const { worktree = null, flow = null, stages = null, protectedPaths: given = [], base = null, itemSpentTokens = null, trace = null, unchaptered = [] } = spec ? readFileArg(spec) : {};
     const state = readState(repository);
+    const protectedPaths = given?.length ? given : state.tab?.settings?.protectedPaths ?? [];
     const gate = state.held.find((g) => String(g.runId) === String(runId));
     if (!gate) throw new Error(`Run ${runId} stands at no gate held for ${repository} in the last gates.`);
     const { pr, head, branch } = headAt(repository, worktree);
@@ -800,7 +874,7 @@ function facts(repository, runId, spec, rest = []) {
     // The specs it touched are proved by its own trace, else the gate is the person's, unjudged.
     const proved = readProof({ repository, worktree, branch, head, stages, trace, unchaptered });
     failures.push(...proved.failures);
-    const judgeOn = judgeOnOf(rest) ?? gateJudgeOf();
+    const judgeOn = judgeOnOf(rest) ?? tabJudgeOf(state);
     state.facts[gateKey(gate)] = { failures, pr: pr?.number ?? null, head, worktree, judgeOn, proof: proved.proof };
     writeState(repository, state);
     return {
@@ -856,9 +930,10 @@ async function decideOnce(repository, runId, spec, rest) {
     const checked = state.facts[key];
     if (gate.approval && reported && !checked) throw new Error(`Run facts for run ${runId} first: a gate is never approved unchecked.`);
     // What judged it: this call's settings, else facts', else this session's as the judge reported it.
-    const judgeOn = judgeOnOf(rest) ?? checked?.judgeOn ?? gateJudgeOf();
+    const judgeOn = judgeOnOf(rest) ?? checked?.judgeOn ?? tabJudgeOf(state);
     const judge = reported ? { ...reported, provider: judgeOn.provider ?? reported.provider ?? null, model: judgeOn.model ?? reported.model ?? null } : null;
     let outcome = gateDecisionOf({ gate, failures: checked?.failures ?? [], judge, proof: checked?.proof ?? null });
+    if (keptGate(state)) outcome = { decision: "person", reasons: [keptGate(state)] };
     // The change moved since its checks were read: they no longer speak for it.
     if (outcome.decision === "approve" && headAt(repository, checked.worktree).head !== checked.head) {
         outcome = { decision: "person", reasons: ["its head commit moved since its checks were read"] };
@@ -890,6 +965,102 @@ async function decideOnce(repository, runId, spec, rest) {
     // The gate is the person's whatever the digest says: a line it refused is reported, never retried.
     const recorded = await recordAfter({ kind: "gate-to-person", repository, subject: key, text: outcome.reasons.join("; "), settledBy: judge?.settledBy ?? "" });
     return { runId: gate.runId, gate: gate.gate, decision: "person", reasons: outcome.reasons, ...recorded };
+}
+
+// ── The gates herdr-ide holds (herdr-ide's ADR 0008) ────────────────────────────────────────────
+//
+// gates.mjs checks, approves and records each; these hold a run to this repository, add what only the
+// skill's arguments say, and read Backlog for a fact of the entry. Every session's gate is here, a
+// fixer's and an unqueued one's included: the person's choice on the Factory tab is the approval.
+
+function askIde(args) {
+    const script = gatesScript();
+    if (!script) throw new Error("The installed herdr-ide holds no gates for a project manager.");
+    return askGates(run, script, args);
+}
+
+const visitOf = (held) => `${held.runId}:${held.gate.visit ?? held.gate.id}`;
+
+function ideGates(repository) {
+    if (!gatesScript()) return { repository, gates: [], problems: [] };
+    const state = readState(repository);
+    const listed = askIde(["list", repository, ...(state.tab?.given ? [String(state.tab.given)] : [])]);
+    if (listed.stopAll) return { repository, stopAll: true, gates: [], problems: [] };
+    // Kept only while the run still waits.
+    const live = new Set(listed.gates.map((g) => g.run));
+    for (const kept of [state.ideFacts, state.ideLeft]) for (const key of Object.keys(kept)) if (!live.has(key.split(":")[0])) delete kept[key];
+    writeState(repository, state);
+    return { repository, gates: listed.gates, problems: listed.problems ?? [] };
+}
+
+function ideFacts(repository, runId, rest) {
+    const held = heldRun(repository, runId);
+    const { judgeModel = null, ...answer } = askIde(["facts", runId]);
+    if (answer.stopAll) return answer;
+    const judgeOn = judgeOnOf(rest) ?? gateJudgeOf({ model: judgeModel });
+    // herdr-ide holds the tab's protected paths itself; the argument's only add to them.
+    const own = protectedFailures(answer.files, (optionOf(rest, "protected") ?? "").split(",").filter((g) => g.trim()));
+    const state = readState(repository);
+    state.ideFacts[visitOf(held)] = { failures: own, judgeOn, tabModel: judgeModel };
+    writeState(repository, state);
+    return {
+        ...answer,
+        entryId: held.entryId ?? null,
+        failures: [...answer.failures, ...own],
+        pending: answer.pending && own.length === 0,
+        judge: answer.judge && own.length === 0,
+        brief: path.join(import.meta.dirname, "gate-judge.md"),
+        gateProvider: judgeOn.provider,
+        gateModel: judgeOn.model,
+    };
+}
+
+async function ideDecide(repository, runId, spec) {
+    const held = heldRun(repository, runId);
+    const checked = readState(repository).ideFacts[visitOf(held)];
+    if (spec && !checked) throw new Error(`Run ide-facts for run ${runId} first: a gate is never approved unchecked.`);
+    const own = checked?.failures ?? [];
+    let answer;
+    if (spec && own.length === 0) {
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pm-judge-"));
+        try {
+            const file = path.join(folder, "judge.json");
+            fs.writeFileSync(file, JSON.stringify(ideJudgeOf(readFileArg(spec), checked.judgeOn, checked.tabModel)));
+            answer = askIde(["decide", runId, `@${file}`]);
+        } finally {
+            fs.rmSync(folder, { recursive: true, force: true });
+        }
+    } else answer = askIde(["decide", runId]);
+    if (answer.decision !== "person") return answer;
+    const reasons = [...own, ...(answer.reasons ?? [])];
+    // Backlog's digest takes no approval but its own decide_gate's: only what is left to the person is recorded.
+    const recorded = await recordAfter({ kind: "gate-to-person", repository, subject: `${runId}:${held.gate.id}`, text: reasons.join("; ") });
+    return { ...answer, reasons, title: held.title ?? null, ...recorded };
+}
+
+// A gate that checks a fact. herdr-ide reads the pull request's checks itself; what Backlog keeps of
+// the run's entry is read here, and a run that names no entry is the person's.
+async function ideFact(repository, runId, spec) {
+    const held = heldRun(repository, runId);
+    const { kind, id: gate } = held.gate;
+    const clear = () => askIde(["fact", runId, "cleared"]);
+    if (kind === "pr-checks") return clear();
+    if (!ENTRY_FACTS.includes(kind)) throw new Error(`The gate ${gate} is ${kind}, which checks no fact.`);
+    const waits = (more) => ({ run: runId, gate, kind, cleared: false, ...more });
+    const rows = held.entryId ? (await call(repository, "list_entries", { repository }))?.entries ?? [] : [];
+    const entry = rows.find((r) => String(r.id).toLowerCase() === String(held.entryId).toLowerCase());
+    if (!entry) {
+        const state = readState(repository);
+        const already = Boolean(state.ideLeft[visitOf(held)]);
+        state.ideLeft[visitOf(held)] = true;
+        writeState(repository, state);
+        const reason = held.entryId ? `Backlog lists no entry ${held.entryId} for ${repository}` : "the run names no Backlog entry";
+        return waits({ to: "person", already, title: held.title ?? null, reasons: [`${reason}, so its ${kind} fact cannot be read`] });
+    }
+    const { iterations = null, entries = null } = spec ? readFileArg(spec) : {};
+    const goals = kind === "in-iteration" ? (await call(repository, "list_goals"))?.goals ?? [] : [];
+    const { clear: holds, reason, ...needs } = entryFactOf({ kind, entry, rows, others: entries, goals, iterations });
+    return holds ? { ...clear(), reasons: [reason] } : waits({ ...needs, reasons: [reason] });
 }
 
 // The orchestrator's inbox, as herdr-call.mjs' fileInbox names it: one <id>.json per question.
@@ -956,14 +1127,19 @@ async function passThrough(repository, tool, spec) {
 }
 
 const GATE_OPTIONS = new Set(["--gate-provider", "--gate-model"]);
+const IDE_OPTIONS = new Set([...GATE_OPTIONS, "--protected"]);
 const DECIDE_OPTIONS = new Set([...GATE_OPTIONS, "--wait"]);
 // Under the ten minutes a session's shell call may take.
 const MAX_WAIT_SECONDS = 540;
 const CHECKS_EVERY_MS = 30_000;
 
+function questionsOn(repository) {
+    if (isOff(readState(repository).tab, "questions")) throw new Error("Answer questions is off on the Factory tab: the question is the person's.");
+}
+
 async function main([command, repository, ...rest]) {
     if (!command || !repository || !/^[^/\s]+\/[^/\s]+$/.test(repository)) {
-        throw new Error("Usage: node pm-call.mjs <present|tick|watch|steer|followed|close|release|prs|verdict|noted|gates|facts|decide|answer|up|settle|person|digest|call> <owner/name> [...]");
+        throw new Error("Usage: node pm-call.mjs <present|tick|watch|steer|followed|close|release|prs|verdict|noted|gates|facts|decide|ide-gates|ide-facts|ide-decide|ide-fact|answer|up|settle|person|digest|call> <owner/name> [...]");
     }
     switch (command) {
         case "present":
@@ -998,7 +1174,19 @@ async function main([command, repository, ...rest]) {
             if (unknown.length) throw new Error(`${command} takes ${[...takes].join(", ")}; not ${unknown.join(", ")}.`);
             return (command === "facts" ? facts : decide)(repository, rest[0], spec, rest.slice(1));
         }
+        case "ide-gates":
+            return ideGates(repository);
+        case "ide-facts": {
+            const unknown = rest.slice(1).filter((a, i) => i % 2 === 0 && !IDE_OPTIONS.has(a));
+            if (unknown.length || rest.length % 2 === 0) throw new Error(`ide-facts takes ${[...IDE_OPTIONS].join(", ")}, each with a value${unknown.length ? `; not ${unknown.join(", ")}` : ""}.`);
+            return ideFacts(repository, rest[0], rest.slice(1));
+        }
+        case "ide-decide":
+            return ideDecide(repository, rest[0], rest[1]);
+        case "ide-fact":
+            return ideFact(repository, rest[0], rest[1]);
         case "answer": {
+            questionsOn(repository);
             // Its settling line is checked before the call and travels with it: the app records the
             // answer, with that line, in its digest from the call itself.
             let answered;
@@ -1016,6 +1204,7 @@ async function main([command, repository, ...rest]) {
             return answered;
         }
         case "up":
+            questionsOn(repository);
             return up(repository, rest[0]);
         case "settle":
             return settle(repository, rest[0]);
