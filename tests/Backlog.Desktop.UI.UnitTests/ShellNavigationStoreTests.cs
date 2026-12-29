@@ -76,14 +76,14 @@ public sealed class ShellNavigationStoreTests
         var store = new ShellNavigationStore(path);
 
         store.SetLastView("Board");
-        store.SetLastSurface("Dashboard");
+        store.SetLastSurface("Sessions");
 
-        Assert.Equal("insights", store.LastSurface);
+        Assert.Equal("sessions", store.LastSurface);
         Assert.Equal("board", store.LastView);
 
         var restarted = new ShellNavigationStore(path);
 
-        Assert.Equal("insights", restarted.LastSurface);
+        Assert.Equal("sessions", restarted.LastSurface);
         Assert.Equal("board", restarted.LastView);
 
         restarted.SetLastSurface("Workspace");
@@ -169,7 +169,7 @@ public sealed class ShellNavigationStoreTests
         var changes = 0;
         store.Changed += () => changes++;
 
-        store.SetLastSurface("Dashboard");
+        store.SetLastSurface("Sessions");
         store.SetLastSurface("Workspace");
 
         Assert.Equal(2, changes);
@@ -740,45 +740,46 @@ public sealed class ShellNavigationStoreTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, """
             {
-              "lastSurface": "Dashboard"
+              "lastSurface": "Sessions"
             }
             """);
 
         var store = new ShellNavigationStore(path);
 
         Assert.Equal("tasks", store.LastView);
-        Assert.Equal("insights", store.LastSurface);
+        Assert.Equal("sessions", store.LastSurface);
     }
 
-    /// <summary>
-    /// The Insights surface was stored as <c>dashboard</c> until the Dashboard module was
-    /// renamed (local ADR 0085 §4). A file from then reopens on Insights, and the next
-    /// save writes the new id, never the old one.
-    /// </summary>
-    [Fact]
-    public void A_dashboard_surface_from_before_the_rename_reads_as_insights()
+    /// <summary>Insights by each name an earlier build stored it under, as the screen and as the
+    /// Atlas's way back; the next save writes none of them.</summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-a-remembered-insights-screen-opens-the-last-main-view</remarks>
+    [Theory]
+    [InlineData("insights")]
+    [InlineData("dashboard")]
+    [InlineData("Dashboard")]
+    public void An_insights_surface_an_earlier_build_stored_reads_as_none(string stored)
     {
         using var temp = new TemporaryDirectory("backlog-shell-navigation-tests");
         var path = temp.Combine("shell-navigation.json");
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, """
+        File.WriteAllText(path, $$"""
             {
-              "lastSurface": "dashboard",
+              "lastSurface": "{{stored}}",
               "lastView": "board",
-              "atlasReturnSurface": "dashboard"
+              "atlasReturnSurface": "{{stored}}"
             }
             """);
 
         var store = new ShellNavigationStore(path);
 
-        Assert.Equal("insights", store.LastSurface);
-        Assert.Equal("insights", store.AtlasReturnSurface);
+        Assert.Null(store.LastSurface);
+        Assert.Null(store.AtlasReturnSurface);
+        Assert.Equal("board", store.LastView);
 
         store.SetLastView("tasks");
 
-        Assert.DoesNotContain("\"dashboard\"", Written(path), StringComparison.Ordinal);
-        Assert.Equal("insights", new ShellNavigationStore(path).LastSurface);
+        Assert.DoesNotContain($"\"{stored}\"", Written(path), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -1022,7 +1023,7 @@ public sealed class ShellNavigationStoreTests
         Assert.Null(store.AtlasReturnSurface);
         Assert.Null(store.AtlasScope);
 
-        store.SetLastSurface("Dashboard");
+        store.SetLastSurface("Sessions");
         using (var none = JsonDocument.Parse(Written(path)))
         {
             Assert.False(none.RootElement.TryGetProperty("atlasReturnSurface", out _));
@@ -1030,11 +1031,11 @@ public sealed class ShellNavigationStoreTests
         }
 
         store.SetLastSurface("atlas");
-        store.SetAtlasPlace("dashboard", "ghost:devbook-stack");
+        store.SetAtlasPlace("sessions", "ghost:devbook-stack");
 
         var restarted = new ShellNavigationStore(path);
         Assert.Equal("atlas", restarted.LastSurface);
-        Assert.Equal("insights", restarted.AtlasReturnSurface);
+        Assert.Equal("sessions", restarted.AtlasReturnSurface);
         Assert.Equal("ghost:devbook-stack", restarted.AtlasScope);
 
         // All, from the header, is no scope at all; the workspace is no takeover.
@@ -1115,7 +1116,7 @@ public sealed class ShellNavigationStoreTests
 
         for (var press = 0; press < 20; press++)
         {
-            var surface = press % 2 == 0 ? "sessions" : "insights";
+            var surface = press % 2 == 0 ? "sessions" : "inbox";
             store.SetLastSurface(surface);
 
             Assert.Equal(surface, new ShellNavigationStore(path).LastSurface);
@@ -1134,13 +1135,13 @@ public sealed class ShellNavigationStoreTests
     /// <summary>
     /// Every surface name the retired <c>WorkspaceSurface</c> enum wrote still restores
     /// (local ADR 0098 §4): each takeover as its surface id, <c>Workspace</c> as no
-    /// takeover at all, <c>Devbook</c>, which opens in windows, the same, and
+    /// takeover at all, <c>Devbook</c> and <c>Dashboard</c>, which open in windows, the same, and
     /// <c>Roadmap</c>, a takeover once, as the Roadmap view over the workspace. Every member is listed, so a name left out of the map cannot pass.
     /// </summary>
     [Theory]
     [InlineData("Workspace", null, "tasks")]
     [InlineData("Tools", "tools", "tasks")]
-    [InlineData("Dashboard", "insights", "tasks")]
+    [InlineData("Dashboard", null, "tasks")]
     [InlineData("Roadmap", null, "roadmap")]
     [InlineData("Sessions", "sessions", "tasks")]
     [InlineData("PullRequests", "pull-requests", "tasks")]
@@ -1173,13 +1174,13 @@ public sealed class ShellNavigationStoreTests
     }
 
     /// <summary>The map names exactly the retired enum's members but <c>Roadmap</c>,
-    /// which the store reads as a view, plus <c>dashboard</c>, the Insights surface's id
-    /// before local ADR 0085 §4 renamed it, and <c>devbook</c> and <c>events</c>, no
-    /// takeovers since they open only in windows.</summary>
+    /// which the store reads as a view, plus the ids that name no takeover because their
+    /// surfaces open only in windows: <c>devbook</c>, <c>events</c>, <c>insights</c>, and
+    /// <c>dashboard</c>, its id before local ADR 0085 §4 renamed it.</summary>
     [Fact]
     public void The_retired_surface_names_are_the_retired_enum_members()
     {
-        string[] members = ["Workspace", "Tools", "Dashboard", "Sessions", "PullRequests", "Inbox", "Devbook", "Notifications", "Atlas", "dashboard", "devbook", "events"];
+        string[] members = ["Workspace", "Tools", "Dashboard", "Sessions", "PullRequests", "Inbox", "Devbook", "Notifications", "Atlas", "dashboard", "devbook", "events", "insights"];
 
         Assert.Equal(members.Order(StringComparer.Ordinal), ShellNavigationStore.RetiredSurfaceNames.Keys.Order(StringComparer.Ordinal));
     }

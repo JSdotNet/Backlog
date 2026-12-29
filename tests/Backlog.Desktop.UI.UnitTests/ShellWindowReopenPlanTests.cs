@@ -4,6 +4,7 @@ using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.UI;
+using Backlog.Modules.Insights.UI.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -113,16 +114,18 @@ public sealed class ShellWindowReopenPlanTests
         Assert.Equal(["second"], plan.Drop);
     }
 
-    /// <summary>An earlier build opened as many Calendar windows as asked for.</summary>
-    [Fact]
-    public void Of_two_remembered_calendar_windows_the_first_reopens_and_the_second_is_dropped()
+    /// <summary>An earlier build opened as many windows on these as asked for.</summary>
+    [Theory]
+    [InlineData("calendar")]
+    [InlineData("insights")]
+    public void Of_two_remembered_windows_on_a_one_window_surface_the_first_reopens_and_the_second_is_dropped(string surface)
     {
-        using var services = new ServiceCollection().AddCalendarSurface().BuildServiceProvider();
+        using var services = new ServiceCollection().AddCalendarSurface().AddInsightsSurface().BuildServiceProvider();
         var catalog = new SurfaceCatalog(services.GetServices<ShellSurface>(), new StubFeatureSettings(true));
         RememberedShellWindow[] remembered =
         [
-            new("first", "calendar", new Dictionary<string, string> { ["scope"] = "docs,backlog" }, null),
-            new("second", "calendar", new Dictionary<string, string>(), null),
+            new("first", surface, new Dictionary<string, string> { ["scope"] = "docs,backlog" }, null),
+            new("second", surface, new Dictionary<string, string>(), null),
         ];
 
         var plan = ShellWindowReopenPlan.For(remembered, catalog);

@@ -334,8 +334,22 @@ public class InsightsOverviewTests
         pane.Find("[data-testid='dashboard-tab-cost']").Click();
         pane.Render(parameters => parameters.Add(p => p.InitialTab, "sessions"));
 
-        // The same ask again does not pull the reader back.
+        // Drawn again without a new ask, which does not pull the reader back.
         Assert.Equal("true", pane.Find("[data-testid='dashboard-tab-cost']").GetAttribute("aria-selected"));
+    }
+
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-see-usage-opens-the-insights-window-on-its-sessions-tab</remarks>
+    [Fact]
+    public void A_new_ask_for_the_tab_asked_for_before_shows_it_again()
+    {
+        using var context = Context();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var pane = context.Render<InsightsPane>(parameters => parameters.Add(p => p.InitialTab, "sessions").Add(p => p.TabAsk, new object()));
+        pane.Find("[data-testid='dashboard-tab-cost']").Click();
+
+        pane.Render(parameters => parameters.Add(p => p.InitialTab, "sessions").Add(p => p.TabAsk, new object()));
+
+        Assert.Equal("true", pane.Find("[data-testid='dashboard-tab-sessions']").GetAttribute("aria-selected"));
     }
 
     [Fact]

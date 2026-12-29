@@ -325,6 +325,20 @@ public sealed class ShellWindowJumpsTests
         Assert.Equal(["main"], host.Windows.Calls);
     }
 
+    /// <summary>Asked for with no query, so the open window keeps its tab and its chips.</summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-there-is-one-insights-window</remarks>
+    [Fact]
+    public async Task Insights_asked_for_again_is_the_same_window_and_no_tab()
+    {
+        await using var host = new Host();
+        await host.FollowAsync(null, "insights");
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(null, "insights"));
+
+        Assert.Equal(["insights", "insights"], host.Windows.Focused);
+        Assert.All(host.Windows.Opened, opened => Assert.Empty(opened.Query));
+    }
+
     private const string Techorama = "2f7a1f34-5a0f-4d0e-8a6e-6c1f3f1a7b01";
     private const string NdcOslo = "5b0f8f0e-7d5c-4a3e-9a55-0d0f3e3c2b11";
 

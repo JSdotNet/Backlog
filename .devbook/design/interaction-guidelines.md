@@ -611,9 +611,6 @@ related: [".devbook/design/accessibility.md#focus-visibility", ".devbook/design/
     on screen. In the desktop shell those are the Tasks, Board and Goals views,
     the Sessions, Pull requests, Inbox, Notifications and Atlas takeovers, and
     the Calendar and Insights windows.
-
-    > **Not built yet:** today Insights is a takeover of the main window, on its
-    > scope.
   - On a screen that reads a single value such as the Roadmap view, the scope
     collapses to the anchor and the modifier stops applying. An anchor of Brain
     reads there as nothing pressed.
@@ -931,10 +928,6 @@ decides; any surface can also open in its own window, as local
 The Devbook, the Brain, the Calendar, Events and Insights open only in windows of
 their own (ADR 0098 §6).
 
-> **Not built yet:** the window of Insights. Today Insights leads the remaining
-> takeovers, with a glyph and an **Open in new window** button. Its popped-out
-> windows draw the scope chips and **Show in main window**.
-
 | Region | Answers | Holds |
 |---|---|---|
 | Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, the Sessions group, the remaining takeovers, **Calendar**, **Events** (while its flag is on), **Insights**, **Devbook**, **Dev PCs**. |
@@ -1201,8 +1194,6 @@ the Devbook, the Brain, the Calendar, Events and Insights open in windows of the
 A link to a chapter opens a new Devbook window, and a link to a note or the Brain
 badge opens the Brain window.
 
-> **Not built yet:** Insights still opens in the main window.
-
 | Rule | Requirement |
 |---|---|
 | No modifiers | No modifier changes what a press does. |
@@ -1419,8 +1410,6 @@ is the pressed state's to say, not the shape's.
     name stays the word.
 - **Selected on the edge it has:** the fused edge is an underline beside the
   tint, so neither is colour alone.
-
-> **Not built yet:** today Insights is one of the loose group.
 
 ## Combobox
 

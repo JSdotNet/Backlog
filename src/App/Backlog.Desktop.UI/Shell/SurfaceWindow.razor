@@ -410,7 +410,8 @@
 
     /// <summary>The query that opens what the window shows now: the one it was asked with, on
     /// the chapter or the tab the reader has open since, and on the chips of an
-    /// <see cref="OwnScope"/> window.</summary>
+    /// <see cref="OwnScope"/> window. Such a window whose surface reports no tab leaves out the one
+    /// it was asked for, which says nothing of the tab the reader is on now.</summary>
     /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-window-remembers-what-it-last-showed</remarks>
     private Dictionary<string, string> ShownQuery()
     {
@@ -422,6 +423,10 @@
         {
             Put(ChapterKey, now.Chapter);
             Put(TabKey, now.Tab);
+        }
+        else
+        {
+            shown.Remove(TabKey);
         }
 
         return shown;
@@ -504,7 +509,10 @@
     /// unreadable the scope stays as last reported, owed to the chips again, and only
     /// <see cref="OweBrain"/> changes it.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-window-reopens-on-its-own-chips</remarks>
+    /// <remarks>
+    /// Rule: .devbook/domain/calendar/requirements.md#requirement-a-remembered-calendar-window-reopens-on-its-own-chips
+    /// Rule: .devbook/domain/insights/requirements.md#requirement-a-remembered-insights-window-reopens-on-its-own-chips
+    /// </remarks>
     private void KeepOwnScope()
     {
         if (_state is not { } state) return;

@@ -54,13 +54,20 @@ public sealed class TakeoverSurfaceRegistrationTests
         Assert.Equal(["brain", "devbook", "events"], served);
     }
 
-    [Fact]
-    public void The_calendar_has_one_window_with_a_scope_of_its_own_and_never_the_main_windows_screen()
+    [Theory]
+    [InlineData("calendar")]
+    [InlineData("insights")]
+    public void A_surface_with_a_scope_of_its_own_has_one_window_and_never_the_main_windows_screen(string id)
     {
-        var window = Assert.Single(Registered(), surface => surface.Id == "calendar").Window;
+        var window = Assert.Single(Registered(), surface => surface.Id == id).Window;
 
         Assert.Equal(new ShellSurfaceWindow(Single: true, RepositoryChips: true, ShowInMainWindow: false, OwnScope: true), window);
-        Assert.Equal(["calendar"], Registered().Where(surface => surface.Window.OwnScope).Select(surface => surface.Id));
+    }
+
+    [Fact]
+    public void Only_the_calendar_and_insights_keep_a_scope_of_their_own()
+    {
+        Assert.Equal(["calendar", "insights"], Registered().Where(surface => surface.Window.OwnScope).Select(surface => surface.Id));
     }
 
     [Theory]
@@ -106,7 +113,7 @@ public sealed class TakeoverSurfaceRegistrationTests
 
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
-        Assert.Equal(["inbox", "weekly-review", "devbook", "brain", "calendar", "events", "sessions", "pull-requests", "insights", "notifications", "atlas", "devbook-demo"], order);
+        Assert.Equal(["inbox", "weekly-review", "devbook", "brain", "calendar", "events", "insights", "sessions", "pull-requests", "notifications", "atlas", "devbook-demo"], order);
     }
 
     /// <summary>The Factory's page is a tab of the Devbook (local ADR 0094 §23), so the header

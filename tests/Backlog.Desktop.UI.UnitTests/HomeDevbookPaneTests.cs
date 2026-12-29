@@ -233,7 +233,7 @@ public sealed class HomeDevbookPaneTests
         Assert.Null(button.Closest(".header-surface-item"));
         Assert.Empty(component.FindAll("[data-testid='events-pop-out'], [data-testid='events-pane-option']"));
         Assert.Equal(
-            [null, "calendar-window-button", "events-window-button", "devbook-window-button", "dev-pcs-link"],
+            [null, "calendar-window-button", "events-window-button", "insights-window-button", "devbook-window-button", "dev-pcs-link"],
             component.Find("[data-testid='window-links']").Children.Select(child => child.GetAttribute("data-testid")));
     }
 
@@ -247,6 +247,84 @@ public sealed class HomeDevbookPaneTests
 
         Assert.NotNull(component.Find(DevbookButton));
         Assert.Empty(component.FindAll(EventsButton));
+    }
+
+    /// <summary>.devbook/domain/insights/requirements.md#requirement-the-insights-button-opens-the-insights-window</summary>
+    [Fact]
+    public async Task Insights_pressed_while_the_main_window_shows_the_Roadmap()
+    {
+        // Given: the main window on the Roadmap, scoped to a repository.
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        await component.ClickAsync("[data-testid='repository-filter-option']");
+        await component.ClickAsync("[data-testid='roadmap-view-option']");
+        component.WaitForElement("[data-testid='roadmap-band']");
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        var scope = Assert.Single(state.SelectedRepositoryAliases);
+
+        // When
+        await component.ClickAsync(InsightsButton);
+        await component.ClickAsync(InsightsButton);
+
+        // Then: each press asked for the one Insights window, on no tab, and this window stays as it was.
+        component.WaitForAssertion(() => Assert.Equal(["insights", "insights"], windows.Focused));
+        Assert.All(windows.Opened, opened => Assert.Empty(opened.Query));
+        Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
+        Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='roadmap-band']"));
+        Assert.Equal("true", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
+        Assert.Equal([scope], state.SelectedRepositoryAliases);
+    }
+
+    /// <summary>.devbook/domain/insights/requirements.md#requirement-the-insights-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Insights_window_opens()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Open Insights", component.Find(InsightsButton).GetAttribute("title"));
+
+        windows.SetOpen("insights", true);
+
+        component.WaitForAssertion(() => Assert.Equal("Show the Insights window", component.Find(InsightsButton).GetAttribute("title")));
+    }
+
+    /// <summary>.devbook/domain/insights/requirements.md#requirement-the-insights-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Insights_window_closes()
+    {
+        var windows = new RecordingShellWindows();
+        windows.SetOpen("insights", true);
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Show the Insights window", component.Find(InsightsButton).GetAttribute("title"));
+
+        windows.SetOpen("insights", false);
+
+        component.WaitForAssertion(() => Assert.Equal("Open Insights", component.Find(InsightsButton).GetAttribute("title")));
+    }
+
+    /// <summary>A quiet option that leaves this window, and never a toggle or a pop-out.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
+    [Fact]
+    public async Task The_insights_button_is_a_quiet_option_that_is_never_pressed()
+    {
+        var windows = new RecordingShellWindows();
+        windows.SetOpen("insights", true);
+        await using var harness = CreateHarness();
+
+        var component = RenderBoard(harness, windows);
+
+        var button = component.Find(InsightsButton);
+        Assert.Equal("BUTTON", button.TagName);
+        Assert.Equal("Insights", button.TextContent.Trim());
+        Assert.Contains("header-group__option--quiet", button.ClassList);
+        Assert.NotNull(button.QuerySelector(".header-group__leaves[aria-hidden='true']"));
+        Assert.Null(button.QuerySelector("svg"));
+        Assert.False(button.HasAttribute("aria-pressed"));
+        Assert.Null(button.Closest(".header-surface-item"));
+        Assert.Empty(component.FindAll("[data-testid='insights-pop-out'], [data-testid='insights-toggle-button']"));
     }
 
     /// <summary>The ↗ beside the Brain chip leaves the scope as it was, and the chip opens no window.</summary>
@@ -329,6 +407,7 @@ public sealed class HomeDevbookPaneTests
 
     private const string CalendarButton = "[data-testid='calendar-window-button']";
     private const string EventsButton = "[data-testid='events-window-button']";
+    private const string InsightsButton = "[data-testid='insights-window-button']";
 
     /// <summary>Both the tooltip and the accessible name read <paramref name="expected"/>.</summary>
     private static void AssertTheBrainButtonReads(string expected, IRenderedComponent<Home> component)
@@ -361,7 +440,7 @@ public sealed class HomeDevbookPaneTests
     /// against the rendered page, so the selectors the pane sends decide.</summary>
     /// <remarks>.devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain</remarks>
     [Fact]
-    public async Task Pressing_Devbook_Brain_Calendar_or_Events_beside_an_open_entry_keeps_it_open()
+    public async Task Pressing_a_button_that_opens_a_window_beside_an_open_entry_keeps_it_open()
     {
         await using var harness = CreateHarness(events: true);
         harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -384,7 +463,7 @@ public sealed class HomeDevbookPaneTests
         harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", FocusIsOutside).SetResult(true);
         harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", invocation => !FocusIsOutside(invocation)).SetResult(false);
 
-        foreach (var button in new[] { DevbookButton, BrainButton, CalendarButton, EventsButton })
+        foreach (var button in new[] { DevbookButton, BrainButton, CalendarButton, EventsButton, InsightsButton })
         {
             await FocusOutToAsync(button);
             await component.ClickAsync(button);

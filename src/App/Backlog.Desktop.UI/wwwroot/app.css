@@ -5339,7 +5339,7 @@ h1, h2, h3 {
 
 /* --- Header navigation folds ---------------------------------------------- */
 /*
-  The tiers backlogHeaderFit folds, in order: the Dashboard, the work in
+  The tiers backlogHeaderFit folds, in order: Notifications, the work in
   progress, the Inbox, the view switch. A folded option keeps its glyph and
   loses its word from sight only — the word stays in the button, hidden with the
   declarations `.sr-only` uses (a class cannot be applied from a selector, so they

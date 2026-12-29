@@ -69,8 +69,7 @@
     the brief is shown, because the brief reads twelve weeks whatever it says.
 
     No close of its own (interaction-guidelines.md#shell-header, "A surface draws no
-    close of its own"): the Insights option pressed again, or Escape, is the way back
-    in the main window, and the OS close in a window of its own.
+    close of its own"): the pane only ever fills a window, which closes itself.
 *@
 
 <section @key=@("dashboard-pane") class="dashboard-panel" id="dashboard-pane" aria-labelledby="dashboard-title" data-testid="dashboard-panel">
@@ -379,14 +378,19 @@
 
     /// <summary>
     /// The tab to open on, by its short name — <c>sessions</c> for the Sessions tab — or
-    /// null for the Overview. Taken once per value, so a reader who moves on to another
-    /// tab is not pulled back by the next render; a name no tab answers to is ignored.
+    /// null for the Overview. Taken once per <see cref="TabAsk"/>, so a reader who moves on to
+    /// another tab is not pulled back by the next render; a name no tab answers to is ignored.
     /// </summary>
     [Parameter]
     public string? InitialTab { get; set; }
 
-    /// <summary>The <see cref="InitialTab"/> last acted on.</summary>
-    private string? _openTabApplied;
+    /// <summary>What asked for <see cref="InitialTab"/>, compared by reference: another instance
+    /// asks for the tab again. Null where nothing asks twice.</summary>
+    [Parameter]
+    public object? TabAsk { get; set; }
+
+    /// <summary>The <see cref="InitialTab"/> and the <see cref="TabAsk"/> last acted on.</summary>
+    private (string? Tab, object? Ask) _openTabApplied;
 
     /// <summary>The tabs <see cref="InitialTab"/> may name, by their panel ids.</summary>
     private static readonly HashSet<string> TabIds = new(StringComparer.Ordinal)
@@ -396,9 +400,10 @@
 
     private void ApplyOpenTab()
     {
-        if (string.Equals(InitialTab, _openTabApplied, StringComparison.OrdinalIgnoreCase)) return;
+        if (ReferenceEquals(TabAsk, _openTabApplied.Ask)
+            && string.Equals(InitialTab, _openTabApplied.Tab, StringComparison.OrdinalIgnoreCase)) return;
 
-        _openTabApplied = InitialTab;
+        _openTabApplied = (InitialTab, TabAsk);
 
         var id = $"dashboard-{InitialTab?.Trim().ToLowerInvariant()}";
 
