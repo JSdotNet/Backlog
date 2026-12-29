@@ -27,10 +27,21 @@ The four desktop places do not:
 | Factory map | The next edit, which writes the failed one too |
 
 In the Devbook editor, a failed write leaves its text unsaved, so each of those acts tries it
-again. When that try fails too, Done, opening another chapter and closing drop the text, and
-the editor's message goes with it. `DocumentDevbookView.razor` and
-`InstructionsDevbookPanel.razor` pass no `OnSaveFailed`, so there nobody is told. What the two
-views do was read from the code, not reproduced.
+again. When that try fails too, Done, opening another chapter, closing and quitting drop the
+text. The area decides where a message then names the file and the reason:
+
+| Area | Message |
+|---|---|
+| Design, AI, Technology, Instructions | In the panel, or in an error toast once the panel is gone |
+| Architecture, Domain, Brain | In the panel only, until the folder is read again |
+
+Two cases leave no message:
+
+- Leaving Architecture, Domain or Brain. In Domain, opening another page is enough.
+- Quitting, or closing a popped-out window, in any area.
+
+The Domain page move was seen in the app. The other limits were read from the code, not
+reproduced.
 
 ## Impact
 
