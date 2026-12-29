@@ -5,7 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.devbook]
 related: [.devbook/architecture/05-building-block-view.md#desktop-app, .devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/architecture/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
-code: [src/Modules/Devbook]
+code: [src/Modules/Devbook, src/Core/Backlog.SharedKernel/Devbook]
 ```
 
 Devbook reads the devbook folders a repository carries beside its code: their
@@ -365,7 +365,8 @@ All are always listed. The decision and sync-direction tools compose two context
 | `Backlog.Modules.Devbook` | The chapter format, its parser and the write guard, and the remark rules (local ADR 0085 §10); the MCP tools and the write handlers, one file per use case; and its adapters as folders (local ADR 0085 §8): `Storage/` (the database builder and refresher, search), `FileSystem/` (the folder and scenario readers, the JSON stores), `Roslyn/` (the C# code reader), `Sync/`, `Mcp/` and `Remarks/` (the remark store's notification decorator) |
 | `Backlog.Modules.Devbook.UI` | The pane and its panels, the C4 surface among them, and what the pane publishes to another context: the extension points `IDevbookPaneMode` and `DevbookSuppliedTab`, the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0085 §3) |
 
-`code` names `src/Modules/Devbook`. The generated component reads its description from
+`code` names `src/Modules/Devbook` and `src/Core/Backlog.SharedKernel/Devbook`, the devbook
+paths and reading rules other contexts share. The generated component reads its description from
 `Backlog.Modules.Devbook`'s `<Description>`, and the Contracts project holds the block's two
 aggregates, a reading note and a record's workflow state:
 
