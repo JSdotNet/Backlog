@@ -531,7 +531,15 @@
             }
         }
 
-        if (lost) await OnSaveFailed.InvokeAsync($"Could not save {chapter?.RelativePath}. {ex.Message}");
+        if (lost && chapter is not null) await OnSaveFailed.InvokeAsync(LostMessage(chapter, ex.Message));
+    }
+
+    /// <summary>Names the file by its full path, since another repository or area can have one of
+    /// the same name, and by its short one where the reason already holds the full path.</summary>
+    private static string LostMessage(DevbookChapterRef chapter, string reason)
+    {
+        var file = reason.Contains(chapter.FullPath, StringComparison.OrdinalIgnoreCase) ? chapter.RelativePath : chapter.FullPath;
+        return $"Could not save {file}. {reason}";
     }
 
     private static bool IsSameChapter(DevbookChapterRef? left, DevbookChapterRef? right)

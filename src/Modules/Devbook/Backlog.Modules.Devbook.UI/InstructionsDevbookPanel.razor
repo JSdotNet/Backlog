@@ -19,7 +19,7 @@
 
 <aside class="devbook-pane instructions-devbook" data-testid="instructions-devbook-panel" aria-label="Instructions area">
     @* Outside the load states below, because a save can be lost on the way to a folder that is missing or unreadable. *@
-    <Alert Message="@_saveError" TestId="instructions-chapter-save-error" />
+    <Alert Message="@_saveError" CssClass="devbook-pane__save-error" TestId="instructions-chapter-save-error" />
 
     @if (_loadError is not null)
     {

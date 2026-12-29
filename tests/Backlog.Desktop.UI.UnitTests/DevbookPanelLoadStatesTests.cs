@@ -870,6 +870,26 @@ public sealed class DevbookPanelLoadStatesTests
         Assert.Equal(otherRepository == "unreadable", component.FindAll($"[data-testid='{panel}-load-error']").Count == 1);
     }
 
+    /// <summary>The other repository has a file of the same name, and it is on screen.</summary>
+    [Theory]
+    [MemberData(nameof(LostSaves))]
+    public async Task Opening_another_repository_tells_that_the_file_not_saved_is_the_first_ones(string panel, string failure)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        AddOtherRepository(workspace);
+        await using var context = Context(workspace, workspace.Folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        var file = Path.GetFullPath(ChapterFile(workspace, panel));
+        using var unwritable = await MakeUnwritableAsync(file, failure);
+
+        await ShowAsync(component, "other");
+
+        await AssertToldInThePanelAsync(component, panel, toasts);
+        Assert.Contains(file, component.Find(LostSaveAlert(panel)).TextContent, StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(LostSaves))]
     public async Task Leaving_the_area_raises_one_error_toast_that_says_which_file_was_not_saved_and_why(string panel, string failure)
@@ -932,7 +952,7 @@ public sealed class DevbookPanelLoadStatesTests
     }
 
     private static void AssertNamesFileAndReason(string panel, string message) =>
-        Assert.Matches($@"^Could not save \S*{(panel == "design" ? @"README\.md" : @"copilot-instructions\.md")}\. \S", message);
+        Assert.Matches($@"^Could not save .*{(panel == "design" ? @"README\.md" : @"copilot-instructions\.md")}\. \S", message);
 
     /// <summary>Makes every write of the file fail: <c>deleted</c> at once, <c>held</c> only at the
     /// replace, with a reason that does not name the file. Held lasts until disposed.</summary>

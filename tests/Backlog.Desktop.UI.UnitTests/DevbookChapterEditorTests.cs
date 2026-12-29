@@ -765,7 +765,22 @@ public sealed class DevbookChapterEditorTests : IDisposable
         await component.Find("textarea").InputAsync(new() { Value = First });
         await component.InvokeAsync(() => MoveAsync(component, other));
 
-        Assert.Equal(["Could not save notes.md. Devbook chapter file was not found: notes.md"], told);
+        Assert.Equal([$"Could not save {chapter.FullPath}. Devbook chapter file was not found: notes.md"], told);
+    }
+
+    [Fact]
+    public async Task A_reason_that_names_the_file_is_not_told_with_the_path_twice()
+    {
+        await using var context = NewContext();
+        var told = new List<string>();
+        var (component, chapter) = RenderTelling(context, told);
+        // Not even readable, which the file system refuses by naming the path.
+        using var locked = new FileStream(chapter.FullPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        await SaveAsync(component, First);
+
+        await context.DisposeComponentsAsync();
+
+        Assert.Equal(2, Assert.Single(told).Split(chapter.FullPath).Length);
     }
 
     [Fact]
@@ -779,7 +794,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
 
         await MoveDuringAWriteAsync(component, other);
 
-        Assert.StartsWith("Could not save notes.md. ", Assert.Single(told), StringComparison.Ordinal);
+        Assert.StartsWith($"Could not save {chapter.FullPath}. ", Assert.Single(told), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -854,7 +869,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
             await Task.WhenAll(writing, MoveAsync(component, chapter));
         });
 
-        Assert.StartsWith("Could not save notes.md. ", Assert.Single(told), StringComparison.Ordinal);
+        Assert.StartsWith($"Could not save {chapter.FullPath}. ", Assert.Single(told), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -868,7 +883,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
 
         await LeaveAndReturnDuringAWriteAsync(component, chapter, other);
 
-        Assert.StartsWith("Could not save notes.md. ", Assert.Single(told), StringComparison.Ordinal);
+        Assert.StartsWith($"Could not save {chapter.FullPath}. ", Assert.Single(told), StringComparison.Ordinal);
         AssertNoFailureShown(component);
     }
 
@@ -908,7 +923,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
 
         await TypeDuringAMoveAsync(component, other);
 
-        Assert.StartsWith("Could not save notes.md. ", Assert.Single(told), StringComparison.Ordinal);
+        Assert.StartsWith($"Could not save {chapter.FullPath}. ", Assert.Single(told), StringComparison.Ordinal);
     }
 
     /// <summary>A reference without an area fails the writer with a type no save lists.</summary>
@@ -969,7 +984,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
 
         await context.DisposeComponentsAsync();
 
-        Assert.StartsWith("Could not save notes.md. ", Assert.Single(told), StringComparison.Ordinal);
+        Assert.StartsWith($"Could not save {chapter.FullPath}. ", Assert.Single(told), StringComparison.Ordinal);
     }
 
     /// <summary>A host keeps the reference to an editor that closed, and flushes it on a repository switch.</summary>

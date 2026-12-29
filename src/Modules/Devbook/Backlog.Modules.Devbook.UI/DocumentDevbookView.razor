@@ -29,7 +29,7 @@
 *@
 <section class="@RootClass" aria-label="@($"{Folder.DisplayName} area")" data-testid="@($"{Folder.AreaKey}-devbook-view")">
     @* Outside the load states below, because a save can be lost on the way to a folder that is missing or unreadable. *@
-    <Alert Message="@_saveError" TestId="@($"{Folder.AreaKey}-chapter-save-error")" />
+    <Alert Message="@_saveError" CssClass="devbook-pane__save-error" TestId="@($"{Folder.AreaKey}-chapter-save-error")" />
 
     @if (_loadError is not null)
     {
