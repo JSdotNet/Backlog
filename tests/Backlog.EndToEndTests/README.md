@@ -85,6 +85,17 @@ messages Playwright holds back for 1.5 s each:
 | `A_scenario_whose_test_was_cancelled_leaves_no_scope_and_the_folder_it_found` | The same after the test's own token was cancelled, as its timeout does. |
 | `Clearing_the_scope_on_a_page_without_it_fails_naming_it` | `ClearScopeAsync` on a page without the scope fails with a message naming it. |
 
+`TogglePressTests` — the suite's own helpers that press a toggle, one test for each way a toggle
+shows its state, on the same late page (`LatePage`). They run in the scenario-evidence tests'
+collection, and prove no requirement:
+
+| Test | Proves |
+| --- | --- |
+| `A_feature_switched_on_a_page_that_redraws_late_stays_switched` | `EnableFeatureAsync` leaves *Sessions* on, and `DisableFeatureAsync` leaves it off, once every message has arrived. |
+| `The_Inbox_shown_on_a_page_that_redraws_late_stays_shown` | `ShowInboxAsync` leaves the Inbox on screen. |
+| `A_repository_card_opened_on_a_page_that_redraws_late_stays_open` | `OpenRepositoryCardAsync` leaves the card open. |
+| `A_step_ticked_on_a_phone_page_that_redraws_late_stays_ticked` | `TickStepAsync` leaves the step done on the paired phone. |
+
 `SettingsTests` — the Settings screen on the desktop harness, one test listed under the
 `tests` of *Menu Groups*, *Card Titles and Search*, *Phone Width* and *Addresses* in
 `.devbook/design/settings-pages.md`. At 1440 × 900 Repositories opens by its address,
@@ -275,6 +286,10 @@ the declared ones with the reason beside each.
   pass or fail — its name starts with the copy's own, so no other worktree's runs are
   touched.
 
+- **`TogglePressTests`** put *Sessions* back as they found it, remove `scenarios-e2e` as above,
+  and archive the `Tick a step late <token>` task they filed through `/mcp`, pass or fail. Their
+  phone is reset and paired as in a conference day, and *Sync* and *Notifications* stay on.
+
 - **The journey walk reads GitHub and files a run.** It force-fetches
   `refs/remotes/origin/evidence/main`, so it needs network access to the repository. Its
   fourth part turns on *Sessions* (kept per worktree), files a finished `flow-code` run for
@@ -285,9 +300,10 @@ the declared ones with the reason beside each.
 ## Known behaviour it works around
 
 - **Blazor Server prerenders.** A field filled, or a button clicked, before the circuit
-  attaches is lost. `Interactive` repeats the action until the page shows it took. A filter
-  toggle is pressed once instead, after `WaitUntilInteractiveAsync`: a second press would undo
-  the first.
+  attaches is lost. `Interactive` repeats the action until the page shows it took. A toggle is
+  pressed once instead, after the harness's `WaitUntilInteractiveAsync`: a second press would undo
+  the first. That wait opens and closes the desktop's update window, or the phone's update sheet;
+  on the desktop, call it before opening a popover, which takes the next press outside it.
 - **The harness's outbox runs server-side**, so switching the browser offline does not
   cut it off. The test stops the `sync` resource instead, and raises the page's `online`
   event when it is back, which is what a real phone does on reconnect.

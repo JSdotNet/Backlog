@@ -171,11 +171,9 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
                         async () =>
                         {
                             if (await source.CountAsync() > 0) return true;
-                            await toggle.ClickAsync();
-                            await Task.Delay(1_000);
-                            if (await toggle.GetAttributeAsync("aria-expanded") != "true") await toggle.ClickAsync();
-                            await Task.Delay(2_000);
-                            return await source.CountAsync() > 0;
+                            await Interactive.SetStateAsync(toggle, toggle, "aria-expanded", "false");
+                            await Interactive.ExpandAsync(toggle);
+                            return await PairedDevices.ShowsAsync(source);
                         },
                         TimeSpan.FromMinutes(2),
                         "the Verify stage to draw its frames from the evidence branch");
@@ -292,16 +290,8 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
         await desktop.ShowDevbookAsync(Alias);
         await desktop.OpenAreaAsync("Domain");
 
-        var context = desktop.DevbookPane.Locator(".devbook-menu__item").Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^\\s*Devbook\\s*$") }).First;
+        await desktop.UnfoldDevbookContextAsync();
         var row = desktop.DevbookMenuFile(file).First;
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await row.IsVisibleAsync()) return;
-                await context.ClickAsync();
-            },
-            () => row.IsVisibleAsync(),
-            "unfolding the devbook context");
         await Interactive.RepeatAsync(
             () => row.ClickAsync(),
             async () => await row.GetAttributeAsync("aria-current") is "page" or "true" || await row.Locator("[aria-current]").CountAsync() > 0

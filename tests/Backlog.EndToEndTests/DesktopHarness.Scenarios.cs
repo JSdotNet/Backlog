@@ -71,47 +71,35 @@ internal sealed partial class DesktopHarness
             $"removing {alias}");
     }
 
-    private Task OpenRepositoryCardAsync(string alias) =>
-        Interactive.RepeatAsync(
-            async () =>
-            {
-                var edit = RepositoryRow(alias).GetByTestId("repo-edit");
-                if (await edit.GetAttributeAsync("aria-expanded") != "true") await edit.ClickAsync();
-            },
-            async () => await RepositoryRow(alias).GetByTestId("repo-edit").GetAttributeAsync("aria-expanded") == "true"
-                        && await Page.GetByTestId("github-repo-card").CountAsync() > 0,
-            $"opening {alias}'s card");
+    /// <summary>Opens a repository's card from its row on the open Repositories page.</summary>
+    public async Task OpenRepositoryCardAsync(string alias)
+    {
+        await WaitUntilInteractiveAsync();
+        await Interactive.ExpandAsync(RepositoryRow(alias).GetByTestId("repo-edit"));
+        await Page.GetByTestId("github-repo-card").WaitForAsync();
+    }
 
     /// <summary>Turns on one feature in Settings › Features by the name it is listed
     /// under. Kept per worktree, so this changes nothing elsewhere.</summary>
-    public async Task EnableFeatureAsync(Regex feature)
-    {
-        await OpenSettingsAsync("features");
-        var toggle = Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = feature });
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (!await toggle.IsCheckedAsync()) await toggle.ClickAsync();
-            },
-            () => toggle.IsCheckedAsync(),
-            $"turning on {feature}");
-    }
+    public async Task EnableFeatureAsync(Regex feature) =>
+        await Interactive.SetCheckedAsync(await FeatureSwitchAsync(feature), true);
 
     /// <summary>Turns a feature off in Settings › Features and answers whether it was
     /// on, so the caller can put it back with <see cref="EnableFeatureAsync"/>.</summary>
     public async Task<bool> DisableFeatureAsync(Regex feature)
     {
-        await OpenSettingsAsync("features");
-        var toggle = Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = feature });
+        var toggle = await FeatureSwitchAsync(feature);
         var wasOn = await toggle.IsCheckedAsync();
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await toggle.IsCheckedAsync()) await toggle.ClickAsync();
-            },
-            async () => !await toggle.IsCheckedAsync(),
-            $"turning off {feature}");
+        await Interactive.SetCheckedAsync(toggle, false);
         return wasOn;
+    }
+
+    /// <summary>A feature's switch on Settings › Features, on a page that answers a press.</summary>
+    private async Task<ILocator> FeatureSwitchAsync(Regex feature)
+    {
+        await OpenSettingsAsync("features");
+        await WaitUntilInteractiveAsync();
+        return Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = feature });
     }
 
     // ---- The Devbook pane's scenario dots ----
@@ -119,6 +107,11 @@ internal sealed partial class DesktopHarness
     /// <summary>A file row of the pane's menu, by the title it lists.</summary>
     public ILocator DevbookMenuFile(string title) =>
         DevbookPane.Locator(".devbook-menu__item--file").Filter(new LocatorFilterOptions { HasTextString = title });
+
+    /// <summary>Unfolds the devbook context in the Domain area's menu, on a page that answers a
+    /// press.</summary>
+    public Task UnfoldDevbookContextAsync() =>
+        Interactive.ExpandAsync(DevbookPane.Locator(".devbook-menu__item").Filter(new LocatorFilterOptions { HasTextRegex = DevbookContext() }).First);
 
     /// <summary>The key to the scenario dots under the pane's tree.</summary>
     public ILocator ScenarioLegend => DevbookPane.GetByTestId("devbook-scenario-legend");
@@ -133,15 +126,7 @@ internal sealed partial class DesktopHarness
     /// run files again.</summary>
     public async Task ShowSessionsAsync()
     {
-        await Page.GotoAsync(_baseUrl.ToString());
-        var toggle = Page.GetByTestId("sessions-toggle-button");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await toggle.GetAttributeAsync("aria-pressed") != "true") await toggle.ClickAsync();
-            },
-            () => Page.GetByTestId("sessions-panel").IsVisibleAsync(),
-            "showing Sessions");
+        await OpenSurfaceAsync("sessions-toggle-button", Page.GetByTestId("sessions-panel"));
 
         // The pane's first read walks every session transcript on the machine,
         // which on a developer machine full of worktrees outlasts Playwright's
@@ -185,11 +170,11 @@ internal sealed partial class DesktopHarness
     public ILocator DeliveryRun(string runId) => Page.Locator($"[data-testid='sessions-run'][data-run-id='{runId}']");
 
     /// <summary>Selects a row and unfolds the run in its detail, then opens one of
-    /// the run's stages, by name. Each press is repeated only while it has not
-    /// taken: the first can land before the circuit attaches. The run is confirmed
+    /// the run's stages, by name. The run is confirmed
     /// by the Title its detail shows, so a row of the same name cannot stand in.</summary>
     public async Task<ILocator> OpenRunStageAsync(string rowTitle, string runId, string runTitle, string stage)
     {
+        await WaitUntilInteractiveAsync();
         var row = SessionsRow(rowTitle).First;
         await Interactive.RepeatAsync(
             async () =>
@@ -204,27 +189,14 @@ internal sealed partial class DesktopHarness
         // The latest run on a row is drawn whole and has no fold; only an earlier
         // one folds to its header (DeliveryRunLine's Collapsible).
         var fold = DeliveryRun(runId).GetByTestId("sessions-run-fold");
-        if (await fold.CountAsync() > 0)
-        {
-            await Interactive.RepeatAsync(
-                async () =>
-                {
-                    if (await fold.GetAttributeAsync("aria-expanded") != "true") await fold.ClickAsync();
-                },
-                async () => await fold.GetAttributeAsync("aria-expanded") == "true",
-                "unfolding the run");
-        }
+        if (await fold.CountAsync() > 0) await Interactive.ExpandAsync(fold);
 
         var stageRow = DeliveryRun(runId).Locator($"[data-testid='sessions-stage'][data-stage='{stage}']");
-        var toggle = stageRow.GetByTestId("sessions-stage-toggle");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await toggle.GetAttributeAsync("aria-expanded") != "true") await toggle.ClickAsync();
-            },
-            async () => await toggle.GetAttributeAsync("aria-expanded") == "true",
-            $"opening the {stage} stage");
+        await Interactive.ExpandAsync(stageRow.GetByTestId("sessions-stage-toggle"));
 
         return stageRow;
     }
+
+    [GeneratedRegex(@"^\s*Devbook\s*$")]
+    private static partial Regex DevbookContext();
 }

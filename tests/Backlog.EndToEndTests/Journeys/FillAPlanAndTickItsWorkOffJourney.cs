@@ -57,7 +57,8 @@ public sealed class FillAPlanAndTickItsWorkOffJourney
                     await desktop.ShowAllTasksAsync();
                     await desktop.ClearScopeAsync();
                     var rail = page.GetByTestId("plan-rail-plan").Filter(new LocatorFilterOptions { HasText = plan });
-                    await Interactive.ClickAsync(rail, page.GetByTestId("plan-expanded-name").Filter(new LocatorFilterOptions { HasText = plan }));
+                    await Interactive.SetPressedAsync(rail, true);
+                    await page.GetByTestId("plan-expanded-name").Filter(new LocatorFilterOptions { HasText = plan }).WaitForAsync();
                 });
                 await run.StepAsync("Then Next lists both entries", async () =>
                 {
@@ -108,10 +109,10 @@ public sealed class FillAPlanAndTickItsWorkOffJourney
             await run.PartAsync("ticking-an-entry-off-finishes-it", async () =>
             {
                 await run.StepAsync("When the person ticks the box of a ready entry", () =>
-                    Interactive.ClickAsync(Row(agenda).GetByTestId("plan-section-row-check"), page.GetByTestId("plan-later-done").Filter(new LocatorFilterOptions { HasText = "1 done" })));
+                    Interactive.ClickOnceAsync(Row(agenda).GetByTestId("plan-section-row-check"), page.GetByTestId("plan-later-done").Filter(new LocatorFilterOptions { HasText = "1 done" })));
                 await run.StepAsync("Then the entry is Done", async () =>
                 {
-                    await Interactive.ClickAsync(page.GetByTestId("plan-later-done"), Row(agenda));
+                    await Interactive.ExpandAsync(page.GetByTestId("plan-later-done"));
                     await Expect(Row(agenda)).ToHaveAttributeAsync("data-section", "Done");
                     await Expect(Row(agenda).GetByTestId("plan-section-row-state")).ToHaveTextAsync("Done", new() { IgnoreCase = true });
                 });
@@ -127,8 +128,8 @@ public sealed class FillAPlanAndTickItsWorkOffJourney
                 await run.StepAsync("When the person opens the plan's done line and unticks the done entry", async () =>
                 {
                     var done = Row(agenda).And(page.Locator("[data-section='Done']"));
-                    if (await done.CountAsync() == 0) await Interactive.ClickAsync(page.GetByTestId("plan-later-done"), done);
-                    await Interactive.ClickAsync(done.GetByTestId("plan-section-row-check"), Row(agenda).And(page.Locator("[data-section='Next']")));
+                    await Interactive.ExpandAsync(page.GetByTestId("plan-later-done"));
+                    await Interactive.ClickOnceAsync(done.GetByTestId("plan-section-row-check"), Row(agenda).And(page.Locator("[data-section='Next']")));
                 });
                 await run.StepAsync("Then the entry is Ready under Next again", async () =>
                 {

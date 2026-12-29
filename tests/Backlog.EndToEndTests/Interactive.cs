@@ -12,6 +12,9 @@ namespace Backlog.EndToEndTests;
 /// moment it becomes interactive, so rather than guess a delay these helpers
 /// repeat the act until the page shows it took, the way a person would press a
 /// button again that did not respond.</para>
+///
+/// <para>A toggle is pressed once instead, since a second press undoes the first. The
+/// caller waits for the harness's <c>WaitUntilInteractiveAsync</c> before it.</para>
 /// </summary>
 internal static class Interactive
 {
@@ -29,7 +32,8 @@ internal static class Interactive
     /// <summary>Clicks until <paramref name="took"/> is visible. A target that went
     /// disabled or away is not clicked again: that is usually the first click
     /// having worked — "Send to Inbox" empties the draft it sent, "Register" gives
-    /// way to a spinner — with its result still on its way.</summary>
+    /// way to a spinner — with its result still on its way. Not for a toggle, as
+    /// <see cref="RepeatAsync"/>: <see cref="ClickOnceAsync"/> or the setters below press one.</summary>
     public static Task ClickAsync(ILocator target, ILocator took) =>
         RepeatAsync(
             async () =>
@@ -61,14 +65,38 @@ internal static class Interactive
 
     /// <summary>Presses a toggle once, unless it already reads as <paramref name="pressed"/> says,
     /// and waits until it does. The page has to be interactive, or the one press is lost.</summary>
-    public static async Task SetPressedAsync(ILocator toggle, bool pressed, LocatorClickOptions? press = null)
-    {
-        var wanted = pressed ? "true" : "false";
-        await toggle.WaitForAsync();
-        if (await toggle.GetAttributeAsync("aria-pressed") == wanted) return;
+    public static Task SetPressedAsync(ILocator toggle, bool pressed, LocatorClickOptions? press = null) =>
+        SetStateAsync(toggle, toggle, "aria-pressed", pressed ? "true" : "false", press);
 
-        await toggle.ClickAsync(press);
-        await Expect(toggle).ToHaveAttributeAsync("aria-pressed", wanted, new() { Timeout = (float)Patience.TotalMilliseconds });
+    /// <summary><see cref="SetPressedAsync"/> for a switch, which reads <c>aria-checked</c>.</summary>
+    public static Task SetCheckedAsync(ILocator toggle, bool on) =>
+        SetStateAsync(toggle, toggle, "aria-checked", on ? "true" : "false");
+
+    /// <summary><see cref="SetPressedAsync"/> for a control that unfolds something, which reads
+    /// <c>aria-expanded</c>.</summary>
+    public static Task ExpandAsync(ILocator toggle) => SetStateAsync(toggle, toggle, "aria-expanded", "true");
+
+    /// <summary>Presses <paramref name="control"/> once, unless <paramref name="shown"/>, the element
+    /// that carries its state, already reads <paramref name="wanted"/>, and waits until it does. The
+    /// page has to be interactive, or the one press is lost.</summary>
+    public static async Task SetStateAsync(ILocator control, ILocator shown, string attribute, string wanted, LocatorClickOptions? press = null)
+    {
+        await shown.WaitForAsync();
+        if (await shown.GetAttributeAsync(attribute) == wanted) return;
+
+        await control.ClickAsync(press);
+        await Expect(shown).ToHaveAttributeAsync(attribute, wanted, new() { Timeout = (float)Patience.TotalMilliseconds });
+    }
+
+    /// <summary>Clicks a toggle that carries no state of its own once, unless <paramref name="took"/>
+    /// is already visible, and waits until it is. The page has to be interactive, or the one click is
+    /// lost.</summary>
+    public static async Task ClickOnceAsync(ILocator target, ILocator took)
+    {
+        if (await took.IsVisibleAsync()) return;
+
+        await target.ClickAsync();
+        await took.WaitForAsync(new LocatorWaitForOptions { Timeout = (float)Patience.TotalMilliseconds });
     }
 
     /// <summary>Presses the first of <paramref name="pressed"/> once and waits until their number

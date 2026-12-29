@@ -47,7 +47,7 @@ public sealed class AnswerAnAgentsQuestionJourney
                 });
                 await run.StepAsync("And no settled notification is listed", async () =>
                 {
-                    await Expect(devices.Centre.GetByTestId("notification-centre-show-settled")).ToHaveAttributeAsync("aria-pressed", "false");
+                    await Expect(devices.ShowSettled).ToHaveAttributeAsync("aria-pressed", "false");
                     var rows = devices.Centre.GetByTestId("notification-list").Locator("[class*='notification-list__row--']");
                     var classes = await rows.EvaluateAllAsync<string[]>("rows => rows.map(r => r.className)");
                     Assert.All(classes, css => Assert.Contains("notification-list__row--open", css, StringComparison.Ordinal));
@@ -129,14 +129,7 @@ public sealed class AnswerAnAgentsQuestionJourney
                         async () => await devices.PhoneCard.GetAttributeAsync("data-standing") == "closed",
                         "the phone to read closed");
                     await devices.ShowCentreAsync();
-                    await Interactive.RepeatAsync(
-                        async () =>
-                        {
-                            var settled = devices.Centre.GetByTestId("notification-centre-show-settled");
-                            if (await settled.GetAttributeAsync("aria-pressed") != "true") await settled.ClickAsync();
-                        },
-                        () => devices.Row(rerun).IsVisibleAsync(),
-                        "the withdrawn question listed under Show settled");
+                    await Interactive.SetPressedAsync(devices.ShowSettled, true);
                     await devices.Row(rerun).ClickAsync();
                     await Expect(devices.Row(rerun).GetByTestId("notification-row-badge")).ToHaveTextAsync("Closed");
                 });

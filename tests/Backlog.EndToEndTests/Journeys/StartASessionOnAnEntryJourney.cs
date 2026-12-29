@@ -70,7 +70,7 @@ public sealed partial class StartASessionOnAnEntryJourney
                     await Expect(QueueIcon(desktop, started)).ToHaveAttributeAsync("data-queue-state", "idle");
                 });
                 await run.StepAsync("When the person presses the entry's queue icon", () =>
-                    Interactive.ClickAsync(QueueIcon(desktop, started), QueueIcon(desktop, started).And(page.Locator("[data-queue-state='queued']"))));
+                    QueueAsync(desktop, started));
                 await run.StepAsync("Then the session queue lists the entry's request as Requested in that repository", async () =>
                 {
                     await ShowQueueAsync(desktop);
@@ -152,7 +152,7 @@ public sealed partial class StartASessionOnAnEntryJourney
                 string? droppedRequest = null;
                 await run.StepAsync("Given a second entry's request is Requested", async () =>
                 {
-                    await Interactive.ClickAsync(QueueIcon(desktop, dropped), QueueIcon(desktop, dropped).And(page.Locator("[data-queue-state='queued']")));
+                    await QueueAsync(desktop, dropped);
                     await ShowQueueAsync(desktop);
                     await Expect(QueueRow(desktop, dropped).GetByTestId("session-queue-meta")).ToContainTextAsync("Requested");
                     droppedRequest = await RequestOfAsync(mcp, droppedId!, cancellationToken);
@@ -186,6 +186,10 @@ public sealed partial class StartASessionOnAnEntryJourney
     private static ILocator QueueIcon(DesktopHarness desktop, string title) =>
         desktop.TaskRow(title).First.GetByTestId("row-queue-session");
 
+    /// <summary>Queues a session on an entry. The same icon takes it off the queue again.</summary>
+    private static Task QueueAsync(DesktopHarness desktop, string title) =>
+        Interactive.SetStateAsync(QueueIcon(desktop, title), QueueIcon(desktop, title), "data-queue-state", "queued");
+
     private static ILocator QueueRow(DesktopHarness desktop, string title) =>
         desktop.Page.GetByTestId("session-queue-row").Filter(new LocatorFilterOptions { HasText = title });
 
@@ -193,15 +197,13 @@ public sealed partial class StartASessionOnAnEntryJourney
     /// onto the filter bar on a narrow one; folded, its chip opens it.</summary>
     private static async Task ShowQueueAsync(DesktopHarness desktop)
     {
-        var rows = desktop.Page.GetByTestId("session-queue-row");
+        var row = desktop.Page.GetByTestId("session-queue-row").First;
         var chip = desktop.Page.GetByTestId("session-queue-button");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (!await rows.First.IsVisibleAsync() && await chip.IsVisibleAsync()) await chip.ClickAsync();
-            },
-            () => rows.First.IsVisibleAsync(),
-            "showing the session queue");
+        // The page measures the list as it becomes interactive, and may then dock the queue.
+        await desktop.WaitUntilInteractiveAsync();
+        await row.Or(chip).First.WaitForAsync();
+        if (!await row.IsVisibleAsync()) await Interactive.ExpandAsync(chip);
+        await row.WaitForAsync();
     }
 
     private static async Task<string> FileAsync(HarnessMcp mcp, string title, CancellationToken cancellationToken)
@@ -246,15 +248,7 @@ public sealed partial class StartASessionOnAnEntryJourney
     {
         try
         {
-            await desktop.OpenSettingsAsync("features");
-            var toggle = desktop.Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = SessionRequestsFlag() });
-            await Interactive.RepeatAsync(
-                async () =>
-                {
-                    if (await toggle.IsCheckedAsync()) await toggle.ClickAsync();
-                },
-                async () => !await toggle.IsCheckedAsync(),
-                "turning session requests off again");
+            await desktop.DisableFeatureAsync(SessionRequestsFlag());
         }
         catch (Exception exception) when (exception is PlaywrightException or TimeoutException)
         {

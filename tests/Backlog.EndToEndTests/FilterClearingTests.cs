@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -12,22 +11,19 @@ namespace Backlog.EndToEndTests;
 [Collection(BrainCollection.Name)]
 public sealed class FilterClearingTests
 {
-    /// <summary>Longer than the second after which <see cref="Interactive.RepeatAsync"/> acts again.</summary>
-    private static readonly TimeSpan Late = TimeSpan.FromSeconds(1.5);
-
     [Fact(Timeout = 10 * 60 * 1000)]
     public async Task A_scope_cleared_on_a_page_that_redraws_late_stays_cleared()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scenario = await BrainScenario.OpenAsync("late-scope", cancellationToken);
         var desktop = scenario.Desktop;
-        await DelayRedrawsAsync(desktop.Page);
+        await LatePage.DelayRedrawsAsync(desktop.Page);
         await desktop.ShowTasksAsync();
         await desktop.PressScopeChipAsync(desktop.BrainChip);
 
         await desktop.ClearScopeAsync();
 
-        await WaitForLateRedrawsAsync(desktop.Page);
+        await LatePage.WaitForLateRedrawsAsync(desktop.Page);
         await Expect(PressedScopeChips(desktop)).ToHaveCountAsync(0);
     }
 
@@ -40,16 +36,17 @@ public sealed class FilterClearingTests
         await using var scenario = await BrainScenario.OpenAsync("late-rail", cancellationToken);
         var desktop = scenario.Desktop;
         await desktop.Page.SetViewportSizeAsync(width, 900);
-        await DelayRedrawsAsync(desktop.Page);
+        await LatePage.DelayRedrawsAsync(desktop.Page);
 
         await desktop.ShowAllTasksAsync();
 
-        await WaitForLateRedrawsAsync(desktop.Page);
+        await LatePage.WaitForLateRedrawsAsync(desktop.Page);
         await desktop.Page.GetByTestId("app-update-dialog").GetByRole(AriaRole.Button, new() { Name = "Close update window" }).ClickAsync();
         var now = desktop.Page.GetByTestId("plan-rail-now");
         // Drawn beside the list, or inside the Plan menu when the list is narrow.
         if (await now.CountAsync() == 0) await desktop.Page.GetByTestId("filter-menu-button").ClickAsync();
-        await Expect(now).ToHaveAttributeAsync("aria-pressed", "false");
+        // Closing the window and opening the menu each show late.
+        await Expect(now).ToHaveAttributeAsync("aria-pressed", "false", new() { Timeout = 30_000 });
         await Expect(desktop.Page.Locator("[data-testid^='plan-rail'][aria-pressed='true']")).ToHaveCountAsync(0);
     }
 
@@ -116,35 +113,4 @@ public sealed class FilterClearingTests
 
     private static ILocator PressedScopeChips(DesktopHarness desktop) =>
         desktop.Page.Locator("[data-testid='repository-scope'] [aria-pressed='true']");
-
-    /// <summary>Holds back everything the server sends this page's circuit by <see cref="Late"/>, in
-    /// order, so a press takes effect at once and shows late.</summary>
-    private static Task DelayRedrawsAsync(IPage page) => page.RouteWebSocketAsync(url => url.Contains("_blazor", StringComparison.Ordinal), socket =>
-    {
-        var server = socket.ConnectToServer();
-        var held = Channel.CreateUnbounded<(DateTime Due, IWebSocketFrame Frame)>();
-        // Always the bytes: Playwright also fills Text for a binary frame, and a circuit's message
-        // sent on as text ends the connection.
-        socket.OnMessage(frame => server.Send(frame.Binary!));
-        server.OnMessage(frame => held.Writer.TryWrite((DateTime.UtcNow + Late, frame)));
-        _ = DeliverAsync();
-
-        async Task DeliverAsync()
-        {
-            await foreach (var (due, frame) in held.Reader.ReadAllAsync(TestContext.Current.CancellationToken))
-            {
-                var wait = due - DateTime.UtcNow;
-                if (wait > TimeSpan.Zero) await Task.Delay(wait);
-                socket.Send(frame.Binary!);
-            }
-        }
-    });
-
-    /// <summary>Presses the footer's version once and waits for its window. The circuit answers in
-    /// order, so by then the page shows every earlier press.</summary>
-    private static async Task WaitForLateRedrawsAsync(IPage page)
-    {
-        await page.GetByTestId("app-version").ClickAsync();
-        await Expect(page.GetByTestId("app-update-dialog")).ToBeVisibleAsync(new() { Timeout = 30_000 });
-    }
 }

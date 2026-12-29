@@ -58,18 +58,7 @@ internal sealed partial class DesktopHarness
     /// <summary>Turns on <c>sync</c>, the feature the scenario needs, without which
     /// there is no Devices page. Kept per worktree, so this changes nothing
     /// elsewhere. The Inbox has no flag and needs no switch.</summary>
-    public async Task EnableSyncAsync()
-    {
-        await OpenSettingsAsync("features");
-        var toggle = Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = SyncFeature() });
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (!await toggle.IsCheckedAsync()) await toggle.ClickAsync();
-            },
-            () => toggle.IsCheckedAsync(),
-            "turning on sync");
-    }
+    public Task EnableSyncAsync() => EnableFeatureAsync(SyncFeature());
 
     /// <summary>Registers this desktop with the sync service unless it already is,
     /// then issues a single-use pairing code for the phone.</summary>
@@ -171,23 +160,15 @@ internal sealed partial class DesktopHarness
 
     // ---- Home panes ----
 
-    /// <summary>Shows one Home pane or view. The Inbox pane reads its list when it
-    /// is shown, so a pull is only visible after the pane is shown again. A fresh
-    /// load reopens the surface and the view the shared workspace last showed —
-    /// another worktree's Dashboard or Roadmap, say — and the option is the way back
-    /// from it: during a takeover no option reads pressed, and pressing one closes
-    /// the takeover and shows the workspace.</summary>
-    private async Task ShowPaneAsync(string option, string pane)
+    /// <summary>Loads the shell and opens the surface a header toggle stands for, unless the load
+    /// already reopened it: a fresh load shows the surface the shared workspace last showed. A
+    /// surface reads its list when it is shown, so a pull is only visible after this.</summary>
+    public async Task OpenSurfaceAsync(string toggle, ILocator surface)
     {
         await Page.GotoAsync(_baseUrl.ToString());
-        var toggle = Page.GetByTestId(option);
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await toggle.GetAttributeAsync("aria-pressed") != "true") await toggle.ClickAsync();
-            },
-            () => Page.Locator($"#{pane}").IsVisibleAsync(),
-            $"showing {pane}");
+        await WaitUntilInteractiveAsync();
+        await Interactive.SetPressedAsync(Page.GetByTestId(toggle), true);
+        await surface.WaitForAsync();
     }
 
     /// <summary>Turns this tab into a window of its own on one surface, by the window's
@@ -271,22 +252,36 @@ internal sealed partial class DesktopHarness
 
     /// <summary>Shows the Inbox, which takes the whole screen as a surface of its
     /// own rather than opening beside the Tasks view.</summary>
-    public Task ShowInboxAsync() => ShowPaneAsync("inbox-pane-option", "inbox-surface");
+    public Task ShowInboxAsync() => OpenSurfaceAsync("inbox-pane-option", Page.Locator("#inbox-surface"));
 
     /// <summary>Shows the Tasks view — a view in the header's view switch, not a
-    /// pane any more.</summary>
-    public Task ShowTasksAsync() => ShowPaneAsync("tasks-view-option", "backlog-pane");
+    /// pane any more. A fresh load reopens the surface and the view the shared workspace last
+    /// showed — another worktree's Dashboard or Roadmap, say — and the option is the way back from
+    /// it: during a takeover no option reads pressed, and pressing one closes the takeover. It
+    /// never closes the view, so a repeated press is harmless.</summary>
+    public async Task ShowTasksAsync()
+    {
+        await Page.GotoAsync(_baseUrl.ToString());
+        var option = Page.GetByTestId("tasks-view-option");
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await option.GetAttributeAsync("aria-pressed") != "true") await option.ClickAsync();
+            },
+            () => Page.Locator("#backlog-pane").IsVisibleAsync(),
+            "showing the Tasks view");
+    }
 
     /// <summary>
-    /// Shows the Tasks view narrowed to today's My Day, every status, with
-    /// Completed unfolded. The filters are the shared workspace's and outlive a
-    /// run — another session may have left "Done" or "Ready in a plan" on — so
-    /// each is set rather than assumed.
+    /// Shows the Tasks view narrowed to today's My Day, every status and no
+    /// repository scope, with Completed unfolded. The filters outlive a run —
+    /// another test may have left a repository, "Done" or "Ready in a plan"
+    /// on — so each is set rather than assumed.
     /// </summary>
     public async Task ShowMyDayAsync()
     {
         await ShowTasksAsync();
-        await WaitUntilInteractiveAsync();
+        await ClearScopeAsync();
         await Interactive.SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
         await SetQuickViewAsync("MyDay");
         await ShowEveryStatusAsync();
@@ -415,14 +410,8 @@ internal sealed partial class DesktopHarness
     /// moves into one, and it is folded by default.</summary>
     public async Task ShowCompletedAsync()
     {
-        var folded = Page.Locator("[data-testid$='-completed-toggle'][aria-expanded='false']");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await folded.CountAsync() > 0) await folded.First.ClickAsync();
-            },
-            async () => await folded.CountAsync() == 0,
-            "unfolding Completed");
+        await WaitUntilInteractiveAsync();
+        await Interactive.ReleaseAsync(Page.Locator("[data-testid$='-completed-toggle'][aria-expanded='false']"));
     }
 
     /// <summary>The My Day toggle of the open entry; <c>aria-pressed</c> says
@@ -494,7 +483,7 @@ internal sealed partial class DesktopHarness
     public async Task SetAgendaTimeAsync(TimeOnly start, int minutes)
     {
         var startSelect = Page.GetByTestId("entry-agenda-start-select").Locator("select");
-        await Interactive.ClickAsync(Page.GetByTestId("entry-action-agenda-set"), startSelect);
+        await Interactive.ClickOnceAsync(Page.GetByTestId("entry-action-agenda-set"), startSelect);
         await startSelect.SelectOptionAsync(start.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
 
         var duration = Page.GetByTestId("entry-agenda-duration-select").Locator("select");

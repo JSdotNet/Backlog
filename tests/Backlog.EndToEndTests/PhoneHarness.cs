@@ -79,6 +79,25 @@ internal sealed class PhoneHarness
         await Heading(heading).WaitForAsync();
     }
 
+    /// <summary>Waits until the page answers a press, by opening and closing the app bar's update
+    /// sheet. The page answers in order, so it shows every earlier press by then too.</summary>
+    public async Task WaitUntilInteractiveAsync()
+    {
+        // In the page while closed too, so its state is read rather than its visibility.
+        var sheet = Page.GetByTestId("app-update-sheet");
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                // Dispatched, since a sheet that has just opened covers the button and would hold a
+                // click up. Opening twice opens once.
+                if (await sheet.GetAttributeAsync("data-open") != "true") await Page.GetByTestId("app-version").DispatchEventAsync("click");
+            },
+            async () => await sheet.GetAttributeAsync("data-open") == "true",
+            "opening the update sheet");
+        await sheet.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Close update window" }).ClickAsync();
+        await Assertions.Expect(sheet).ToHaveAttributeAsync("data-open", "false");
+    }
+
     // ---- Capture sheet ----
 
     public ILocator CaptureSheet => Page.GetByTestId("capture-sheet");
@@ -151,7 +170,8 @@ internal sealed class PhoneHarness
 
     public Task RefreshTodayAsync() => Page.GetByTestId("tasks-refresh").ClickAsync();
 
-    /// <summary>Ticks a row off on Today with its circle.</summary>
+    /// <summary>Ticks a row off on Today with its circle. Repeating is safe: a ticked row moves to
+    /// another list, so its old circle can only mark it done again.</summary>
     public Task TickAsync(string title)
     {
         var row = TaskRow(title);
@@ -174,16 +194,12 @@ internal sealed class PhoneHarness
         Page.GetByTestId("task-detail-step").Filter(new LocatorFilterOptions { HasText = title });
 
     /// <summary>Ticks a step on the open task's page.</summary>
-    public Task TickStepAsync(string title)
+    public async Task TickStepAsync(string title)
     {
+        await WaitUntilInteractiveAsync();
+        // The step's row says it is done; the browser ticks the box before the page answers.
         var step = Step(title);
-        return Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await step.GetAttributeAsync("data-done") != "true") await step.GetByTestId("task-detail-step-box").ClickAsync();
-            },
-            async () => await step.GetAttributeAsync("data-done") == "true",
-            $"ticking the step {title}");
+        await Interactive.SetStateAsync(step.GetByTestId("task-detail-step-box"), step, "data-done", "true");
     }
 
     /// <summary>Moves the open task to tomorrow; the page goes back to Today.</summary>
