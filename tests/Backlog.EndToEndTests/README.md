@@ -240,7 +240,8 @@ the declared ones with the reason beside each.
   the next run's. The test starts its block as early as it can (the first quarter hour
   after now less 110 minutes) and, pass or fail, clears both agenda times at the end.
 
-- **The Brain folder is never the person's.** Each `BrainTests` test remembers the folder
+- **The Brain folder is never the person's.** Each test that opens a
+  `BrainScenario` remembers the folder
   Settings › Storage holds — the harness keeps it per worktree, in
   `obj/local-development/brain.settings.json` — points it at a new folder under
   `%TEMP%\backlog-e2e-brain\`, outside every repository, and types the remembered folder
@@ -284,8 +285,9 @@ the declared ones with the reason beside each.
 ## Known behaviour it works around
 
 - **Blazor Server prerenders.** A field filled, or a button clicked, before the circuit
-  attaches is lost. `Interactive` repeats the action until the page shows it took. A toggle
-  is pressed once instead, after `WaitUntilInteractiveAsync`: a second press would undo the first.
+  attaches is lost. `Interactive` repeats the action until the page shows it took. A filter
+  toggle is pressed once instead, after `WaitUntilInteractiveAsync`: a second press would undo
+  the first.
 - **The harness's outbox runs server-side**, so switching the browser offline does not
   cut it off. The test stops the `sync` resource instead, and raises the page's `online`
   event when it is back, which is what a real phone does on reconnect.
