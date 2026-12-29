@@ -1,7 +1,7 @@
 # ADR 0098: The desktop shell: stack, view switch and windows
 
 ```meta
-date: 2026-12-28
+date: 2026-12-29
 related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/04-solution-strategy.md", ".devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/architecture/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/factory/requirements.md#factory-map", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/architecture/adr/0101-events-its-own-context-and-its-map.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md#deviations-and-gaps", ".devbook/domain/brain/requirements.md#requirement-setting-up-the-brain-leaves-its-window-open", ".devbook/domain/devbook/requirements.md#requirement-settings-followed-from-a-devbook-window-opens-in-the-main-window", ".devbook/domain/devbook/requirements.md#requirement-a-result-opens-in-its-own-devbook"]
 c4: [backlog.desktop, backlog.desktop.shell]
 c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory, backlog.desktop.mcp]
@@ -24,7 +24,7 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the t
 `devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). Built
 2026-12-28: the Devbook and Brain windows show the served page (§7, §10). Built 2026-12-29: Events
 only in its one window, served, and `open_window` with `event` (§2 to §7, §9, §10); and the Calendar
-and Insights each only in its one window, on repository chips of its own (§2 to §7, §9).
+and Insights each only in its one window, on repository chips of its own, served (§2 to §7, §9, §10).
 
 Not yet built:
 
@@ -256,7 +256,7 @@ and in a tab no head names, the surface title stays.
 `WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, and one per circuit in
 the harness and in a served window, where a reload starts with new view state. Data and change signals
 stay singletons, so a task saved in one window reloads in the others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
-UI thread, but the pages of the Devbook, Brain and Events windows render off it (§10).
+UI thread, but the pages of the Devbook, Brain, Events, Calendar and Insights windows render off it (§10).
 The [quality scenario](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)
 holds what an open window costs a press in Work.
 
@@ -340,16 +340,18 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
 - **No feature flag** gates pop-out, the routes or the tool. A surface's own flag decides what the
   catalog offers under its id, as §2 says.
 
-**The Devbook, Brain and Events windows show the served page.** Their pages render on a circuit, off the UI
-thread. The window stays the app's own: its title bar and toggles, its bounds, whether it is
-remembered, and the one Brain and the one Events window. Every other window keeps drawing its surface
-in process.
+**The Devbook, Brain, Events, Calendar and Insights windows show the served page.** Their pages render on
+a circuit, off the UI thread. The window stays the app's own: its title bar and toggles, its bounds,
+whether it is remembered, and that all but the Devbook have one window. Every other window keeps drawing
+its surface in process.
 
 - **Events is served for its edits, not for speed:** an edit in a served window survives a sign-out
   ([ADR 0101 §1](0101-events-its-own-context-and-its-map.md#1-events-is-a-bounded-context-for-knowledge-events-only)).
-- **The Calendar and Insights are drawn in process.** One of them is served only once it is measured
-  holding up a press in Work for longer than the
-  [limit of 200 milliseconds](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds).
+- **The Calendar and Insights are served because each was measured** holding up a press in Work for
+  longer than the
+  [limit of 200 milliseconds](../10-quality-requirements.md#calendar-and-insights-windows). Serving
+  fixed Insights' drawing. It left the opening of both over the limit, the only delay the Calendar showed
+  in both runs: the window itself is still created on the UI thread.
 
 ```mermaid
 stateDiagram-v2
@@ -426,7 +428,7 @@ stateDiagram-v2
 | The toggles among the caption buttons | Windows keeps that area for its own buttons. |
 | A title bar drawn by Blazor | Drag regions would be re-sent on every layout and DPI change. |
 | A surface's own ✕ in a popped-out window | It repeats the OS close button. |
-| Serve every window from the listener | Only a Devbook window was measured holding up a press. Events is served for its edits (§10). |
+| Serve every window from the listener | A window is served once it is measured holding up a press, as the Devbook, Calendar and Insights were, or for its edits, as Events is (§10). |
 | An error in the window when the listener has no port | The surface can still be drawn in process. |
 
 ## Consequences
@@ -451,9 +453,9 @@ stateDiagram-v2
   through a remembered window.** An unremembered window of theirs does not come back.
 - **Two months, two events or two dashboards cannot stand side by side,** because each surface has one
   window.
-- **Most windows still share one UI thread,** the Calendar's and Insights' among them, so heavy work in
-  one of them can hold up the others.
-- **The Devbook, Brain and Events windows depend on the loopback listener,**
+- **The other windows still share one UI thread,** so heavy work in one of them can hold up the others.
+  Creating any window happens on that thread too, and holds up a press in Work for a moment.
+- **The Devbook, Brain, Events, Calendar and Insights windows depend on the loopback listener,**
   and are drawn in one of two ways.
   A fault can show in one and not in the other.
 - **A pane in those windows runs off the UI thread,** beside the main window's. A singleton it reads

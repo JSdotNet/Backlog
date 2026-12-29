@@ -1,3 +1,5 @@
+extern alias DesktopHarness;
+
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
@@ -931,7 +933,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
             return;
         }
 
-        using var listener = await StartAsync();
+        using var listener = await StartAsync(compose: IsolatedHarnessFactory<DesktopHarness::Program>.ReplaceProfileReaders);
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await LaunchAsync(playwright);
         var page = await browser.NewPageAsync();
@@ -957,7 +959,7 @@ public sealed class SurfaceWindowPagesTests : IDisposable
             return;
         }
 
-        using var listener = await StartAsync();
+        using var listener = await StartAsync(compose: IsolatedHarnessFactory<DesktopHarness::Program>.ReplaceProfileReaders);
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await LaunchAsync(playwright);
         var page = await browser.NewPageAsync();

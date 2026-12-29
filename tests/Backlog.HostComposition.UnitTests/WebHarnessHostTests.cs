@@ -612,7 +612,7 @@ public class WebHarnessHostTests
         var calendar = Assert.Single(services.GetServices<Backlog.SharedKernel.ShellSurface>(), surface => surface.Id == "calendar");
         Assert.Equal(Backlog.SharedKernel.ShellSurfaceGroup.Takeover, calendar.Group);
         Assert.Equal(22, calendar.Order);
-        Assert.True(calendar.Window is { Single: true, ShowInMainWindow: false, Served: false, OwnScope: true });
+        Assert.True(calendar.Window is { Single: true, ShowInMainWindow: false, Served: true, OwnScope: true });
         Assert.Equal("Backlog.Modules.Calendar.UI", calendar.Component.Assembly.GetName().Name);
 
         // No part: the Calendar draws its own grid, so Tasks offers nothing to host (local

@@ -419,7 +419,9 @@
     /// since the chips can move while the view is open. Replaced, never mutated: each part
     /// re-fetches only when the scope it is given differs by value from its last one.
     /// </summary>
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => TakeParameters();
+
+    private void TakeParameters()
     {
         Scope = _scope with { Repositories = RepositoryFocus.Of(RepositoryAliases) };
         ApplyOpenTab();
@@ -443,9 +445,9 @@
         // when the window's services are gone.
         _clock = Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
 
-        // Before the await, which draws the pane before its parameters are taken: a served
-        // window opened on a tab would stay on the Overview.
-        ApplyOpenTab();
+        // Before the await, which draws the pane ahead of OnParametersSet: until the machines are
+        // read it would show the Overview, and the figures of every repository.
+        TakeParameters();
 
         _machineOptions = MachineFilterOptions.From(
             await Machines.GetMachinesAsync(_clock.GetUtcNow() - InsightsScope.Horizon));

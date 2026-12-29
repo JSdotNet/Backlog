@@ -2,6 +2,8 @@ using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
+using Backlog.Modules.Insights.UI.Parts;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -350,6 +352,38 @@ public class InsightsOverviewTests
         pane.Render(parameters => parameters.Add(p => p.InitialTab, "sessions").Add(p => p.TabAsk, new object()));
 
         Assert.Equal("true", pane.Find("[data-testid='dashboard-tab-sessions']").GetAttribute("aria-selected"));
+    }
+
+    /// <summary>The pane draws while the machines are still being read, already on what it was
+    /// opened on.</summary>
+    [Fact]
+    public void The_tab_and_the_repositories_asked_for_are_there_before_the_machines_are_read()
+    {
+        using var context = Context();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var machines = new UnansweredMachineRegistry();
+        context.Services.AddSingleton<IMachineRegistry>(machines);
+
+        var pane = context.Render<InsightsPane>(parameters => parameters
+            .Add(p => p.InitialTab, "sessions")
+            .Add(p => p.RepositoryAliases, ["docs"]));
+
+        Assert.True(machines.Asked);
+        Assert.Equal("true", pane.Find("[data-testid='dashboard-tab-sessions']").GetAttribute("aria-selected"));
+        Assert.Equal(["docs"], pane.FindComponent<SessionsPart>().Instance.Scope.Repositories.RepositoryAliases);
+    }
+
+    private sealed class UnansweredMachineRegistry : IMachineRegistry
+    {
+        public bool Asked { get; private set; }
+
+        public Machine Current { get; } = new(new MachineId(Guid.NewGuid()), "test");
+
+        public Task<IReadOnlyList<Machine>> GetMachinesAsync(DateTimeOffset since, CancellationToken cancellationToken = default)
+        {
+            Asked = true;
+            return new TaskCompletionSource<IReadOnlyList<Machine>>().Task;
+        }
     }
 
     [Fact]
