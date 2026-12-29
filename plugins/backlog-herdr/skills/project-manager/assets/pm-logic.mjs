@@ -516,11 +516,27 @@ export const ALWAYS_PROTECTED = [".devbook/config.json", ".github/workflows/**",
 export const DECISION_RECORDS = [".devbook/**"];
 export const SPECS = [".devbook/domain/**/requirements*.md", ".devbook/domain/**/*invariants*.md"];
 
-// A path glob: `**` any depth, `*` within one segment; case-insensitive unless `exact`, which a glob
+// A path glob: `**` any depth, `*` and `?` within one segment; case-insensitive unless `exact`, which a glob
 // that exempts a path asks for, as Backlog's matching is.
 export function globMatches(glob, file, { exact = false } = {}) {
-  const source = String(glob).replace(/\\/g, "/").split("**").map((part) => part.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")).join(".*");
+  const source = String(glob).replace(/\\/g, "/").split("**").map((part) => part.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("\\?", "[^/]")).join("[^/]*")).join(".*");
   return new RegExp(`^${source.replace(/\.\*\//g, "(?:.*/)?")}$`, exact ? "" : "i").test(String(file).replace(/\\/g, "/"));
+}
+
+// Why a change of `files` is held by the person's own protected globs. They read as herdr-ide reads the
+// Factory tab's: a folder covers all under it, and a glob with a brace, a bracket or a leading `!`
+// cannot be read, so it holds the change.
+const cleanGlob = (glob) => String(glob).trim().replace(/\\/g, "/").replace(/^(?:\.?\/)+/, "").replace(/\/+$/, "").replace(/(?<=[^/])(?:\/\*\*)+$/, "");
+export function protectedFailures(files, globs = []) {
+  const failures = [];
+  for (const glob of (globs ?? []).map(cleanGlob)) {
+    if (!glob || /^!|[{}[\]]/.test(glob)) failures.push(`the protected path ${glob || "(empty)"} is no glob this check reads`);
+    else {
+      const hit = (files ?? []).find((f) => globMatches(glob, f) || globMatches(`${glob}/**`, f));
+      if (hit) failures.push(`it touches the protected path ${hit}`);
+    }
+  }
+  return [...new Set(failures)];
 }
 
 const inDevbook = (file) => DECISION_RECORDS.some((g) => globMatches(g, file));
@@ -556,9 +572,9 @@ export function gateChecksOf({ files = null, protectedPaths = [], flow = null, p
   if (same(lane, "flow-spec")) failures.push("it ran on the spec lane, which has no code behind it and so no evidence to show");
   if (!Array.isArray(files)) failures.push("the change's files could not be read, so a protected path cannot be ruled out");
   else {
-    const guarded = [...ALWAYS_PROTECTED, ...(protectedPaths ?? [])];
-    const hit = files.find((f) => guarded.some((g) => globMatches(g, f)));
+    const hit = files.find((f) => ALWAYS_PROTECTED.some((g) => globMatches(g, f)));
     if (hit) failures.push(`it touches the protected path ${hit}`);
+    for (const failure of protectedFailures(files, protectedPaths)) if (!failures.includes(failure)) failures.push(failure);
     const record = files.find(isDecisionRecord);
     if (record && record !== hit) failures.push(`it touches the decision record or devbook chapter ${record}`);
     if (!lane && !record && files.some((f) => f !== hit && inDevbook(f))) failures.push("the run's flow is unknown and it touches a requirement or invariant, so a spec lane cannot be ruled out");
@@ -787,6 +803,119 @@ export function gateDecisionOf({ gate, failures = [], judge = null, proof = null
   const lines = proofLinesOf(proof);
   const note = `${String(judge.settledBy).trim()}${by ? ` (judged by ${by} in a fresh context)` : ""}`;
   return { decision: "approve", note: lines.length ? `${note}\nSpecs:\n${lines.map((l) => `- ${l}`).join("\n")}` : note };
+}
+
+// ── The Factory tab and the gates herdr-ide holds (ADR 0094 §16 and §17, herdr-ide's ADR 0008) ───
+
+export const DEFAULT_PACE_MINUTES = 30;
+
+// What one round follows of the Factory tab: { settings, duties, problems }.
+//   listed   what `gates.mjs list` answered, or null with no such script: every step then runs as it
+//            did before the tab, and the check-in says nothing of its duties
+//   chosen   who the person chose for Personal Validation, null while they chose nothing
+//   failed   why the script did not answer. What the person chose is then unknown, so it does nothing
+//            they may have kept: no answer, nudge, clean up or gate
+//   last     the round before's, which holds while the IDE's Stop all keeps the script from answering
+// `duties` go with every check-in: a later check-in replaces an earlier one's.
+export function tabOf({ listed = null, chosen = null, failed = null, last = null }) {
+  if (failed) {
+    return {
+      settings: { validation: "person", questions: "off", nudge: "off", cleanup: "off" },
+      duties: { answersQuestions: false, decidesGates: false },
+      problems: [`the Factory tab's settings could not be read, so questions, nudges, clean up and gates are left to the person: ${failed}`],
+    };
+  }
+  if (listed?.stopAll) return { settings: last?.settings ?? null, duties: last?.duties ?? {}, problems: [] };
+  if (!listed?.settings) return { settings: null, duties: {}, problems: [] };
+  const { settings } = listed;
+  const problems = settings.problems ?? [];
+  const kept = settings.validation === "person" && (chosen !== null || problems.length > 0);
+  return { settings, duties: { answersQuestions: settings.questions !== "off", ...(kept ? { decidesGates: false } : {}) }, problems };
+}
+
+export const isOff = (tab, step) => tab?.settings?.[step] === "off";
+
+// A question's route, and a passed-up one's answer, while the person switched answering off.
+const ANSWERS_OFF = "Answer questions is off on the Factory tab";
+export const leftToPerson = (route) => ({ ...route, route: "person", why: ANSWERS_OFF });
+export const returnedToPerson = (row) =>
+  row.act === "answer" ? { id: row.id, act: "person", reason: `${ANSWERS_OFF}. The orchestrator answered: ${row.text}`, about: row.about } : row;
+
+// The gates herdr-ide holds that check a fact Backlog keeps of the run's entry. Its fourth fact gate,
+// `pr-checks`, herdr-ide's own script reads.
+export const ENTRY_FACTS = Object.freeze(["dependencies", "no-impediment", "in-iteration"]);
+
+const bare = (tag) => String(tag ?? "").trim().replace(/^[+#]/, "").toLowerCase();
+const plansOf = (entry) => new Set([entry.planId, ...(entry.tags ?? [])].map(bare).filter(Boolean));
+const isId = (value) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+
+// The entry an `after:` value names: an id, else the item id within the entry's own plan, then within a
+// plan it is tagged with. Backlog then takes the only entry of any repository that carries it, which
+// these rows cannot tell, so that value stays unnamed.
+function predecessorOf(value, entry, rows) {
+  if (isId(value)) return rows.find((r) => same(r.id, value)) ?? null;
+  const named = rows.filter((r) => r.planItemId === value);
+  return named.find((r) => r.planId && r.planId === entry.planId)
+    ?? named.find((r) => r.planId && (entry.tags ?? []).includes(r.planId))
+    ?? null;
+}
+
+// What Backlog says of one entry fact, by the rules its own fact gates keep (ADR 0094 §26):
+//   { clear, reason }            the fact holds, or what it waits on
+//   { clear: false, needs, … }   what the caller has to read first, which the grant does not reach:
+//                                `iterations`, or `entries` with the `ids` and the `items` of `plan` that
+//                                this repository's rows do not hold
+// `entry` and `rows` are list_entries' rows, `others` those the caller read of other repositories, null
+// while it read none; `goals` is list_goals' and `iterations` read_iterations' answer.
+export function entryFactOf({ kind, entry, rows = [], others = null, goals = [], iterations = null }) {
+  if (kind === "dependencies") {
+    const after = entry.dependsOn ?? [];
+    const known = [...rows, ...(others ?? [])];
+    const found = after.map((value) => ({ value, row: predecessorOf(value, entry, known) }));
+    const unread = found.filter((f) => !f.row).map((f) => f.value);
+    if (unread.length && others === null) {
+      return {
+        clear: false, needs: "entries", ids: unread.filter(isId), items: unread.filter((v) => !isId(v)), plan: entry.planId ?? null,
+        reason: `it depends on entries this repository does not list: ${unread.join(", ")}`,
+      };
+    }
+    const open = found.filter((f) => !["done", "archived"].includes(stateWord({ state: f.row?.status })));
+    return open.length
+      ? { clear: false, reason: `it waits on ${open.map((f) => (f.row ? `'${f.row.title}'` : `'${f.value}' (no such entry)`)).join(", ")}` }
+      : { clear: true, reason: `every entry it depends on is done (${after.length})` };
+  }
+  const plans = plansOf(entry);
+  const holds = (item) => same(item?.taskId, entry.id) || (item?.planTag && plans.has(bare(item.planTag)));
+  // The entry's own goal, else its import plan's, else its first tag's that has one.
+  const goalOf = (held) => goals.find((g) => (g.items ?? []).some(held));
+  const goal = kind === "in-iteration"
+    ? [(i) => same(i.taskId, entry.id), ...[...plans].map((plan) => (i) => bare(i.planTag) === plan)].map(goalOf).find(Boolean)
+    : null;
+  if (kind === "in-iteration" && !goal) return { clear: true, reason: "no goal holds the entry, so no iteration holds it back" };
+  const last = iterations?.next?.last;
+  if (!last || !Array.isArray(iterations.impediments)) return { clear: false, needs: "iterations", reason: `the ${kind} fact needs read_iterations` };
+  if (kind === "no-impediment") {
+    const open = iterations.impediments.filter((i) => (i.holdsBack ?? []).some(holds)).map((i) => `'${i.title}'`);
+    return open.length ? { clear: false, reason: `held back by ${open.join(", ")}` } : { clear: true, reason: "no open impediment holds the entry or its plan back" };
+  }
+  if (kind !== "in-iteration") return { clear: false, reason: `Backlog reads no ${kind} fact` };
+  const due = (iterations.goals ?? []).find((g) => same(g.id, goal.id))?.dueDate ?? goal.dueDate;
+  return !due || due <= last
+    ? { clear: true, reason: `the goal '${goal.title}' is due in the current iteration` }
+    : { clear: false, reason: `the goal '${goal.title}' is due on ${due}, after the current iteration ends on ${last}` };
+}
+
+// The judge's answer as herdr-ide records it: under the provider and model it was run on. herdr-ide
+// names the Factory tab's judge model whatever the answer says, so another one is named in the line.
+export function ideJudgeOf(judge, judgeOn, tabModel = null) {
+  const model = judgeOn?.model ?? judge.model ?? null;
+  const other = tabModel && model && model !== tabModel && String(judge.settledBy ?? "").trim();
+  return {
+    ...judge,
+    provider: judgeOn?.provider ?? judge.provider ?? null,
+    model,
+    ...(other ? { settledBy: `${other} (judged on ${model}, as the loop's arguments say, not the Factory tab's ${tabModel})` } : {}),
+  };
 }
 
 // ── Release (ADR 0094 §16 item 9) ────────────────────────────────────────────────────────────
