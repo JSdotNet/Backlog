@@ -36,7 +36,7 @@ public static class CalendarSurfaceRegistration
             Order,
             typeof(CalendarSurface))
         {
-            Window = new ShellSurfaceWindow(Single: true, ShowInMainWindow: false, OwnScope: true),
+            Window = new ShellSurfaceWindow(Single: true, ShowInMainWindow: false, Served: true, OwnScope: true),
         });
 
         return services;

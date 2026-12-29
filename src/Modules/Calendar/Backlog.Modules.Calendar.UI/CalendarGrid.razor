@@ -540,7 +540,7 @@
         {
             await Js.InvokeVoidAsync("backlogCalendarDrag.attach", _root, _ownerId, _self);
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
         {
         }
     }

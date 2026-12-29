@@ -36,7 +36,7 @@ public static class InsightsSurfaceRegistration
             null,
             QueryKeys: [InsightsSurface.TabKey])
         {
-            Window = new ShellSurfaceWindow(Single: true, ShowInMainWindow: false, OwnScope: true),
+            Window = new ShellSurfaceWindow(Single: true, ShowInMainWindow: false, Served: true, OwnScope: true),
         });
 
         return services;

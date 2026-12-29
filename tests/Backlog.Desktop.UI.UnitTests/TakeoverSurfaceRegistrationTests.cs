@@ -41,7 +41,7 @@ public sealed class TakeoverSurfaceRegistrationTests
     };
 
     [Fact]
-    public void Only_the_devbook_the_brain_and_events_are_served_into_their_windows()
+    public void Only_the_devbook_brain_events_calendar_and_insights_are_served_into_their_windows()
     {
         var served = new ServiceCollection().AddShellSurfaces()
             .Select(descriptor => descriptor.ImplementationInstance)
@@ -51,7 +51,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             .Select(surface => surface.Id)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["brain", "devbook", "events"], served);
+        Assert.Equal(["brain", "calendar", "devbook", "events", "insights"], served);
     }
 
     [Theory]
@@ -61,7 +61,7 @@ public sealed class TakeoverSurfaceRegistrationTests
     {
         var window = Assert.Single(Registered(), surface => surface.Id == id).Window;
 
-        Assert.Equal(new ShellSurfaceWindow(Single: true, RepositoryChips: true, ShowInMainWindow: false, OwnScope: true), window);
+        Assert.Equal(new ShellSurfaceWindow(Single: true, RepositoryChips: true, ShowInMainWindow: false, Served: true, OwnScope: true), window);
     }
 
     [Fact]
