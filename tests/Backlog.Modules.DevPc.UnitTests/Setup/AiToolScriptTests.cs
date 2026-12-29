@@ -306,9 +306,9 @@ public sealed class AiToolScriptTests : IDisposable
     public void A_github_cli_that_hangs_does_not_take_the_checks_minute()
     {
         AlphaInHerdr("1.0.0", manifest: null);
+        // taskkill ends the ping before the cmd that waits for it, which could still run a next line.
         GitHubCli("""
-            ping -n 60 127.0.0.1 >nul
-            >"%~dp0gh.ended" echo ended
+            ping -n 60 127.0.0.1 >nul && >"%~dp0gh.ended" echo ended
             """);
 
         var check = Run("update-herdrplugins.ps1", check: true);
