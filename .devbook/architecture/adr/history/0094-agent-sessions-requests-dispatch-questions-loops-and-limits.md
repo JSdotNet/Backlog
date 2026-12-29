@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-quest
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-29 | Proposed. §28: this repository binds `herdr-ide:sequencer`, so herdr-ide holds its gates in herdr. `backlog-herdr:sequencer` stays for a repository that binds it. | Plan `manager-gates`: the person hands over Personal Validation on herdr's Factory tab, which needs herdr-ide to hold the gate. |
 | 2026-12-29 | Proposed. §16 and §17: the project manager follows the person's settings on herdr's Factory tab, and a gate herdr-ide holds follows herdr-ide's ADR 0008. Queueing stays the approval for the gates Backlog's app holds. | Plan `manager-gates`: herdr-ide now holds gates of its own, in sessions nobody queued. |
 | 2026-12-29 | Proposed. §17: a project manager's check-in may say that it answers no questions or decides no gates. Backlog then holds none for it, and releases what it held at that check-in. | Plan `manager-gates`: a project manager that takes no questions or gates only delays the person by a tick. |
 | 2026-12-28 | §6, §17 and §26: a fixer's brief holds its run at Manual, through an optional `level` on `start_run`, so its small change never passes Personal Validation. A bot's pull request becomes a draft before its fixer pushes. §17 names the small change among the merges without the person. | §17 already kept a fixer's gate for the person, but the small-change rule never asked who started the run, and a push to a ready pull request merged on green. |

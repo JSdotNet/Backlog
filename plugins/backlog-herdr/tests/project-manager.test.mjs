@@ -2093,7 +2093,7 @@ test("a run with no entry, or one Backlog does not list, leaves its fact gate to
 
 test("the plugin depends on a herdr-ide with the script, and the skill names each step of it", () => {
   const plugin = JSON.parse(fs.readFileSync(path.join(HERE, "..", ".claude-plugin", "plugin.json"), "utf8"));
-  assert.equal(plugin.dependencies.find((d) => d.name === "herdr-ide").version, ">=0.93.0 <1.0.0");
+  assert.equal(plugin.dependencies.find((d) => d.name === "herdr-ide").version, ">=0.95.0 <1.0.0");
   const text = ["SKILL.md", path.join("assets", "ide-gates.md")].map((f) => fs.readFileSync(path.join(SKILL, f), "utf8")).join("\n");
   for (const phrase of ["ide-gates", "ide-facts", "ide-decide", "ide-fact", "Factory tab", "read_iterations"]) assert.ok(text.includes(phrase), `never names ${phrase}`);
 });

@@ -159,7 +159,7 @@ the target is green again.
 ```meta
 type: feature
 feature-flag: .devbook/domain/factory/context.md#factory
-related: [.devbook/domain/factory/requirements.md#sequencing-delivery-runs, .devbook/domain/factory/domain.md#sequencer, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-a-run-reaches-the-sequencer-through-backlog-herdrsequencer]
+related: [.devbook/domain/factory/requirements.md#sequencing-delivery-runs, .devbook/domain/factory/domain.md#sequencer, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#28-in-herdr-the-repositorys-binding-names-the-sequencer-a-run-reaches]
 ```
 
 A delivery run asks Backlog which step comes next, and reports each step's outcome.

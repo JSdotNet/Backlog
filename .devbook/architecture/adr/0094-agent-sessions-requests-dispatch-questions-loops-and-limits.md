@@ -8,10 +8,10 @@ c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop
 ```
 
 Only a person's click queues work for an agent. A dispatcher claims the request and starts a
-session on a fixed brief. Backlog holds the queue, the questions, the gates, the limits and the
-kill switch. One project manager per repository answers its sessions first and passes the rest to
-the person. Each repository commits the order its delivery runs follow, and Backlog answers the
-engine from it.
+session on a fixed brief. Backlog holds the queue, the questions, the limits and the kill switch.
+One project manager per repository answers its sessions first and passes the rest to the person.
+Each repository commits the order its delivery runs follow. Backlog, or herdr-ide where the
+repository binds its sequencer, answers the engine from it and holds the gates.
 
 ## Status
 
@@ -27,9 +27,9 @@ parts no person has accepted.
 
 Built, except what the table below names. Being built accepts nothing.
 
-This repository binds `backlog-herdr:sequencer` and commits `.devbook/factory.json` since
-2026-12-20, the version the app kept: the default lanes, with the Feature lane's Review
-reading each slice while Implement builds the next.
+This repository commits `.devbook/factory.json` since 2026-12-20, the version the app kept: the default
+lanes, with the Feature lane's Review reading each slice while Implement builds the next. It binds
+`herdr-ide:sequencer` since 2026-12-29 (§28).
 
 | Not built, or not proved | Where |
 | --- | --- |
@@ -126,6 +126,9 @@ flowchart LR
   PM -->|"crosses repositories"| Disp
   Backlog -->|"otherwise"| Person
 ```
+
+The diagram shows the gates Backlog holds; herdr-ide holds them where the repository binds its
+sequencer (§28).
 
 | § | Decides |
 | --- | --- |
@@ -754,8 +757,8 @@ switch on. So Backlog's own budget, cap and kill switch keep holding, set from t
 A missing file limits nothing more than Backlog does. An unreadable file, a `version` the reader does
 not know, or a field of the wrong type is read as absent, and the orchestrator reports it each tick
 until it reads again; a file that sets some fields limits by those alone. Backlog's `decide_gate`
-refuses an approval on its own limits only (§17); the project manager passes a gate on itself when
-the IDE's budget or cap is spent.
+refuses an approval on its own limits only (§17); for a gate Backlog holds, the project manager itself
+passes it on when the IDE's budget or cap is spent. At a gate herdr-ide holds, no budget or cap is checked (§28).
 
 The IDE's top bar shows and sets the IDE's quotas and Stop all, not Backlog's (`get_agent_limits`,
 `set_kill_switch`).
@@ -1011,14 +1014,21 @@ needs its red default branch repaired.
 the watch and goes to the person. The **spot-check share** asks the person **Looks right** or
 **Revert** for a sample of the merges.
 
-### 28. In herdr, a run reaches the sequencer through `backlog-herdr:sequencer`
+### 28. In herdr, the repository's binding names the sequencer a run reaches
 
 ```meta
 ```
 
 **[Proposed](#proposed).** No person has accepted this section.
 
-A herdr session binds `{ "provider": "backlog-herdr:sequencer" }`. The skill relays each operation to
+A repository's `delivery.sequencer` binding names who answers its runs in herdr:
+
+| Binding | Who holds the gates |
+| --- | --- |
+| `backlog-herdr:sequencer` | Backlog's app, as below |
+| `herdr-ide:sequencer`, which this repository binds | herdr-ide, by its own rules (§17). Backlog's app holds none, so its autonomy level (§24) does not apply there. No budget or cap is checked at such a gate, neither Backlog's nor the IDE's (§18) |
+
+`backlog-herdr:sequencer` stays for a repository that binds it. That skill relays each operation to
 Backlog's tool of the same name and returns the answer as it stands.
 
 | Case | Answer |
@@ -1030,9 +1040,8 @@ Backlog's tool of the same name and returns the answer as it stands.
 
 On `unavailable` the runner walks the committed file and asks every gate in the session. A run whose
 project manager stops mid-run keeps its relay, and Backlog routes its gates to the person (§17). A host
-without the `backlog-herdr` plugin, such as Claude Desktop, finds no provider behind the binding and
-does the same. The skill
-decides nothing and adds no path beside the delivery gate.
+without the plugin the binding names, such as Claude Desktop, finds no provider behind it and does the
+same. The skill decides nothing and adds no path beside the delivery gate.
 
 ### 29. A plan reaches the herdr IDE as a plan file
 
