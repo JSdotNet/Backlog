@@ -193,16 +193,7 @@ public sealed partial class LeaveAndResolveARemarkOnAFeatureCardJourney
         await desktop.ShowDevbookAsync(Alias);
         await desktop.OpenAreaAsync("Domain");
 
-        // A press toggles a folder, so it is pressed only while folded: a second
-        // press while its rows are still on their way would fold it again.
-        var context = desktop.DevbookPane.Locator(".devbook-menu__item").Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^\\s*Devbook\\s*$") }).First;
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await context.GetAttributeAsync("aria-expanded") != "true") await context.ClickAsync();
-            },
-            async () => await context.GetAttributeAsync("aria-expanded") == "true",
-            "unfolding the devbook context");
+        await desktop.UnfoldDevbookContextAsync();
         var row = desktop.DevbookMenuFile("Features").First;
         await Expect(row).ToBeVisibleAsync(new() { Timeout = 30_000 });
         await Interactive.ClickAsync(row, desktop.DevbookPane.GetByTestId("domain-features-board"));

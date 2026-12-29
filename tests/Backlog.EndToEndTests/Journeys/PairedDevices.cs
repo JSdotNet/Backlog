@@ -17,17 +17,15 @@ internal sealed class PairedDevices : IAsyncDisposable
 
     private readonly IPlaywright _playwright;
     private readonly IBrowser _browser;
-    private readonly Uri _desktopUrl;
     private readonly Uri _phoneUrl;
 
-    private PairedDevices(IPlaywright playwright, IBrowser browser, DesktopHarness desktop, PhoneHarness phone, HarnessMcp mcp, Uri desktopUrl, Uri phoneUrl)
+    private PairedDevices(IPlaywright playwright, IBrowser browser, DesktopHarness desktop, PhoneHarness phone, HarnessMcp mcp, Uri phoneUrl)
     {
         _playwright = playwright;
         _browser = browser;
         Desktop = desktop;
         Phone = phone;
         Mcp = mcp;
-        _desktopUrl = desktopUrl;
         _phoneUrl = phoneUrl;
     }
 
@@ -42,6 +40,9 @@ internal sealed class PairedDevices : IAsyncDisposable
 
     /// <summary>A notification's row in the centre's list.</summary>
     public ILocator Row(Guid id) => Centre.GetByTestId($"notification-row-{id:N}");
+
+    /// <summary>The centre's Show settled toggle.</summary>
+    public ILocator ShowSettled => Centre.GetByTestId("notification-centre-show-settled");
 
     /// <summary>The picked notification drawn whole beside the list.</summary>
     public ILocator Detail => Centre.GetByTestId("notification-centre-detail");
@@ -71,7 +72,6 @@ internal sealed class PairedDevices : IAsyncDisposable
 
         return new PairedDevices(
             playwright, browser, desktop, phone, mcp,
-            await appHost.UrlAsync(DesktopHarness.Resource, cancellationToken),
             await appHost.UrlAsync(PhoneHarness.Resource, cancellationToken));
     }
 
@@ -101,15 +101,7 @@ internal sealed class PairedDevices : IAsyncDisposable
     /// <summary>Opens the centre on the desktop, from the shell's header.</summary>
     public async Task ShowCentreAsync()
     {
-        await Desktop.Page.GotoAsync(_desktopUrl.ToString());
-        var toggle = Desktop.Page.GetByTestId("notifications-toggle-button");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await toggle.GetAttributeAsync("aria-pressed") != "true") await toggle.ClickAsync();
-            },
-            () => Centre.IsVisibleAsync(),
-            "showing the notification centre");
+        await Desktop.OpenSurfaceAsync("notifications-toggle-button", Centre);
 
         // The repository scope is the shared workspace's, and a test before this one may
         // leave a repository pressed (on the nightly's Linux job, `backlog`). An agent's
@@ -123,14 +115,7 @@ internal sealed class PairedDevices : IAsyncDisposable
     public async Task HideSettledAsync()
     {
         await ShowCentreAsync();
-        var settled = Centre.GetByTestId("notification-centre-show-settled");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await settled.GetAttributeAsync("aria-pressed") != "false") await settled.ClickAsync();
-            },
-            async () => await settled.GetAttributeAsync("aria-pressed") == "false",
-            "letting go of Show settled");
+        await Interactive.SetPressedAsync(ShowSettled, false);
     }
 
     /// <summary>Opens one notification on the phone, which pulls it on open.</summary>

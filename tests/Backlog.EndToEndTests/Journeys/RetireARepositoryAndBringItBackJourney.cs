@@ -76,7 +76,7 @@ public sealed partial class RetireARepositoryAndBringItBackJourney
                 await run.StepAsync("When the person opens its row in Settings › Repositories and chooses Archive", async () =>
                 {
                     await desktop.OpenSettingsAsync("repositories");
-                    await OpenCardAsync(desktop);
+                    await desktop.OpenRepositoryCardAsync(Alias);
                     await Interactive.ClickAsync(card.GetByTestId("archive-repository-button"), card.GetByTestId("unarchive-repository-button"));
                 });
                 await run.StepAsync("Then the row stays in the list, marked Archived", () =>
@@ -126,7 +126,7 @@ public sealed partial class RetireARepositoryAndBringItBackJourney
                 await run.StepAsync("When the person chooses Unarchive on the repository's row", async () =>
                 {
                     await desktop.OpenSettingsAsync("repositories");
-                    await OpenCardAsync(desktop);
+                    await desktop.OpenRepositoryCardAsync(Alias);
                     await Interactive.ClickAsync(card.GetByTestId("unarchive-repository-button"), card.GetByTestId("archive-repository-button"));
                 });
                 await run.StepAsync("And opens the same chapter of its devbook", () =>
@@ -169,17 +169,6 @@ public sealed partial class RetireARepositoryAndBringItBackJourney
         }
     }
 
-    private static Task OpenCardAsync(DesktopHarness desktop) =>
-        Interactive.RepeatAsync(
-            async () =>
-            {
-                var edit = desktop.RepositoryRow(Alias).GetByTestId("repo-edit");
-                if (await edit.GetAttributeAsync("aria-expanded") != "true") await edit.ClickAsync();
-            },
-            async () => await desktop.RepositoryRow(Alias).GetByTestId("repo-edit").GetAttributeAsync("aria-expanded") == "true"
-                        && await desktop.Page.GetByTestId("github-repo-card").CountAsync() > 0,
-            $"opening {Alias}'s card");
-
     /// <summary>Presses the repository's chip alone in the main window, then opens its
     /// Architecture chapter in a Devbook window.</summary>
     private static async Task OpenChapterAsync(DesktopHarness desktop, ILocator chip)
@@ -206,31 +195,21 @@ public sealed partial class RetireARepositoryAndBringItBackJourney
     private static async Task SetShowArchivedAsync(DesktopHarness desktop, bool on)
     {
         await OpenSettingsMenuAsync(desktop);
-        var toggle = ShowArchivedSwitch(desktop);
-        var wanted = on ? "true" : "false";
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await toggle.GetAttributeAsync("aria-checked") != wanted) await toggle.ClickAsync();
-            },
-            async () => await toggle.GetAttributeAsync("aria-checked") == wanted,
-            $"turning show archived {(on ? "on" : "off")}");
+        await Interactive.SetCheckedAsync(ShowArchivedSwitch(desktop), on);
         await desktop.Page.Keyboard.PressAsync("Escape");
     }
 
     private static async Task OpenSettingsMenuAsync(DesktopHarness desktop)
     {
+        if (await ShowArchivedSwitch(desktop).IsVisibleAsync()) return;
+
         // The footer's menu is the shell's; Settings has a footer of its own.
         if (desktop.Page.Url.Contains("/settings", StringComparison.Ordinal)) await desktop.ShowTasksAsync();
 
-        var button = desktop.Page.GetByTestId("app-settings-menu-button");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (!await ShowArchivedSwitch(desktop).IsVisibleAsync()) await button.ClickAsync();
-            },
-            () => ShowArchivedSwitch(desktop).IsVisibleAsync(),
-            "opening the footer's settings menu");
+        // Before the menu opens: an open menu takes the next press outside it.
+        await desktop.WaitUntilInteractiveAsync();
+        await Interactive.ExpandAsync(desktop.Page.GetByTestId("app-settings-menu-button"));
+        await ShowArchivedSwitch(desktop).WaitForAsync();
     }
 
     /// <summary>Puts show archived back as the walk found it — while the repository is
@@ -245,7 +224,7 @@ public sealed partial class RetireARepositoryAndBringItBackJourney
                 await desktop.OpenSettingsAsync("repositories");
                 if (await desktop.RepositoryRow(Alias).CountAsync() > 0)
                 {
-                    await OpenCardAsync(desktop);
+                    await desktop.OpenRepositoryCardAsync(Alias);
                     var archive = desktop.Page.GetByTestId("github-repo-card").GetByTestId("archive-repository-button");
                     if (await archive.CountAsync() > 0) await Interactive.ClickAsync(archive, desktop.Page.GetByTestId("github-repo-card").GetByTestId("unarchive-repository-button"));
                     await SetShowArchivedAsync(desktop, before);
