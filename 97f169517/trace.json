@@ -2533,13 +2533,9 @@
         "integration",
         "e2e"
       ],
-      "result": "skipped",
+      "result": "passed",
       "proof": null,
       "flags": [
-        {
-          "flag": "skipped",
-          "severity": "error"
-        },
         {
           "flag": "name drift",
           "severity": "warning"
@@ -10674,13 +10670,9 @@
         "integration",
         "e2e"
       ],
-      "result": "skipped",
+      "result": "passed",
       "proof": null,
       "flags": [
-        {
-          "flag": "skipped",
-          "severity": "error"
-        },
         {
           "flag": "name drift",
           "severity": "warning"
@@ -32273,13 +32265,9 @@
         "e2e",
         "integration"
       ],
-      "result": "skipped",
+      "result": "passed",
       "proof": null,
       "flags": [
-        {
-          "flag": "skipped",
-          "severity": "error"
-        },
         {
           "flag": "name drift",
           "severity": "warning"

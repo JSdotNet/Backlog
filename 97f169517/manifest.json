@@ -1042,13 +1042,6 @@
       "outcome": "passed"
     },
     {
-      "claim": ".devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open",
-      "link": "e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close",
-      "kind": "test",
-      "path": "tests/Backlog.EndToEndTests_net11.0_x64.trx",
-      "outcome": "skipped"
-    },
-    {
       "claim": ".devbook/domain/brain/requirements.md#requirement-the-brain-window-carries-no-repository-controls",
       "link": "integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_without_repository_controls_draws_its_title_alone",
       "kind": "test",
@@ -9139,13 +9132,6 @@
       "kind": "test",
       "path": "tests/Backlog.Desktop.UI.UnitTests_net11.0_x64.trx",
       "outcome": "passed"
-    },
-    {
-      "claim": ".devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time",
-      "link": "e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close",
-      "kind": "test",
-      "path": "tests/Backlog.EndToEndTests_net11.0_x64.trx",
-      "outcome": "skipped"
     },
     {
       "claim": ".devbook/domain/devbook/requirements.md#requirement-a-devbook-window-asks-for-a-repository",
@@ -42042,13 +42028,6 @@
     },
     {
       "claim": ".devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain",
-      "link": "e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close",
-      "kind": "test",
-      "path": "tests/Backlog.EndToEndTests_net11.0_x64.trx",
-      "outcome": "skipped"
-    },
-    {
-      "claim": ".devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain",
       "link": "integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressing_a_button_that_opens_a_window_beside_an_open_entry_keeps_it_open",
       "kind": "test",
       "path": "tests/Backlog.Desktop.UI.UnitTests_net11.0_x64.trx",
@@ -42693,6 +42672,27 @@
       "kind": "red-run",
       "path": "red/implement.md",
       "outcome": "failed"
+    },
+    {
+      "claim": ".devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open",
+      "link": "e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close",
+      "kind": "test",
+      "path": "e2e/Backlog.EndToEndTests_net11.0_x64.trx",
+      "outcome": "passed"
+    },
+    {
+      "claim": ".devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time",
+      "link": "e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close",
+      "kind": "test",
+      "path": "e2e/Backlog.EndToEndTests_net11.0_x64.trx",
+      "outcome": "passed"
+    },
+    {
+      "claim": ".devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain",
+      "link": "e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close",
+      "kind": "test",
+      "path": "e2e/Backlog.EndToEndTests_net11.0_x64.trx",
+      "outcome": "passed"
     }
   ]
 }

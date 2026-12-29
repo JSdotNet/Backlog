@@ -21,7 +21,7 @@ Against `origin/own-windows/ec914a58-fe39-41e7-8a3e-834a01db5211` at `e1ab9e07e0
 | `.devbook/domain/insights/requirements.md#requirement-there-is-one-insights-window` | added | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
 | `.devbook/domain/sessions/features.md#turn-the-area-off` | test | feature | — | unit | passed | — | — |
 | `.devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline` | test | feature | — | unit | passed | — | — |
-| `.devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain` | test | requirement | seam · integration · e2e | e2e · integration | skipped | — | **skipped**, name drift |
+| `.devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain` | test | requirement | seam · integration · e2e | e2e · integration | passed | — | name drift |
 | `.devbook/architecture/10-quality-requirements.md#a-press-on-a-task-draws-its-detail-within-one-second-with-2300-rows-in-the-list` | — | quality | count · bench | count | passed | — | — |
 | `.devbook/architecture/10-quality-requirements.md#the-quality-tab-reopens-without-reading-its-claims` | — | quality | count · bench | count | passed | — | — |
 | `.devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md#verification` | — | — | — | unit | passed | — | — |
@@ -153,7 +153,7 @@ Against `origin/own-windows/ec914a58-fe39-41e7-8a3e-834a01db5211` at `e1ab9e07e0
 | `.devbook/domain/brain/requirements.md#requirement-the-atlas-draws-the-headers-repository-scope` | — | requirement | seam · integration · e2e | seam · integration · unit | passed | — | name drift |
 | `.devbook/domain/brain/requirements.md#requirement-the-books-tab-is-the-shelf` | — | requirement | seam · integration · e2e | integration · unit | passed | — | name drift |
 | `.devbook/domain/brain/requirements.md#requirement-the-brain-button-opens-the-brain-window` | — | requirement | seam · integration · e2e | integration · e2e | skipped | — | **skipped**, name drift |
-| `.devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open` | — | requirement | seam · integration · e2e | integration · e2e | skipped | — | **skipped**, name drift |
+| `.devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open` | — | requirement | seam · integration · e2e | integration · e2e | passed | — | name drift |
 | `.devbook/domain/brain/requirements.md#requirement-the-brain-carries-no-repository-chrome` | — | requirement | seam · integration · e2e | integration | passed | — | name drift |
 | `.devbook/domain/brain/requirements.md#requirement-the-brain-chip-leads-the-scope` | — | requirement | seam · integration · e2e | integration · seam · e2e | skipped | — | **skipped**, name drift |
 | `.devbook/domain/brain/requirements.md#requirement-the-brain-opens-in-a-window-of-its-own` | — | requirement | seam · integration · e2e | integration | passed | — | name drift |
@@ -587,7 +587,7 @@ Against `origin/own-windows/ec914a58-fe39-41e7-8a3e-834a01db5211` at `e1ab9e07e0
 | `.devbook/domain/devbook/requirements.md#requirement-the-context-map-reads-as-a-map-and-as-a-list` | — | requirement | seam · integration · e2e | seam · integration | passed | — | name drift |
 | `.devbook/domain/devbook/requirements.md#requirement-the-decision-log-filters-by-status` | — | requirement | seam · integration · e2e | integration | passed | — | — |
 | `.devbook/domain/devbook/requirements.md#requirement-the-default-branchs-states-are-imported-once` | — | requirement | seam · integration · e2e | seam · unit | passed | — | name drift |
-| `.devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time` | — | requirement | seam · integration · e2e | integration · e2e | skipped | — | **skipped**, name drift |
+| `.devbook/domain/devbook/requirements.md#requirement-the-devbook-button-opens-a-new-window-every-time` | — | requirement | seam · integration · e2e | integration · e2e | passed | — | name drift |
 | `.devbook/domain/devbook/requirements.md#requirement-the-domain-lens-has-a-tab-per-aggregate-root` | — | requirement | seam · integration · e2e | unit · seam | passed | — | name drift |
 | `.devbook/domain/devbook/requirements.md#requirement-the-features-page-opens-on-its-title-lead-and-legend` | — | requirement | seam · integration · e2e | seam · integration | passed | — | name drift |
 | `.devbook/domain/devbook/requirements.md#requirement-the-flag-off-keeps-the-features-and-requirements-rows` | — | requirement | seam · integration · e2e | integration | passed | — | — |
