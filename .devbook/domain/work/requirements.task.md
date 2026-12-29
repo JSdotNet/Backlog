@@ -1251,17 +1251,24 @@ related: [.devbook/domain/work/features.task.md#plans-view, .devbook/architectur
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.The_list_always_draws_the_rail_with_no_switch_and_opens_on_Now_across_plans, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_list_opens_on_the_rail_with_Now_across_plans_whatever_grouping_was_stored, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.A_stored_list_grouping_is_read_without_error_and_dropped_at_the_next_write]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.The_list_always_draws_the_rail_with_no_switch_and_opens_on_Now_across_plans, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_list_opens_on_the_rail_with_Now_across_plans_whatever_grouping_was_stored, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.A_stored_list_grouping_is_read_without_error_and_dropped_at_the_next_write, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.On_a_narrow_column_the_rail_folds_into_the_Filter_menu]
 ```
 
-The Tasks list SHALL show the plan rail whenever it opens, with Now, across plans selected, and SHALL offer no switch that takes the rail away.
+The Tasks list SHALL open with Now, across plans selected on the plan rail, shown beside the list in a column wider than 48rem and in the filter bar's Plan menu otherwise, with no switch that takes it away.
 
 #### Scenario: Opening Tasks
 
-- **Given** a window with the Tasks list in the List layout
+- **Given** a window with a wide Tasks list in the List layout
 - **When** the person opens Tasks
 - **Then** the plan rail is shown with Now, across plans selected
 - **And** no Plans or Flat switch is offered
+
+#### Scenario: A narrow list column
+
+- **Given** the plan rail is shown beside the list
+- **When** the list column narrows to 48rem
+- **Then** the rail is gone from beside the list
+- **And** the filter bar's Plan menu holds it with Now, across plans selected
 
 #### Scenario: A stored Flat choice
 
