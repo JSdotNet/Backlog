@@ -73,6 +73,18 @@ requirement group, each listed under its requirement's `tests:` in
 | `A_Devbook_window_and_the_Brain_window_open_and_close` | The Tasks view keeps its open entry, scroll position, scope and filters, in the same list, while two Devbook windows and the Brain window opened from the header open and close. |
 | `The_scope_survives_a_restart_with_the_brain_as_its_anchor` | Brain then Ctrl-`backlog` reopens after `desktop-web-harness` restarts with both pressed and Brain the anchor. |
 
+`FilterClearingTests` — the suite's own helpers that clear a filter, on the desktop harness. They
+run in the Brain tests' collection, and prove no requirement. The late page is one whose circuit
+messages Playwright holds back for 1.5 s each:
+
+| Test | Proves |
+| --- | --- |
+| `A_scope_cleared_on_a_page_that_redraws_late_stays_cleared` | `ClearScopeAsync` on a late page with Brain pressed leaves no chip pressed once every message has arrived. |
+| `Showing_all_tasks_on_a_page_that_redraws_late_leaves_the_plan_rail_unpressed` | `ShowAllTasksAsync` on a late page leaves nothing pressed on the plan rail, beside the list (1440 px) and inside the Plan menu (800 px). |
+| `A_scenario_that_ends_with_the_brain_pressed_leaves_no_scope_and_the_folder_it_found` | A `BrainScenario` that ends with Brain pressed leaves the next page no scope and the Brain folder it found. |
+| `A_scenario_whose_test_was_cancelled_leaves_no_scope_and_the_folder_it_found` | The same after the test's own token was cancelled, as its timeout does. |
+| `Clearing_the_scope_on_a_page_without_it_fails_naming_it` | `ClearScopeAsync` on a page without the scope fails with a message naming it. |
+
 `SettingsTests` — the Settings screen on the desktop harness, one test listed under the
 `tests` of *Menu Groups*, *Card Titles and Search*, *Phone Width* and *Addresses* in
 `.devbook/design/settings-pages.md`. At 1440 × 900 Repositories opens by its address,
@@ -228,7 +240,8 @@ the declared ones with the reason beside each.
   the next run's. The test starts its block as early as it can (the first quarter hour
   after now less 110 minutes) and, pass or fail, clears both agenda times at the end.
 
-- **The Brain folder is never the person's.** Each `BrainTests` test remembers the folder
+- **The Brain folder is never the person's.** Each test that opens a
+  `BrainScenario` remembers the folder
   Settings › Storage holds — the harness keeps it per worktree, in
   `obj/local-development/brain.settings.json` — points it at a new folder under
   `%TEMP%\backlog-e2e-brain\`, outside every repository, and types the remembered folder
@@ -272,7 +285,9 @@ the declared ones with the reason beside each.
 ## Known behaviour it works around
 
 - **Blazor Server prerenders.** A field filled, or a button clicked, before the circuit
-  attaches is lost. `Interactive` repeats the action until the page shows it took.
+  attaches is lost. `Interactive` repeats the action until the page shows it took. A filter
+  toggle is pressed once instead, after `WaitUntilInteractiveAsync`: a second press would undo
+  the first.
 - **The harness's outbox runs server-side**, so switching the browser offline does not
   cut it off. The test stops the `sync` resource instead, and raises the page's `online`
   event when it is back, which is what a real phone does on reconnect.

@@ -66,6 +66,7 @@ public sealed partial class StartASessionOnAnEntryJourney
                     startedId = await FileAsync(mcp, started, cancellationToken);
                     droppedId = await FileAsync(mcp, dropped, cancellationToken);
                     await desktop.ShowAllTasksAsync();
+                    await desktop.ClearScopeAsync();
                     await Expect(QueueIcon(desktop, started)).ToHaveAttributeAsync("data-queue-state", "idle");
                 });
                 await run.StepAsync("When the person presses the entry's queue icon", () =>

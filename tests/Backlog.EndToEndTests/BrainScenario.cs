@@ -118,22 +118,47 @@ internal sealed class BrainScenario : IAsyncDisposable
     {
         try
         {
-            // Before the header below is opened: the harness counts a tab as open until its connection
+            // Where it stands: a tab closed while busy says no goodbye, and the server keeps its
+            // circuit for minutes, writing the scope that circuit holds at every task change.
+            if (await Desktop.Page.GetByTestId("repository-scope").CountAsync() > 0) await Desktop.ClearScopeAsync();
+        }
+        catch (Exception exception)
+        {
+            TestContext.Current.SendDiagnosticMessage(
+                $"Could not clear the repository scope on the scenario's own page: {exception.Message}. A fresh page clears it next.");
+        }
+
+        try
+        {
+            // Before a header below is opened: the harness counts a tab as open until its connection
             // drops, and a Brain tab still open would have that header say so.
             foreach (var page in _browser.Contexts.SelectMany(context => context.Pages).ToList()) await page.CloseAsync();
 
-            // The test's own token: a failed step does not cancel it, so this still
-            // runs after one.
-            var desktop = await DesktopHarness.OpenAsync(_browser, AppHost, TestContext.Current.CancellationToken);
+            // A token of its own, as in every step here: a test that ran into its timeout has its
+            // own cancelled.
+            using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            var desktop = await DesktopHarness.OpenAsync(_browser, AppHost, deadline.Token);
             // The scope is remembered for the next run too, where it would hide another test's tasks.
+            await desktop.ShowTasksAsync();
             await desktop.ClearScopeAsync();
+        }
+        catch (Exception exception)
+        {
+            TestContext.Current.SendDiagnosticMessage(
+                $"Could not clear the repository scope: {exception.Message}. Let go of its pressed chips by hand.");
+        }
+
+        try
+        {
+            using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            var desktop = await DesktopHarness.OpenAsync(_browser, AppHost, deadline.Token);
             await desktop.OpenBrainCardAsync();
             await desktop.SetBrainFolderAsync(_remembered);
         }
         catch (Exception exception)
         {
             TestContext.Current.SendDiagnosticMessage(
-                $"Could not clear the repository scope, or set the Brain folder back to '{_remembered}': {exception.Message}. Type it into Settings › Storage by hand.");
+                $"Could not set the Brain folder back to '{_remembered}': {exception.Message}. Type it into Settings › Storage by hand.");
         }
 
         await DeleteFiledTasksAsync();

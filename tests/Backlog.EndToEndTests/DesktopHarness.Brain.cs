@@ -94,42 +94,33 @@ internal sealed partial class DesktopHarness
     public async Task ShowAllTasksAsync()
     {
         await ShowTasksAsync();
-        await SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
+        await WaitUntilInteractiveAsync();
+        await Interactive.SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
         await SetQuickViewAsync("Everything");
         await ClearPlanRailAsync();
         await ShowEveryStatusAsync();
     }
 
     /// <summary>Presses nothing in the repository scope: every chip that reads
-    /// pressed is pressed again with Ctrl, which takes it back out.</summary>
+    /// pressed is pressed again with Ctrl, which takes it back out. Fails on a page without the
+    /// scope.</summary>
     public async Task ClearScopeAsync()
     {
-        var pressed = Page.Locator("[data-testid='brain-scope-option'][aria-pressed='true'], [data-testid='repository-filter-option'][aria-pressed='true']");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await pressed.CountAsync() > 0)
-                {
-                    await pressed.First.ClickAsync(new LocatorClickOptions { Modifiers = [KeyboardModifier.Control] });
-                }
-            },
-            async () => await pressed.CountAsync() == 0,
-            "clearing the repository scope");
+        var scope = Page.GetByTestId("repository-scope");
+        await scope.WaitForAsync();
+        await WaitUntilInteractiveAsync();
+        await Interactive.ReleaseAsync(scope.Locator("[aria-pressed='true']"), WithCtrl);
     }
 
-    /// <summary>Presses a scope chip — with Ctrl to add it to what is pressed —
-    /// until it reads pressed.</summary>
-    public Task PressScopeChipAsync(ILocator chip, bool ctrl = false) =>
-        Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await chip.GetAttributeAsync("aria-pressed") != "true")
-                {
-                    await chip.ClickAsync(new LocatorClickOptions { Modifiers = ctrl ? [KeyboardModifier.Control] : [] });
-                }
-            },
-            async () => await chip.GetAttributeAsync("aria-pressed") == "true",
-            $"pressing {chip}");
+    /// <summary>Presses a scope chip, unless it already reads pressed — with Ctrl to add it to what
+    /// is pressed.</summary>
+    public async Task PressScopeChipAsync(ILocator chip, bool ctrl = false)
+    {
+        await WaitUntilInteractiveAsync();
+        await Interactive.SetPressedAsync(chip, true, ctrl ? WithCtrl : null);
+    }
+
+    private static LocatorClickOptions WithCtrl => new() { Modifiers = [KeyboardModifier.Control] };
 
     /// <summary>
     /// The ids of the task rows the list shows once it has settled. The list is

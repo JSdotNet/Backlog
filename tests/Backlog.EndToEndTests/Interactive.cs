@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
 
 namespace Backlog.EndToEndTests;
 
@@ -40,6 +41,8 @@ internal static class Interactive
             () => took.IsVisibleAsync(),
             $"clicking {target}");
 
+    /// <summary>Acts until <paramref name="took"/> holds, again after a second without it. Not for
+    /// a toggle: a page that shows the first press late gets a second one, which undoes it.</summary>
     public static async Task RepeatAsync(Func<Task> act, Func<Task<bool>> took, string what)
     {
         var until = DateTime.UtcNow + Patience;
@@ -53,6 +56,30 @@ internal static class Interactive
             }
 
             if (DateTime.UtcNow > until) throw new TimeoutException($"The page never reacted to {what}.");
+        }
+    }
+
+    /// <summary>Presses a toggle once, unless it already reads as <paramref name="pressed"/> says,
+    /// and waits until it does. The page has to be interactive, or the one press is lost.</summary>
+    public static async Task SetPressedAsync(ILocator toggle, bool pressed, LocatorClickOptions? press = null)
+    {
+        var wanted = pressed ? "true" : "false";
+        await toggle.WaitForAsync();
+        if (await toggle.GetAttributeAsync("aria-pressed") == wanted) return;
+
+        await toggle.ClickAsync(press);
+        await Expect(toggle).ToHaveAttributeAsync("aria-pressed", wanted, new() { Timeout = (float)Patience.TotalMilliseconds });
+    }
+
+    /// <summary>Presses the first of <paramref name="pressed"/> once and waits until their number
+    /// changes, again until none is left. The page has to be interactive, and none also means none drawn:
+    /// the caller waits for the group they stand in.</summary>
+    public static async Task ReleaseAsync(ILocator pressed, LocatorClickOptions? press = null)
+    {
+        for (var left = await pressed.CountAsync(); left > 0; left = await pressed.CountAsync())
+        {
+            await pressed.First.ClickAsync(press);
+            await Expect(pressed).Not.ToHaveCountAsync(left, new() { Timeout = (float)Patience.TotalMilliseconds });
         }
     }
 
