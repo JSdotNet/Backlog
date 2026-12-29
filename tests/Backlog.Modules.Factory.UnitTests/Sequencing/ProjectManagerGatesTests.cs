@@ -808,14 +808,14 @@ public sealed class ProjectManagerGatesTests
         }
     }
 
-    /// <summary>Stands a create run, which plans, at an approval gate placed right after Plan, with
+    /// <summary>Stands a create run, which runs Structure, at an approval gate placed right after it, with
     /// the run's own checks unreported and no pull request open, held for a project manager under
     /// the person's queue approval.</summary>
     private async Task AtPlanApprovalWithApprovalAsync()
     {
         var configuration = JsonNode.Parse(SequencerFixtures.DefaultLanes)!.AsObject();
         var steps = configuration["lanes"]!["feature"]!["steps"]!.AsObject();
-        steps["plan"]!["next"]!["planned"] = "plan-approval";
+        steps["structure"]!["next"]!["structured"] = "plan-approval";
         steps["plan-approval"] = new JsonObject
         {
             ["gate"] = new JsonObject { ["kind"] = "approval", ["purpose"] = "approval" },
@@ -829,7 +829,7 @@ public sealed class ProjectManagerGatesTests
         await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "create", Cancellation);
-        var answer = await _sequencing.CompleteStepAsync("run-1", "plan", "planned", null, null, Cancellation);
+        var answer = await _sequencing.CompleteStepAsync("run-1", "structure", "structured", null, null, Cancellation);
         Assert.Equal("plan-approval", answer["gate"]!["id"]!.GetValue<string>());
         Assert.True((await WaitAsync("plan-approval"))["pending"]!.GetValue<bool>());
         _facts.Facts.Asked.Clear();

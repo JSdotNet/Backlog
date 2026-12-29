@@ -1,0 +1,150 @@
+{
+  "description": "A Bug run whose Review keeps handing back: three rounds spend its budget, and the fourth blockers goes on by clean, the open items for the ready check.",
+  "from": "lanes.json",
+  "start": {
+    "flow": "flow-code",
+    "target": "main",
+    "defaultBranch": "main"
+  },
+  "steps": [
+    {
+      "expect": {
+        "step": "update-base",
+        "phase": "phase-update-base",
+        "budgetLeft": null,
+        "fields": {}
+      }
+    },
+    {
+      "complete": {
+        "step": "update-base",
+        "outcome": "updated"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "defect"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 3,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "blockers"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 2,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "blockers"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 1,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "blockers"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 0,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "blockers"
+      },
+      "expect": {
+        "step": "build-test",
+        "phase": "phase-build-test",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    }
+  ]
+}

@@ -26,11 +26,11 @@ public sealed class FactoryBlockNamesTests
             new InMemoryFactoryLocalStore(), _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 28, 9, 0, 0, TimeSpan.Zero)), _proposals);
     }
 
-    /// <summary>The new default lanes with <paramref name="phase"/> as the first step of
+    /// <summary>The default lanes with <paramref name="phase"/> as the first step of
     /// <paramref name="lane"/>, under the step id <c>plan</c>.</summary>
     private static string Mixed(string lane, string phase = "phase-plan")
     {
-        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
         AddPlan(configuration, lane, phase);
         return configuration.ToJsonString();
     }
@@ -64,14 +64,14 @@ public sealed class FactoryBlockNamesTests
             FactoryChecker.Check(Mixed(lane, phase)));
     }
 
-    /// <summary>Old lanes with one new name in the other lane, so the two sets never meet in one lane.</summary>
+    /// <summary>The earlier lanes with one new name in the other lane, so the two sets never meet in one lane.</summary>
     [Theory]
     [InlineData("phase-structure", "structured")]
     [InlineData("phase-reproduce", "reproduced")]
     [InlineData("phase-reproduce:api", "reproduced")]
     public void Either_new_name_in_another_lane_refuses_the_earlier_one(string phase, string passes)
     {
-        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
+        var configuration = JsonNode.Parse(FactoryContracts.EarlierLanes)!;
         var bug = configuration["lanes"]!["bug"]!;
         bug["steps"]!["start"] = new JsonObject
         {
@@ -88,7 +88,7 @@ public sealed class FactoryBlockNamesTests
     [Fact]
     public void Every_step_with_the_earlier_name_is_refused()
     {
-        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
         AddPlan(configuration, "feature", "phase-plan");
         AddPlan(configuration, "bug", "phase-plan");
 
@@ -118,7 +118,7 @@ public sealed class FactoryBlockNamesTests
     [Fact]
     public async Task An_edit_that_mixes_the_names_stays_a_draft()
     {
-        _files.Commit(Repository, FactoryContracts.NextLanes);
+        _files.Commit(Repository, FactoryContractResources.DefaultLanes);
 
         var result = await _configurations.SaveAsync(Repository, Mixed("feature"), "Pat", Cancellation);
 

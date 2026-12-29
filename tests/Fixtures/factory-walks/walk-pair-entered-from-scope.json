@@ -1,5 +1,5 @@
 {
-  "description": "Plan skipped by its kind: the run enters the Implement and Review pair straight from Scope, with Plan's skip listed.",
+  "description": "Structure skipped by its kind: the run enters the Implement and Review pair straight from Scope, with Structure's skip listed.",
   "from": "conformance/valid-pairs.json",
   "start": {
     "flow": "flow-code"
@@ -50,7 +50,7 @@
         "mode": "sliced",
         "skipped": [
           {
-            "step": "plan",
+            "step": "structure",
             "when": {
               "kinds": [
                 "create"

@@ -643,12 +643,12 @@ public sealed class FactorySequencingTests
     }
 
     [Theory]
-    [InlineData(false, "create", "Plan", "plan")]
-    [InlineData(true, "create", "Structure", "structure")]
-    [InlineData(true, "defect", "Reproduce", "reproduce")]
-    public async Task The_first_phase_answers_the_index_of_the_stage_named_as_the_file_names_it(bool next, string kind, string stage, string step)
+    [InlineData(true, "create", "Plan", "plan")]
+    [InlineData(false, "create", "Structure", "structure")]
+    [InlineData(false, "defect", "Reproduce", "reproduce")]
+    public async Task The_first_phase_answers_the_index_of_the_stage_named_as_the_file_names_it(bool earlier, string kind, string stage, string step)
     {
-        _configurations.Hold(Alias, next ? FactoryContracts.NextLanes : SequencerFixtures.DefaultLanes, commit: "c3");
+        _configurations.Hold(Alias, earlier ? FactoryContracts.EarlierLanes : SequencerFixtures.DefaultLanes, commit: "c3");
         _records.Record = _records.Record! with { Stages = ["Update Base", "Scope", stage, "Implement"] };
         await StartAsync();
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
@@ -697,7 +697,7 @@ public sealed class FactorySequencingTests
         // The gate with its condition, the step its kind skips with its when; the reason stays
         // on the run for the map.
         Assert.Equal(
-            """[{"step":"spec-approval","gate":"approval","condition":{"target":"default-branch"}},{"step":"plan","when":{"kinds":["create"]}}]""",
+            """[{"step":"spec-approval","gate":"approval","condition":{"target":"default-branch"}},{"step":"structure","when":{"kinds":["create"]}}]""",
             answer["skipped"]!.ToJsonString());
         Assert.Equal(2, answer["skippedSoFar"]!.AsArray().Count);
         Assert.Equal("sliced", answer["mode"]!.GetValue<string>());
@@ -1067,7 +1067,8 @@ public sealed class FactorySequencingTests
         _configurations.Hold(Alias, SequencerFixtures.EveryField, commit: "c3");
         await StartAsync();
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
-        var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
+        await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "defect", Cancellation);
+        var answer = await _sequencing.CompleteStepAsync("run-1", "reproduce", "reproduced", null, null, Cancellation);
         Assert.Equal("dependencies", answer["gate"]!["id"]!.GetValue<string>());
 
         Assert.Equal("sequencer.not_a_decision", (await Assert.ThrowsAsync<SequencerRefusal>(() =>

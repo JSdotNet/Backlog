@@ -11,7 +11,7 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 /// The sequencer held to devbook's walk vectors
 /// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/walks/*.json</c>), copied to
 /// <c>tests/Fixtures/factory-walks/</c> at the release <see cref="FactoryContractPinTests"/> pins, and to those of
-/// the next one in <see cref="FactoryContracts"/>. Each vector is driven through
+/// the earlier one in <see cref="FactoryContracts"/>. Each vector is driven through
 /// <see cref="FactorySequencing"/> as the runner drives it: <c>start_run</c>, then per step
 /// <c>complete_step</c> — a gate answered through <c>decide_gate</c> first — and
 /// <c>next_step</c>, which must repeat the answer and change nothing. Backlog adds envelope keys
@@ -31,14 +31,14 @@ public sealed class FactoryWalkVectorTests
 
     [Theory]
     [MemberData(nameof(Vectors))]
-    public async Task Every_walk_vector_agrees_with_the_sequencer(bool next, string file)
+    public async Task Every_walk_vector_agrees_with_the_sequencer(bool earlier, string file)
     {
-        var walk = JsonNode.Parse(File.ReadAllText(Path.Combine(FactoryContracts.Walks(next), file)))!.AsObject();
+        var walk = JsonNode.Parse(File.ReadAllText(Path.Combine(FactoryContracts.Walks(earlier), file)))!.AsObject();
         Assert.False(string.IsNullOrWhiteSpace(walk["description"]?.GetValue<string>()));
 
         var start = walk["start"]!.AsObject();
         var configurations = new FakeConfigurations();
-        configurations.Hold(Alias, ConfigurationOf(walk, next));
+        configurations.Hold(Alias, ConfigurationOf(walk, earlier));
         var workspace = new FakeWorkspace
         {
             Branches = new RunBranches(Text(start["target"]), Text(start["defaultBranch"])),
@@ -86,9 +86,9 @@ public sealed class FactoryWalkVectorTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void The_vectors_cover_every_answer_the_sequencer_gives(bool next)
+    public void The_vectors_cover_every_answer_the_sequencer_gives(bool earlier)
     {
-        var answers = Directory.EnumerateFiles(FactoryContracts.Walks(next), "*.json")
+        var answers = Directory.EnumerateFiles(FactoryContracts.Walks(earlier), "*.json")
             .SelectMany(path => JsonNode.Parse(File.ReadAllText(path))!["steps"]!.AsArray())
             .Select(step => step!["expect"]!.AsObject())
             .ToList();
@@ -105,14 +105,14 @@ public sealed class FactoryWalkVectorTests
 
     /// <summary>The configuration a vector walks: its own, or the file its <c>from</c> names in
     /// its own contract — <c>lanes.json</c> being that contract's default lanes.</summary>
-    private static string ConfigurationOf(JsonObject walk, bool next)
+    private static string ConfigurationOf(JsonObject walk, bool earlier)
     {
         if (walk["configuration"] is JsonObject inline) return inline.ToJsonString();
 
         var from = walk["from"]!.GetValue<string>();
         var file = from == "lanes.json"
-            ? JsonNode.Parse(FactoryContracts.Lanes(next))!.AsObject()
-            : JsonNode.Parse(File.ReadAllText(Path.Combine(FactoryContracts.Conformance(next), Path.GetFileName(from))))!.AsObject();
+            ? JsonNode.Parse(FactoryContracts.Lanes(earlier))!.AsObject()
+            : JsonNode.Parse(File.ReadAllText(Path.Combine(FactoryContracts.Conformance(earlier), Path.GetFileName(from))))!.AsObject();
 
         return (file["configuration"] ?? file).ToJsonString();
     }

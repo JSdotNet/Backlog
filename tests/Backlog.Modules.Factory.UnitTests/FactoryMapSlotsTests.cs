@@ -63,10 +63,10 @@ public sealed class FactoryMapSlotsTests
         Assert.Equal(DefaultSlots, map.Slots.Slots.Select(slot => slot.Id));
         Assert.All(map.Slots.Slots, slot => Assert.True(slot.Canonical));
         Assert.Equal(
-            ["plan", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
+            ["structure", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
             CellIds(map, "feature"));
         Assert.Equal(
-            [null, "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
+            ["reproduce", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
             CellIds(map, "bug"));
         Assert.Equal(
             [null, "drafting", "check-review", null, null, null, "ready", "personal-validation", "create-pr", "report-back", "summary"],
@@ -74,7 +74,6 @@ public sealed class FactoryMapSlotsTests
     }
 
     [Theory]
-    [InlineData("bug", "structure", "Reproduce")]
     [InlineData("spec", "structure", "Structure")]
     [InlineData("spec", "build-test", "Build & test")]
     [InlineData("spec", "verify", "Verify")]
@@ -95,7 +94,7 @@ public sealed class FactoryMapSlotsTests
     [InlineData("Structure", "refactor")]
     public void The_first_role_a_lane_skips_is_named_for_the_kinds_the_lane_takes(string name, params string[] kinds)
     {
-        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
+        var configuration = JsonNode.Parse(FactoryContracts.EarlierLanes)!;
         configuration["lanes"]!["bug"]!["kinds"] = new JsonArray([.. kinds.Select(kind => JsonValue.Create(kind))]);
         var slots = Read(configuration.ToJsonString()).Slots;
 
@@ -106,7 +105,7 @@ public sealed class FactoryMapSlotsTests
     [Fact]
     public void Structure_and_Reproduce_share_the_first_slot()
     {
-        var map = Read(FactoryContracts.NextLanes);
+        var map = Read(FactoryContractResources.DefaultLanes);
 
         Assert.Equal(DefaultSlots, map.Slots.Slots.Select(slot => slot.Id));
         Assert.Equal((0, 0), (map.Slots.SlotOf("feature", "structure"), map.Slots.SlotOf("bug", "reproduce")));
@@ -115,7 +114,7 @@ public sealed class FactoryMapSlotsTests
     [Fact]
     public void In_a_lane_with_both_Structure_and_Reproduce_the_second_gets_its_own_slot_after_the_first()
     {
-        var configuration = JsonNode.Parse(FactoryContracts.NextLanes)!;
+        var configuration = JsonNode.Parse(FactoryContractResources.DefaultLanes)!;
         var bug = configuration["lanes"]!["bug"]!;
         bug["steps"]!["structure"] = JsonNode.Parse("""{ "phase": "phase-structure", "next": { "structured": "reproduce", "revise-scope": "scope" } }""");
         bug["first"] = "structure";
@@ -187,7 +186,7 @@ public sealed class FactoryMapSlotsTests
 
     [Theory]
     [InlineData("feature", "review", "spec", "check-review")]
-    [InlineData("feature", "plan", "bug", "implement")]
+    [InlineData("feature", "structure", "bug", "reproduce")]
     [InlineData("feature", "build-test", "spec", "check-review")]
     [InlineData("feature", "spec-check", "spec", "ready")]
     [InlineData("spec", "drafting", "feature", "implement")]

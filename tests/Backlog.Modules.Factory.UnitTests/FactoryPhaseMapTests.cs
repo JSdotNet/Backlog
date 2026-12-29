@@ -79,6 +79,7 @@ public sealed class FactoryPhaseMapTests
     }
 
     [Theory]
+    [InlineData("reproduce", "default agent", "delivery's default")]
     [InlineData("implement", "default agent", "delivery's default")]
     [InlineData("review", "default agent", "delivery's default")]
     [InlineData("verify", "default agent", "session")]
@@ -92,6 +93,14 @@ public sealed class FactoryPhaseMapTests
         Assert.Equal((runner, model, model), (run.RunnerText, run.ModelText, run.EffortText));
         Assert.Null(run.SourceText);
         Assert.False(run.RunnerIsSet);
+    }
+
+    [Fact]
+    public void An_unset_Structure_runs_the_default_agent_on_the_session_s_model()
+    {
+        var run = Run(NoConfig, Lanes(), lane: "feature", step: "structure");
+
+        Assert.Equal(("default agent", "session", "session"), (run.RunnerText, run.ModelText, run.EffortText));
     }
 
     // ---- each field on its own ---------------------------------------------------------

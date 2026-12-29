@@ -1,0 +1,312 @@
+{
+  "description": "The default Feature lane end to end for a feature: Plan skipped by its kind, one Review hand-back, the ready check's return, and Personal Validation on the default branch.",
+  "from": "lanes.json",
+  "start": {
+    "flow": "flow-code",
+    "target": "main",
+    "defaultBranch": "main"
+  },
+  "steps": [
+    {
+      "expect": {
+        "step": "update-base",
+        "phase": "phase-update-base",
+        "budgetLeft": null,
+        "fields": {}
+      }
+    },
+    {
+      "complete": {
+        "step": "update-base",
+        "outcome": "updated"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "feature"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": [
+          {
+            "step": "plan",
+            "when": {
+              "kinds": [
+                "create"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 3,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "blockers"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 2,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "next-slice"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 3,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "clean"
+      },
+      "expect": {
+        "step": "build-test",
+        "phase": "phase-build-test",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "build-test",
+        "outcome": "green"
+      },
+      "expect": {
+        "step": "verify",
+        "phase": "phase-verify",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "verify",
+        "outcome": "passed"
+      },
+      "expect": {
+        "step": "spec-check",
+        "phase": "phase-spec-check",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "spec-check",
+        "outcome": "aligned"
+      },
+      "expect": {
+        "step": "ready",
+        "phase": "phase-ready",
+        "budgetLeft": 2,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "ready",
+        "outcome": "missing"
+      },
+      "expect": {
+        "step": "implement",
+        "phase": "phase-implement",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "implement",
+        "outcome": "built"
+      },
+      "expect": {
+        "step": "review",
+        "phase": "phase-review",
+        "budgetLeft": 3,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "review",
+        "outcome": "clean"
+      },
+      "expect": {
+        "step": "build-test",
+        "phase": "phase-build-test",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "build-test",
+        "outcome": "green"
+      },
+      "expect": {
+        "step": "verify",
+        "phase": "phase-verify",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "verify",
+        "outcome": "passed"
+      },
+      "expect": {
+        "step": "spec-check",
+        "phase": "phase-spec-check",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "spec-check",
+        "outcome": "aligned"
+      },
+      "expect": {
+        "step": "ready",
+        "phase": "phase-ready",
+        "budgetLeft": 1,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "ready",
+        "outcome": "ready"
+      },
+      "expect": {
+        "gate": {
+          "id": "personal-validation",
+          "kind": "personal-validation"
+        },
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "personal-validation",
+        "outcome": "approve"
+      },
+      "expect": {
+        "step": "create-pr",
+        "phase": "phase-create-pr",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "create-pr",
+        "outcome": "opened"
+      },
+      "expect": {
+        "step": "report-back",
+        "phase": "phase-report-back",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "report-back",
+        "outcome": "reported"
+      },
+      "expect": {
+        "step": "summary",
+        "phase": "phase-summary",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "summary",
+        "outcome": "summarized"
+      },
+      "expect": {
+        "done": true,
+        "skipped": []
+      }
+    }
+  ]
+}

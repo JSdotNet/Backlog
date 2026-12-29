@@ -42,7 +42,7 @@
         "fields": {},
         "skipped": [
           {
-            "step": "plan",
+            "step": "structure",
             "when": {
               "kinds": [
                 "create"

@@ -575,9 +575,9 @@ related: [.devbook/domain/factory/domain.md#factory-configuration]
 ```
 
 The order a run follows where the repository commits no factory configuration: the
-delivery engine's default lanes, which the map draws. They keep the earlier
-[block](#block) names, since Backlog does not know the engine version of a repository
-without the file.
+delivery engine's default lanes, which the map draws. They come from the delivery release
+this repository adopted and use its [block](#block) names, so a repository on an engine
+before 1.53.0 needs an update before it can run a file Backlog proposes from them.
 
 ### Fact gate
 

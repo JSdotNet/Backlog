@@ -1,5 +1,5 @@
 {
-  "description": "The default Feature lane end to end for a feature: Plan skipped by its kind, one Review hand-back, the ready check's return, and Personal Validation on the default branch.",
+  "description": "The default Feature lane end to end for a feature: Structure skipped by its kind, one Review hand-back, the ready check's return, and Personal Validation on the default branch.",
   "from": "lanes.json",
   "start": {
     "flow": "flow-code",
@@ -41,7 +41,7 @@
         "fields": {},
         "skipped": [
           {
-            "step": "plan",
+            "step": "structure",
             "when": {
               "kinds": [
                 "create"

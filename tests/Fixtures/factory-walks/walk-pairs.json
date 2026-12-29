@@ -1,5 +1,5 @@
 {
-  "description": "Review sliced with Implement: a slice in turns of the pair, a hand-back past Implement to Plan that closes the pair and spends Review's run-long budget, the pair again, then Build & Test together with Verify.",
+  "description": "Review sliced with Implement: a slice in turns of the pair, a hand-back past Implement to Structure that closes the pair and spends Review's run-long budget, the pair again, then Build & Test together with Verify.",
   "from": "conformance/valid-pairs.json",
   "start": {
     "flow": "flow-code",
@@ -35,8 +35,8 @@
         "kind": "create"
       },
       "expect": {
-        "step": "plan",
-        "phase": "phase-plan",
+        "step": "structure",
+        "phase": "phase-structure",
         "budgetLeft": null,
         "fields": {},
         "skipped": []
@@ -44,8 +44,8 @@
     },
     {
       "complete": {
-        "step": "plan",
-        "outcome": "planned"
+        "step": "structure",
+        "outcome": "structured"
       },
       "expect": {
         "together": [
@@ -144,8 +144,8 @@
         "outcome": "blockers"
       },
       "expect": {
-        "step": "plan",
-        "phase": "phase-plan",
+        "step": "structure",
+        "phase": "phase-structure",
         "budgetLeft": null,
         "fields": {},
         "skipped": []
@@ -153,8 +153,8 @@
     },
     {
       "complete": {
-        "step": "plan",
-        "outcome": "planned"
+        "step": "structure",
+        "outcome": "structured"
       },
       "expect": {
         "together": [
