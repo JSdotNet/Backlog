@@ -126,6 +126,32 @@ public sealed class DevbookChapterEditorTests : IDisposable
         await WaitForTextAsync(Path.Combine(root, "notes.md"), text => text.Contains("Typed and left alone.", StringComparison.Ordinal));
     }
 
+    /// <summary>A toolbar press waits on the page for its text, and the window can close meanwhile.
+    /// Closing has nothing to flush yet, so the debounce is what saves the edit.</summary>
+    /// <remarks>Read off the file: the editor treats a failure here as a failed script call and
+    /// shows none.</remarks>
+    [Fact]
+    public async Task A_toolbar_edit_answered_after_the_window_closed_is_still_saved()
+    {
+        await using var context = NewContext();
+        var window = new ClosingWindow();
+        window.Add<TimeProvider>(context.Services, _clock);
+        var formatting = context.JSInterop.Setup<string?>("backlogMarkdownEditor.apply", _ => true);
+        var (root, chapter) = Chapter("notes.md", "# Notes\n\nProse.\n");
+        var component = Render(context, chapter, "# Notes\n\nProse.\n");
+        component.Find("[data-testid='devbook-chapter-edit']").Click();
+        var pressed = component.Find("[data-testid='markdown-editor-bold']").ClickAsync(new MouseEventArgs());
+        Assert.Single(formatting.Invocations);
+
+        await context.DisposeComponentsAsync();
+        window.Close();
+        formatting.SetResult("# Notes\n\n**Prose.**\n");
+        await pressed.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        _clock.Advance(TimeSpan.FromMilliseconds(750));
+
+        await WaitForTextAsync(Path.Combine(root, "notes.md"), text => text == "# Notes\n\n**Prose.**\n");
+    }
+
     /// <summary>
     /// Closing the editor flushes what was typed — once. The debounce it armed
     /// on the way is a timed callback with nothing left to render into, and a

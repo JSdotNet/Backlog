@@ -25,11 +25,12 @@ public sealed class RoadmapPlanSessionTests : RoadmapBandHarness
     private readonly FakeTimeProvider _clock = new(DateTimeOffset.UtcNow);
     private readonly ToastChannel _toasts = new();
 
-    private IRenderedComponent<RoadmapBand> Band(BunitContext context)
+    private IRenderedComponent<RoadmapBand> Band(BunitContext context, ClosingWindow? window = null)
     {
         context.Services.AddSingleton<IPlanSessionRequests>(_queue);
         context.Services.AddSingleton<TimeProvider>(_clock);
         context.Services.AddSingleton<IToastChannel>(_toasts);
+        window?.Add<IToastChannel>(context.Services, _toasts);
 
         var band = context.Render<RoadmapBand>();
         band.WaitForElement("[data-testid='roadmap-timeline']");
@@ -267,6 +268,32 @@ public sealed class RoadmapPlanSessionTests : RoadmapBandHarness
             Assert.Equal(ToastSeverity.Info, toast.Severity);
             Assert.Equal("plan-session-request-queued", toast.TestId);
         });
+    }
+
+    /// <summary>The window can close while the request is on its way. The toast is still published,
+    /// and nothing fails.</summary>
+    [Fact]
+    public async Task A_request_accepted_after_the_window_closed_still_says_so()
+    {
+        var (id, _) = await PlannedAsync("backlog");
+        RepositorySettings.SetCloneDirectory("backlog", @"D:\Repos\Backlog");
+        _queue.Gate = new TaskCompletionSource();
+
+        using var context = Context();
+        var window = new ClosingWindow();
+        var band = Band(context, window);
+        await OpenAsync(band, id);
+        band.Find(Queue).Click();
+        band.WaitForAssertion(() => Assert.Single(_queue.Asked));
+
+        window.Close();
+        _queue.Gate.SetResult();
+        // Polled: the band redraws before the toast is published, and need not after.
+        await Polling.WaitUntilAsync(() => Task.FromResult(
+            _toasts.Visible.Count > 0 || context.Renderer.UnhandledException.IsCompleted));
+
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+        Assert.Equal("Asked for a session in JSdotNet/Backlog.", Assert.Single(_toasts.Visible).Message);
     }
 
     [Theory]

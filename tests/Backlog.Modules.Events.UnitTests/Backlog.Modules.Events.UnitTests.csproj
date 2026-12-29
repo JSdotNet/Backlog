@@ -33,6 +33,11 @@
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
   </ItemGroup>
 
+  <!-- A window whose services go when it closes. Linked per project for the same reason. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\ClosingWindow.cs" Link="Shared\ClosingWindow.cs" />
+  </ItemGroup>
+
   <!-- The shared test doubles AzureMaps/ and FileSystem/ use. Linked per project rather than
        from tests/Directory.Build.props: a double that implements a product
        interface only compiles in a project that references it. -->

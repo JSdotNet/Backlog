@@ -57,6 +57,12 @@
     private readonly SemaphoreSlim _writeGate = new(1, 1);
 
     private ITimer? _debounce;
+
+    /// <summary>What the debounce is measured on: the host's registered clock, or the system one
+    /// where a host registered none. Looked up rather than injected so a host does not have to
+    /// know this editor keeps time.</summary>
+    private TimeProvider _clock = TimeProvider.System;
+
     private DevbookChapterRef? _loadedChapter;
     private string _buffer = string.Empty;
     private string? _seenInitialText;
@@ -213,6 +219,9 @@
 
     protected override void OnInitialized()
     {
+        // Read once, up front: a toolbar edit can come back after the window closed, when its
+        // services are gone.
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         _edits = Services.GetService<PendingEdits>();
         _pendingEdits = _edits?.Register(() => _pendingSave || Volatile.Read(ref _saving) > 0, FlushForQuitAsync);
     }
@@ -317,18 +326,12 @@
     private void ScheduleDebouncedSave()
     {
         CancelDebounce();
-        _debounce = Clock.CreateTimer(
+        _debounce = _clock.CreateTimer(
             _ => _ = OnDebounceElapsedAsync(),
             null,
             TimeSpan.FromMilliseconds(DebounceMilliseconds),
             Timeout.InfiniteTimeSpan);
     }
-
-    /// <summary>What the debounce is measured on: the host's registered clock, or
-    /// the system one where a host registered none. Looked up rather than injected
-    /// so a host that renders a knowledge panel does not have to know this editor
-    /// keeps time; a test registers a clock it moves by hand.</summary>
-    private TimeProvider Clock => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
 
     /// <summary>
     /// The debounce's own save, and the only save path with no caller to hand a

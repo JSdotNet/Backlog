@@ -912,6 +912,9 @@
         _remarkStore.Changed += OnRemarksChanged;
         _folders = Services.GetService<IDevbookFolderSource>();
         _edits = Services.GetService<PendingEdits>();
+
+        // Read up front: a refresh can fail after the window closed, when its services are gone.
+        _toasts = Services.GetService<IToastChannel>();
         _scenarioImages = new DevbookScenarioImages(_scenarioStore);
 
         _openRepositoryChapter = EventCallback.Factory.Create<DevbookRepositoryChapter>(this, OpenRepositoryChapterAsync);
@@ -1083,6 +1086,7 @@
     private IDevbookAnnotationStore _remarkStore = null!;
     private IDevbookFolderSource? _folders;
     private PendingEdits? _edits;
+    private IToastChannel? _toasts;
 
     /// <summary>The remarks each row of the menu is marked with, tallied once per
     /// menu load, store change or source switch — never on a render, which comes
@@ -2641,7 +2645,7 @@
 
         if (!result.Succeeded)
         {
-            Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error($"Could not refresh the devbook of {alias}. {result.Message}", "devbook-refresh-error"));
+            _toasts?.Publish(ToastMessage.Error($"Could not refresh the devbook of {alias}. {result.Message}", "devbook-refresh-error"));
             return;
         }
 
