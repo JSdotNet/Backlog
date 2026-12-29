@@ -24,6 +24,9 @@
  * holds each container's name and description. A generated component takes its
  * description from its project's <Description>.
  *
+ * An element with neither a building block nor a context.md names its folders here, in the
+ * `code` of its `properties`, and `build.mjs --select` finds its decisions by them.
+ *
  * See tools/diagrams/C4.md.
  */
 
@@ -40,6 +43,9 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
 
             herdrPlugin = container "herdr Plugin" "plugins/backlog-herdr: the dispatcher, the project manager and the plan skill herdr's sessions run, and the sequencer that relays a delivery run's steps to Backlog (local ADR 0094 §15 and §16)." "Claude Code skills, Node.js" {
+                properties {
+                    "code" "plugins/backlog-herdr"
+                }
                 orchestrator = component "Orchestrator" "The herdr dispatcher: turns each queued session request into a tab in its own worktree and delivers accepted answers, inside Backlog's limits (local ADR 0094 §4, §9 and §15)." "Claude Code skill, Node.js"
                 projectManager = component "Project Manager" "One per repository: answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10, approves a held Personal Validation or passes it to the person, reviews open pull requests and releases what finished sessions used. It queues nothing (local ADR 0094 §16 and §17)." "Claude Code skill, Node.js"
                 executePlan = component "Execute Plan" "Runs a plan's prompt entries as child sessions of the plan's tab, one worktree each." "Claude Code skill, Node.js"
@@ -51,14 +57,36 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         !include c4/generated/containers.dsl
 
         !element backlog.desktop {
-            shell = component "Shell" "Hosts the panes and the settings screen, and decides which areas are offered." "Blazor"
-            mcp = component "MCP Server" "The agents' channel, loopback only: one tool set per context's module, and the agent grants, scopes and change journal tools that are its own (local ADR 0085 §2)." "ASP.NET Core, Kestrel"
-            components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
+            properties {
+                "code" "src/App/Backlog.Desktop, src/App/Backlog.Desktop.Composition, src/Infrastructure/Backlog.Infrastructure.Claude, src/Infrastructure/Backlog.Infrastructure.Copilot, src/Infrastructure/Backlog.Infrastructure.GitHub, src/Infrastructure/Backlog.Infrastructure.Web"
+            }
+            shell = component "Shell" "Hosts the panes and the settings screen, and decides which areas are offered." "Blazor" {
+                properties {
+                    "code" "src/App/Backlog.Desktop.UI"
+                }
+            }
+            mcp = component "MCP Server" "The agents' channel, loopback only: one tool set per context's module, and the agent grants, scopes and change journal tools that are its own (local ADR 0085 §2)." "ASP.NET Core, Kestrel" {
+                properties {
+                    "code" "src/App/Backlog.Channel.Mcp, src/Infrastructure/Backlog.Infrastructure.Mcp"
+                }
+            }
+            components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library" {
+                properties {
+                    "code" "src/Core/Backlog.UI.Components"
+                }
+            }
             workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
-            persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON"
+            persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON" {
+                properties {
+                    "code" "src/Infrastructure/Backlog.Infrastructure.Sqlite, src/Infrastructure/Backlog.Infrastructure.FileSystem"
+                }
+            }
         }
 
         !element backlog.cloud {
+            properties {
+                "code" "src/App/Backlog.Sync.Api, src/Infrastructure/Backlog.Infrastructure.Cosmos"
+            }
             gateway = component "API Gateway & Auth" "Minimal REST surface, device sessions and rate limiting." "ASP.NET Core"
             syncService = component "Sync Service" "The only domain-aware service: stores sync state and serves the delta feeds." "ASP.NET Core"
             webhookReceiver = component "GitHub Webhook Receiver" "Validates and forwards GitHub webhook events; not built." "ASP.NET Core"
@@ -66,6 +94,9 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         }
 
         !element backlog.mobile {
+            properties {
+                "code" "src/App/Backlog.Mobile, src/App/Backlog.Mobile.UI"
+            }
             shell = component "Mobile Shell" "The app bar, the bottom tabs, the pairing gate, the sync status, the settings and the Capture sheet." "Razor Class Library"
             tasks = component "Tasks" "The Today tab: My Day from task_view, a fold of the task feed, with quick add and task edits." "Class Library"
             notes = component "Notes" "The note editor and today's journal: note_view, journal drafts and lines." "Class Library"
@@ -79,6 +110,12 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             appUpdate = component "App Update" "Checks GitHub Releases for a newer APK and installs it on the person's tap." "Class Library"
             services = component "Device Services" "The sync client, on-device dictation, the share target, and the launch and capture requests." "Class Library"
             platform = component "Android Head" "The Keystore device key, speech, the recorder, the attachment picker, the share target and the APK installer." ".NET MAUI"
+        }
+
+        !element backlog.devPcs {
+            properties {
+                "code" "src/App/Backlog.DevPcs"
+            }
         }
 
         !element backlog.cloudDb {
