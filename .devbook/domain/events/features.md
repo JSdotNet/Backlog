@@ -19,7 +19,8 @@ related: [.devbook/domain/events/requirements.md#events-pane, .devbook/domain/ev
 ```
 
 The desktop's place to keep track of knowledge events: add one, decide on it, and
-link what it produced. The pane's left column holds the [Events map](#events-map)
+link what it produced. It opens in one window of its own, beside the work.
+The pane's left column holds the [Events map](#events-map)
 above a list of the events by date, and picking an event opens it in the editor.
 
 The list keeps [Upcoming, then Past, by date](requirements.md#requirement-the-pane-lists-events-by-date-upcoming-then-past),
@@ -27,7 +28,9 @@ whatever an event's state. Each row's mark shows the state's tone, and an upcomi
 event on the map also shows its [Map number](domain.md#map-number).
 
 [An event added or changed elsewhere shows in an open pane](requirements.md#requirement-an-open-pane-shows-a-change-made-elsewhere),
-popped out or not: over MCP, through the To Event route, or in another window.
+such as over MCP or through the To Event route.
+
+> **Not built yet:** today it takes over the main window, or pops out.
 
 ### Adding an event
 

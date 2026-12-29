@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0101-events-its-own-context-and-its-map.md"
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-28 | §1: the Events pane opens only in one window of its own, which shows the served page and falls back to drawing in process. | Saving an event needs the thread Windows blocks at a sign-out, shutdown or MSIX update. |
 | 2026-12-23 | §7: the module's adapters, the Azure Maps one included, sit inside it, no longer in an `.Adapters` project. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: ADR 0085 §8 folds each module's `.Adapters` project in. |
 | 2026-12-20 | The Azure Maps adapter sits in the Events module's `.Adapters` project, no longer in `Backlog.Infrastructure.AzureMaps`. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The map no longer leans on the Foundry key and the records of the model calls (was ADR 0061). | Foundry was removed (ADR 0095 §1). |

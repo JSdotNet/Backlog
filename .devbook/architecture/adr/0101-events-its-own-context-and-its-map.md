@@ -1,15 +1,16 @@
 # ADR 0101: Events: its own context and its map
 
 ```meta
-date: 2026-12-23
-related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/domain/events/context.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/domain.md#knowledge-event", ".devbook/domain/events/domain.md#event-series", ".devbook/domain/events/domain.md#harvest-task-policy", ".devbook/domain/events/domain.md#place", ".devbook/domain/events/features.md#harvest-task", ".devbook/domain/events/features.md#events-on-the-phone", ".devbook/domain/events/features.md#add-an-event-over-mcp", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/inbox/features.md#route-to-event", ".devbook/domain/capture/features.md#event-page-monitor", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sync/context.md", ".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/05-building-block-view.md#desktop-app", ".devbook/architecture/06-runtime-view.md#talk-note-attach", ".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/08-crosscutting-concepts.md#feature-enablement", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0095-model-calls-and-audio.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md", ".devbook/architecture/adr/guidelines/0013-resilience.md", ".devbook/architecture/adr/guidelines/0011-security.md", ".devbook/design/component-libraries.md#diagram-and-graph-strategy"]
+date: 2026-12-28
+related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/domain/events/context.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/domain.md#knowledge-event", ".devbook/domain/events/domain.md#event-series", ".devbook/domain/events/domain.md#harvest-task-policy", ".devbook/domain/events/domain.md#place", ".devbook/domain/events/features.md#harvest-task", ".devbook/domain/events/features.md#events-on-the-phone", ".devbook/domain/events/features.md#add-an-event-over-mcp", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/inbox/features.md#route-to-event", ".devbook/domain/capture/features.md#event-page-monitor", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sync/context.md", ".devbook/architecture/02-constraints.md#technical-constraints", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/05-building-block-view.md#desktop-app", ".devbook/architecture/06-runtime-view.md#talk-note-attach", ".devbook/architecture/07-deployment-view.md#cloud-deployment-azure", ".devbook/architecture/08-crosscutting-concepts.md#storage-and-sync", ".devbook/architecture/08-crosscutting-concepts.md#feature-enablement", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0095-model-calls-and-audio.md", ".devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md", ".devbook/architecture/adr/guidelines/0013-resilience.md", ".devbook/architecture/adr/guidelines/0011-security.md", ".devbook/design/component-libraries.md#diagram-and-graph-strategy"]
 c4: [backlog.desktop.events]
 c4-touches: [backlog.desktop.work, backlog.desktop.brain, backlog.desktop.inbox, backlog.desktop.calendar, backlog.desktop.sync, azureMaps]
 ```
 
 Events is a bounded context of its own for the knowledge events a person attends to learn
 something, and their series. It owns its documents on a replica container of its own, names
-Brain notes and tasks by id, one way, and sits wholly behind the `events` switch. Its map draws
+Brain notes and tasks by id, one way, and sits wholly behind the `events` switch. Its pane opens only
+in one window of its own. Its map draws
 Azure Maps tiles and geocodes an in-person event's address once, when the person saves it; the
 point found is stored on the event.
 
@@ -19,7 +20,10 @@ point found is stored on the event.
 ```
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built behind the `events` switch,
-which still ships off and marked `DEV`. The context part was still proposed in ADR 0050, and this record takes it over as built; the
+which still ships off and marked `DEV`. Not yet built is the decision of 2026-12-28, the pane's one
+window (§1). Today the pane is a takeover of the main window that also pops out into any number of
+windows, all drawn in process.
+The context part was still proposed in ADR 0050, and this record takes it over as built; the
 pull request that lands it is where the person accepts it. A **local** decision; every bare ADR number below
 means the local one.
 
@@ -88,6 +92,13 @@ Events owns the [Knowledge Event](../../domain/events/domain.md#knowledge-event)
 the [Event Series](../../domain/events/domain.md#event-series), the
 [Harvest Task Policy](../../domain/events/domain.md#harvest-task-policy) and the Events pane. It is
 a Supporting subdomain. Meetings, holidays and other appointments stay out.
+
+The pane opens only in one window of its own
+([ADR 0098 §6](0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked)).
+That window shows the page the listener serves, and draws the pane in process when it cannot
+([ADR 0098 §10](0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog)).
+Saving an event from a pane drawn in process needs the thread Windows blocks at a sign-out, shutdown or
+MSIX update. A served page saves without it.
 
 Its language avoids the words other contexts hold: **Knowledge Event**, never "Event" alone (the
 pane's label is "Events"); **Event Series**; **[Talk](../../domain/events/domain.md#talk)**, never
@@ -313,6 +324,7 @@ stateDiagram-v2
 
 | Option | Why not |
 | --- | --- |
+| The pane always drawn in process | A sign-out, shutdown or MSIX update loses the edit still waiting to be saved (§1) |
 | Events as part of the Brain | The phone does not see the Brain, the Brain holds nothing until a folder is chosen, and a state change would become a file edit synced by OneDrive |
 | Events as part of the Calendar | A view owns nothing, so it has nowhere to keep why the person goes; Events shows on it as a layer |
 | A task type | An event is not work: its dates, place, ticket and lifecycle would sit beside every task's status |
@@ -333,6 +345,8 @@ stateDiagram-v2
 ```
 
 - **More to build and run:** a module, a document kind and a replica container.
+- **An edit can be lost in a window that fell back** to drawing in process, at a sign-out, shutdown or
+  MSIX update ([runtime view](../06-runtime-view.md#main-window-close-hide-and-quit)).
 - **An offline edit can be lost:** two desktops editing one event apart keep only the later write.
 - **A Brain note link breaks when the note moves,** a harvested Talk note's too once `tend-brain`
   files it; the person relinks it.

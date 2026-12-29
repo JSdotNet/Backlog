@@ -14,24 +14,27 @@ related: [.devbook/domain/calendar/requirements.md#calendar-view, .devbook/domai
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_range_is_remembered_and_a_fresh_shell_reopens_on_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarPlansLayerTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests]
 ```
 
-The Calendar lays a person's dated work out on a [month or a week](domain.md#range), so
-they can see what falls when and plan around it. It is a
-[header tab of its own](requirements.md#requirement-the-calendar-is-a-header-tab-of-its-own)
+The Calendar lays a person's dated work out on a [month or a week](domain.md#range), to
+plan around what falls when. It opens in
+[one window of its own](requirements.md#requirement-the-calendar-is-a-header-tab-of-its-own)
 and draws three [layers](domain.md#calendar-layer), each under its own
 [layer choice](domain.md#layer-choice):
 
 - **Tasks**: each task on its due date,
   [whatever the Tasks filter holds](requirements.md#requirement-no-tasks-filter-narrows-the-calendar);
-  [pressing one opens it in Tasks](requirements.md#requirement-pressing-a-task-opens-it-in-tasks).
+  [pressing one opens it in Tasks](requirements.md#requirement-pressing-a-task-opens-it-in-tasks),
+  in the main window.
 - **Plans**: each plan's window as
   [a bar across its days](requirements.md#requirement-a-plans-window-is-a-bar-across-its-days).
 - **Events**: the decided
   [knowledge events](../events/features.md#events-on-the-calendar) and their key dates.
 
-The week [folds nothing](requirements.md#requirement-a-week-folds-nothing), for a closer
-look at a busy stretch. Dropping a plan from **Plans without a window** on a day
+The week [folds nothing](requirements.md#requirement-a-week-folds-nothing).
+Dropping a plan from **Plans without a window** on a day
 [starts it there](requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped).
 The Calendar [keeps only its range and choices](requirements.md#requirement-the-calendar-keeps-only-its-range-and-choices).
+
+> **Not built yet:** today it is a header tab of the main window.
 
 ### Planned hours
 
